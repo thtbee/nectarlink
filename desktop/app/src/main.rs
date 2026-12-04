@@ -19,6 +19,7 @@ mod bridge;
 mod call_audio;
 mod call_audio_test;
 mod calls;
+mod camera_window;
 mod chat;
 mod clipboard;
 mod command_palette;
@@ -31,10 +32,12 @@ mod doctor;
 mod feed;
 mod folder_sync;
 mod gamepad;
+mod home_layout;
 mod hotspot;
 mod i18n;
 mod icons;
 mod input_share;
+mod keymap;
 mod launch;
 mod link_change;
 mod links;
@@ -44,9 +47,12 @@ mod logging;
 mod mark;
 mod media;
 mod media_file;
+#[cfg(any(windows, target_os = "linux"))]
+mod media_tray;
 mod messages;
 mod messages_local;
 mod mirror;
+mod mirror_drag;
 mod new_settings;
 mod notification_store;
 mod notifications;
@@ -58,6 +64,7 @@ mod pc_battery;
 mod pc_mirror;
 mod pc_notifications;
 mod pc_storage;
+mod phone_files;
 mod phone_install;
 mod phone_mic;
 mod phone_picker;
@@ -127,10 +134,11 @@ use crate::{
     win::single_instance::{self, Instance},
 };
 
-/// How many fonts `build.rs` compiles in.
-const BUNDLED_FONTS: i32 = 4;
-/// The window icon's sizes, in pixels.
-const APP_ICON_SIZES: [i32; 8] = [16, 20, 24, 32, 40, 48, 64, 256];
+/// How many fonts `build.rs` compiles in: four text faces and the icon font.
+const BUNDLED_FONTS: i32 = 5;
+/// The window icon's sizes, in pixels: the same as the .exe icon's
+/// (`build.rs`), so title bars and Alt+Tab get an exact size at any scale.
+const APP_ICON_SIZES: [i32; 15] = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
 
 /// The mark at every window icon size, as straight-alpha RGBA.
 fn app_icons() -> Vec<(i32, Vec<u8>)> {
@@ -212,14 +220,24 @@ impl Platform for DesktopPlatform {
         Ok(())
     }
     #[cfg(windows)]
-    fn mirror_displays(&self) -> Vec<nectarlink_core::MirrorDisplay> {
+    fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
+        win::browser::shareable_windows(previews)
+    }
+
+    #[cfg(windows)]
+    fn mirror_displays(&self, want_previews: bool) -> Vec<nectarlink_core::MirrorDisplay> {
+        static SNAPSHOTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let capture = want_previews.then(|| SNAPSHOTS.try_lock().ok()).flatten();
+        win::browser::use_physical_pixels();
         win::displays::list()
             .into_iter()
+            .take(nectarlink_protocol::messages::mirror::MAX_DISPLAYS)
             .map(|d| nectarlink_core::MirrorDisplay {
-                id: d.id,
+                id: d.id(),
                 width: d.width(),
                 height: d.height(),
                 primary: d.primary,
+                preview: if capture.is_some() { pc_mirror::display_thumbnail(d) } else { Vec::new() },
             })
             .collect()
     }
@@ -929,6 +947,8 @@ fn main() -> ExitCode {
     if startup_settings.clear_photo_thumbnails_on_disconnect {
         photos::clear_cache_at(&data_dir);
     }
+    // Files staged to drag out of a mirror window last time (D845).
+    mirror_drag::clean_up_at(&data_dir);
     if let Err(e) = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform)) {
         tracing::error!(error = %e, "can't start the core runtime");
         return ExitCode::FAILURE;
@@ -998,6 +1018,7 @@ fn main() -> ExitCode {
     folder_sync::start_poller();
     photo_backup::start();
     webcam::init(&settings);
+    camera_window::init();
     phone_mic::init(&settings);
     call_audio::init(&settings);
     local_api::init(&settings);
@@ -1201,6 +1222,8 @@ fn main() -> ExitCode {
     quit.at(Step::Photos);
     photos::clear_shared_files();
     phone_picker::clean_up();
+    phone_files::clean_up();
+    mirror_drag::clean_up();
     quit.at(Step::LocalApi);
     local_api::stop();
     quit.at(Step::Agents);

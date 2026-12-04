@@ -30,7 +30,9 @@ import kotlin.math.roundToInt
  * The PC's slider moves it back ([fromPc]).
  *
  * Another app's session can take the keys back (one that starts playing after
- * this). Then they turn the phone's own media volume up from the 0 that
+ * this). When the phone's players are seen (notification access), a player
+ * that starts or resumes makes this session take them back ([phonePlaying]).
+ * Without that, they turn the phone's own media volume up from the 0 that
  * [PhoneQuiet] set: that counts as a step up on the PC, the phone goes quiet
  * again and this session takes the keys back.
  */
@@ -52,6 +54,8 @@ object PcSoundVolume {
     private var provider: VolumeProvider? = null
     private var receiver: BroadcastReceiver? = null
     private var context: Context? = null
+    /** The phone's players playing at the last [phonePlaying], kept while this is off too. */
+    private var playingPlayers: Set<String> = emptySet()
 
     /** The phone's sound started playing on [pc]: its volume keys go there. */
     fun start(context: Context, pc: String) {
@@ -78,6 +82,19 @@ object PcSoundVolume {
     fun setLevel(pc: String, level: Int) {
         main.post {
             if (_level.value?.pcId == pc) sendLevel(level)
+        }
+    }
+
+    /**
+     * The phone's players that are playing now (ids from [app.nectarlink.android.media.PhoneMedia]).
+     * One that just started or resumed got the volume keys from Android, so
+     * while the phone's sound plays on a PC they're taken back (#1043).
+     */
+    fun phonePlaying(players: Set<String>) {
+        main.post {
+            val started = startedPlaying(playingPlayers, players)
+            playingPlayers = players
+            if (started) session?.let { takeKeysBack(it) }
         }
     }
 
@@ -174,3 +191,6 @@ object PcSoundVolume {
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }
+
+/** Whether a player in [now] wasn't playing in [before] (outside the object, so JVM tests reach it). */
+internal fun startedPlaying(before: Set<String>, now: Set<String>): Boolean = now.any { it !in before }

@@ -40,6 +40,7 @@ import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.mic.MicService
 import app.nectarlink.android.mirror.MirrorService
+import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
@@ -123,6 +124,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     val phoneMedia = PhoneMedia(this.context) { players ->
         // The phone's own playback keeps its volume buttons (#643).
         pcMedia.phonePlaying(players.any { it.playing })
+        // While the phone's sound plays on a PC, a player starting takes the keys back (#1043).
+        PcSoundVolume.phonePlaying(players.filter { it.playing }.map { it.id }.toSet())
         syncActiveMediaColor()
         enqueueNotificationOp { it.mediaChanged(players) }
     }
@@ -1085,6 +1088,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.PcMirrorConfig -> {
                 val display = event.display?.toInt()
                 pcMirrorConfigDisplay = display
+                if (lastPcMirrorKeyframe?.pcId == event.id) lastPcMirrorKeyframe = null
                 _pcMirrorConfig.value = PcMirrorConfigState(
                     pcId = event.id,
                     codec = event.codec,
@@ -1441,9 +1445,26 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** A PC's available screens, default first. A portal can list them only while sharing. */
-    suspend fun pcDisplays(pcId: String): List<app.nectarlink.core.PcDisplay> {
+    suspend fun pcDisplays(pcId: String, wantPreviews: Boolean = false): List<app.nectarlink.core.PcDisplay>? {
         startJob?.join()
-        return runCatching { node?.pcDisplays(pcId) }.getOrNull().orEmpty()
+        return try {
+            node?.pcDisplays(pcId, wantPreviews)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun pcWindows(pcId: String): List<app.nectarlink.core.PcWindow>? {
+        startJob?.join()
+        return try {
+            node?.pcWindows(pcId)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** Accepted screen codecs from the connected PC; unknown receivers use H.264. */
@@ -2828,6 +2849,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // Marking texts read goes through the messaging app's own notification button (notification access), and the Elevated helper
             // also writes the phone's messages: Android lets only the default SMS app (or the shell) change them, and the app keeps its own state.
             (if (PhoneSms.canRead(context) && (Elevated.helperRunning || NotificationListener.hasAccess(context))) listOf("sms.mark_read") else emptyList()) +
+            // Marking texts unread and deleting them only the Elevated helper can do, in the phone's messages: Android lets only the
+            // default SMS app (or the shell) change them. Deleting asks the PC's user each time.
+            (if (PhoneSms.canRead(context) && Elevated.helperRunning) listOf("sms.mark_unread", "sms.delete") else emptyList()) +
             PhoneStorage.capabilities(context) +
             // Unlock a Windows or Linux PC with a strong biometric.
             (if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {
@@ -2881,6 +2905,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // ...and look after its apps through the shell helper (#762); the
             // system service has no calls for it.
             (if (Elevated.supportsAppManage) listOf("mirror.apps.manage") else emptyList()) +
+            // Several of the PC's fingers at once, for key mapping in games (#739).
+            (if (Elevated.supportsMultiTouch) listOf("mirror.touch.multi") else emptyList()) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) listOf("mirror.pointer") else emptyList()) +
             // Asked for when a PC wants the sound, or streamed via Elevated helper.
@@ -3472,6 +3498,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         display: Int? = null,
         clearCachedVideo: Boolean = false,
         sound: Boolean = false,
+        window: String? = null,
     ): Job? = enqueuePcMirrorRequest { node ->
         _pcMirrorCaptureFailed.compareAndSet(id, null)
         if (clearCachedVideo) clearPcMirrorVideo(id)
@@ -3482,10 +3509,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 fps.coerceIn(10, 60).toUInt(),
                 bitrate.coerceIn(500_000, 20_000_000).toUInt(),
                 watch,
-                display?.takeIf { it >= 0 }?.toUInt(),
-                sound,
+                display?.takeIf { window == null }?.toUInt(),
+                sound && window == null,
+                window,
             )
         } catch (e: NectarlinkException) {
+            if (window != null) _pcMirrorCaptureFailed.value = id
             _messages.tryEmit(describe(e))
         }
     }

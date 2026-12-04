@@ -118,7 +118,7 @@ pub use nectarlink_protocol::{
         CameraCaptureCancel, CameraCaptureMode, CameraCaptureOk, CameraCaptureRequest,
         CameraCaptureResultMeta, Contact, ContactNumber, DeviceInfo, DeviceKind, LivePoint, LiveSegment,
         MediaPlayer, MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorInput, MirrorPower, MirrorResize,
-        MirrorRotate, MirrorStart, Notification, NotificationAction, NotificationChatMessage,
+        MirrorRotate, MirrorStart, MirrorWindow, Notification, NotificationAction, NotificationChatMessage,
         NotificationConversation, NotificationLive, PcAudioSet, PcRadioSet, PcWakeInfo, PhoneApp,
         PhoneToggleSet, PhoneToggleValue, PhoneToggles, PhotoAlbum, PhotoItem, PhotoNew as Photo, PhotoThumb,
         PointerAt, PointerEdge, PointerMove, PointerScreen, PowerLevel, ScreenCorners, ScreenRect,
@@ -146,10 +146,12 @@ pub use nectarlink_protocol::{
             CAPTURE_SOUND as MIRROR_CAPTURE_SOUND, DISPLAYS as MIRROR_DISPLAYS, H264 as MIRROR_H264,
             H265 as MIRROR_H265, HEVC as MIRROR_HEVC, INPUT as MIRROR_INPUT, LISTEN as MIRROR_LISTEN,
             LISTEN_ASK as MIRROR_LISTEN_ASK, MAX_APP_USER as MIRROR_MAX_APP_USER,
-            MAX_TEXT_BYTES as MIRROR_MAX_TEXT_BYTES, NOTICE_INPUT_BLOCKED as MIRROR_NOTICE_INPUT_BLOCKED,
+            MAX_POINTER as MIRROR_MAX_POINTER, MAX_TEXT_BYTES as MIRROR_MAX_TEXT_BYTES,
+            NOTICE_INPUT_BLOCKED as MIRROR_NOTICE_INPUT_BLOCKED,
             NOTICE_PC_CAPTURE_FAILED as MIRROR_NOTICE_PC_CAPTURE_FAILED, PCM as MIRROR_PCM,
-            POINTER as MIRROR_POINTER, SCREEN as MIRROR_SCREEN, SOUND as MIRROR_SOUND, VIEW as MIRROR_VIEW,
-            VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME,
+            POINTER as MIRROR_POINTER, SCREEN as MIRROR_SCREEN, SOUND as MIRROR_SOUND,
+            TOUCH_MULTI as MIRROR_TOUCH_MULTI, VIEW as MIRROR_VIEW,
+            VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
         },
         mirror_keys, notify_limits, parse_app_key, parse_mac,
         photos::{
@@ -160,9 +162,10 @@ pub use nectarlink_protocol::{
         platform::{ASSIST_BLOCKED as INPUT_ASSIST_BLOCKED, HARMONY as OS_HARMONY},
         ringer_modes, screen_limits,
         sms::{
-            GROUP as SMS_GROUP, MARK_READ as SMS_MARK_READ, MAX_ATTACHMENT_BYTES as SMS_MAX_ATTACHMENT_BYTES,
-            MAX_ATTACHMENTS as SMS_MAX_ATTACHMENTS, READ as SMS_READ, SEND as SMS_SEND, SHOW as SMS_SHOW,
-            SIMS as SMS_SIMS,
+            DELETE as SMS_DELETE, GROUP as SMS_GROUP, MARK_READ as SMS_MARK_READ,
+            MARK_UNREAD as SMS_MARK_UNREAD, MAX_ATTACHMENT_BYTES as SMS_MAX_ATTACHMENT_BYTES,
+            MAX_ATTACHMENTS as SMS_MAX_ATTACHMENTS, MAX_DELETE as SMS_MAX_DELETE, READ as SMS_READ,
+            SEND as SMS_SEND, SHOW as SMS_SHOW, SIMS as SMS_SIMS,
         },
         storage::{MOUNT as STORAGE_MOUNT, READ as STORAGE_READ, WRITE as STORAGE_WRITE},
         task_notify, toggle_ids,
@@ -216,7 +219,7 @@ pub use timeline::{
 };
 pub use transfer::{
     Direction, FileSource, OutgoingFile, RECORDER, RecordingMarker, Transfer, TransferFailure, TransferState,
-    outgoing_paths, safe_file_name, save_received, storable_name,
+    mark_from_elsewhere, outgoing_paths, safe_file_name, save_received, storable_name,
 };
 pub use usb::{DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, USB_PORT_COUNT};
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};

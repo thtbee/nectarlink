@@ -449,6 +449,9 @@
     <string name="gamepad_driver_text">%1$s cihazına ViGEmBus yükleyip tekrar deneyin. Oyunlar bir Xbox kumandası görecek.</string>
     <string name="remote_air_no_gyro_title">Bu telefonda jiroskop yok</string>
     <string name="remote_air_no_gyro_text">Air mouse, telefonu nasıl eğdiğinizi izlemek için jiroskop kullanır. Bunun yerine Dokunmatik yüzey modunu kullanın.</string>
+    <string name="remote_scroll_strip">Kaydırma tekerleği: bilgisayarda kaydırmak için yukarı veya aşağı sürükleyin</string>
+    <string name="remote_scroll_up">Yukarı kaydır</string>
+    <string name="remote_scroll_down">Aşağı kaydır</string>
     <string name="remote_left_click">Sol</string>
     <string name="remote_right_click">Sağ</string>
     <string name="remote_middle_click">Orta</string>
@@ -481,7 +484,9 @@
     <string name="remote_mode_screen">Ekran</string>
     <string name="pc_mirror_connecting">Bağlanılıyor: %1$s…</string>
     <string name="pc_mirror_capture_failed">Ekran paylaşımı başarısız oldu. Bilgisayarın kilidini açın, paylaşım izinlerini kontrol edin ve tekrar deneyin.</string>
+    <string name="pc_mirror_source_unavailable">Bu kaynak kullanılamıyor. Ne paylaşmak istediğinizi tekrar seçin.</string>
     <string name="pc_mirror_fullscreen">Tam ekran</string>
+    <string name="pc_mirror_zoom">Yakınlaştır</string>
     <string name="pc_mirror_exit_fullscreen">Tam ekrandan çık</string>
     <string name="pc_mirror_right_click">Sağ tık</string>
     <string name="pc_mirror_task_view">Görev Görünümü</string>
@@ -1942,4 +1947,14 @@
     <string name="settings_reset_home_all">Tüm cihazlarda Ana ekranı sıfırla</string>
     <string name="settings_reset_home_all_hint">Eşleştirilen her cihaz için varsayılan kartları ve sırayı geri yükler.</string>
     <string name="settings_reset_home_all_snackbar">Tüm cihazlarda Ana ekran sıfırlandı</string>
+    <string name="pc_mirror_choose_source">Paylaşılacak içeriği seç</string>
+    <string name="pc_mirror_entire_screen">Tüm ekran</string>
+    <string name="pc_mirror_primary_screen">Ana ekran</string>
+    <string name="pc_mirror_displays_error">Ekranlar yüklenemedi.</string>
+    <string name="pc_mirror_windows_error">Pencereler yüklenemedi.</string>
+    <string name="pc_mirror_no_windows">Paylaşılabilecek açık pencere yok.</string>
+    <string name="pc_mirror_applications">Uygulamalar</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Kare hızı</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 </resources>

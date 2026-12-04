@@ -1,0 +1,1892 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The phone's files in the app (#761, #734): the Files view of the Photos
+//! page (`PhoneFilesPane.qml`) browses the phone's shared storage over the
+//! storage service (`docs/protocol/storage.md`), the same messages File
+//! Explorer's integration and the Messages picker use. Nothing new goes over
+//! the wire, and the per-device storage switches gate it as they gate those.
+//!
+//! A folder is listed when it's opened, never ahead, then sorted and searched
+//! here and handed to QML as one JSON list. **Open** brings one file to a
+//! temporary copy and opens it in the PC's app for it; **Save** brings files
+//! and folders to a folder on this PC; files dropped on the list go up to the
+//! folder shown. One of those runs at a time, with its progress and a way to
+//! stop it. Rename, New folder and Delete go straight to the phone.
+
+use std::{
+    cmp::Ordering as Order,
+    collections::{HashMap, HashSet},
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
+};
+
+use nectarlink_core::{DeviceId, Error, LinkState, Node, NodeEvent, StorageEntry};
+use serde_json::{Value, json};
+
+use crate::{
+    core_host,
+    i18n::tr,
+    messages::Status,
+    phone_picker::{crumbs, join},
+    state::Changes,
+};
+
+const STREAM_CHUNK: usize = 64 * 1024;
+/// The largest file Open brings to a temporary copy; Save takes any size.
+const LARGEST_TO_OPEN: u64 = 4 * 1024 * 1024 * 1024;
+/// The most files one Save or one drop walks through.
+pub(crate) const MOST_FILES: usize = 10_000;
+/// How deep a Save or a drop goes into folders.
+const DEEPEST: usize = 16;
+/// How often a running job's progress is shown.
+const PROGRESS_EVERY: Duration = Duration::from_millis(120);
+/// Folders at the root kept out of sight unless hidden files are shown:
+/// Android's own, and where it puts what a disk check recovers.
+const SYSTEM_FOLDERS: [&str; 2] = ["Android", "LOST.DIR"];
+/// Folders at the root listed as places, in this order, when the phone has them.
+const PLACES: [&str; 6] = ["Download", "Documents", "DCIM", "Pictures", "Movies", "Music"];
+/// What the phone moves to its trash instead of deleting (the phone app's
+/// `PhoneStorage.MEDIA_EXTENSIONS`), on Android 11 and later.
+const MEDIA: [&str; 19] = [
+    "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "mp4", "mov", "mkv", "webm", "avi", "mp3", "m4a",
+    "aac", "wav", "flac", "ogg", "opus",
+];
+/// Files that run code when opened: Open won't start them from the phone.
+const RUNS_CODE: [&str; 40] = [
+    "exe",
+    "msi",
+    "msp",
+    "msix",
+    "msixbundle",
+    "appx",
+    "appxbundle",
+    "appinstaller",
+    "bat",
+    "cmd",
+    "com",
+    "scr",
+    "pif",
+    "cpl",
+    "ps1",
+    "psm1",
+    "vbs",
+    "vbe",
+    "js",
+    "jse",
+    "wsf",
+    "wsh",
+    "hta",
+    "lnk",
+    "url",
+    "reg",
+    "jar",
+    "msc",
+    "inf",
+    "sh",
+    "bash",
+    "run",
+    "appimage",
+    "desktop",
+    "command",
+    "app",
+    "pkg",
+    "dmg",
+    "py",
+    "pyw",
+];
+
+// ---- What a file is ----
+
+/// What a file is, for its icon and the Kind sort.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Kind {
+    Folder,
+    Document,
+    Image,
+    Video,
+    Audio,
+    Archive,
+    Package,
+    Other,
+}
+
+impl Kind {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Kind::Folder => "folder",
+            Kind::Document => "document",
+            Kind::Image => "image",
+            Kind::Video => "video",
+            Kind::Audio => "audio",
+            Kind::Archive => "archive",
+            Kind::Package => "package",
+            Kind::Other => "other",
+        }
+    }
+}
+
+/// The name's extension in lower case ("" for none; a name that only starts
+/// with a dot, such as `.nomedia`, has none).
+pub(crate) fn extension(name: &str) -> String {
+    match name.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() && !ext.is_empty() => ext.to_lowercase(),
+        _ => String::new(),
+    }
+}
+
+pub(crate) fn kind_of(name: &str, is_dir: bool) -> Kind {
+    if is_dir {
+        return Kind::Folder;
+    }
+    match extension(name).as_str() {
+        "jpg" | "jpeg" | "png" | "webp" | "gif" | "heic" | "heif" | "bmp" | "svg" | "tif" | "tiff"
+        | "dng" | "avif" => Kind::Image,
+        "mp4" | "mov" | "mkv" | "webm" | "avi" | "3gp" | "m4v" | "wmv" | "ts" => Kind::Video,
+        "mp3" | "m4a" | "aac" | "wav" | "flac" | "ogg" | "opus" | "amr" | "wma" | "mid" | "midi" => {
+            Kind::Audio
+        }
+        "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "odt" | "ods" | "odp" | "txt" | "rtf"
+        | "csv" | "md" | "epub" | "json" | "xml" | "html" | "htm" | "log" => Kind::Document,
+        "zip" | "rar" | "7z" | "tar" | "gz" | "tgz" | "bz2" | "xz" | "zst" => Kind::Archive,
+        "apk" | "apks" | "xapk" | "apkm" | "aab" => Kind::Package,
+        _ => Kind::Other,
+    }
+}
+
+/// Whether the phone moves the file to its trash rather than deleting it.
+pub(crate) fn is_media(name: &str) -> bool {
+    MEDIA.contains(&extension(name).as_str())
+}
+
+/// Whether opening the file would run code on this PC.
+pub(crate) fn runs_code(name: &str) -> bool {
+    RUNS_CODE.contains(&extension(name).as_str())
+}
+
+/// A size as people read it ("" for a folder, which has none).
+pub(crate) fn size_text(bytes: u64) -> String {
+    const KB: f64 = 1024.0;
+    let b = bytes as f64;
+    if bytes < 1024 {
+        format!("{bytes} B")
+    } else if b < KB * KB {
+        format!("{} KB", ((b / KB).round() as u64).max(1))
+    } else if b < KB * KB * KB {
+        format!("{:.1} MB", b / (KB * KB))
+    } else {
+        format!("{:.1} GB", b / (KB * KB * KB))
+    }
+}
+
+// ---- Sorting and searching ----
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SortKey {
+    #[default]
+    Name,
+    Date,
+    Size,
+    Kind,
+}
+
+impl SortKey {
+    pub fn parse(text: &str) -> Option<SortKey> {
+        match text {
+            "name" => Some(SortKey::Name),
+            "date" => Some(SortKey::Date),
+            "size" => Some(SortKey::Size),
+            "kind" => Some(SortKey::Kind),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SortKey::Name => "name",
+            SortKey::Date => "date",
+            SortKey::Size => "size",
+            SortKey::Kind => "kind",
+        }
+    }
+
+    /// The way it first goes: newest and largest first, names from A.
+    fn starts_descending(self) -> bool {
+        matches!(self, SortKey::Date | SortKey::Size)
+    }
+}
+
+/// How the folder shown is listed.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct Options {
+    pub sort: SortKey,
+    pub descending: bool,
+    /// Shows only names with this in them (any case), in the folder shown.
+    pub query: String,
+    /// Shows dot files and Android's own folders at the root.
+    pub show_hidden: bool,
+}
+
+impl Options {
+    /// Sorts by `key`; picking the key it's sorted by turns the order round.
+    pub(crate) fn sort_by(&mut self, key: SortKey) {
+        if self.sort == key {
+            self.descending = !self.descending;
+        } else {
+            self.sort = key;
+            self.descending = key.starts_descending();
+        }
+    }
+}
+
+/// Compares names the way people count: `IMG_2` before `IMG_10`, any case.
+pub(crate) fn natural_cmp(a: &str, b: &str) -> Order {
+    fn digits(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> String {
+        let mut out = String::new();
+        while let Some(c) = chars.peek().copied().filter(char::is_ascii_digit) {
+            out.push(c);
+            chars.next();
+        }
+        out
+    }
+    let (low_a, low_b) = (a.to_lowercase(), b.to_lowercase());
+    let (mut x, mut y) = (low_a.chars().peekable(), low_b.chars().peekable());
+    loop {
+        match (x.peek().copied(), y.peek().copied()) {
+            (None, None) => return a.cmp(b),
+            (None, Some(_)) => return Order::Less,
+            (Some(_), None) => return Order::Greater,
+            (Some(c), Some(d)) if c.is_ascii_digit() && d.is_ascii_digit() => {
+                let (m, n) = (digits(&mut x), digits(&mut y));
+                let (tm, tn) = (m.trim_start_matches('0'), n.trim_start_matches('0'));
+                let order =
+                    tm.len().cmp(&tn.len()).then_with(|| tm.cmp(tn)).then_with(|| m.len().cmp(&n.len()));
+                if order != Order::Equal {
+                    return order;
+                }
+            }
+            (Some(c), Some(d)) => {
+                if c != d {
+                    return c.cmp(&d);
+                }
+                x.next();
+                y.next();
+            }
+        }
+    }
+}
+
+/// Folders first, whichever way the rest goes; equals by name.
+pub(crate) fn compare(a: &StorageEntry, b: &StorageEntry, sort: SortKey, descending: bool) -> Order {
+    b.is_dir.cmp(&a.is_dir).then_with(|| {
+        let by = match sort {
+            SortKey::Name => natural_cmp(&a.name, &b.name),
+            SortKey::Date => a.modified.cmp(&b.modified),
+            SortKey::Size => a.size.cmp(&b.size),
+            SortKey::Kind => kind_of(&a.name, a.is_dir)
+                .cmp(&kind_of(&b.name, b.is_dir))
+                .then_with(|| extension(&a.name).cmp(&extension(&b.name))),
+        };
+        let by = if descending { by.reverse() } else { by };
+        by.then_with(|| natural_cmp(&a.name, &b.name))
+    })
+}
+
+/// Whether the entry stays out of sight while hidden files aren't shown.
+pub(crate) fn is_hidden(folder: &str, entry: &StorageEntry) -> bool {
+    entry.name.starts_with('.')
+        || (folder.is_empty()
+            && entry.is_dir
+            && SYSTEM_FOLDERS.iter().any(|s| s.eq_ignore_ascii_case(&entry.name)))
+}
+
+pub(crate) fn matches_query(name: &str, query: &str) -> bool {
+    let query = query.trim();
+    query.is_empty() || name.to_lowercase().contains(&query.to_lowercase())
+}
+
+/// The folder's entries as shown, in order.
+pub(crate) fn shown_entries<'a>(
+    folder: &str,
+    entries: &'a [StorageEntry],
+    options: &Options,
+) -> Vec<&'a StorageEntry> {
+    let mut shown: Vec<&StorageEntry> = entries
+        .iter()
+        .filter(|e| options.show_hidden || !is_hidden(folder, e))
+        .filter(|e| matches_query(&e.name, &options.query))
+        .collect();
+    shown.sort_by(|a, b| compare(a, b, options.sort, options.descending));
+    shown
+}
+
+/// One row of the list.
+pub(crate) fn row(folder: &str, entry: &StorageEntry) -> Value {
+    let file = !entry.is_dir;
+    json!({
+        "name": entry.name,
+        "path": join(folder, &entry.name),
+        "isDir": entry.is_dir,
+        "kind": kind_of(&entry.name, entry.is_dir).as_str(),
+        "size": entry.size,
+        "sizeText": if file { size_text(entry.size) } else { String::new() },
+        "modified": entry.modified,
+        "media": file && is_media(&entry.name),
+        "runsCode": file && runs_code(&entry.name),
+    })
+}
+
+/// The phone's storage, then each known folder it has at its root.
+pub(crate) fn places(root: &[StorageEntry]) -> Value {
+    let mut out = vec![json!({ "name": "", "path": "" })];
+    for place in PLACES {
+        if let Some(e) = root.iter().find(|e| e.is_dir && e.name.eq_ignore_ascii_case(place)) {
+            out.push(json!({ "name": e.name, "path": e.name }));
+        }
+    }
+    Value::Array(out)
+}
+
+// ---- Names ----
+
+/// Why a name can't be given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NameProblem {
+    Empty,
+    /// Has `/`, `\` or a control character, is `.` or `..`, or is too long.
+    Invalid,
+    /// Something in the folder has it (any case).
+    Taken,
+}
+
+/// The name to give, trimmed, or why it can't be: `current` is the entry
+/// being renamed, which may keep its name or change only its case.
+pub(crate) fn check_name(
+    name: &str,
+    entries: &[StorageEntry],
+    current: Option<&str>,
+) -> Result<String, NameProblem> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(NameProblem::Empty);
+    }
+    if !nectarlink_core::is_valid_storage_name(name) {
+        return Err(NameProblem::Invalid);
+    }
+    let lower = name.to_lowercase();
+    let renaming_itself = current.is_some_and(|c| c.to_lowercase() == lower);
+    if !renaming_itself && entries.iter().any(|e| e.name.to_lowercase() == lower) {
+        return Err(NameProblem::Taken);
+    }
+    Ok(name.to_owned())
+}
+
+/// `name`, or `name (2)`, `name (3)` and so on: the first one `taken` says is free.
+pub(crate) fn free_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
+    if !taken(name) {
+        return name.to_owned();
+    }
+    let (stem, ext) = match name.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() && !ext.is_empty() => (stem, Some(ext)),
+        _ => (name, None),
+    };
+    let numbered = |n: u128| match ext {
+        Some(ext) => format!("{stem} ({n}).{ext}"),
+        None => format!("{stem} ({n})"),
+    };
+    for n in 2..10_000 {
+        let candidate = numbered(n);
+        if !taken(&candidate) {
+            return candidate;
+        }
+    }
+    // Never a name that's taken: the caller writes over what it gets.
+    numbered(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos()))
+}
+
+/// A name for a phone file on this PC: the phone allows names Windows doesn't.
+pub(crate) fn local_name(name: &str) -> String {
+    nectarlink_core::storable_name(&nectarlink_core::safe_file_name(name))
+}
+
+// ---- State ----
+
+#[derive(Debug, Default)]
+struct Folder {
+    status: Status,
+    /// The folder shown, relative to the phone's storage ("" for its root).
+    path: String,
+    entries: Vec<StorageEntry>,
+    /// Bumped on each listing asked for, so a slow answer isn't shown late.
+    visit: u64,
+    /// Listed again while what's there stays shown.
+    refreshing: bool,
+}
+
+/// What a job does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JobKind {
+    Open,
+    Save,
+    Upload,
+    Delete,
+    Rename,
+    NewFolder,
+}
+
+impl JobKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            JobKind::Open => "open",
+            JobKind::Save => "save",
+            JobKind::Upload => "upload",
+            JobKind::Delete => "delete",
+            JobKind::Rename => "rename",
+            JobKind::NewFolder => "newFolder",
+        }
+    }
+}
+
+#[derive(Debug)]
+struct Job {
+    token: u64,
+    kind: JobKind,
+    /// The one file or folder it's for ("" for several).
+    name: String,
+    files: usize,
+    files_done: usize,
+    bytes: u64,
+    bytes_done: u64,
+    stop: Arc<AtomicBool>,
+    shown_at: Instant,
+}
+
+#[derive(Debug, Default)]
+struct State {
+    device: Option<DeviceId>,
+    /// Bumped when another phone is opened, so late answers are dropped.
+    generation: u64,
+    connected: bool,
+    /// Whether the Files view is on screen: changes on the phone refresh it
+    /// only then (it lists the folder again as it comes back).
+    shown: bool,
+    folder: Folder,
+    /// The phone's root, for the places.
+    root: Vec<StorageEntry>,
+    options: Options,
+    /// The folder's rows as QML reads them, and how many are hidden.
+    rows: Arc<String>,
+    shown_count: usize,
+    hidden_count: usize,
+    job: Option<Job>,
+    last_job: u64,
+    /// Files the phone has no trash for, waiting to be deleted for good or kept.
+    untrashable: Vec<String>,
+    /// Copies Open brought over in this run: (phone, path) -> (size, modified, copy).
+    opened: HashMap<(DeviceId, String), (u64, i64, PathBuf)>,
+}
+
+impl State {
+    /// Lists the folder shown again from what's known.
+    fn relist(&mut self) {
+        let shown = shown_entries(&self.folder.path, &self.folder.entries, &self.options);
+        self.shown_count = shown.len();
+        self.hidden_count = if self.options.show_hidden {
+            0
+        } else {
+            self.folder.entries.iter().filter(|e| is_hidden(&self.folder.path, e)).count()
+        };
+        self.rows =
+            Arc::new(Value::Array(shown.iter().map(|e| row(&self.folder.path, e)).collect()).to_string());
+    }
+
+    /// The entry at `path` in the folder shown.
+    fn find(&self, path: &str) -> Option<&StorageEntry> {
+        self.folder.entries.iter().find(|e| join(&self.folder.path, &e.name) == path)
+    }
+
+    /// Starts a job: its number and stop flag, or `None` while another runs.
+    fn begin_job(&mut self, kind: JobKind, name: String) -> Option<(u64, Arc<AtomicBool>)> {
+        if self.job.is_some() {
+            return None;
+        }
+        self.last_job += 1;
+        let stop = Arc::new(AtomicBool::new(false));
+        self.job = Some(Job {
+            token: self.last_job,
+            kind,
+            name,
+            files: 0,
+            files_done: 0,
+            bytes: 0,
+            bytes_done: 0,
+            stop: stop.clone(),
+            shown_at: Instant::now(),
+        });
+        Some((self.last_job, stop))
+    }
+
+    fn job_mut(&mut self, token: u64) -> Option<&mut Job> {
+        self.job.as_mut().filter(|j| j.token == token)
+    }
+
+    /// Counts what job `token` did; whether it's time to show it.
+    fn advance(&mut self, token: u64, files: usize, bytes: u64, now: Instant) -> bool {
+        let Some(job) = self.job_mut(token) else { return false };
+        job.files_done += files;
+        job.bytes_done = job.bytes_done.saturating_add(bytes);
+        if now.duration_since(job.shown_at) >= PROGRESS_EVERY || (files > 0 && job.files_done >= job.files) {
+            job.shown_at = now;
+            return true;
+        }
+        false
+    }
+
+    /// Ends job `token`: whether it was the one running.
+    fn finish_job(&mut self, token: u64) -> bool {
+        if self.job.as_ref().is_some_and(|j| j.token == token) {
+            self.job = None;
+            return true;
+        }
+        false
+    }
+}
+
+static STATE: Mutex<Option<State>> = Mutex::new(None);
+
+fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
+    f(STATE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
+}
+
+fn changed() {
+    core_host::host().hub.changed(Changes::PHONE_FILES);
+}
+
+fn show_message(text: String) {
+    crate::bridge::app::show_message(text);
+}
+
+/// What the Files view shows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct View {
+    pub device: Option<DeviceId>,
+    pub status: Status,
+    pub refreshing: bool,
+    pub connected: bool,
+    pub can_write: bool,
+    pub folder: String,
+    pub crumbs: Value,
+    pub places: Value,
+    pub rows: Arc<String>,
+    pub shown: usize,
+    pub total: usize,
+    pub hidden: usize,
+    pub sort: SortKey,
+    pub descending: bool,
+    pub query: String,
+    pub show_hidden: bool,
+    pub job: Option<JobKind>,
+    pub job_name: String,
+    pub job_files: usize,
+    pub job_files_done: usize,
+    pub job_bytes: u64,
+    pub job_bytes_done: u64,
+    pub untrashable: usize,
+}
+
+pub fn view() -> View {
+    let device = state(|s| s.device);
+    // The phone says what it allows as it connects: asked each time, as Settings does.
+    let can_write = device
+        .zip(core_host::node())
+        .is_some_and(|(d, node)| node.peer_offers(d, nectarlink_core::STORAGE_WRITE));
+    state(|s| View {
+        device: s.device,
+        status: s.folder.status,
+        refreshing: s.folder.refreshing,
+        connected: s.connected,
+        can_write,
+        folder: s.folder.path.clone(),
+        crumbs: crumbs(&s.folder.path),
+        places: places(&s.root),
+        rows: s.rows.clone(),
+        shown: s.shown_count,
+        total: s.folder.entries.len(),
+        hidden: s.hidden_count,
+        sort: s.options.sort,
+        descending: s.options.descending,
+        query: s.options.query.clone(),
+        show_hidden: s.options.show_hidden,
+        job: s.job.as_ref().map(|j| j.kind),
+        job_name: s.job.as_ref().map(|j| j.name.clone()).unwrap_or_default(),
+        job_files: s.job.as_ref().map_or(0, |j| j.files),
+        job_files_done: s.job.as_ref().map_or(0, |j| j.files_done),
+        job_bytes: s.job.as_ref().map_or(0, |j| j.bytes),
+        job_bytes_done: s.job.as_ref().map_or(0, |j| j.bytes_done),
+        untrashable: s.untrashable.len(),
+    })
+}
+
+fn is_online(device: DeviceId) -> bool {
+    core_host::host()
+        .hub
+        .read(|s| s.devices.iter().any(|d| d.id == device && matches!(d.link, LinkState::Online { .. })))
+}
+
+/// Why something didn't work, in a sentence.
+fn why(error: &Error) -> String {
+    match error {
+        Error::Denied => tr!("PhoneFiles", "The phone doesn't share its files with this PC."),
+        Error::Offline | Error::NotPaired | Error::Timeout => tr!("PhoneFiles", "The phone isn't connected."),
+        Error::NotFound => tr!("PhoneFiles", "That's gone from the phone."),
+        Error::Unsupported => tr!("PhoneFiles", "The phone doesn't let this PC change its files."),
+        Error::Io(_) => tr!("PhoneFiles", "This PC couldn't write the file."),
+        _ => tr!("PhoneFiles", "The phone couldn't do that."),
+    }
+}
+
+// ---- Browsing ----
+
+/// Shows the phone's files: its root the first time, the folder shown again
+/// after that.
+pub fn open(device: DeviceId) {
+    let connected = is_online(device);
+    let fresh = state(|s| {
+        s.shown = true;
+        if s.device == Some(device) {
+            s.connected = connected;
+            return false;
+        }
+        if let Some(job) = &s.job {
+            job.stop.store(true, Ordering::Relaxed);
+        }
+        *s = State {
+            device: Some(device),
+            generation: s.generation.wrapping_add(1),
+            connected,
+            shown: true,
+            options: Options { query: String::new(), ..s.options.clone() },
+            last_job: s.last_job,
+            opened: std::mem::take(&mut s.opened),
+            ..State::default()
+        };
+        s.relist();
+        true
+    });
+    if fresh {
+        list(String::new(), false);
+    } else {
+        reload();
+    }
+}
+
+/// The Files view left the screen.
+pub fn hide() {
+    state(|s| s.shown = false);
+}
+
+/// Lists a folder of the phone ("" for its root).
+pub fn open_folder(path: String) {
+    list(path, false);
+}
+
+/// Lists the folder shown again, keeping it shown meanwhile.
+pub fn refresh() {
+    reload();
+}
+
+fn reload() {
+    let (path, quiet) = state(|s| (s.folder.path.clone(), s.folder.status == Status::Ready));
+    list(path, quiet);
+}
+
+fn list(path: String, quiet: bool) {
+    if !nectarlink_core::is_valid_storage_dir_path(&path) {
+        return;
+    }
+    let Some((device, generation, visit)) = state(|s| {
+        let device = s.device?;
+        s.folder.visit += 1;
+        if quiet && s.folder.path == path {
+            s.folder.refreshing = true;
+        } else {
+            if s.folder.path != path {
+                s.options.query.clear();
+                s.untrashable.clear();
+            }
+            s.folder = Folder {
+                status: Status::Loading,
+                path: path.clone(),
+                visit: s.folder.visit,
+                ..Folder::default()
+            };
+            s.relist();
+        }
+        Some((device, s.generation, s.folder.visit))
+    }) else {
+        return;
+    };
+    changed();
+    let Some(node) = core_host::node() else {
+        listed(generation, visit, &path, Err(Error::Offline));
+        return;
+    };
+    core_host::spawn(async move {
+        let result = node.storage_list(device, path.clone()).await;
+        listed(generation, visit, &path, result);
+    });
+}
+
+fn listed(generation: u64, visit: u64, path: &str, result: Result<Vec<StorageEntry>, Error>) {
+    let mut gone = false;
+    let applied = state(|s| {
+        if s.generation != generation || s.folder.visit != visit {
+            return false;
+        }
+        let quiet = s.folder.refreshing;
+        s.folder.refreshing = false;
+        match result {
+            Ok(entries) => {
+                if path.is_empty() {
+                    s.root = entries.clone();
+                }
+                s.folder.entries = entries;
+                s.folder.status = Status::Ready;
+                s.connected = true;
+            }
+            Err(e) => {
+                tracing::debug!(error = %e, "can't list the phone's folder");
+                if matches!(e, Error::Offline | Error::NotPaired | Error::Timeout) {
+                    s.connected = false;
+                }
+                if quiet && matches!(e, Error::NotFound) && !path.is_empty() {
+                    // The folder shown was deleted on the phone: on to the one above it.
+                    gone = true;
+                } else if !quiet {
+                    s.folder.status = Status::of(&e);
+                }
+            }
+        }
+        s.relist();
+        true
+    });
+    if !applied {
+        return;
+    }
+    changed();
+    if gone {
+        let above = path.rsplit_once('/').map(|(above, _)| above.to_owned()).unwrap_or_default();
+        list(above, false);
+    }
+}
+
+/// Sorts by `key` ("name", "date", "size" or "kind"); the same key again
+/// turns the order round.
+pub fn set_sort(key: &str) {
+    let Some(key) = SortKey::parse(key) else { return };
+    state(|s| {
+        s.options.sort_by(key);
+        s.relist();
+    });
+    changed();
+}
+
+/// Shows only the names in the folder with `query` in them.
+pub fn set_query(query: String) {
+    let differs = state(|s| {
+        if s.options.query == query {
+            return false;
+        }
+        s.options.query = query;
+        s.relist();
+        true
+    });
+    if differs {
+        changed();
+    }
+}
+
+pub fn set_show_hidden(show: bool) {
+    state(|s| {
+        s.options.show_hidden = show;
+        s.relist();
+    });
+    changed();
+}
+
+pub fn on_event(event: &NodeEvent) {
+    let device = state(|s| s.device);
+    match event {
+        NodeEvent::LinkChanged { device: d, link } if Some(*d) == device => match link {
+            LinkState::Online { .. } => {
+                let (back, shown) = state(|s| (!std::mem::replace(&mut s.connected, true), s.shown));
+                if back {
+                    changed();
+                    if shown {
+                        reload();
+                    }
+                }
+            }
+            LinkState::Offline { .. } => {
+                let went = state(|s| std::mem::replace(&mut s.connected, false));
+                if went {
+                    changed();
+                }
+            }
+            LinkState::Connecting => {}
+        },
+        NodeEvent::StorageChanged { device: d, path } if Some(*d) == device => {
+            let refresh = state(|s| s.shown && s.folder.path == *path && s.folder.status == Status::Ready);
+            if refresh {
+                reload();
+            }
+        }
+        NodeEvent::DeviceRemoved(d) if Some(*d) == device => {
+            state(|s| {
+                if let Some(job) = &s.job {
+                    job.stop.store(true, Ordering::Relaxed);
+                }
+                *s = State {
+                    generation: s.generation.wrapping_add(1),
+                    options: s.options.clone(),
+                    last_job: s.last_job,
+                    ..State::default()
+                };
+                s.relist();
+            });
+            changed();
+        }
+        _ => {}
+    }
+}
+
+// ---- Jobs ----
+
+/// How a job ended early.
+#[derive(Debug)]
+enum Failed {
+    /// Stop was pressed.
+    Stopped,
+    Error(Error),
+}
+
+impl From<Error> for Failed {
+    fn from(e: Error) -> Self {
+        Failed::Error(e)
+    }
+}
+
+impl From<std::io::Error> for Failed {
+    fn from(e: std::io::Error) -> Self {
+        Failed::Error(Error::Io(e))
+    }
+}
+
+/// Whether `error` means the phone went away, so going on is pointless.
+fn lost(error: &Error) -> bool {
+    matches!(error, Error::Offline | Error::NotPaired | Error::Timeout)
+}
+
+fn begin(kind: JobKind, name: String) -> Option<(DeviceId, Node, u64, Arc<AtomicBool>)> {
+    let node = core_host::node()?;
+    let (device, token, stop) = state(|s| {
+        let device = s.device.filter(|_| s.connected)?;
+        let (token, stop) = s.begin_job(kind, name)?;
+        Some((device, token, stop))
+    })?;
+    changed();
+    Some((device, node, token, stop))
+}
+
+fn set_totals(token: u64, files: usize, bytes: u64) {
+    state(|s| {
+        if let Some(job) = s.job_mut(token) {
+            job.files = files;
+            job.bytes = bytes;
+        }
+    });
+    changed();
+}
+
+fn advance(token: u64, files: usize, bytes: u64) {
+    if state(|s| s.advance(token, files, bytes, Instant::now())) {
+        changed();
+    }
+}
+
+fn finish(token: u64) {
+    if state(|s| s.finish_job(token)) {
+        changed();
+    }
+}
+
+/// Stops the job running (what's done stays done).
+pub fn stop() {
+    state(|s| {
+        if let Some(job) = &s.job {
+            job.stop.store(true, Ordering::Relaxed);
+        }
+    });
+}
+
+/// Resolves once Stop is pressed.
+async fn stopped(stop: &AtomicBool) {
+    while !stop.load(Ordering::Relaxed) {
+        tokio::time::sleep(Duration::from_millis(150)).await;
+    }
+}
+
+/// Writes the phone's file `remote` to `dest`, with its date and the mark a
+/// download gets. Nothing is left behind when it doesn't finish.
+async fn read_to_file(
+    node: &Node,
+    device: DeviceId,
+    remote: String,
+    dest: &Path,
+    token: u64,
+    stop: &AtomicBool,
+) -> Result<(), Failed> {
+    let result = write_file(node, device, remote, dest, token, stop).await;
+    if result.is_err() {
+        let _ = tokio::fs::remove_file(dest).await;
+    }
+    result
+}
+
+async fn write_file(
+    node: &Node,
+    device: DeviceId,
+    remote: String,
+    dest: &Path,
+    token: u64,
+    stop: &AtomicBool,
+) -> Result<(), Failed> {
+    use tokio::io::AsyncWriteExt;
+
+    let (meta, mut recv) = node.storage_read_stream(device, remote, 0, None).await?;
+    if let Some(parent) = dest.parent() {
+        tokio::fs::create_dir_all(parent).await?;
+    }
+    let mut file = tokio::fs::File::create(dest).await?;
+    let mut written = 0u64;
+    while let Some(chunk) = recv.read_chunk(STREAM_CHUNK).await.map_err(|e| Error::Network(e.to_string()))? {
+        if stop.load(Ordering::Relaxed) {
+            return Err(Failed::Stopped);
+        }
+        written += chunk.len() as u64;
+        if written > meta.length {
+            return Err(Error::Protocol("more bytes than announced".into()).into());
+        }
+        file.write_all(&chunk).await?;
+        advance(token, 0, chunk.len() as u64);
+    }
+    if written != meta.length {
+        return Err(Error::Network("the file came in part".into()).into());
+    }
+    file.flush().await?;
+    let file = file.into_std().await;
+    if let Ok(ms) = u64::try_from(meta.modified) {
+        let _ = file.set_modified(std::time::UNIX_EPOCH + Duration::from_millis(ms));
+    }
+    drop(file);
+    nectarlink_core::mark_from_elsewhere(dest);
+    Ok(())
+}
+
+// ---- Open ----
+
+/// Where Open's copies wait for their app. Emptied when the app quits.
+fn open_dir() -> PathBuf {
+    core_host::host().data_dir.join("cache").join("phone-files")
+}
+
+/// Opens the file at `path` (in the folder shown) in this PC's app for it,
+/// from a copy brought here first; a folder opens in the list.
+pub fn open_file(path: String) {
+    let Some(entry) = state(|s| s.find(&path).cloned()) else { return };
+    if entry.is_dir {
+        open_folder(path);
+        return;
+    }
+    if runs_code(&entry.name) {
+        show_message(tr!(
+            "PhoneFiles",
+            "%1 could run a program on this PC, so it doesn't open from here. Save it to the PC first if you trust it.",
+            entry.name
+        ));
+        return;
+    }
+    if entry.size > LARGEST_TO_OPEN {
+        show_message(tr!(
+            "PhoneFiles",
+            "%1 is too large to open from here. Save it to the PC instead.",
+            entry.name
+        ));
+        return;
+    }
+    // A copy brought over in this run opens again while the phone's file is the same.
+    let copy = state(|s| {
+        let (size, modified, copy) = s.opened.get(&(s.device?, path.clone()))?;
+        (*size == entry.size && *modified == entry.modified && copy.exists()).then(|| copy.clone())
+    });
+    if let Some(copy) = copy {
+        crate::transfers::open(&copy);
+        return;
+    }
+    let Some((device, node, token, stop)) = begin(JobKind::Open, entry.name.clone()) else { return };
+    set_totals(token, 1, entry.size);
+    core_host::spawn(async move {
+        let dir = open_dir().join(token.to_string());
+        let dest = dir.join(local_name(&entry.name));
+        let result = read_to_file(&node, device, path.clone(), &dest, token, &stop).await;
+        finish(token);
+        match result {
+            Ok(()) => {
+                state(|s| {
+                    s.opened.insert((device, path), (entry.size, entry.modified, dest.clone()));
+                });
+                crate::transfers::open(&dest);
+            }
+            Err(failed) => {
+                let _ = tokio::fs::remove_dir_all(&dir).await;
+                if let Failed::Error(e) = failed {
+                    tracing::debug!(error = %e, "can't bring a phone file over to open it");
+                    show_message(why(&e));
+                }
+            }
+        }
+    });
+}
+
+/// Removes Open's copies (when the app quits; one still open in its app stays).
+pub fn clean_up() {
+    if let Some(host) = core_host::try_host() {
+        let _ = std::fs::remove_dir_all(host.data_dir.join("cache").join("phone-files"));
+    }
+}
+
+// ---- Save ----
+
+/// A file to bring over.
+#[derive(Debug, Clone, PartialEq)]
+struct Download {
+    remote: String,
+    local: PathBuf,
+    size: u64,
+}
+
+#[derive(Debug, Default)]
+struct DownloadPlan {
+    dirs: Vec<PathBuf>,
+    files: Vec<Download>,
+    /// Files left out past [`MOST_FILES`] or [`DEEPEST`].
+    left_out: bool,
+}
+
+/// A free name in `dir` for `name`, not one already planned.
+fn reserve(dir: &Path, name: &str, taken: &mut HashSet<PathBuf>) -> PathBuf {
+    let free = free_name(&local_name(name), |n| {
+        let path = dir.join(n);
+        taken.contains(&path) || path.exists()
+    });
+    let path = dir.join(free);
+    taken.insert(path.clone());
+    path
+}
+
+/// What saving `picked` (paths in the folder shown, with their entries) to
+/// `dest` brings over, walking the folders on the phone.
+async fn plan_download(
+    node: &Node,
+    device: DeviceId,
+    stop: &AtomicBool,
+    picked: Vec<(String, StorageEntry)>,
+    dest: &Path,
+) -> Result<DownloadPlan, Failed> {
+    let mut plan = DownloadPlan::default();
+    let mut taken = HashSet::new();
+    for (path, entry) in picked {
+        let local = reserve(dest, &entry.name, &mut taken);
+        if !entry.is_dir {
+            plan.files.push(Download { remote: path, local, size: entry.size });
+            continue;
+        }
+        plan.dirs.push(local.clone());
+        let mut pending = vec![(path, local, 0usize)];
+        while let Some((remote, local, depth)) = pending.pop() {
+            if stop.load(Ordering::Relaxed) {
+                return Err(Failed::Stopped);
+            }
+            for child in node.storage_list(device, remote.clone()).await? {
+                let child_remote = join(&remote, &child.name);
+                // Two names the phone tells apart can be one name here (`a?` and `a_`).
+                let child_local = reserve(&local, &child.name, &mut taken);
+                if child.is_dir {
+                    if depth + 1 >= DEEPEST {
+                        plan.left_out = true;
+                        continue;
+                    }
+                    plan.dirs.push(child_local.clone());
+                    pending.push((child_remote, child_local, depth + 1));
+                } else if plan.files.len() >= MOST_FILES {
+                    plan.left_out = true;
+                } else {
+                    plan.files.push(Download { remote: child_remote, local: child_local, size: child.size });
+                }
+            }
+        }
+    }
+    Ok(plan)
+}
+
+/// Saves the files and folders at `paths` (in the folder shown) to `folder`,
+/// or the folder received files go to.
+pub fn save_items(paths: Vec<String>, folder: Option<PathBuf>) {
+    let picked: Vec<(String, StorageEntry)> =
+        state(|s| paths.iter().filter_map(|p| s.find(p).map(|e| (p.clone(), e.clone()))).collect());
+    if picked.is_empty() {
+        return;
+    }
+    let dest = folder.unwrap_or_else(core_host::downloads_dir);
+    let name = if picked.len() == 1 { picked[0].1.name.clone() } else { String::new() };
+    let Some((device, node, token, stop)) = begin(JobKind::Save, name) else { return };
+    core_host::spawn(async move {
+        let result = save(&node, device, token, &stop, picked, &dest).await;
+        finish(token);
+        let place = core_host::folder_label(&dest);
+        match result {
+            Ok(report) => show_message(report.message(&place)),
+            Err(Failed::Stopped) => {}
+            Err(Failed::Error(e)) => {
+                tracing::debug!(error = %e, "can't save files from the phone");
+                show_message(why(&e));
+            }
+        }
+    });
+}
+
+/// What a Save did.
+#[derive(Debug, Default)]
+struct SaveReport {
+    saved: usize,
+    failed: usize,
+    left_out: bool,
+    /// The file's name when it was one file.
+    single: Option<String>,
+}
+
+impl SaveReport {
+    fn message(&self, place: &str) -> String {
+        let done = match (&self.single, self.saved) {
+            (Some(name), 1) => tr!("PhoneFiles", "Saved %1 to %2.", name, place),
+            (None, 1) => tr!("PhoneFiles", "Saved 1 file to %1.", place),
+            (_, 0) => tr!("PhoneFiles", "Nothing was saved."),
+            (_, n) => tr!("PhoneFiles", "Saved %1 files to %2.", n, place),
+        };
+        let mut out = done;
+        if self.failed > 0 {
+            out.push(' ');
+            out.push_str(&tr!("PhoneFiles", "%1 couldn't be brought over.", self.failed));
+        }
+        if self.left_out {
+            out.push(' ');
+            out.push_str(&tr!(
+                "PhoneFiles",
+                "Some were left out: one Save takes up to %1 files, %2 folders deep.",
+                MOST_FILES,
+                DEEPEST
+            ));
+        }
+        out
+    }
+}
+
+async fn save(
+    node: &Node,
+    device: DeviceId,
+    token: u64,
+    stop: &AtomicBool,
+    picked: Vec<(String, StorageEntry)>,
+    dest: &Path,
+) -> Result<SaveReport, Failed> {
+    tokio::fs::create_dir_all(dest).await?;
+    let single = (picked.len() == 1 && !picked[0].1.is_dir).then(|| picked[0].1.name.clone());
+    let plan = plan_download(node, device, stop, picked, dest).await?;
+    set_totals(token, plan.files.len(), plan.files.iter().map(|f| f.size).sum());
+    for dir in &plan.dirs {
+        tokio::fs::create_dir_all(dir).await?;
+    }
+    let mut report = SaveReport { left_out: plan.left_out, single, ..SaveReport::default() };
+    for file in &plan.files {
+        if stop.load(Ordering::Relaxed) {
+            return Err(Failed::Stopped);
+        }
+        match read_to_file(node, device, file.remote.clone(), &file.local, token, stop).await {
+            Ok(()) => report.saved += 1,
+            Err(Failed::Error(e)) if !lost(&e) => {
+                tracing::debug!(error = %e, "can't save a file from the phone");
+                report.failed += 1;
+            }
+            Err(failed) => return Err(failed),
+        }
+        advance(token, 1, 0);
+    }
+    Ok(report)
+}
+
+// ---- Upload ----
+
+/// A file to send.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Upload {
+    pub local: PathBuf,
+    pub remote: String,
+    pub size: u64,
+}
+
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct UploadPlan {
+    /// Folders to make on the phone, each after the one it's in.
+    pub dirs: Vec<String>,
+    pub files: Vec<Upload>,
+    /// Entries left out: past the limits, links, or names the phone can't take.
+    pub left_out: usize,
+}
+
+/// What sending `sources` (files and folders on this PC) to `folder` on the
+/// phone, which has `existing` in it, sends. Names already in the folder get a
+/// number, and links inside folders are skipped.
+pub(crate) fn plan_upload(sources: &[PathBuf], folder: &str, existing: &[String]) -> UploadPlan {
+    let mut plan = UploadPlan::default();
+    let mut taken: HashSet<String> = existing.iter().map(|n| n.to_lowercase()).collect();
+    for source in sources {
+        let Ok(meta) = std::fs::metadata(source) else {
+            plan.left_out += 1;
+            continue;
+        };
+        let Some(name) = source.file_name().and_then(|n| n.to_str()) else {
+            plan.left_out += 1;
+            continue;
+        };
+        let name = free_name(name, |n| taken.contains(&n.to_lowercase()));
+        taken.insert(name.to_lowercase());
+        let remote = join(folder, &name);
+        if !nectarlink_core::is_valid_storage_path(&remote) {
+            plan.left_out += 1;
+            continue;
+        }
+        if meta.is_dir() {
+            plan.dirs.push(remote.clone());
+            walk_local(source, &remote, 0, &mut plan);
+        } else if plan.files.len() < MOST_FILES {
+            plan.files.push(Upload { local: source.clone(), remote, size: meta.len() });
+        } else {
+            plan.left_out += 1;
+        }
+    }
+    plan
+}
+
+fn walk_local(dir: &Path, remote: &str, depth: usize, plan: &mut UploadPlan) {
+    let Ok(read) = std::fs::read_dir(dir) else {
+        plan.left_out += 1;
+        return;
+    };
+    let mut children: Vec<_> = read.filter_map(Result::ok).collect();
+    children.sort_by_key(|e| e.file_name());
+    for child in children {
+        let Ok(kind) = child.file_type() else { continue };
+        let path = child.path();
+        let name = child.file_name();
+        let child_remote = name.to_str().map(|n| join(remote, n));
+        let Some(child_remote) = child_remote.filter(|r| nectarlink_core::is_valid_storage_path(r)) else {
+            plan.left_out += 1;
+            continue;
+        };
+        if kind.is_symlink() {
+            plan.left_out += 1;
+        } else if kind.is_dir() {
+            if depth + 1 >= DEEPEST {
+                plan.left_out += 1;
+                continue;
+            }
+            plan.dirs.push(child_remote.clone());
+            walk_local(&path, &child_remote, depth + 1, plan);
+        } else if plan.files.len() >= MOST_FILES {
+            plan.left_out += 1;
+        } else {
+            let size = child.metadata().map(|m| m.len()).unwrap_or(0);
+            plan.files.push(Upload { local: path, remote: child_remote, size });
+        }
+    }
+}
+
+/// Sends files and folders on this PC to the folder shown.
+pub fn upload(sources: Vec<PathBuf>) {
+    let sources: Vec<PathBuf> = sources.into_iter().filter(|p| !p.as_os_str().is_empty()).collect();
+    if sources.is_empty() {
+        return;
+    }
+    let Some((folder, existing)) = state(|s| {
+        (s.folder.status == Status::Ready).then(|| {
+            (s.folder.path.clone(), s.folder.entries.iter().map(|e| e.name.clone()).collect::<Vec<_>>())
+        })
+    }) else {
+        return;
+    };
+    let name = match sources.as_slice() {
+        [one] => one.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+        _ => String::new(),
+    };
+    let Some((device, node, token, stop)) = begin(JobKind::Upload, name) else { return };
+    core_host::spawn(async move {
+        let plan = tokio::task::spawn_blocking(move || plan_upload(&sources, &folder, &existing)).await;
+        let result = match plan {
+            Ok(plan) => send(&node, device, token, &stop, plan).await,
+            Err(e) => Err(Failed::Error(Error::Internal(e.to_string()))),
+        };
+        finish(token);
+        match result {
+            Ok((sent, failed, single)) => {
+                let mut text = match (single, sent) {
+                    (Some(name), 1) => tr!("PhoneFiles", "Sent %1 to the phone.", name),
+                    (None, 1) => tr!("PhoneFiles", "Sent 1 file to the phone."),
+                    (_, 0) => tr!("PhoneFiles", "Nothing was sent."),
+                    (_, n) => tr!("PhoneFiles", "Sent %1 files to the phone.", n),
+                };
+                if failed > 0 {
+                    text.push(' ');
+                    text.push_str(&tr!("PhoneFiles", "%1 couldn't be sent.", failed));
+                }
+                show_message(text);
+            }
+            Err(Failed::Stopped) => {}
+            Err(Failed::Error(e)) => {
+                tracing::debug!(error = %e, "can't send files to the phone");
+                show_message(why(&e));
+            }
+        }
+        reload();
+    });
+}
+
+/// Sends what `plan` holds: (sent, not sent, the one file's name).
+async fn send(
+    node: &Node,
+    device: DeviceId,
+    token: u64,
+    stop: &AtomicBool,
+    plan: UploadPlan,
+) -> Result<(usize, usize, Option<String>), Failed> {
+    set_totals(token, plan.files.len(), plan.files.iter().map(|f| f.size).sum());
+    for dir in &plan.dirs {
+        if stop.load(Ordering::Relaxed) {
+            return Err(Failed::Stopped);
+        }
+        node.storage_mkdir(device, dir.clone()).await?;
+    }
+    let single = match (plan.dirs.is_empty(), plan.files.as_slice()) {
+        (true, [one]) => one.local.file_name().map(|n| n.to_string_lossy().into_owned()),
+        _ => None,
+    };
+    // What was left out counts as not sent.
+    let (mut sent, mut failed) = (0usize, plan.left_out);
+    for file in &plan.files {
+        let written = tokio::select! {
+            written = node.storage_write(device, file.remote.clone(), &file.local) => written,
+            () = stopped(stop) => return Err(Failed::Stopped),
+        };
+        match written {
+            Ok(_) => sent += 1,
+            Err(e) if !lost(&e) && !matches!(e, Error::Denied | Error::Unsupported) => {
+                tracing::debug!(error = %e, "can't send a file to the phone");
+                failed += 1;
+            }
+            Err(e) => return Err(e.into()),
+        }
+        advance(token, 1, file.size);
+    }
+    Ok((sent, failed, single))
+}
+
+// ---- Rename and New folder ----
+
+fn name_problem(problem: NameProblem, name: &str) -> String {
+    match problem {
+        NameProblem::Empty => tr!("PhoneFiles", "Type a name."),
+        NameProblem::Invalid => tr!("PhoneFiles", "A name can't have / or \\ in it, or be . or .."),
+        NameProblem::Taken => tr!("PhoneFiles", "There's already something called %1 here.", name.trim()),
+    }
+}
+
+/// Renames the entry at `path` (in the folder shown) to `name`: "" when it
+/// goes ahead, or why it can't.
+pub fn rename(path: String, name: String) -> String {
+    let checked = state(|s| {
+        let entry = s.find(&path)?.clone();
+        Some(
+            check_name(&name, &s.folder.entries, Some(&entry.name))
+                .map(|n| (n, s.folder.path.clone(), entry)),
+        )
+    });
+    let (new_name, folder, entry) = match checked {
+        None => return String::new(),
+        Some(Err(problem)) => return name_problem(problem, &name),
+        Some(Ok(found)) => found,
+    };
+    if new_name == entry.name {
+        return String::new();
+    }
+    let Some((device, node, token, _stop)) = begin(JobKind::Rename, entry.name.clone()) else {
+        return String::new();
+    };
+    core_host::spawn(async move {
+        let result = node.storage_rename(device, path, join(&folder, &new_name), false).await;
+        finish(token);
+        if let Err(e) = result {
+            tracing::debug!(error = %e, "can't rename on the phone");
+            show_message(why(&e));
+        }
+        reload();
+    });
+    String::new()
+}
+
+/// A name for a new folder that isn't taken in the folder shown.
+pub fn new_folder_name() -> String {
+    let base = tr!("PhoneFiles", "New folder");
+    state(|s| free_name(&base, |n| s.folder.entries.iter().any(|e| e.name.eq_ignore_ascii_case(n))))
+}
+
+/// Makes a folder called `name` in the folder shown: "" when it goes ahead,
+/// or why it can't.
+pub fn new_folder(name: String) -> String {
+    let checked = state(|s| {
+        (s.folder.status == Status::Ready)
+            .then(|| check_name(&name, &s.folder.entries, None).map(|n| (n, s.folder.path.clone())))
+    });
+    let (new_name, folder) = match checked {
+        None => return String::new(),
+        Some(Err(problem)) => return name_problem(problem, &name),
+        Some(Ok(found)) => found,
+    };
+    let Some((device, node, token, _stop)) = begin(JobKind::NewFolder, new_name.clone()) else {
+        return String::new();
+    };
+    core_host::spawn(async move {
+        let result = node.storage_mkdir(device, join(&folder, &new_name)).await;
+        finish(token);
+        if let Err(e) = result {
+            tracing::debug!(error = %e, "can't make a folder on the phone");
+            show_message(why(&e));
+        }
+        reload();
+    });
+    String::new()
+}
+
+// ---- Delete ----
+
+/// What a Delete did.
+#[derive(Debug, Default, PartialEq)]
+struct DeleteReport {
+    trashed: usize,
+    deleted: usize,
+    failed: usize,
+    /// Asked to go to the trash, but the phone has none for them.
+    untrashable: Vec<String>,
+    /// The name, when it was one.
+    single: Option<String>,
+}
+
+impl DeleteReport {
+    fn message(&self) -> Option<String> {
+        let name = self.single.as_deref().unwrap_or_default();
+        let done = match (self.trashed, self.deleted) {
+            (0, 0) => None,
+            (1, 0) if self.single.is_some() => {
+                Some(tr!("PhoneFiles", "Moved %1 to the phone's trash.", name))
+            }
+            (1, 0) => Some(tr!("PhoneFiles", "Moved 1 item to the phone's trash.")),
+            (n, 0) => Some(tr!("PhoneFiles", "Moved %1 items to the phone's trash.", n)),
+            (0, 1) if self.single.is_some() => Some(tr!("PhoneFiles", "Deleted %1.", name)),
+            (0, 1) => Some(tr!("PhoneFiles", "Deleted 1 item.")),
+            (0, n) => Some(tr!("PhoneFiles", "Deleted %1 items.", n)),
+            (t, d) => Some(tr!("PhoneFiles", "Moved %1 items to the phone's trash and deleted %2.", t, d)),
+        };
+        let failed = (self.failed > 0).then(|| tr!("PhoneFiles", "%1 couldn't be deleted.", self.failed));
+        match (done, failed) {
+            (Some(done), Some(failed)) => Some(format!("{done} {failed}")),
+            (done, failed) => done.or(failed),
+        }
+    }
+}
+
+/// Deletes the entries at `paths` (in the folder shown). Photos, videos and
+/// music go to the phone's trash where it has one. With `for_good` (asked
+/// as "Delete for good?"), the rest is deleted for good; without it, what
+/// can't go to the trash waits for [`delete_untrashable`] or [`keep_untrashable`].
+pub fn delete_items(paths: Vec<String>, for_good: bool) {
+    let picked: Vec<(String, String)> =
+        state(|s| paths.iter().filter_map(|p| s.find(p).map(|e| (p.clone(), e.name.clone()))).collect());
+    run_delete(picked, for_good, false);
+}
+
+/// Deletes for good what couldn't go to the phone's trash.
+pub fn delete_untrashable() {
+    let picked: Vec<(String, String)> = state(|s| {
+        std::mem::take(&mut s.untrashable)
+            .into_iter()
+            .map(|p| {
+                let name = p.rsplit('/').next().unwrap_or(&p).to_owned();
+                (p, name)
+            })
+            .collect()
+    });
+    run_delete(picked, true, true);
+}
+
+/// Keeps what couldn't go to the phone's trash.
+pub fn keep_untrashable() {
+    state(|s| s.untrashable.clear());
+    changed();
+}
+
+fn run_delete(picked: Vec<(String, String)>, for_good: bool, skip_trash: bool) {
+    if picked.is_empty() {
+        changed();
+        return;
+    }
+    let single = (picked.len() == 1).then(|| picked[0].1.clone());
+    let Some((device, node, token, stop)) = begin(JobKind::Delete, single.clone().unwrap_or_default()) else {
+        return;
+    };
+    set_totals(token, picked.len(), 0);
+    core_host::spawn(async move {
+        let mut report = DeleteReport { single, ..DeleteReport::default() };
+        let mut ended = None;
+        for (path, _) in picked {
+            if stop.load(Ordering::Relaxed) {
+                break;
+            }
+            // The phone moves a photo, video or song to its trash, and says
+            // DENIED for anything else unless deleting it was confirmed.
+            let to_trash = if skip_trash {
+                Err(Error::Denied)
+            } else {
+                node.storage_delete(device, path.clone(), false).await
+            };
+            match to_trash {
+                Ok(()) => report.trashed += 1,
+                Err(Error::Denied) if for_good => match node.storage_delete(device, path, true).await {
+                    Ok(()) => report.deleted += 1,
+                    Err(e) if lost(&e) => {
+                        ended = Some(e);
+                        break;
+                    }
+                    Err(e) => {
+                        tracing::debug!(error = %e, "can't delete on the phone");
+                        report.failed += 1;
+                    }
+                },
+                Err(Error::Denied) => report.untrashable.push(path),
+                Err(e) if lost(&e) => {
+                    ended = Some(e);
+                    break;
+                }
+                Err(e) => {
+                    tracing::debug!(error = %e, "can't delete on the phone");
+                    report.failed += 1;
+                }
+            }
+            advance(token, 1, 0);
+        }
+        state(|s| {
+            if s.device == Some(device) {
+                s.untrashable = std::mem::take(&mut report.untrashable);
+            }
+        });
+        finish(token);
+        if let Some(text) = report.message() {
+            show_message(text);
+        } else if let Some(e) = ended {
+            show_message(why(&e));
+        }
+        reload();
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(name: &str, size: u64, modified: i64) -> StorageEntry {
+        StorageEntry { name: name.into(), size, modified, is_dir: false }
+    }
+
+    fn dir(name: &str) -> StorageEntry {
+        StorageEntry { name: name.into(), size: 0, modified: 1, is_dir: true }
+    }
+
+    fn names(entries: Vec<&StorageEntry>) -> Vec<&str> {
+        entries.into_iter().map(|e| e.name.as_str()).collect()
+    }
+
+    #[test]
+    fn names_sort_the_way_people_count() {
+        assert_eq!(natural_cmp("IMG_2.jpg", "IMG_10.jpg"), Order::Less);
+        assert_eq!(natural_cmp("img_10.jpg", "IMG_9.jpg"), Order::Greater);
+        assert_eq!(natural_cmp("a", "B"), Order::Less, "any case");
+        assert_eq!(natural_cmp("track 01", "track 1"), Order::Greater, "the same number, more zeros after");
+        assert_eq!(natural_cmp("x", "x1"), Order::Less);
+        assert_eq!(
+            natural_cmp("Report", "report"),
+            "Report".cmp("report"),
+            "only case apart: still one order"
+        );
+        assert_eq!(
+            natural_cmp("99999999999999999999999", "100000000000000000000000"),
+            Order::Less,
+            "no overflow"
+        );
+    }
+
+    #[test]
+    fn folders_come_first_whichever_way_the_rest_goes() {
+        let entries =
+            vec![file("b.txt", 5, 30), dir("Zed"), file("a.txt", 50, 10), dir("Alpha"), file("c.txt", 1, 20)];
+        let mut options = Options::default();
+        assert_eq!(names(shown_entries("", &entries, &options)), ["Alpha", "Zed", "a.txt", "b.txt", "c.txt"]);
+        options.sort_by(SortKey::Date);
+        assert!(options.descending, "newest first");
+        assert_eq!(names(shown_entries("", &entries, &options)), ["Alpha", "Zed", "b.txt", "c.txt", "a.txt"]);
+        options.sort_by(SortKey::Size);
+        assert!(options.descending, "largest first");
+        assert_eq!(names(shown_entries("", &entries, &options)), ["Alpha", "Zed", "a.txt", "b.txt", "c.txt"]);
+        options.sort_by(SortKey::Size);
+        assert!(!options.descending, "the same key again turns it round");
+        assert_eq!(names(shown_entries("", &entries, &options)), ["Alpha", "Zed", "c.txt", "b.txt", "a.txt"]);
+        options.sort_by(SortKey::Name);
+        assert!(!options.descending, "names start from A");
+        options.sort_by(SortKey::Name);
+        assert_eq!(names(shown_entries("", &entries, &options)), ["Zed", "Alpha", "c.txt", "b.txt", "a.txt"]);
+    }
+
+    #[test]
+    fn kind_sorts_by_what_a_file_is_then_by_name() {
+        let entries =
+            vec![file("song.mp3", 1, 1), file("b.pdf", 1, 1), file("a.zip", 1, 1), file("a.pdf", 1, 1)];
+        let options = Options { sort: SortKey::Kind, ..Options::default() };
+        assert_eq!(names(shown_entries("", &entries, &options)), ["a.pdf", "b.pdf", "song.mp3", "a.zip"]);
+    }
+
+    #[test]
+    fn equal_dates_keep_names_in_order() {
+        let entries = vec![file("b", 1, 5), file("a", 1, 5), file("c", 1, 9)];
+        let options = Options { sort: SortKey::Date, descending: true, ..Options::default() };
+        assert_eq!(names(shown_entries("", &entries, &options)), ["c", "a", "b"]);
+    }
+
+    #[test]
+    fn hidden_files_and_androids_folders_stay_out_of_sight_until_asked() {
+        let entries =
+            vec![dir("Android"), dir("LOST.DIR"), dir(".thumbnails"), file(".nomedia", 0, 1), dir("DCIM")];
+        let mut options = Options::default();
+        assert_eq!(names(shown_entries("", &entries, &options)), ["DCIM"]);
+        assert_eq!(
+            names(shown_entries("DCIM", &[dir("Android"), file(".x", 1, 1)], &options)),
+            ["Android"],
+            "only the root's Android folder is the system's"
+        );
+        options.show_hidden = true;
+        assert_eq!(shown_entries("", &entries, &options).len(), 5);
+    }
+
+    #[test]
+    fn search_finds_names_in_any_case() {
+        let entries = vec![file("Holiday.JPG", 1, 1), file("notes.txt", 1, 1), dir("Holidays 2025")];
+        let options = Options { query: "  holi ".into(), ..Options::default() };
+        assert_eq!(names(shown_entries("", &entries, &options)), ["Holidays 2025", "Holiday.JPG"]);
+        assert!(matches_query("Ünïcode", "ÜNÏ"));
+        assert!(matches_query("anything", ""));
+    }
+
+    #[test]
+    fn a_row_says_what_the_file_is() {
+        let r = row("Download", &file("Setup.EXE", 2048, 7));
+        assert_eq!(r["path"], "Download/Setup.EXE");
+        assert_eq!(r["kind"], "other");
+        assert_eq!(r["sizeText"], "2 KB");
+        assert_eq!(r["runsCode"], true);
+        assert_eq!(r["media"], false);
+        let r = row("", &file("IMG_1.heic", 3 * 1024 * 1024, 7));
+        assert_eq!(r["path"], "IMG_1.heic");
+        assert_eq!(r["kind"], "image");
+        assert_eq!(r["media"], true, "the phone moves it to its trash");
+        let r = row("", &dir("Music"));
+        assert_eq!(r["kind"], "folder");
+        assert_eq!(r["sizeText"], "");
+        assert_eq!(r["media"], false, "a folder is deleted, not trashed");
+    }
+
+    #[test]
+    fn kinds_and_extensions() {
+        assert_eq!(extension(".nomedia"), "");
+        assert_eq!(extension("archive.tar.GZ"), "gz");
+        assert_eq!(extension("README"), "");
+        assert_eq!(extension("trailing."), "");
+        assert_eq!(kind_of("a.apk", false), Kind::Package);
+        assert_eq!(kind_of("a.apk", true), Kind::Folder);
+        assert_eq!(kind_of("Voice 001.m4a", false), Kind::Audio);
+        assert_eq!(kind_of("clip.MP4", false), Kind::Video);
+        assert_eq!(kind_of("report.docx", false), Kind::Document);
+        assert_eq!(kind_of("backup.7z", false), Kind::Archive);
+        assert!(runs_code("script.PS1"));
+        assert!(runs_code("install.msi"));
+        assert!(!runs_code("photo.jpg"));
+        assert!(!runs_code(".exe"), "a dot file has no extension");
+    }
+
+    #[test]
+    fn sizes_read_as_people_say_them() {
+        assert_eq!(size_text(0), "0 B");
+        assert_eq!(size_text(1023), "1023 B");
+        assert_eq!(size_text(1024), "1 KB");
+        assert_eq!(size_text(1536), "2 KB");
+        assert_eq!(size_text(5 * 1024 * 1024 + 512 * 1024), "5.5 MB");
+        assert_eq!(size_text(3 * 1024 * 1024 * 1024), "3.0 GB");
+    }
+
+    #[test]
+    fn places_list_the_known_folders_the_phone_has() {
+        let root = vec![dir("Music"), dir("download"), dir("Signal"), file("DCIM", 1, 1), dir("Pictures")];
+        assert_eq!(
+            places(&root),
+            json!([
+                { "name": "", "path": "" },
+                { "name": "download", "path": "download" },
+                { "name": "Pictures", "path": "Pictures" },
+                { "name": "Music", "path": "Music" }
+            ]),
+            "in their own order, as the phone names them, folders only"
+        );
+        assert_eq!(places(&[]), json!([{ "name": "", "path": "" }]));
+    }
+
+    #[test]
+    fn names_are_checked_before_they_reach_the_phone() {
+        let entries = vec![file("notes.txt", 1, 1), dir("Work")];
+        assert_eq!(check_name("  plan.txt ", &entries, None), Ok("plan.txt".into()));
+        assert_eq!(check_name("   ", &entries, None), Err(NameProblem::Empty));
+        assert_eq!(check_name("a/b", &entries, None), Err(NameProblem::Invalid));
+        assert_eq!(check_name("a\\b", &entries, None), Err(NameProblem::Invalid));
+        assert_eq!(check_name("..", &entries, None), Err(NameProblem::Invalid));
+        assert_eq!(check_name(&"x".repeat(256), &entries, None), Err(NameProblem::Invalid));
+        assert_eq!(check_name("work", &entries, None), Err(NameProblem::Taken), "any case");
+        assert_eq!(
+            check_name("Notes.TXT", &entries, Some("notes.txt")),
+            Ok("Notes.TXT".into()),
+            "only its case"
+        );
+        assert_eq!(check_name("work", &entries, Some("notes.txt")), Err(NameProblem::Taken));
+    }
+
+    #[test]
+    fn a_taken_name_gets_a_number() {
+        let taken = ["a.txt", "a (2).txt", "folder", ".bashrc"];
+        let is_taken = |n: &str| taken.contains(&n);
+        assert_eq!(free_name("b.txt", is_taken), "b.txt");
+        assert_eq!(free_name("a.txt", is_taken), "a (3).txt");
+        assert_eq!(free_name("folder", is_taken), "folder (2)");
+        assert_eq!(free_name(".bashrc", is_taken), ".bashrc (2)", "a dot file has no extension to keep");
+    }
+
+    #[test]
+    fn local_names_are_ones_windows_takes() {
+        assert_eq!(local_name("what?.txt"), "what_.txt");
+        assert_eq!(local_name("CON.txt"), "_CON.txt");
+        assert_eq!(local_name("ends with dot."), "ends with dot");
+        assert_eq!(local_name("Makefile"), "Makefile", "no extension is added");
+    }
+
+    #[test]
+    fn one_job_at_a_time_with_its_progress() {
+        let mut s = State::default();
+        let (first, stop) = s.begin_job(JobKind::Save, "a".into()).unwrap();
+        assert!(s.begin_job(JobKind::Open, "b".into()).is_none(), "the second waits for the first");
+        s.job_mut(first).unwrap().files = 2;
+        let start = s.job.as_ref().unwrap().shown_at;
+        assert!(!s.advance(first, 0, 10, start), "not shown again straight away");
+        assert!(s.advance(first, 0, 10, start + PROGRESS_EVERY), "shown after a moment");
+        assert!(!s.advance(first + 1, 1, 0, start), "someone else's progress changes nothing");
+        assert!(s.advance(first, 2, 0, start + PROGRESS_EVERY), "the last file shows at once");
+        let job = s.job.as_ref().unwrap();
+        assert_eq!((job.files_done, job.bytes_done), (2, 20));
+        assert!(!stop.load(Ordering::Relaxed));
+        assert!(!s.finish_job(first + 1));
+        assert!(s.finish_job(first));
+        assert!(!s.finish_job(first), "a job ends once");
+        let (second, _) = s.begin_job(JobKind::Open, "b".into()).unwrap();
+        assert_ne!(first, second);
+    }
+
+    #[test]
+    fn the_rows_follow_the_options() {
+        let mut s = State::default();
+        s.folder.entries = vec![file("b.txt", 1, 1), dir(".cache"), file("a.txt", 1, 1)];
+        s.relist();
+        assert_eq!((s.shown_count, s.hidden_count), (2, 1));
+        let rows: Value = serde_json::from_str(&s.rows).unwrap();
+        assert_eq!(rows[0]["name"], "a.txt");
+        s.options.query = "b".into();
+        s.relist();
+        assert_eq!(s.shown_count, 1);
+        s.options.show_hidden = true;
+        s.options.query.clear();
+        s.relist();
+        assert_eq!((s.shown_count, s.hidden_count), (3, 0));
+        assert_eq!(s.find("a.txt").map(|e| e.size), Some(1));
+        s.folder.path = "Download".into();
+        assert!(s.find("a.txt").is_none(), "paths are in the folder shown");
+        assert!(s.find("Download/a.txt").is_some());
+    }
+
+    #[test]
+    fn a_drop_names_around_whats_there_and_walks_folders() {
+        let temp = tempfile::tempdir().unwrap();
+        let base = temp.path();
+        let album = base.join("Album");
+        std::fs::create_dir_all(album.join("Inner")).unwrap();
+        std::fs::write(base.join("notes.txt"), b"hello").unwrap();
+        std::fs::write(album.join("one.jpg"), b"12").unwrap();
+        std::fs::write(album.join("Inner").join("two.jpg"), b"123").unwrap();
+
+        let plan = plan_upload(
+            &[base.join("notes.txt"), album.clone(), base.join("missing.bin")],
+            "Download",
+            &["NOTES.txt".into()],
+        );
+        assert_eq!(plan.dirs, ["Download/Album", "Download/Album/Inner"]);
+        let remotes: Vec<&str> = plan.files.iter().map(|f| f.remote.as_str()).collect();
+        assert_eq!(
+            remotes,
+            ["Download/notes (2).txt", "Download/Album/Inner/two.jpg", "Download/Album/one.jpg"]
+        );
+        assert_eq!(plan.files[0].size, 5);
+        assert_eq!(plan.left_out, 1, "the file that isn't there");
+
+        let root = plan_upload(&[base.join("notes.txt")], "", &[]);
+        assert_eq!(root.files[0].remote, "notes.txt", "the phone's root");
+    }
+
+    #[test]
+    fn a_delete_says_what_happened() {
+        let report = DeleteReport { trashed: 2, ..DeleteReport::default() };
+        assert!(report.message().is_some());
+        assert_eq!(DeleteReport::default().message(), None, "nothing done, nothing said");
+        let report = DeleteReport { untrashable: vec!["a.pdf".into()], ..DeleteReport::default() };
+        assert_eq!(report.message(), None, "what waits is asked about in the list");
+    }
+}

@@ -43,6 +43,26 @@ Item {
             page.confirmDelete = false
             page.viewerIndex = -1
             page.confirmViewerDelete = false
+            PhoneFiles.section = "photos"
+        }
+
+        function test_the_files_view_takes_over_and_gives_back() {
+            AppController.featureStates = { "files.browse_phone": { state: "available" } }
+            AppController.capsRevision++
+            verify(page.filesOffered)
+            page.openViewer(0)
+            page.showSection("files")
+            verify(page.showingFiles)
+            verify(!page.photosActive, "the photo shortcuts rest")
+            compare(page.viewerIndex, -1, "the viewer closes")
+            verify(find(page, "photosFiles").visible)
+            page.showSection("photos")
+            verify(!page.showingFiles)
+            verify(page.photosActive)
+            verify(!find(page, "photosFiles").visible)
+            AppController.featureStates = ({})
+            AppController.capsRevision++
+            verify(!page.filesOffered, "a phone that doesn't offer files shows no switch")
         }
 
         function test_the_button_asks_then_deletes_and_shows_the_next() {

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The PC's screens, for a phone viewing it to pick one (#442): their places
 //! on the desktop, the main one first, then left to right and top to bottom.
-//! A screen's id is its place in that order, so it stays the same while the
-//! screens do.
+//! A screen's opaque ID stays with the Windows monitor while it is connected.
 
 use windows::{
     Win32::{
@@ -16,12 +15,21 @@ use windows::{
 /// One screen: where it is on the desktop, in pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Display {
-    pub id: u32,
+    pub monitor: HMONITOR,
     pub rect: RECT,
     pub primary: bool,
 }
 
 impl Display {
+    pub fn id(self) -> u32 {
+        // Windows uses the low 32 bits of a handle for interoperability.
+        self.monitor.0 as usize as u32
+    }
+
+    pub fn current_area(self) -> Option<RECT> {
+        inspect(self.monitor).map(|display| display.rect)
+    }
+
     pub fn width(&self) -> u32 {
         (self.rect.right - self.rect.left).max(1) as u32
     }
@@ -31,37 +39,43 @@ impl Display {
     }
 }
 
-/// The PC's screens, in id order.
+fn inspect(monitor: HMONITOR) -> Option<Display> {
+    let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+    // SAFETY: Windows validates the handle, and info is sized for GetMonitorInfoW.
+    unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool().then_some(Display {
+        monitor,
+        rect: info.rcMonitor,
+        primary: info.dwFlags & MONITORINFOF_PRIMARY != 0,
+    })
+}
+
+/// The PC's screens, in picker order.
 pub fn list() -> Vec<Display> {
     unsafe extern "system" fn each(monitor: HMONITOR, _: HDC, _: *mut RECT, data: LPARAM) -> BOOL {
         // SAFETY: `data` is the `Vec` passed below, alive for the whole enumeration.
-        let found = unsafe { &mut *(data.0 as *mut Vec<(RECT, bool)>) };
-        let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
-        // SAFETY: `monitor` comes from Windows for this call; `info` is sized for it.
-        if unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {
-            found.push((info.rcMonitor, info.dwFlags & MONITORINFOF_PRIMARY != 0));
-        }
+        let found = unsafe { &mut *(data.0 as *mut Vec<Display>) };
+        found.extend(inspect(monitor));
         true.into()
     }
-    let mut found: Vec<(RECT, bool)> = Vec::new();
+    let mut found: Vec<Display> = Vec::new();
     // SAFETY: the callback only writes to `found`, which outlives the call.
     let _ = unsafe { EnumDisplayMonitors(None, None, Some(each), LPARAM(&mut found as *mut _ as isize)) };
     order(found)
 }
 
 /// Main screen first, then by place: left to right, then top to bottom.
-fn order(mut found: Vec<(RECT, bool)>) -> Vec<Display> {
-    found.sort_by_key(|(rect, primary)| (!primary, rect.left, rect.top));
+fn order(mut found: Vec<Display>) -> Vec<Display> {
+    found.sort_by_key(|display| (!display.primary, display.rect.left, display.rect.top));
     found
-        .into_iter()
-        .enumerate()
-        .map(|(i, (rect, primary))| Display { id: i as u32, rect, primary })
-        .collect()
 }
 
-/// The screen `id`, while it's there.
-pub fn by_id(id: u32) -> Option<Display> {
-    list().into_iter().find(|d| d.id == id)
+/// Resolve the monitor once when a stream starts.
+pub fn for_capture(id: Option<u32>) -> Option<Display> {
+    select(list(), id)
+}
+
+fn select(displays: Vec<Display>, id: Option<u32>) -> Option<Display> {
+    displays.into_iter().find(|d| id.map_or(d.primary, |id| d.id() == id))
 }
 
 #[cfg(test)]
@@ -72,19 +86,46 @@ mod tests {
         RECT { left, top, right: left + w, bottom: top + h }
     }
 
+    fn display(id: usize, rect: RECT, primary: bool) -> Display {
+        Display { monitor: HMONITOR(id as *mut _), rect, primary }
+    }
+
     #[test]
     fn the_main_screen_comes_first_then_left_to_right() {
         let found = vec![
-            (rect(1920, 0, 1920, 1080), false),
-            (rect(-1280, 0, 1280, 1024), false),
-            (rect(0, 0, 1920, 1080), true),
+            display(7, rect(1920, 0, 1920, 1080), false),
+            display(9, rect(-1280, 0, 1280, 1024), false),
+            display(42, rect(0, 0, 1920, 1080), true),
         ];
         let displays = order(found);
         assert!(displays[0].primary);
         assert_eq!(displays[1].rect.left, -1280);
         assert_eq!(displays[2].rect.left, 1920);
-        assert_eq!(displays.iter().map(|d| d.id).collect::<Vec<_>>(), [0, 1, 2]);
+        assert_eq!(displays.iter().map(|d| d.id()).collect::<Vec<_>>(), [42, 9, 7]);
         assert_eq!((displays[1].width(), displays[1].height()), (1280, 1024));
+    }
+
+    #[test]
+    fn removing_a_monitor_does_not_reassign_its_id() {
+        let main = display(42, rect(0, 0, 1920, 1080), true);
+        let removed = display(9, rect(1920, 0, 1080, 1920), false);
+        let remaining = display(7, rect(3000, 0, 1920, 1080), false);
+        assert_eq!(order(vec![main, removed, remaining])[1].id(), removed.id());
+        assert_eq!(order(vec![main, remaining])[1].id(), remaining.id());
+        assert!(select(vec![main, remaining], Some(0)).is_none());
+    }
+
+    #[test]
+    fn default_capture_pins_the_original_primary() {
+        let main = display(42, rect(0, 0, 1920, 1080), true);
+        let secondary = display(7, rect(1920, 0, 1080, 1920), false);
+        let pinned = select(vec![secondary, main], None).unwrap();
+        assert_eq!(pinned, main);
+
+        let new_primary = Display { primary: true, ..secondary };
+        assert_eq!(select(vec![new_primary], None), Some(new_primary));
+        assert!(select(vec![new_primary], Some(pinned.id())).is_none());
+        assert_eq!(select(vec![main, secondary], Some(secondary.id())), Some(secondary));
     }
 
     #[test]
@@ -93,7 +134,11 @@ mod tests {
         // A CI runner may have none; a PC with screens has exactly one main one.
         if !displays.is_empty() {
             assert_eq!(displays.iter().filter(|d| d.primary).count(), 1);
-            assert_eq!(displays[0].id, 0);
+            assert!(displays[0].primary);
+            for display in displays {
+                assert_eq!(for_capture(Some(display.id())).map(|found| found.monitor), Some(display.monitor));
+                assert_eq!(display.current_area(), Some(display.rect));
+            }
         }
     }
 }

@@ -2,7 +2,8 @@
 import QtQuick
 import app.nectarlink
 
-// A small pill with optional icon. `selected` uses the indicator colors.
+// A small pill with optional icon. `selected` uses the indicator colors and
+// the filled glyph.
 Rectangle {
     id: chip
     property string text
@@ -13,7 +14,7 @@ Rectangle {
     property bool interactive: false
     signal clicked()
 
-    implicitHeight: 30
+    implicitHeight: 32
     implicitWidth: row.implicitWidth + 24
     radius: Theme.pill(height)
     color: Theme.graphite
@@ -68,8 +69,10 @@ Rectangle {
         Icon {
             visible: chip.iconPath.length > 0
             anchors.verticalCenter: parent.verticalCenter
-            width: 15; height: 15
-            path: chip.iconPath
+            // Graphite's mono chips are denser.
+            size: Theme.graphite ? Theme.iconXs : Theme.iconSm
+            name: chip.iconPath
+            filled: chip.selected
             color: label.color
         }
         Txt {

@@ -21,9 +21,12 @@ Separating task-oriented workflows from implementation internals keeps everyday 
 
 - [Getting Started](getting-started.md): System requirements, installing on Windows 11 and Android, the first-run walkthrough, pairing methods (QR code, 6-digit nearby code, USB auto-pair), and choosing an Android power level (`Standard`, `Assist`, or `Elevated`).
 - [Linux Phone Unlock](linux-phone-unlock.md) covers biometric enrollment and setup for Linux-PAM screen lockers.
+- [Niri and Noctalia](niri-and-noctalia.md): what works on the Niri compositor and what to set up, and the community plugin for the Noctalia shell.
+- [Two PCs Together](pc-to-pc.md): Pairing two PCs with each other and what they do without a phone: files, the clipboard, links, ringing, Send to and one mouse and keyboard.
 
 ### Everyday Features
 
+- [Home](home.md): The cards on the PC's Home, arranging them per phone (move, size, wide, hide, choose what they show), Add cards, undo, the keyboard and screen reader paths, and resetting every phone's Home.
 - [Notifications](notifications.md): Live notification feed, Windows popups, inline replies, action buttons, Live Updates and timers, one-time verification code detection, per-app mute rules, notification profiles, and forwarding PC notifications to your phone.
 - [Messages](messages.md): SMS and MMS conversations, Unified Conversations from chat apps (`MessagingStyle` and `RemoteInput`), image attachments, contact search, and one-time codes.
 - [Calls](calls.md): Incoming call banners on your PC, answering or declining calls, placing calls from the PC dialer or contacts, call history, `Elevated` in-call controls, and talking through the PC.

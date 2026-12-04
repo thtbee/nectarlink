@@ -1,18 +1,30 @@
 # NectarLink Local Authenticated Automation API (`docs/api.md`)
 
-NectarLink for Windows includes an opt-in, loopback-only HTTP/JSON API (`127.0.0.1:<port>`, default port `53320`) designed for local desktop automation tools:
+NectarLink for Windows and Linux includes an opt-in, loopback-only HTTP/JSON API (`127.0.0.1:<port>`, default port `53320`) designed for local desktop automation tools:
 
 - **PowerToys Command Palette / PowerToys Run** (`tools/powertoys-extension`)
 - **AutoHotkey / Raycast for Windows / Flow Launcher**
 - **PowerShell & CLI scripts**
+- **Desktop shell panels**, such as the community [NectarLink plugin for Noctalia](https://github.com/vladikchi/nectarlink-plugins) by @vladikchi (see [Niri and Noctalia](guide/niri-and-noctalia.md))
+
+### API level
+
+`GET /v1/devices` says which level of the API this app has in `api`. Routes and fields are only ever added within `/v1`; a tool can check `api` before it uses something newer.
+
+| Level | Since | Added |
+| --- | --- | --- |
+| 1 | 0.1.0 | Devices, send, clipboard, notify, ring, Play on phone, camera, timeline. Notifications and messages from 0.1.6. |
+| 2 | 0.1.7 | A phone's switches and sessions, typing on it, its Messages, Calls, Photos and Apps and this PC's Deck a page at a time, and the actions on them. Stopping a ring. |
+
+Level 2 was worked out with @vladikchi for the Noctalia plugin (Discussion #511).
 
 ---
 
 ## 1. Enabling the API & Discovering the Token
 
-The Local API is **off by default**. Enable it in **Settings → Connection → Local automation API** (or set `"localApiEnabled": true` in `%LOCALAPPDATA%\Nectarlink\desktop-settings.json`).
+The Local API is **off by default**. Enable it in **Settings → Connection → Local automation API** (or set `"localApiEnabled": true` in `desktop-settings.json` in the data folder: `%LOCALAPPDATA%\Nectarlink` on Windows, `~/.local/share/Nectarlink` on Linux).
 
-When enabled, NectarLink binds strictly to `127.0.0.1:<localApiPort>` (default `53320`) and writes `<data-dir>\api-token.json` (`%LOCALAPPDATA%\Nectarlink\api-token.json`):
+When enabled, NectarLink binds strictly to `127.0.0.1:<localApiPort>` (default `53320`) and writes `api-token.json` to the same folder (`%LOCALAPPDATA%\Nectarlink\api-token.json`, `~/.local/share/Nectarlink/api-token.json`), readable only by you:
 
 ```json
 {
@@ -34,6 +46,10 @@ When disabled, the listener stops immediately and `api-token.json` is removed.
    ```
    Tokens are compared in constant time. Missing or invalid tokens receive `401 Unauthorized` (`{"ok":false,"error":"unauthorized"}`).
 3. **Browser Cross-Origin Protection**: Any HTTP request containing an `Origin` header (automatically attached by web browsers on cross-origin `fetch` / `XMLHttpRequest` calls) is rejected before routing with `403 Forbidden` (`{"ok":false,"error":"forbidden"}`).
+4. **Private data has its own switch**: a phone's notifications, conversations, call history and photos answer only while **Notifications and messages** is on (see [Notifications and messages](#notifications-and-messages)). Apps hidden in NectarLink stay out of every answer.
+5. **A named phone is the only one used**: where a request takes `device`, it is a device's ID (as `GET /v1/devices` writes it), the start of one, its name, or part of its name. When that matches no paired device, or more than one, the request does nothing and answers `409` (`no_device`) or `404` (`unknown_device`), never another phone. Without `device`, the first online phone is used, else the first paired one.
+
+A route that takes longer than 25 seconds answers `504` (`{"ok":false,"error":"timeout"}`). An action may still have happened then.
 
 ---
 
@@ -47,6 +63,17 @@ Lists paired devices with connection state and battery status.
 ```json
 {
   "ok": true,
+  "api": 2,
+  "devicesReady": true,
+  "privateMessages": true,
+  "privateReadEpoch": "3",
+  "notificationPolicy": {
+    "instance": "5f0c...64 hex",
+    "revision": "1180591620717411303",
+    "hidden": ["9a41...64 hex"]
+  },
+  "localMessageThreads": true,
+  "pageCacheV2": true,
   "devices": [
     {
       "id": "a1b2c3...",
@@ -56,16 +83,29 @@ Lists paired devices with connection state and battery status.
       "link": "lan",
       "battery": {
         "level": 84,
-        "charging": false
+        "charging": true,
+        "fullInMinutes": 35
+      },
+      "ringing": false,
+      "smsAllowed": true,
+      "appWindowsAllowed": false,
+      "controls": {
+        "state": { "dnd": false, "ringer": "ring", "flashlight": false, "volume": 60, "brightness": 40, "wifi": true, "bluetooth": true },
+        "allowed": { "dnd": true, "ringer": true, "flashlight": true, "wifi": true, "bluetooth": true, "hotspot": true }
       }
     }
   ]
 }
 ```
 
-`link` is `lan`, `usb` (the cable, through adb), `usbnet` (the cable,
-through the phone's USB tethering), `relay`, `bluetooth`, `connecting` or
-`offline`.
+- `link` is `lan`, `usb` (the cable, through adb), `usbnet` (the cable, through the phone's USB tethering), `relay`, `bluetooth`, `connecting` or `offline`.
+- `devicesReady` is `false` until the app has loaded its paired devices, so an empty list then doesn't mean nothing is paired.
+- `battery.fullInMinutes` is the phone's estimate while charging, else `null`.
+- `smsAllowed` and `appWindowsAllowed` say whether the phone's texts and app windows work from this PC right now; `null` while the phone is offline.
+- `controls.state` is the phone's switches as it last reported them (`null` before it has); `controls.allowed` says which [`POST /v1/phone-toggle`](#post-v1phone-toggle) can change now. The hotspot is never reported, only changed.
+- `privateMessages` says whether **Notifications and messages** is on. `privateReadEpoch` changes each time it's turned on, so a tool that saw it go from one value to another knows it was off in between and drops what it kept.
+- `notificationPolicy` (with `privateMessages` only) lists the apps hidden in NectarLink, without naming them: each app is a 64-character scope that also comes with its notifications and chats (`appScope`). Scopes change when the app restarts (`instance` changes with them); `revision` changes when the hidden apps do.
+- `localMessageThreads` and `pageCacheV2` say that [`POST /v1/page`](#post-v1page) takes `local_only`, `thread_index`, `photo_rows_only` and `photo_ids`.
 
 ---
 
@@ -87,6 +127,8 @@ Sends files, a URL, or text to a paired phone (defaults to the first online or p
 ```json
 { "ok": true }
 ```
+
+`409` with `no_device` when `device` names no paired phone; nothing is sent then.
 
 ---
 
@@ -136,6 +178,8 @@ Copies `text` to the PC clipboard and pushes it to the target phone.
 { "ok": true }
 ```
 
+`409` with `no_device` when `device` names no paired phone; the PC clipboard is left as it was.
+
 ---
 
 ### `POST /v1/notify`
@@ -156,23 +200,28 @@ Sends a task/alert notification to the paired phone.
 { "ok": true }
 ```
 
+`409` with `no_device` when `device` names no paired phone.
+
 ---
 
 ### `POST /v1/ring`
 
-Rings the paired phone ("Find my phone").
+Rings the paired phone ("Find my phone"), or with `"on": false` stops it.
 
 **Request Body**:
 ```json
 {
-  "device": "Pixel 9 Pro"
+  "device": "Pixel 9 Pro",
+  "on": true
 }
 ```
 
 **Response (`200 OK`)**:
 ```json
-{ "ok": true }
+{ "ok": true, "on": true }
 ```
+
+`409` with `no_device` when no phone is paired or `device` names none, `502` with `ring_failed` when the phone couldn't be asked. `ringing` in `GET /v1/devices` says whether it rings.
 
 ---
 
@@ -221,6 +270,8 @@ Triggers Continuity Camera on the paired phone (`"photo"` or `"scan"`).
 }
 ```
 
+It opens on that phone only, waiting for it while it's offline. `409` with `no_device` when no phone is paired or `device` names none, and `camera_unavailable` when the app can't ask it now.
+
 ---
 
 ### `GET /v1/timeline`
@@ -253,12 +304,14 @@ separated by newlines) or the link.
 
 ### Notifications and messages
 
-These two are off even when the API is on. Turn on **Notifications and
-messages** under **Settings → Connection → Local automation API** (`"localApiPrivate": true`
-in `desktop-settings.json`). Until then both answer `403`
-(`{"ok":false,"error":"not_allowed"}`). Both take an optional `?device=` (an
-ID, the start of one, or part of a device's name); a device that isn't paired
-answers `404` (`unknown_device`).
+These are off even when the API is on: the two routes below, and the
+Messages, Calls and Photos pages of [`POST /v1/page`](#post-v1page). Turn on
+**Notifications and messages** under **Settings → Connection → Local automation API**
+(`"localApiPrivate": true` in `desktop-settings.json`). Until then they answer
+`403` (`{"ok":false,"error":"not_allowed"}`), and a read that was under way
+when it was turned off answers that too. The two routes below take an optional
+`?device=` (an ID, the start of one, or a device's name); a device that isn't
+paired answers `404` (`unknown_device`).
 
 ### `GET /v1/notifications`
 
@@ -281,11 +334,18 @@ out. Optional `?limit=20` (1 to 100).
       "sub": null,
       "timestamp": 1730000000,
       "silent": false,
-      "ongoing": false
+      "ongoing": false,
+      "key": "0|com.whatsapp|1|null|10123",
+      "appScope": "9a41...64 hex",
+      "timestampMs": 1730000000123
     }
   ]
 }
 ```
+
+`timestamp` is in Unix seconds and `timestampMs` in milliseconds. `key` is the
+same as `id`. `appScope` stands for the app without naming it, as in
+`notificationPolicy`.
 
 ### `GET /v1/messages`
 
@@ -315,6 +375,163 @@ answer within 5 seconds leaves its SMS out.
   ]
 }
 ```
+
+---
+
+### Sessions, switches and typing (level 2)
+
+These take `device` as a device's full ID, as `GET /v1/devices` writes it.
+
+### `GET /v1/sessions`
+
+Each paired phone's sessions, and which it can start now.
+
+**Response (`200 OK`)**:
+```json
+{
+  "ok": true,
+  "devices": [
+    {
+      "id": "a1b2c3...",
+      "allowed": { "pc_audio": true, "watch": false, "phone_audio": true, "screen": true, "webcam": true, "keyboard": true },
+      "pc_audio": "off",
+      "watch": "off",
+      "phone_audio": "playing",
+      "screen": "off",
+      "webcam": "off",
+      "keyboard": "enabled"
+    }
+  ]
+}
+```
+
+| Kind | What it is | States |
+| --- | --- | --- |
+| `pc_audio` | This PC's sound playing on the phone | `off`, `enabled` |
+| `watch` | Play on phone: the video playing on this PC, on the phone | `off`, `asking`, `watching` |
+| `phone_audio` | The phone's sound playing on this PC | `off`, `asking`, `playing` |
+| `screen` | The phone's screen in a window on this PC | `off`, `asking`, `showing`, `ended` |
+| `webcam` | The phone as this PC's webcam | `off`, `asking`, `streaming` |
+| `keyboard` | Typing on the phone from this PC, without mirroring | `off`, `enabled` |
+
+`watch` is allowed only while a video plays on this PC, and only for the phone Play on phone picks (the first online phone that can watch).
+
+### `POST /v1/session`
+
+Starts or stops a session, as the app's own buttons do. The phone may still ask its user (to share its screen, say), and the first time this PC's sound goes to a phone, the PC asks.
+
+**Request Body**:
+```json
+{ "device": "a1b2c3...", "kind": "screen", "on": true }
+```
+
+**Response (`200 OK`)**:
+```json
+{ "ok": true, "accepted": true }
+```
+
+`accepted` means it was asked for, not that it runs yet: read `GET /v1/sessions` to see. Errors: `400` with `invalid_json` or `invalid_session`; `409` with `no_device` (not paired), `unavailable` (the phone is offline or can't do it now), `another_device` (another phone has that session; it's never moved over) or `nothing_playing`; `502` with `session_failed`. Stopping works while the phone is offline.
+
+### `POST /v1/type`
+
+Types text on a phone whose `keyboard` session is on: up to 16 KiB, in order with anything else typed.
+
+**Request Body**:
+```json
+{ "device": "a1b2c3...", "text": "On my way" }
+```
+
+**Response (`200 OK`)**:
+```json
+{ "ok": true, "sent": true, "confirmation": "transport_only" }
+```
+
+The phone doesn't confirm typing, so `sent` means it went to the phone. Errors: `400` with `invalid_text`; `409` with `keyboard_off` or `unavailable`.
+
+### `POST /v1/phone-toggle`
+
+Changes one of a phone's switches: `dnd`, `ringer`, `flashlight`, `wifi`, `bluetooth` or `hotspot`. The ringer takes `mode` (`ring`, `vibrate` or `silent`), the others `on`. Turning Wi-Fi off can cut the phone off from the PC, so it also needs `"confirm_disconnect": true`.
+
+**Request Body**:
+```json
+{ "device": "a1b2c3...", "id": "ringer", "mode": "vibrate" }
+```
+
+**Response (`200 OK`)**:
+```json
+{ "ok": true }
+```
+
+The phone reports its new state in `controls.state` of `GET /v1/devices`. Errors: `400` with `invalid_toggle` or `invalid_toggle_value`; `409` with `confirmation_required` or `unavailable` (see `controls.allowed`); `502` with `toggle_failed`.
+
+---
+
+### Pages (level 2)
+
+A phone's Messages, Calls, Photos and Apps, and this PC's Deck, a page at a time. Reading a page never acts.
+
+### `POST /v1/page`
+
+**Request Body**:
+```json
+{ "device": "a1b2c3...", "page": "messages", "offset": 0, "limit": 20 }
+```
+
+`device` is a device's full ID. `page` is `messages`, `calls`, `photos`, `apps` or `deck`; Messages, Calls and Photos need [Notifications and messages](#notifications-and-messages). Every page takes `limit` (1 to 96) and `force` (ask the phone again rather than reuse a list it sent moments ago); `offset` (up to 5000) where noted.
+
+**Response (`200 OK`)**:
+```json
+{ "ok": true, "items": [ ... ], "more": true }
+```
+
+`more` says whether another page follows.
+
+| Page | Asks with | Rows | Also |
+| --- | --- | --- | --- |
+| `messages` | `offset`, `limit` (20) | Conversations, newest first. Texts: `id`, `kind: "sms"`, `title`, `subtitle` (the last message), `date` (Unix ms), `unread`, `reply`, `addresses`. Chats from notifications: the same with `kind: "chat"`, `appName` and `appScope` instead of `addresses`. | `smsIncomplete: true` when the phone's texts couldn't be read (chats still come). `local_only: true` leaves the phone's texts out, `thread_index: true` returns every conversation at once. |
+| `messages` with `thread` | `before` (Unix ms), `limit` | A text conversation's messages, newest first: `id`, `title` (the number), `subtitle` (the text), `date`, `outgoing`, `status`. | `reply`. |
+| `messages` with `thread: "chat:..."` | `offset`, `limit` | The chat's last messages as notifications brought them (up to 100, not the app's whole history): `id`, `title` (who sent it), `subtitle`, `date`, `outgoing`. | `reply`, `appScope`. |
+| `calls` | `before`, `limit` (20) | Recent calls: `id`, `title`, `number`, `direction`, `date`, `duration` (seconds). | `active` (the call ringing or going on: `id`, `state`, `ringing`, `incoming`, `name`, `number`, or `null`), `log` (call history allowed), `dial`, `control` (can answer). |
+| `photos` | `album`, `before` and `before_id` (the last row's `date` and `id`), `limit` (8, at most 24) | Photos and videos, newest first: `id`, `title`, `date`, `size`, `width`, `height`, `duration`, `thumbnailPath` (a JPEG on this PC, or `null`). | `albums` (`id`, `name`, `count`, `cover`). `photo_rows_only: true` returns only thumbnails already on this PC; `photo_ids` (up to 24) returns `{ "id", "thumbnailPath" }` for those rows, the albums and `photoDetailsIncomplete`. |
+| `apps` | `search`, `offset`, `limit` (12) | Apps that open in a window: `id`, `title`, `subtitle` (the package), `profile` (`work`, `clone` or `null`), `iconPath` (a PNG on this PC, or `null`). | |
+| `deck` | | The Deck's tiles: `id`, `title`, `subtitle` (the Deck page), `kind`. What a tile runs or types is never included. | `complete: true`; no phone needed. |
+
+Errors: `400` with `invalid_json` or `invalid_page`; `403` with `not_allowed`, `sms_denied` (texts aren't allowed for this PC) or `feature_denied` (with `feature`, and `upgrade: { "action", "target" }` saying what would unlock it, or `unsupported: true`); `404` with `chat_unavailable` (the chat is gone, or its app is hidden); `409` with `unavailable` (the phone is offline, or didn't answer) or `timeout` (20 seconds).
+
+### `POST /v1/page-action`
+
+Does something on a page: sends a text or reply, dials, fetches a photo, opens an app, runs a Deck tile, or answers, declines or silences a call.
+
+**Request Body**:
+```json
+{
+  "device": "a1b2c3...",
+  "action": "reply",
+  "request_id": "6f1c2b9e4d7a40c1",
+  "confirm": true,
+  "id": "chat:com.whatsapp:Sam",
+  "text": "On my way"
+}
+```
+
+| `action` | Takes |
+| --- | --- |
+| `sms` | `text` and `recipients` (up to 10 numbers) |
+| `reply` | `id` (a `chat:...` conversation that can be replied to) and `text` |
+| `dial` | `text`: the number (digits, spaces and `+ * # ( ) -`) |
+| `photo` | `id` of a photo: its original comes to this PC like any received file |
+| `app` | `id` from the Apps page: opens in a window |
+| `deck` | `id` of a tile: runs as a press on the phone would |
+| `answer`, `decline`, `silence` | `id` of the call in `active` on the Calls page: only that call, never the next one |
+
+**Response (`200 OK`)**:
+```json
+{ "ok": true, "accepted": true, "confirmation": "request_only" }
+```
+
+`request_only` means it was asked for; the phone doesn't confirm. `photo` answers with `transfer`, the ID of the transfer that brings it.
+
+An action needs `"confirm": true` and a `request_id` (16 to 128 letters, digits and `-`) it hasn't seen, and runs once: a `request_id` is used up even when the action fails, so a tool never sends the same action twice by mistake. One action runs at a time. Errors: `400` with `invalid_json` or `invalid_action`; `403` with `feature_denied`; `404` with `chat_unavailable`; `409` with `busy` (another action is running; the `request_id` isn't used up), `duplicate_request`, `no_call`, `no_app`, `no_tile`, `unavailable`, `action_failed_check_phone` (the phone said no or couldn't be reached), `uncertain_check_phone` (no answer in 20 seconds: it may have happened, so check before trying again) or `request_limit_restart_required` (after 10,000 actions, until NectarLink restarts).
 
 ---
 

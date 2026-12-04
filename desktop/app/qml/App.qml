@@ -68,7 +68,8 @@ QtObject {
                 app.shelfWindow.destroy()
                 app.shelfWindow = null
             }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen)
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen
+                    && !Webcam.windowOpen)
                 trayTrimTimer.restart()
         }
     }
@@ -97,7 +98,37 @@ QtObject {
                 app.mediaFlyoutWindow.destroy()
                 app.mediaFlyoutWindow = null
             }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.edgeDropOpen)
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.edgeDropOpen
+                    && !Webcam.windowOpen)
+                trayTrimTimer.restart()
+        }
+    }
+
+    // The phone's camera in a window of its own (Discussion 941), while
+    // Webcam.windowOpen says so.
+    property var cameraWindow: null
+    readonly property Component cameraWindowComponent: Component {
+        CameraWindow {}
+    }
+
+    function syncCameraWindow() {
+        if (Webcam.windowOpen) {
+            trayTrimTimer.stop()
+            if (!app.cameraWindow) {
+                const w = cameraWindowComponent.createObject(app)
+                if (w) {
+                    app.cameraWindow = w
+                } else {
+                    console.warn("CameraWindow createObject failed:", cameraWindowComponent.errorString())
+                }
+            }
+        } else {
+            if (app.cameraWindow) {
+                app.cameraWindow.destroy()
+                app.cameraWindow = null
+            }
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen
+                    && !AppController.edgeDropOpen)
                 trayTrimTimer.restart()
         }
     }
@@ -123,7 +154,8 @@ QtObject {
                 app.edgeDropWindow.destroy()
                 app.edgeDropWindow = null
             }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen)
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen
+                    && !Webcam.windowOpen)
                 trayTrimTimer.restart()
         }
     }
@@ -158,7 +190,8 @@ QtObject {
                 }
             }
         }
-        if (!app.mainWindow && Object.keys(current).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen)
+        if (!app.mainWindow && Object.keys(current).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen
+                && !Webcam.windowOpen)
             trayTrimTimer.restart()
     }
     readonly property bool startMinimized: Qt.application.arguments.indexOf("--minimized") >= 0
@@ -167,7 +200,8 @@ QtObject {
     readonly property Timer trayTrimTimer: Timer {
         interval: 350
         onTriggered: {
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen) {
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen
+                    && !Webcam.windowOpen) {
                 gc()
                 AppController.trimWorkingSet()
             }
@@ -243,6 +277,7 @@ QtObject {
         app.syncMirrorWindows()
         app.syncShelfWindow()
         app.syncMediaFlyoutWindow()
+        app.syncCameraWindow()
         app.syncEdgeDropWindow()
         app.syncIslandWindow()
         if (!startMinimized) {
@@ -293,6 +328,15 @@ QtObject {
         }
         function onEdgeDropOpenChanged() {
             app.syncEdgeDropWindow()
+        }
+    }
+
+    readonly property Connections cameraWindowRequests: Connections {
+        target: Webcam
+        function onWindowOpenChanged() { app.syncCameraWindow() }
+        function onWindowRaiseRequested() {
+            if (app.cameraWindow)
+                app.cameraWindow.bringToFront()
         }
     }
 }

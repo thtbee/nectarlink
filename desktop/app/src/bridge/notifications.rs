@@ -121,6 +121,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "countFor"]
         fn count_for(self: &NotificationList, device: &QString) -> i32;
+        /// Where `row` is among `device`'s notifications here (0 for its
+        /// newest; a folded group counts once), or -1 when it's another
+        /// device's: Home shows a device's first few (#476).
+        #[qinvokable]
+        #[cxx_name = "rankFor"]
+        fn rank_for(self: &NotificationList, device: &QString, row: i32) -> i32;
         /// Dismisses it here and on the phone.
         #[qinvokable]
         fn dismiss(self: &NotificationList, device: &QString, key: &QString);
@@ -404,34 +410,37 @@ fn build_rows(s: &AppState, search: &str) -> Vec<Row> {
     let query = normalize_search(search);
     let visible: Vec<&NotificationView> = visible(s).collect();
     let mut rows = Vec::with_capacity(visible.len());
-    let mut seen_groups: HashSet<(DeviceId, String)> = HashSet::new();
+    // Group regular notifications in a single O(N) pass, preserving newest-first order.
+    let mut groups: HashMap<(DeviceId, &str), Vec<&NotificationView>> = HashMap::new();
+    for &view in &visible {
+        if view.notification.live.is_none() {
+            groups.entry((view.device, view.notification.app.as_str())).or_default().push(view);
+        }
+    }
+    let mut seen_groups: HashSet<(DeviceId, &str)> = HashSet::with_capacity(groups.len());
 
-    for view in &visible {
+    for &view in &visible {
         if view.notification.live.is_some() {
             if query.is_empty() || matches_search(s, view, &query) {
                 rows.push(make_row(s, view, 1, 0, false, String::new()));
             }
             continue;
         }
-        let group_key = (view.device, view.notification.app.clone());
-        if !seen_groups.insert(group_key.clone()) {
+        let group_key = (view.device, view.notification.app.as_str());
+        if !seen_groups.insert(group_key) {
             continue;
         }
-        let members: Vec<&NotificationView> = visible
-            .iter()
-            .copied()
-            .filter(|v| {
-                v.notification.live.is_none() && v.device == group_key.0 && v.notification.app == group_key.1
-            })
-            .collect();
+        let Some(members) = groups.get(&group_key) else {
+            continue;
+        };
         if !query.is_empty() {
-            for member in members.into_iter().filter(|v| matches_search(s, v, &query)) {
+            for &member in members.iter().filter(|v| matches_search(s, v, &query)) {
                 rows.push(make_row(s, member, 1, 0, false, String::new()));
             }
             continue;
         }
         let group_count = members.len() as i32;
-        let group_expanded = group_count > 1 && s.is_app_expanded(&group_key.1);
+        let group_expanded = group_count > 1 && s.is_app_expanded(group_key.1);
         let group_summary = if group_count > 1 {
             members[1..]
                 .iter()
@@ -451,7 +460,7 @@ fn build_rows(s: &AppState, search: &str) -> Vec<Row> {
         };
         rows.push(make_row(s, members[0], group_count, 0, group_expanded, group_summary));
         if group_expanded {
-            for (idx, member) in members.iter().enumerate().skip(1) {
+            for (idx, &member) in members.iter().enumerate().skip(1) {
                 rows.push(make_row(s, member, group_count, idx as i32, true, String::new()));
             }
         }
@@ -598,6 +607,20 @@ impl qobject::NotificationList {
 
     pub fn count_for(&self, device: &QString) -> i32 {
         self.device_counts.get(&String::from(device)).copied().unwrap_or(0)
+    }
+
+    pub fn rank_for(&self, device: &QString, row: i32) -> i32 {
+        let (Ok(row), Ok(device)) = (usize::try_from(row), String::from(device).parse::<DeviceId>()) else {
+            return -1;
+        };
+        match self.rows.get(row) {
+            // A folded group takes one place.
+            Some(r) if r.view.device == device => self.rows[..row]
+                .iter()
+                .filter(|r| r.view.device == device && (r.group_index == 0 || r.group_expanded))
+                .count() as i32,
+            _ => -1,
+        }
     }
 
     pub fn dismiss(&self, device: &QString, key: &QString) {

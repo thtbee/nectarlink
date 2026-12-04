@@ -21,8 +21,15 @@ use std::{
 
 use netdev::ipnet::IpNet;
 
-/// How long a reading of the interfaces is used before it's read again.
-const FRESH: Duration = Duration::from_secs(5);
+/// How old a reading may be for the plain list of networks, which sessions
+/// ask for on every heartbeat ([`Reading::ips`]): longer than the 7 s a
+/// heartbeat's evidence covers, and dropped anyway on a network change
+/// ([`LocalNetworks::forget`]).
+pub(crate) const NETS_FRESH: Duration = Duration::from_secs(30);
+/// How old a reading may be for what has to follow the network closely: the
+/// default gateways (the hotspot check admits a peer at this router, and on a
+/// Mac nothing reports joining a new network) and which path is a USB network.
+pub(crate) const LIVE_FRESH: Duration = Duration::from_secs(5);
 
 /// One address of one of this device's interfaces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,28 +43,33 @@ pub(crate) struct LocalNet {
 }
 
 /// One reading of this device's interfaces that are up, loopback left out.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct Reading {
     /// Every address of every interface.
     pub nets: Vec<LocalNet>,
+    /// The same addresses alone, shared rather than copied per heartbeat.
+    pub ips: Arc<[IpNet]>,
     /// The routers the default interface sends through (an IPv4 and an IPv6
     /// one, usually); empty when the OS doesn't say (#945).
     pub gateways: Vec<crate::session::Gateway>,
 }
 
-/// This device's interfaces, read at most every few seconds: sessions ask on
-/// every heartbeat and every time they say how they're connected.
+/// This device's interfaces, one cache for every caller: each says how old a
+/// reading it can use ([`NETS_FRESH`], [`LIVE_FRESH`]), and one read of the OS
+/// refreshes everything. Sessions ask on every heartbeat and every time they
+/// say how they're connected, so most calls cost a lock and an `Arc` clone.
 #[derive(Debug, Default)]
 pub(crate) struct LocalNetworks {
     cached: Mutex<Option<(Instant, Arc<Reading>)>>,
 }
 
 impl LocalNetworks {
-    /// The interfaces as last read, read again once a few seconds old.
-    pub(crate) fn get(&self) -> Arc<Reading> {
+    /// The interfaces as last read, read again from the OS once older than
+    /// `fresh`.
+    pub(crate) fn get(&self, fresh: Duration) -> Arc<Reading> {
         let mut cached = self.cached.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((at, reading)) = cached.as_ref()
-            && at.elapsed() < FRESH
+            && at.elapsed() < fresh
         {
             return reading.clone();
         }
@@ -66,15 +78,22 @@ impl LocalNetworks {
         reading
     }
 
+    /// Drops the reading, so the next caller reads the OS: the platform said
+    /// the network changed (`Node::network_changed`).
+    pub(crate) fn forget(&self) {
+        *self.cached.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+
     /// Whether `addr`, a direct path's remote address, is reached through
     /// one of this device's USB network adapters.
     pub(crate) fn on_usb_network(&self, addr: SocketAddr) -> bool {
-        on_usb_network(addr, &self.get().nets)
+        on_usb_network(addr, &self.get(LIVE_FRESH).nets)
     }
 }
 
 fn read() -> Reading {
-    let mut reading = Reading::default();
+    let mut nets = Vec::new();
+    let mut gateways = Vec::new();
     for nic in netdev::get_interfaces().into_iter().filter(|nic| nic.is_up() && !nic.is_loopback()) {
         if nic.default
             && let Some(gateway) = &nic.gateway
@@ -82,15 +101,16 @@ fn read() -> Reading {
             let mac = gateway.mac_addr.octets();
             let ips = gateway.ipv4.iter().map(|ip| IpAddr::V4(*ip));
             let ips = ips.chain(gateway.ipv6.iter().map(|ip| IpAddr::V6(*ip)));
-            reading.gateways.extend(ips.map(|ip| crate::session::Gateway { ip: ip.to_canonical(), mac }));
+            gateways.extend(ips.map(|ip| crate::session::Gateway { ip: ip.to_canonical(), mac }));
         }
         let usb = is_usb_network_adapter(&nic);
         let index = nic.index;
         let v4 = nic.ipv4.into_iter().map(IpNet::V4);
         let v6 = nic.ipv6.into_iter().map(IpNet::V6);
-        reading.nets.extend(v4.chain(v6).map(|net| LocalNet { net, index, usb }));
+        nets.extend(v4.chain(v6).map(|net| LocalNet { net, index, usb }));
     }
-    reading
+    let ips = nets.iter().map(|n| n.net).collect();
+    Reading { nets, ips, gateways }
 }
 
 /// Whether `addr` lies on a USB network among `nets`: the most specific

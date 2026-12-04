@@ -117,9 +117,16 @@ struct Row {
 }
 
 impl Row {
+    #[cfg(test)]
     fn from_device(device: DeviceView) -> Self {
-        let screen_json =
-            device.info.screen.as_ref().and_then(|s| serde_json::to_string(s).ok()).unwrap_or_default();
+        Self::from_device_reusing(device, None)
+    }
+
+    fn from_device_reusing(device: DeviceView, prev: Option<&Row>) -> Self {
+        let screen_json = match prev {
+            Some(old) if old.device.info.screen == device.info.screen => old.screen_json.clone(),
+            _ => device.info.screen.as_ref().and_then(|s| serde_json::to_string(s).ok()).unwrap_or_default(),
+        };
         let nickname = crate::settings::nickname_for(&device.id.to_string());
         Self { device, screen_json, nickname }
     }
@@ -128,6 +135,135 @@ impl Row {
     fn shown_name(&self) -> &str {
         self.nickname.as_deref().unwrap_or(&self.device.info.name)
     }
+}
+
+fn role_id(name: &str) -> i32 {
+    ROLES.iter().position(|r| *r == name).map_or(USER_ROLE, |i| USER_ROLE + i as i32)
+}
+
+/// Returns only the Qt roles that actually differ between `old` and `new`, so
+/// high-frequency RTT or battery updates don't force QML delegates to
+/// re-evaluate all 31 bindings on every tick.
+fn changed_roles(old: &Row, new: &Row) -> QList<i32> {
+    let mut roles = QList::<i32>::default();
+    let mut push = |name: &str| roles.append(role_id(name));
+    if old.id != new.id {
+        push("deviceId");
+    }
+    if old.shown_name() != new.shown_name() {
+        push("name");
+    }
+    if old.info.name != new.info.name {
+        push("rawName");
+    }
+    if old.nickname.is_some() != new.nickname.is_some() {
+        push("hasNickname");
+    }
+    if old.info.kind != new.info.kind {
+        push("kind");
+    }
+    if old.info.os != new.info.os {
+        push("os");
+    }
+    if old.info.os_ver != new.info.os_ver {
+        push("osVersion");
+    }
+    if old.info.model != new.info.model {
+        push("model");
+    }
+    if old.link != new.link {
+        if matches!(old.link, LinkState::Online { .. }) != matches!(new.link, LinkState::Online { .. }) {
+            push("online");
+        }
+        let path_key = |l: &LinkState| match l {
+            LinkState::Online { path, .. } => (0u8, *path as u8),
+            LinkState::Connecting => (1, 0),
+            LinkState::Offline { .. } => (2, 0),
+        };
+        if path_key(&old.link) != path_key(&new.link) {
+            push("path");
+        }
+        let rtt = |l: &LinkState| match l {
+            LinkState::Online { rtt_ms, .. } => Some(*rtt_ms),
+            _ => None,
+        };
+        if rtt(&old.link) != rtt(&new.link) {
+            push("rttMs");
+        }
+        let last_seen = |l: &LinkState| match l {
+            LinkState::Offline { last_seen } => *last_seen,
+            _ => None,
+        };
+        if last_seen(&old.link) != last_seen(&new.link) {
+            push("lastSeen");
+        }
+    }
+    if old.battery != new.battery {
+        let ob = old.battery.as_ref();
+        let nb = new.battery.as_ref();
+        if ob.map(|b| b.level) != nb.map(|b| b.level) {
+            push("battery");
+        }
+        if ob.is_some_and(|b| b.charging) != nb.is_some_and(|b| b.charging) {
+            push("charging");
+        }
+        if ob.and_then(|b| b.plugged.as_deref()) != nb.and_then(|b| b.plugged.as_deref()) {
+            push("batteryPlugged");
+        }
+        if ob.and_then(|b| b.full_in) != nb.and_then(|b| b.full_in) {
+            push("batteryFullIn");
+        }
+        if ob.and_then(|b| b.cell_bars) != nb.and_then(|b| b.cell_bars) {
+            push("cellBars");
+        }
+        if ob.and_then(|b| b.cell_type.as_deref()) != nb.and_then(|b| b.cell_type.as_deref()) {
+            push("cellType");
+        }
+        if ob.and_then(|b| b.wifi_bars) != nb.and_then(|b| b.wifi_bars) {
+            push("wifiBars");
+        }
+    }
+    if old.power != new.power {
+        push("power");
+    }
+    if old.paired_at != new.paired_at {
+        push("pairedAt");
+    }
+    if old.info.accent != new.info.accent {
+        push("accent");
+    }
+    if old.screen_json != new.screen_json {
+        push("screen");
+    }
+    if old.reconnect != new.reconnect {
+        push("reconnect");
+    }
+    if old.proximity != new.proximity {
+        let op = old.proximity.as_ref();
+        let np = new.proximity.as_ref();
+        if op.map(|p| p.state) != np.map(|p| p.state) {
+            push("proximity");
+        }
+        if op.and_then(|p| p.reason) != np.and_then(|p| p.reason) {
+            push("proximityReason");
+        }
+        if op.is_some_and(|p| p.notifications_held()) != np.is_some_and(|p| p.notifications_held()) {
+            push("notifyHeldAway");
+        }
+        if op.is_some_and(|p| p.gates.notify) != np.is_some_and(|p| p.gates.notify) {
+            push("awayNotify");
+        }
+        if op.is_some_and(|p| p.gates.control) != np.is_some_and(|p| p.gates.control) {
+            push("awayControl");
+        }
+        if op.map(|p| p.level) != np.map(|p| p.level) {
+            push("proximityLevel");
+        }
+        if op.and_then(|p| p.rssi_dbm) != np.and_then(|p| p.rssi_dbm) {
+            push("proximityRssi");
+        }
+    }
+    roles
 }
 
 impl std::ops::Deref for Row {
@@ -275,14 +411,22 @@ impl cxx_qt::Initialize for qobject::DeviceList {
 
 impl qobject::DeviceList {
     fn refresh(mut self: Pin<&mut Self>) {
-        let new: Vec<Row> =
-            core_host::host().hub.read(|s| s.devices.iter().cloned().map(Row::from_device).collect());
+        let new: Vec<Row> = core_host::host().hub.read(|s| {
+            s.devices
+                .iter()
+                .map(|d| {
+                    let prev = self.rows.iter().find(|r| r.id == d.id);
+                    Row::from_device_reusing(d.clone(), prev)
+                })
+                .collect()
+        });
         let root = QModelIndex::default();
         let edits = diff(&self.rows, &new, |d| d.id);
-        let edited = !edits.is_empty();
+        let mut identity_changed = false;
         for edit in edits {
             match edit {
                 Edit::Remove(row) => {
+                    identity_changed = true;
                     let r = row as i32;
                     // SAFETY: row exists; begin/end are balanced.
                     unsafe {
@@ -292,6 +436,7 @@ impl qobject::DeviceList {
                     }
                 }
                 Edit::Insert(row) => {
+                    identity_changed = true;
                     let r = row as i32;
                     // SAFETY: row <= len; begin/end are balanced.
                     unsafe {
@@ -301,15 +446,23 @@ impl qobject::DeviceList {
                     }
                 }
                 Edit::Change(row) => {
+                    let roles = changed_roles(&self.rows[row], &new[row]);
+                    if self.rows[row].id != new[row].id
+                        || self.rows[row].shown_name() != new[row].shown_name()
+                    {
+                        identity_changed = true;
+                    }
                     self.as_mut().rust_mut().rows[row] = new[row].clone();
-                    let index = self.index(row as i32, 0, &root);
-                    self.as_mut().data_changed(&index, &index, &QList::default());
+                    if !roles.is_empty() {
+                        let index = self.index(row as i32, 0, &root);
+                        self.as_mut().data_changed(&index, &index, &roles);
+                    }
                 }
             }
         }
         let count = self.rows.len() as i32;
         self.as_mut().set_count(count);
-        if edited {
+        if identity_changed {
             let revision = self.revision().wrapping_add(1).max(0);
             self.set_revision(revision);
         }
@@ -452,5 +605,101 @@ mod tests {
         assert_eq!(path(online(ConnectionPath::Relay)), "relay");
         assert_eq!(path(online(ConnectionPath::Bluetooth)), "bluetooth");
         assert_eq!(path(LinkState::Connecting), "connecting");
+    }
+
+    #[test]
+    fn changed_roles_reports_only_modified_metrics() {
+        let mut a = device(5, "Pixel");
+        a.link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 7 };
+        let mut b = a.clone();
+        b.link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 19 };
+        let row_a = Row::from_device(a);
+        let row_b = Row::from_device_reusing(b, Some(&row_a));
+        let roles = changed_roles(&row_a, &row_b);
+        assert_eq!(roles.len(), 1);
+        assert_eq!(roles.get(0).copied(), Some(role_id("rttMs")));
+    }
+
+    #[test]
+    fn changed_roles_never_miss_a_role_whose_value_changed() {
+        let mut full = device(5, "Pixel");
+        full.info.model = Some("Pixel 9".into());
+        full.info.accent = Some(0xFF8A5100);
+        full.info.screen = Some(nectarlink_core::ScreenShape {
+            v: 1,
+            aspect: 0.45,
+            corners: None,
+            cutouts: Vec::new(),
+            cutout_path: None,
+        });
+        full.link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 7 };
+        full.battery = Some(nectarlink_core::Battery {
+            level: 64,
+            charging: true,
+            plugged: Some("usb".into()),
+            full_in: Some(42),
+            cell_bars: Some(4),
+            cell_type: Some("5G".into()),
+            wifi_bars: Some(3),
+        });
+        type Change = Box<dyn Fn(&mut DeviceView)>;
+        let changes: Vec<(&str, Change)> = vec![
+            ("renamed", Box::new(|d: &mut DeviceView| d.info.name = "Pixel 9 Pro".into())),
+            ("kind", Box::new(|d: &mut DeviceView| d.info.kind = DeviceKind::Tablet)),
+            ("os", Box::new(|d: &mut DeviceView| d.info.os = "ios".into())),
+            ("os version", Box::new(|d: &mut DeviceView| d.info.os_ver = "17".into())),
+            ("model", Box::new(|d: &mut DeviceView| d.info.model = None)),
+            ("accent", Box::new(|d: &mut DeviceView| d.info.accent = None)),
+            ("screen", Box::new(|d: &mut DeviceView| d.info.screen = None)),
+            (
+                "path",
+                Box::new(|d: &mut DeviceView| {
+                    d.link = LinkState::Online { path: ConnectionPath::Relay, rtt_ms: 7 }
+                }),
+            ),
+            (
+                "usb network",
+                Box::new(|d: &mut DeviceView| {
+                    d.link = LinkState::Online { path: ConnectionPath::UsbNetwork, rtt_ms: 7 }
+                }),
+            ),
+            ("connecting", Box::new(|d: &mut DeviceView| d.link = LinkState::Connecting)),
+            (
+                "offline",
+                Box::new(|d: &mut DeviceView| d.link = LinkState::Offline { last_seen: Some(1_700_000_000) }),
+            ),
+            ("never seen", Box::new(|d: &mut DeviceView| d.link = LinkState::Offline { last_seen: None })),
+            ("no battery", Box::new(|d: &mut DeviceView| d.battery = None)),
+            ("level", Box::new(|d: &mut DeviceView| d.battery.as_mut().unwrap().level = 63)),
+            ("charging", Box::new(|d: &mut DeviceView| d.battery.as_mut().unwrap().charging = false)),
+            ("plugged", Box::new(|d: &mut DeviceView| d.battery.as_mut().unwrap().plugged = None)),
+            ("full in", Box::new(|d: &mut DeviceView| d.battery.as_mut().unwrap().full_in = Some(41))),
+            ("cell bars", Box::new(|d: &mut DeviceView| d.battery.as_mut().unwrap().cell_bars = Some(2))),
+            (
+                "cell type",
+                Box::new(|d: &mut DeviceView| d.battery.as_mut().unwrap().cell_type = Some("LTE".into())),
+            ),
+            ("wifi bars", Box::new(|d: &mut DeviceView| d.battery.as_mut().unwrap().wifi_bars = None)),
+            ("power", Box::new(|d: &mut DeviceView| d.power = PowerLevel::Elevated)),
+            ("paired at", Box::new(|d: &mut DeviceView| d.paired_at += 1)),
+            ("reconnect", Box::new(|d: &mut DeviceView| d.reconnect = false)),
+        ];
+        for (what, change) in &changes {
+            let mut other = full.clone();
+            change(&mut other);
+            let (a, b) = (Row::from_device(full.clone()), Row::from_device(other));
+            for (old, new) in [(&a, &b), (&b, &a)] {
+                let roles = changed_roles(old, new);
+                assert!(!roles.is_empty(), "{what}: nothing reported");
+                for role in ROLES {
+                    if role_value(old, role) != role_value(new, role) {
+                        assert!(roles.contains(&role_id(role)), "{what}: {role} changed but wasn't reported");
+                    }
+                }
+            }
+        }
+        // Nothing changed: no update at all.
+        let row = Row::from_device(full.clone());
+        assert!(changed_roles(&row, &Row::from_device_reusing(full, Some(&row))).is_empty());
     }
 }

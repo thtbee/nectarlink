@@ -54,10 +54,7 @@ mkdir -p \
     "${PKG_ROOT}/usr/lib/nectarlink" \
     "${PKG_ROOT}/usr/share/nectarlink" \
     "${PKG_ROOT}/usr/share/applications" \
-    "${PKG_ROOT}/usr/share/metainfo" \
-    "${PKG_ROOT}/usr/share/icons/hicolor/256x256/apps" \
-    "${PKG_ROOT}/usr/share/icons/hicolor/512x512/apps" \
-    "${PKG_ROOT}/usr/share/icons/hicolor/scalable/apps"
+    "${PKG_ROOT}/usr/share/metainfo"
 
 install -m 0755 "${BIN_PATH}" "${PKG_ROOT}/usr/lib/nectarlink/nectarlink-desktop"
 # What AI agents run (Settings > AI agents), next to the app so its setup lines find it.
@@ -86,13 +83,7 @@ done
 install -m 0644 "${SCRIPT_DIR}/nectarlink.desktop" "${PKG_ROOT}/usr/share/applications/nectarlink.desktop"
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${PKG_ROOT}/usr/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
-if [[ -f "${REPO_ROOT}/assets/brand/icon-512.png" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${PKG_ROOT}/usr/share/icons/hicolor/512x512/apps/nectarlink.png"
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${PKG_ROOT}/usr/share/icons/hicolor/256x256/apps/nectarlink.png"
-fi
-if [[ -f "${REPO_ROOT}/assets/brand/icon.svg" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${PKG_ROOT}/usr/share/icons/hicolor/scalable/apps/nectarlink.svg"
-fi
+bash "${SCRIPT_DIR}/install-icons.sh" "${PKG_ROOT}/usr/share/icons/hicolor"
 
 QT_DEPENDS=""
 bundle_private_qt_if_needed() {

@@ -158,6 +158,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Copied number"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Copy: %1"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Current phone notifications, inline replies, and actions"), // desktop/app/src/command_palette.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Customize Home"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Device"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Device status, quick toggles, transfers, and notifications"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Diagnose and fix firewall, discovery, or network issues"), // desktop/app/src/command_palette.rs
@@ -195,6 +196,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Mirror Apps"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Mirror phone screen"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Mirror your phone screen or open individual apps"), // desktop/app/src/command_palette.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Move, resize, hide or add the cards on Home"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Mute %1's ringer"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Navigation"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "New"), // desktop/app/src/command_palette.rs
@@ -555,12 +557,50 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("JumpList", "Send what's currently copied on this PC to your phone"), // desktop/app/src/linux/jumplist.rs
     QT_TRANSLATE_NOOP("JumpList", "Take a photo with your phone's camera and paste it here"), // desktop/app/src/win/jumplist.rs
     QT_TRANSLATE_NOOP("JumpList", "Take photo with phone"), // desktop/app/src/linux/jumplist.rs
+    QT_TRANSLATE_NOOP("Keymap", "Back button"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Backspace"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Caps Lock"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Couldn't make a new key mapping."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Couldn't save the key mapping."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Delete"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Down"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "End"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Enter"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Esc"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Forward button"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Home"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Insert"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Key mapping saved."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Alt"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Cmd"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Ctrl"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Shift"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Win"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left click"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Middle click"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Num %1"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Num Enter"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Page Down"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Page Up"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Alt"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Cmd"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Ctrl"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Shift"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Win"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right click"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Space"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Tab"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "This isn't a key mapping NectarLink can read."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Up"), // desktop/app/src/keymap/keys.rs
     QT_TRANSLATE_NOOP("Links", "%1: tap the notification on your phone to continue watching."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "%1: tap the notification on your phone to open in Maps."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Copy a link or address first"), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Copy a web link (https://…), geo: URI, or street address, then choose this again."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Copy a web link, video URL, or street address, then choose this again to open it on your phone."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Couldn't send it"), // desktop/app/src/links.rs
+    QT_TRANSLATE_NOOP("Links", "It opened in the browser there."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "No phone to open it on"), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Pair a phone first, or enable opening links on your phone."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Sent to %1"), // desktop/app/src/links.rs
@@ -570,7 +610,22 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Media", "Media is turned off for that device."), // desktop/app/src/media.rs
     QT_TRANSLATE_NOOP("Media", "That player can't do that."), // desktop/app/src/media.rs
     QT_TRANSLATE_NOOP("Media", "That player isn't playing anymore."), // desktop/app/src/media.rs
+    QT_TRANSLATE_NOOP("MediaTray", "%1 on %2"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "%1 on this PC"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "%1 on your phone"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "A player"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Next"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Nothing playing"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Open Now playing"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Pause"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Paused"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Play"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Previous"), // desktop/app/src/media_tray.rs
     QT_TRANSLATE_NOOP("Messages", "Attachment is %1 (MMS supports up to 900 KB)"), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: it doesn't delete texts for this PC. It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: it isn't connected. It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: its messages refused the change (some phones don't allow it). It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: messages are turned off for this PC there. It was removed from this PC only."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Couldn't send that reply. The notification may have been dismissed on your phone."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Messages are turned off for this phone."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Notifications are turned off for this phone."), // desktop/app/src/messages.rs
@@ -630,6 +685,12 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Turning the phone to portrait"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "That file couldn't be kept on this PC."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "That file is gone from the phone."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone couldn't send that file."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone doesn't share that with this PC. Allow it in NectarLink on the phone."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone is away from this PC."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone isn't connected."), // desktop/app/src/mirror_drag.rs
     QT_TRANSLATE_NOOP("Mp4", "No video frames were recorded yet."), // desktop/app/src/win/mp4.rs
     QT_TRANSLATE_NOOP("Notifications", "Code copied"), // desktop/app/src/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Copied"), // desktop/app/src/notifications.rs
@@ -648,6 +709,37 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Obs", "OBS: %1"), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("Obs", "The service on that port isn't OBS."), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("PcMirror", "Can't find the player's window. Play the video on this PC again, then turn on Play on phone."), // desktop/app/src/pc_mirror.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 could run a program on this PC, so it doesn't open from here. Save it to the PC first if you trust it."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be brought over."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be deleted."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be sent."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 is too large to open from here. Save it to the PC instead."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "A name can't have / or \\ in it, or be . or .."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Deleted %1 items."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Deleted %1."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Deleted 1 item."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved %1 items to the phone's trash and deleted %2."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved %1 items to the phone's trash."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved %1 to the phone's trash."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved 1 item to the phone's trash."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "New folder"), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Nothing was saved."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Nothing was sent."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Saved %1 files to %2."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Saved %1 to %2."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Saved 1 file to %1."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Sent %1 files to the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Sent %1 to the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Sent 1 file to the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Some were left out: one Save takes up to %1 files, %2 folders deep."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "That's gone from the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone couldn't do that."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone doesn't let this PC change its files."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone doesn't share its files with this PC."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone isn't connected."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "There's already something called %1 here."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "This PC couldn't write the file."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Type a name."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneInstall", "Android said: %1"), // desktop/app/src/bridge/phone_install.rs
     QT_TRANSLATE_NOOP("PhoneInstall", "Another build of NectarLink is on this phone"), // desktop/app/src/bridge/phone_install.rs
     QT_TRANSLATE_NOOP("PhoneInstall", "Check this PC's internet connection and try again. (%1)"), // desktop/app/src/bridge/phone_install.rs
@@ -747,6 +839,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("SendTo", "%1 is out of space."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 of %2"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Cancel"), // desktop/app/src/send_to.rs
+    QT_TRANSLATE_NOOP("SendTo", "Copied to the clipboard there."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Copied to your phone's clipboard."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Couldn't reach %1."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Couldn't send"), // desktop/app/src/send_to.rs

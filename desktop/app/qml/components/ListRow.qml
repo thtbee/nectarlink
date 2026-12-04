@@ -6,9 +6,19 @@ import app.nectarlink
 // trailing control placed in `trailing`.
 Item {
     id: row
+    // A StrokeIcons path or an Icons glyph (SettingsIcon).
     property string iconPath
     // A solid icon (a brand mark) instead of a stroke one.
     property bool iconFilled: false
+    // Settings › Appearance's lighter, larger set: a 24 px glyph in a 24 px
+    // slot and a 16 px gap, wght 300 at opsz 24 (tokens.json icons.light).
+    property bool lightIcon: false
+    // The icon's slot and the gap after it, and for a glyph its weight and
+    // optical size (0: the ramp rule).
+    property real iconSize: lightIcon ? Theme.iconLg : 20
+    property real iconGap: lightIcon ? 16 : 14
+    property real iconWeight: lightIcon ? Theme.iconLightWeight : Theme.iconWeight
+    property real iconOpticalSize: lightIcon ? Theme.iconLightOpticalSize : 0
     property string title
     property string description
     // Why the row can't be used yet (#293), in the warning color under the
@@ -30,19 +40,23 @@ Item {
         ? texts.implicitHeight + trailingSlot.childrenRect.height + 34
         : Math.max(56, texts.implicitHeight + 20, trailingSlot.childrenRect.height + 16)
 
-    Icon {
+    SettingsIcon {
         id: icon
         visible: row.iconPath.length > 0
         anchors.left: parent.left
         anchors.verticalCenter: row.stackTrailing ? texts.verticalCenter : parent.verticalCenter
-        path: row.iconPath
+        width: row.iconSize
+        height: row.iconSize
+        source: row.iconPath
         filled: row.iconFilled
+        weight: row.iconWeight
+        opticalSize: row.iconOpticalSize
         color: Theme.surfaceContentVariant
     }
     Column {
         id: texts
         anchors.left: icon.visible ? icon.right : parent.left
-        anchors.leftMargin: icon.visible ? 14 : 0
+        anchors.leftMargin: icon.visible ? row.iconGap : 0
         anchors.right: row.stackTrailing ? parent.right : trailingSlot.left
         anchors.rightMargin: row.stackTrailing ? 0 : 16
         y: row.stackTrailing ? 12 : Math.round((row.height - height) / 2)

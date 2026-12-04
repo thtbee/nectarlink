@@ -238,7 +238,12 @@ internal class PhonePlatform(
     override fun mirrorStopRequested(pcId: String, session: UInt) {
         // No more typing from that PC: a password it typed isn't kept.
         InputService.forgetTyping()
-        if (session != SCREEN) return appWindows.close(pcId, session)
+        // Nor fingers it held down for a game (#739), should the link have dropped mid-press.
+        if (session != SCREEN) {
+            appWindows.displayOf(pcId, session)?.let { Elevated.liftFingers(it) }
+            return appWindows.close(pcId, session)
+        }
+        Elevated.liftFingers(null)
         onKeyboardFromPc(pcId, false)
         MirrorRequests.dismiss(context, pcId)
         MirrorService.stop(pcId)
@@ -318,6 +323,9 @@ internal class PhonePlatform(
             return
         }
         if (!Elevated.handle(input)) {
+            // Assist plays one finger's finished gesture: another finger (#739) would
+            // only spoil it, and the PC sends them only while the helper runs.
+            if (input is MirrorInputEvent.Touch && input.pointer.toInt() != 0) return
             InputService.handle(input)
         } else if (input is MirrorInputEvent.Key || input is MirrorInputEvent.Text ||
             (input is MirrorInputEvent.Touch && input.action == TouchPhase.DOWN)
@@ -476,6 +484,33 @@ internal class PhonePlatform(
         val inApp = markReadInApp(id)
         val inMessages = Elevated.markSmsRead(id)
         return inApp || inMessages
+    }
+
+    /**
+     * Marks a conversation's latest received text (or the one [message] names) unread in the
+     * phone's messages, through the Elevated helper. Messaging apps such as Google Messages keep
+     * their own state besides, so their badge may not follow; the phone's messages do.
+     */
+    override fun smsMarkUnread(thread: String, message: String?): Boolean {
+        val id = thread.toLongOrNull()?.takeIf { it > 0 && thread.all { c -> c in '0'..'9' } } ?: return false
+        val (mms, number) = if (message != null) {
+            PhoneSms.parseMessageId(message) ?: return false
+        } else {
+            sms().latestReceived(id) ?: return false
+        }
+        return Elevated.markSmsUnread(mms, number)
+    }
+
+    /**
+     * Deletes a conversation ([messages] empty), or only those of its messages, from the phone's
+     * messages, through the Elevated helper. The PC asked after its user chose to: not undoable.
+     * [before] (ms) bounds a whole conversation to what the PC showed: a text dated after it,
+     * which the user never saw, stays.
+     */
+    override fun smsDelete(thread: String, messages: List<String>, before: Long?): Boolean {
+        val id = thread.toLongOrNull()?.takeIf { it > 0 && thread.all { c -> c in '0'..'9' } } ?: return false
+        val ids = messages.map { PhoneSms.parseMessageId(it) ?: return false }
+        return Elevated.deleteSms(id, ids, before)
     }
 
     private fun markReadInApp(thread: Long): Boolean {

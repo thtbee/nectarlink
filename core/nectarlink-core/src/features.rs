@@ -736,8 +736,8 @@ pub const ANDROID_PAIR_FEATURES: &[FeatureDef] = &[
     },
 ];
 /// What two PCs do for each other (#432), from this PC's side: the other
-/// one's battery, ringing it, and sending it the clipboard and files. Like
-/// [`ANDROID_PAIR_FEATURES`], the requirements name the other PC.
+/// one's battery, ringing it, and sending it the clipboard, files and links
+/// (#731). Like [`ANDROID_PAIR_FEATURES`], the requirements name the other PC.
 pub const DESKTOP_PAIR_FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "pc.battery",
@@ -763,6 +763,9 @@ pub const DESKTOP_PAIR_FEATURES: &[FeatureDef] = &[
         requires: &[peer("files.transfer"), DeviceToggle("files")],
         partial: None,
     },
+    // The other PC opens it in its browser, unless its user turned links
+    // off for this PC there (its `links` toggle, checked when it arrives).
+    FeatureDef { id: "pc.links", group: FeatureGroup::Device, requires: &[peer("link.open")], partial: None },
 ];
 const ASSIST: Unlock = Unlock::Power(PowerLevel::Assist);
 const UPDATE: Unlock = Unlock::UpdateApp;
@@ -1116,6 +1119,12 @@ pub const FEATURES: &[FeatureDef] = &[
         partial: None,
     },
     FeatureDef {
+        id: "mirror.windows",
+        group: FeatureGroup::Mirroring,
+        requires: &[desktop("mirror.windows", UPDATE), phone("mirror.view", UPDATE)],
+        partial: None,
+    },
+    FeatureDef {
         id: "mirroring.control",
         group: FeatureGroup::Mirroring,
         requires: &[
@@ -1170,6 +1179,19 @@ pub const FEATURES: &[FeatureDef] = &[
         id: "mirroring.app_manage",
         group: FeatureGroup::Mirroring,
         requires: &[phone("mirror.apps.manage", ELEVATED), DeviceToggle("mirroring")],
+        partial: None,
+    },
+    // Keys and mouse buttons as fingers on a mirrored game (#739): several at
+    // once, which only the Elevated shell helper can hold down.
+    FeatureDef {
+        id: "mirroring.key_mapping",
+        group: FeatureGroup::Mirroring,
+        requires: &[
+            phone("mirror.capture", UPDATE),
+            phone("mirror.touch.multi", ELEVATED),
+            desktop("mirror.view", UPDATE),
+            DeviceToggle("mirroring"),
+        ],
         partial: None,
     },
     // Started from the phone (#398).
@@ -1567,6 +1589,25 @@ mod tests {
     }
 
     #[test]
+    fn key_mapping_needs_several_fingers_from_the_phone() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("mirror.touch.multi");
+        let phone = facts(DeviceKind::Phone, "android", "14", PowerLevel::Elevated, &caps);
+        assert_eq!(matrix(&phone).state("mirroring.key_mapping"), Some(FeatureState::Available));
+
+        let off = HashMap::from([("mirroring".to_owned(), false)]);
+        assert_eq!(
+            matrix_with(&phone, &pc(), &off).state("mirroring.key_mapping"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("mirroring"), Effort::Instant))
+        );
+
+        // Elevated through the system service, Assist, or a phone before 0.1.7:
+        // no extra fingers, so no key mapping.
+        let older = facts(DeviceKind::Phone, "android", "14", PowerLevel::Elevated, BASIC_PHONE);
+        assert_ne!(matrix(&older).state("mirroring.key_mapping"), Some(FeatureState::Available));
+    }
+
+    #[test]
     fn old_systems_are_unsupported() {
         let phone =
             facts(DeviceKind::Phone, "android", "10", PowerLevel::Elevated, &["mirror.virtual_display"]);
@@ -1846,7 +1887,7 @@ mod tests {
     fn two_pcs_get_the_pc_pair_features() {
         // What every PC offers (BASE_CAPABILITIES and the desktop app's own).
         let caps: Vec<&str> =
-            PC.iter().copied().chain(["device.battery", "device.ring", "clip.write"]).collect();
+            PC.iter().copied().chain(["device.battery", "device.ring", "clip.write", "link.open"]).collect();
         let windows = facts(DeviceKind::Desktop, "windows", "10.0.26200", PowerLevel::NotApplicable, &caps);
         let mac = facts(DeviceKind::Laptop, "macos", "15.0", PowerLevel::NotApplicable, &caps);
         let paths = [ConnectionPath::Lan];
@@ -1860,7 +1901,7 @@ mod tests {
                 peer_allows: None,
             },
         );
-        for id in ["pc.battery", "pc.ring", "pc.clipboard", "pc.files"] {
+        for id in ["pc.battery", "pc.ring", "pc.clipboard", "pc.files", "pc.links"] {
             assert_eq!(on_windows.state(id), Some(FeatureState::Available), "{id}");
         }
         // Phone features and phone-pair features don't apply between PCs.
@@ -1895,6 +1936,46 @@ mod tests {
             with_old.state("pc.clipboard"),
             Some(FeatureState::Locked { upgrade }) if upgrade.action == UpgradeAction::UpdateApp(Role::Desktop)
         ));
+        // Links (#731): what the other PC offers decides, not a switch here.
+        // Its own `links` switch for this PC is checked when a link arrives.
+        let off = HashMap::from([("links".to_owned(), false)]);
+        let links_off_here = compute(
+            DeviceId([3; 32]),
+            MatrixInputs { local: &windows, peer: &mac, paths: &paths, toggles: &off, peer_allows: None },
+        );
+        assert_eq!(links_off_here.state("pc.links"), Some(FeatureState::Available));
+        let no_links: Vec<&str> = caps.iter().copied().filter(|c| *c != "link.open").collect();
+        let no_links_mac = facts(DeviceKind::Laptop, "macos", "15.0", PowerLevel::NotApplicable, &no_links);
+        let without_links = compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &windows,
+                peer: &no_links_mac,
+                paths: &paths,
+                toggles: &HashMap::new(),
+                peer_allows: None,
+            },
+        );
+        assert!(matches!(
+            without_links.state("pc.links"),
+            Some(FeatureState::Locked { upgrade }) if upgrade.action == UpgradeAction::UpdateApp(Role::Desktop)
+        ));
+        // A phone paired with a PC has no PC-pair links: it uses its own.
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
+        let with_phone = compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &windows,
+                peer: &phone,
+                paths: &paths,
+                toggles: &HashMap::new(),
+                peer_allows: None,
+            },
+        );
+        assert_eq!(
+            with_phone.state("pc.links"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds })
+        );
     }
 
     #[test]

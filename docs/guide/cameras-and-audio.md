@@ -42,6 +42,15 @@ You can preview your phone's camera inside NectarLink's **Settings › Camera** 
    - **Mirror image**: Horizontally flip the video feed in PC **Settings › Camera**.
 3. Open your video conferencing app on Windows and select **NectarLink Webcam** as your camera.
 
+#### The Camera in Its Own Window
+
+To see the camera bigger than the preview on Home, click **Open in a window** (the small window icon) on the **Phone as webcam** tile or on the webcam card on Home. The window shows the same picture apps get from **NectarLink Webcam**, so a video call keeps its camera while the window is open.
+
+- Drag the picture to move the window, and drag its edges to resize it. It keeps the picture's shape.
+- Point at the window to show its buttons: switch between the front and back cameras, turn the picture a quarter (`Ctrl+R`; only the window turns, not what apps see), keep it on top (on by default), minimize it, and close it. On macOS there's no minimize button.
+- If the camera wasn't streaming, opening the window starts it, with the same request on the phone as **Start webcam**, and closing the window stops it. If it was already streaming, closing the window leaves it running. If the camera stops while the window is open, **Start camera** in the window starts it again.
+- The window opens where you left it, at the same size. While it's minimized, the PC doesn't draw it.
+
 ### 2. Continuity Camera: Take a Photo or Scan a Document
 
 When you need to insert a photo of a physical object, whiteboard, or multi-corner receipt straight into a document on your PC:

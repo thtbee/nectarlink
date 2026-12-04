@@ -536,6 +536,79 @@ pub(crate) fn outgoing_target_path(path: &Path, folder: Option<&str>) -> String 
     }
 }
 
+/// Reads the size and time of each file to queue, and copies open files
+/// (which can't be reopened later) into `stage_dir`, hashing them on the way.
+/// Blocking: run it off the async workers. On an error, what was staged so far
+/// stays in `stage_dir` for the caller to remove.
+fn prepare_outgoing(
+    files: Vec<OutgoingFile>,
+    stage_dir: &Path,
+) -> std::io::Result<(Vec<crate::QueuedFileSpec>, Vec<FileEntry>)> {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    let mut specs = Vec::with_capacity(files.len());
+    let mut entries = Vec::with_capacity(files.len());
+    // One copy buffer for every open file in the list.
+    let mut buf: Vec<u8> = Vec::new();
+    for (idx, file) in files.into_iter().enumerate() {
+        let clean_name = safe_file_name(&file.name);
+        let spec = match file.source {
+            FileSource::Path(path) => {
+                let meta = std::fs::File::open(&path)?.metadata()?;
+                crate::QueuedFileSpec {
+                    path,
+                    name: clean_name.clone(),
+                    folder: file.folder.clone(),
+                    size: meta.len(),
+                    mtime_ms: crate::file_mtime_ms(&meta),
+                    staged: false,
+                    blake3: None,
+                }
+            }
+            FileSource::File(mut src) => {
+                std::fs::create_dir_all(stage_dir)?;
+                let stage_path = stage_dir.join(format!("{idx}_{}", storable_name(&clean_name)));
+                let _ = src.seek(SeekFrom::Start(0));
+                let mut dst = std::fs::File::create(&stage_path)?;
+                // Hashed while it's copied, in large pieces: hashing the copy
+                // before sending read the whole file a second time.
+                let mut hasher = blake3::Hasher::new();
+                if buf.is_empty() {
+                    buf = vec![0u8; HASH_READ];
+                }
+                loop {
+                    let n = match src.read(&mut buf) {
+                        Ok(0) => break,
+                        Ok(n) => n,
+                        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                        Err(e) => return Err(e),
+                    };
+                    hasher.update(&buf[..n]);
+                    dst.write_all(&buf[..n])?;
+                }
+                dst.flush()?;
+                let meta = dst.metadata()?;
+                crate::QueuedFileSpec {
+                    path: stage_path,
+                    name: clean_name.clone(),
+                    folder: file.folder.clone(),
+                    size: meta.len(),
+                    mtime_ms: crate::file_mtime_ms(&meta),
+                    staged: true,
+                    blake3: Some(hasher.finalize().to_hex().to_string()),
+                }
+            }
+        };
+        entries.push(FileEntry {
+            name: clean_name,
+            size: spec.size,
+            folder: file.folder,
+            blake3: Some("0".repeat(64)),
+        });
+        specs.push(spec);
+    }
+    Ok((specs, entries))
+}
+
 async fn enqueue_outgoing(
     shared: &Arc<Shared>,
     peer: DeviceId,
@@ -559,112 +632,24 @@ async fn enqueue_outgoing(
     }
 
     let id = new_id();
-    let mut specs = Vec::with_capacity(files.len());
-    let mut entries = Vec::with_capacity(files.len());
-
-    for (idx, file) in files.into_iter().enumerate() {
-        if file.folder.as_deref().is_some_and(|f| !is_valid_folder(f)) {
-            cleanup_staging_id(shared, &id);
-            return Err(Error::Protocol("invalid folder name".into()));
-        }
-        let clean_name = safe_file_name(&file.name);
-        match file.source {
-            FileSource::Path(path) => {
-                let path_for_meta = path.clone();
-                let meta_res = tokio::task::spawn_blocking(move || -> std::io::Result<(u64, i64)> {
-                    let opened_file = std::fs::File::open(&path_for_meta)?;
-                    let meta = opened_file.metadata()?;
-                    Ok((meta.len(), crate::file_mtime_ms(&meta)))
-                })
-                .await
-                .map_err(|e| Error::Internal(e.to_string()));
-                let (size, mtime_ms) = match meta_res {
-                    Ok(Ok(v)) => v,
-                    Ok(Err(e)) => {
-                        cleanup_staging_id(shared, &id);
-                        return Err(e.into());
-                    }
-                    Err(e) => {
-                        cleanup_staging_id(shared, &id);
-                        return Err(e);
-                    }
-                };
-                specs.push(crate::QueuedFileSpec {
-                    path,
-                    name: clean_name.clone(),
-                    folder: file.folder.clone(),
-                    size,
-                    mtime_ms,
-                    staged: false,
-                    blake3: None,
-                });
-                entries.push(FileEntry {
-                    name: clean_name,
-                    size,
-                    folder: file.folder,
-                    blake3: Some("0".repeat(64)),
-                });
-            }
-            FileSource::File(handle) => {
-                let stage_dir = shared.queue_staging_dir().join(&id);
-                let stage_path = stage_dir.join(format!("{idx}_{}", storable_name(&clean_name)));
-                let stage_path_clone = stage_path.clone();
-                let staged_res =
-                    tokio::task::spawn_blocking(move || -> std::io::Result<(u64, i64, String)> {
-                        use std::io::{Read, Seek, SeekFrom, Write};
-                        std::fs::create_dir_all(&stage_dir)?;
-                        let mut src = handle;
-                        let _ = src.seek(SeekFrom::Start(0));
-                        let mut dst = std::fs::File::create(&stage_path_clone)?;
-                        // Hashed while it's copied, in large pieces: hashing the copy
-                        // before sending read the whole file a second time.
-                        let mut hasher = blake3::Hasher::new();
-                        let mut buf = vec![0u8; HASH_READ];
-                        loop {
-                            let n = match src.read(&mut buf) {
-                                Ok(0) => break,
-                                Ok(n) => n,
-                                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-                                Err(e) => return Err(e),
-                            };
-                            hasher.update(&buf[..n]);
-                            dst.write_all(&buf[..n])?;
-                        }
-                        dst.flush()?;
-                        let meta = dst.metadata()?;
-                        Ok((meta.len(), crate::file_mtime_ms(&meta), hasher.finalize().to_hex().to_string()))
-                    })
-                    .await
-                    .map_err(|e| Error::Internal(e.to_string()));
-                let (size, mtime_ms, digest) = match staged_res {
-                    Ok(Ok(v)) => v,
-                    Ok(Err(e)) => {
-                        cleanup_staging_id(shared, &id);
-                        return Err(e.into());
-                    }
-                    Err(e) => {
-                        cleanup_staging_id(shared, &id);
-                        return Err(e);
-                    }
-                };
-                specs.push(crate::QueuedFileSpec {
-                    path: stage_path,
-                    name: clean_name.clone(),
-                    folder: file.folder.clone(),
-                    size,
-                    mtime_ms,
-                    staged: true,
-                    blake3: Some(digest),
-                });
-                entries.push(FileEntry {
-                    name: clean_name,
-                    size,
-                    folder: file.folder,
-                    blake3: Some("0".repeat(64)),
-                });
-            }
-        }
+    if files.iter().any(|file| file.folder.as_deref().is_some_and(|f| !is_valid_folder(f))) {
+        return Err(Error::Protocol("invalid folder name".into()));
     }
+    // One blocking task for the whole list: a hop per file added up for a
+    // folder of thousands.
+    let stage_dir = shared.queue_staging_dir().join(&id);
+    let prepared = tokio::task::spawn_blocking(move || prepare_outgoing(files, &stage_dir)).await;
+    let (specs, entries) = match prepared {
+        Ok(Ok(prepared)) => prepared,
+        Ok(Err(e)) => {
+            cleanup_staging_id(shared, &id);
+            return Err(e.into());
+        }
+        Err(e) => {
+            cleanup_staging_id(shared, &id);
+            return Err(Error::Internal(e.to_string()));
+        }
+    };
 
     let open_on_arrival = open_on_arrival
         && !recording
@@ -1262,6 +1247,13 @@ async fn send_until_done(
         if reporter.transfer.state == TransferState::Paused {
             reporter.set(TransferState::Running);
         }
+        // Woken when a session starts or ends instead of looking every second;
+        // registered before the look, so a session that comes up in between
+        // still wakes it.
+        let sessions = reporter.shared.queue_notify.clone();
+        let session_changed = sessions.notified();
+        tokio::pin!(session_changed);
+        session_changed.as_mut().enable();
         let Some(session) = reporter.shared.session(&peer) else {
             if Instant::now() >= give_up_at {
                 return TransferState::Failed(TransferFailure::Unreachable);
@@ -1273,7 +1265,8 @@ async fn send_until_done(
                 _ = cancel.cancelled() => return TransferState::Cancelled,
                 _ = shutdown.cancelled() => return TransferState::Failed(TransferFailure::Interrupted),
                 Ok(()) = pause_rx.changed() => continue,
-                _ = tokio::time::sleep(Duration::from_secs(1)) => continue,
+                () = &mut session_changed => continue,
+                () = tokio::time::sleep_until(give_up_at.into()) => continue,
             }
         };
         let sent_before = reporter.transfer.done;
@@ -2125,7 +2118,8 @@ struct PartWriter {
     /// The file and its hasher, while no piece is being written.
     idle: Option<(std::fs::File, Option<blake3::Hasher>)>,
     writing: Option<tokio::task::JoinHandle<PieceWritten>>,
-    /// A buffer the piece being written gives back, for the one after next.
+    /// A buffer the piece being written gives back, for the one after next,
+    /// and passed on to the next file's writer when this file is done.
     spare: Option<Vec<u8>>,
 }
 
@@ -2133,8 +2127,14 @@ type PieceWritten = (std::fs::File, Option<blake3::Hasher>, Vec<u8>, std::io::Re
 
 impl PartWriter {
     /// Opens a part file to go on from `have` bytes (a longer one, which
-    /// changed or failed a check, is cut back to it).
-    async fn open(path: PathBuf, have: u64, hasher: Option<blake3::Hasher>) -> std::io::Result<PartWriter> {
+    /// changed or failed a check, is cut back to it). `spare` is a buffer to
+    /// fill again (the one the previous file's writer finished with).
+    async fn open(
+        path: PathBuf,
+        have: u64,
+        hasher: Option<blake3::Hasher>,
+        spare: Option<Vec<u8>>,
+    ) -> std::io::Result<PartWriter> {
         let file = tokio::task::spawn_blocking(move || {
             let file = std::fs::OpenOptions::new().create(true).append(true).open(&path)?;
             if have < file.metadata()?.len() {
@@ -2144,7 +2144,7 @@ impl PartWriter {
         })
         .await
         .map_err(std::io::Error::other)??;
-        Ok(PartWriter { idle: Some((file, hasher)), writing: None, spare: None })
+        Ok(PartWriter { idle: Some((file, hasher)), writing: None, spare })
     }
 
     /// Waits for the piece being written; returns how many bytes it put on disk.
@@ -2174,11 +2174,12 @@ impl PartWriter {
         Ok(before)
     }
 
-    /// A buffer of `len` bytes to fill next.
+    /// A buffer of `len` bytes to fill next: the spare one when it has the
+    /// room, so a transfer of many files doesn't allocate a buffer per file.
     fn buffer(&mut self, len: usize) -> Vec<u8> {
         match self.spare.take() {
-            Some(mut buf) if buf.len() >= len => {
-                buf.truncate(len);
+            Some(mut buf) if buf.capacity() >= len => {
+                buf.resize(len, 0);
                 buf
             }
             _ => vec![0u8; len],
@@ -2214,6 +2215,8 @@ async fn receive_bytes(
 ) -> std::result::Result<(), TransferState> {
     // Progress counts what's on disk, which is also where a resumed transfer continues.
     let mut on_disk: u64 = have.iter().sum();
+    // The last file's buffer, filled again for the next one.
+    let mut spare: Option<Vec<u8>> = None;
     for (i, (file, have)) in offer.files.iter().zip(have).enumerate() {
         let part_path = part(i);
         let hasher = if file.blake3.is_some() && *have == 0 {
@@ -2231,9 +2234,10 @@ async fn receive_bytes(
         } else {
             None
         };
-        let mut out = PartWriter::open(part_path.clone(), *have, hasher).await.map_err(|e| {
-            TransferState::Failed(TransferFailure::Other(format!("can't write: {}", e.kind())))
-        })?;
+        let mut out =
+            PartWriter::open(part_path.clone(), *have, hasher, spare.take()).await.map_err(|e| {
+                TransferState::Failed(TransferFailure::Other(format!("can't write: {}", e.kind())))
+            })?;
         let mut left = file.size - have;
         let piece_len = |left: u64| WRITE_BUFFER.min(usize::try_from(left).unwrap_or(usize::MAX));
         let mut piece = out.buffer(piece_len(left));
@@ -2318,6 +2322,8 @@ async fn receive_bytes(
         let last = out.settle().await.map_err(|e| write_failed(&e, recv))?;
         on_disk += last;
         reporter.progress(on_disk);
+        // What the last write gave back, or the unused buffer of an empty file.
+        spare = out.spare.take().or(Some(piece)).filter(|buf| buf.capacity() > 0);
         let hasher = out.idle.take().and_then(|(_, hasher)| hasher);
         if let (Some(expected), Some(h)) = (file.blake3.as_deref(), hasher) {
             let actual = h.finalize().to_hex();
@@ -2460,7 +2466,7 @@ fn quarantine_value(unix_secs: u64) -> String {
 /// View. Best effort: a volume without alternate data streams or extended
 /// attributes (FAT32, say) takes no mark.
 #[cfg_attr(target_os = "macos", allow(unsafe_code))]
-pub(crate) fn mark_from_elsewhere(path: &Path) {
+pub fn mark_from_elsewhere(path: &Path) {
     #[cfg(windows)]
     {
         let mut stream = path.as_os_str().to_owned();
@@ -2606,6 +2612,97 @@ pub(crate) fn clean_incoming(dir: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queueing_files_reads_paths_and_stages_open_files_in_one_go() {
+        use std::io::Write;
+        let dir = tempfile::tempdir().unwrap();
+        let on_disk = dir.path().join("report.pdf");
+        std::fs::write(&on_disk, b"twelve bytes").unwrap();
+        let shared_item = dir.path().join("shared");
+        let mut handle = std::fs::File::options()
+            .create(true)
+            .truncate(true)
+            .read(true)
+            .write(true)
+            .open(&shared_item)
+            .unwrap();
+        handle.write_all(b"from a content uri").unwrap();
+        let stage = dir.path().join("stage");
+        let files = vec![
+            OutgoingFile {
+                name: "report.pdf".into(),
+                folder: None,
+                source: FileSource::Path(on_disk.clone()),
+            },
+            OutgoingFile {
+                name: "photo.jpg".into(),
+                folder: Some("Trip".into()),
+                source: FileSource::File(handle),
+            },
+        ];
+
+        let (specs, entries) = prepare_outgoing(files, &stage).unwrap();
+
+        assert_eq!(specs.len(), 2);
+        assert_eq!((specs[0].path.as_path(), specs[0].size, specs[0].staged), (on_disk.as_path(), 12, false));
+        assert!(specs[0].blake3.is_none());
+        // The open file was copied (from the start, though it was written to the end) and hashed.
+        assert!(specs[1].staged);
+        assert!(specs[1].path.starts_with(&stage));
+        assert_eq!(std::fs::read(&specs[1].path).unwrap(), b"from a content uri");
+        let digest = blake3::hash(b"from a content uri").to_hex().to_string();
+        assert_eq!(specs[1].blake3.as_deref(), Some(digest.as_str()));
+        assert_eq!(specs[1].folder.as_deref(), Some("Trip"));
+        let names: Vec<(&str, u64)> = entries.iter().map(|e| (e.name.as_str(), e.size)).collect();
+        assert_eq!(names, [("report.pdf", 12), ("photo.jpg", 18)]);
+    }
+
+    #[test]
+    fn queueing_a_missing_file_fails_and_leaves_what_was_staged_for_cleanup() {
+        let dir = tempfile::tempdir().unwrap();
+        let shared_item = dir.path().join("shared");
+        std::fs::write(&shared_item, b"x").unwrap();
+        let stage = dir.path().join("stage");
+        let files = vec![
+            OutgoingFile {
+                name: "a".into(),
+                folder: None,
+                source: FileSource::File(std::fs::File::open(&shared_item).unwrap()),
+            },
+            OutgoingFile {
+                name: "b".into(),
+                folder: None,
+                source: FileSource::Path(dir.path().join("gone")),
+            },
+        ];
+        let err = prepare_outgoing(files, &stage).unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::NotFound);
+        assert!(stage.exists(), "the caller removes the staging folder");
+    }
+
+    #[tokio::test]
+    async fn a_part_writer_fills_the_buffer_it_was_handed_and_gives_it_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = dir.path().join("0.part");
+        let given: Vec<u8> = Vec::with_capacity(64);
+        let at = given.as_ptr();
+        let mut out = PartWriter::open(first.clone(), 0, None, Some(given)).await.unwrap();
+        let mut piece = out.buffer(48);
+        assert_eq!((piece.len(), piece.as_ptr()), (48, at), "no new buffer while the given one has room");
+        piece.copy_from_slice(&[7u8; 48]);
+        assert_eq!(out.write(piece).await.unwrap(), 0);
+        assert_eq!(out.settle().await.unwrap(), 48);
+        assert_eq!(std::fs::read(&first).unwrap(), vec![7u8; 48]);
+
+        // Handed on to the next file's writer, and a bigger piece than it holds gets a new one.
+        let back = out.spare.take().unwrap();
+        assert_eq!(back.as_ptr(), at);
+        let mut next = PartWriter::open(dir.path().join("1.part"), 0, None, Some(back)).await.unwrap();
+        let reused = next.buffer(16);
+        assert_eq!(reused.as_ptr(), at);
+        assert_eq!(next.buffer(128).len(), 128);
+    }
 
     #[test]
     fn reading_ahead_ignores_where_another_handle_moved_the_file() {

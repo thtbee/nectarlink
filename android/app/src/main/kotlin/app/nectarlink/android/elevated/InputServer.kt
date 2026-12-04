@@ -249,6 +249,174 @@ object InputServer {
         arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", previousMode),
     )
 
+    /** Texts (`sms`) and picture messages (`mms`) of a conversation, by their numbers in the phone's messages. */
+    internal class SmsIds(val sms: List<Long>, val mms: List<Long>) {
+        val isEmpty get() = sms.isEmpty() && mms.isEmpty()
+    }
+
+    /**
+     * The messages a comma-separated list names (`sms:12,mms:7`, from the app, which checked
+     * them), or null if anything in it isn't `sms:` or `mms:` and a number.
+     */
+    internal fun parseSmsIds(csv: String): SmsIds? {
+        val sms = mutableListOf<Long>()
+        val mms = mutableListOf<Long>()
+        for (token in csv.split(',')) {
+            val (kind, number) = token.split(':', limit = 2).takeIf { it.size == 2 } ?: return null
+            val id = digitsToLong(number)?.takeIf { it > 0 } ?: return null
+            when (kind) {
+                "sms" -> sms += id
+                "mms" -> mms += id
+                else -> return null
+            }
+        }
+        return SmsIds(sms, mms)
+    }
+
+    private fun digitsToLong(text: String?): Long? =
+        text?.takeIf { it.length in 1..18 && it.all { c -> c in '0'..'9' } }?.toLongOrNull()
+
+    /**
+     * `<seq> <what B takes>`: the number of a clipboard write the app waits on, and the rest as
+     * `B` reads it. Null when it's anything else.
+     */
+    internal fun parseClipboardWrite(rest: String): Pair<Long, String>? {
+        val (seq, clip) = rest.split(' ', limit = 2).takeIf { it.size == 2 && it[1].isNotEmpty() } ?: return null
+        return (digitsToLong(seq) ?: return null) to clip
+    }
+
+    /**
+     * Whether a clipboard write took, from what reads back after it: [readBack] null when the
+     * clipboard can't be read (the write was taken then, as setPrimaryClip didn't refuse it),
+     * empty when what's there has no text. A phone can take the write and drop it without a word.
+     */
+    internal fun clipboardTook(written: String, readBack: String?): Boolean =
+        readBack == null || readBack.replace("\r\n", "\n") == written.replace("\r\n", "\n")
+
+    internal class SmsUnreadRequest(val seq: Long, val mms: Boolean, val id: Long)
+
+    /** `<seq> sms|mms <id>`, or null when it's anything else. */
+    internal fun parseSmsUnreadRequest(rest: String): SmsUnreadRequest? {
+        val (seq, kind, id) = rest.trim().split(' ').takeIf { it.size == 3 } ?: return null
+        return SmsUnreadRequest(
+            digitsToLong(seq) ?: return null,
+            when (kind) {
+                "sms" -> false
+                "mms" -> true
+                else -> return null
+            },
+            digitsToLong(id)?.takeIf { it > 0 } ?: return null,
+        )
+    }
+
+    /** What one deletion removes from a conversation. */
+    internal sealed interface SmsDeleteTarget {
+        /**
+         * The whole conversation, but only what is dated up to [before] (ms), the newest message
+         * the PC showed: a text that came since, which nobody saw, stays.
+         */
+        class Upto(val before: Long) : SmsDeleteTarget
+
+        /** Only these messages of it. */
+        class Only(val ids: SmsIds) : SmsDeleteTarget
+    }
+
+    internal class SmsDeleteRequest(val seq: Long, val thread: Long, val target: SmsDeleteTarget)
+
+    /**
+     * `<seq> <thread> @<ms>` (a whole conversation, only what is dated up to then: the newest the
+     * PC showed) or `<seq> <thread> <sms:1,mms:2>` (some of its messages), or null when it's
+     * anything else. A conversation without its date, or a list that doesn't parse, is nothing:
+     * there is no unbounded delete.
+     */
+    internal fun parseSmsDeleteRequest(rest: String): SmsDeleteRequest? {
+        val parts = rest.trim().split(' ')
+        if (parts.size != 3) return null
+        val seq = digitsToLong(parts[0]) ?: return null
+        val thread = digitsToLong(parts[1])?.takeIf { it > 0 } ?: return null
+        val last = parts[2]
+        if (last.startsWith("@")) {
+            val before = digitsToLong(last.substring(1))?.takeIf { it > 0 } ?: return null
+            return SmsDeleteRequest(seq, thread, SmsDeleteTarget.Upto(before))
+        }
+        val ids = parseSmsIds(last)?.takeIf { !it.isEmpty } ?: return null
+        return SmsDeleteRequest(seq, thread, SmsDeleteTarget.Only(ids))
+    }
+
+    /**
+     * The commands that mark one received message unread: the same allow, change and put back as
+     * [smsReadCommands], on a text (`content://sms/<id>`) or a picture message (`content://mms/<id>`).
+     */
+    internal fun smsUnreadCommands(mms: Boolean, id: Long, previousMode: String): List<Array<String>> = listOf(
+        arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow"),
+        arrayOf(
+            "content", "update", "--uri", "content://${if (mms) "mms" else "sms"}/$id",
+            "--bind", "read:i:0",
+        ),
+        arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", previousMode),
+    )
+
+    /** What reads back whether a message is still unread (see [parseReadFlag]). */
+    internal fun smsUnreadCheck(mms: Boolean, id: Long): Array<String> =
+        arrayOf("content", "query", "--uri", "content://${if (mms) "mms" else "sms"}/$id", "--projection", "read")
+
+    /** The `read` column in `content query` output (`Row: 0 read=0`), or null when it isn't there. */
+    internal fun parseReadFlag(output: String): Int? =
+        Regex("""\bread=(\d+)""").find(output)?.groupValues?.get(1)?.toIntOrNull()
+
+    /**
+     * The latest date a whole-conversation deletion takes in [store], from [before] (ms). The
+     * phone's conversation list keeps its date to the second, rounded down, while a text keeps
+     * its own milliseconds, so the newest text the PC showed is usually a little later than the
+     * date it was given: the bound is the end of that second. Picture messages are dated in
+     * seconds.
+     */
+    internal fun smsDateBound(store: String, before: Long): Long =
+        if (store == "mms") before / 1000 else before / 1000 * 1000 + 999
+
+    /**
+     * The selection of a deletion in a store: the messages [ids] of a conversation, or the whole
+     * conversation up to the date it was given (see [smsDateBound]). The thread's number scopes
+     * both, and there is no selection without a bound.
+     */
+    private fun smsDeleteWhere(store: String, thread: Long, target: SmsDeleteTarget, ids: List<Long>): String =
+        when (target) {
+            is SmsDeleteTarget.Only -> "thread_id=$thread AND _id IN (${ids.joinToString(",")})"
+            is SmsDeleteTarget.Upto -> "thread_id=$thread AND date<=${smsDateBound(store, target.before)}"
+        }
+
+    /** The stores a deletion touches, with the numbers it names in each (none for a whole conversation). */
+    private fun smsDeleteStores(target: SmsDeleteTarget): List<Pair<String, List<Long>>> = when (target) {
+        is SmsDeleteTarget.Upto -> listOf("sms" to emptyList(), "mms" to emptyList())
+        is SmsDeleteTarget.Only -> listOf("sms" to target.ids.sms, "mms" to target.ids.mms).filter { it.second.isNotEmpty() }
+    }
+
+    /**
+     * The commands that delete a conversation, or only some of its messages: the same allow,
+     * change and put back as [smsReadCommands]. Texts and picture messages are two stores.
+     */
+    internal fun smsDeleteCommands(thread: Long, target: SmsDeleteTarget, previousMode: String): List<Array<String>> =
+        listOf(arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow")) +
+            smsDeleteStores(target).map { (store, ids) ->
+                arrayOf("content", "delete", "--uri", "content://$store", "--where", smsDeleteWhere(store, thread, target, ids))
+            } +
+            listOf(arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", previousMode))
+
+    /** What lists the messages a deletion should have removed (see [parseRowCount]), per store. */
+    internal fun smsDeleteChecks(thread: Long, target: SmsDeleteTarget): List<Array<String>> =
+        smsDeleteStores(target).map { (store, ids) ->
+            arrayOf(
+                "content", "query", "--uri", "content://$store", "--projection", "_id",
+                "--where", smsDeleteWhere(store, thread, target, ids),
+            )
+        }
+
+    /** How many rows `content query` printed, or null when its output isn't a result at all. */
+    internal fun parseRowCount(output: String): Int? {
+        val rows = output.lineSequence().count { it.startsWith("Row:") }
+        return if (rows > 0 || output.trim().startsWith("No result found")) rows else null
+    }
+
     @JvmStatic
     fun main(args: Array<String>) {
         // The app that starts the helper (over adb, USB or Shizuku) passes the
@@ -362,10 +530,13 @@ object InputServer {
      * display is on a virtual device with a clipboard of its own, which the
      * app there pastes from (#713). The helper owns that device, so Android
      * lets it set that clipboard.
+     *
+     * True when the clip is on that clipboard: setPrimaryClip took it, and the phone's own
+     * clipboard reads it back (when the shell can read it), as a phone may drop it without a word.
      */
-    private fun setClipboard(rest: String, deviceId: Int = 0) {
-        val (service, set) = clipService ?: return System.err.println("no clipboard to set")
-        runCatching {
+    private fun setClipboard(rest: String, deviceId: Int = 0): Boolean {
+        val (service, set) = clipService ?: return false.also { System.err.println("no clipboard to set") }
+        return runCatching {
             val parts = rest.split(' ')
             val decode = { b64: String -> String(android.util.Base64.decode(b64, android.util.Base64.NO_WRAP), Charsets.UTF_8) }
             val text = decode(parts[0])
@@ -381,7 +552,20 @@ object InputServer {
                 if (parts.getOrNull(2) == "1") putBoolean("android.content.extra.IS_SENSITIVE", true)
             }
             set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, clip, deviceId))
-        }.onFailure { System.err.println("can't set the clipboard: $it") }
+            // Only the phone's own clipboard reads back here; an app window's has its device.
+            val get = clipGet?.takeIf { deviceId == 0 }
+            // No clip at all is a clipboard the shell may not read; one that kept something else isn't.
+            val readBack = get?.let {
+                runCatching {
+                    val now = it.invoke(service, *buildClipboardArgs(it.parameterTypes, null, null))
+                        as? android.content.ClipData
+                    now?.let { c -> if (c.itemCount > 0) c.getItemAt(0).text?.toString().orEmpty() else "" }
+                }.getOrNull()
+            }
+            clipboardTook(text, readBack).also { took ->
+                if (!took) System.err.println("the clipboard didn't keep what was set")
+            }
+        }.onFailure { System.err.println("can't set the clipboard: $it") }.getOrDefault(false)
     }
 
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
@@ -671,6 +855,8 @@ object InputServer {
                     line = runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull()
                 }
             } finally {
+                // No finger stays down on the phone once the app can't lift it (#739).
+                runCatching { injector.liftFingers(null) }
                 if (controlOut === writer) {
                     controlOut = null
                     if (displayTurnedOff) runCatching { setDisplayPower(true) }
@@ -1363,7 +1549,8 @@ object InputServer {
     private class Injector {
         private val manager: Any
         private val inject: Method
-        private var downTime = 0L
+        /** The PC's fingers down on each display (#739). */
+        private val fingers = MultiTouch()
         private var lastGamepadButtons = 0
         /**The display the line being handled is for (-1: the screen's own). */
         private var display = -1
@@ -1390,10 +1577,11 @@ object InputServer {
             val parts = line.split(' ', limit = 2)
             val rest = parts.getOrElse(1) { "" }
             when (parts[0]) {
-                "D", "M", "U" -> {
-                    val (x, y) = rest.split(' ').map { it.toFloat() }
-                    touch(parts[0], x, y)
-                }
+                // The first finger, as ever; `MT` names another (#739).
+                "D", "M", "U" -> MultiTouch.parseFirst(parts[0], rest)?.let { finger(it) }
+                "MT" -> MultiTouch.parse(rest)?.let { finger(it) }
+                // The mirroring on this line's display ended: its fingers lift.
+                "MX" -> liftFingers(display)
                 "S" -> {
                     val (x, y, dx, dy) = rest.split(' ').map { it.toFloat() }
                     scroll(x, y, dx, dy)
@@ -1426,12 +1614,21 @@ object InputServer {
                     }
                 }
                 "R" -> if (display < 0) rest.trim().toLongOrNull()?.takeIf { it > 0 }?.let { markSmsRead(it) }
+                // `SU <seq> sms|mms <id>`: mark a received message unread.
+                "SU" -> if (display < 0) parseSmsUnreadRequest(rest)?.let { markSmsUnread(it.seq, it.mms, it.id) }
+                // `SD <seq> <thread> @<ms>|<sms:1,mms:2...>`: delete a conversation up to a date, or some of its messages.
+                "SD" -> if (display < 0) parseSmsDeleteRequest(rest)?.let { deleteSms(it.seq, it.thread, it.target) }
                 "P" -> if (display < 0) setDisplayPower(rest.trim() != "0")
                 "B" -> if (display < 0) {
                     setClipboard(rest)
                 } else {
                     // For an app window's paste: the clipboard of the device its display is on.
                     VirtualDevice.deviceIdOf(display)?.let { setClipboard(rest, it) } ?: setClipboard(rest)
+                }
+                // `BW <seq> <what B takes>`: the phone's clipboard, saying how it went (`SW <seq> ok|fail`),
+                // so the app writes it itself when this didn't take (#1049).
+                "BW" -> if (display < 0) parseClipboardWrite(rest)?.let { (seq, clip) ->
+                    reply("SW $seq ${if (setClipboard(clip)) "ok" else "fail"}")
                 }
                 "X" -> if (display < 0) clearClipboard(rest)
                 "W" -> if (display < 0) watchClipboard(rest.trim() != "0")
@@ -1465,34 +1662,49 @@ object InputServer {
             }
         }
 
-        private fun touch(action: String, x: Float, y: Float) {
+        private fun finger(line: MultiTouch.Line) {
             val now = SystemClock.uptimeMillis()
-            val kind = when (action) {
-                "D" -> { downTime = now; MotionEvent.ACTION_DOWN }
-                "M" -> MotionEvent.ACTION_MOVE
-                else -> MotionEvent.ACTION_UP
+            fingers.handle(display, line, now).forEach { inject(it, now) }
+        }
+
+        /** Lifts the PC's fingers on [on] (-1: the screen), or on every display when null. */
+        fun liftFingers(on: Int?) {
+            val now = SystemClock.uptimeMillis()
+            for ((d, step) in fingers.liftAll(on)) {
+                display = d
+                inject(step, now)
             }
-            // A finger, as a real touch is: a launcher's double tap, say, can look for one.
-            val properties = arrayOf(
+        }
+
+        private fun inject(step: MultiTouch.Step, now: Long) {
+            val lifting = when (step.actionMasked) {
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> step.actionIndex
+                else -> -1
+            }
+            // Fingers, as a real touch has: a launcher's double tap, say, can look for one.
+            val properties = Array(step.fingers.size) { i ->
                 MotionEvent.PointerProperties().apply {
-                    id = 0
+                    id = step.fingers[i].id
                     toolType = MotionEvent.TOOL_TYPE_FINGER
-                },
-            )
-            val coords = arrayOf(
+                }
+            }
+            val coords = Array(step.fingers.size) { i ->
                 MotionEvent.PointerCoords().apply {
-                    this.x = x
-                    this.y = y
-                    pressure = if (kind == MotionEvent.ACTION_UP) 0f else 1f
+                    x = step.fingers[i].x
+                    y = step.fingers[i].y
+                    pressure = if (i == lifting) 0f else 1f
                     size = 1f
-                },
-            )
+                }
+            }
             val event = MotionEvent.obtain(
-                downTime, now, kind, 1, properties, coords, 0, 0, 1f, 1f, 0, 0,
+                step.downTime, now, step.action, step.fingers.size, properties, coords, 0, 0, 1f, 1f, 0, 0,
                 InputDevice.SOURCE_TOUCHSCREEN, 0,
             )
-            send(event)
-            event.recycle()
+            try {
+                send(event)
+            } finally {
+                event.recycle()
+            }
         }
 
         private fun scroll(x: Float, y: Float, dx: Float, dy: Float) {
@@ -1659,32 +1871,65 @@ object InputServer {
         private fun allowedCommand(cmd: String): Boolean = isAllowedCommand(cmd)
 
         /**
-         * Marks a conversation's received texts read. The phone's messages only
-         * take writes from the default SMS app, and drop the shell's silently
-         * while its SMS write app-op is `ignore` (the default): allowed for the
-         * one change, then back to the mode it had. One at a time, off this
-         * thread, which carries input.
+         * Runs the commands [build] makes (from the mode the SMS write app-op had) as the one
+         * change the phone's messages take from the shell. The phone's messages only take writes
+         * from the default SMS app, and drop the shell's silently while its SMS write app-op is
+         * `ignore` (the default): allowed for the one change, then back to the mode it had, even
+         * when a command fails. One at a time. False when a command couldn't be run.
+         */
+        private fun writeSms(build: (String) -> List<Array<String>>): Boolean = synchronized(smsReadLock) {
+            // A mode that can't be read is put back as `default`, as it
+            // is unless something changed it.
+            val previous = capture(smsWriteMode)?.let(::parseAppOpMode) ?: "default"
+            val commands = build(previous)
+            var ran = true
+            try {
+                for (cmd in commands.dropLast(1)) {
+                    ran = runCatching { Runtime.getRuntime().exec(cmd).waitFor() }.isSuccess && ran
+                }
+            } finally {
+                runCatching { Runtime.getRuntime().exec(commands.last()).waitFor() }
+            }
+            ran
+        }
+
+        /** What a command prints (errors too), or null when it can't be run. */
+        private fun capture(cmd: Array<String>): String? = runCatching {
+            val proc = ProcessBuilder(*cmd).redirectErrorStream(true).start()
+            val out = proc.inputStream.bufferedReader().readText()
+            proc.waitFor()
+            out
+        }.getOrNull()
+
+        /**
+         * Marks a conversation's received texts read, off this thread, which carries input.
          */
         private fun markSmsRead(thread: Long) {
+            Thread { writeSms { previous -> smsReadCommands(thread, previous) } }.start()
+        }
+
+        /**
+         * Marks one received message unread, and tells the app how it went (`SW <seq> ok|fail`):
+         * ok only when the message reads back unread, because the phone's messages ignore a
+         * write they don't take without saying so.
+         */
+        private fun markSmsUnread(seq: Long, mms: Boolean, id: Long) {
             Thread {
-                synchronized(smsReadLock) {
-                    // A mode that can't be read is put back as `default`, as it
-                    // is unless something changed it.
-                    val previous = runCatching {
-                        val proc = Runtime.getRuntime().exec(smsWriteMode)
-                        val out = proc.inputStream.bufferedReader().readText()
-                        proc.waitFor()
-                        parseAppOpMode(out)
-                    }.getOrNull() ?: "default"
-                    val commands = smsReadCommands(thread, previous)
-                    try {
-                        for (cmd in commands.dropLast(1)) {
-                            runCatching { Runtime.getRuntime().exec(cmd).waitFor() }
-                        }
-                    } finally {
-                        runCatching { Runtime.getRuntime().exec(commands.last()).waitFor() }
-                    }
-                }
+                val ok = writeSms { previous -> smsUnreadCommands(mms, id, previous) } &&
+                    capture(smsUnreadCheck(mms, id))?.let(::parseReadFlag) == 0
+                reply("SW $seq ${if (ok) "ok" else "fail"}")
+            }.start()
+        }
+
+        /**
+         * Deletes a conversation up to a date, or some of its messages, and tells the app how it
+         * went (`SW <seq> ok|fail`): ok only when nothing of it reads back.
+         */
+        private fun deleteSms(seq: Long, thread: Long, target: SmsDeleteTarget) {
+            Thread {
+                val ok = writeSms { previous -> smsDeleteCommands(thread, target, previous) } &&
+                    smsDeleteChecks(thread, target).all { capture(it)?.let(::parseRowCount) == 0 }
+                reply("SW $seq ${if (ok) "ok" else "fail"}")
             }.start()
         }
 

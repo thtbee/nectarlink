@@ -57,6 +57,8 @@ class AppDisplay(
     /** The display's size and density now, to turn it with its app. */
     @Volatile private var size = Triple(width, height, dpi)
     private var lastRotationCheck = 0L
+    /** Whether the display may turn to its app's shape now. */
+    private val turns = AppTurns()
     private var display: VirtualDisplay? = null
     /** Owns [display] when it has one; closed after it. */
     private var device: VirtualDevice? = null
@@ -159,7 +161,8 @@ class AppDisplay(
      * window, #126) turns the display (it rotates with its content). The
      * picture then came out on its side and taps landed elsewhere, so the
      * display takes the app's shape instead: the same size the other way
-     * round, which the PC's window follows.
+     * round, which the PC's window follows. Once per size ([AppTurns]), so
+     * it can't flip back and forth (#1040).
      */
     private fun followAppOrientation() {
         // Not the phone's own screen (mirroring it uses this loop too).
@@ -168,10 +171,10 @@ class AppDisplay(
         if (now - lastRotationCheck < ROTATION_CHECK_MS) return
         lastRotationCheck = now
         val rotation = runCatching { display?.display?.rotation }.getOrNull() ?: return
-        if (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270) {
-            val (w, h, d) = size
-            nextSize = Triple(h, w, d)
-        }
+        val sideways = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
+        val (w, h, d) = size
+        val (turnedW, turnedH) = turns.next(w, h, sideways) ?: return
+        nextSize = Triple(turnedW, turnedH, d)
     }
 
     fun resize(w: Int, h: Int, newDpi: Int) {

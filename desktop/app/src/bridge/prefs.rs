@@ -17,7 +17,7 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QString, QUrl};
 
 use crate::{
-    core_host,
+    core_host, home_layout,
     settings::{ColorMode, RecordingFormat, Settings, Theme},
 };
 
@@ -68,6 +68,10 @@ pub mod qobject {
         #[qproperty(QString, tray_wheel, cxx_name = "trayWheel")]
         /// What hovering over the tray icon does: "off" or "flyout".
         #[qproperty(QString, tray_hover, cxx_name = "trayHover")]
+        /// A second tray icon for what's playing (#911), Windows and Linux.
+        #[qproperty(bool, media_tray, cxx_name = "mediaTray")]
+        /// The media tray icon stays when nothing plays.
+        #[qproperty(bool, media_tray_keep, cxx_name = "mediaTrayKeep")]
         /// Log more (the USB cable, the connection, the call's sound).
         #[qproperty(bool, detailed_log, cxx_name = "detailedLog")]
         /// Use this computer's own contacts (the Mac's Contacts) as well as the phone's.
@@ -92,6 +96,8 @@ pub mod qobject {
         #[qproperty(bool, exclusive_playback, cxx_name = "exclusivePlayback")]
         /// Mute this PC while a phone watches its playback (Play on phone).
         #[qproperty(bool, mute_while_watched, cxx_name = "muteWhileWatched")]
+        #[qproperty(i32, pc_screen_resolution)]
+        #[qproperty(i32, pc_screen_fps, cxx_name = "pcScreenFps")]
         /// This PC's name on other devices, or "" for its hostname (#648).
         #[qproperty(QString, own_name, cxx_name = "ownName")]
         /// The app's language: "" for the system's, "en", "zh_CN".
@@ -321,6 +327,12 @@ pub mod qobject {
         #[qproperty(bool, hide_from_screen_capture)]
         /// Remove cached photo thumbnails and viewer previews as soon as a phone disconnects.
         #[qproperty(bool, clear_photo_thumbnails_on_disconnect)]
+        /// Goes up whenever a phone's Home layout changes (#476).
+        #[qproperty(i32, home_layout_revision, cxx_name = "homeLayoutRevision")]
+        /// The Home being arranged has a change to undo.
+        #[qproperty(bool, home_can_undo, cxx_name = "homeCanUndo")]
+        /// The Home being arranged has an undone change to redo.
+        #[qproperty(bool, home_can_redo, cxx_name = "homeCanRedo")]
         type Preferences = super::PreferencesRust;
 
         /// Resets the setup walkthrough to step 0 and opens it again.
@@ -489,6 +501,72 @@ pub mod qobject {
         #[qinvokable]
         fn set_nickname(self: Pin<&mut Preferences>, device_id: &QString, nickname: &QString);
 
+        /// The cards a phone's Home can have, what each can do, and the
+        /// default layout, as JSON (#476).
+        #[qinvokable]
+        #[cxx_name = "homeCatalog"]
+        fn home_catalog(self: &Preferences) -> QString;
+        /// A phone's Home layout as JSON: its own, else the one every phone
+        /// uses, else the default.
+        #[qinvokable]
+        #[cxx_name = "homeLayout"]
+        fn home_layout(self: &Preferences, device_id: &QString) -> QString;
+        /// `layout` after `op` (both JSON) without saving anything, for a card
+        /// that's picked up; empty when the op changes nothing.
+        #[qinvokable]
+        #[cxx_name = "previewHomeLayout"]
+        fn preview_home_layout(self: &Preferences, layout: &QString, op: &QString) -> QString;
+        /// Makes `op` (JSON) on a phone's Home and saves it, as one undo step.
+        /// Whether it changed anything.
+        #[qinvokable]
+        #[cxx_name = "changeHomeLayout"]
+        fn change_home_layout(self: Pin<&mut Preferences>, device_id: &QString, op: &QString) -> bool;
+        /// Saves a whole layout (JSON, from `previewHomeLayout`) for a phone,
+        /// as one undo step: where a picked-up card was dropped.
+        #[qinvokable]
+        #[cxx_name = "setHomeLayout"]
+        fn set_home_layout(self: Pin<&mut Preferences>, device_id: &QString, layout: &QString) -> bool;
+        /// Undoes the last change to a phone's Home.
+        #[qinvokable]
+        #[cxx_name = "undoHomeLayout"]
+        fn undo_home_layout(self: Pin<&mut Preferences>, device_id: &QString) -> bool;
+        /// Redoes the last undone change to a phone's Home.
+        #[qinvokable]
+        #[cxx_name = "redoHomeLayout"]
+        fn redo_home_layout(self: Pin<&mut Preferences>, device_id: &QString) -> bool;
+        /// Puts a phone's Home back to the default, keeping how many columns
+        /// it wants, as one undo step.
+        #[qinvokable]
+        #[cxx_name = "resetHomeLayout"]
+        fn reset_home_layout(self: Pin<&mut Preferences>, device_id: &QString) -> bool;
+        /// Arranging a phone's Home started: a fresh undo stack.
+        #[qinvokable]
+        #[cxx_name = "beginHomeEdit"]
+        fn begin_home_edit(self: Pin<&mut Preferences>, device_id: &QString);
+        /// Arranging a phone's Home ended. Whether it changed anything, which
+        /// `revertHomeEdit` can put back.
+        #[qinvokable]
+        #[cxx_name = "endHomeEdit"]
+        fn end_home_edit(self: Pin<&mut Preferences>, device_id: &QString) -> bool;
+        /// Puts back the Home from before the last time it was arranged.
+        #[qinvokable]
+        #[cxx_name = "revertHomeEdit"]
+        fn revert_home_edit(self: Pin<&mut Preferences>, device_id: &QString) -> bool;
+        /// Makes a phone's Home every phone's; `others` (a JSON list of the
+        /// other phones' IDs) drop their own.
+        #[qinvokable]
+        #[cxx_name = "useHomeLayoutForAll"]
+        fn use_home_layout_for_all(self: Pin<&mut Preferences>, device_id: &QString, others: &QString);
+        /// Puts every phone's Home back to the default. Whether there was
+        /// anything to reset.
+        #[qinvokable]
+        #[cxx_name = "resetAllHomeLayouts"]
+        fn reset_all_home_layouts(self: Pin<&mut Preferences>) -> bool;
+        /// Brings back the layouts the last `resetAllHomeLayouts` reset.
+        #[qinvokable]
+        #[cxx_name = "undoResetAllHomeLayouts"]
+        fn undo_reset_all_home_layouts(self: Pin<&mut Preferences>) -> bool;
+
         #[qobject]
         #[qml_element]
         #[qml_singleton]
@@ -575,6 +653,8 @@ pub struct PreferencesRust {
     tray_middle_double_click: QString,
     tray_wheel: QString,
     tray_hover: QString,
+    media_tray: bool,
+    media_tray_keep: bool,
     detailed_log: bool,
     local_contacts_system: bool,
     auto_clipboard: bool,
@@ -587,6 +667,8 @@ pub struct PreferencesRust {
     pause_media_on_call: bool,
     exclusive_playback: bool,
     mute_while_watched: bool,
+    pc_screen_resolution: i32,
+    pc_screen_fps: i32,
     own_name: QString,
     language: QString,
     ui_language: QString,
@@ -620,6 +702,14 @@ pub struct PreferencesRust {
     battery_low_threshold: i32,
     phone_sound_buffer_ms: i32,
     pins_revision: i32,
+    home_layout_revision: i32,
+    home_can_undo: bool,
+    home_can_redo: bool,
+    /// Undo and redo for the Home being arranged, and whose Home that is.
+    home_history: crate::home_layout::History,
+    home_history_device: String,
+    /// What "Reset Home on all devices" reset, for its Undo.
+    home_reset_backup: Option<crate::home_layout::HomeLayouts>,
     rail_devices: QString,
     ui_scale: i32,
     text_size: i32,
@@ -737,6 +827,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_tray_middle_double_click(QString::from(&settings.tray_middle_double_click));
         self.as_mut().set_tray_wheel(QString::from(&settings.tray_wheel));
         self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
+        self.as_mut().set_media_tray(settings.media_tray);
+        self.as_mut().set_media_tray_keep(settings.media_tray_keep);
         self.as_mut().set_detailed_log(settings.detailed_log);
         self.as_mut().set_local_contacts_system(settings.local_contacts_system);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
@@ -757,6 +849,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_exclusive_playback(settings.exclusive_playback);
         crate::media::set_exclusive_playback(settings.exclusive_playback);
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
+        self.as_mut().set_pc_screen_resolution(crate::settings::sane_pc_screen_resolution(
+            settings.pc_screen_resolution,
+        ));
+        self.as_mut().set_pc_screen_fps(crate::settings::sane_pc_screen_fps(settings.pc_screen_fps));
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
         let shown = crate::i18n::effective(&settings.language);
@@ -966,6 +1062,18 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
+            .on_media_tray_changed(|p| {
+                crate::settings::set_media_tray(p.media_tray, p.media_tray_keep);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_keep_changed(|p| {
+                crate::settings::set_media_tray(p.media_tray, p.media_tray_keep);
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_detailed_log_changed(|p| {
                 crate::logging::set_detailed(p.detailed_log);
                 p.save();
@@ -1050,6 +1158,18 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_mute_while_watched_changed(|p| {
                 crate::pc_mirror::set_mute_while_watched(p.mute_while_watched);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_pc_screen_resolution_changed(|p| {
+                crate::settings::set_pc_screen_quality(p.pc_screen_resolution, p.pc_screen_fps);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_pc_screen_fps_changed(|p| {
+                crate::settings::set_pc_screen_quality(p.pc_screen_resolution, p.pc_screen_fps);
                 p.save();
             })
             .release();
@@ -1689,6 +1809,193 @@ impl qobject::Preferences {
         core_host::host().hub.changed(crate::state::Changes::DEVICES);
     }
 
+    pub fn home_catalog(&self) -> QString {
+        QString::from(&home_layout::catalog_json(home_layout::phone_catalog()))
+    }
+
+    pub fn home_layout(&self, device_id: &QString) -> QString {
+        let device = String::from(device_id);
+        let layout = crate::settings::with_home_layouts(|all| all.get(&device, home_layout::phone_catalog()));
+        QString::from(&home_layout::to_json(&layout))
+    }
+
+    pub fn preview_home_layout(&self, layout: &QString, op: &QString) -> QString {
+        let catalog = home_layout::phone_catalog();
+        let (Some(layout), Some(op)) = (
+            home_layout::from_json(&String::from(layout), catalog),
+            home_layout::op_from_json(&String::from(op)),
+        ) else {
+            return QString::default();
+        };
+        layout.apply(&op, catalog).map(|next| QString::from(&home_layout::to_json(&next))).unwrap_or_default()
+    }
+
+    pub fn change_home_layout(self: Pin<&mut Self>, device_id: &QString, op: &QString) -> bool {
+        let Some(op) = home_layout::op_from_json(&String::from(op)) else {
+            tracing::warn!("a Home layout change that can't be read");
+            return false;
+        };
+        let catalog = home_layout::phone_catalog();
+        self.commit_home_layout(&String::from(device_id), |current| current.apply(&op, catalog))
+    }
+
+    pub fn set_home_layout(self: Pin<&mut Self>, device_id: &QString, layout: &QString) -> bool {
+        let Some(next) = home_layout::from_json(&String::from(layout), home_layout::phone_catalog()) else {
+            tracing::warn!("a Home layout that can't be read");
+            return false;
+        };
+        self.commit_home_layout(&String::from(device_id), |current| (next != *current).then_some(next))
+    }
+
+    pub fn undo_home_layout(self: Pin<&mut Self>, device_id: &QString) -> bool {
+        self.step_home_history(&String::from(device_id), home_layout::History::undo)
+    }
+
+    pub fn redo_home_layout(self: Pin<&mut Self>, device_id: &QString) -> bool {
+        self.step_home_history(&String::from(device_id), home_layout::History::redo)
+    }
+
+    pub fn reset_home_layout(self: Pin<&mut Self>, device_id: &QString) -> bool {
+        let catalog = home_layout::phone_catalog();
+        self.commit_home_layout(&String::from(device_id), |current| {
+            let next = current.reset(catalog);
+            (next != *current).then_some(next)
+        })
+    }
+
+    pub fn begin_home_edit(mut self: Pin<&mut Self>, device_id: &QString) {
+        let device = String::from(device_id);
+        let current =
+            crate::settings::with_home_layouts(|all| all.get(&device, home_layout::phone_catalog()));
+        {
+            let mut rust = self.as_mut().rust_mut();
+            rust.home_history_device = device;
+            rust.home_history.begin_session(current);
+        }
+        self.as_mut().set_home_can_undo(false);
+        self.as_mut().set_home_can_redo(false);
+    }
+
+    pub fn end_home_edit(mut self: Pin<&mut Self>, device_id: &QString) -> bool {
+        let device = String::from(device_id);
+        let current =
+            crate::settings::with_home_layouts(|all| all.get(&device, home_layout::phone_catalog()));
+        let changed = {
+            let mut rust = self.as_mut().rust_mut();
+            rust.home_history_device == device && rust.home_history.end_session(&current)
+        };
+        // Edit mode has shown the New pills.
+        if crate::settings::with_home_layouts(|all| all.clear_fresh(&device)) || changed {
+            self.home_layout_changed();
+        }
+        changed
+    }
+
+    pub fn revert_home_edit(mut self: Pin<&mut Self>, device_id: &QString) -> bool {
+        let device = String::from(device_id);
+        let current =
+            crate::settings::with_home_layouts(|all| all.get(&device, home_layout::phone_catalog()));
+        let start = {
+            let mut rust = self.as_mut().rust_mut();
+            if rust.home_history_device != device {
+                return false;
+            }
+            rust.home_history.revert_session(current)
+        };
+        let Some(start) = start else { return false };
+        crate::settings::with_home_layouts(|all| all.set(&device, start));
+        self.home_layout_changed();
+        true
+    }
+
+    pub fn use_home_layout_for_all(self: Pin<&mut Self>, device_id: &QString, others: &QString) {
+        let device = String::from(device_id);
+        let others: Vec<String> = serde_json::from_str(&String::from(others)).unwrap_or_default();
+        crate::settings::with_home_layouts(|all| {
+            all.use_for_all(&device, &others, home_layout::phone_catalog())
+        });
+        self.home_layout_changed();
+    }
+
+    pub fn reset_all_home_layouts(mut self: Pin<&mut Self>) -> bool {
+        let previous = crate::settings::with_home_layouts(|all| {
+            let previous = all.clone();
+            all.layouts.clear();
+            previous
+        });
+        if previous.layouts.is_empty() {
+            return false;
+        }
+        {
+            let mut rust = self.as_mut().rust_mut();
+            rust.home_reset_backup = Some(previous);
+            rust.home_history = home_layout::History::default();
+        }
+        self.home_layout_changed();
+        true
+    }
+
+    pub fn undo_reset_all_home_layouts(mut self: Pin<&mut Self>) -> bool {
+        let Some(backup) = self.as_mut().rust_mut().home_reset_backup.take() else { return false };
+        crate::settings::with_home_layouts(|all| all.layouts = backup.layouts);
+        self.home_layout_changed();
+        true
+    }
+
+    /// Makes `change` to a phone's Home as one undo step, saves it and tells the page.
+    fn commit_home_layout(
+        mut self: Pin<&mut Self>,
+        device: &str,
+        change: impl FnOnce(&home_layout::HomeLayout) -> Option<home_layout::HomeLayout>,
+    ) -> bool {
+        if device.is_empty() {
+            return false;
+        }
+        let current = crate::settings::with_home_layouts(|all| all.get(device, home_layout::phone_catalog()));
+        let Some(next) = change(&current) else { return false };
+        {
+            let mut rust = self.as_mut().rust_mut();
+            if rust.home_history_device != device {
+                rust.home_history = home_layout::History::default();
+                rust.home_history_device = device.to_owned();
+            }
+            rust.home_history.record(current);
+        }
+        crate::settings::with_home_layouts(|all| all.set(device, next));
+        self.home_layout_changed();
+        true
+    }
+
+    /// One step back or forward through the Home being arranged.
+    fn step_home_history(
+        mut self: Pin<&mut Self>,
+        device: &str,
+        step: fn(&mut home_layout::History, home_layout::HomeLayout) -> Option<home_layout::HomeLayout>,
+    ) -> bool {
+        let current = crate::settings::with_home_layouts(|all| all.get(device, home_layout::phone_catalog()));
+        let next = {
+            let mut rust = self.as_mut().rust_mut();
+            if rust.home_history_device != device {
+                return false;
+            }
+            step(&mut rust.home_history, current)
+        };
+        let Some(next) = next else { return false };
+        crate::settings::with_home_layouts(|all| all.set(device, next));
+        self.home_layout_changed();
+        true
+    }
+
+    /// The Home page reads the layout again, and it's saved.
+    fn home_layout_changed(mut self: Pin<&mut Self>) {
+        let (can_undo, can_redo) = (self.rust().home_history.can_undo(), self.rust().home_history.can_redo());
+        self.as_mut().set_home_can_undo(can_undo);
+        self.as_mut().set_home_can_redo(can_redo);
+        let next = self.home_layout_revision().wrapping_add(1);
+        self.as_mut().set_home_layout_revision(next);
+        self.save();
+    }
+
     pub fn choose_recordings_folder(mut self: Pin<&mut Self>, url: &QString) {
         let Some(path) = folder_from_url(url) else {
             return;
@@ -2001,6 +2308,8 @@ impl qobject::Preferences {
             )),
             tray_wheel: crate::settings::normalize_tray_wheel(&String::from(&p.tray_wheel)),
             tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
+            media_tray: p.media_tray,
+            media_tray_keep: p.media_tray_keep,
             detailed_log: p.detailed_log,
             local_contacts_system: p.local_contacts_system,
             auto_clipboard: p.auto_clipboard,
@@ -2013,6 +2322,8 @@ impl qobject::Preferences {
             pause_media_on_call: p.pause_media_on_call,
             exclusive_playback: p.exclusive_playback,
             mute_while_watched: p.mute_while_watched,
+            pc_screen_resolution: crate::settings::sane_pc_screen_resolution(p.pc_screen_resolution),
+            pc_screen_fps: crate::settings::sane_pc_screen_fps(p.pc_screen_fps),
             own_name: String::from(&p.own_name).trim().to_owned(),
             language: String::from(&p.language),
             media_time: String::from(&p.media_time),
@@ -2061,6 +2372,7 @@ impl qobject::Preferences {
             keep_screen_off: crate::settings::keep_screen_off_phones(),
             device_nicknames: crate::settings::device_nicknames(),
             pinned_apps: crate::settings::pinned_apps_all(),
+            home_layouts: crate::settings::home_layouts_all(),
             rail_devices: crate::settings::rail_devices(),
             start_with_windows: p.start_choice,
             recordings_folder: p.custom_recordings_folder.clone(),

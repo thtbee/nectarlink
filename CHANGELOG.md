@@ -8,9 +8,20 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Share one app from your Windows PC, and pick the stream's quality.** In **Control PC ›
+  Screen**, **Choose what to share** shows each of the PC's screens with a preview, and its
+  **Applications** tab lists the open app windows: pick one and the phone shows only that app,
+  view-only and without sound. The quality button sets 480p, 720p or 1080p at 15, 30 or 60 fps,
+  the phone's **Settings › Screen** sets what a stream starts with, and the PC can set its own
+  under **Settings › Screen**. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
+  ([#968](https://github.com/thtbee/nectarlink/pull/968)).
+- **A scroll wheel beside the touchpad.** In **Control PC**, the Touchpad and Air mouse pads have a
+  narrow strip at their right edge: drag it up or down to scroll the PC with one finger. TalkBack
+  gets **Scroll up** and **Scroll down** actions on it. Thanks to
+  [@m-uvex](https://github.com/m-uvex) ([#978](https://github.com/thtbee/nectarlink/pull/978)).
 - **Mark all as read in Messages.** The check mark next to **Refresh** marks every conversation
   read on the PC, or only the ones the filter shows (SMS or one app), and clears the badges. With
-  **Mark texts read on the phone** on, the phone marks those texts read too. Thanks to
+  **Sync read state with the phone** on, the phone marks those texts read too. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for building it and to
   [@Del235](https://github.com/Del235) for asking
   ([#986](https://github.com/thtbee/nectarlink/issues/986)).
@@ -20,6 +31,11 @@ change things that need a step from you, and its notes say so.
   sound volume** and Android's cast volume, and the chevron folds it away. Thanks to
   [@w-rakeeb](https://github.com/w-rakeeb) ([#884](https://github.com/thtbee/nectarlink/pull/884),
   [#882](https://github.com/thtbee/nectarlink/issues/882)).
+- **Play touch games with the keyboard.** With `Elevated`, the mirror window can map keys to taps
+  and `W` `A` `S` `D` to an on-screen joystick, several at once, set up right on the picture and
+  saved per app. Profiles can be shared as files. Idea from
+  [@BraveMomo](https://github.com/BraveMomo)
+  ([#739](https://github.com/thtbee/nectarlink/issues/739)).
 - **Arrange Home on Android.** On the phone, the PC card now splits into **PC**, **Control**,
   **Send**, **Sound** and **System & power** cards alongside **Now playing**, **LocalSend**,
   **Clipboard history** and **Timeline**, with device chips at the top when two or more devices
@@ -34,6 +50,14 @@ change things that need a step from you, and its notes say so.
   ([#476](https://github.com/thtbee/nectarlink/issues/476),
   [#900](https://github.com/thtbee/nectarlink/issues/900),
   [#913](https://github.com/thtbee/nectarlink/issues/913)).
+- **Arrange Home your way.** Each card on the PC's Home has a **…** menu (or right-click it) to
+  move it up, down or to another column, pick its size, make it wide, hide it, or choose what it
+  shows. **Customize** (or `Ctrl+E`) shows every card's sizes and a bar with Undo, Redo, Reset and
+  **Add cards**, which also lists what's on Home. Each phone keeps its own Home, and **Use for all
+  phones** shares one. Everything works from the keyboard and with a screen reader. Now playing is
+  its own card that steps aside while nothing plays, the camera tiles moved into Quick actions, and
+  calls and transfers stay at the top. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#476](https://github.com/thtbee/nectarlink/issues/476)).
 - **One icon set across the Android app.** Every screen, widget and Quick Settings tile on the phone
   now uses Material Symbols Rounded with the same metaphors as the PC app (paper-plane send,
   dashboard Deck, Material gear and USB), filled icons for selected tabs, active toggles and
@@ -47,6 +71,13 @@ change things that need a step from you, and its notes say so.
   off under **Settings › Permissions › Control from your PC › Hide the phone's keyboard while
   typing from your PC** on the phone. Thanks to [@Marigo001](https://github.com/Marigo001) for
   asking ([#921](https://github.com/thtbee/nectarlink/issues/921)).
+- **A tray icon just for what's playing, on Windows and Linux.** Turn on **Media tray icon** in
+  **Settings › General** for a second tray icon beside NectarLink's own. Its tooltip says what's
+  playing and where, on the phone or this PC, and the icon shows Play or Pause. Click it to play
+  or pause, middle-click for the next track, or right-click for **Previous**, **Play** or
+  **Pause**, **Next** and **Open Now playing**. It goes away when nothing plays, unless you turn
+  on **Keep it when nothing plays**. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#911](https://github.com/thtbee/nectarlink/issues/911)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to
@@ -93,6 +124,13 @@ change things that need a step from you, and its notes say so.
   It takes about five seconds, and leaves out the speed through a relay so it doesn't use mobile
   data. `nectarlink link-test` does the same from the command line
   ([#726](https://github.com/thtbee/nectarlink/issues/726)).
+- **Open a link on another PC.** A paired PC's page on Home has **Open a link**, with the copied
+  link or address filled in, and it opens in that PC's browser. That PC can turn it off with **Open
+  links from this PC** in Settings › Files. The Shelf and text shared to a PC no longer say phone
+  when they're going to a PC. Thanks to [@BraveMomo](https://github.com/BraveMomo)
+  ([#731](https://github.com/thtbee/nectarlink/issues/731)) and
+  [@ManuZhu0728](https://github.com/ManuZhu0728)
+  ([#432](https://github.com/thtbee/nectarlink/discussions/432)).
 - **Pin your devices to the sidebar.** With several phones or PCs paired, pin the ones you use
   most from the device list in the sidebar, or with **Pin to the sidebar** in **Settings ›
   Devices**. They stay in the sidebar in your order, each showing whether it's connected and
@@ -256,6 +294,24 @@ change things that need a step from you, and its notes say so.
   [@Nillkerson](https://github.com/Nillkerson) for the idea
   ([#720](https://github.com/thtbee/nectarlink/issues/720),
   [#974](https://github.com/thtbee/nectarlink/pull/974)).
+- **The phone's camera in its own window.** **Open in a window** on the **Phone as webcam** tile,
+  or on the webcam card on Home, shows the camera in a window you can move, resize and keep on
+  top. It keeps the picture's shape as you resize it, turns it a quarter at a time and switches
+  between the front and back cameras. It shows the same picture the webcam sends, so a video call
+  keeps its camera while the window is open. If the camera wasn't on, the window starts it, and
+  closing the window stops it again. Thanks to [@jamsun](https://github.com/jamsun) for asking
+  ([Discussion #941](https://github.com/thtbee/nectarlink/discussions/941),
+  [#857](https://github.com/thtbee/nectarlink/issues/857)).
+- **Mark unread and delete on the phone too.** With the `Elevated` helper running, Messages can
+  change the phone's own messages. **Mark as unread** marks the conversation's latest text, or the
+  messages you chose, unread on the phone when **Sync read state with the phone** is on (the
+  setting that was **Mark texts read on the phone**, still off by default). Deleting asks every
+  time: **Delete here and on the phone**, which can't be undone, or **Remove from this PC only**.
+  A conversation is deleted on the phone only up to the newest text the PC showed, so one that
+  just arrived stays. In the list, the badge now counts new texts, and a conversation that is
+  only unread is shown bold. Some messaging apps keep their own read state and may not follow.
+  Thanks to [@farfromrefug](https://github.com/farfromrefug)
+  ([#751](https://github.com/thtbee/nectarlink/pull/751)).
 - **Post-quantum encryption for connections.** The link between your devices and LocalSend
   transfers now agree their keys with X25519MLKEM768, which pairs the usual X25519 with the
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one
@@ -272,6 +328,38 @@ change things that need a step from you, and its notes say so.
   open them there. It only comes out while a phone is connected, and never over fullscreen apps.
   Off by default. Thanks to [@aihehye](https://github.com/aihehye)
   ([#754](https://github.com/thtbee/nectarlink/pull/754)).
+- **Your phone in the Noctalia panel, through the local API.** The local API (level 2) now
+  reads a phone's switches and sessions, and its Messages, Calls, Photos and Apps and the Deck a
+  page at a time, and acts on them: send a text or reply, dial, answer a call, fetch a photo, open
+  an app, run a tile, change Do Not Disturb, the ringer or Wi-Fi, stop a ring, start screen
+  mirroring or the webcam, and type on the phone. Call history and photos need **Notifications
+  and messages**, as messages do, and each action runs once, never again by itself. It's what
+  [@vladikchi](https://github.com/vladikchi)'s
+  [NectarLink plugin for Noctalia](https://github.com/vladikchi/nectarlink-plugins) uses, so the
+  plugin no longer needs a modified NectarLink. The guide has a page for Niri and Noctalia.
+  Thanks to [@vladikchi](https://github.com/vladikchi) for the plugin and the write-ups
+  ([D511](https://github.com/thtbee/nectarlink/discussions/511)).
+- **Browse the phone's files in NectarLink.** The Photos page has a **Files** view of the phone's
+  storage: folders and files with their icons, sizes and dates, breadcrumbs, places for the usual
+  folders, sort, and search in the folder. Open a file in the PC's app for it, save files and
+  whole folders to the PC, drag files in (or click **Add files**) to send them to the folder shown,
+  rename, make folders, and delete. Delete asks first and says where things go: photos, videos and
+  music to the phone's trash, other files for good. A file that could run a program doesn't open
+  from the phone, and the copy Open makes is marked as a download. It works with the keyboard and
+  screen readers, and uses the same **Browse this phone's storage** switch on the phone as File
+  Explorer. Thanks to [@mdziczkowski](https://github.com/mdziczkowski) and to the reporter of
+  [#734](https://github.com/thtbee/nectarlink/issues/734) for asking
+  ([#761](https://github.com/thtbee/nectarlink/issues/761),
+  [#734](https://github.com/thtbee/nectarlink/issues/734)).
+- **Drag files out of the mirror onto your PC.** **Drag files to your PC** in a mirroring or
+  app window's toolbar opens a tray with the phone's latest photos and videos, the newest files
+  in its Download folder, and what it just shared with the PC. Drag one onto the desktop, a
+  folder or an app. A file that isn't on the PC yet comes over first, with its progress on the
+  tile, and the drag starts as soon as it's here. Files the phone shares while its window is
+  open also show in a chip you can drag straight out. The screen-edge drop pill leaves all of
+  these alone, so one let go over it isn't sent back to the phone. Dropping files from the PC
+  onto the window still sends them to the phone. Thanks to [@aihehye](https://github.com/aihehye) for
+  the idea ([Discussion #845](https://github.com/thtbee/nectarlink/discussions/845)).
 - **Choose what each click on the tray icon does.** Left-click, double-click, middle-click and
   middle double-click can each open NectarLink, show or hide its window, open the Command
   palette, jump to Messages, Calls, Notifications, Photos, Apps or Deck, show Now playing or the
@@ -282,9 +370,57 @@ change things that need a step from you, and its notes say so.
   and [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the window, palette and
   page actions and the middle double-click
   ([#914](https://github.com/thtbee/nectarlink/issues/914), [#992](https://github.com/thtbee/nectarlink/pull/992)).
+- **Sharper icons on the PC.** The app's icons now come from one set, Material Symbols, drawn by
+  the system's own font renderer at the exact size your display needs, so they stay crisp at
+  125%, 150% or any other scale instead of turning soft or thin. Each size has its own place on
+  one scale, the selected page in the side rail and switched-on controls show a filled icon
+  instead of growing, play and skip are filled everywhere, Deck has an icon of its own, and the
+  buttons on Nectar Island and in the tray's Now playing are bigger targets. The tray icon is
+  drawn for the taskbar's own display scale and follows high contrast themes, and the .exe has
+  an icon for every size Windows asks for. On Linux, the packages bring the icon at every size
+  and put the one-color tray icon where panels look for it. Photos, Deck, Refresh, Scan document,
+  the Features guide and Shortcuts and rules have the same icons in Settings as everywhere else,
+  and Scan document shows a scanner icon on Home, in Photos and in the command palette.
+  Settings › Appearance has its own lighter, larger outlined icons; the rest of Settings keeps
+  the icons it has today.
 
 ### Fixed
 
+- **What you copy on the PC reaches the phone's clipboard while it's plugged in with Elevated on.**
+  The phone counted those copies as written even when Elevated hadn't put them on its clipboard,
+  which happened often over USB. It now waits for Elevated to say the copy is there, and puts it
+  on the clipboard itself when it isn't. Thanks to [@Masterlovsky](https://github.com/Masterlovsky)
+  for narrowing it down to USB ([#1049](https://github.com/thtbee/nectarlink/issues/1049)).
+- **The phone stays quiet while its sound plays on the PC, even if its volume was already at 0.**
+  Turning the phone's volume up afterwards made it play aloud beside the PC, and the volume buttons
+  didn't come back to the PC. Now they do, and the phone goes quiet again
+  ([#1043](https://github.com/thtbee/nectarlink/issues/1043)).
+- **The phone's volume buttons stay on the PC while its sound plays there.** When an app on the
+  phone started or resumed playing, its volume buttons went back to the phone's own volume, with
+  Elevated too. Now they come back to the PC's playback level. Thanks to
+  [@liqianlong441](https://github.com/liqianlong441) ([#1043](https://github.com/thtbee/nectarlink/issues/1043)).
+- **What you change for an AI agent while it waits for your OK counts.** Pausing it, giving it a
+  new key, taking a permission away or turning on read-only while its approval window is open
+  now stops the action, even if you then approve it. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Nectar Island and other windows keep updating after closing the main window on Windows.**
+  After the PC was locked, asleep or switched displays, closing the main window to the tray could
+  leave the Island, phone windows, the Shelf or the tray flyout stuck on their last frame, so the
+  Island showed an empty dark pill when hovered. The Island also crossfades between its small and
+  large views without a blank frame, and switches at once when animations are off in Windows.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the fix.
+- **The local API sends only to the phone it's asked to.** A `device` that matched no paired
+  phone used to go to the first online one instead. Now nothing is sent, the PC's clipboard is
+  left alone, and the answer says the phone isn't there. Ringing and the camera say so too when
+  no phone is paired, and the camera opens on the phone named rather than the first one online.
+  Thanks to [@vladikchi](https://github.com/vladikchi)
+  ([D511](https://github.com/thtbee/nectarlink/discussions/511)).
+- **An app in its own window no longer flips between portrait and landscape.** Maximizing the
+  window of an app that only runs upright made the picture switch shape about four times a
+  second. The phone turned the app's display to the app's shape, then read Android's old answer
+  and turned it straight back. It now turns once per size, and the PC window stops following an
+  app that keeps turning back. Thanks to [@Masterlovsky](https://github.com/Masterlovsky)
+  ([#1040](https://github.com/thtbee/nectarlink/issues/1040)).
 - **A crash report says which part of the PC app crashed when Qt called into it.** Those reports
   only said "panic in ffi function" and hid the rest, which is the name of the function in
   NectarLink's code. They keep that name now. Thanks to whoever sent the report
@@ -329,6 +465,16 @@ change things that need a step from you, and its notes say so.
 - **Proximity notices when the last Bluetooth reading goes stale.** A phone already away now
   shows "not heard" (or "can't tell" when the PC can't send its beacon) once its last weak
   reading is too old, instead of keeping the old reason. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Calling apps with long account ids show up in the PC's SIM choice.** A phone account id over
+  64 bytes made the phone's whole SIM list fail on the PC; such ids now get a short stable id
+  instead. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Long call numbers arrive whole.** SIP addresses and other numbers over 64 bytes were cut short
+  in the PC's call window. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Contacts show all their numbers.** The phone sent at most 8 numbers per contact; it now sends
+  up to 16, as many as the PC takes. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Photos without a taken date sort by when they were saved.** Some phones store an unknown
+  taken date as zero, which put those photos at January 1970 in the PC's gallery. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird).
 - **The buttons on the PC's screen stop covering its bottom edge on the phone.** Tapping the
   picture no longer brings them back; a small handle at the top edge does, and more phones get
   them beside the picture. The keys row in full screen is slimmer and closes with the phone's
@@ -584,6 +730,12 @@ change things that need a step from you, and its notes say so.
   icon to bring it back ([#814](https://github.com/thtbee/nectarlink/issues/814)).
 - **Cmd+Q on a Mac quits the way the menu bar's Quit does,** asking first when something would
   stop ([#814](https://github.com/thtbee/nectarlink/issues/814)).
+- **The PC app wakes up far less while nothing is happening.** With no phone online it no longer
+  checks the battery, folder sync, the Bluetooth beacon, media players, radios and the lock screen
+  every few seconds; each waits for a phone to come online or for something to change. An idle
+  virtual camera no longer redraws its card 30 times a second, the device and transfer lists
+  update only what changed, and sending many files or receiving a phone's conversations takes
+  fewer steps.
 
 ## 0.1.6 (2026-12-02)
 

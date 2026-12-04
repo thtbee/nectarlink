@@ -2052,6 +2052,7 @@ impl Platform for TerminalPlatform {
                     snippet: body.clone(),
                     date: *date,
                     unread: u32::from(*incoming),
+                    fresh: None,
                     photo: None,
                 }),
             }
@@ -3121,7 +3122,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
             node.update_power(node_power(cli), with_base_caps(offers)).await;
             let id = resolve(node, device)?;
             wait_until_online(node, id).await?;
-            let touch = |action, x, y| MirrorInput::Touch { action, x, y };
+            let touch = |action, x, y| MirrorInput::Touch { action, x, y, pointer: 0 };
             let inputs = match action {
                 InputArg::Tap { x, y } => {
                     vec![touch(TouchAction::Down, *x, *y), touch(TouchAction::Up, *x, *y)]
@@ -3416,6 +3417,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 sound_only: false,
                 display: None,
                 app_user: None,
+                window: None,
             };
             node.mirror_start(id, options).await.context("the phone didn't ask its user")?;
             println!(
@@ -3441,7 +3443,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 let (x, y): (f32, f32) = (x.trim().parse()?, y.trim().parse()?);
                 use nectarlink_core::{MirrorInput, TouchAction};
                 for action in [TouchAction::Down, TouchAction::Up] {
-                    node.mirror_input(id, session, MirrorInput::Touch { action, x, y })
+                    node.mirror_input(id, session, MirrorInput::Touch { action, x, y, pointer: 0 })
                         .await
                         .context("not sent")?;
                 }
@@ -3627,6 +3629,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 sound_only: false,
                 display: None,
                 app_user: None,
+                window: None,
             };
             node.mirror_start(id, options).await.context("the PC didn't stream it")?;
             println!("Watching {player}; recording for {seconds} s after the first frame.");

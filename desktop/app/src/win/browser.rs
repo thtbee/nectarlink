@@ -11,6 +11,8 @@
 //! browsers (Zen, Floorp...) show only their tab's area, not the page. Nothing here reads a
 //! page's text: only the address of the tab that plays.
 
+use super::window_capture::WindowCapture;
+use nectarlink_protocol::messages::mirror::{MAX_PREVIEW_BYTES, MAX_WINDOWS};
 use windows::{
     Win32::{
         Foundation::{CloseHandle, HWND, LPARAM, RECT},
@@ -31,9 +33,10 @@ use windows::{
             },
             HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext},
             WindowsAndMessaging::{
-                EnumWindows, GW_OWNER, GetWindow, GetWindowTextW, GetWindowThreadProcessId, HWND_BOTTOM,
-                IsIconic, IsWindowVisible, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-                SetWindowPos, ShowWindow,
+                EnumWindows, GW_OWNER, GWL_EXSTYLE, GetClassNameW, GetWindow, GetWindowLongW, GetWindowTextW,
+                GetWindowThreadProcessId, HWND_BOTTOM, IsIconic, IsWindowVisible, SW_SHOWNOACTIVATE,
+                SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, ShowWindow, WS_EX_LAYERED,
+                WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
             },
         },
     },
@@ -125,6 +128,88 @@ pub struct Window {
 /// to back.
 pub fn windows() -> Vec<Window> {
     listed(false)
+}
+
+/// Identity of a currently visible top-level window. Include its owner
+/// thread and process so a stale request can't pick a different process.
+pub fn shareable_id(hwnd: HWND) -> Option<String> {
+    if !shown(hwnd, false) {
+        return None;
+    }
+    let mut pid = 0;
+    // SAFETY: queries the owner of this handle; stale handles return zero.
+    let thread = unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+    (thread != 0 && pid != 0 && pid != std::process::id())
+        .then(|| format!("{:x}:{pid:x}:{thread:x}", hwnd.0 as usize))
+}
+
+fn shareable_apps() -> impl Iterator<Item = (HWND, String, String)> {
+    windows().into_iter().filter_map(|window| {
+        let title = window.title.trim().chars().filter(|c| !c.is_control()).take(240).collect::<String>();
+        if title.trim().is_empty() || !is_app_window(window.hwnd) {
+            return None;
+        }
+        Some((window.hwnd, shareable_id(window.hwnd)?, title))
+    })
+}
+
+/// Recheck the same eligibility rules as the picker before opening a stream.
+pub fn shareable_window(id: &str) -> Option<HWND> {
+    shareable_apps().take(MAX_WINDOWS).find_map(|(hwnd, candidate, _)| (candidate == id).then_some(hwnd))
+}
+
+pub fn shareable_windows(previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
+    static SNAPSHOTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let mut apps = shareable_apps().peekable();
+    let capture = (previews && apps.peek().is_some()).then(|| SNAPSHOTS.try_lock().ok()).flatten();
+    let can_preview = capture.is_some() && WindowCapture::borderless_allowed();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let mut remaining = 480 * 1024;
+    apps.take(MAX_WINDOWS)
+        .map(|(hwnd, id, title)| {
+            let preview =
+                if can_preview && remaining >= MAX_PREVIEW_BYTES && std::time::Instant::now() < deadline {
+                    window_thumbnail(hwnd).unwrap_or_default()
+                } else {
+                    Vec::new()
+                };
+            remaining -= preview.len();
+            nectarlink_core::MirrorWindow { id, title, preview }
+        })
+        .collect()
+}
+
+fn window_thumbnail(hwnd: HWND) -> Option<Vec<u8>> {
+    let frame = frame_of(hwnd)?;
+    let (w, h) = (frame.right - frame.left, frame.bottom - frame.top);
+    let scale = (192.0 / w as f64).min(120.0 / h as f64).min(1.0);
+    let width = ((w as f64 * scale) as u32).max(1);
+    let height = ((h as f64 * scale) as u32).max(1);
+    let crop = RECT { left: 0, top: 0, right: w, bottom: h };
+    let mut capture = WindowCapture::for_thumbnail(hwnd).ok()?;
+    let mut bgra = Vec::new();
+    for _ in 0..6 {
+        if capture.capture(crop, width, height, &mut bgra) {
+            let bytes = super::image::encode_png(&super::image::Bitmap { width, height, bgra }).ok()?;
+            return (bytes.len() <= MAX_PREVIEW_BYTES).then_some(bytes);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(12));
+    }
+    None
+}
+
+fn is_app_window(hwnd: HWND) -> bool {
+    let mut class = [0u16; 128];
+    // SAFETY: queries this handle and bounds the class name to the supplied buffer.
+    let (style, len) = unsafe { (GetWindowLongW(hwnd, GWL_EXSTYLE) as u32, GetClassNameW(hwnd, &mut class)) };
+    let click_through = (WS_EX_LAYERED | WS_EX_TRANSPARENT).0;
+    len > 0
+        && style & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE).0 == 0
+        && style & click_through != click_through
+        && !matches!(
+            String::from_utf16_lossy(&class[..len as usize]).as_str(),
+            "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
+        )
 }
 
 /// As [`windows`], with minimized ones too: a minimized player still plays.

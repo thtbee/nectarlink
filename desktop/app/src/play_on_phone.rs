@@ -269,6 +269,21 @@ mod imp {
     const FIND_PLAYER: Duration = Duration::from_secs(2);
 
     impl Place {
+        #[cfg(windows)]
+        pub fn whole_window(hwnd: HWND) -> Option<Self> {
+            let frame = browser::frame_of(hwnd)?;
+            Some(Self {
+                window: hwnd.0 as isize,
+                on_screen: frame,
+                in_window: RECT {
+                    left: 0,
+                    top: 0,
+                    right: frame.right - frame.left,
+                    bottom: frame.bottom - frame.top,
+                },
+            })
+        }
+
         /// The window the picture is in.
         pub fn window(&self) -> HWND {
             HWND(self.window as *mut core::ffi::c_void)

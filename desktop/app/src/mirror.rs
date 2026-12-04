@@ -148,6 +148,7 @@ const OPTIONS: MirrorStart = MirrorStart {
     sound_only: false,
     display: None,
     app_user: None,
+    window: None,
 };
 /// A short burst, rather than seconds of old frames behind the user's input.
 const BACKLOG: usize = 8;
@@ -2205,7 +2206,12 @@ pub fn request_control(key: &str) {
     );
     input(
         window,
-        nectarlink_core::MirrorInput::Touch { action: nectarlink_core::TouchAction::Up, x: 0.5, y: 0.5 },
+        nectarlink_core::MirrorInput::Touch {
+            action: nectarlink_core::TouchAction::Up,
+            x: 0.5,
+            y: 0.5,
+            pointer: 0,
+        },
     );
 }
 
