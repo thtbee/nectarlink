@@ -28,6 +28,7 @@ mod core_host;
 mod crash_events;
 mod deck;
 mod deck_images;
+mod discord_presence;
 mod doctor;
 mod feed;
 mod folder_sync;
@@ -1010,6 +1011,7 @@ fn main() -> ExitCode {
     notifications::start_lock_watch();
     calls::set_pause_media_on_call(settings.pause_media_on_call);
     media::set_exclusive_playback(settings.exclusive_playback);
+    discord_presence::set_enabled(settings.discord_presence);
     pc_mirror::set_mute_while_watched(settings.mute_while_watched);
     recordings::init(&settings);
     send_to::set_enabled(settings.send_to_menu);

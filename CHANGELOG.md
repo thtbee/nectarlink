@@ -88,6 +88,13 @@ change things that need a step from you, and its notes say so.
   **Pause**, **Next** and **Open Now playing**. It goes away when nothing plays, unless you turn
   on **Keep it when nothing plays**. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#911](https://github.com/thtbee/nectarlink/issues/911)).
+- **What's playing as your Discord status.** Turn on **Show what's playing in Discord** in
+  **Settings › Sound and media** and Discord shows "Listening to" with the title, the artist and
+  the time of what's playing on your phone or this PC. It goes through the Discord app on the PC,
+  picks it up when Discord starts later, and clears when playback pauses or stops. Nothing shows
+  for apps you hide in **Settings › Notifications** or while the PC is locked. Thanks to
+  [@RajStartsHere](https://github.com/RajStartsHere) for asking
+  ([#925](https://github.com/thtbee/nectarlink/issues/925)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to

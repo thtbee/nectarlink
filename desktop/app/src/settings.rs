@@ -1343,6 +1343,10 @@ pub struct Settings {
     /// every other player it shows, this PC's and the phones'.
     #[serde(alias = "exclusive_playback")]
     pub exclusive_playback: bool,
+    /// What's playing as the Discord status (#925), through the Discord app
+    /// on this PC. Off by default.
+    #[serde(alias = "discord_presence")]
+    pub discord_presence: bool,
     /// The app's language: a locale name from `i18n::LANGUAGES`, or "" for
     /// the system's.
     pub language: String,
@@ -1814,6 +1818,7 @@ impl Default for Settings {
             show_chat_apps_in_messages: true,
             pause_media_on_call: true,
             exclusive_playback: false,
+            discord_presence: false,
             mute_while_watched: true,
             pc_screen_resolution: 0,
             pc_screen_fps: 0,
@@ -2338,6 +2343,7 @@ mod tests {
             show_chat_apps_in_messages: false,
             pause_media_on_call: false,
             exclusive_playback: true,
+            discord_presence: true,
             mute_while_watched: false,
             pc_screen_resolution: 1080,
             pc_screen_fps: 60,
@@ -2531,6 +2537,20 @@ mod tests {
         let settings = Settings { exclusive_playback: true, ..Settings::default() };
         settings.save(dir.path()).unwrap();
         assert!(Settings::load(dir.path()).exclusive_playback);
+    }
+
+    #[test]
+    fn the_discord_status_is_off_by_default_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().discord_presence);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(!Settings::load(dir.path()).discord_presence, "a file without the field");
+
+        let settings = Settings { discord_presence: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(text.contains("\"discordPresence\": true"), "{text}");
+        assert!(Settings::load(dir.path()).discord_presence);
     }
 
     #[test]

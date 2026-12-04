@@ -94,6 +94,8 @@ pub mod qobject {
         #[qproperty(bool, pause_media_on_call)]
         /// Play one at a time: Play in NectarLink pauses the other players (#867).
         #[qproperty(bool, exclusive_playback, cxx_name = "exclusivePlayback")]
+        /// What's playing as the Discord status (#925).
+        #[qproperty(bool, discord_presence, cxx_name = "discordPresence")]
         /// Mute this PC while a phone watches its playback (Play on phone).
         #[qproperty(bool, mute_while_watched, cxx_name = "muteWhileWatched")]
         #[qproperty(i32, pc_screen_resolution)]
@@ -389,6 +391,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "usbDebuggingAtStart"]
         fn usb_debugging_at_start(self: &Preferences) -> bool;
+        /// Whether the app has a Discord application for the Discord status
+        /// (#925); without one its switch stays out of Settings.
+        #[qinvokable]
+        #[cxx_name = "discordPresenceAvailable"]
+        fn discord_presence_available(self: &Preferences) -> bool;
 
         /// Sets the folder where voice recordings are saved (from a `file:` URL or path).
         #[qinvokable]
@@ -666,6 +673,7 @@ pub struct PreferencesRust {
     show_chat_apps_in_messages: bool,
     pause_media_on_call: bool,
     exclusive_playback: bool,
+    discord_presence: bool,
     mute_while_watched: bool,
     pc_screen_resolution: i32,
     pc_screen_fps: i32,
@@ -848,6 +856,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_pause_media_on_call(settings.pause_media_on_call);
         self.as_mut().set_exclusive_playback(settings.exclusive_playback);
         crate::media::set_exclusive_playback(settings.exclusive_playback);
+        self.as_mut().set_discord_presence(settings.discord_presence);
+        crate::discord_presence::set_enabled(settings.discord_presence);
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
         self.as_mut().set_pc_screen_resolution(crate::settings::sane_pc_screen_resolution(
             settings.pc_screen_resolution,
@@ -1176,6 +1186,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_exclusive_playback_changed(|p| {
                 crate::media::set_exclusive_playback(p.exclusive_playback);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_discord_presence_changed(|p| {
+                crate::discord_presence::set_enabled(p.discord_presence);
                 p.save();
             })
             .release();
@@ -1731,6 +1747,10 @@ impl qobject::Preferences {
 
     pub fn usb_debugging_at_start(&self) -> bool {
         crate::settings::usb_debugging()
+    }
+
+    pub fn discord_presence_available(&self) -> bool {
+        crate::discord_presence::available()
     }
 
     pub fn save_obs(self: Pin<&mut Self>, port: i32, password: &QString, replace_password: bool) {
@@ -2321,6 +2341,7 @@ impl qobject::Preferences {
             show_chat_apps_in_messages: p.show_chat_apps_in_messages,
             pause_media_on_call: p.pause_media_on_call,
             exclusive_playback: p.exclusive_playback,
+            discord_presence: p.discord_presence,
             mute_while_watched: p.mute_while_watched,
             pc_screen_resolution: crate::settings::sane_pc_screen_resolution(p.pc_screen_resolution),
             pc_screen_fps: crate::settings::sane_pc_screen_fps(p.pc_screen_fps),
