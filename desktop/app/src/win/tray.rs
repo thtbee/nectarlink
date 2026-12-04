@@ -957,8 +957,8 @@ fn emit(event: TrayEvent) {
     });
 }
 
-/// The system's double-click time.
-fn double_click_time() -> Duration {
+/// The system's double-click time. Also for the media tray icon (#911).
+pub(super) fn double_click_time() -> Duration {
     // SAFETY: GetDoubleClickTime has no preconditions.
     Duration::from_millis(u64::from(unsafe { GetDoubleClickTime() }).max(1))
 }

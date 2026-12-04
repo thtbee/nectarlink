@@ -1622,8 +1622,12 @@ void linux_media_tray_show(
             auto *tray = new QSystemTrayIcon(QCoreApplication::instance());
             tray->setContextMenu(menu);
             QObject::connect(tray, &QSystemTrayIcon::activated, tray, [](QSystemTrayIcon::ActivationReason reason) {
+                // The action thread tells one click from two (linux/media_tray.rs).
+                readLinuxDoubleClickTime();
                 if (reason == QSystemTrayIcon::Trigger)
                     pushMediaTrayAction("CLICK");
+                else if (reason == QSystemTrayIcon::DoubleClick)
+                    pushMediaTrayAction("DOUBLE_CLICK");
                 else if (reason == QSystemTrayIcon::MiddleClick)
                     pushMediaTrayAction("MIDDLE_CLICK");
             });

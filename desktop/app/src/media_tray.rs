@@ -9,11 +9,13 @@
 //! This file works out what the icon shows from the player the tray acts on
 //! (`media::current_player`, the same one the main tray icon's middle-click
 //! and wheel use). The platform icons draw it: `win::media_tray` on Windows
-//! and Linux; the menu bar on macOS has none.
+//! and Linux; the menu bar on macOS has none. Their clicks go through a
+//! [`tray_clicks::Dispatcher`] of their own, as the main icon's do (#914), so
+//! a double-click never plays and pauses again at once.
 
 use nectarlink_core::{DeviceId, MediaAction};
 
-use crate::{i18n::tr, state::PlayerView};
+use crate::{i18n::tr, state::PlayerView, tray_clicks};
 
 /// The most of each part the tooltip shows, in characters: Windows cuts a
 /// tray tooltip at 127, and the last line, where it plays, must still fit.
@@ -187,22 +189,44 @@ fn clip(text: &str, max: usize) -> String {
     out
 }
 
-/// A click on the media icon.
+/// What a click on the media icon does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Click {
-    /// Left: play or pause.
-    Primary,
-    /// Middle: the next track.
-    Middle,
+pub enum MediaClick {
+    /// Never run: what [`tray_clicks::ClickAction::NONE`] needs.
+    None,
+    /// Play or pause.
+    PlayPause,
+    /// The next track.
+    Next,
 }
 
+impl tray_clicks::ClickAction for MediaClick {
+    const NONE: Self = MediaClick::None;
+}
+
+/// What each click on the media icon does, for its own
+/// [`tray_clicks::Dispatcher`]: a left-click plays or pauses and a
+/// middle-click skips to the next track. A double-click does the same as its
+/// click, so no click waits for a second one, and the second click of a
+/// double-click (or two quick clicks on a panel that never reports
+/// double-clicks) doesn't run it again: pause isn't undone by play straight
+/// away.
+pub const CLICKS: tray_clicks::Actions<MediaClick> = tray_clicks::Actions {
+    left: tray_clicks::Pair { single: MediaClick::PlayPause, double: MediaClick::PlayPause },
+    middle: tray_clicks::Pair { single: MediaClick::Next, double: MediaClick::Next },
+};
+
+/// What selecting the media icon with the keyboard does (Windows).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub const KEYBOARD: MediaClick = MediaClick::PlayPause;
+
 /// What `click` asks of `now`'s player, if it can do it.
-pub fn click_action(now: Option<&NowPlaying>, click: Click) -> Option<MediaAction> {
+pub fn click_action(now: Option<&NowPlaying>, click: MediaClick) -> Option<MediaAction> {
     let now = now?;
     match click {
-        Click::Primary if now.playing && now.can_pause => Some(MediaAction::Pause),
-        Click::Primary if !now.playing && now.can_play => Some(MediaAction::Play),
-        Click::Middle if now.can_next => Some(MediaAction::Next),
+        MediaClick::PlayPause if now.playing && now.can_pause => Some(MediaAction::Pause),
+        MediaClick::PlayPause if !now.playing && now.can_play => Some(MediaAction::Play),
+        MediaClick::Next if now.can_next => Some(MediaAction::Next),
         _ => None,
     }
 }
@@ -212,7 +236,7 @@ pub fn menu_action(now: Option<&NowPlaying>, item: MenuCommand) -> Option<MediaA
     let now = now?;
     match item {
         MenuCommand::Previous if now.can_previous => Some(MediaAction::Previous),
-        MenuCommand::PlayPause => click_action(Some(now), Click::Primary),
+        MenuCommand::PlayPause => click_action(Some(now), MediaClick::PlayPause),
         MenuCommand::Next if now.can_next => Some(MediaAction::Next),
         _ => None,
     }
@@ -229,7 +253,8 @@ pub enum MenuCommand {
 /// What the user did with the media icon.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Event {
-    Click(Click),
+    /// A click, once the icon's [`tray_clicks::Dispatcher`] decided it runs.
+    Click(MediaClick),
     Menu(MenuCommand),
     /// Open Now playing, from the menu.
     OpenNowPlaying,
@@ -495,15 +520,15 @@ mod tests {
     #[test]
     fn clicks_play_pause_and_skip() {
         let playing = NowPlaying::from_view(&player(phone(), true, ALL), None);
-        assert_eq!(click_action(Some(&playing), Click::Primary), Some(MediaAction::Pause));
-        assert_eq!(click_action(Some(&playing), Click::Middle), Some(MediaAction::Next));
+        assert_eq!(click_action(Some(&playing), MediaClick::PlayPause), Some(MediaAction::Pause));
+        assert_eq!(click_action(Some(&playing), MediaClick::Next), Some(MediaAction::Next));
         let paused = NowPlaying { playing: false, ..playing.clone() };
-        assert_eq!(click_action(Some(&paused), Click::Primary), Some(MediaAction::Play));
-        assert_eq!(click_action(None, Click::Primary), None);
+        assert_eq!(click_action(Some(&paused), MediaClick::PlayPause), Some(MediaAction::Play));
+        assert_eq!(click_action(None, MediaClick::PlayPause), None);
 
         let bare = NowPlaying::from_view(&player(phone(), true, &[]), None);
-        assert_eq!(click_action(Some(&bare), Click::Primary), None);
-        assert_eq!(click_action(Some(&bare), Click::Middle), None);
+        assert_eq!(click_action(Some(&bare), MediaClick::PlayPause), None);
+        assert_eq!(click_action(Some(&bare), MediaClick::Next), None);
 
         assert_eq!(menu_action(Some(&playing), MenuCommand::Previous), Some(MediaAction::Previous));
         assert_eq!(menu_action(Some(&playing), MenuCommand::PlayPause), Some(MediaAction::Pause));
@@ -511,6 +536,38 @@ mod tests {
         assert_eq!(menu_action(Some(&playing), MenuCommand::Next), Some(MediaAction::Next));
         assert_eq!(menu_action(Some(&bare), MenuCommand::Previous), None);
         assert_eq!(menu_action(None, MenuCommand::Next), None);
+    }
+
+    #[test]
+    fn a_double_click_plays_or_pauses_once_and_no_click_waits() {
+        use std::time::{Duration, Instant};
+
+        use crate::tray_clicks::{Click, Dispatcher, Outcome};
+
+        let t = Duration::from_millis(500);
+        let t0 = Instant::now();
+        let at = |ms: u64| t0 + Duration::from_millis(ms);
+        let mut d = Dispatcher::default();
+        // Windows: a click, the double-click, then the second press as a click.
+        assert_eq!(
+            d.click(Click::Left, CLICKS, t, t0),
+            Outcome { run: vec![MediaClick::PlayPause], wait: None }
+        );
+        assert_eq!(d.click(Click::Double, CLICKS, t, at(200)), Outcome::default());
+        assert_eq!(d.click(Click::Left, CLICKS, t, at(260)), Outcome::default());
+        // A panel that never reports double-clicks: two quick clicks are one.
+        assert_eq!(d.click(Click::Left, CLICKS, t, at(2000)).run, [MediaClick::PlayPause]);
+        assert_eq!(d.click(Click::Left, CLICKS, t, at(2200)), Outcome::default());
+        // Middle-clicks skip the same way, and a slow second one skips again.
+        assert_eq!(d.click(Click::Middle, CLICKS, t, at(4000)).run, [MediaClick::Next]);
+        assert_eq!(d.click(Click::MiddleDouble, CLICKS, t, at(4200)), Outcome::default());
+        assert_eq!(d.click(Click::Middle, CLICKS, t, at(4250)), Outcome::default());
+        assert_eq!(d.click(Click::Middle, CLICKS, t, at(6000)).run, [MediaClick::Next]);
+        // Enter reported twice for one press plays or pauses once.
+        assert_eq!(d.key(KEYBOARD, t, at(8000)).run, [MediaClick::PlayPause]);
+        assert_eq!(d.key(KEYBOARD, t, at(8050)), Outcome::default());
+        // Nothing is ever left waiting, so the icons need no timer.
+        assert_eq!(d.wait(t, at(8050)), None);
     }
 
     fn pixel(img: &[u8], size: usize, x: usize, y: usize) -> [u8; 4] {
