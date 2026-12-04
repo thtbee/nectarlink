@@ -104,6 +104,7 @@ const QML: &[&str] = &[
     "qml/components/Spinner.qml",
     "qml/components/SyncModel.qml",
     "qml/components/StarPrompt.qml",
+    "qml/components/DiscordPresenceRow.qml",
     "qml/components/DiscordPrompt.qml",
     "qml/components/StatusDot.qml",
     "qml/components/Toast.qml",

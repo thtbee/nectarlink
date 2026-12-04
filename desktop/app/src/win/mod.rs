@@ -168,6 +168,37 @@ pub fn os_version() -> String {
     format!("{major}.{minor}.{build}")
 }
 
+/// How many bytes wait to be read in a named pipe (the Discord status,
+/// #925), without taking them.
+pub fn pipe_bytes_waiting(pipe: &std::fs::File) -> std::io::Result<u32> {
+    use std::os::windows::io::AsRawHandle;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn PeekNamedPipe(
+            pipe: *mut core::ffi::c_void,
+            buffer: *mut core::ffi::c_void,
+            size: u32,
+            read: *mut u32,
+            available: *mut u32,
+            left: *mut u32,
+        ) -> i32;
+    }
+    let mut available = 0u32;
+    // SAFETY: the handle is the open pipe's, no buffer is passed and
+    // `available` outlives the call.
+    let ok = unsafe {
+        PeekNamedPipe(
+            pipe.as_raw_handle(),
+            std::ptr::null_mut(),
+            0,
+            std::ptr::null_mut(),
+            &mut available,
+            std::ptr::null_mut(),
+        )
+    };
+    if ok == 0 { Err(std::io::Error::last_os_error()) } else { Ok(available) }
+}
+
 /// Whether the session is locked: another desktop takes the input then.
 pub fn session_locked() -> bool {
     #[link(name = "user32")]

@@ -33,6 +33,10 @@ QtObject {
     property bool streamPcAudioToPhone: false
     property string mediaTime: "remaining"
     property bool exclusivePlayback: false
+    property bool discordPresence: false
+    // Whether the app has a Discord application id (#925).
+    property bool stubDiscordAvailable: false
+    function discordPresenceAvailable() { return stubDiscordAvailable }
     property string mediaView: "player"
     property bool mediaSolidColour: false
     property string mediaPlayerOrder: "auto"
