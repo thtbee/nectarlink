@@ -178,6 +178,8 @@ object Reports {
 
     private const val PREFS = "reports"
     private const val KEY_DAILY_COUNT = "daily_count"
+    /** Set once the Play build has let a first day pass before its first daily count. */
+    private const val KEY_DAILY_COUNT_STARTED = "daily_count_started"
 
     /** Where this build came from, for a report: GitHub's APK, Google Play or F-Droid. */
     internal fun installName(store: String = BuildConfig.STORE): String = when (store) {
@@ -198,6 +200,14 @@ object Reports {
     }
 
     /**
+     * Whether the count skips today: in the Play build, the first day it would go
+     * ([started] false), so the first count goes the day after installing and the
+     * user can turn it off in Settings before it does. The other builds send it from
+     * the first day, as they always have.
+     */
+    internal fun firstCountWaits(play: Boolean, started: Boolean): Boolean = play && !started
+
+    /**
      * Sends today's count (`nectarlink_core::diag::usage`) once a day: version, Android version
      * and phone model, and how features did yesterday. No ID. Blocking.
      */
@@ -205,6 +215,13 @@ object Reports {
         // Debug builds and test runs aren't installs.
         if (BuildConfig.DEBUG) return
         if (!dailyCountOn(context)) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (firstCountWaits(BuildConfig.PLAY, prefs.getBoolean(KEY_DAILY_COUNT_STARTED, false))) {
+            // Noted as sent today, so it's due tomorrow.
+            dailyCountSent()
+            prefs.edit().putBoolean(KEY_DAILY_COUNT_STARTED, true).apply()
+            return
+        }
         val version = BuildConfig.VERSION_NAME
         val install = CountInstall(
             app = version,

@@ -22,4 +22,15 @@ class SecureSettingsGrantTest {
         assertFalse(SecureSettingsGrant.await({ looks++; false }, steps = 5, stepMs = 1))
         assertEquals(6, looks)
     }
+
+    @Test
+    fun the_play_build_gives_it_back_once_nothing_needs_it() {
+        assertTrue(SecureSettingsGrant.givesBack(play = true, needed = false, granted = true))
+        // Still needed (Wireless debugging back on, Assist on demand or banking pause on).
+        assertFalse(SecureSettingsGrant.givesBack(play = true, needed = true, granted = true))
+        // Nothing to give back.
+        assertFalse(SecureSettingsGrant.givesBack(play = true, needed = false, granted = false))
+        // The other builds keep it.
+        assertFalse(SecureSettingsGrant.givesBack(play = false, needed = false, granted = true))
+    }
 }

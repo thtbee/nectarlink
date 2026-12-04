@@ -2,6 +2,7 @@
 package app.nectarlink.android.elevated
 
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,5 +29,41 @@ class ElevatedConsentTest {
         val start = source.substringAfter("suspend fun start(): Boolean = withContext(Dispatchers.IO) {")
         assertTrue("start() checks consent before anything starts", start.substringBefore("hasSystemService()").contains("if (!consented()) return@withContext false"))
         assertTrue("consent is the Play rule", source.contains("ElevatedConsent.mayStart("))
+    }
+
+    /**
+     * A Play install over a GitHub one keeps its Wireless debugging pairing, root
+     * or Shizuku setup but not the disclosure. Setting up again through root or
+     * Shizuku, or pairing, must not start Elevated before it, and starting up
+     * must not wait to start one (which shows Try again, past the disclosure).
+     */
+    @Test
+    fun every_other_way_in_checks_the_disclosure_first() {
+        val source = File("src/main/kotlin/app/nectarlink/android/elevated/Elevated.kt").readText()
+        fun firstLineOf(signature: String): String {
+            assertTrue("$signature is still there", source.contains(signature))
+            return source.substringAfter(signature).trimStart().lineSequence().first().trim()
+        }
+        for (signature in listOf(
+            "suspend fun setUpWithRoot(): Boolean = withContext(Dispatchers.IO) {",
+            "suspend fun setUpWithShizuku(): Boolean = withContext(Dispatchers.IO) {",
+            "suspend fun pair(code: String): Boolean = withContext(Dispatchers.IO) {",
+        )) {
+            assertEquals("$signature checks consent first", "if (!consented()) return@withContext false", firstLineOf(signature))
+        }
+        val init = source.substringAfter("fun init(context: Context) {").substringBefore("private fun initSystemService()")
+        assertTrue("init waits to start only after the disclosure", init.contains("if (consented() && hasAnyBackendSetUp()) {"))
+        assertFalse("init has no other wait to start", init.replace("if (consented() && hasAnyBackendSetUp()) {", "").contains("hasAnyBackendSetUp()"))
+    }
+
+    /** Try again, shown while Elevated waits to start, goes through the disclosure too. */
+    @Test
+    fun try_again_asks_for_the_disclosure() {
+        val source = File("src/main/kotlin/app/nectarlink/android/ui/settings/SettingsScreen.kt").readText()
+        val waiting = source.substringAfter("Elevated.State.Waiting -> Button(onClick = {").substringBefore("Elevated.State.Running ->")
+        assertEquals(
+            "Disclosures.before(context, Disclosures.Kind.Elevated) {",
+            waiting.trimStart().lineSequence().first().trim(),
+        )
     }
 }

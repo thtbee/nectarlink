@@ -11,7 +11,7 @@ their store allows and in who updates them.
 | Signed by | Our key | Our key (Play App Signing), uploaded with an upload key | F-Droid's key |
 | Elevated (Wireless debugging, Shizuku, root, USB) | Yes | Yes, after a disclosure, with the changes below | Yes |
 | Assist on demand, Pause for banking apps | Yes | Yes (a build flag takes them out) | Yes |
-| Installing an app sent from a PC | Yes | No: it opens like any other file | Yes |
+| Installing an app sent from a PC | Yes | No: its notification opens Downloads | Yes |
 | All files access for phone storage on the PC | Yes | No: picked folders only | Yes |
 | Ring and unlock prompts over the lock screen (full-screen intent, draw over apps) | Yes | No: a high-priority notification | Yes |
 | Asks to run unrestricted in the background | Yes | No: opens the battery settings list | Yes |
@@ -19,7 +19,7 @@ their store allows and in who updates them.
 | A PC stopping, clearing or turning off phone apps (Elevated, #762) | Yes | No | Yes |
 | Donation and GitHub links | Yes | No (a privacy page link instead) | Yes |
 | Disclosures before Android's permission prompts | No | Yes | No |
-| Anonymous daily count | On by default | On by default | Off by default |
+| Anonymous daily count | On by default | On by default, first sent the day after installing | Off by default |
 
 Everything else is the same: texts, calls, notifications, photos, files,
 clipboard, screen sharing, control from the PC, webcam, microphone, Deck, chat,
@@ -51,7 +51,10 @@ Source sets:
   Assist on demand and Pause for banking apps use. Used instead of
   `src/play/AndroidManifest.xml` with `-Pnectarlink.play.bankingPause=false`.
   Change the two together.
-- `src/fdroid`: its links and the add-on's `<queries>` (as in `src/github`).
+- `src/fdroid`: its links and the add-on's and app management's `<queries>`
+  (as in `src/github`).
+- `proguard-services.pro`: keeps the add-on's contract and client, in the GitHub
+  and F-Droid builds only; R8 drops the unreachable client from the Play build.
 - `update/AppUpdater.kt` and `UpdateCard.kt` in `src/play` and `src/fdroid`: the same
   stand-in for the updater in both store builds, which only opens the store's page.
 
@@ -91,10 +94,13 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
   PCs until the user allows it (a Home card and a row under Settings › Control).
 - **Elevated** stays, as something the user turns on after its disclosure, and:
   - doesn't give itself Android 15's sensitive-notification access (one-time
-    codes in texts still reach the PC through Messages);
+    codes in texts still reach the PC through Messages), puts it back to
+    Android's rule as its helper starts in case a GitHub build gave it, and
+    doesn't offer `notify.sensitive` from Android 15 on;
   - gives itself WRITE_SECURE_SETTINGS only when the user turns on something
     that writes secure settings (Wireless debugging back on, Assist on demand,
-    Pause for banking apps);
+    Pause for banking apps), and gives it back at the helper's next start once
+    none of them is on;
   - leaves "turn Wireless debugging back on by itself" off until the user turns
     it on in Settings;
   - doesn't write the phone's messages as the shell: no marking texts read
@@ -103,7 +109,9 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
     (no "Start without asking", no `PcStartActivity`);
   - never starts at all, however it would (Wireless debugging, Shizuku, root or
     a PC on USB), before the user accepted its disclosure (`ElevatedConsent`,
-    checked in `Elevated.start()` and in the USB start itself);
+    checked in `Elevated.start()`, the USB start itself, setting up through root
+    or Shizuku, and pairing); a Play install over a GitHub one that had Elevated
+    set up shows Set up, behind the disclosure;
   - still reads the clipboard in the background, so what's copied on the phone
     reaches the PC, and its disclosure says so;
   - doesn't let a PC stop, clear or turn off other apps (#762 isn't offered,
@@ -113,11 +121,17 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
   app is gone. The phone offers `mirror.apps.uninstall.ask`, so a 0.1.7 PC says
   to confirm on the phone.
 - **Deleting photos from a PC** opens Android's own "Move to trash?" on the
-  phone, and the phone offers `photos.delete.ask`, so a 0.1.7 PC says to
-  confirm there instead of asking for All files access.
+  phone, and the phone offers `photos.delete.ask` (Android 11 and later, which
+  have that dialog), so a 0.1.7 PC says to confirm there instead of asking for
+  All files access.
+- **Assist's accessibility service is never hidden.** The other builds disable
+  it as a component while it's off, so banking apps that refuse sideloaded apps
+  with one don't see it (`AssistListing`, #931); the Play build always lists it,
+  and enables it again if a GitHub build hid it before.
 - **The daily follow-up** (the daily count, reports waiting to go, replies to
   them) runs every six hours in the background from the updater's stand-in,
-  since there's no update check to run it with (`FollowUpSchedule`).
+  since there's no update check to run it with (`FollowUpSchedule`). The first
+  daily count goes the day after installing, so the user can turn it off first.
 - **No GitHub paths:** no Releases link in What's new, no "Open on GitHub" in
   reports, no repository or donation rows, and the Discord invite doesn't
   promise early builds. Settings › About links the privacy page

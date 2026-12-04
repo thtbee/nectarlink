@@ -230,6 +230,13 @@ object Elevated {
 
     private fun hasAnyBackendSetUp() = hasSystemService() || isSetUp()
 
+    /**
+     * Not running: waiting to start, or not set up. Set up by a GitHub build
+     * but not past the Play build's disclosure counts as not set up, so the
+     * Play build shows Set up, behind the disclosure.
+     */
+    private fun idleState(): State = if (consented() && isSetUp()) State.Waiting else State.NotSetUp
+
     private fun prefs() = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** The user picked Wireless debugging: root and Shizuku are no longer tried first. */
@@ -247,6 +254,7 @@ object Elevated {
      * still runs as the shell user, with the same permissions either way.
      */
     suspend fun setUpWithRoot(): Boolean = withContext(Dispatchers.IO) {
+        if (!consented()) return@withContext false
         if (!isRootAvailable()) return@withContext false
         setHeld(false)
         val started = lock.withLock {
@@ -273,6 +281,7 @@ object Elevated {
      * Wireless debugging; a Shizuku running as root isn't used.
      */
     suspend fun setUpWithShizuku(): Boolean = withContext(Dispatchers.IO) {
+        if (!consented()) return@withContext false
         ShizukuElevated.requestPermission()?.let { problem ->
             _state.value = State.Failed(reasonFor(problem))
             return@withContext false
@@ -311,7 +320,9 @@ object Elevated {
             }
         }.onFailure { Log.i(TAG, "can't watch for Shizuku", it) }
         scope.launch(Dispatchers.IO) {
-            if (hasAnyBackendSetUp()) {
+            // Not before its disclosure in the Play build: a Play install over
+            // a GitHub one keeps the GitHub one's setup, and shows Set up then.
+            if (consented() && hasAnyBackendSetUp()) {
                 _state.value = State.Waiting
                 if (!held) start()
             }
@@ -364,7 +375,7 @@ object Elevated {
                         serviceStatus = null
                         callAudioSupported = false
                         if (input == null) {
-                            _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                            _state.value = idleState()
                         }
                         notifyChange()
                     }
@@ -374,7 +385,7 @@ object Elevated {
                         serviceStatus = null
                         callAudioSupported = false
                         if (input == null && (wasRunning || !isSetUp())) {
-                            _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                            _state.value = idleState()
                         }
                         notifyChange()
                         if (!held && hasSystemService() && !running) scheduleRetry()
@@ -476,7 +487,7 @@ object Elevated {
 
     /** Tries again later, while it can still work: set up, not running, on Wi-Fi (or through system service, root or Shizuku). */
     private fun scheduleRetry() {
-        if (held || !hasAnyBackendSetUp() || running || (!hasSystemService() && BankingPause.isPaused(context))) return
+        if (held || !consented() || !hasAnyBackendSetUp() || running || (!hasSystemService() && BankingPause.isPaused(context))) return
         val withoutWifi = hasSystemService() || usesRoot() || (usesShizuku() && ShizukuElevated.allowed())
         if (!withoutWifi && !onWifi()) return
         // Off, and not Elevated's to turn on here: retrying can't work. It starts
@@ -568,6 +579,7 @@ object Elevated {
      * pairing code"; the dialog must still be open), then starts.
      */
     suspend fun pair(code: String): Boolean = withContext(Dispatchers.IO) {
+        if (!consented()) return@withContext false
         lock.withLock {
             _state.value = State.Starting
             val paired = if (LoopbackAdb.preferred()) {
@@ -954,6 +966,19 @@ object Elevated {
         }
     }
 
+    /**
+     * The Play build gives WRITE_SECURE_SETTINGS back through the helper once nothing
+     * the user turned on writes secure settings ([SecureSettingsGrant.givesBack]).
+     * Looked at as the helper starts rather than as a feature turns off, when it may
+     * still be putting a setting back (Assist on again); the next start comes soon.
+     */
+    private fun giveBackSecureSettingsIfUnneeded() {
+        val granted = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+        if (SecureSettingsGrant.givesBack(BuildConfig.PLAY, needsSecureSettings(), granted)) {
+            runCommand(InputServer.SECURE_SETTINGS_REVOKE)
+        }
+    }
+
     /** Whether Elevated may turn Wireless debugging on now, on [network] ([WirelessDebuggingGuard]). */
     private fun mayTurnOnWirelessDebugging(network: WirelessDebuggingGuard.WifiId? = wifiNetwork()): Boolean =
         wirelessGuard.mayTurnOn(
@@ -1046,7 +1071,7 @@ object Elevated {
             if (shell === stream) {
                 input = null
                 runCatching { socket?.close() }
-                if (_state.value == State.Running) _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                if (_state.value == State.Running) _state.value = idleState()
                 notifyChange()
                 scheduleRetry()
             }
@@ -1063,6 +1088,7 @@ object Elevated {
         _state.value = State.Running
         if (screenOffRequested) send(writer, "P 0")
         send(writer, "W ${if (clipboardWatchWanted) 1 else 0}")
+        giveBackSecureSettingsIfUnneeded()
         compileIfUpdated()
         checkCallAudio()
         Thread {
@@ -1103,7 +1129,7 @@ object Elevated {
                 input = null
                 shizukuActive = false
                 runCatching { local.close() }
-                if (_state.value == State.Running) _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                if (_state.value == State.Running) _state.value = idleState()
                 notifyChange()
                 scheduleRetry()
             }
@@ -1162,9 +1188,11 @@ object Elevated {
 
     /**
      * Whether Elevated may start: always outside Play; in the Play build only once the
-     * user accepted its disclosure. Checked by [start] and by [startOverUsbLocked]
+     * user accepted its disclosure. Checked by [start], by [startOverUsbLocked]
      * itself, which every start over USB goes through (a PC on USB would otherwise
-     * start it on a fresh install), and pinned by `ElevatedConsentTest`.
+     * start it on a fresh install), by [setUpWithRoot], [setUpWithShizuku] and
+     * [pair], and before [init] waits to start one set up by an earlier build;
+     * pinned by `ElevatedConsentTest`.
      */
     private fun consented(): Boolean = ElevatedConsent.mayStart(
         play = BuildConfig.PLAY,
@@ -1250,7 +1278,7 @@ object Elevated {
         runCatching { adb?.disconnect() }
         shell = null
         rootProcess = null
-        _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+        _state.value = idleState()
         notifyChange()
     }
 

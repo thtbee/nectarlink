@@ -155,6 +155,7 @@ android {
             buildConfigField("boolean", "SERVICES_ADDON", "true")
             buildConfigField("boolean", "BANKING_PAUSE", "true")
             buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "true")
+            proguardFiles("proguard-services.pro")
             signingConfig = if (keystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
         create("play") {
@@ -177,6 +178,7 @@ android {
             buildConfigField("boolean", "BANKING_PAUSE", "true")
             // F-Droid users expect nothing sent unasked: the daily count starts off there.
             buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "false")
+            proguardFiles("proguard-services.pro")
             // F-Droid signs what it builds: unsigned unless our own key is there.
             signingConfig = if (keystore != null) signingConfigs.getByName("release") else null
         }

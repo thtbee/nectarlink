@@ -131,16 +131,6 @@
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
-        <!-- The home screen and the app installer, which a PC may never turn
-             off or clear (#762). -->
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.HOME" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:mimeType="application/vnd.android.package-archive" />
-        </intent>
     </queries>
 
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
@@ -324,7 +314,8 @@
         <!-- The PC's mouse and keyboard on the mirrored screen (Assist); the
              user turns it on in Android's accessibility settings. Enabled here
              so an update keeps it on for those who had it; while it's off,
-             mirror.AssistListing disables it so other apps don't see it (#931). -->
+             mirror.AssistListing disables it so other apps don't see it (#931),
+             except in the Play build, which never hides it. -->
         <service
             android:name=".mirror.InputService"
             android:exported="true"
