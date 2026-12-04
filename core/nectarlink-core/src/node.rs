@@ -3938,6 +3938,9 @@ impl Node {
         if pcm.is_empty() {
             return Ok(());
         }
+        if !self.shared.toggle_on(peer, crate::media::TOGGLE) {
+            return Err(Error::Denied);
+        }
         let session = self.connected(peer)?;
         if pcm.len() <= 960
             && session.conn.max_datagram_size().is_some_and(|max_dgram| 10 + pcm.len() <= max_dgram)
