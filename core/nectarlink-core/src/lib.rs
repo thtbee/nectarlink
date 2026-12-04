@@ -154,6 +154,7 @@ pub use nectarlink_protocol::{
             MAX_THUMB_BATCH as PHOTO_MAX_THUMB_BATCH, MAX_THUMB_BYTES as PHOTO_MAX_THUMB_BYTES,
             READ as PHOTOS_READ, SHOW as PHOTOS_SHOW,
         },
+        platform::{ASSIST_BLOCKED as INPUT_ASSIST_BLOCKED, HARMONY as OS_HARMONY},
         ringer_modes, screen_limits,
         sms::{
             GROUP as SMS_GROUP, MARK_READ as SMS_MARK_READ, MAX_ATTACHMENT_BYTES as SMS_MAX_ATTACHMENT_BYTES,

@@ -21,6 +21,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.mirror.MirrorSession
@@ -130,9 +132,9 @@ internal fun LazyListScope.homeCardsList(
                         modifier = Modifier.size(28.dp),
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_refresh),
+                            painterResource(NectarIcons.Refresh),
                             contentDescription = stringResource(R.string.action_refresh),
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(NectarIconSize.Sm),
                         )
                     }
                 }

@@ -21,4 +21,8 @@ ListModel {
     function deviceNameAt(index) {
         return index >= 0 && index < count ? String(get(index).name || "") : ""
     }
+
+    function roleAt(index, role) {
+        return index >= 0 && index < count ? get(index)[role] : undefined
+    }
 }

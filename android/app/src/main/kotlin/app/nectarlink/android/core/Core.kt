@@ -699,6 +699,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val initialInputAccess = InputService.running ||
                 Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION) ||
                 initialInputEnabled
+            val initialAssistBlocked = HarmonyOs.assistBlocked(context)
             _state.update {
                 it.copy(
                     companionAssociated = companionAssociated,
@@ -708,6 +709,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     contactsAccess = PhoneContacts.canRead(context),
                     smsAccess = PhoneSms.hasAll(context),
                     inputAccess = initialInputAccess,
+                    assistBlocked = initialAssistBlocked,
+                    harmonyNext = HarmonyOs.isNext,
                     elevated = initialElevated,
                     romServiceAvailable = initialRomService,
                     romServiceCapabilities = initialRomCaps,
@@ -795,6 +798,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 proximityMonitor = null
                 activeNode?.let { shutdownAndCloseNode(it) }
                 _state.value.devices.forEach { pcMedia.update(it.id, "", emptyList()) }
+                app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
+                _state.value.keyboardFromPc.forEach { pcId ->
+                    app.nectarlink.android.banking.AssistOnDemand.typing(context, pcId, false)
+                }
                 runCatching { Elevated.stop() }
 
                 withContext(Dispatchers.Main) {
@@ -913,6 +920,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     val inputAccess = InputService.running ||
                         Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION) ||
                         inputEnabled
+                    val assistBlocked = HarmonyOs.assistBlocked(context)
                     val dndAccess = PhoneToggles.hasDndAccess(context)
                     val writeSettingsAccess = PhoneToggles.hasWriteSettings(context)
                     val storageAllFilesAccess = PhoneStorage.hasAllFilesAccess(context)
@@ -937,10 +945,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             contactsAccess = contactsAccess,
                             smsAccess = smsAccess,
                             inputAccess = inputAccess,
+                            assistBlocked = assistBlocked,
+                            harmonyNext = HarmonyOs.isNext,
                             elevated = elevated,
                             romServiceAvailable = romServiceAvailable,
                             romServiceCapabilities = romServiceCapabilities,
-                            remoteInputRequested = if (inputAccess) false else it.remoteInputRequested,
+                            remoteInputRequested = if (inputAccess || assistBlocked) false else it.remoteInputRequested,
                             dndAccess = dndAccess,
                             writeSettingsAccess = writeSettingsAccess,
                             storageAllFilesAccess = storageAllFilesAccess,
@@ -1113,6 +1123,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // sends what plays when it's back.
             is Event.LinkChanged -> {
                 if (event.link is Link.Offline) {
+                    app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
+                    app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(event.id)
                     scope.launch(Dispatchers.Default) {
                         pcMedia.update(event.id, "", emptyList())
                     }
@@ -1168,6 +1180,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.UpdateHint -> (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)
                 ?.updater?.onHint(event.channel, event.version)
             is Event.DeviceRemoved -> {
+                app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
+                app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(event.id)
                 sessionEpochs.remove(event.id)
                 wakeTimers.remove(event.id)?.cancel()
                 taskTimers.remove(event.id)?.cancel()
@@ -2882,7 +2896,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
-            (if (app.nectarlink.android.mirror.ScreenEncoder.supportsHevcDecoder()) listOf("mirror.decode.hevc") else emptyList())
+            (if (app.nectarlink.android.mirror.ScreenEncoder.supportsHevcDecoder()) listOf("mirror.decode.hevc") else emptyList()) +
+            // What the phone runs on, and whether its system refuses Assist (#541):
+            // a PC then shows the screen view-only and says why.
+            HarmonyOs.capabilities(context)
 
     /**
      * The phone was unlocked: redial a paired PC that's offline now instead
@@ -3830,12 +3847,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             it.copy(keyboardFromPc = if (on) it.keyboardFromPc + pcId else it.keyboardFromPc - pcId)
         }
         app.nectarlink.android.banking.AssistOnDemand.typing(context, pcId, on)
+        app.nectarlink.android.mirror.SoftKeyboardHider.onKeyboardSession(pcId, on)
     }
 
     /** Stops remote keyboard typing from `pcId` and notifies the PC. */
     fun stopKeyboardFromPc(pcId: String) {
         _state.update { it.copy(keyboardFromPc = it.keyboardFromPc - pcId) }
         app.nectarlink.android.banking.AssistOnDemand.typing(context, pcId, false)
+        app.nectarlink.android.mirror.SoftKeyboardHider.onKeyboardSession(pcId, false)
         val currentNode = node ?: return
         scope.launch(Dispatchers.IO) {
             runCatching { currentNode.mirrorStop(pcId, 0u) }

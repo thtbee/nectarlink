@@ -190,13 +190,19 @@ object Crashes {
         for (exit in exits) {
             when (val outcome = outcome(exit.reason, exit.importance, exit.status)) {
                 is Outcome.Crash -> {
-                    // A native crash says where from its tombstone, when Android kept one.
-                    val location = if (exit.reason == ApplicationExitInfo.REASON_CRASH_NATIVE) {
-                        nativeLocation(exit) ?: outcome.location
-                    } else {
-                        outcome.location
+                    // A native crash says where from its tombstone, and "not
+                    // responding" from its stack dump, when Android kept one.
+                    var location = outcome.location
+                    var message = outcome.message
+                    when (exit.reason) {
+                        ApplicationExitInfo.REASON_CRASH_NATIVE -> location = nativeLocation(exit) ?: location
+                        ApplicationExitInfo.REASON_ANR -> {
+                            val dump = anrDump(exit)
+                            dump?.let { AnrTrace.location(it.frames) }?.let { location = cut(it) }
+                            message = AnrTrace.message(AnrTrace.kind(exit.description ?: dump?.subject))
+                        }
                     }
-                    recordCrash(outcome.kind, location, outcome.message, null, (exit.timestamp / 1000).toULong())
+                    recordCrash(outcome.kind, location, message, null, (exit.timestamp / 1000).toULong())
                 }
                 Outcome.Counted -> countHealth("crash", "ok")
                 Outcome.BackgroundKill -> {
@@ -236,6 +242,15 @@ object Crashes {
 
     /** Enough for the threads' frames; memory dumps make some tombstones larger, and a cut-off field is skipped. */
     private const val MAX_TOMBSTONE = 4 * 1024 * 1024
+
+    /** The stack dump Android kept when the app stopped responding; null when there's none. */
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun anrDump(exit: ApplicationExitInfo): AnrTrace.Dump? = runCatching {
+        exit.traceInputStream?.bufferedReader()?.use { AnrTrace.read(it.lineSequence().take(MAX_ANR_LINES)) }
+    }.getOrNull()
+
+    /** The main thread comes first in a dump; past this many lines, it isn't there. */
+    private const val MAX_ANR_LINES = 20_000
 
     /** How many times Android has ended the app in the background to save memory or battery. */
     fun backgroundKills(context: Context): Int =

@@ -50,6 +50,8 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 
@@ -257,10 +259,10 @@ class WidgetMenuActivity : ComponentActivity() {
             }
             if (chevron != null) {
                 Icon(
-                    painterResource(R.drawable.ic_widget_chevron),
+                    painterResource(NectarIcons.WidgetChevron),
                     contentDescription = stringResource(R.string.widget_choose_pc),
                     tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp).rotate(if (chevron) 180f else 0f),
+                    modifier = Modifier.size(NectarIconSize.Md).rotate(if (chevron) 180f else 0f),
                 )
             }
         }
