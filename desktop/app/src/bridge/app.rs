@@ -4582,7 +4582,14 @@ pub(crate) fn update_home_calls(device: DeviceId, entries: &[nectarlink_core::Ca
         let missed_caller = entries
             .iter()
             .find(|e| e.direction == "missed")
-            .map(|e| e.name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| e.number.clone()))
+            .map(|e| {
+                e.name
+                    .clone()
+                    .filter(|n| !n.trim().is_empty())
+                    .or_else(|| Some(e.number.clone()).filter(|n| !n.is_empty()))
+                    // A withheld number comes with no number at all.
+                    .unwrap_or_else(|| tr!("Calls", "Unknown caller"))
+            })
             .unwrap_or_default();
         let prev = (entry.calls_loaded, entry.missed_calls, entry.missed_caller.clone());
         entry.calls_loaded = true;

@@ -570,6 +570,16 @@ change things that need a step from you, and its notes say so.
   now** it asks that PC nothing for two minutes. Thanks to
   [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1003](https://github.com/thtbee/nectarlink/pull/1003)).
+- **Calls from a withheld number show in Recent calls.** The phone left them out of the list it
+  sent the PC. They now show as "Unknown caller", without a Text button. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1073](https://github.com/thtbee/nectarlink/pull/1073)).
+- **A huge image on the phone's clipboard, or a huge notification icon from a PC, can't run the
+  phone app out of memory.** A small HEIC or WebP file can be tens of thousands of pixels across,
+  and the phone read it at full size. It now reads such images at a size that fits. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1069](https://github.com/thtbee/nectarlink/pull/1069),
+  [#1071](https://github.com/thtbee/nectarlink/pull/1071)).
 - **An AI agent can't use your approval after its two minutes are up.** An approval the agent
   never came back for stayed usable, so it could run the action hours after you said yes. Now it
   ends with the approval window. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
