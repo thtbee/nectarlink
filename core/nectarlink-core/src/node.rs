@@ -5123,6 +5123,16 @@ impl Node {
         crate::linux_unlock::enroll(&self.shared, &session, uid, user_name).await
     }
 
+    /// Why this PC refuses a Linux phone unlock with `phone` right now: its
+    /// switch for the phone is off, or the connection isn't direct. `None`
+    /// when this PC's own checks pass, so an [`Error::Denied`] came from the
+    /// phone. For explaining a denial after the fact; the checks themselves
+    /// run on every request.
+    pub fn linux_unlock_refusal(&self, phone: DeviceId) -> Result<Option<crate::linux_unlock::Refusal>> {
+        let session = self.connected(&phone)?;
+        Ok(crate::linux_unlock::refusal(&self.shared, &session))
+    }
+
     /// Asks the enrolled phone to sign one challenge. PAM independently verifies the signature.
     pub async fn linux_unlock_sign(
         &self,

@@ -371,6 +371,19 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The laser pointer no longer opens a stray window on Linux with Wayland.** Wayland doesn't let
+  an app put a window at a given spot, so the dot opened wherever the desktop placed it (tiled, on
+  Hyprland) and never followed the phone. It stays off on Wayland for now; starting NectarLink with
+  `QT_QPA_PLATFORM=xcb` shows it. Thanks to [@fadlullah07](https://github.com/fadlullah07) for
+  working out why and confirming the workaround
+  ([#1051](https://github.com/thtbee/nectarlink/issues/1051)).
+- **Windows' errors from setting up the Share menu read correctly in the PC's log.** On Windows in
+  another language, Russian for one, they came out garbled
+  ([#1001](https://github.com/thtbee/nectarlink/issues/1001)).
+- **`nectarlink-desktop --linux-unlock-enroll` says why it was refused.** It printed "the operation
+  was denied" whether the switch was off on the PC or on the phone, or the two weren't on a direct
+  connection. It now says which, and what to turn on. Thanks to
+  [@lukee12zakk](https://github.com/lukee12zakk) ([#808](https://github.com/thtbee/nectarlink/issues/808)).
 - **What you copy on the PC reaches the phone's clipboard while it's plugged in with Elevated on.**
   The phone counted those copies as written even when Elevated hadn't put them on its clipboard,
   which happened often over USB. It now waits for Elevated to say the copy is there, and puts it

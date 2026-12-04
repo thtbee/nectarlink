@@ -15,7 +15,7 @@ use std::{
     time::Duration,
 };
 
-use nectarlink_core::{DeviceId, Node};
+use nectarlink_core::{DeviceId, Error, Node, linux_unlock::Refusal};
 use nectarlink_protocol::LinuxUnlockChallenge;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -272,9 +272,37 @@ async fn process(node: &Node, request: Request) -> Result<Value, String> {
             let public_key = timeout(Duration::from_secs(120), node.linux_unlock_enroll(phone, uid, &name))
                 .await
                 .map_err(|_| "The enrollment request expired".to_owned())?
-                .map_err(|e| e.to_string())?;
+                .map_err(|e| match e {
+                    Error::Denied => enroll_denied(node.linux_unlock_refusal(phone)),
+                    e => e.to_string(),
+                })?;
             Ok(json!({ "pc": node.device_id(), "phone": phone, "uid": uid, "public_key": public_key }))
         }
+    }
+}
+
+/// What `--linux-unlock-enroll` prints when the enrollment was refused: which
+/// check refused and how to fix it (#808). `refusal` is this PC's view right
+/// after: `Ok(None)` means its own checks pass, so the phone refused.
+fn enroll_denied(refusal: nectarlink_core::Result<Option<Refusal>>) -> String {
+    match refusal {
+        Ok(Some(Refusal::Off)) => "refused by this PC: Unlock this PC with the phone is off for this phone.\n\
+             In NectarLink on this PC, open the phone's card under Settings and turn it on, then run this again."
+            .into(),
+        Ok(Some(Refusal::NotDirect)) => "refused by this PC: the phone isn't on a direct connection with it.\n\
+             Unlock only works over the same Wi-Fi or a USB cable, not over mobile data or through a VPN. \
+             Put both on the same network, then run this again."
+            .into(),
+        Ok(None) => "refused by the phone.\n\
+             On the phone, turn on Unlock this PC with your fingerprint for this PC. If it's on already, the phone \
+             doesn't see a direct connection: it needs the same Wi-Fi as this PC or a USB cable, not mobile data \
+             or a VPN. Then run this again."
+            .into(),
+        Err(_) => "refused on the phone or this PC.\n\
+             Check that Unlock this PC with the phone is on in NectarLink on this PC (the phone's card under \
+             Settings), that Unlock this PC with your fingerprint is on for this PC on the phone, and that both \
+             are on the same Wi-Fi or a USB cable. Then run this again."
+            .into(),
     }
 }
 
@@ -329,6 +357,26 @@ pub fn run_cli(request: Request) -> io::Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refused_enrollment_says_which_check_and_how_to_fix_it() {
+        let pc_off = enroll_denied(Ok(Some(Refusal::Off)));
+        assert!(pc_off.starts_with("refused by this PC:"), "{pc_off}");
+        assert!(pc_off.contains("Unlock this PC with the phone"));
+        let not_direct = enroll_denied(Ok(Some(Refusal::NotDirect)));
+        assert!(not_direct.starts_with("refused by this PC:"), "{not_direct}");
+        assert!(not_direct.contains("same Wi-Fi or a USB cable"));
+        let phone = enroll_denied(Ok(None));
+        assert!(phone.starts_with("refused by the phone."), "{phone}");
+        assert!(phone.contains("Unlock this PC with your fingerprint"));
+        let unknown = enroll_denied(Err(Error::Offline));
+        assert!(unknown.starts_with("refused on the phone or this PC."), "{unknown}");
+        for text in [pc_off, not_direct, phone, unknown] {
+            assert!(text.ends_with("run this again."), "{text}");
+            assert!(!text.contains("  ") && !text.contains('\u{2014}'), "{text}");
+            assert_eq!(text.lines().count(), 2, "{text}");
+        }
+    }
 
     #[tokio::test]
     async fn reads_one_request_while_client_remains_open() {
