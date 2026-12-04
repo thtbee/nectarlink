@@ -424,6 +424,8 @@
     <string name="settings_hide_from_recents_hint">O NectarLink não aparece nos apps recentes, então limpar a lista não o fecha por engano.</string>
     <string name="settings_assist_on_demand">Assist só enquanto um PC usa o celular</string>
     <string name="settings_assist_on_demand_hint">Com o Elevated, o Assist liga enquanto um PC mostra este celular ou digita nele, e desliga pouco depois. Para apps que não abrem com um serviço de acessibilidade ativo.</string>
+    <string name="settings_hide_phone_keyboard">Ocultar o teclado do celular ao digitar pelo PC</string>
+    <string name="settings_hide_phone_keyboard_hint">Mantém o teclado na tela oculto enquanto um PC digita neste celular e o traz de volta assim que você parar. Requer o Assist.</string>
     <string name="settings_touchpad_sensitivity">Velocidade do touchpad</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Touchpad</string>
@@ -1574,6 +1576,8 @@
     <string name="banking_paused_title">Pausado enquanto um app bancário está aberto</string>
     <string name="banking_paused_text">As Opções do desenvolvedor, a depuração e o serviço de Acessibilidade do NectarLink permanecem desativados até você sair do app bancário.</string>
     <string name="banking_turn_back_on">Ativar de novo</string>
+    <string name="banking_assist_offer_title">Deixar o Assist desligado até um PC precisar dele?</string>
+    <string name="banking_assist_offer_text">Com “Assist só enquanto um PC usa o celular”, o serviço de acessibilidade do NectarLink fica ligado apenas enquanto o PC controla este celular. Alguns apps bancários precisam dele desligado para abrir.</string>
     <string name="action_done">Concluído</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>

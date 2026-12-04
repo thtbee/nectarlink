@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Material Symbols Rounded (view_quilt, opsz=20, wght=400, FILL=0, Apache-2.0, google/material-design-icons@10ecc1479061). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M144,648L144,312Q144,283 165.2,261.5Q186.3,240 216,240L744,240Q773.7,240 794.9,261.5Q816,283 816,312L816,648Q816,677.7 794.9,698.9Q773.7,720 744,720L216,720Q186.3,720 165.2,698.9Q144,677.7 144,648ZM416,444L744,444L744,312L416,312L416,444ZM616,648L744,648L744,516L616,516L616,648ZM416,648L544,648L544,516L416,516L416,648ZM216,648L344,648L344,312L216,312L216,648Z" />
+</vector>

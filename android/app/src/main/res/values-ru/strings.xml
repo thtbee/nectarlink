@@ -420,6 +420,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink не показывается в недавних приложениях, поэтому очистка списка не закроет его случайно.</string>
     <string name="settings_assist_on_demand">Assist только пока ПК использует телефон</string>
     <string name="settings_assist_on_demand_hint">С Elevated Assist включается, пока ПК показывает этот телефон или печатает на нём, и выключается вскоре после этого. Для приложений, которые не открываются при включённой службе специальных возможностей.</string>
+    <string name="settings_hide_phone_keyboard">Скрывать клавиатуру телефона при вводе с ПК</string>
+    <string name="settings_hide_phone_keyboard_hint">Скрывает экранную клавиатуру, пока ПК печатает на этом телефоне, и возвращает её, как только вы перестанете печатать. Требуется Assist.</string>
     <string name="settings_touchpad_sensitivity">Скорость тачпада</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Тачпад</string>
@@ -1448,6 +1450,8 @@
     <string name="banking_paused_title">Пауза для банковского приложения</string>
     <string name="banking_paused_text">Параметры для разработчиков, отладка и сервис специальных возможностей NectarLink выключены, пока вы не выйдете из приложения.</string>
     <string name="banking_turn_back_on">Включить снова</string>
+    <string name="banking_assist_offer_title">Держать Assist выключенным, пока он не нужен ПК?</string>
+    <string name="banking_assist_offer_text">С настройкой «Assist только пока ПК использует телефон» служба специальных возможностей NectarLink работает только пока ваш ПК управляет этим телефоном. Некоторым банковским приложениям нужно, чтобы она была выключена при запуске.</string>
     <string name="action_done">Готово</string>
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">Рабочий</string>

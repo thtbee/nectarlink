@@ -267,6 +267,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink tidak muncul di layar aplikasi terbaru, sehingga membersihkan layar itu tidak menutupnya secara tidak sengaja.</string>
     <string name="settings_assist_on_demand">Assist hanya saat PC memakai ponsel</string>
     <string name="settings_assist_on_demand_hint">Dengan Elevated, Assist menyala saat PC menampilkan ponsel ini atau mengetik di dalamnya, lalu mati beberapa saat setelahnya. Untuk aplikasi yang tidak mau terbuka saat layanan aksesibilitas aktif.</string>
+    <string name="settings_hide_phone_keyboard">Sembunyikan keyboard ponsel saat mengetik dari PC</string>
+    <string name="settings_hide_phone_keyboard_hint">Menyembunyikan keyboard di layar saat PC mengetik di ponsel ini, lalu menampilkannya lagi begitu Anda berhenti. Memerlukan Assist.</string>
     <string name="settings_touchpad_sensitivity">Kecepatan touchpad</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_data_storage_title">Data &amp; penyimpanan</string>
@@ -1692,6 +1694,8 @@
     <string name="banking_paused_title">Dijeda untuk aplikasi perbankan</string>
     <string name="banking_paused_text">Opsi pengembang, debugging, dan layanan aksesibilitas NectarLink nonaktif sampai Anda keluar dari aplikasi itu.</string>
     <string name="banking_turn_back_on">Nyalakan kembali</string>
+    <string name="banking_assist_offer_title">Biarkan Assist mati sampai PC membutuhkannya?</string>
+    <string name="banking_assist_offer_text">Dengan Assist hanya saat PC memakai ponsel, layanan aksesibilitas NectarLink hanya aktif saat PC Anda mengontrol ponsel ini. Beberapa aplikasi perbankan membutuhkannya mati agar bisa dibuka.</string>
 
     <!-- Chat -->
     <string name="chat_you">Anda</string>

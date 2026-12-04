@@ -52,6 +52,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("control", R.string.elevated_method_root),
     SettingsSearchEntry("control", R.string.write_settings_title),
     SettingsSearchEntry("control", R.string.settings_assist_on_demand),
+    SettingsSearchEntry("control", R.string.settings_hide_phone_keyboard),
     SettingsSearchEntry("control", R.string.control_title),
     SettingsSearchEntry("background", R.string.settings_background_title),
     SettingsSearchEntry("background", R.string.settings_run_in_background),
