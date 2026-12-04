@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import java.util.Properties
 import javax.inject.Inject
 
 plugins {
@@ -37,7 +38,7 @@ val appVersionCode: Int = run {
 // it can't run this file (metadata/app.nectarlink.yml). .github/scripts/set-version.sh
 // writes both; a release that says otherwise there stops here, before it's tagged.
 if ('-' !in appVersion && '+' !in appVersion) {
-    val written = java.util.Properties().apply { file("version.properties").reader().use { load(it) } }
+    val written = Properties().apply { file("version.properties").reader().use { load(it) } }
     require(written.getProperty("versionName") == appVersion && written.getProperty("versionCode") == appVersionCode.toString()) {
         "android/app/version.properties says ${written.getProperty("versionName")} (${written.getProperty("versionCode")}), " +
             "Cargo.toml $appVersion ($appVersionCode): run .github/scripts/set-version.sh $appVersion"
