@@ -5098,8 +5098,19 @@ async fn linux_unlock_round_trip_binds_the_paired_devices_and_account() {
     let enroll = || pc.node.linux_unlock_enroll(phone_id, challenge.uid, "bee");
     assert!(matches!(enroll().await, Err(Error::Denied)));
     assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)));
+    // The PC's own switch refused, and it can say so (#808).
+    assert_eq!(
+        pc.node.linux_unlock_refusal(phone_id).unwrap(),
+        Some(nectarlink_core::linux_unlock::Refusal::Off)
+    );
     pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
     assert!(matches!(enroll().await, Err(Error::Denied)));
+    // Now the PC's checks pass: the phone refused (its switch is still off).
+    assert_eq!(pc.node.linux_unlock_refusal(phone_id).unwrap(), None);
+    assert_eq!(
+        phone.node.linux_unlock_refusal(pc_id).unwrap(),
+        Some(nectarlink_core::linux_unlock::Refusal::Off)
+    );
     assert!(phone.platform.linux_unlock_asks.lock().unwrap().is_empty());
     phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
     assert!(pc.node.linux_unlock_enroll(phone_id, 0, "root").await.is_err());
