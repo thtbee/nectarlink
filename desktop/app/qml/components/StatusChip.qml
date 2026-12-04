@@ -26,12 +26,13 @@ Rectangle {
         id: row
         anchors.centerIn: parent
         spacing: 5
-        Icon {
+        // Settings' own stroke set, until its reworked icons land.
+        StrokeIcon {
             visible: chip.kind === "need"
             anchors.verticalCenter: parent.verticalCenter
             width: 14
             height: 14
-            path: Icons.settingsWarning
+            path: StrokeIcons.settingsWarning
             color: chip.ink
         }
         Txt {

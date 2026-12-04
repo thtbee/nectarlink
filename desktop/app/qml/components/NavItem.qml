@@ -3,6 +3,8 @@ import QtQuick
 import app.nectarlink
 
 // A navigation rail destination: an icon in a pill indicator above a label.
+// The selected one's icon is the filled glyph; nothing grows on hover or
+// selection, so the icon is never resampled.
 FocusScope {
     id: item
     property string iconPath
@@ -15,7 +17,7 @@ FocusScope {
     signal clicked
 
     implicitWidth: 84
-    implicitHeight: 52
+    implicitHeight: Theme.fluent ? 52 : 54
     activeFocusOnTab: true
 
     Accessible.role: Accessible.PageTab
@@ -59,7 +61,7 @@ FocusScope {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
         y: Theme.fluent ? 6 : 2
-        width: 52; height: Theme.fluent ? 24 : 30
+        width: 52; height: Theme.fluent ? 24 : 32
         radius: Theme.pill(height)
         color: "transparent"
         scale: mouse.pressed ? Theme.pressScale : 1.0
@@ -94,16 +96,14 @@ FocusScope {
         }
 
         Icon {
+            objectName: "navIcon"
             anchors.centerIn: parent
-            path: item.iconPath
+            size: Theme.fluent ? Theme.iconMd : Theme.iconLg
+            name: item.iconPath
+            filled: item.selected
             color: Theme.fluent
                 ? (item.selected ? Theme.primary : Theme.surfaceContent)
                 : (item.selected ? Theme.indicatorContent : (item.activeHover ? Theme.surfaceContent : Theme.surfaceContentVariant))
-            scale: Theme.fluent ? 1.0 : (item.selected ? 1.05 : (item.activeHover ? 1.02 : 1.0))
-            Behavior on scale {
-                enabled: !Theme.reduceMotion
-                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
-            }
             Behavior on color {
                 enabled: !Theme.reduceMotion
                 ColorAnimation { duration: Theme.fadeFast }
@@ -111,9 +111,9 @@ FocusScope {
         }
     }
     Badge {
-        // At the icon's top right corner.
-        x: pill.x + pill.width / 2 + 2
-        y: pill.y - 2
+        // On the icon's top right corner.
+        x: pill.x + pill.width / 2 + (Theme.fluent ? 2 : 6)
+        y: pill.y - (Theme.fluent ? 2 : 1)
         count: item.badge
     }
     Txt {

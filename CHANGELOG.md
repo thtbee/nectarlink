@@ -279,6 +279,19 @@ change things that need a step from you, and its notes say so.
   and [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the window, palette and
   page actions and the middle double-click
   ([#914](https://github.com/thtbee/nectarlink/issues/914), [#992](https://github.com/thtbee/nectarlink/pull/992)).
+- **Sharper icons on the PC.** The app's icons now come from one set, Material Symbols, drawn by
+  the system's own font renderer at the exact size your display needs, so they stay crisp at
+  125%, 150% or any other scale instead of turning soft or thin. Each size has its own place on
+  one scale, the selected page in the side rail and switched-on controls show a filled icon
+  instead of growing, play and skip are filled everywhere, Deck has an icon of its own, and the
+  buttons on Nectar Island and in the tray's Now playing are bigger targets. The tray icon is
+  drawn for the taskbar's own display scale and follows high contrast themes, and the .exe has
+  an icon for every size Windows asks for. On Linux, the packages bring the icon at every size
+  and put the one-color tray icon where panels look for it. Photos, Deck, Refresh, Scan document,
+  the Features guide and Shortcuts and rules have the same icons in Settings as everywhere else,
+  and Scan document shows a scanner icon on Home, in Photos and in the command palette.
+  Settings › Appearance has its own lighter, larger outlined icons; the rest of Settings keeps
+  the icons it has today.
 
 ### Fixed
 

@@ -937,10 +937,9 @@ Window {
             Accessible.name: qsTr("Drag to move the toolbar to another corner")
             Icon {
                 anchors.centerIn: parent
-                width: 14
-                height: 14
+                size: 16
                 rotation: win.sideToolbar ? 90 : 0
-                path: Icons.grip
+                name: Icons.grip
                 color: Qt.rgba(1, 1, 1, gripHover.hovered || gripDrag.active ? 0.95 : 0.6)
             }
             HoverHandler {
@@ -1268,10 +1267,9 @@ Window {
             id: rowIcon
             x: 10
             anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
+            size: 18
             visible: row.iconPath.length > 0
-            path: row.iconPath
+            name: row.iconPath
             color: row.checked ? Theme.primary : Qt.rgba(1, 1, 1, 0.87)
         }
         Txt {
@@ -1290,9 +1288,8 @@ Window {
             anchors.right: parent.right
             anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-            path: Icons.check
+            size: 18
+            name: Icons.check
             color: Theme.primary
             opacity: row.checked ? 1 : 0
         }
@@ -1526,7 +1523,7 @@ Window {
             anchors.centerIn: parent
             width: 28
             height: 28
-            iconSize: 14
+            iconSize: Theme.iconXs
             iconPath: Icons.soundOff
             iconColor: "white"
             label: qsTr("Play the phone's sound here")
@@ -1702,8 +1699,8 @@ Window {
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: win.phase === "ended" && !(win.info.app === true && (win.info.icon || "").length > 0)
-                width: 32; height: 32
-                path: Icons.mirror
+                size: Theme.icon2xl
+                name: Icons.mirror
                 color: Theme.surfaceContentVariant
             }
             Txt {
