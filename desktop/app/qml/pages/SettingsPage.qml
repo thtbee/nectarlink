@@ -3167,15 +3167,12 @@ Item {
                             title: qsTr("Color")
                             Column {
                                 id: colorControl
-                                width: Math.max(
-                                    swatchesRow.implicitWidth,
-                                    phonePillsRow.implicitWidth
-                                )
+                                width: Math.max(0, colorRow.width - colorRow.trailingX)
                                 spacing: 8
 
-                                Row {
+                                Flow {
                                     id: swatchesRow
-                                    anchors.right: colorRow.stackTrailing ? undefined : parent.right
+                                    width: parent.width
                                     spacing: 8
 
                                     // Wallpaper swatch
@@ -3282,9 +3279,9 @@ Item {
                                 }
 
                                 // Dynamic pills row: Playing media artwork + paired phone color pills
-                                Row {
+                                Flow {
                                     id: phonePillsRow
-                                    anchors.right: colorRow.stackTrailing ? undefined : parent.right
+                                    width: parent.width
                                     spacing: 8
 
                                     // Media artwork dynamic sync pill

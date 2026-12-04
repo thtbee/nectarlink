@@ -25,6 +25,9 @@ Item {
     default property alias trailing: trailingSlot.data
 
     readonly property bool stackTrailing: stackBelow || (trailingSlot.childrenRect.width > row.width * 0.52 && row.width > 0)
+    // Where a stacked trailing control starts; controls that can wrap use it
+    // for the width left in the row.
+    readonly property real trailingX: trailingSlot.x
 
     implicitHeight: stackTrailing
         ? texts.implicitHeight + trailingSlot.childrenRect.height + 34
