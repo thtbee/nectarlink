@@ -263,7 +263,7 @@ void removeWhere(NSString *device)
         kind = 3;
     } else if ([response isKindOfClass:UNTextInputNotificationResponse.class]) {
         kind = 2;
-        NSString *userText = static_cast<UNTextInputNotificationResponse *>(response).userText;
+        NSString *userText = ((UNTextInputNotificationResponse *)response).userText;
         typed = userText ? userText : @"";
     }
     if (gOnEvent)

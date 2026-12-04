@@ -3215,6 +3215,8 @@ impl qobject::AppController {
     }
 
     pub fn menu_bar_panel_position(&self, width: i32, height: i32) -> QMap<QMapPair_QString_QVariant> {
+        // Only filled in on a Mac.
+        #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
         let mut map = QMap::<QMapPair_QString_QVariant>::default();
         #[cfg(target_os = "macos")]
         if width > 0

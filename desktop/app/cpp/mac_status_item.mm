@@ -104,7 +104,7 @@ NSImage *glyphImage(int32_t glyph)
     }
     if (@available(macOS 11.0, *)) {
         NSImage *image = [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil];
-        image.template = YES;
+        [image setTemplate:YES];
         return image;
     }
     return nil;
@@ -317,7 +317,7 @@ void nl_mac_status_item_set_icon(const char *path, bool is_template)
             return;
         // A menu bar icon is 18 points; the file has the pixels for it.
         image.size = NSMakeSize(18, 18);
-        image.template = is_template;
+        [image setTemplate:is_template];
         gIcon = image;
         if (gItem)
             applyLook();
