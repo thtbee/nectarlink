@@ -550,7 +550,7 @@ jobs:
           cmdline-tools-version: "16111833"
           packages: "platforms;android-37.1 ndk;30.0.16248370"
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      # The GitHub build, as published (the Play and F-Droid builds are android-stores).
+      # The GitHub build, as published (the Play build is android-stores).
       - name: Unit tests and debug build
         working-directory: android
         run: ./gradlew --no-daemon testGithubDebugUnitTest lintGithubDebug assembleGithubDebug
@@ -560,13 +560,13 @@ jobs:
           path: android/app/build/outputs/apk/github/debug/*.apk
           retention-days: 14
 
-  # The Google Play and F-Droid builds (docs/technical/app-stores.md): their unit
-  # tests and lint, Play's unsigned bundle (and the one without Assist on demand and
-  # Pause for banking apps, ready in case Play's review objects to them), F-Droid's
-  # unsigned APK, and the checks that each has nothing its store doesn't allow and
-  # that every 64-bit native library is aligned for 16 KB pages
-  # (android/scripts/check-store-build.py). Pull requests and manual runs keep the
-  # files, with copies signed with a throwaway debug key to install for a look.
+  # The Google Play build (docs/technical/app-stores.md): its unit tests and lint,
+  # the unsigned bundle (and the one without Assist on demand and Pause for banking
+  # apps, ready in case Play's review objects to them), and the checks that it has
+  # nothing Play doesn't allow and that every 64-bit native library is aligned for
+  # 16 KB pages (android/scripts/check-store-build.py). Pull requests and manual runs
+  # keep the files, with a copy signed with a throwaway debug key to install for a
+  # look. The F-Droid build is paused for now, so CI doesn't build it.
   android-stores:
     name: Android store builds
     needs: changes
@@ -606,9 +606,9 @@ jobs:
             echo "READELF=$ANDROID_HOME/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
             echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/37.0.0"
           } >> "$GITHUB_ENV"
-      - name: Unit tests and lint of the Play and F-Droid builds
+      - name: Unit tests and lint of the Play build
         working-directory: android
-        run: ./gradlew --no-daemon testPlayDebugUnitTest testFdroidDebugUnitTest lintPlayDebug lintFdroidDebug -Pnectarlink.abis="$ABIS"
+        run: ./gradlew --no-daemon testPlayDebugUnitTest lintPlayDebug -Pnectarlink.abis="$ABIS"
       # First the fallback without Assist on demand and Pause for banking apps, set aside
       # before the real one is built in the same place.
       - name: Google Play bundle without banking pause
@@ -620,9 +620,9 @@ jobs:
           cp android/app/build/outputs/bundle/playRelease/app-play-release.aab out/play-without-banking-pause/Nectarlink-play-without-banking-pause.aab
           python3 android/scripts/check-store-build.py play out/play-without-banking-pause/Nectarlink-play-without-banking-pause.aab \
             --readelf "$READELF" --without-banking-pause
-      - name: Google Play bundle and F-Droid APK
+      - name: Google Play bundle
         working-directory: android
-        run: ./gradlew --no-daemon bundlePlayRelease assemblePlayRelease assembleFdroidRelease -Pnectarlink.abis="$ABIS"
+        run: ./gradlew --no-daemon bundlePlayRelease assemblePlayRelease -Pnectarlink.abis="$ABIS"
       - name: Sign copies with a throwaway debug key, to install for a look
         run: |
           ks="$HOME/.android/debug.keystore"
@@ -631,20 +631,13 @@ jobs:
             keytool -genkeypair -keystore "$ks" -storepass android -keypass android -alias androiddebugkey \
               -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-          mkdir -p out/play out/fdroid
+          mkdir -p out/play
           cp android/app/build/outputs/bundle/playRelease/app-play-release.aab out/play/Nectarlink-play.aab
-          cp android/app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk out/fdroid/Nectarlink-fdroid-unsigned.apk
           "$BUILD_TOOLS/apksigner" sign --ks "$ks" --ks-pass pass:android \
             --out out/play/Nectarlink-play-debugsigned.apk android/app/build/outputs/apk/play/release/app-play-release-unsigned.apk
-          "$BUILD_TOOLS/apksigner" sign --ks "$ks" --ks-pass pass:android \
-            --out out/fdroid/Nectarlink-fdroid-debugsigned.apk out/fdroid/Nectarlink-fdroid-unsigned.apk
       - name: Check the Google Play build
         run: |
           python3 android/scripts/check-store-build.py play out/play/Nectarlink-play.aab out/play/Nectarlink-play-debugsigned.apk \
-            --readelf "$READELF" --aapt2 "$BUILD_TOOLS/aapt2"
-      - name: Check the F-Droid build
-        run: |
-          python3 android/scripts/check-store-build.py fdroid out/fdroid/Nectarlink-fdroid-unsigned.apk out/fdroid/Nectarlink-fdroid-debugsigned.apk \
             --readelf "$READELF" --aapt2 "$BUILD_TOOLS/aapt2"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: github.event_name != 'push'
@@ -653,12 +646,6 @@ jobs:
           path: |
             out/play/
             out/play-without-banking-pause/
-          retention-days: 14
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: github.event_name != 'push'
-        with:
-          name: nectarlink-android-fdroid
-          path: out/fdroid/
           retention-days: 14
 
   report-worker:

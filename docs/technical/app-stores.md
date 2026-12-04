@@ -131,6 +131,10 @@ built yet); then a Play build without Elevated (not built yet).
 
 ## F-Droid
 
+**Paused for now:** there's no F-Droid listing yet, and CI doesn't build or check
+this flavour. Run `./gradlew assembleFdroidRelease` and
+`android/scripts/check-store-build.py fdroid` by hand before picking it up again.
+
 The F-Droid build is the GitHub build without its self-updater. Its recipe, as
 F-Droid's [fdroiddata](https://gitlab.com/fdroid/fdroiddata) repository takes it,
 is [`metadata/app.nectarlink.yml`](../../metadata/app.nectarlink.yml); the store
