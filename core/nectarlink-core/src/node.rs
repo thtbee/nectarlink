@@ -106,6 +106,7 @@ const BASE_CAPABILITIES: &[&str] = &[
     nectarlink_protocol::messages::UPDATE_HINT,
     nectarlink_protocol::messages::mirror::PACE,
     nectarlink_protocol::messages::diag::REPORT,
+    nectarlink_protocol::messages::diag::LINK_TEST,
     crate::notifications::HIDE,
     nectarlink_protocol::messages::chat::CAP,
 ];
@@ -182,13 +183,6 @@ pub(crate) type MirrorStop = (DeviceId, u32, &'static str);
 /// itself limits.)
 const NOTIFICATION_HISTORY_MAX: usize = 1000;
 
-/// This device's networks as the OS last reported them (`Shared::own_nets`).
-struct LocalNetworks {
-    at: std::time::Instant,
-    nets: Arc<[netdev::ipnet::IpNet]>,
-    gateways: Vec<crate::session::Gateway>,
-}
-
 pub(crate) struct Shared {
     pub id: DeviceId,
     secret: iroh::SecretKey,
@@ -259,11 +253,12 @@ pub(crate) struct Shared {
     /// The IPv4 addresses mDNS runs on, as the platform names them
     /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
     mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
-    /// This device's own networks (interface address and prefix) and the
-    /// routers its default interface goes through, read again once they're
-    /// half a minute old or the network changed (`own_networks`,
-    /// `default_gateways`).
-    own_nets: Mutex<Option<LocalNetworks>>,
+    /// This device's own networks (interface address and prefix, and whether
+    /// it's a USB network) and the routers its default interface goes
+    /// through: one cache, read again when a caller needs it fresher than it
+    /// is or the network changed (`own_networks`, `default_gateways`,
+    /// [`crate::session::Session::path`], [`crate::usb_net::LocalNetworks`]).
+    pub(crate) local_nets: Arc<crate::usb_net::LocalNetworks>,
     /// Paired devices seen on a direct path at this device's default gateway,
     /// with that gateway: this device is on their hotspot, so every packet to
     /// any of their addresses goes to them first (#945).
@@ -316,6 +311,9 @@ pub(crate) struct Shared {
     pub(crate) call_audio_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Tests of a call's sound under way (no call), by peer, with their stop signals.
     pub(crate) call_audio_tests: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
+    /// Peers whose link test stream this device is answering now: one at a
+    /// time each (`crate::link_test`).
+    pub(crate) link_tests: Mutex<std::collections::HashSet<DeviceId>>,
     /// Per-peer rate limiters and prompt state for remote input.
     pub(crate) remote: Mutex<crate::remote::RemoteState>,
     /// This PC's unlock requests to phones and its record of failures (ADR 0009).
@@ -935,8 +933,7 @@ impl Shared {
     /// that's up, from the OS (never the outside address a relay sees). Sessions
     /// ask on every heartbeat, so the list is shared rather than copied.
     pub(crate) fn own_networks(&self) -> Arc<[netdev::ipnet::IpNet]> {
-        // Longer than the 7 s a session's heartbeat evidence covers.
-        self.local_networks(Duration::from_secs(30), |local| Arc::clone(&local.nets))
+        Arc::clone(&self.local_nets.get(crate::usb_net::NETS_FRESH).ips)
     }
 
     /// The routers this device's default interface sends through (an IPv4
@@ -944,42 +941,14 @@ impl Shared {
     pub(crate) fn default_gateways(&self) -> Vec<crate::session::Gateway> {
         // Fresher: the hotspot check (`is_current_gateway`) admits a peer at
         // this router, and on a Mac nothing reports joining a new network.
-        self.local_networks(Duration::from_secs(5), |local| local.gateways.clone())
+        self.local_nets.get(crate::usb_net::LIVE_FRESH).gateways.clone()
     }
 
-    /// Reads `own_nets`, asking the OS again once it's older than `fresh`. It's
-    /// dropped at once when the platform reports a network change
-    /// ([`Node::network_changed`]).
-    fn local_networks<T>(&self, fresh: Duration, read: impl FnOnce(&LocalNetworks) -> T) -> T {
-        let mut cached = lock(&self.own_nets);
-        if let Some(local) = cached.as_ref()
-            && local.at.elapsed() < fresh
-        {
-            return read(local);
-        }
-        let mut nets = Vec::new();
-        let mut gateways = Vec::new();
-        for nic in netdev::get_interfaces().into_iter().filter(|nic| nic.is_up() && !nic.is_loopback()) {
-            if nic.default
-                && let Some(gateway) = &nic.gateway
-            {
-                let mac = gateway.mac_addr.octets();
-                let ips = gateway.ipv4.iter().map(|ip| std::net::IpAddr::V4(*ip));
-                let ips = ips.chain(gateway.ipv6.iter().map(|ip| std::net::IpAddr::V6(*ip)));
-                gateways.extend(ips.map(|ip| crate::session::Gateway { ip: ip.to_canonical(), mac }));
-            }
-            nets.extend(nic.ipv4.into_iter().map(netdev::ipnet::IpNet::V4));
-            nets.extend(nic.ipv6.into_iter().map(netdev::ipnet::IpNet::V6));
-        }
-        let local =
-            cached.insert(LocalNetworks { at: std::time::Instant::now(), nets: nets.into(), gateways });
-        read(local)
-    }
-
-    /// Forgets the cached [`own_networks`](Self::own_networks), so the next
-    /// caller reads them from the OS.
+    /// Forgets the cached [`own_networks`](Self::own_networks) (and the
+    /// gateways and USB networks read with them), so the next caller reads
+    /// them from the OS.
     pub(crate) fn forget_own_networks(&self) {
-        *lock(&self.own_nets) = None;
+        self.local_nets.forget();
     }
 
     /// The kinds of path a connection has (relay, usb, v4-private, v6-global
@@ -1835,12 +1804,21 @@ impl Shared {
         let is_usb = self.is_usb_connection(&conn);
         let mut sessions = lock(&self.sessions);
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
-            let keep_existing = if is_usb && existing.path() != ConnectionPath::Usb {
-                false
-            } else if !is_usb && existing.path() == ConnectionPath::Usb {
-                true
-            } else {
-                existing.dialer != dialer && existing.dialer < dialer
+            let tie_break = existing.dialer != dialer && existing.dialer < dialer;
+            let keep_existing = match (is_usb, existing.path()) {
+                (true, ConnectionPath::Usb) => tie_break,
+                // Already on the cable through the phone's USB tethering (#726):
+                // one through adb's tunnel would only replace it with another way
+                // over the same cable, and drop the session for nothing.
+                (true, ConnectionPath::UsbNetwork) => true,
+                // The cable beats any other way.
+                (true, _) => false,
+                (false, ConnectionPath::Usb) => true,
+                // Two dials over the phone's USB tethering at once are both
+                // "not adb" here, and each side may have registered the other's
+                // first: only the dialer tie-break makes both keep the same one.
+                // QUIC still picks the tethering path for whichever stays.
+                (false, _) => tie_break,
             };
             if keep_existing {
                 drop(sessions);
@@ -2584,7 +2562,7 @@ impl Node {
             usb_only: std::sync::atomic::AtomicBool::new(config.usb_only),
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
-            own_nets: Mutex::new(None),
+            local_nets: Default::default(),
             router_peers: Mutex::new(HashMap::new()),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
@@ -2612,6 +2590,7 @@ impl Node {
             diag_asks: crate::diag_ask::State::default(),
             call_audio_stops: Mutex::new(HashMap::new()),
             call_audio_tests: Mutex::new(HashMap::new()),
+            link_tests: Mutex::new(std::collections::HashSet::new()),
             remote: Mutex::new(Default::default()),
             unlock_requests: Mutex::new(crate::unlock::Requests::new()),
             unlock_prompts: Mutex::new(HashMap::new()),
@@ -3287,6 +3266,15 @@ impl Node {
     /// as locked.
     pub fn capabilities(&self, peer: DeviceId) -> Result<CapabilityMatrix> {
         self.shared.capability_matrix(&peer)
+    }
+
+    /// Measures the connection to a connected paired device on the path it
+    /// uses now (#726): about a second of pings for the round trip, then a
+    /// couple of seconds each way for throughput, capped in bytes. Throughput
+    /// is left out over Bluetooth, with a device too old to answer, and
+    /// through a relay unless `over_relay` (one side may be on mobile data).
+    pub async fn link_test(&self, peer: DeviceId, over_relay: bool) -> Result<crate::LinkTest> {
+        crate::link_test::run(&self.shared, peer, over_relay).await
     }
 
     /// What a paired device allows this one, for a Permissions screen:
@@ -6218,7 +6206,15 @@ async fn bind_endpoint(
 fn all_local(paths: &[Option<ConnectionPath>]) -> bool {
     !paths.is_empty()
         && paths.iter().all(|path| {
-            matches!(path, Some(ConnectionPath::Lan | ConnectionPath::Usb | ConnectionPath::Bluetooth))
+            matches!(
+                path,
+                Some(
+                    ConnectionPath::Lan
+                        | ConnectionPath::Usb
+                        | ConnectionPath::UsbNetwork
+                        | ConnectionPath::Bluetooth
+                )
+            )
         })
 }
 
@@ -6956,6 +6952,7 @@ mod away_tests {
         use ConnectionPath::*;
         assert!(all_local(&[Some(Lan)]));
         assert!(all_local(&[Some(Lan), Some(Usb), Some(Bluetooth)]));
+        assert!(all_local(&[Some(UsbNetwork)]), "a phone on the cable through its USB tethering");
         assert!(!all_local(&[]), "nothing connected to keep");
         assert!(!all_local(&[Some(Lan), None]), "a device still to reach");
         assert!(!all_local(&[Some(Relay)]), "a device reached through a relay");

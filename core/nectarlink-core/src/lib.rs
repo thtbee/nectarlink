@@ -29,6 +29,7 @@ mod events;
 pub mod features;
 pub mod handoff;
 mod identity;
+mod link_test;
 pub mod linux_unlock;
 pub mod localsend;
 mod media;
@@ -56,6 +57,7 @@ pub mod toggles;
 mod transfer;
 pub mod unlock;
 pub mod usb;
+mod usb_net;
 pub mod webcam;
 pub mod whats_new;
 
@@ -94,6 +96,7 @@ pub use handoff::{
     with_video_timestamp,
 };
 pub use identity::{KeyProtector, PlainKeyProtector, default_protector, install_id_from};
+pub use link_test::{LinkTest, ThroughputSkipped};
 pub use localsend::{
     LOCALSEND_DEFAULT_PORT, LOCALSEND_MULTICAST_ADDR, LOCALSEND_PROTOCOL_VERSION, LocalSendPeer,
     peer_device_id as localsend_peer_device_id,

@@ -1421,6 +1421,41 @@ async fn ring_and_battery_flow_between_devices() {
     let _ = pc_id;
 }
 
+/// The link test (#726) measures the round trip and both directions on the
+/// path in use, moves no more than its cap, and either side can run it again
+/// once the first is done; an unpaired or offline device can't be tested.
+#[tokio::test(flavor = "multi_thread")]
+async fn link_test_measures_round_trip_and_both_directions() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    let test = tokio::time::timeout(Duration::from_secs(30), pc.node.link_test(phone_id, false))
+        .await
+        .expect("a link test takes seconds")
+        .expect("link test runs");
+    assert_eq!(test.path, nectarlink_core::ConnectionPath::Lan);
+    assert!(test.samples > 0 && test.samples + test.lost <= 50, "{test:?}");
+    assert!(test.rtt_p50_ms > 0.0 && test.rtt_p50_ms <= test.rtt_p95_ms, "{test:?}");
+    assert_eq!(test.skipped, None, "{test:?}");
+    assert!(test.up_mbps.is_some_and(|m| m > 0.0), "{test:?}");
+    assert!(test.down_mbps.is_some_and(|m| m > 0.0), "{test:?}");
+
+    // The answering side is free again: the phone tests the PC too.
+    let back = tokio::time::timeout(Duration::from_secs(30), phone.node.link_test(pc_id, false))
+        .await
+        .expect("a link test takes seconds")
+        .expect("link test runs the other way");
+    assert_eq!(back.skipped, None, "{back:?}");
+
+    // Still connected afterwards: the test filled the link for a moment, nothing more.
+    with_timeout("ring", pc.node.ring(phone_id, true)).await.expect("ring after the test");
+
+    let stranger = nectarlink_core::DeviceId([7; 32]);
+    assert!(matches!(pc.node.link_test(stranger, false).await, Err(Error::Offline)));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn wrong_pairing_secret_is_rejected() {
     let pc = device("Desktop", DeviceKind::Desktop).await;

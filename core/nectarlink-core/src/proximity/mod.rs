@@ -39,7 +39,7 @@ use nectarlink_protocol::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ConnectionPath, NodeEvent,
+    NodeEvent,
     beacon::{FRAME_LEN, UUID_LEN},
     node::Shared,
     session::Session,
@@ -575,7 +575,8 @@ impl Shared {
 
     /// The path `session` takes, as far as nearness goes.
     fn proximity_path(&self, session: &Session) -> Path {
-        if session.path() == ConnectionPath::Usb {
+        // The phone's USB tethering is the same cable (#726).
+        if session.path().is_cable() {
             Path::Usb
         } else if crate::unlock::on_local_network(self, session) {
             Path::Local
@@ -993,7 +994,7 @@ impl Shared {
             {
                 return false;
             }
-            if session.path() == ConnectionPath::Usb || !crate::unlock::on_local_network(self, &session) {
+            if session.path().is_cable() || !crate::unlock::on_local_network(self, &session) {
                 return false;
             }
             let asked = walk_away || calibrating == Some(peer);

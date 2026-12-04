@@ -98,6 +98,7 @@ Lists paired devices with connection state and battery status.
 }
 ```
 
+- `link` is `lan`, `usb` (the cable, through adb), `usbnet` (the cable, through the phone's USB tethering), `relay`, `bluetooth`, `connecting` or `offline`.
 - `devicesReady` is `false` until the app has loaded its paired devices, so an empty list then doesn't mean nothing is paired.
 - `battery.fullInMinutes` is the phone's estimate while charging, else `null`.
 - `smsAllowed` and `appWindowsAllowed` say whether the phone's texts and app windows work from this PC right now; `null` while the phone is offline.

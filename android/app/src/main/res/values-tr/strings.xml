@@ -36,6 +36,8 @@
     <string name="link_online_rtt">Bağlı · %1$d ms</string>
     <string name="link_usb">USB ile bağlı</string>
     <string name="link_usb_rtt">USB ile bağlı · %1$d ms</string>
+    <string name="link_usb_network">USB ağı ile bağlı</string>
+    <string name="link_usb_network_rtt">USB ağı ile bağlı · %1$d ms</string>
     <string name="link_bluetooth">Bluetooth ile</string>
     <string name="link_away">Uzaktan bağlı</string>
     <string name="link_connecting">Bağlanılıyor…</string>

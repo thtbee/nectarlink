@@ -82,6 +82,11 @@ pub mod qobject {
         #[qproperty(QString, doctor_checks)]
         /// Checking, or fixing.
         #[qproperty(bool, doctor_busy)]
+        /// The Doctor's link test results, as JSON: [{ title, detail, ok }],
+        /// one per connected device; "" before a test.
+        #[qproperty(QString, link_test_results)]
+        /// A link test is running.
+        #[qproperty(bool, link_test_busy)]
         #[qproperty(QString, relay_probes)]
         #[qproperty(bool, relay_check_busy)]
         /// This copy updates itself (it's installed).
@@ -513,6 +518,10 @@ pub mod qobject {
         /// "reconnect"), then checks again.
         #[qinvokable]
         fn doctor_fix(self: Pin<&mut AppController>, fix: &QString);
+        /// Measures the round trip and speed to each connected device (#726);
+        /// the results land in `link_test_results`.
+        #[qinvokable]
+        fn test_connection(self: Pin<&mut AppController>);
 
         /// Checks for an update now and says what it found.
         #[qinvokable]
@@ -679,6 +688,8 @@ pub struct AppControllerRust {
     version: QString,
     doctor_checks: QString,
     doctor_busy: bool,
+    link_test_results: QString,
+    link_test_busy: bool,
     can_update: bool,
     can_install_unattended: bool,
     update_version: QString,
@@ -2746,11 +2757,46 @@ impl qobject::AppController {
 
     pub fn run_doctor(mut self: Pin<&mut Self>) {
         self.as_mut().doctor_requested();
+        // A test from an earlier visit says nothing about now.
+        if !*self.link_test_busy() {
+            self.as_mut().set_link_test_results(QString::default());
+        }
         diagnose_in_background(self, None);
     }
 
     pub fn doctor_fix(self: Pin<&mut Self>, fix: &QString) {
         diagnose_in_background(self, Some(String::from(fix)));
+    }
+
+    pub fn test_connection(mut self: Pin<&mut Self>) {
+        if *self.link_test_busy() {
+            return;
+        }
+        let Some(node) = core_host::node() else { return };
+        let devices: Vec<(DeviceId, String)> = core_host::host().hub.read(|s| {
+            s.devices
+                .iter()
+                .filter(|d| matches!(d.link, LinkState::Online { .. }))
+                .map(|d| (d.id, d.info.name.clone()))
+                .collect()
+        });
+        self.as_mut().set_link_test_busy(true);
+        let qt = self.qt_thread();
+        core_host::spawn(async move {
+            let mut rows = Vec::with_capacity(devices.len().max(1));
+            // One device at a time: each test fills the link for a moment.
+            for (id, name) in &devices {
+                rows.push(crate::doctor::link_test_row(name, &node.link_test(*id, false).await));
+            }
+            if rows.is_empty() {
+                rows.push(crate::doctor::no_device_to_test());
+            }
+            let json = serde_json::to_string(&rows).unwrap_or_else(|_| "[]".into());
+            let _ = qt.queue(move |mut object| {
+                object.as_mut().set_link_test_results(QString::from(&json));
+                object.set_link_test_busy(false);
+            });
+        });
     }
 
     pub fn read_log(&self, filter: &QString) -> QString {

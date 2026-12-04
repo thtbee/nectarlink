@@ -634,7 +634,7 @@ Item {
         // How the phone is connected, for the phone card's chip and its one-row size.
         function linkIcon() {
             return !home.online ? Icons.unlink
-                : home.path === "usb" ? Icons.usb
+                : home.path === "usb" || home.path === "usbnet" ? Icons.usb
                 : home.path === "bluetooth" ? Icons.bluetooth
                 : home.path === "relay" ? Icons.globe
                 : (home.wifiBars < 0 && home.cellBars >= 0 ? Icons.signal : Icons.wifi)
@@ -644,6 +644,8 @@ Item {
                 ? (home.path === "relay"
                    ? (home.rttMs >= 1 ? qsTr("Away · %1 ms").arg(home.rttMs) : qsTr("Away"))
                    : home.path === "bluetooth" ? qsTr("Bluetooth: notifications, texts and calls")
+                   : home.path === "usbnet"
+                     ? (home.rttMs >= 1 ? qsTr("USB network · %1 ms").arg(home.rttMs) : qsTr("USB network"))
                    : (home.path === "usb"
                       ? (home.rttMs >= 1 ? qsTr("USB · %1 ms").arg(home.rttMs) : qsTr("USB"))
                       : (home.wifiBars >= 0
@@ -1218,6 +1220,8 @@ Item {
                                     onClicked: AppController.runDoctor()
                                     iconPath: home.linkIcon()
                                     text: home.linkText()
+                                    description: home.online && home.path === "usbnet"
+                                                 ? qsTr("Connected through the phone's USB tethering") : ""
                                 }
                                 Chip {
                                     visible: home.online && home.charging

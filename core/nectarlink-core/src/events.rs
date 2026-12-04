@@ -22,6 +22,16 @@ pub enum ConnectionPath {
     /// Over Bluetooth, when nothing else reaches the device: only light
     /// messages go over it (see [`crate::bluetooth::allows`]).
     Bluetooth,
+    /// A direct path over the phone's USB tethering (RNDIS or NCM): a USB
+    /// cable like [`ConnectionPath::Usb`], carried as a network (#726).
+    UsbNetwork,
+}
+
+impl ConnectionPath {
+    /// Over a USB cable, through adb's tunnel or the phone's USB tethering.
+    pub fn is_cable(self) -> bool {
+        matches!(self, ConnectionPath::Usb | ConnectionPath::UsbNetwork)
+    }
 }
 
 /// Connection state of a paired device.

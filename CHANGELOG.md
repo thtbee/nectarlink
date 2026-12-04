@@ -119,6 +119,16 @@ change things that need a step from you, and its notes say so.
   ([#733](https://github.com/thtbee/nectarlink/issues/733), [#785](https://github.com/thtbee/nectarlink/issues/785)).
 - **Island size.** Nectar Island can be smaller or larger than the rest of the app, under
   **Settings › General**, Nectar Island ([#785](https://github.com/thtbee/nectarlink/issues/785)).
+- **Home says when you're connected through USB tethering.** With the phone's USB tethering on,
+  the connection can go over it instead of `adb`; Home on the PC then says **USB network**, and
+  the phone says **On a USB network**, instead of Wi-Fi. Thanks to
+  [@BraveMomo](https://github.com/BraveMomo) for the idea
+  ([#726](https://github.com/thtbee/nectarlink/issues/726)).
+- **Test the connection.** In **Connection Doctor**, **Test the connection** shows how the PC
+  reaches each connected phone: the way it's connected, the round trip, and the speed each way.
+  It takes about five seconds, and leaves out the speed through a relay so it doesn't use mobile
+  data. `nectarlink link-test` does the same from the command line
+  ([#726](https://github.com/thtbee/nectarlink/issues/726)).
 - **Open a link on another PC.** A paired PC's page on Home has **Open a link**, with the copied
   link or address filled in, and it opens in that PC's browser. That PC can turn it off with **Open
   links from this PC** in Settings › Files. The Shelf and text shared to a PC no longer say phone

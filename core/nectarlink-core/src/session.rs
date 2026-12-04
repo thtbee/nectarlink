@@ -315,6 +315,8 @@ pub(crate) struct Session {
     usb_bridge_ports: Arc<Mutex<HashMap<u16, DeviceId>>>,
     usb_peers: Arc<Mutex<HashMap<DeviceId, (std::net::SocketAddr, CancellationToken)>>>,
     bt_bridge_ports: Arc<Mutex<HashSet<u16>>>,
+    /// This device's networks, to tell a USB network path ([`Session::path`]).
+    local_nets: Arc<crate::usb_net::LocalNetworks>,
     /// Apps whose notification icon this peer already got.
     sent_icons: crate::notifications::SentIcons,
     /// Serializes media snapshots and remembers the artwork queued for this device.
@@ -403,6 +405,7 @@ impl Session {
             usb_bridge_ports: shared.usb_bridge_ports.clone(),
             usb_peers: shared.usb_peers.clone(),
             bt_bridge_ports: shared.bt_bridge_ports.clone(),
+            local_nets: shared.local_nets.clone(),
             sent_icons: Default::default(),
             sent_art: Default::default(),
             notifications_held: Default::default(),
@@ -530,12 +533,35 @@ impl Session {
     /// Whether the connection runs over Bluetooth now: only light messages,
     /// no streams and no datagrams.
     pub fn on_bluetooth(&self) -> bool {
-        self.path() == ConnectionPath::Bluetooth
+        // Asked for every stream and datagram: no need to tell a USB network from the LAN.
+        self.classify(false) == ConnectionPath::Bluetooth
     }
 
-    /// The path the connection currently uses.
+    /// The path the connection currently uses. With the USB tunnel up it's
+    /// USB, unless QUIC picked the phone's USB tethering over it (#726).
     pub fn path(&self) -> ConnectionPath {
+        self.classify(true)
+    }
+
+    /// Whether `addr`, a path's remote address, is reached over one of this
+    /// device's USB network adapters (the phone's USB tethering).
+    fn on_usb_network(&self, addr: &iroh::TransportAddr) -> bool {
+        matches!(addr, iroh::TransportAddr::Ip(addr) if self.local_nets.on_usb_network(*addr))
+    }
+
+    /// [`Session::path`]; `usb_network` false reads a USB network as the LAN.
+    fn classify(&self, usb_network: bool) -> ConnectionPath {
         if self.has_usb_tunnel() {
+            if usb_network
+                && self
+                    .conn
+                    .paths()
+                    .iter()
+                    .find(|p| p.is_selected())
+                    .is_some_and(|p| self.on_usb_network(p.remote_addr()))
+            {
+                return ConnectionPath::UsbNetwork;
+            }
             return ConnectionPath::Usb;
         }
         let paths = self.conn.paths();
@@ -559,6 +585,8 @@ impl Session {
                     )
                 {
                     ConnectionPath::Bluetooth
+                } else if usb_network && selected.is_some_and(|p| self.on_usb_network(p.remote_addr())) {
+                    ConnectionPath::UsbNetwork
                 } else {
                     ConnectionPath::Lan
                 }

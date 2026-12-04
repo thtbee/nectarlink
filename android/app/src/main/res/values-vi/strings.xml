@@ -34,6 +34,8 @@
 <string name="link_online_rtt">Đã kết nối · %1$d ms</string>
 <string name="link_usb">Qua USB</string>
 <string name="link_usb_rtt">Qua USB · %1$d ms</string>
+<string name="link_usb_network">Qua mạng USB</string>
+<string name="link_usb_network_rtt">Qua mạng USB · %1$d ms</string>
     <string name="link_bluetooth">Qua Bluetooth</string>
 <string name="link_away">Đã kết nối từ xa</string>
 <string name="link_connecting">Đang kết nối…</string>

@@ -27,7 +27,7 @@ use ring::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{ConnectionPath, Error, Result, node::Shared, session::Session};
+use crate::{Error, Result, node::Shared, session::Session};
 
 /// Bytes in `K`.
 pub const KEY_LEN: usize = 32;
@@ -458,11 +458,12 @@ fn not_allowed(shared: &Shared, session: &Session) -> Envelope {
     }
 }
 
-/// Whether `session` runs over the USB cable or a direct path to an address on this
-/// network (`Shared::is_unlock_local_ip`). Never a relay, a tailnet or an internet
+/// Whether `session` runs over the USB cable (adb's tunnel or the phone's USB
+/// tethering) or a direct path to an address on this network
+/// (`Shared::is_unlock_local_ip`). Never a relay, a tailnet or an internet
 /// address, even with away mode on, and not while no path is selected.
 pub(crate) fn on_local_network(shared: &Shared, session: &Session) -> bool {
-    if session.path() == ConnectionPath::Usb {
+    if session.path().is_cable() {
         return true;
     }
     session.selected_direct_addr().is_some_and(|addr| shared.is_unlock_local_ip(&session.peer, addr.ip()))
