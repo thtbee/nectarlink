@@ -273,6 +273,16 @@ change things that need a step from you, and its notes say so.
   open them there. It only comes out while a phone is connected, and never over fullscreen apps.
   Off by default. Thanks to [@aihehye](https://github.com/aihehye)
   ([#754](https://github.com/thtbee/nectarlink/pull/754)).
+- **Choose what each click on the tray icon does.** Left-click, double-click, middle-click and
+  middle double-click can each open NectarLink, show or hide its window, open the Command
+  palette, jump to Messages, Calls, Notifications, Photos, Apps or Deck, show Now playing or the
+  Shelf, play or pause, open Send files, show the phone's screen, or do nothing; on Windows a
+  click can open the tray menu too. Set them in **Settings › General**. A double-click never runs
+  the single click's action as well, or runs it twice, and one click only waits for a second
+  when the two do different things. Thanks to [@jed84](https://github.com/jed84) for the idea
+  and [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the window, palette and
+  page actions and the middle double-click
+  ([#914](https://github.com/thtbee/nectarlink/issues/914), [#992](https://github.com/thtbee/nectarlink/pull/992)).
 
 ### Fixed
 
@@ -305,6 +315,11 @@ change things that need a step from you, and its notes say so.
   stopping the app, or when a PC woke it over USB after **Quit**. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the fix
   ([#980](https://github.com/thtbee/nectarlink/issues/980)).
+- **HarmonyOS phones say why the PC can't control them.** On HarmonyOS 5 and later the mirror
+  window now says HarmonyOS doesn't let NectarLink control the phone, instead of asking you to
+  turn on **Control from your PC**. The phone's Settings say the same, and problem reports note
+  which HarmonyOS the phone runs. Thanks to [@g1331](https://github.com/g1331) for the report
+  ([#541](https://github.com/thtbee/nectarlink/issues/541)).
 - **Photos Delete resets if you don't confirm.** After clicking **Delete** (or pressing `Delete`
   in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
   Escape, and announces the confirmation step to screen readers

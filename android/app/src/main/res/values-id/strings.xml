@@ -1338,6 +1338,8 @@
     <string name="control_title">Gunakan mouse dan keyboard PC</string>
     <string name="control_on">Aktif: saat layar ditampilkan di PC, Anda dapat mengetuk, mengusap, dan mengetik dari sana.</string>
     <string name="control_off">Ketuk, usap, dan ketik dari PC saat layar ini ditampilkan. Aktifkan NectarLink di Aksesibilitas.</string>
+    <string name="control_harmony_blocked">Tidak tersedia di HarmonyOS. HarmonyOS tidak mengizinkan aplikasi Android mengontrol layar.</string>
+    <string name="elevated_harmony_unavailable">Memerlukan Wireless debugging Android, yang tidak disediakan HarmonyOS untuk aplikasi Android.</string>
     <string name="dnd_access_title">Jangan Ganggu dan mode senyap</string>
     <string name="dnd_access_on">Aktif: PC Anda dapat mengaktifkan atau menonaktifkan Jangan Ganggu serta mengatur dering ke senyap.</string>
     <string name="dnd_access_off">Izinkan PC Anda mengaktifkan atau menonaktifkan Jangan Ganggu dan mengatur dering ke senyap.</string>

@@ -124,6 +124,7 @@ void linux_tray_set_pause_label(rust::Str label);
 void linux_tray_set_find_phone_enabled(bool enabled);
 void linux_tray_teardown();
 rust::String linux_tray_wait_action(uint32_t timeout_ms);
+uint32_t linux_tray_double_click_ms();
 bool linux_tray_is_available();
 rust::Vec<int32_t> linux_tray_anchor();
 

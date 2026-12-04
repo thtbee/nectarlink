@@ -11,6 +11,8 @@ QtObject {
     property bool muted: false
     property var lastResize: null
     property var presses: []
+    // Windows that asked their phone to turn control on.
+    property var controlRequests: []
     property var startedApps: []
     // The Apps page (#762): the phone's apps as the bridge gives them, and what was asked.
     property string apps: "[]"
@@ -64,7 +66,7 @@ QtObject {
     function enterWindow(key) {}
     function leaveWindow() {}
     function touch(key, kind, x, y) {}
-    function requestControl(key) {}
+    function requestControl(key) { controlRequests = controlRequests.concat([key]) }
     function scroll(key, x, y, dx, dy) {}
     function screenshotClipboard(key) {}
     function screenshotFile(key) {}
