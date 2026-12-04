@@ -910,6 +910,27 @@ impl AppState {
         }
     }
 
+    /// Takes an app off the Settings list (#1063), with what was kept for it:
+    /// its name, its rule and whether its group was open. Its icon file stays,
+    /// shared with Apps and history. Its next notification brings it back as
+    /// a new app, shown normally.
+    pub fn forget_app(&mut self, app: &str) -> Changes {
+        let named = self.app_names.remove(app).is_some();
+        let rule = self.app_rules.remove(app);
+        let expanded = self.expanded_apps.remove(app);
+        let mut changes = Changes::NONE;
+        if named || rule.is_some() || expanded {
+            changes |= Changes::APPS;
+        }
+        if rule.is_some() {
+            changes |= Changes::NOTIFICATIONS | Changes::HISTORY | Changes::MESSAGES;
+        }
+        if expanded {
+            changes |= Changes::NOTIFICATIONS;
+        }
+        changes
+    }
+
     /// Whether an app's notification group is expanded in the PC feed.
     pub fn is_app_expanded(&self, app: &str) -> bool {
         self.expanded_apps.contains(app)
@@ -1737,6 +1758,45 @@ mod tests {
         assert_eq!(s.set_app_rule(&app, AppRule::Hidden), Changes::NONE);
         s.set_app_rule(&app, AppRule::Show);
         assert!(s.app_rules.is_empty(), "the default isn't stored");
+    }
+
+    #[test]
+    fn a_removed_app_comes_back_new_with_its_next_notification() {
+        let phone = DeviceId([1; 32]);
+        let mut s = AppState::default();
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("a", 10) });
+        let app = s.notifications[0].notification.app.clone();
+        s.set_app_rule(&app, AppRule::Hidden);
+        s.set_app_expanded(&app, true);
+
+        let removed = s.forget_app(&app);
+        assert!(removed.intersects(Changes::APPS), "Settings and the saved rules follow");
+        assert!(removed.intersects(Changes::MESSAGES), "a hidden app's chats come back to Messages");
+        assert!(!s.app_names.contains_key(&app));
+        assert_eq!(s.app_rule(&app), AppRule::Show, "its rule went with it");
+        assert!(!s.is_app_expanded(&app));
+        assert!(s.hidden_apps().is_empty(), "the phones are no longer told to keep it");
+        assert_eq!(s.forget_app(&app), Changes::NONE, "nothing left to remove");
+        assert_eq!(s.forget_app("com.never.seen"), Changes::NONE);
+
+        // It posts again: a new entry, shown normally.
+        let back = s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("b", 20) });
+        assert!(back.intersects(Changes::APPS));
+        assert_eq!(s.app_names.get(&app).map(String::as_str), Some("Chat"));
+        assert_eq!(s.app_rule(&app), AppRule::Show);
+
+        // A phone's whole list, when it reconnects, brings it back too.
+        s.forget_app(&app);
+        s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![note("c", 30)] });
+        assert!(s.app_names.contains_key(&app));
+    }
+
+    #[test]
+    fn removing_an_app_with_only_a_name_leaves_the_feed_alone() {
+        let mut s = AppState::default();
+        s.app_names.insert("com.gone".into(), "Gone".into());
+        assert_eq!(s.forget_app("com.gone"), Changes::APPS);
+        assert!(s.app_names.is_empty());
     }
 
     #[test]

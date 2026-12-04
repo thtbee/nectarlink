@@ -856,6 +856,21 @@ pub fn set_app_rule(app: &str, rule: AppRule) {
     }
 }
 
+/// Takes an app off the Settings list, with its rule (#1063). A hidden one
+/// is no longer kept on the phones, so its next notification reaches this
+/// PC and brings it back.
+pub fn forget_app(app: &str) {
+    let mut hidden = false;
+    core_host::host().hub.update(|s| {
+        hidden = s.app_rule(app) == AppRule::Hidden;
+        s.forget_app(app)
+    });
+    if hidden {
+        crate::badges::publish();
+        send_hidden_apps();
+    }
+}
+
 /// Dismisses a phone notification there (and here right away).
 pub fn dismiss(device: &str, key: String) {
     let (Ok(device), Some(node)) = (device.parse::<DeviceId>(), core_host::node()) else { return };

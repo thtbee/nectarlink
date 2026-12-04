@@ -437,6 +437,15 @@ change things that need a step from you, and its notes say so.
   and Scan document shows a scanner icon on Home, in Photos and in the command palette.
   Settings › Appearance has its own lighter, larger outlined icons; the rest of Settings keeps
   the icons it has today.
+- **App icons and Remove in the per-app notification list.** In **Settings › Notifications**,
+  each phone app shows its own icon instead of its first letter, also after NectarLink restarts.
+  Right-click an app you no longer have, or press `Shift+F10` on it, and choose **Remove from
+  list** to take it off with its rule; if it sends a notification again, it comes back as a new
+  entry. The **Battery alerts** row now says what it always did: battery alerts still come when a
+  phone's notifications are off. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1063](https://github.com/thtbee/nectarlink/issues/1063),
+  [#1072](https://github.com/thtbee/nectarlink/issues/1072),
+  [#1064](https://github.com/thtbee/nectarlink/issues/1064)).
 
 ### Fixed
 

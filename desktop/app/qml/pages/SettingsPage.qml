@@ -1645,47 +1645,15 @@ Item {
                                 required property var modelData
                                 width: parent.width
                                 Divider { width: parent.width }
-                                Item {
+                                NotificationAppRow {
+                                    id: appEntry
                                     width: parent.width
-                                    height: 54
-                                    Item {
-                                        id: appIcon
-                                        x: 4
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 28; height: 28
-                                        Image {
-                                            id: appImage
-                                            anchors.fill: parent
-                                            source: appRow.modelData.icon
-                                            sourceSize: Qt.size(56, 56)
-                                            asynchronous: true
-                                            mipmap: true
-                                            visible: status === Image.Ready
-                                        }
-                                        Avatar { anchors.fill: parent; visible: appImage.status !== Image.Ready; name: appRow.modelData.name }
-                                    }
-                                    Txt {
-                                        anchors.left: appIcon.right
-                                        anchors.leftMargin: 14
-                                        anchors.right: appChoice.left
-                                        anchors.rightMargin: 12
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        role: "body"
-                                        text: appRow.modelData.name
-                                        elide: Text.ElideRight
-                                    }
-                                    Segmented {
-                                        id: appChoice
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        options: [
-                                            { value: "show", label: qsTr("Show") },
-                                            { value: "quiet", label: qsTr("No pop-ups") },
-                                            { value: "hidden", label: qsTr("Hide") }
-                                        ]
-                                        value: appRow.modelData.rule
-                                        onPicked: (value) => NotificationList.setAppRule(appRow.modelData.app, value)
-                                    }
+                                    app: appRow.modelData.app
+                                    name: appRow.modelData.name
+                                    icon: appRow.modelData.icon
+                                    rule: appRow.modelData.rule
+                                    onRuleChosen: (rule) => NotificationList.setAppRule(appRow.modelData.app, rule)
+                                    onMenuRequested: (x, y, byKeyboard) => page.openAppMenu(appEntry, x, y, appRow.modelData.app, byKeyboard)
                                 }
                             }
                         }
@@ -1723,7 +1691,8 @@ Item {
                             width: parent.width
                             iconPath: StrokeIcons.battery
                             title: qsTr("Battery alerts")
-                            description: qsTr("Notify when phone battery is low or full.")
+                            // Not tied to a phone's Notifications switch (#1064).
+                            description: qsTr("Notify when phone battery is low or full, even when a phone's notifications are off.")
                             Toggle {
                                 label: qsTr("Battery alerts")
                                 checked: Preferences.batteryAlerts
@@ -6784,6 +6753,24 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // A phone app's menu in Notifications: take it off the list (#1063).
+    property string menuApp: ""
+    function openAppMenu(source, x, y, app, byKeyboard) {
+        page.menuApp = app
+        appMenu.openAt(source, x, y, [
+            { key: "remove", label: qsTr("Remove from list"), icon: Icons.trash, danger: true }
+        ], byKeyboard)
+    }
+    ContextMenu {
+        id: appMenu
+        objectName: "appMenu"
+        onChosen: (key) => {
+            if (key === "remove" && page.menuApp.length > 0)
+                NotificationList.removeApp(page.menuApp)
+            page.menuApp = ""
         }
     }
 }

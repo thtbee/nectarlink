@@ -24,6 +24,7 @@ QtObject {
     property int undoDismissCount: 0
     property int clearUndoCount: 0
     property var appRules: ({})
+    property var removeAppCalls: []
 
     function reset() {
         count = 0
@@ -42,6 +43,7 @@ QtObject {
         undoDismissCount = 0
         clearUndoCount = 0
         appRules = ({})
+        removeAppCalls = []
     }
 
     function countFor(device) { return count }
@@ -61,4 +63,5 @@ QtObject {
         next[app] = rule
         appRules = next
     }
+    function removeApp(app) { removeAppCalls = removeAppCalls.concat([app]) }
 }

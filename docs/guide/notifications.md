@@ -107,6 +107,8 @@ All notification settings live in **Settings › Notifications** (and **Settings
   - **Show** (default): Shows a Windows popup toast and lists the alert in the NectarLink feed.
   - **No pop-ups**: Suppresses Windows popup toasts for that app while keeping its notifications visible inside the NectarLink feed.
   - **Hide**: Completely blocks notifications from that app on your PC. The phone keeps them to itself: they aren't sent to this PC at all, nor are that app's chats.
+  - Each app shows its icon from the last notification it sent, kept on the PC between runs, or its first letter until one arrives.
+  - To take an app off the list (one you uninstalled, say), right-click it, or press and hold on a touch screen, and choose **Remove from list**. From the keyboard, Tab to the app and press the Menu key or `Shift+F10`. Its rule goes with it. If it sends a notification again, it comes back as a new entry set to **Show**.
 - **Copy one-time codes** (`Settings › Clipboard`, default: **Off**): Automatically copies detected verification codes from incoming notifications and SMS messages to the PC clipboard.
 - **Clear copied codes** (`Settings › Clipboard`, default: **On**): Takes an automatically copied code off the clipboard after 45 seconds, if nothing was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.
 - **Type latest code** (`Settings › Shortcuts and rules`, default: **Off**, Windows): A shortcut that types the newest code from the last 2 minutes into the focused field.

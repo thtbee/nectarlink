@@ -164,6 +164,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setAppRule"]
         fn set_app_rule(self: &NotificationList, app: &QString, rule: &QString);
+        /// Takes an app off the per-app list, with its rule (#1063). It comes
+        /// back with its next notification.
+        #[qinvokable]
+        #[cxx_name = "removeApp"]
+        fn remove_app(self: &NotificationList, app: &QString);
         #[qinvokable]
         #[cxx_name = "setHistoryEnabled"]
         fn set_history_enabled_by_user(self: &NotificationList, on: bool);
@@ -735,6 +740,10 @@ impl qobject::NotificationList {
             _ => AppRule::Show,
         };
         crate::notifications::set_app_rule(&String::from(app), rule);
+    }
+
+    pub fn remove_app(&self, app: &QString) {
+        crate::notifications::forget_app(&String::from(app));
     }
 
     pub fn set_history_enabled_by_user(&self, on: bool) {
