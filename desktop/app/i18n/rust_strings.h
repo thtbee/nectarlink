@@ -612,6 +612,12 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Turning the phone to portrait"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "That file couldn't be kept on this PC."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "That file is gone from the phone."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone couldn't send that file."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone doesn't share that with this PC. Allow it in NectarLink on the phone."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone is away from this PC."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone isn't connected."), // desktop/app/src/mirror_drag.rs
     QT_TRANSLATE_NOOP("Mp4", "No video frames were recorded yet."), // desktop/app/src/win/mp4.rs
     QT_TRANSLATE_NOOP("Notifications", "Code copied"), // desktop/app/src/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Copied"), // desktop/app/src/notifications.rs
