@@ -171,9 +171,16 @@ Item {
     function toggleAt(index) {
         if (index < 0 || index >= rows.length) return
         const path = rows[index].path
-        if (isSelected(path)) setSelection(selectedPaths.filter(p => p !== path))
-        else setSelection(selectedPaths.concat([path]))
-        anchorIndex = index
+        if (isSelected(path)) {
+            // Taken out: Shift runs on from the last one still picked.
+            const kept = selectedPaths.filter(p => p !== path)
+            setSelection(kept)
+            const last = kept.length > 0 ? kept[kept.length - 1] : ""
+            anchorIndex = last.length > 0 ? rows.findIndex(r => r.path === last) : -1
+        } else {
+            setSelection(selectedPaths.concat([path]))
+            anchorIndex = index
+        }
     }
     function selectRange(index) {
         if (index < 0 || index >= rows.length) return
