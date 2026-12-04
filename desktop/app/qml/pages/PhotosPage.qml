@@ -680,7 +680,9 @@ Item {
             Txt {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: qsTr("Move %1 selected items to the phone's trash.").arg(deleteSheet.ids.length)
+                text: deleteSheet.ids.length === 1
+                    ? qsTr("Move the selected item to the phone's trash.")
+                    : qsTr("Move %1 selected items to the phone's trash.").arg(deleteSheet.ids.length)
             }
             Row {
                 anchors.right: parent.right
@@ -691,7 +693,9 @@ Item {
                     enabled: deleteSheet.phone === page.deviceId && page.canTransfer
                     onClicked: {
                         Photos.deleteItems(deleteSheet.ids)
-                        page.clearSelection()
+                        // From the viewer, it's the photo shown: the selection stays.
+                        if (page.viewerIndex < 0)
+                            page.clearSelection()
                         deleteSheet.close()
                     }
                 }
@@ -750,8 +754,11 @@ Item {
                 wrapMode: Text.Wrap
                 role: "body"
                 muted: true
-                text: qsTr("Save %1 selected items to %2, then move the originals to the phone's trash.")
-                    .arg(moveSheet.ids.length).arg(moveSheet.folder)
+                text: moveSheet.ids.length === 1
+                    ? qsTr("Save the selected item to %1, then move the original to the phone's trash.")
+                        .arg(moveSheet.folder)
+                    : qsTr("Save %1 selected items to %2, then move the originals to the phone's trash.")
+                        .arg(moveSheet.ids.length).arg(moveSheet.folder)
             }
             Row {
                 anchors.right: parent.right
@@ -1489,8 +1496,10 @@ Item {
                             wrapMode: Text.Wrap
                             elide: Text.ElideNone
                             text: transferCard.job
-                                ? (transferCard.job.moving ? qsTr("Moving %1 items").arg(transferCard.job.total)
-                                                          : qsTr("Saving %1 items").arg(transferCard.job.total))
+                                ? (transferCard.job.total === 1
+                                    ? (transferCard.job.moving ? qsTr("Moving 1 item") : qsTr("Saving 1 item"))
+                                    : transferCard.job.moving ? qsTr("Moving %1 items").arg(transferCard.job.total)
+                                                              : qsTr("Saving %1 items").arg(transferCard.job.total))
                                 : (page.deviceName.length > 0 ? qsTr("Transfers · %1").arg(page.deviceName) : qsTr("Transfers"))
                         }
                         Txt {
