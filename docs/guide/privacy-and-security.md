@@ -68,6 +68,19 @@ To keep your installation current without an app store, installed copies check t
 
 Turn either setting off in **Settings › Updates** on the PC, or **Settings › Features & Data › About** on Android.
 
+### The Google Play and F-Droid builds
+
+The phone app also comes from Google Play and F-Droid ([the three builds](../technical/app-stores.md)).
+Neither checks for updates or downloads anything from GitHub: the store updates it.
+
+- **F-Droid** is otherwise the GitHub app, except that its daily count starts **off**.
+- **Google Play** says what it shares before Android asks for each permission (texts, calls,
+  contacts, photos, notifications, and the list of your apps, which it sends to PCs only once you
+  allow it). It doesn't give itself Android 15's access to one-time codes in notifications, doesn't
+  write the phone's messages, never starts the camera or microphone for a PC without a tap on the
+  phone, and asks on the phone before uninstalling an app or deleting photos a PC asked for.
+  **Settings › About** links the privacy policy, nectarlink.org/privacy.
+
 ### Network Connections NectarLink Makes
 
 | Connection / Activity | Protocol & Destination | Default State | How to Control or Disable |

@@ -17,6 +17,8 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.core.content.edit
+import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.calls.CallCompanion
 import app.nectarlink.android.core.ReconnectPolicy
@@ -149,9 +151,13 @@ object Elevated {
     @Volatile var shizukuActive: Boolean = false
         private set
 
-    /** True when the custom ROM's privileged Nectarlink Services package is available on this device. */
+    /**
+     * True when the custom ROM's privileged Nectarlink Services package is available on this
+     * device. Never in the Play build, which doesn't look for that separate app
+     * (`BuildConfig.SERVICES_ADDON`; its manifest doesn't ask to see it either).
+     */
     fun hasSystemService(context: Context): Boolean =
-        NectarlinkServiceClient.isAvailable(context, requireSystemApp = true)
+        BuildConfig.SERVICES_ADDON && NectarlinkServiceClient.isAvailable(context, requireSystemApp = true)
 
     fun hasSystemService(): Boolean =
         ::context.isInitialized && hasSystemService(context)
@@ -906,13 +912,38 @@ object Elevated {
     /**
      * Whether Elevated turns Wireless debugging back on by itself when it finds it off,
      * on networks where it has worked before ([WirelessDebuggingGuard]). On unless the
-     * user turned it off; then they turn it on themselves in Developer options.
+     * user turned it off; then they turn it on themselves in Developer options. The
+     * Play build starts with it off: turning a debugging interface on unasked is the
+     * user's call there.
      */
     fun turnsOnWirelessDebugging(): Boolean =
-        !::context.isInitialized || prefs().getBoolean(TURN_ON_WIRELESS, true)
+        if (!::context.isInitialized) !BuildConfig.PLAY else prefs().getBoolean(TURN_ON_WIRELESS, !BuildConfig.PLAY)
 
     fun setTurnsOnWirelessDebugging(on: Boolean) {
         prefs().edit { putBoolean(TURN_ON_WIRELESS, on) }
+        if (on) grantSecureSettings()
+    }
+
+    /**
+     * Whether NectarLink needs WRITE_SECURE_SETTINGS: always outside Play; in the Play
+     * build only for what the user turned on that writes them (Wireless debugging back
+     * on, Assist on demand, Pause for banking apps).
+     */
+    private fun needsSecureSettings(): Boolean =
+        !BuildConfig.PLAY || turnsOnWirelessDebugging() ||
+            AssistOnDemand.isEnabled(context) || BankingPause.apps(context).isNotEmpty()
+
+    /**
+     * Gives NectarLink WRITE_SECURE_SETTINGS now, through the running helper, after the
+     * user turned on something that needs it. Only the Play build waits for that (the
+     * others get it when Elevated starts, [grants]); without the helper running it
+     * comes at its next start.
+     */
+    fun grantSecureSettings() {
+        if (!BuildConfig.PLAY || !::context.isInitialized) return
+        if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) return
+        if (!running) return
+        runCommand(InputServer.SECURE_SETTINGS_GRANT)
     }
 
     /** Whether Elevated may turn Wireless debugging on now, on [network] ([WirelessDebuggingGuard]). */
@@ -948,8 +979,11 @@ object Elevated {
     /** What the shell grants NectarLink once, before the helper starts (however it starts). */
     private fun grants(): List<String> = buildList {
         val pkg = context.packageName
-        // Turning wireless debugging back on later is NectarLink's to do.
-        if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) {
+        // Turning wireless debugging back on later is NectarLink's to do (in the Play build,
+        // only once the user turned on something that writes secure settings).
+        if (needsSecureSettings() &&
+            context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED
+        ) {
             add("pm grant $pkg ${Manifest.permission.WRITE_SECURE_SETTINGS}")
         }
         // Lets Telecom bind the calling companion: mute, speaker, hold and
@@ -960,8 +994,10 @@ object Elevated {
         // Lets the notification listener read one-time codes in notifications
         // Android 15+ marks sensitive, and refreshes the listener registration
         // so NotificationManagerService updates its trusted-listener UID set.
+        // Not in the Play build, which leaves that protection to Android: codes
+        // sent by text still reach PCs through Messages.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            if (!NotificationListener.canReadSensitive(context)) {
+            if (!BuildConfig.PLAY && !NotificationListener.canReadSensitive(context)) {
                 add("appops set $pkg ${NotificationListener.OP_SENSITIVE_NAME} allow")
             }
             if (NotificationListener.hasAccess(context)) {
@@ -1103,6 +1139,11 @@ object Elevated {
     suspend fun startOverUsb(): Boolean = withContext(Dispatchers.IO) {
         if (romServiceHasAllCapabilities() || held || input != null || BankingPause.isPaused(context)) {
             return@withContext running
+        }
+        // The Play build starts Elevated only for a user who read what it does and turned
+        // it on (its disclosure), never just because the phone is plugged into a PC.
+        if (!app.nectarlink.android.ui.Disclosures.accepted(context, app.nectarlink.android.ui.Disclosures.Kind.Elevated)) {
+            return@withContext false
         }
         lock.withLock { input != null || startOverUsbLocked() }
     }
@@ -1565,7 +1606,9 @@ object Elevated {
      * [InputServer]). False when the helper isn't running.
      */
     fun markSmsRead(thread: Long): Boolean {
-        if (thread <= 0) return false
+        // The Play build doesn't write the phone's messages as the shell: only the
+        // messaging app's own "Mark as read" works there.
+        if (thread <= 0 || BuildConfig.PLAY) return false
         val writer = input ?: return false
         return send(writer, "R $thread")
     }

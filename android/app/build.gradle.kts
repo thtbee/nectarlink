@@ -33,9 +33,28 @@ val appVersionCode: Int = run {
     major * 10_000_000 + minor * 100_000 + patch * 1_000 + build
 }
 
+/**
+ * The cargo to build the core with: the one on PATH, or else rustup's in
+ * ~/.cargo/bin (F-Droid's build server installs Rust there, in a shell Gradle
+ * doesn't inherit). `nectarlink.cargo` names another.
+ */
+val cargoCommand: String = (findProperty("nectarlink.cargo") as String?) ?: run {
+    val onPath = System.getenv("PATH").orEmpty().split(File.pathSeparator)
+        .any { dir -> File(dir, "cargo").canExecute() || File(dir, "cargo.exe").canExecute() }
+    val rustup = File(System.getProperty("user.home"), ".cargo/bin/cargo")
+    if (!onPath && rustup.canExecute()) rustup.path else "cargo"
+}
+
 /** The ABIs the Rust core is built for (`nectarlink.abis`): devices and the x86_64 emulator by default. */
 val rustAbis: List<String> =
     (findProperty("nectarlink.abis") as String?)?.split(",")?.map(String::trim) ?: listOf("arm64-v8a", "x86_64")
+
+/**
+ * Whether the Play build keeps Assist on demand and Pause for banking apps
+ * (`nectarlink.play.bankingPause`, on by default). Off is the fallback if Play's
+ * review objects to them; the other builds always keep them.
+ */
+val playBankingPause: Boolean = (findProperty("nectarlink.play.bankingPause") as String?)?.toBooleanStrict() ?: true
 
 android {
     namespace = "app.nectarlink.android"
@@ -77,6 +96,11 @@ android {
     // installed over a debug build for testing. Never publish such a build: the
     // release workflow refuses to run without the key and verifies the signature.
     val keystore = System.getenv("NECTARLINK_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
+    // The Google Play bundle is signed with the upload key Play Console registers
+    // (NECTARLINK_PLAY_UPLOAD_KEYSTORE, its password in NECTARLINK_PLAY_UPLOAD_KEYSTORE_PASSWORD,
+    // alias `upload`); Play re-signs it with the app's own key (Play App Signing). Without
+    // it the bundle is left unsigned, which is what CI builds to look at.
+    val playUploadKeystore = System.getenv("NECTARLINK_PLAY_UPLOAD_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
     signingConfigs {
         if (keystore != null) {
             create("release") {
@@ -86,51 +110,93 @@ android {
                 keyPassword = System.getenv("NECTARLINK_KEYSTORE_PASSWORD")
             }
         }
+        if (playUploadKeystore != null) {
+            create("playUpload") {
+                storeFile = playUploadKeystore
+                storePassword = System.getenv("NECTARLINK_PLAY_UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("NECTARLINK_PLAY_UPLOAD_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
-    // Three builds of the same app (same ID):
-    // - `github`, everything, updated from GitHub releases;
-    // - `play`, for Google Play, without what Play doesn't allow (src/play/AndroidManifest.xml,
-    //   BuildConfig.PLAY): no self-update, no installing APKs, no donation links;
-    // - `fdroid`, for F-Droid: all features and permissions of `github`, without the
-    //   built-in self-updater (F-Droid updates it).
+    // Three builds of the same app (same ID), told apart by `BuildConfig.STORE`
+    // (docs/technical/app-stores.md):
+    // - `github`: everything, and it updates itself from GitHub releases. The
+    //   default, and what the release workflow publishes.
+    // - `play`: for Google Play, without what Play doesn't allow
+    //   (src/play/AndroidManifest.xml, `BuildConfig.PLAY`): no self-update, no
+    //   installing APKs, no All files access, no donation or GitHub links, and
+    //   disclosures before Android's prompts.
+    // - `fdroid`: for F-Droid, the GitHub build without its self-updater: F-Droid
+    //   builds it from source, signs it and updates it.
+    // Signing is per build (a build type's signing config would win over these),
+    // so a debug build of any of them is still signed with the debug key.
     flavorDimensions += "store"
     productFlavors {
         create("github") {
             dimension = "store"
             isDefault = true
+            buildConfigField("String", "STORE", "\"github\"")
             buildConfigField("boolean", "PLAY", "false")
+            buildConfigField("String", "STORE_PAGE", "\"\"")
+            buildConfigField("boolean", "SERVICES_ADDON", "true")
+            buildConfigField("boolean", "BANKING_PAUSE", "true")
+            buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "true")
+            signingConfig = if (keystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
         create("play") {
             dimension = "store"
+            buildConfigField("String", "STORE", "\"play\"")
             buildConfigField("boolean", "PLAY", "true")
+            buildConfigField("String", "STORE_PAGE", "\"market://details?id=app.nectarlink\"")
+            // Nectarlink Services is a separate app: the Play build doesn't look for it.
+            buildConfigField("boolean", "SERVICES_ADDON", "false")
+            buildConfigField("boolean", "BANKING_PAUSE", playBankingPause.toString())
+            buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "true")
+            signingConfig = if (playUploadKeystore != null) signingConfigs.getByName("playUpload") else null
         }
         create("fdroid") {
             dimension = "store"
+            buildConfigField("String", "STORE", "\"fdroid\"")
             buildConfigField("boolean", "PLAY", "false")
+            buildConfigField("String", "STORE_PAGE", "\"https://f-droid.org/packages/app.nectarlink/\"")
+            buildConfigField("boolean", "SERVICES_ADDON", "true")
+            buildConfigField("boolean", "BANKING_PAUSE", "true")
+            // F-Droid users expect nothing sent unasked: the daily count starts off there.
+            buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "false")
+            // F-Droid signs what it builds: unsigned unless our own key is there.
+            signingConfig = if (keystore != null) signingConfigs.getByName("release") else null
         }
     }
-
-    // Omit Google's encrypted Signing Block dependency metadata (required by F-Droid).
-    dependenciesInfo {
-        includeInApk = false
-        includeInBundle = false
+    // The Play build without Assist on demand and Pause for banking apps
+    // (-Pnectarlink.play.bankingPause=false), ready in case Play's review objects
+    // to them: its manifest also drops what only they use.
+    if (!playBankingPause) {
+        sourceSets.getByName("play").manifest.srcFile("src/play/without-banking-pause/AndroidManifest.xml")
     }
 
     // Play's bundle: every language stays in the base (the in-app language picker
-    // switches to any of them), and the native symbols go with it for Play's crash reports.
+    // switches to any of them).
     bundle {
         language {
             enableSplit = false
         }
     }
 
+    // Google's encrypted list of dependencies is for Play, which reads it from the
+    // bundle; F-Droid refuses APKs that carry it, and no APK needs it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
+    }
+
     buildTypes {
         release {
-            signingConfig = if (keystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // The native symbols go into Play's bundle for its crash reports (APKs are unchanged).
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
@@ -174,6 +240,7 @@ composeCompiler {
 /** Builds the Rust core into `<outputDir>/<abi>/libnectarlink_ffi.so`. */
 abstract class CargoNdkBuild : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
+    @get:Internal abstract val cargoBinary: Property<String>
     @get:Input abstract val abis: ListProperty<String>
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val crates: DirectoryProperty
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val lockFile: RegularFileProperty
@@ -188,7 +255,7 @@ abstract class CargoNdkBuild : DefaultTask() {
             environment("ANDROID_NDK_HOME", ndk.get().asFile.absolutePath)
             commandLine(
                 buildList {
-                    addAll(listOf("cargo", "ndk", "--platform", "26", "-o", outputDir.get().asFile.path))
+                    addAll(listOf(cargoBinary.get(), "ndk", "--platform", "26", "-o", outputDir.get().asFile.path))
                     abis.get().forEach { addAll(listOf("-t", it)) }
                     addAll(listOf("build", "--profile", "android", "--locked", "-p", "nectarlink-ffi"))
                 },
@@ -206,6 +273,7 @@ abstract class CargoNdkBuild : DefaultTask() {
 /** Generates the Kotlin bindings from a built core library. */
 abstract class UniffiBindgen : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
+    @get:Internal abstract val cargoBinary: Property<String>
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val library: RegularFileProperty
     @get:Internal abstract val workspace: DirectoryProperty
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
@@ -215,7 +283,7 @@ abstract class UniffiBindgen : DefaultTask() {
         exec.exec {
             workingDir = workspace.get().asFile
             commandLine(
-                "cargo", "run", "--quiet", "--locked", "-p", "nectarlink-ffi", "--features", "bindgen",
+                cargoBinary.get(), "run", "--quiet", "--locked", "-p", "nectarlink-ffi", "--features", "bindgen",
                 "--bin", "uniffi-bindgen", "--", "generate", "--library", library.get().asFile.path,
                 "--language", "kotlin", "--no-format", "--out-dir", outputDir.get().asFile.path,
             )
@@ -250,6 +318,7 @@ androidComponents {
         val suffix = variant.name.replaceFirstChar(Char::uppercase)
         val cargo = tasks.register<CargoNdkBuild>("cargoNdkBuild$suffix") {
             description = "Builds the Rust core for Android."
+            cargoBinary.set(cargoCommand)
             abis.set(rustAbis)
             crates.set(workspaceDir.dir("core"))
             lockFile.set(workspaceDir.file("Cargo.lock"))
@@ -258,6 +327,7 @@ androidComponents {
         }
         val bindgen = tasks.register<UniffiBindgen>("uniffiBindgen$suffix") {
             description = "Generates the Kotlin bindings for the Rust core."
+            cargoBinary.set(cargoCommand)
             library.set(cargo.flatMap { it.outputDir.file("${rustAbis.first()}/libnectarlink_ffi.so") })
             workspace.set(workspaceDir)
         }
@@ -268,6 +338,11 @@ androidComponents {
         variant.sources.jniLibs?.addGeneratedSourceDirectory(cargo, CargoNdkBuild::outputDir)
         variant.sources.java?.addGeneratedSourceDirectory(bindgen, UniffiBindgen::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(fonts, BundleFonts::outputDir)
+        // The Play and F-Droid builds' stand-in for the GitHub build's self-updater:
+        // their store updates them (src/storeUpdates; the updater is in src/github).
+        if (variant.flavorName == "play" || variant.flavorName == "fdroid") {
+            variant.sources.java?.addStaticSourceDirectory("src/storeUpdates/kotlin")
+        }
     }
 }
 

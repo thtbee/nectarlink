@@ -416,6 +416,11 @@ internal class RecentPhotos(
             }
         }
 
+        /** The content URIs of the photos and videos [ids] names (a PC's batch at most), for Android's own trash request. */
+        fun contentUris(ids: List<String>): List<Uri> = ids.take(MAX_BATCH).mapNotNull { rawId ->
+            parseId(rawId)?.let { (collection, mediaId, _) -> ContentUris.withAppendedId(collection, mediaId) }
+        }
+
         /**
          * Opens a photo or video a PC asked for; `null` when it's gone or not
          * one of ours. [shows]: the PC asked only to show it, and shows these

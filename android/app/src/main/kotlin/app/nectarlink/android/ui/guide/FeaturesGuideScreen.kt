@@ -66,6 +66,7 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.toggles.PhoneToggles
+import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.bentoWell
@@ -179,7 +180,7 @@ fun FeaturesGuideScreen(
         { action ->
             when (action) {
                 GuideFixAction.GRANT_NOTIFICATIONS -> {
-                    runCatching { app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Notifications) { context.startActivity(NotificationListener.settingsIntent(context)) } }
+                    Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
                 }
                 GuideFixAction.GRANT_BATTERY -> {
                     runCatching { context.startActivity(BackgroundAccess.requestIntent(context)) }
@@ -197,9 +198,9 @@ fun FeaturesGuideScreen(
                     runCatching { context.startActivity(PhoneStorage.allFilesAccessIntent(context)) }
                 }
                 GuideFixAction.OPEN_ACCESSIBILITY -> {
-                    runCatching { app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Control) { context.startActivity(InputService.settingsIntent()) } }
+                    Disclosures.before(context, Disclosures.Kind.Control) { runCatching { context.startActivity(InputService.settingsIntent()) } }
                 }
-                GuideFixAction.ENABLE_ELEVATED -> app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Elevated) {
+                GuideFixAction.ENABLE_ELEVATED -> Disclosures.before(context, Disclosures.Kind.Elevated) {
                     scope.launch {
                         if (Elevated.hasSystemService(context)) {
                             Elevated.start()

@@ -21,6 +21,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.mirror.InputService
@@ -161,7 +162,9 @@ object BankingPause {
     }
 
     /** The banking apps the user chose, by package. */
-    fun apps(context: Context): Set<String> = prefs(context).getStringSet(APPS, emptySet()).orEmpty().toSet()
+    /** The apps chosen; none in a build without banking pause (`BuildConfig.BANKING_PAUSE`). */
+    fun apps(context: Context): Set<String> =
+        if (!BuildConfig.BANKING_PAUSE) emptySet() else prefs(context).getStringSet(APPS, emptySet()).orEmpty().toSet()
 
     fun setApps(context: Context, apps: Set<String>) {
         prefs(context).edit { putStringSet(APPS, apps.toSet()) }

@@ -1937,4 +1937,45 @@
     <string name="settings_reset_home_all">Reset Home on all devices</string>
     <string name="settings_reset_home_all_hint">Restores the default cards and order for every paired device.</string>
     <string name="settings_reset_home_all_snackbar">Home reset on all devices</string>
+
+    <!-- The Google Play build: what's shared, said before Android's own prompt (Disclosures.kt), and Play's own wording. -->
+    <string name="disclosure_messages_title">Texts on your PC</string>
+    <string name="disclosure_messages_text">NectarLink reads the text messages on this phone and sends them to your paired PCs while they\'re connected, so you can read and answer them there. Texts you write on a PC are sent from this phone.</string>
+    <string name="disclosure_calls_title">Calls on your PC</string>
+    <string name="disclosure_calls_text">NectarLink reads who\'s calling, your call history and the state of a call, and sends them to your paired PCs while they\'re connected, so calls show there and you can answer, end or place them from the PC.</string>
+    <string name="disclosure_contacts_title">Contacts on your PC</string>
+    <string name="disclosure_contacts_text">NectarLink reads your contacts\' names, numbers and photos and sends them to your paired PCs, to show who\'s texting or calling and to pick someone to text or call.</string>
+    <string name="disclosure_photos_title">Photos on your PC</string>
+    <string name="disclosure_photos_text">NectarLink reads the photos and videos on this phone and sends them to your paired PCs, so you can browse and save them there and see new screenshots right away.</string>
+    <string name="disclosure_notifications_title">Notifications on your PC</string>
+    <string name="disclosure_notifications_text">NectarLink reads the notifications on this phone and sends them to your paired PCs while they\'re connected, so they show there and you can reply to or dismiss them from the PC.</string>
+    <string name="disclosure_apps_title">Your apps on your PC</string>
+    <string name="disclosure_apps_text">NectarLink sends the names and icons of the apps on this phone to your paired PCs, so you can see which app a notification is from, open apps from the PC and uninstall them there. With Elevated, that includes apps in work and cloned profiles.</string>
+    <string name="disclosure_control_title">Control this phone from your PC</string>
+    <string name="disclosure_control_text">NectarLink uses Android\'s Accessibility service so a paired PC can control this phone: taps, swipes, scrolling and typing from the PC\'s mouse and keyboard, and reading the text field you\'re typing in to put text there and press Send. It only acts on what you do on the PC, never on its own, and doesn\'t collect or share what\'s on your screen.</string>
+    <string name="disclosure_elevated_text">Elevated gives NectarLink powers ordinary apps don\'t have. It uses this phone\'s own Wireless debugging, or Shizuku or root if you pick them, and runs only on this phone. With it, NectarLink can share the screen without asking each time, show the PC\'s pointer, open apps in their own windows on the PC, carry call sound to the PC (never recorded), control calls, turn Wi-Fi, Bluetooth, hotspot and location on or off, and set brightness and rotation. It also gives itself Do Not Disturb and Write settings access. It turns Wireless debugging back on after a restart only if you switch that on in Settings. You turn Elevated on yourself and can turn it off in Settings at any time.</string>
+    <string name="disclosure_elevated_pause">If you turn on Assist on demand or Pause for banking apps, it gives itself usage access to see which app is open and switches its own Accessibility service off and back on for them. It never turns on one you switched off.</string>
+    <string name="disclosure_usage_title">Which app is open</string>
+    <string name="disclosure_usage_text">To pause while a banking app is open, NectarLink needs to see which app is in front. It checks this on the phone only and never sends it anywhere.</string>
+    <string name="disclosure_private">It goes only to your own paired devices, encrypted end to end, and never to us.</string>
+    <string name="disclosure_continue">Continue</string>
+    <string name="disclosure_privacy_policy">Privacy policy</string>
+    <string name="apps_share_off">Paired PCs can\'t see this phone\'s apps.</string>
+    <string name="apps_share_on">Paired PCs can see this phone\'s apps.</string>
+    <string name="settings_privacy_body">What NectarLink sends, where it goes and what stays on your devices.</string>
+    <string name="confirm_uninstall_title">Uninstall %1$s?</string>
+    <string name="confirm_uninstall_text">%1$s asked. Tap to confirm on this phone.</string>
+    <string name="confirm_trash_title">Move photos and videos to the trash?</string>
+    <string name="confirm_trash_text">%1$s asked. Tap to confirm. You can still restore them from the trash.</string>
+    <string name="community_invite_text_play">Questions and ideas, with the people who make and use NectarLink.</string>
+    <string name="community_discord_body_play">Our server. Ask questions and share ideas with others.</string>
+    <string name="walkthrough_perm_storage_requires_play">Android shares only the folders you pick.</string>
+    <string name="guide_req_storage_play">Selected folders</string>
+    <string name="guide_storage_needs_play">Selected folders and per-PC storage toggle</string>
+    <string name="guide_storage_need_1_play">Folders picked in Settings › Permissions › Photos and videos.</string>
+    <string name="guide_storage_phone_1_play">Pick folders in Settings › Permissions › Photos and videos.</string>
+    <string name="guide_storage_opt_1_play">Selected folders: share only the folders you pick with Android\'s folder picker.</string>
+    <string name="guide_assist_limits_play">It acts only on what you do in the phone\'s window on your PC, never on its own.</string>
+    <string name="report_limited_play">Too many reports came from this network today. Send it tomorrow.</string>
+    <string name="report_failed_play">The report couldn\'t be sent. Try again in a while.</string>
 </resources>

@@ -3,11 +3,17 @@
 <!-- The GitHub build only: it updates itself from GitHub releases. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Installing its own updates from GitHub releases (the user allows it once),
-         and an APK received from a PC when it's tapped. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Updates of NectarLink itself without a prompt (Android 12+), when turned on in Settings. -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <!-- Nectarlink Services, the privileged add-on some custom ROMs ship
+         (Elevated without Wireless debugging). -->
+    <queries>
+        <package android:name="sn.nectarlink.services" />
+        <intent>
+            <action android:name="sn.nectarlink.services.ACTION_BIND" />
+        </intent>
+    </queries>
 
     <application>
         <!-- Android's answers while installing an update. -->

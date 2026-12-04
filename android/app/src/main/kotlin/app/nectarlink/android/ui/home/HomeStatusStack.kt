@@ -35,6 +35,7 @@ import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.proximity.ProximityPrompts
 import app.nectarlink.android.proximity.allowOnceText
 import app.nectarlink.android.recorder.RecorderSession
+import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.update.AppUpdater
 import app.nectarlink.android.update.UpdateCard
@@ -48,6 +49,8 @@ import app.nectarlink.android.webcam.WebcamSession
  */
 internal fun LazyListScope.homeStatusStack(
     state: CoreState,
+    /** Whether paired PCs may get the installed apps list (asked first in the Google Play build). */
+    appsShared: Boolean = true,
     proximityAsks: List<ProximityPrompts.Ask>,
     crashCard: (@Composable () -> Unit)?,
     updater: AppUpdater,
@@ -146,7 +149,7 @@ internal fun LazyListScope.homeStatusStack(
                     null
                 },
                 onSecondaryAction = if (!controlReady) {
-                    { runCatching { context.startActivity(InputService.settingsIntent()) } }
+                    { Disclosures.before(context, Disclosures.Kind.Control) { runCatching { context.startActivity(InputService.settingsIntent()) } } }
                 } else {
                     null
                 },
@@ -391,7 +394,7 @@ internal fun LazyListScope.homeStatusStack(
                 title = stringResource(R.string.remote_input_requested_title),
                 text = stringResource(R.string.remote_input_requested_text),
             ) {
-                runCatching { context.startActivity(InputService.settingsIntent()) }
+                Disclosures.before(context, Disclosures.Kind.Control) { runCatching { context.startActivity(InputService.settingsIntent()) } }
             }
         }
     }
@@ -424,7 +427,7 @@ internal fun LazyListScope.homeStatusStack(
         }
     }
     if (state.devices.isNotEmpty()) {
-        val missingCount = countMissingHomePermissions(state)
+        val missingCount = countMissingHomePermissions(state, appsShared)
         if (missingCount > 0) {
             item(key = "permissions_setup_card", contentType = "permissions") {
                 Box(
@@ -435,6 +438,7 @@ internal fun LazyListScope.homeStatusStack(
                     PermissionsSetupCard(
                         state = state,
                         missingCount = missingCount,
+                        appsShared = appsShared,
                         onAccessChanged = onAccessChanged,
                     )
                 }
@@ -454,8 +458,13 @@ internal fun LazyListScope.homeStatusStack(
     }
 }
 
-internal fun countMissingHomePermissions(state: CoreState): Int {
+/**
+ * What Home's setup card still lists. [appsShared]: whether paired PCs may get the
+ * installed apps list (always outside the Play build, where it has its own disclosure).
+ */
+internal fun countMissingHomePermissions(state: CoreState, appsShared: Boolean = true): Int {
     var missingCount = 0
+    if (!appsShared) missingCount++
     if (!state.backgroundUnrestricted) missingCount++
     if (!state.notificationAccess) missingCount++
     if (!state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)) {
