@@ -612,10 +612,14 @@ mod tests {
 
     #[test]
     fn the_glyph_masks_a_gap_around_the_drop_from_32_px() {
-        // Small: the loop ends touch the drop.
+        // Small: no gap, so the loop ends touch the drop. At 16 px no pixel
+        // centre falls in that thin ring, so the drawn check runs where it can.
         for size in [16, 20, 24] {
+            assert_eq!(GlyphGeometry::for_size(size).gap, 0.0, "no gap at {size}");
             let img = render_glyph(size, [255, 255, 255]);
-            assert!(ring_alpha(&img, size, 8.6, 10.4).iter().any(|&a| a > 0), "fused at {size}");
+            let ring = ring_alpha(&img, size, 8.6, 10.4);
+            assert!(size < 20 || !ring.is_empty(), "ring sampled at {size}");
+            assert!(ring.is_empty() || ring.iter().any(|&a| a > 0), "fused at {size}");
         }
         // Large: nothing in the gap, and the drop and both loops are there.
         for size in [32, 48, 64, 128] {

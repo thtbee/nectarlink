@@ -212,7 +212,8 @@ fn write_icons(text: &mut String, root: &Path) -> Result<()> {
     let apache =
         fs::read_to_string(root.join("LICENSES/Apache-2.0.txt")).context("reading the Apache license")?;
     writeln!(text, "\n--- Material Symbols (Apache-2.0) ---\n{}", apache.trim_end())?;
-    let lucide = fs::read_to_string(root.join("LICENSES/Lucide-ISC.txt")).context("reading Lucide's license")?;
+    let lucide =
+        fs::read_to_string(root.join("LICENSES/Lucide-ISC.txt")).context("reading Lucide's license")?;
     writeln!(text, "\n--- Lucide (ISC) ---\n{}", lucide.trim_end())?;
     Ok(())
 }
