@@ -76,6 +76,15 @@ class InputServerCommandsTest {
         assertEquals(secure.joinToString(" "), InputServer.SECURE_SETTINGS_GRANT)
     }
 
+    /** The Play build doesn't write the phone's messages as the shell: not read, unread or deleted. */
+    @Test
+    fun thePlayBuildDoesntWriteThePhonesMessages() {
+        if (!BuildConfig.PLAY) return
+        assertFalse(Elevated.markSmsRead(42))
+        assertFalse(Elevated.markSmsUnread(mms = false, id = 7))
+        assertFalse(Elevated.deleteSms(42, emptyList(), before = 1_000L))
+    }
+
     @Test
     fun aPcStartsTheCameraOrMicrophoneWithoutATapOnlyOutsidePlay() {
         assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand(app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND))

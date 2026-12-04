@@ -97,8 +97,8 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
     Pause for banking apps);
   - leaves "turn Wireless debugging back on by itself" off until the user turns
     it on in Settings;
-  - doesn't mark texts read by writing the phone's messages as the shell (the
-    messaging app's own Mark as read still works);
+  - doesn't write the phone's messages as the shell: no marking texts read
+    (the messaging app's own Mark as read still works), unread, or deleting them;
   - never starts the camera or microphone for a PC without a tap on the phone
     (no "Start without asking", no `PcStartActivity`);
   - never starts at all, however it would (Wireless debugging, Shizuku, root or
