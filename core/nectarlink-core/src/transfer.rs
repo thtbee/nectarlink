@@ -2611,8 +2611,13 @@ mod tests {
         let on_disk = dir.path().join("report.pdf");
         std::fs::write(&on_disk, b"twelve bytes").unwrap();
         let shared_item = dir.path().join("shared");
-        let mut handle =
-            std::fs::File::options().create(true).read(true).write(true).open(&shared_item).unwrap();
+        let mut handle = std::fs::File::options()
+            .create(true)
+            .truncate(true)
+            .read(true)
+            .write(true)
+            .open(&shared_item)
+            .unwrap();
         handle.write_all(b"from a content uri").unwrap();
         let stage = dir.path().join("stage");
         let files = vec![
@@ -2685,7 +2690,8 @@ mod tests {
         let back = out.spare.take().unwrap();
         assert_eq!(back.as_ptr(), at);
         let mut next = PartWriter::open(dir.path().join("1.part"), 0, None, Some(back)).await.unwrap();
-        assert_eq!(next.buffer(16).as_ptr(), at);
+        let reused = next.buffer(16);
+        assert_eq!(reused.as_ptr(), at);
         assert_eq!(next.buffer(128).len(), 128);
     }
 

@@ -612,7 +612,8 @@ mod tests {
             cell_type: Some("5G".into()),
             wifi_bars: Some(3),
         });
-        let changes: Vec<(&str, Box<dyn Fn(&mut DeviceView)>)> = vec![
+        type Change = Box<dyn Fn(&mut DeviceView)>;
+        let changes: Vec<(&str, Change)> = vec![
             ("renamed", Box::new(|d: &mut DeviceView| d.info.name = "Pixel 9 Pro".into())),
             ("kind", Box::new(|d: &mut DeviceView| d.info.kind = DeviceKind::Tablet)),
             ("os", Box::new(|d: &mut DeviceView| d.info.os = "ios".into())),

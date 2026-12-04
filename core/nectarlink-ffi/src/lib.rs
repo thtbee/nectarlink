@@ -4327,7 +4327,8 @@ impl NectarlinkNode {
 
         let mut events = node.events();
         let node_for_events = node.clone();
-        let delivery = spawn_event_delivery(listener).map_err(|e| NectarlinkError::Internal {
+        // The thread runs on its own and ends when `delivery` goes.
+        let (delivery, _thread) = spawn_event_delivery(listener).map_err(|e| NectarlinkError::Internal {
             reason: format!("can't start the event thread: {e}"),
         })?;
         runtime.spawn(async move {

@@ -535,7 +535,8 @@ mod tests {
         let names: Vec<&str> = ROLES.iter().copied().filter(|r| roles.contains(&role_id(r))).collect();
         assert_eq!(names, ["done", "progress", "rate"]);
 
-        let changes: Vec<Box<dyn Fn(&mut Row)>> = vec![
+        type Change = Box<dyn Fn(&mut Row)>;
+        let changes: Vec<Change> = vec![
             Box::new(|r: &mut Row| r.view.transfer.id = "u".into()),
             Box::new(|r: &mut Row| r.view.transfer.device = DeviceId([4; 32])),
             Box::new(|r: &mut Row| r.device_name = "Tablet".into()),
