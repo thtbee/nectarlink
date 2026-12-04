@@ -56,6 +56,14 @@ NSObject *gCategoryLock = nil;
 // More than enough for the button sets phone apps use at once.
 constexpr NSUInteger MaxCategories = 64;
 
+// Posts not yet handed to macOS (one waits while its category is registered),
+// by identifier: each post's number, and its device. A removal, or a newer
+// post with the same identifier, drops the entry, so a post that was waiting
+// is never shown after the phone cleared it. Guarded by gCategoryLock.
+NSMutableDictionary<NSString *, NSNumber *> *gPendingPost = nil;
+NSMutableDictionary<NSString *, NSString *> *gPendingDevice = nil;
+uint64_t gPostCount = 0;
+
 UNUserNotificationCenter *center()
 {
     return UNUserNotificationCenter.currentNotificationCenter;
@@ -292,6 +300,8 @@ bool nl_mac_notify_start(NlNotifyEvent on_event, NlNotifyStatus on_status)
         gCategories = [NSMutableDictionary dictionary];
         gCategoryOrder = [NSMutableArray array];
         gCategoryLock = [NSObject new];
+        gPendingPost = [NSMutableDictionary dictionary];
+        gPendingDevice = [NSMutableDictionary dictionary];
         gDelegate = [NLNotifyDelegate new];
         gStatus.store(StatusChecking, std::memory_order_release);
         center().delegate = gDelegate;
@@ -359,8 +369,23 @@ void nl_mac_notify_post(const char *request_json)
         UNNotificationRequest *request = [UNNotificationRequest requestWithIdentifier:identifier
                                                                               content:content
                                                                               trigger:nil];
+        NSNumber *post = nil;
+        @synchronized(gCategoryLock) {
+            post = @(++gPostCount);
+            gPendingPost[identifier] = post;
+            gPendingDevice[identifier] = string(json, @"device");
+        }
         dispatch_block_t add = ^{
-            [center() addNotificationRequest:request withCompletionHandler:nil];
+            bool current = false;
+            @synchronized(gCategoryLock) {
+                current = [gPendingPost[identifier] isEqualToNumber:post];
+                if (current) {
+                    [gPendingPost removeObjectForKey:identifier];
+                    [gPendingDevice removeObjectForKey:identifier];
+                }
+            }
+            if (current)
+                [center() addNotificationRequest:request withCompletionHandler:nil];
         };
         if (category.length > 0)
             withCategory(category, json, add);
@@ -374,7 +399,12 @@ void nl_mac_notify_remove(const char *identifier)
     if (!gDelegate)
         return;
     @autoreleasepool {
-        NSArray<NSString *> *ids = @[ text(identifier) ];
+        NSString *gone = text(identifier);
+        @synchronized(gCategoryLock) {
+            [gPendingPost removeObjectForKey:gone];
+            [gPendingDevice removeObjectForKey:gone];
+        }
+        NSArray<NSString *> *ids = @[ gone ];
         [center() removeDeliveredNotificationsWithIdentifiers:ids];
         [center() removePendingNotificationRequestsWithIdentifiers:ids];
     }
@@ -386,7 +416,13 @@ void nl_mac_notify_remove_group(const char *device)
     if (!gDelegate)
         return;
     @autoreleasepool {
-        removeWhere(text(device));
+        NSString *gone = text(device);
+        @synchronized(gCategoryLock) {
+            NSArray<NSString *> *waiting = [gPendingDevice allKeysForObject:gone];
+            [gPendingPost removeObjectsForKeys:waiting];
+            [gPendingDevice removeObjectsForKeys:waiting];
+        }
+        removeWhere(gone);
     }
 }
 

@@ -416,11 +416,16 @@ pub fn apply(event: &NodeEvent) {
     if cfg!(target_os = "macos")
         && let NodeEvent::NotificationPosted { device, notification } = event
     {
-        let known = core_host::host().hub.read(|s| {
-            s.notifications.iter().any(|v| v.device == *device && v.notification.key == notification.key)
+        // A full feed doesn't grow, so the pill wouldn't show it: the banner does.
+        let grows = core_host::host().hub.read(|s| {
+            s.notifications.len() < crate::state::MAX_NOTIFICATIONS
+                && !s
+                    .notifications
+                    .iter()
+                    .any(|v| v.device == *device && v.notification.key == notification.key)
         });
         *POSTED_NEW.lock().unwrap_or_else(|e| e.into_inner()) =
-            (!known).then(|| (*device, notification.key.clone()));
+            grows.then(|| (*device, notification.key.clone()));
     }
     let icons = save_icons(event);
     let images = save_images(event);

@@ -217,9 +217,14 @@ extern "C" fn on_native_status(_status: i32) {
     let _ = std::panic::catch_unwind(show_waiting);
 }
 
-/// Shows what waited for what macOS allows, once that's known.
+/// Shows what waited for what macOS allows, once that's known. Read as not
+/// asked yet with notifications waiting (they came in while it was being
+/// read at start): macOS is asked now.
 fn show_waiting() {
     if route(allowed_now()) == Route::Wait {
+        if !state(|s| s.waiting.is_empty()) {
+            ask_once();
+        }
         return;
     }
     for toast in state(|s| std::mem::take(&mut s.waiting)) {
