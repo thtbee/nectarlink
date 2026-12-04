@@ -53,6 +53,22 @@ QtObject {
         return islandCoverForTest
     }
     function pointerInside(x, y, width, height) { return pointerInsideForTest }
+    // One surface per notification (macOS): what the Island last said.
+    property bool islandTakesAlerts: false
+    function setIslandTakesAlerts(on) { islandTakesAlerts = on }
+    // Nectar Island in the macOS menu bar.
+    signal islandPanelToggled()
+    signal islandPanelDismissed()
+    property var menuBarLive: null
+    property bool menuBarItemShownForTest: true
+    property var menuBarPanelAt: ({ x: 1030, y: 39 })
+    property bool menuBarPanelShown: false
+    function setMenuBarLive(kind, caller, seconds, percent, failed, tooltip) {
+        menuBarLive = { kind: kind, caller: caller, seconds: seconds, percent: percent, failed: failed, tooltip: tooltip }
+    }
+    function menuBarPanelPosition(width, height) { return menuBarPanelAt }
+    function menuBarItemShown() { return menuBarItemShownForTest }
+    function setMenuBarPanelShown(shown) { menuBarPanelShown = shown }
     // The app also matches Chinese names by pinyin (search.rs); here, only as typed.
     property var lastTextMatch: null
     function textMatches(query, plain, names) {

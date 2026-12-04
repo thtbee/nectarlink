@@ -531,7 +531,9 @@ Item {
                 : { label: qsTr("Off in Settings"), tone: "off", visible: true }
         }
         if (item.prefKey && item.prefKey !== "") {
+            // On a Mac the Island is also on in the menu bar.
             let on = Boolean(Preferences[item.prefKey])
+                || (item.id === "nectar_island" && Qt.platform.os === "osx" && Preferences.menuBarStatus)
             return on
                 ? { label: qsTr("Ready on PC"), tone: "available", visible: true }
                 : { label: qsTr("Off in Settings"), tone: "off", visible: true }

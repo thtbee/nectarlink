@@ -706,7 +706,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Notifications", "Notification dismissed"), // desktop/app/src/bridge/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Open"), // desktop/app/src/linux/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "Reply"), // desktop/app/src/linux/toast.rs
-    QT_TRANSLATE_NOOP("Notifications", "Send"), // desktop/app/src/win/toast.rs
+    QT_TRANSLATE_NOOP("Notifications", "Send"), // desktop/app/src/mac/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "That notification is gone from the phone."), // desktop/app/src/notifications.rs
     QT_TRANSLATE_NOOP("Obs", "OBS isn't reachable on port %1. Turn on its WebSocket server."), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("Obs", "OBS: %1"), // desktop/app/src/obs.rs

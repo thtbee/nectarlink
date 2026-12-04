@@ -571,6 +571,10 @@ fn normalize_webcam_camera(cam: &str) -> String {
 
 static CLIPBOARD_AUTO_COPY_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static NECTAR_ISLAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The Island shows calls (its Calls trigger).
+static NECTAR_ISLAND_CALLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+/// On a Mac, the Island in the menu bar (`Settings::menu_bar_status`).
+static MENU_BAR_STATUS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static STREAM_PC_AUDIO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static SHARE_PC_STORAGE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static FORWARD_PC_NOTIFICATIONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -762,6 +766,27 @@ pub fn nectar_island() -> bool {
 
 pub fn set_nectar_island(on: bool) {
     NECTAR_ISLAND.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether the Island shows calls. Only a Mac asks (one surface per call).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn nectar_island_calls() -> bool {
+    NECTAR_ISLAND_CALLS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_nectar_island_calls(on: bool) {
+    NECTAR_ISLAND_CALLS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether the Island lives in the Mac's menu bar (unless the floating pill
+/// is on). Only a Mac asks.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn menu_bar_status() -> bool {
+    MENU_BAR_STATUS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_menu_bar_status(on: bool) {
+    MENU_BAR_STATUS.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 #[allow(dead_code)]
@@ -1644,6 +1669,12 @@ pub struct Settings {
     /// How big the Island draws, in percent ([`ISLAND_SIZES`]), on top of `ui_scale`.
     #[serde(default = "default_percent")]
     pub nectar_island_size: u16,
+    /// On a Mac, Nectar Island in the menu bar: NectarLink's menu bar item
+    /// shows what's live (a call's time, a transfer's percentage, a badge for
+    /// media) and opens the Island's card under it. On by default; the
+    /// floating pill (`nectar_island`) takes its place while that's on.
+    #[serde(default = "default_true", alias = "menu_bar_status")]
+    pub menu_bar_status: bool,
     /// Configured "When X, Do Y" automation rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "automation_rules")]
     pub automation_rules: Vec<crate::automations::AutomationRule>,
@@ -1913,6 +1944,7 @@ impl Default for Settings {
             nectar_island_pc_media: false,
             nectar_island_step_aside: true,
             nectar_island_size: default_percent(),
+            menu_bar_status: true,
             automation_rules: Vec::new(),
             stream_pc_audio_to_phone: false,
             pc_audio_phones: Vec::new(),
@@ -2045,6 +2077,8 @@ impl Settings {
             self.obs_password.clone(),
         );
         set_nectar_island(self.nectar_island);
+        set_nectar_island_calls(self.nectar_island_calls);
+        set_menu_bar_status(self.menu_bar_status);
         set_automation_rules(self.automation_rules.clone());
         set_pc_audio_phones(self.pc_audio_phones.clone());
         set_stream_pc_audio_to_phone(self.stream_pc_audio_to_phone);
@@ -2449,6 +2483,7 @@ mod tests {
             nectar_island_pc_media: true,
             nectar_island_step_aside: false,
             nectar_island_size: 125,
+            menu_bar_status: false,
             automation_rules: Vec::new(),
             stream_pc_audio_to_phone: true,
             pc_audio_phones: vec!["phone".into()],
@@ -2508,6 +2543,20 @@ mod tests {
         settings.save(dir.path()).unwrap();
         let loaded = Settings::load(dir.path());
         assert!(loaded.clear_photo_thumbnails_on_disconnect);
+    }
+
+    #[test]
+    fn the_menu_bar_island_is_on_by_default_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(Settings::default().menu_bar_status);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "nectarIsland": true }"#).unwrap();
+        let older = Settings::load(dir.path());
+        assert!(older.menu_bar_status, "a file from before it existed");
+        assert!(older.nectar_island, "the floating pill someone chose stays");
+
+        let settings = Settings { menu_bar_status: false, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert!(!Settings::load(dir.path()).menu_bar_status);
     }
 
     #[test]

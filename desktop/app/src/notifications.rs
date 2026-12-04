@@ -68,6 +68,16 @@ static OTP_CODES: Mutex<Option<HashMap<(DeviceId, String), String>>> = Mutex::ne
 /// twice when both a notification and an SMS sync event arrive for one text.
 static LAST_AUTO_OTP: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 
+/// Nectar Island's floating pill shows new phone notifications right now
+/// (macOS, with its Alerts on and nothing more important showing), so their
+/// banners are left out: one notification never shows in two places.
+static ISLAND_TAKES_ALERTS: AtomicBool = AtomicBool::new(false);
+
+/// The notification just posted, when it's new to the feed rather than an
+/// update of one already there. The Island shows a notification as the feed
+/// grows, so only a new one is left to it; an update still gets its banner.
+static POSTED_NEW: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
+
 fn toasted<T>(f: impl FnOnce(&mut HashMap<DeviceId, HashSet<String>>) -> T) -> T {
     f(TOASTED.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new))
 }
@@ -94,6 +104,38 @@ pub fn paused() -> bool {
 
 pub fn set_paused(on: bool) {
     PAUSED.store(on, Ordering::Relaxed);
+}
+
+/// Whether the Island's pill would show a new phone notification now (see
+/// [`ISLAND_TAKES_ALERTS`]). Set by the Island as what it shows changes.
+pub fn set_island_takes_alerts(on: bool) {
+    ISLAND_TAKES_ALERTS.store(on, Ordering::Relaxed);
+}
+
+/// Whether the posted notification `(device, key)` is left to the Island:
+/// it takes alerts, and this one is new to the feed (`posted_new`).
+fn left_to_island(
+    takes_alerts: bool,
+    posted_new: Option<&(DeviceId, String)>,
+    device: DeviceId,
+    key: &str,
+) -> bool {
+    takes_alerts && posted_new.is_some_and(|(d, k)| *d == device && k == key)
+}
+
+/// Whether the floating pill can be seen where it is. On a Mac it isn't over
+/// full-screen apps, so it counts as seen only while the menu bar is on
+/// screen, which NectarLink's menu bar item tells (with the item hidden or
+/// behind the camera housing that can't be told, so the banner shows too).
+fn pill_in_sight() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        crate::win::tray::item_in_sight()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        true
+    }
 }
 
 pub fn set_hold_when_locked(on: bool) {
@@ -438,6 +480,21 @@ fn save_icons(event: &NodeEvent) -> Vec<(String, std::path::PathBuf)> {
 
 /// Folds an event into the hub, saving icons first.
 pub fn apply(event: &NodeEvent) {
+    // Looked at before the feed takes it in: only the Island needs it.
+    if cfg!(target_os = "macos")
+        && let NodeEvent::NotificationPosted { device, notification } = event
+    {
+        // A full feed doesn't grow, so the pill wouldn't show it: the banner does.
+        let grows = core_host::host().hub.read(|s| {
+            s.notifications.len() < crate::state::MAX_NOTIFICATIONS
+                && !s
+                    .notifications
+                    .iter()
+                    .any(|v| v.device == *device && v.notification.key == notification.key)
+        });
+        *POSTED_NEW.lock().unwrap_or_else(|e| e.into_inner()) =
+            grows.then(|| (*device, notification.key.clone()));
+    }
     let icons = save_icons(event);
     let images = save_images(event);
     core_host::host().hub.update(|s| {
@@ -548,6 +605,11 @@ fn show(device: DeviceId, n: &Notification) {
         return;
     }
     if stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::win::session_locked) {
+        return;
+    }
+    let posted_new = POSTED_NEW.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let takes_alerts = ISLAND_TAKES_ALERTS.load(Ordering::Relaxed) && pill_in_sight();
+    if left_to_island(takes_alerts, posted_new.as_ref(), device, &n.key) {
         return;
     }
     let progress = live_toast_progress(n);
@@ -846,6 +908,24 @@ mod tests {
     use nectarlink_core::NotificationLive;
 
     use super::*;
+
+    #[test]
+    fn a_new_notification_is_left_to_the_island_only_while_it_takes_alerts() {
+        let phone = DeviceId([0x21; 32]);
+        let posted = (phone, "chat".to_owned());
+        assert!(left_to_island(true, Some(&posted), phone, "chat"));
+        assert!(!left_to_island(false, Some(&posted), phone, "chat"), "Alerts off, or something else shows");
+    }
+
+    #[test]
+    fn an_update_of_a_notification_in_the_feed_keeps_its_banner() {
+        let phone = DeviceId([0x23; 32]);
+        // The pill only shows notifications that make the feed grow.
+        assert!(!left_to_island(true, None, phone, "chat"));
+        let posted = (phone, "other".to_owned());
+        assert!(!left_to_island(true, Some(&posted), phone, "chat"));
+        assert!(!left_to_island(true, Some(&posted), DeviceId([0x24; 32]), "other"));
+    }
 
     #[test]
     fn copies_the_text_with_or_without_its_title() {

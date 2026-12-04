@@ -557,6 +557,8 @@ fn main() {
         build_macos_contacts();
         build_macos_share();
         build_macos_window();
+        build_macos_status_item();
+        build_macos_notify();
         build_macos_beacon();
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
@@ -569,6 +571,7 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=AVFoundation");
         println!("cargo:rustc-link-lib=framework=Contacts");
         println!("cargo:rustc-link-lib=framework=CoreBluetooth");
+        println!("cargo:rustc-link-lib=framework=UserNotifications");
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
@@ -619,6 +622,24 @@ fn build_macos_window() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_window");
+}
+
+fn build_macos_status_item() {
+    println!("cargo::rerun-if-changed=cpp/mac_status_item.mm");
+    cc::Build::new()
+        .file("cpp/mac_status_item.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_status_item");
+}
+
+fn build_macos_notify() {
+    println!("cargo::rerun-if-changed=cpp/mac_notify.mm");
+    cc::Build::new()
+        .file("cpp/mac_notify.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_notify");
 }
 
 fn build_macos_beacon() {

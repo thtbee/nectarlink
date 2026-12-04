@@ -52,6 +52,7 @@ QtObject {
     property bool nectarIslandNotifications: true
     property bool nectarIslandTransfers: true
     property int nectarIslandSize: 100
+    property bool menuBarStatus: true
     property string trayLeftClick: "open"
     property string trayDoubleClick: "open"
     property string trayMiddleClick: "none"

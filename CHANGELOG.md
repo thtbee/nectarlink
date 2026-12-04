@@ -81,6 +81,19 @@ change things that need a step from you, and its notes say so.
   its own card that steps aside while nothing plays, the camera tiles moved into Quick actions, and
   calls and transfers stay at the top. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#476](https://github.com/thtbee/nectarlink/issues/476)).
+- **Mac notifications with buttons.** Notifications on a Mac come through macOS's own
+  notification center now: a call rings with **Answer** and **Decline**, messages have **Reply**
+  and the phone app's buttons, progress updates in place, and what the phone clears goes from the
+  Mac too. They follow Focus. If macOS was told not to allow them, Home says so, and **Turn on**
+  opens the setting. While Nectar Island shows a call where you can see it, it doesn't ring as a
+  notification as well.
+- **Nectar Island in the Mac's menu bar.** On a Mac the Island lives in the menu bar, the way
+  macOS shows its own Live Activities: NectarLink's icon shows a call's time, a transfer's
+  percentage, or a small note while something plays, and a click opens the Island's card under
+  it. A ringing call opens the card by itself, or rings as a notification when the icon can't be
+  seen. It's on by default; switch off **Nectar Island** in **Settings › General** to turn it off,
+  or pick **Floating** under **Island style** for the pill below the menu bar, which stays for
+  anyone who had it on. The icon's menu has **Now playing** now too.
 - **One icon set across the Android app.** Every screen, widget and Quick Settings tile on the phone
   now uses Material Symbols Rounded with the same metaphors as the PC app (paper-plane send,
   dashboard Deck, Material gear and USB), filled icons for selected tabs, active toggles and
@@ -542,6 +555,10 @@ change things that need a step from you, and its notes say so.
   saying it is wrong. Thanks to [@MakeTheNewHistory](https://github.com/MakeTheNewHistory) for
   finding the cause and to [@TheFootlessBird](https://github.com/TheFootlessBird) for the fix
   ([#887](https://github.com/thtbee/nectarlink/issues/887)).
+- **Nectar Island on a Mac stays out of the menu bar.** The pill sits under the menu bar and the
+  camera housing, even with the menu bar set to hide, and never over a menu. With **Alerts** on, a
+  new phone notification shows in the pill or as a banner, not both. **This PC's players too** is
+  gone from the Mac's Settings, where it did nothing.
 - **The phone app no longer crashes when Android gives it notification access back in the
   background.** It could close with an error when Android reconnected notification access after
   stopping the app, or when a PC woke it over USB after **Quit**. Thanks to

@@ -1002,6 +1002,10 @@ struct LinuxTrayState {
     QPointer<QAction> openLinkAction;
     QPointer<QAction> pauseAction;
     bool phoneActionsEnabled = false;
+#ifdef __APPLE__
+    // The menu bar item is the native one (mac_status_item.mm), not `icon`.
+    bool nativeItem = false;
+#endif
     std::mutex mutex;
     std::condition_variable cv;
     std::deque<std::string> actions;
@@ -1089,6 +1093,47 @@ bool runOnQtMainThreadSync(F &&fn, uint32_t timeout_ms = 500)
     state->cv.wait(lock, [&state]() { return state->done; });
     return true;
 }
+} // namespace
+#endif
+
+#ifdef __APPLE__
+// mac_status_item.mm: NectarLink's menu bar item, native so it can show
+// what's live (Nectar Island in the menu bar). Main thread.
+extern "C" {
+bool nl_mac_status_item_create(void *menu);
+void nl_mac_status_item_destroy(void);
+void nl_mac_status_item_set_icon(const char *path, bool is_template);
+void nl_mac_status_item_set_tooltip(const char *tooltip);
+}
+
+// The menu bar item's clicks, into the tray's action queue.
+extern "C" void nl_mac_tray_push_action(const char *action)
+{
+    if (action)
+        pushTrayAction(action);
+}
+
+namespace {
+// Reopens the main window when the Dock icon is clicked while NectarLink
+// lives in the menu bar alone.
+class MacDockReopenFilter final : public QObject {
+public:
+    using QObject::QObject;
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::ApplicationActivate) {
+            const auto windows = QGuiApplication::topLevelWindows();
+            const bool anyVisible = std::any_of(windows.begin(), windows.end(), [](const QWindow *w) {
+                return w && w->isVisible();
+            });
+            if (!anyVisible)
+                pushTrayAction("OPEN");
+        }
+        return QObject::eventFilter(watched, event);
+    }
+};
 } // namespace
 #endif
 
@@ -1213,6 +1258,13 @@ void linux_tray_setup(
         if (!qobject_cast<QApplication *>(QCoreApplication::instance()))
             return;
         auto &st = linuxTray();
+#ifdef __APPLE__
+        // The native item goes before the menu it shows.
+        if (st.nativeItem) {
+            nl_mac_status_item_destroy();
+            st.nativeItem = false;
+        }
+#endif
         if (st.icon) {
             st.icon->hide();
             delete st.icon.data();
@@ -1226,7 +1278,7 @@ void linux_tray_setup(
         }
 
         // Menu order matches win/tray.rs:
-        // Take Photo, Scan Document, Separator, Open, Now playing (Linux), Command Palette, Shelf, Find Phone, Open Link, Separator, Quit.
+        // Take Photo, Scan Document, Separator, Open, Now playing, Command Palette, Shelf, Find Phone, Open Link, Separator, Quit.
         const bool enabled = st.phoneActionsEnabled;
         auto *menu = new QMenu();
         QAction *takePhoto = menu->addAction(photoStr);
@@ -1239,13 +1291,9 @@ void linux_tray_setup(
 
         menu->addSeparator();
         QObject::connect(menu->addAction(openStr), &QAction::triggered, menu, []() { pushTrayAction("OPEN"); });
-#ifdef __linux__
         if (!nowPlayingStr.isEmpty()) {
             QObject::connect(menu->addAction(nowPlayingStr), &QAction::triggered, menu, []() { pushTrayAction("NOW_PLAYING"); });
         }
-#else
-        (void)nowPlayingStr;
-#endif
         QObject::connect(menu->addAction(paletteStr), &QAction::triggered, menu, []() { pushTrayAction("COMMAND_PALETTE"); });
         QObject::connect(menu->addAction(shelfStr), &QAction::triggered, menu, []() { pushTrayAction("SHELF"); });
 
@@ -1262,6 +1310,26 @@ void linux_tray_setup(
 
         menu->addSeparator();
         QObject::connect(menu->addAction(quitStr), &QAction::triggered, menu, []() { pushTrayAction("QUIT"); });
+
+        st.menu = menu;
+        st.takePhotoAction = takePhoto;
+        st.scanDocumentAction = scanDoc;
+        st.findPhoneAction = findPhone;
+        st.openLinkAction = openLink;
+        st.pauseAction = pause;
+
+#ifdef __APPLE__
+        // The native menu bar item with this menu; Qt's tray icon only when it can't be made.
+        if (nl_mac_status_item_create(static_cast<void *>(menu->toNSMenu()))) {
+            st.nativeItem = true;
+            nl_mac_status_item_set_tooltip(tooltipStr.toUtf8().constData());
+            if (!iconPath.isEmpty())
+                nl_mac_status_item_set_icon(iconPath.toUtf8().constData(), false);
+            if (auto *app = QCoreApplication::instance())
+                app->installEventFilter(new MacDockReopenFilter(menu));
+            return;
+        }
+#endif
 
 #ifdef __linux__
         readLinuxDoubleClickTime();
@@ -1292,37 +1360,12 @@ void linux_tray_setup(
 
 #ifdef __APPLE__
         // Reopen the main window when the user clicks the Dock icon while hidden in the tray.
-        class MacDockReopenFilter final : public QObject {
-        public:
-            using QObject::QObject;
-
-        protected:
-            bool eventFilter(QObject *watched, QEvent *event) override
-            {
-                if (event->type() == QEvent::ApplicationActivate) {
-                    const auto windows = QGuiApplication::topLevelWindows();
-                    const bool anyVisible = std::any_of(windows.begin(), windows.end(), [](const QWindow *w) {
-                        return w && w->isVisible();
-                    });
-                    if (!anyVisible) {
-                        pushTrayAction("OPEN");
-                    }
-                }
-                return QObject::eventFilter(watched, event);
-            }
-        };
         if (auto *app = QCoreApplication::instance()) {
             app->installEventFilter(new MacDockReopenFilter(tray));
         }
 #endif
 
         st.icon = tray;
-        st.menu = menu;
-        st.takePhotoAction = takePhoto;
-        st.scanDocumentAction = scanDoc;
-        st.findPhoneAction = findPhone;
-        st.openLinkAction = openLink;
-        st.pauseAction = pause;
     });
 #else
     (void)icon_path;
@@ -1358,6 +1401,12 @@ void linux_tray_set_tooltip(rust::Str tooltip)
 #if defined(__linux__) || defined(__APPLE__)
     const QString tooltipStr = QString::fromUtf8(tooltip.data(), static_cast<qsizetype>(tooltip.size()));
     runOnQtMainThread([tooltipStr]() {
+#ifdef __APPLE__
+        if (linuxTray().nativeItem) {
+            nl_mac_status_item_set_tooltip(tooltipStr.toUtf8().constData());
+            return;
+        }
+#endif
         if (auto *icon = linuxTray().icon.data())
             icon->setToolTip(tooltipStr);
     });
@@ -1388,6 +1437,12 @@ void linux_tray_set_one_colour(bool one_colour, rust::Str icon_name, rust::Str i
     (void)icon_name;
     const QString path = QString::fromUtf8(icon_path.data(), static_cast<qsizetype>(icon_path.size()));
     runOnQtMainThread([one_colour, path]() {
+        if (linuxTray().nativeItem) {
+            // A template image when it's the one-colour glyph.
+            if (!path.isEmpty())
+                nl_mac_status_item_set_icon(path.toUtf8().constData(), one_colour);
+            return;
+        }
         auto *tray = linuxTray().icon.data();
         if (!tray)
             return;
@@ -1442,6 +1497,13 @@ void linux_tray_teardown()
     st.cv.notify_all();
     runOnQtMainThread([]() {
         auto &s = linuxTray();
+#ifdef __APPLE__
+        // Before the menu it shows.
+        if (s.nativeItem) {
+            nl_mac_status_item_destroy();
+            s.nativeItem = false;
+        }
+#endif
         if (s.icon) {
             s.icon->hide();
             delete s.icon.data();

@@ -50,6 +50,8 @@ mod media;
 mod media_file;
 #[cfg(any(windows, target_os = "linux"))]
 mod media_tray;
+#[cfg(any(target_os = "macos", test))]
+mod menu_bar_island;
 mod messages;
 mod messages_local;
 mod mirror;

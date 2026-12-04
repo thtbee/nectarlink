@@ -252,6 +252,38 @@ pub mod qobject {
         /// Whether this system can tell what's under the Island (Windows).
         #[qinvokable]
         fn island_aware(self: &AppController) -> bool;
+        /// Whether the Island's pill would show a new phone notification now,
+        /// so its banner is left out (macOS: one surface per notification).
+        #[qinvokable]
+        fn set_island_takes_alerts(self: &AppController, on: bool);
+        /// What NectarLink's menu bar item shows while something is live
+        /// (Nectar Island in the macOS menu bar): `kind` is `ringing`, `call`,
+        /// `transfer`, `done`, `media` or `idle`; `seconds` is a call's time,
+        /// below zero while it isn't known; `tooltip` says it in words.
+        /// Nothing elsewhere.
+        #[qinvokable]
+        fn set_menu_bar_live(
+            self: &AppController,
+            kind: &QString,
+            caller: &QString,
+            seconds: i32,
+            percent: i32,
+            failed: bool,
+            tooltip: &QString,
+        );
+        /// Where a `width` x `height` Island card opens under the menu bar
+        /// item, as `{x, y}` in logical pixels (an empty map when the item's
+        /// place is unknown, and on other systems).
+        #[qinvokable]
+        fn menu_bar_panel_position(self: &AppController, width: i32, height: i32) -> QMap_QString_QVariant;
+        /// Whether NectarLink's menu bar item can be seen (macOS): shown, the
+        /// menu bar on screen and not behind the camera housing.
+        #[qinvokable]
+        fn menu_bar_item_shown(self: &AppController) -> bool;
+        /// The Island's card is open under the menu bar item, or closed
+        /// (macOS): the item stays highlighted, and a click outside closes it.
+        #[qinvokable]
+        fn set_menu_bar_panel_shown(self: &AppController, shown: bool);
 
         /// Toggles the slide-out Shelf panel at the screen edge without stealing focus.
         #[qinvokable]
@@ -637,6 +669,13 @@ pub mod qobject {
         /// something live would stop.
         #[qsignal]
         fn quit_asked(self: Pin<&mut AppController>);
+        /// NectarLink's menu bar item was clicked while something is live
+        /// (macOS): the Island's card opens under it, or closes.
+        #[qsignal]
+        fn island_panel_toggled(self: Pin<&mut AppController>);
+        /// A click outside NectarLink while the Island's card is open (macOS).
+        #[qsignal]
+        fn island_panel_dismissed(self: Pin<&mut AppController>);
         /// Show the Connection Doctor.
         #[qsignal]
         fn doctor_requested(self: Pin<&mut AppController>);
@@ -1570,6 +1609,14 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         }
         tray::TrayEvent::AppearanceChanged => {
             let _ = qt.queue(|object| object.refresh_appearance());
+        }
+        #[cfg(target_os = "macos")]
+        tray::TrayEvent::IslandPanel => {
+            let _ = qt.queue(|object| object.island_panel_toggled());
+        }
+        #[cfg(target_os = "macos")]
+        tray::TrayEvent::PanelDismiss => {
+            let _ = qt.queue(|object| object.island_panel_dismissed());
         }
     }
 }
@@ -3410,6 +3457,80 @@ impl qobject::AppController {
 
     pub fn island_aware(&self) -> bool {
         cfg!(windows)
+    }
+
+    pub fn set_island_takes_alerts(&self, on: bool) {
+        crate::notifications::set_island_takes_alerts(on);
+    }
+
+    pub fn set_menu_bar_live(
+        &self,
+        kind: &QString,
+        caller: &QString,
+        seconds: i32,
+        percent: i32,
+        failed: bool,
+        tooltip: &QString,
+    ) {
+        #[cfg(target_os = "macos")]
+        {
+            use crate::menu_bar_island::{Live, look};
+            let live = Live::from_parts(&String::from(kind), &String::from(caller), seconds, percent, failed);
+            win::tray::show_live(&look(&live), &String::from(tooltip));
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = (kind, caller, seconds, percent, failed, tooltip);
+    }
+
+    pub fn menu_bar_panel_position(&self, width: i32, height: i32) -> QMap<QMapPair_QString_QVariant> {
+        // Only filled in on a Mac.
+        #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+        let mut map = QMap::<QMapPair_QString_QVariant>::default();
+        #[cfg(target_os = "macos")]
+        if width > 0
+            && height > 0
+            && let Some(info) = win::tray::tray_anchor()
+        {
+            // The item's place is in points; QML's pixels are points over Qt's own scale.
+            let scale = qt_scale_factor();
+            let points = (f64::from(width) * scale).round() as i32;
+            let (x, y) = crate::menu_bar_island::panel_position(
+                info.anchor,
+                info.monitor,
+                info.work,
+                points,
+                crate::menu_bar_island::PANEL_GAP,
+            );
+            let logical = |v: i32| (f64::from(v) / scale).round() as i32;
+            map.insert(QString::from("x"), QVariant::from(&logical(x)));
+            map.insert(QString::from("y"), QVariant::from(&logical(y)));
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = (width, height);
+        map
+    }
+
+    pub fn menu_bar_item_shown(&self) -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            win::tray::item_in_sight()
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            false
+        }
+    }
+
+    pub fn set_menu_bar_panel_shown(&self, shown: bool) {
+        #[cfg(target_os = "macos")]
+        win::tray::set_panel_shown(shown);
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = shown;
+            // Only the Mac's menu bar item sends these; QML listens for them
+            // everywhere, so they stay declared on other systems too.
+            let _ = (Self::island_panel_toggled, Self::island_panel_dismissed);
+        }
     }
 
     pub fn work_area(&self) -> cxx_qt_lib::QMap<cxx_qt_lib::QMapPair_QString_QVariant> {

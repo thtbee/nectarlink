@@ -458,9 +458,13 @@ Item {
                     variant: "tonal"
                     size: "sm"
                     text: qsTr("Turn on")
-                    Accessible.name: qsTr("Turn on Windows notifications")
-                    visible: Qt.platform.os === "windows"
-                    onClicked: Qt.openUrlExternally("ms-settings:notifications")
+                    Accessible.name: Qt.platform.os === "osx"
+                        ? qsTr("Open the Mac's notification settings")
+                        : qsTr("Turn on Windows notifications")
+                    visible: Qt.platform.os === "windows" || Qt.platform.os === "osx"
+                    onClicked: Qt.openUrlExternally(Qt.platform.os === "osx"
+                        ? "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+                        : "ms-settings:notifications")
                 }
             }
         }

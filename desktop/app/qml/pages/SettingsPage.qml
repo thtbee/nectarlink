@@ -33,6 +33,27 @@ Item {
         return onePage ? folds.isOpen(id) : currentSection === id
     }
 
+    // Nectar Island: the floating pill, or on a Mac the Island in the menu
+    // bar, which is on unless the pill is chosen or the Island is turned off.
+    readonly property bool onMac: Qt.platform.os === "osx"
+    readonly property bool islandOn: Preferences.nectarIsland || (onMac && Preferences.menuBarStatus)
+    readonly property bool islandInMenuBar: onMac && !Preferences.nectarIsland && Preferences.menuBarStatus
+    function setIslandOn(on) {
+        if (!onMac) {
+            Preferences.nectarIsland = on
+            return
+        }
+        // Turned on, a Mac's Island goes to the menu bar.
+        Preferences.menuBarStatus = on
+        if (!on)
+            Preferences.nectarIsland = false
+    }
+    // A Mac's style: "menubar", or "floating" for the pill.
+    function setIslandStyle(style) {
+        Preferences.menuBarStatus = true
+        Preferences.nectarIsland = style === "floating"
+    }
+
     readonly property var groups: [
         { id: "devices", title: qsTr("Your devices") },
         { id: "features", title: qsTr("Features") },
@@ -3990,20 +4011,43 @@ Item {
                             width: parent.width
                             iconPath: StrokeIcons.island
                             title: qsTr("Nectar Island")
-                            description: qsTr("Top-screen pill for calls, transfers & media.")
+                            description: page.onMac
+                                ? qsTr("Live calls, transfers and media in the menu bar, or as a floating pill.")
+                                : qsTr("Top-screen pill for calls, transfers & media.")
                             Toggle {
                                 label: qsTr("Nectar Island")
-                                checked: Preferences.nectarIsland
-                                onToggled: (on) => Preferences.nectarIsland = on
+                                checked: page.islandOn
+                                onToggled: (on) => page.setIslandOn(on)
                             }
                         }
 
                         // Sub-row: Granular Nectar Island triggers (Calls, Transfers, Media, Notifications)
                         Column {
                             id: islandTriggersBlock
-                            visible: Preferences.nectarIsland
+                            visible: page.islandOn
                             width: parent.width
                             spacing: 0
+
+                            Divider { width: parent.width; visible: islandStyleRow.visible }
+
+                            // On a Mac: on the menu bar icon, as macOS shows its Live
+                            // Activities, or the floating pill (off unless chosen).
+                            ListRow {
+                                id: islandStyleRow
+                                visible: page.onMac
+                                width: parent.width
+                                title: qsTr("Island style")
+                                description: qsTr("On the menu bar icon, like the Mac's own Live Activities, or as a pill floating below the menu bar.")
+                                Segmented {
+                                    maxWidth: Math.max(180, islandStyleRow.width - 32)
+                                    options: [
+                                        { value: "menubar", label: qsTr("In the menu bar") },
+                                        { value: "floating", label: qsTr("Floating") }
+                                    ]
+                                    value: Preferences.nectarIsland ? "floating" : "menubar"
+                                    onPicked: (val) => page.setIslandStyle(val)
+                                }
+                            }
 
                             Divider { width: parent.width }
 
@@ -4011,7 +4055,9 @@ Item {
                                 id: islandTriggersRow
                                 width: parent.width
                                 title: qsTr("Island triggers")
-                                description: qsTr("Choose when the top pill appears.")
+                                description: page.islandInMenuBar
+                                    ? qsTr("Choose what shows in the menu bar. Notifications stay banners.")
+                                    : qsTr("Choose when the top pill appears.")
 
                                 Row {
                                     id: islandTriggersRowItems
@@ -4023,7 +4069,7 @@ Item {
                                             { key: "transfers", label: qsTr("Transfers"), icon: StrokeIcons.send },
                                             { key: "media", label: qsTr("Media"), icon: StrokeIcons.music },
                                             { key: "notifications", label: qsTr("Alerts"), icon: StrokeIcons.bell }
-                                        ]
+                                        ].filter((t) => !page.islandInMenuBar || t.key !== "notifications")
                                         delegate: Rectangle {
                                             id: trigChip
                                             required property var modelData
@@ -4094,7 +4140,8 @@ Item {
                             // #472: top of the screen, or at the bottom just above the taskbar.
                             ListRow {
                                 id: islandEdgeRow
-                                visible: !Qt.platform.pluginName.startsWith("wayland")
+                                // Only the floating pill has a place on the screen.
+                                visible: !Qt.platform.pluginName.startsWith("wayland") && !page.islandInMenuBar
                                 width: parent.width
                                 title: qsTr("Island edge")
                                 newKey: "island-edge"
@@ -4118,7 +4165,7 @@ Item {
                             // #472: so it doesn't sit over another app's own bar.
                             ListRow {
                                 id: islandPositionRow
-                                visible: !Qt.platform.pluginName.startsWith("wayland")
+                                visible: !Qt.platform.pluginName.startsWith("wayland") && !page.islandInMenuBar
                                 width: parent.width
                                 title: qsTr("Island position")
                                 description: qsTr("Where the pill sits along that edge.")
@@ -4186,12 +4233,14 @@ Item {
                                 }
                             }
 
-                            Divider { width: parent.width; visible: Preferences.nectarIslandMedia }
+                            Divider { width: parent.width; visible: islandPcMediaRow.visible }
 
                             // #472: Spotify, a browser, any player Windows' media controls know.
+                            // Not on a Mac, which doesn't tell other apps what plays yet.
                             ListRow {
+                                id: islandPcMediaRow
                                 width: parent.width
-                                visible: Preferences.nectarIslandMedia
+                                visible: Preferences.nectarIslandMedia && Qt.platform.os !== "osx"
                                 title: qsTr("This PC's players too")
                                 description: qsTr("Also show music and videos playing on this PC. With more than one, a button switches between them.")
                                 Toggle {
