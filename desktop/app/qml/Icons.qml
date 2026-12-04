@@ -74,6 +74,7 @@ QtObject {
     readonly property string messages: "\ue0c9" // chat
     readonly property string mic: "\ue31d" // mic
     readonly property string micOff: "\ue02b" // mic_off
+    readonly property string minimize: "\ue931" // minimize
     readonly property string mirror: "\uf2df" // mobile_screen_share
     readonly property string moon: "\ue51c" // dark_mode
     readonly property string more: "\ue5d3" // more_horiz
@@ -87,6 +88,7 @@ QtObject {
     readonly property string pin: "\uf10d" // push_pin
     readonly property string play: "\ue037" // play_arrow
     readonly property string plus: "\ue145" // add
+    readonly property string popOut: "\uf64d" // pip
     readonly property string power: "\uf8c7" // power_settings_new
     readonly property string qr: "\uef6b" // qr_code
     readonly property string record: "\ue061" // fiber_manual_record
@@ -112,11 +114,13 @@ QtObject {
     readonly property string speaker: "\ue050" // volume_up
     readonly property string star: "\uf09a" // star
     readonly property string stopSquare: "\ue047" // stop
+    readonly property string switchCamera: "\uefeb" // cameraswitch
     readonly property string terminal: "\ueb8e" // terminal
     readonly property string text: "\ue262" // text_fields
     readonly property string toggleOff: "\ue9f5" // toggle_off
     readonly property string toggleOn: "\ue9f6" // toggle_on
     readonly property string trash: "\ue92e" // delete
+    readonly property string turnRight: "\ueaab" // rotate_90_degrees_cw
     readonly property string undo: "\ue166" // undo
     readonly property string unlink: "\ue16f" // link_off
     readonly property string usb: "\ue1e0" // usb

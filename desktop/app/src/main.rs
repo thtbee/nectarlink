@@ -19,6 +19,7 @@ mod bridge;
 mod call_audio;
 mod call_audio_test;
 mod calls;
+mod camera_window;
 mod chat;
 mod clipboard;
 mod command_palette;
@@ -1016,6 +1017,7 @@ fn main() -> ExitCode {
     folder_sync::start_poller();
     photo_backup::start();
     webcam::init(&settings);
+    camera_window::init();
     phone_mic::init(&settings);
     call_audio::init(&settings);
     local_api::init(&settings);
