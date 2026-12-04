@@ -3168,6 +3168,12 @@ pub struct CallState {
     /// the phone, and there's no mute, speaker, hold or keypad.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
+    /// With `ringing` and a missed `ended`: whether the phone's Do Not
+    /// Disturb keeps this call from ringing there (#1058). `false` when it
+    /// rings through (DND off, or a caller DND lets through). None from a
+    /// phone that doesn't say (0.1.6 and older).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quiet: Option<bool>,
 }
 
 fn yes() -> bool {
@@ -7474,6 +7480,7 @@ name"
             since: None,
             controls: None,
             app: None,
+            quiet: None,
         };
         assert!(call.is_valid());
         let shown = format!("{call:?}");
@@ -7484,7 +7491,7 @@ name"
         // Missing fields take their defaults: incoming, not missed.
         let env = Envelope::new("x", &CallState { number: None, name: None, photo: None, ..call }).unwrap();
         let back: CallState = env.body().unwrap();
-        assert!(back.incoming && !back.missed && back.number.is_none() && back.app.is_none());
+        assert!(back.incoming && !back.missed && back.number.is_none() && back.app.is_none() && back.quiet.is_none());
     }
 
     #[test]
@@ -7500,11 +7507,61 @@ name"
             since: None,
             controls: None,
             app: Some("WhatsApp".into()),
+            quiet: None,
         };
         assert!(call.is_valid());
         let back: CallState = Envelope::new("x", &call).unwrap().body().unwrap();
         assert_eq!(back.app.as_deref(), Some("WhatsApp"));
         assert!(!CallState { app: Some("x".repeat(calls::MAX_TEXT_BYTES + 1)), ..call }.is_valid());
+    }
+
+    #[test]
+    fn a_call_says_whether_dnd_keeps_it_quiet_and_older_peers_read_it() {
+        let call = CallState {
+            id: "1".into(),
+            state: calls::RINGING.into(),
+            incoming: true,
+            number: Some("+15550100".into()),
+            name: None,
+            photo: None,
+            missed: false,
+            since: None,
+            controls: None,
+            app: None,
+            quiet: None,
+        };
+        // Not said: the same bytes as before `quiet` existed (#1058).
+        #[derive(Serialize, Deserialize)]
+        struct Before {
+            id: String,
+            state: String,
+            incoming: bool,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            number: Option<String>,
+            #[serde(default)]
+            missed: bool,
+        }
+        let before = Before {
+            id: call.id.clone(),
+            state: call.state.clone(),
+            incoming: true,
+            number: call.number.clone(),
+            missed: false,
+        };
+        let plain = Envelope::new(types::CALL_STATE, &call).unwrap();
+        assert_eq!(plain.to_cbor(), Envelope::new(types::CALL_STATE, &before).unwrap().to_cbor());
+        // A 0.1.6 phone's call reads as not saying.
+        let from_old: CallState = Envelope::new(types::CALL_STATE, &before).unwrap().body().unwrap();
+        assert_eq!(from_old.quiet, None);
+        for quiet in [false, true] {
+            let said = CallState { quiet: Some(quiet), ..call.clone() };
+            assert!(said.is_valid());
+            let env = Envelope::new(types::CALL_STATE, &said).unwrap();
+            assert_eq!(env.body::<CallState>().unwrap().quiet, Some(quiet));
+            // A 0.1.6 PC reads the rest of it.
+            let old: Before = env.body().unwrap();
+            assert_eq!((old.id, old.number), (call.id.clone(), call.number.clone()));
+        }
     }
 
     #[test]
