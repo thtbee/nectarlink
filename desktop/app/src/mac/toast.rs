@@ -5,9 +5,9 @@
 //!
 //! What macOS allows decides how one shows. Allowed: through the centre.
 //! Turned off for NectarLink by the user: not at all (the feed still has it,
-//! and Home says notifications are off). Not asked yet, or not to be had (a
-//! build run from a terminal has no app bundle, or asking failed): as a plain
-//! AppleScript notification, with macOS asked the first time.
+//! and Home says notifications are off). Not asked yet: macOS is asked, and
+//! they wait for the answer. Not to be had (a build run from a terminal has
+//! no app bundle, or asking failed): as a plain AppleScript notification.
 
 use std::{
     collections::HashMap,
@@ -132,7 +132,7 @@ impl Allowed {
 enum Route {
     /// Through the notification centre.
     Centre,
-    /// Kept until what macOS allows is known.
+    /// Kept until what macOS allows is known, or the user answers.
     Wait,
     /// As a plain AppleScript notification.
     AppleScript,
@@ -142,10 +142,10 @@ enum Route {
 
 fn route(allowed: Allowed) -> Route {
     match allowed {
-        Allowed::Checking => Route::Wait,
+        Allowed::Checking | Allowed::NotAsked => Route::Wait,
         Allowed::Yes => Route::Centre,
         Allowed::No => Route::Nowhere,
-        Allowed::NotAsked | Allowed::Unavailable => Route::AppleScript,
+        Allowed::Unavailable => Route::AppleScript,
     }
 }
 
@@ -252,6 +252,8 @@ pub fn show(toast: Toast) {
     match route(allowed_now()) {
         Route::Centre => post(&toast, false),
         Route::Wait => {
+            // Not asked yet: macOS asks now, and these show once it's answered.
+            ask_once();
             state(|s| {
                 s.waiting.retain(|t| t.device != toast.device || t.key != toast.key);
                 s.waiting.push(toast);
@@ -262,10 +264,7 @@ pub fn show(toast: Toast) {
             // It may have become known meanwhile, with nothing left to say so.
             show_waiting();
         }
-        Route::AppleScript => {
-            ask_once();
-            show_with_applescript(&toast);
-        }
+        Route::AppleScript => show_with_applescript(&toast),
         Route::Nowhere => {}
     }
 }
@@ -471,7 +470,7 @@ mod tests {
     fn what_macos_allows_decides_how_it_shows() {
         assert_eq!(route(Allowed::from_code(1)), Route::Centre);
         assert_eq!(route(Allowed::from_code(-1)), Route::Wait, "still reading it at the start");
-        assert_eq!(route(Allowed::from_code(0)), Route::AppleScript, "until macOS has been answered");
+        assert_eq!(route(Allowed::from_code(0)), Route::Wait, "until macOS has been answered");
         assert_eq!(route(Allowed::from_code(3)), Route::AppleScript, "no app bundle");
         assert_eq!(route(Allowed::from_code(2)), Route::Nowhere, "the user turned them off");
         assert_eq!(Allowed::from_code(42), Allowed::Unavailable);
