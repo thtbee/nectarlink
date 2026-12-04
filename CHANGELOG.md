@@ -246,6 +246,16 @@ change things that need a step from you, and its notes say so.
   [@Nillkerson](https://github.com/Nillkerson) for the idea
   ([#720](https://github.com/thtbee/nectarlink/issues/720),
   [#974](https://github.com/thtbee/nectarlink/pull/974)).
+- **Mark unread and delete on the phone too.** With the `Elevated` helper running, Messages can
+  change the phone's own messages. **Mark as unread** marks the conversation's latest text, or the
+  messages you chose, unread on the phone when **Sync read state with the phone** is on (the
+  setting that was **Mark texts read on the phone**, still off by default). Deleting asks every
+  time: **Delete here and on the phone**, which can't be undone, or **Remove from this PC only**.
+  A conversation is deleted on the phone only up to the newest text the PC showed, so one that
+  just arrived stays. In the list, the badge now counts new texts, and a conversation that is
+  only unread is shown bold. Some messaging apps keep their own read state and may not follow.
+  Thanks to [@farfromrefug](https://github.com/farfromrefug)
+  ([#751](https://github.com/thtbee/nectarlink/pull/751)).
 - **Post-quantum encryption for connections.** The link between your devices and LocalSend
   transfers now agree their keys with X25519MLKEM768, which pairs the usual X25519 with the
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one
@@ -1118,30 +1128,12 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   ([#700](https://github.com/thtbee/nectarlink/issues/700)).
 - **Delete, mark unread and select conversations and messages.** Right-click a conversation (or
   press and hold on a touch screen) in Messages for **Mark as unread** and **Delete**. A message
-  has **Copy text**, **Mark as unread** (**Mark 3 messages as unread** for a selection) and
-  **Delete message** in its own menu, and the open conversation has **Mark as unread** and
-  **Delete** in its **More** menu. **Select** (or Ctrl+click, Cmd+click on a Mac) picks several,
-  Shift+click a range, **Esc** lets go, and a toolbar shows how many with what to do with them.
-  Delete and mark unread can reach the phone too, see below. A deleted conversation shows again,
-  with only what is newer, when a text arrives. Thanks to [@farfromrefug](https://github.com/farfromrefug) ([#750](https://github.com/thtbee/nectarlink/pull/750)).
-- **Mark unread and delete on the phone, too.** With the `Elevated` helper running, a phone now
-  offers to mark a conversation's latest text unread, and to delete texts and conversations, in its
-  own messages. **Mark as unread** marks the conversation's latest text, or the messages you chose,
-  unread on the phone's messages. A messaging app that keeps its own state may not show it: the
-  system's AOSP Messaging reads a message's state only as it arrives and never follows this. In the
-  conversation list, the badge now counts the new texts the phone has a notification for, and a
-  conversation that is only unread, or marked unread, is bold with no badge. **Sync read state with
-  the phone** (the setting that was **Mark texts read on the phone**; it stays off until you turn it
-  on) decides whether the PC marks the phone's messages at all, read or unread: with it off,
-  **Mark as unread** stays on the PC. When the phone can
-  delete, deleting asks every time: **Delete here and on the phone** (it can't be undone) or
-  **Remove from this PC only**, and nothing is deleted on the phone without that choice. Deleting a
-  conversation there only takes the texts up to the newest one the PC showed, so one that arrived
-  since stays. A phone
-  whose messages refuse the change is reported as **Couldn't delete on the phone**, and the PC still
-  removes its own copy. This comes from the shell's write access to the phone's messages, so it
-  depends on the phone: it has not been tried on every make. Thanks to
-  [@farfromrefug](https://github.com/farfromrefug) ([#751](https://github.com/thtbee/nectarlink/pull/751)).
+  has **Copy text**, **Mark conversation as unread** and **Delete message** in its own menu, and
+  the open conversation has **Mark as unread** and **Delete** in its **More** menu. **Select** (or
+  Ctrl+click, Cmd+click on a Mac) picks several, Shift+click a range, **Esc** lets go, and a toolbar
+  shows how many with what to do with them. This is on the PC only: the phone keeps every
+  conversation and message. A deleted conversation shows again, with only what is newer, when a
+  text arrives. Thanks to [@farfromrefug](https://github.com/farfromrefug) ([#750](https://github.com/thtbee/nectarlink/pull/750)).
 - **Attach a photo or file from the phone to a text.** The attach button in Messages now asks
   where from: **From this computer** opens the file dialog as before, **From the phone** opens a
   picker with a **Photos** tab (the phone's gallery, newest first, with thumbnails) and a **Files**
