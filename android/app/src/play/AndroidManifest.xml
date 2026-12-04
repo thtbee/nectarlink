@@ -55,6 +55,15 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Android's own uninstall dialog for an app a PC asked to uninstall, while the
+             PC still waits for the answer. -->
+        <activity
+            android:name=".core.UninstallRequestActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Android's own "Move to trash?" for a photo a PC asked to delete. -->
         <activity
             android:name=".photos.TrashRequestActivity"

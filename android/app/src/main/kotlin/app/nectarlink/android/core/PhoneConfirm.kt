@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -35,23 +36,53 @@ internal object PhoneConfirm {
     const val EXTRA_NOTIFICATION = "notification"
     private const val TIMEOUT_MS = 2 * 60 * 1000L
 
-    /** Android's uninstall dialog for [pkg] ([label]), which [pcName] asked for. */
-    fun uninstall(context: Context, pcName: String, pkg: String, label: String) {
-        val dialog = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", pkg, null))
+    /** The uninstall screen's extra: the app to uninstall. */
+    const val EXTRA_PACKAGE = "package"
+
+    /** The uninstalls a PC still waits for: only those open Android's dialog. */
+    private val uninstalls = UninstallAsks { SystemClock.elapsedRealtime() }
+
+    /**
+     * Android's uninstall dialog for [pkg] ([label]), which [pcName] asked for and waits
+     * [waitMs] for. It opens through the Play build's `core.UninstallRequestActivity`
+     * (src/play), which opens nothing once the PC stopped waiting ([gaveUp]).
+     */
+    fun uninstall(context: Context, pcName: String, pkg: String, label: String, waitMs: Long) {
+        uninstalls.ask(pkg, waitMs)
+        val screen = Intent().setClassName(context, "app.nectarlink.android.core.UninstallRequestActivity")
+            .putExtra(EXTRA_PACKAGE, pkg)
+            .putExtra(EXTRA_NOTIFICATION, uninstallKey(pkg).hashCode())
+            // Each app its own: a second ask doesn't land in the first's screen.
+            .setData(Uri.fromParts("nectarlink-uninstall", pkg, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         ask(
             context,
-            key = "uninstall:$pkg",
-            intent = dialog,
+            key = uninstallKey(pkg),
+            intent = screen,
             title = context.getString(R.string.confirm_uninstall_title, label),
             text = context.getString(R.string.confirm_uninstall_text, pcName),
         )
     }
 
+    /** Whether the PC still waits for [pkg] (the uninstall screen asks before it opens Android's dialog). */
+    fun stillWanted(pkg: String): Boolean = uninstalls.stillWanted(pkg)
+
     /** Clears the ask for [pkg] once it's gone. */
-    fun uninstalled(context: Context, pkg: String) {
-        runCatching { NotificationManagerCompat.from(context).cancel(TAG, "uninstall:$pkg".hashCode()) }
+    fun uninstalled(context: Context, pkg: String) = forget(context, pkg)
+
+    /**
+     * The PC stopped waiting and has said [pkg] wasn't uninstalled: its notification
+     * goes, and the uninstall screen no longer opens Android's dialog. (A dialog already
+     * open stays: the PC said confirming there still uninstalls it.)
+     */
+    fun gaveUp(context: Context, pkg: String) = forget(context, pkg)
+
+    private fun forget(context: Context, pkg: String) {
+        uninstalls.done(pkg)
+        runCatching { NotificationManagerCompat.from(context).cancel(TAG, uninstallKey(pkg).hashCode()) }
     }
+
+    private fun uninstallKey(pkg: String) = "uninstall:$pkg"
 
     /** Android's "Move to trash?" for [uris] (photos and videos), which [pcName] asked for. Android 11+. */
     fun trash(context: Context, pcName: String, uris: List<Uri>) {

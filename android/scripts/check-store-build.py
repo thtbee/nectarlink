@@ -56,6 +56,7 @@ PLAY_REMOVED_COMPONENTS = [
 PLAY_REQUIRED_COMPONENTS = [
     ".storage.PickFolderActivity",
     ".photos.TrashRequestActivity",
+    ".core.UninstallRequestActivity",
 ]
 # The Play build made without Assist on demand and Pause for banking apps.
 LEAN_REMOVED_PERMISSIONS = ["android.permission.PACKAGE_USAGE_STATS"]
