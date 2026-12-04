@@ -12,10 +12,15 @@ Item {
     width: 200
     height: 200
 
-    MirrorWindow {
-        id: mirror
-        mirrorKey: "app"
+    // Made once the app's window is in Mirror.windows, as the app opens one:
+    // sooner, it would take the phone's whole screen for its first picture.
+    Component {
+        id: windowComponent
+        MirrorWindow {
+            mirrorKey: "app"
+        }
     }
+    property var mirror: null
 
     TestCase {
         name: "MirrorAppTurn"
@@ -60,28 +65,32 @@ Item {
                 key: "app", name: "Pixel", title: "Statistics", phase: "showing", online: true,
                 canControl: true, app: true
             }])
-            picture(1120, 1920)
-            tryVerify(() => mirror.sized && mirror.readyForResize)
+            mirror = windowComponent.createObject(root)
+            // The window takes the shape of the phone's first picture.
+            video().frameSize = Qt.size(1080, 2399)
+            tryVerify(() => mirror.sized && mirror.readyForResize && !mirror.resizing, 3000, "sized")
+            wait(400)
             verify(portrait(), state())
         }
 
         function cleanupTestCase() {
+            mirror.destroy()
             Mirror.windows = windows
         }
 
         function test_an_app_that_keeps_turning_back_stops_turning_the_window() {
             const resizes = Mirror.resizes
             // The app turns the display, and turns it back: the window follows both.
-            picture(1920, 1120)
+            picture(2400, 1080)
             verify(!portrait(), state())
-            picture(1120, 1920)
+            picture(1080, 2400)
             verify(portrait(), state())
             compare(Mirror.resizes, resizes + 2)
             // Again at once: the window keeps its shape and asks for nothing.
             for (let i = 0; i < 4; ++i) {
-                picture(1920, 1120)
+                picture(2400, 1080)
                 verify(portrait(), state())
-                picture(1120, 1920)
+                picture(1080, 2400)
                 verify(portrait(), state())
             }
             compare(Mirror.resizes, resizes + 2, state())
@@ -89,7 +98,7 @@ Item {
 
             // Once the app has settled for a while, a turn is followed again.
             wait(mirror.quickTurnMs + 100)
-            picture(1920, 1120)
+            picture(2400, 1080)
             verify(!portrait(), state())
             compare(Mirror.resizes, resizes + 3)
         }
