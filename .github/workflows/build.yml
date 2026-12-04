@@ -368,7 +368,8 @@ jobs:
         env:
           NECTARLINK_KEYSTORE: ${{ runner.temp }}/release.jks
           NECTARLINK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        # Phones: 64-bit ARM, and 32-bit ARM for older ones.
+        # The GitHub build (docs/technical/app-stores.md). Phones: 64-bit ARM, and
+        # 32-bit ARM for older ones.
         run: ./gradlew --no-daemon assembleGithubRelease -Pnectarlink.abis=arm64-v8a,armeabi-v7a
       - name: Check the signature, and name the app
         run: |
@@ -382,7 +383,7 @@ jobs:
         # turns them back into the code's names; it's published as a symbols
         # zip, like the Windows PDBs.
         run: |
-          mapping=android/app/build/outputs/mapping/release/mapping.txt
+          mapping=android/app/build/outputs/mapping/githubRelease/mapping.txt
           test -s "$mapping"
           (cd "$(dirname "$mapping")" && zip -q -9 "$GITHUB_WORKSPACE/out/Nectarlink-${VERSION}-android-symbols.zip" mapping.txt)
       - name: Forget the key
