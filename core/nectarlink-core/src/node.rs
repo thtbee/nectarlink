@@ -1766,7 +1766,11 @@ impl Shared {
                 (true, ConnectionPath::UsbNetwork) => true,
                 // The cable beats any other way.
                 (true, _) => false,
-                (false, path) if path.is_cable() => true,
+                (false, ConnectionPath::Usb) => true,
+                // Two dials over the phone's USB tethering at once are both
+                // "not adb" here, and each side may have registered the other's
+                // first: only the dialer tie-break makes both keep the same one.
+                // QUIC still picks the tethering path for whichever stays.
                 (false, _) => tie_break,
             };
             if keep_existing {
