@@ -10,6 +10,18 @@ import kotlin.math.abs
 
 class RemoteMathTest {
     @Test
+    fun theScrollWheelStripSendsANotchPerStepTheWayTwoFingersDo() {
+        // Less than a step builds up without scrolling.
+        assertEquals(0f, scrollWheelNotches(35.9f), 0f)
+        assertEquals(0f, scrollWheelNotches(-35.9f), 0f)
+        // A drag down scrolls up (dy < 0), a drag up scrolls down.
+        assertEquals(-1f, scrollWheelNotches(SCROLL_WHEEL_STEP_PX), 0f)
+        assertEquals(1f, scrollWheelNotches(-SCROLL_WHEEL_STEP_PX), 0f)
+        // A quick drag keeps its remainder instead of rounding to one notch.
+        assertEquals(-2.5f, scrollWheelNotches(90f), 0.0001f)
+    }
+
+    @Test
     fun slowMovesAreFineAndQuickOnesCoverGround() {
         val slow = TouchpadBallistics().gain(distance = 1f, dtMs = 8)
         val medium = TouchpadBallistics().gain(distance = 12f, dtMs = 8)

@@ -15,6 +15,10 @@ change things that need a step from you, and its notes say so.
   the phone's **Settings › Screen** sets what a stream starts with, and the PC can set its own
   under **Settings › Screen**. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
   ([#968](https://github.com/thtbee/nectarlink/pull/968)).
+- **A scroll wheel beside the touchpad.** In **Control PC**, the Touchpad and Air mouse pads have a
+  narrow strip at their right edge: drag it up or down to scroll the PC with one finger. TalkBack
+  gets **Scroll up** and **Scroll down** actions on it. Thanks to
+  [@m-uvex](https://github.com/m-uvex) ([#978](https://github.com/thtbee/nectarlink/pull/978)).
 - **Mark all as read in Messages.** The check mark next to **Refresh** marks every conversation
   read on the PC, or only the ones the filter shows (SMS or one app), and clears the badges. With
   **Sync read state with the phone** on, the phone marks those texts read too. Thanks to

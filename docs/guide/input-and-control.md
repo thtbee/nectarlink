@@ -29,7 +29,7 @@ Tap **Control PC** on the Android Home screen. The first time you open it, click
 - **Left-click**: Tap with one finger, or tap the **Left** button below the pad.
 - **Right-click**: Tap with two fingers, or tap the **Right** button.
 - **Middle-click**: Tap the **Middle** button.
-- **Scroll**: Drag two fingers up, down, left, or right.
+- **Scroll**: Drag two fingers up, down, left, or right, or drag one finger on the scroll wheel strip at the pad's right edge. With TalkBack, the strip has **Scroll up** and **Scroll down** actions.
 - **Zoom**: Spread or pinch two fingers.
 - **Task View** and **show the desktop**: Swipe three fingers up or down.
 - **Switch apps**: Swipe three fingers left or right and keep them down to go through the app switcher; lift them to open the app picked.
@@ -43,7 +43,7 @@ Tap **Control PC** on the Android Home screen. The first time you open it, click
 
 - Hold your thumb on the center pad and tilt your phone in the air. NectarLink reads your phone's gyroscope with hand-tremor filtering to move the PC cursor accurately where you point.
 - Tap the pad while holding to left-click, and release the pad to park the cursor. Tap with two fingers to right-click.
-- Drag two fingers on the pad to scroll, up and down or sideways. The cursor holds still while you scroll. (If your phone does not have a gyroscope sensor, NectarLink lets you know and suggests Touchpad mode.)
+- Drag two fingers on the pad to scroll, up and down or sideways, or drag the scroll wheel strip beside the pad. The cursor holds still while you scroll. (If your phone does not have a gyroscope sensor, NectarLink lets you know and suggests Touchpad mode.)
 
 #### Keyboard and Voice Dictation
 
