@@ -537,6 +537,43 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("JumpList", "Send what's currently copied on this PC to your phone"), // desktop/app/src/linux/jumplist.rs
     QT_TRANSLATE_NOOP("JumpList", "Take a photo with your phone's camera and paste it here"), // desktop/app/src/win/jumplist.rs
     QT_TRANSLATE_NOOP("JumpList", "Take photo with phone"), // desktop/app/src/linux/jumplist.rs
+    QT_TRANSLATE_NOOP("Keymap", "Back button"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Backspace"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Caps Lock"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Couldn't make a new key mapping."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Couldn't save the key mapping."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Delete"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Down"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "End"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Enter"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Esc"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Forward button"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Home"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Insert"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Key mapping saved."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Alt"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Cmd"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Ctrl"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Shift"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Win"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left click"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Middle click"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Num %1"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Num Enter"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Page Down"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Page Up"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Alt"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Cmd"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Ctrl"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Shift"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Win"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right click"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Space"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Tab"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "This isn't a key mapping NectarLink can read."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Up"), // desktop/app/src/keymap/keys.rs
     QT_TRANSLATE_NOOP("Links", "%1: tap the notification on your phone to continue watching."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "%1: tap the notification on your phone to open in Maps."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Copy a link or address first"), // desktop/app/src/links.rs
