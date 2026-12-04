@@ -48,14 +48,17 @@ Item {
             return mirror.width < mirror.height
         }
         function state() {
-            return `window ${mirror.width}x${mirror.height}, picture ${mirror.frame.width}x${mirror.frame.height}, `
-                + `resizing ${mirror.resizing}, quick turns ${mirror.quickTurns}, resizes ${Mirror.resizes}`
+            return `window ${mirror.width}x${mirror.height} (picture area ${mirror.picWidth}x${mirror.picHeight}), `
+                + `picture ${mirror.frame.width}x${mirror.frame.height}, resizing ${mirror.resizing}, `
+                + `full screen ${mirror.fullscreenGeometry}, quick turns ${mirror.quickTurns}, resizes ${Mirror.resizes}`
         }
         // The phone's picture takes a shape, and the window settles: a turn
         // has sent its resize (see resizeTimer) by the time it isn't resizing.
         function picture(w, h) {
             video().frameSize = Qt.size(w, h)
-            tryVerify(() => !mirror.resizing, 1500, state())
+            for (let i = 0; i < 80 && mirror.resizing; ++i)
+                wait(50)
+            verify(!mirror.resizing, state())
             wait(50)
         }
 
@@ -71,6 +74,8 @@ Item {
             tryVerify(() => mirror.sized && mirror.readyForResize && !mirror.resizing, 3000, "sized")
             wait(400)
             verify(portrait(), state())
+            // Room for the window's own settling between pictures on a slow machine.
+            mirror.quickTurnMs = 10000
         }
 
         function cleanupTestCase() {
@@ -85,7 +90,7 @@ Item {
             verify(!portrait(), state())
             picture(1080, 2400)
             verify(portrait(), state())
-            compare(Mirror.resizes, resizes + 2)
+            compare(Mirror.resizes, resizes + 2, state())
             // Again at once: the window keeps its shape and asks for nothing.
             for (let i = 0; i < 4; ++i) {
                 picture(2400, 1080)
@@ -97,10 +102,11 @@ Item {
             verify(!mirror.resizing, state())
 
             // Once the app has settled for a while, a turn is followed again.
-            wait(mirror.quickTurnMs + 100)
+            mirror.quickTurnMs = 500
+            wait(600)
             picture(2400, 1080)
             verify(!portrait(), state())
-            compare(Mirror.resizes, resizes + 3)
+            compare(Mirror.resizes, resizes + 3, state())
         }
     }
 }

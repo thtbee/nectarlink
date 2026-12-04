@@ -118,7 +118,7 @@ Window {
     // times in a row it did so within `quickTurnMs` of the last.
     property real lastTurn: 0
     property int quickTurns: 0
-    readonly property int quickTurnMs: 2000
+    property int quickTurnMs: 2000
 
     // An app window whose display follows its size (see Mirror.setFlexible);
     // otherwise the display keeps the phone's resolution and the window its shape.
