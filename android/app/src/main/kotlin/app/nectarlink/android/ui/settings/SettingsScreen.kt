@@ -61,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.nectarlink.android.ui.AppLanguage
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.res.pluralStringResource
@@ -287,7 +289,7 @@ fun SettingsScreen(
                             var expanded by remember { mutableStateOf(false) }
                             Box {
                                 IconButton(onClick = { expanded = true }) {
-                                    Icon(painterResource(R.drawable.ic_more_vertical), contentDescription = stringResource(R.string.app_menu))
+                                    Icon(painterResource(NectarIcons.MoreVertical), contentDescription = stringResource(R.string.app_menu))
                                 }
                                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                     DropdownMenuItem(
@@ -595,10 +597,11 @@ fun SettingsScreen(
                                             },
                                     ) {
                                         if (isSelected) {
-                                            Text(
-                                                text = "✓",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = if (isBlackSeed) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
+                                            Icon(
+                                                painter = painterResource(NectarIcons.CheckLight),
+                                                contentDescription = null,
+                                                tint = if (isBlackSeed) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
+                                                modifier = Modifier.size(NectarIconSize.Sm),
                                             )
                                         }
                                     }
@@ -1021,6 +1024,8 @@ fun SettingsScreen(
                     highlighted = pulsingSectionKey == "control",
                 ) {
                     ControlAccess(state.inputAccess)
+                    SettingRowDivider()
+                    HidePhoneKeyboardSetting()
                     if (!state.hideElevated) {
                         SettingRowDivider()
                         ElevatedAccess()
@@ -1030,7 +1035,7 @@ fun SettingsScreen(
                         state.hideElevated,
                     )
                     SettingRowDivider()
-                    BankingPauseAccess()
+                    BankingPauseAccess(hideElevated = state.hideElevated)
                     SettingRowDivider()
                     DndAccess(state.dndAccess)
                     SettingRowDivider()
@@ -1867,6 +1872,30 @@ private fun ControlAccess(on: Boolean) {
             )
             OutlinedButton(onClick = { openAppInfoSettings(context) }) { Text(stringResource(R.string.action_app_info)) }
         }
+    }
+}
+
+/** Hides the phone's on-screen keyboard while a PC types on this phone (#921). */
+@Composable
+private fun HidePhoneKeyboardSetting() {
+    val context = LocalContext.current
+    val on by app.nectarlink.android.mirror.SoftKeyboardHider.enabled.collectAsStateWithLifecycle()
+    val title = stringResource(R.string.settings_hide_phone_keyboard)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_hide_phone_keyboard_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = { app.nectarlink.android.mirror.SoftKeyboardHider.setEnabled(context, it) },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
+        )
     }
 }
 
