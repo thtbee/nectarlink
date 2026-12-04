@@ -8,6 +8,13 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Share one app from your Windows PC, and pick the stream's quality.** In **Control PC ›
+  Screen**, **Choose what to share** shows each of the PC's screens with a preview, and its
+  **Applications** tab lists the open app windows: pick one and the phone shows only that app,
+  view-only and without sound. The quality button sets 480p, 720p or 1080p at 15, 30 or 60 fps,
+  the phone's **Settings › Screen** sets what a stream starts with, and the PC can set its own
+  under **Settings › Screen**. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
+  ([#968](https://github.com/thtbee/nectarlink/pull/968)).
 - **Set the PC's volume from the phone's sound banner.** While the phone's sound plays on the PC,
   the banner on Home has a **Volume** slider next to **Stop**, so an app that takes the volume
   buttons no longer leaves you without a control. It sets the same level as the PC's **Phone
