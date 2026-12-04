@@ -312,4 +312,6 @@ QtObject {
     function useHomeLayoutForAll(id, others) {
         homeUsedForAll = { device: id, others: JSON.parse(others) }
     }
+    property bool screenEdgeDrop: false
+    property string screenEdgeDropSide: "right"
 }

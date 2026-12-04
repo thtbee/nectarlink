@@ -179,6 +179,14 @@ pub mod qobject {
         #[qproperty(bool, media_flyout_hover, cxx_name = "mediaFlyoutHover")]
         #[qproperty(bool, media_flyout_no_activate, cxx_name = "mediaFlyoutNoActivate")]
         #[qproperty(i32, media_flyout_revision, cxx_name = "mediaFlyoutRevision")]
+        /// Screen-edge file drop pill state (created only while dragging or confirming a drop).
+        #[qproperty(bool, edge_drop_open)]
+        #[qproperty(bool, edge_drop_hovering)]
+        #[qproperty(bool, edge_drop_sent)]
+        #[qproperty(bool, edge_drop_online)]
+        #[qproperty(bool, edge_drop_open_on_device)]
+        #[qproperty(i32, edge_drop_file_count)]
+        #[qproperty(QString, edge_drop_phone_name)]
         /// Pre-encoded QR code path and module size for the Android release APK link.
         #[qproperty(QString, apk_qr_path)]
         #[qproperty(i32, apk_qr_size)]
@@ -271,6 +279,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "activateMediaFlyout"]
         fn activate_media_flyout(self: Pin<&mut AppController>);
+        /// Styles and positions the floating screen-edge drop pill window without stealing focus.
+        #[qinvokable]
+        fn style_edge_drop_window(self: &AppController);
+        /// Closes the screen-edge drop pill window once its slide-out animation completes.
+        #[qinvokable]
+        fn finish_edge_drop_close(self: Pin<&mut AppController>);
         /// Starts a native OS drag-out operation for a Shelf item (photo, screenshot, clip, or file).
         #[qinvokable]
         fn start_shelf_drag(
@@ -713,6 +727,13 @@ pub struct AppControllerRust {
     media_flyout_no_activate: bool,
     media_flyout_revision: i32,
     media_flyout_closed_at: Option<std::time::Instant>,
+    edge_drop_open: bool,
+    edge_drop_hovering: bool,
+    edge_drop_sent: bool,
+    edge_drop_online: bool,
+    edge_drop_open_on_device: bool,
+    edge_drop_file_count: i32,
+    edge_drop_phone_name: QString,
     apk_qr_path: QString,
     apk_qr_size: i32,
     apk_qr_svg: QString,
@@ -2342,13 +2363,17 @@ impl qobject::AppController {
                 qt.queue(move |object| object.unlock_result(device, QString::from("needs_program_files")));
             return;
         }
-        let _ = unlock::take_failure();
-        crate::win::vcam::run_elevated(arg, move |ok| {
+        crate::win::vcam::run_elevated_for_code(arg, move |code| {
             core_host::refresh_capabilities();
+            let ok = code == Some(0);
             if !ok {
-                let reason = unlock::take_failure();
-                let reason = reason.as_deref().unwrap_or("declined, or no reason given");
-                tracing::warn!(arg, reason, "unlock with phone: the administrator step failed");
+                let reason = match code {
+                    None => "declined, or still running after a minute",
+                    Some(code) => {
+                        unlock::SetupFailure::from_exit_code(code).map_or("no reason given", |f| f.reason())
+                    }
+                };
+                tracing::warn!(arg, ?code, reason, "unlock with phone: the administrator step failed");
             }
             if on {
                 let result = if ok { "registered" } else { "register_failed" };
@@ -2859,6 +2884,23 @@ impl qobject::AppController {
         self.as_mut().set_media_flyout_hover(false);
         self.as_mut().set_media_flyout_no_activate(false);
         win::tray::activate_flyout_window(&media_flyout_title());
+    }
+
+    pub fn style_edge_drop_window(&self) {
+        #[cfg(windows)]
+        win::edge_drop::position_pill_window(&edge_drop_title());
+        #[cfg(not(windows))]
+        win::tray::apply_no_activate_style_by_title(&edge_drop_title());
+    }
+
+    pub fn finish_edge_drop_close(mut self: Pin<&mut Self>) {
+        if self.edge_drop_hovering {
+            return;
+        }
+        self.as_mut().set_edge_drop_sent(false);
+        self.as_mut().set_edge_drop_file_count(0);
+        self.as_mut().set_edge_drop_open_on_device(false);
+        self.as_mut().set_edge_drop_open(false);
     }
 
     pub fn start_shelf_drag(&self, kind: &QString, id_or_path: &QString, text: &QString) -> bool {
@@ -4496,6 +4538,99 @@ fn peer_permissions_json(p: &nectarlink_core::PeerPermissions) -> serde_json::Va
         "allows": p.allows.as_ref().map(|a| a.iter().collect::<Vec<_>>()),
         "canAsk": p.can_ask,
     })
+}
+
+fn edge_drop_title() -> String {
+    crate::i18n::translate("EdgeDropWindow", "NectarLink Drop")
+}
+
+#[cfg(windows)]
+fn resolve_online_drop_device(current_device_idx: i32) -> Option<(DeviceId, String)> {
+    core_host::host().hub.read(|s| {
+        let idx = current_device_idx.max(0) as usize;
+        let chosen = s
+            .devices
+            .get(idx)
+            .filter(|d| matches!(d.link, LinkState::Online { .. }))
+            .or_else(|| s.devices.iter().find(|d| matches!(d.link, LinkState::Online { .. })));
+        chosen.map(|d| (d.id, d.info.name.clone()))
+    })
+}
+
+#[cfg(windows)]
+pub(crate) fn on_edge_drop_enter(open_on_device: bool) {
+    let Some(qt) = controller() else { return };
+    let _ = qt.queue(move |mut object| {
+        let online_device = resolve_online_drop_device(object.current_device);
+        let online = online_device.is_some();
+        let name = online_device.map_or_else(|| tr!("App", "your phone"), |(_, n)| n);
+        object.as_mut().set_edge_drop_phone_name(QString::from(&name));
+        object.as_mut().set_edge_drop_sent(false);
+        object.as_mut().set_edge_drop_online(online);
+        object.as_mut().set_edge_drop_file_count(0);
+        object.as_mut().set_edge_drop_open_on_device(open_on_device);
+        object.as_mut().set_edge_drop_hovering(true);
+        object.as_mut().set_edge_drop_open(true);
+        win::edge_drop::position_pill_window(&edge_drop_title());
+    });
+}
+
+#[cfg(windows)]
+pub(crate) fn on_edge_drop_link_changed() {
+    let Some(qt) = controller() else { return };
+    let _ = qt.queue(|mut object| {
+        if !object.edge_drop_hovering {
+            return;
+        }
+        let online_device = resolve_online_drop_device(object.current_device);
+        let online = online_device.is_some();
+        let name = online_device.map_or_else(|| tr!("App", "your phone"), |(_, n)| n);
+        object.as_mut().set_edge_drop_phone_name(QString::from(&name));
+        object.as_mut().set_edge_drop_online(online);
+    });
+}
+
+#[cfg(windows)]
+pub(crate) fn on_edge_drop_shift(open_on_device: bool) {
+    let Some(qt) = controller() else { return };
+    let _ = qt.queue(move |mut object| {
+        if object.edge_drop_hovering && object.edge_drop_open_on_device != open_on_device {
+            object.as_mut().set_edge_drop_open_on_device(open_on_device);
+        }
+    });
+}
+
+#[cfg(windows)]
+pub(crate) fn on_edge_drop_leave() {
+    let Some(qt) = controller() else { return };
+    let _ = qt.queue(|mut object| {
+        object.as_mut().set_edge_drop_hovering(false);
+    });
+}
+
+#[cfg(windows)]
+pub(crate) fn on_edge_drop_files(paths: Vec<std::path::PathBuf>, open_on_device: bool) {
+    let Some(qt) = controller() else { return };
+    let _ = qt.queue(move |mut object| {
+        let count = i32::try_from(paths.len()).unwrap_or(i32::MAX);
+        let Some((device, device_name)) = resolve_online_drop_device(object.current_device) else {
+            object.as_mut().set_edge_drop_hovering(false);
+            show_message(tr!("App", "No paired phone is connected."));
+            return;
+        };
+        if open_on_device {
+            crate::transfers::send_handoff(device, paths);
+        } else {
+            crate::transfers::send(device, paths);
+        }
+        object.as_mut().set_edge_drop_phone_name(QString::from(&device_name));
+        object.as_mut().set_edge_drop_file_count(count);
+        object.as_mut().set_edge_drop_online(true);
+        object.as_mut().set_edge_drop_open_on_device(open_on_device);
+        object.as_mut().set_edge_drop_hovering(false);
+        object.as_mut().set_edge_drop_sent(true);
+        object.as_mut().set_edge_drop_open(true);
+    });
 }
 
 fn feature_state_map(state: Option<FeatureState>) -> QMap<QMapPair_QString_QVariant> {

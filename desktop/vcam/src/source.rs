@@ -51,12 +51,69 @@ use windows::{
     core::{AsImpl, BOOL, GUID, HRESULT, IUnknown, Interface, PCWSTR, PWSTR, Ref, implement},
 };
 
+use crate::channel::{CameraChannel, OWNER_SID_ATTRIBUTE, SECRET_ATTRIBUTE};
 use crate::gpu::GpuReader;
-use crate::shm::{DEFAULT_MAPPING_NAME, SharedFrameMapping, bgrx_to_nv12, render_placeholder_bgrx};
+use crate::shm::{SharedFrameMapping, bgrx_to_nv12, render_placeholder_bgrx};
 
 /// Runs `f`, turning a panic into `E_UNEXPECTED` instead of unwinding across COM.
 fn guarded<T>(f: impl FnOnce() -> windows::core::Result<T>) -> windows::core::Result<T> {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err(E_UNEXPECTED.into()))
+}
+
+/// Where a media source reads its frames from.
+#[derive(Clone, Debug)]
+enum Transport {
+    /// The camera's own channel, named by the app that created the camera.
+    Channel(CameraChannel),
+    /// A caller-chosen mapping in this session (tests).
+    Named(String),
+    /// The camera came without a usable channel; the source shows its placeholder.
+    Unavailable,
+}
+
+impl Transport {
+    /// Sources made by the Media Foundation source tests offer fewer modes.
+    fn is_source_test(&self) -> bool {
+        matches!(self, Self::Named(name) if name.starts_with("Local\\NectarlinkVcamSrcTest_"))
+    }
+
+    fn open_frames(&self) -> Option<Arc<SharedFrameMapping>> {
+        match self {
+            Self::Channel(channel) => SharedFrameMapping::for_channel(channel).ok(),
+            Self::Named(name) => SharedFrameMapping::for_camera(name).ok(),
+            Self::Unavailable => None,
+        }
+        .map(Arc::new)
+    }
+
+    fn gpu_reader(&self) -> Option<GpuReader> {
+        match self {
+            Self::Channel(channel) => GpuReader::for_channel(channel).ok(),
+            Self::Named(_) | Self::Unavailable => None,
+        }
+    }
+}
+
+/// A string attribute of at most 256 characters, if set.
+fn string_attribute(attrs: &IMFAttributes, key: &GUID) -> Option<String> {
+    unsafe {
+        let len = attrs.GetStringLength(key).ok()? as usize;
+        if len > 256 {
+            return None;
+        }
+        let mut buffer = vec![0u16; len + 1];
+        let mut written = 0u32;
+        attrs.GetString(key, &mut buffer, Some(&mut written)).ok()?;
+        String::from_utf16(&buffer[..(written as usize).min(len)]).ok()
+    }
+}
+
+/// The channel the app asked for when it created this camera: its account's
+/// SID and a random secret, both set as camera attributes.
+fn camera_channel(attrs: &IMFAttributes) -> Option<CameraChannel> {
+    let owner = string_attribute(attrs, &OWNER_SID_ATTRIBUTE)?;
+    let secret = string_attribute(attrs, &SECRET_ATTRIBUTE)?;
+    CameraChannel::new(&owner, &secret)
 }
 
 /// Active DLL object/lock counter for `DllCanUnloadNow`.
@@ -172,7 +229,7 @@ unsafe impl Send for SourceInner {}
 unsafe impl Sync for SourceInner {}
 
 struct SourceCore {
-    mapping_name: String,
+    transport: Transport,
     inner: Mutex<SourceInner>,
 }
 
@@ -217,7 +274,7 @@ pub struct VcamMediaSource {
 
 impl std::fmt::Debug for VcamMediaSource {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("VcamMediaSource").field("mapping_name", &self.core.mapping_name).finish()
+        f.debug_struct("VcamMediaSource").field("transport", &self.core.transport).finish()
     }
 }
 
@@ -225,10 +282,20 @@ impl VcamMediaSource {
     fn is_shutdown(&self) -> bool {
         self.core.is_shutdown()
     }
-    /// Creates a new `IMFMediaSourceEx` reading frames from `mapping_name`.
-    #[allow(unsafe_code)]
+    /// Creates a new `IMFMediaSourceEx` reading frames from `mapping_name` in
+    /// this session.
     pub fn new_with_mapping(mapping_name: impl Into<String>) -> windows::core::Result<IMFMediaSourceEx> {
-        let mapping_name = mapping_name.into();
+        Self::new_with_transport(Transport::Named(mapping_name.into()))
+    }
+
+    /// Creates a new `IMFMediaSourceEx` for a camera's channel, or one that
+    /// only shows its placeholder when the camera has none.
+    pub fn new_for_channel(channel: Option<CameraChannel>) -> windows::core::Result<IMFMediaSourceEx> {
+        Self::new_with_transport(channel.map_or(Transport::Unavailable, Transport::Channel))
+    }
+
+    #[allow(unsafe_code)]
+    fn new_with_transport(transport: Transport) -> windows::core::Result<IMFMediaSourceEx> {
         // SAFETY: Media Foundation helper calls creating attributes, media types,
         // stream descriptor, presentation descriptor, and event queues.
         unsafe {
@@ -247,8 +314,7 @@ impl VcamMediaSource {
             profile_collection.AddProfile(&legacy_profile)?;
             attrs.SetUnknown(&MF_DEVICEMFT_SENSORPROFILE_COLLECTION, &profile_collection)?;
 
-            let modes =
-                if mapping_name.starts_with("Local\\NectarlinkVcamSrcTest_") { &MODES[..2] } else { MODES };
+            let modes = if transport.is_source_test() { &MODES[..2] } else { MODES };
             let mut media_types = Vec::with_capacity(modes.len() * 2);
             for &(w, h, fps) in modes {
                 media_types.push(Some(create_video_media_type(&MFVideoFormat_NV12, w, h, fps)?));
@@ -270,7 +336,7 @@ impl VcamMediaSource {
             pd.SelectStream(0)?;
 
             let core = Arc::new(SourceCore {
-                mapping_name: mapping_name.clone(),
+                transport: transport.clone(),
                 inner: Mutex::new(SourceInner {
                     state: SourceState::Stopped,
                     ever_started: false,
@@ -281,7 +347,7 @@ impl VcamMediaSource {
                 }),
             });
 
-            let stream = VcamMediaStream::create(Arc::downgrade(&core), &sd, mapping_name)?;
+            let stream = VcamMediaStream::create(Arc::downgrade(&core), &sd, transport)?;
             if let Ok(mut guard) = core.inner.lock() {
                 guard.stream = Some(stream);
             }
@@ -675,13 +741,13 @@ struct StreamInner {
 #[implement(IMFMediaStream2, IMFMediaStream, IMFMediaEventGenerator)]
 pub struct VcamMediaStream {
     _guard: ObjectGuard,
-    mapping_name: String,
+    transport: Transport,
     inner: Mutex<StreamInner>,
 }
 
 impl std::fmt::Debug for VcamMediaStream {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("VcamMediaStream").field("mapping_name", &self.mapping_name).finish()
+        f.debug_struct("VcamMediaStream").field("transport", &self.transport).finish()
     }
 }
 
@@ -689,7 +755,7 @@ impl VcamMediaStream {
     fn create(
         source: Weak<SourceCore>,
         sd: &IMFStreamDescriptor,
-        mapping_name: String,
+        transport: Transport,
     ) -> windows::core::Result<IMFMediaStream> {
         unsafe {
             let events = MFCreateEventQueue()?;
@@ -701,11 +767,11 @@ impl VcamMediaStream {
             attrs.SetUINT32(&MF_DEVICESTREAM_FRAMESERVER_SHARED, 1)?;
             attrs
                 .SetUINT32(&MF_DEVICESTREAM_ATTRIBUTE_FRAMESOURCE_TYPES, MFFrameSourceTypes_Color.0 as u32)?;
-            let mapping = SharedFrameMapping::for_camera(&mapping_name).ok().map(Arc::new);
-            let gpu_reader = if mapping_name == DEFAULT_MAPPING_NAME { GpuReader::new().ok() } else { None };
+            let mapping = transport.open_frames();
+            let gpu_reader = transport.gpu_reader();
             let stream: IMFMediaStream = Self {
                 _guard: ObjectGuard::new(),
-                mapping_name,
+                transport,
                 inner: Mutex::new(StreamInner {
                     state: MF_STREAM_STATE_STOPPED,
                     shutdown: false,
@@ -741,7 +807,7 @@ impl VcamMediaStream {
             return Err(MF_E_SHUTDOWN.into());
         }
         if guard.mapping.is_none() {
-            guard.mapping = SharedFrameMapping::for_camera(&self.mapping_name).ok().map(Arc::new);
+            guard.mapping = self.transport.open_frames();
         }
         if guard.sample_allocator.is_none() {
             let device = guard.gpu_reader.as_mut().and_then(|reader| reader.active_device().ok().flatten());
@@ -950,7 +1016,7 @@ impl IMFMediaStream_Impl for VcamMediaStream_Impl {
                 return Err(E_INVALIDARG.into());
             }
             if guard.mapping.is_none() {
-                guard.mapping = SharedFrameMapping::for_camera(&self.mapping_name).ok().map(Arc::new);
+                guard.mapping = self.transport.open_frames();
             }
 
             unsafe {
@@ -1258,9 +1324,15 @@ impl IMFActivate_Impl for VcamMediaSourceActivate_Impl {
                 None => true,
             };
             if needs_create {
-                let created = VcamMediaSource::new_with_mapping(DEFAULT_MAPPING_NAME)?;
+                let created = VcamMediaSource::new_for_channel(camera_channel(&self.attrs))?;
                 let source_attrs = unsafe { created.GetSourceAttributes() }?;
                 merge_attributes(&self.attrs, &source_attrs)?;
+                // The source's attributes are visible to Frame Server and its
+                // clients; the channel's details only matter here.
+                unsafe {
+                    let _ = source_attrs.DeleteItem(&OWNER_SID_ATTRIBUTE);
+                    let _ = source_attrs.DeleteItem(&SECRET_ATTRIBUTE);
+                }
                 source.replace(created);
             }
             let source = source.as_ref().ok_or(E_UNEXPECTED)?;
@@ -1559,6 +1631,59 @@ mod tests {
             assert_eq!((frame_size >> 32) as u32, 3840);
             assert_eq!(frame_size as u32, 2160);
             source.Shutdown().unwrap();
+            let _ = MFShutdown();
+        }
+    }
+
+    #[test]
+    fn activation_takes_the_channel_from_the_camera_attributes() {
+        const OWNER: &str = "S-1-5-21-1000-2000-3000-1001";
+        const SECRET: &str = "00112233445566778899aabbccddeeff";
+        let _mf = MF_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        unsafe {
+            MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET).unwrap();
+            let store = || {
+                let mut attrs = None;
+                MFCreateAttributes(&mut attrs, 2).unwrap();
+                attrs.unwrap()
+            };
+
+            let attrs = store();
+            attrs.SetString(&OWNER_SID_ATTRIBUTE, &windows::core::HSTRING::from(OWNER)).unwrap();
+            attrs.SetString(&SECRET_ATTRIBUTE, &windows::core::HSTRING::from(SECRET)).unwrap();
+            assert_eq!(camera_channel(&attrs), CameraChannel::new(OWNER, SECRET));
+
+            // A camera made without both attributes, or with values that
+            // aren't a SID and a secret, gets no channel and shows the placeholder.
+            let missing_secret = store();
+            missing_secret.SetString(&OWNER_SID_ATTRIBUTE, &windows::core::HSTRING::from(OWNER)).unwrap();
+            assert_eq!(camera_channel(&missing_secret), None);
+            assert_eq!(camera_channel(&store()), None);
+
+            let crafted = store();
+            crafted
+                .SetString(
+                    &OWNER_SID_ATTRIBUTE,
+                    &windows::core::HSTRING::from(format!("{OWNER})(A;;GA;;;WD)")),
+                )
+                .unwrap();
+            crafted.SetString(&SECRET_ATTRIBUTE, &windows::core::HSTRING::from(SECRET)).unwrap();
+            assert_eq!(camera_channel(&crafted), None);
+
+            let oversized = store();
+            oversized
+                .SetString(&OWNER_SID_ATTRIBUTE, &windows::core::HSTRING::from("S-1-5".repeat(100)))
+                .unwrap();
+            oversized.SetString(&SECRET_ATTRIBUTE, &windows::core::HSTRING::from(SECRET)).unwrap();
+            assert_eq!(camera_channel(&oversized), None);
+
+            let wrong_type = store();
+            wrong_type.SetUINT32(&OWNER_SID_ATTRIBUTE, 1).unwrap();
+            wrong_type.SetString(&SECRET_ATTRIBUTE, &windows::core::HSTRING::from(SECRET)).unwrap();
+            assert_eq!(camera_channel(&wrong_type), None);
+
+            assert!(Transport::Unavailable.open_frames().is_none());
+            assert!(Transport::Unavailable.gpu_reader().is_none());
             let _ = MFShutdown();
         }
     }

@@ -217,9 +217,10 @@ async fn pump(
 async fn pump_until(
     stopped: &tokio::sync::Notify,
     mut send: SendStream,
-    mut recv: RecvStream,
+    recv: RecvStream,
     mut audio: impl FnMut(u64, Vec<u8>),
 ) {
+    let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
     loop {
         let packet = tokio::select! {
             _ = stopped.notified() => break,
@@ -239,7 +240,7 @@ async fn pump_until(
             }
         }
     }
-    let _ = recv.stop(VarInt::from_u32(calls::AUDIO_STOPPED));
+    let _ = recv.into_inner().stop(VarInt::from_u32(calls::AUDIO_STOPPED));
     let _ = send.finish();
 }
 

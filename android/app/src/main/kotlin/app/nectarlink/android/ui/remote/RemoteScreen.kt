@@ -74,7 +74,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -117,6 +116,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
@@ -125,6 +128,8 @@ import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 enum class RemoteMode { Touchpad, AirMouse, Presentation, Screen }
 
@@ -187,17 +192,20 @@ fun RemoteScreen(
         }
     }
 
-    // Check access on entry and poll while denied so the prompt banner clears
-    // as soon as the user clicks Allow on the PC.
-    LaunchedEffect(device.id, device.online) {
+    // Check access on entry and poll while denied (only while visible) so the
+    // prompt banner clears as soon as the user clicks Allow on the PC.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(device.id, device.online, lifecycle) {
         if (!device.online) {
             access = Core.RemoteAccess.Offline
             return@LaunchedEffect
         }
-        access = core.remoteCheck(device.id)
-        while (access == Core.RemoteAccess.Denied && device.online) {
-            delay(1_500)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             access = core.remoteCheck(device.id)
+            while (access == Core.RemoteAccess.Denied && device.online) {
+                delay(1_500)
+                access = core.remoteCheck(device.id)
+            }
         }
     }
 
@@ -508,7 +516,14 @@ private fun TouchpadSurface(
 ) {
     var dragging by remember { mutableStateOf(false) }
     var touchPoint by remember { mutableStateOf<Offset?>(null) }
-    val gestures = core.state.collectAsState().value.devices.firstOrNull { it.id == pcId }?.has("input.gestures") == true
+    val initialGestures = remember(core, pcId) {
+        core.state.value.device(pcId)?.has("input.gestures") == true
+    }
+    val gestures by remember(core, pcId) {
+        core.state
+            .map { it.device(pcId)?.has("input.gestures") == true }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialGestures)
     val primaryColor = MaterialTheme.colorScheme.primary
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
     val touchpadDesc = stringResource(R.string.remote_mode_touchpad)

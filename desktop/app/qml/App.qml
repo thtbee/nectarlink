@@ -67,7 +67,8 @@ QtObject {
                 app.shelfWindow.destroy()
                 app.shelfWindow = null
             }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.mediaFlyoutOpen && !Webcam.windowOpen)
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen
+                    && !Webcam.windowOpen)
                 trayTrimTimer.restart()
         }
     }
@@ -96,7 +97,8 @@ QtObject {
                 app.mediaFlyoutWindow.destroy()
                 app.mediaFlyoutWindow = null
             }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !Webcam.windowOpen)
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.edgeDropOpen
+                    && !Webcam.windowOpen)
                 trayTrimTimer.restart()
         }
     }
@@ -124,7 +126,35 @@ QtObject {
                 app.cameraWindow.destroy()
                 app.cameraWindow = null
             }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen)
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen
+                    && !AppController.edgeDropOpen)
+                trayTrimTimer.restart()
+        }
+    }
+
+    property var edgeDropWindow: null
+    readonly property Component edgeDropWindowComponent: Component {
+        EdgeDropWindow {}
+    }
+
+    function syncEdgeDropWindow() {
+        if (AppController.edgeDropOpen) {
+            trayTrimTimer.stop()
+            if (!app.edgeDropWindow) {
+                const w = edgeDropWindowComponent.createObject(app)
+                if (w) {
+                    app.edgeDropWindow = w
+                } else {
+                    console.warn("EdgeDropWindow createObject failed:", edgeDropWindowComponent.errorString())
+                }
+            }
+        } else {
+            if (app.edgeDropWindow) {
+                app.edgeDropWindow.destroy()
+                app.edgeDropWindow = null
+            }
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen
+                    && !Webcam.windowOpen)
                 trayTrimTimer.restart()
         }
     }
@@ -159,7 +189,7 @@ QtObject {
                 }
             }
         }
-        if (!app.mainWindow && Object.keys(current).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen
+        if (!app.mainWindow && Object.keys(current).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen
                 && !Webcam.windowOpen)
             trayTrimTimer.restart()
     }
@@ -169,7 +199,7 @@ QtObject {
     readonly property Timer trayTrimTimer: Timer {
         interval: 350
         onTriggered: {
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen
                     && !Webcam.windowOpen) {
                 gc()
                 AppController.trimWorkingSet()
@@ -232,6 +262,7 @@ QtObject {
         app.syncShelfWindow()
         app.syncMediaFlyoutWindow()
         app.syncCameraWindow()
+        app.syncEdgeDropWindow()
         app.syncIslandWindow()
         if (!startMinimized) {
             showMain()
@@ -277,6 +308,9 @@ QtObject {
         }
         function onMediaFlyoutOpenChanged() {
             app.syncMediaFlyoutWindow()
+        }
+        function onEdgeDropOpenChanged() {
+            app.syncEdgeDropWindow()
         }
     }
 
