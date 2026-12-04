@@ -1011,10 +1011,11 @@ fn extract_dropped_paths(pdataobj: &Ref<'_, IDataObject>) -> Vec<PathBuf> {
     paths
 }
 
-/// The dropped files the pill sends: not the ones staged to be dragged out of
-/// a mirror window (D845), which would only go back to the phone they came from.
+/// The dropped files the pill sends: not the ones a mirror window offers to
+/// drag out (D845), staged for the drag or just shared by the phone, which
+/// would only go back to the phone they came from.
 fn sendable(paths: Vec<PathBuf>) -> Vec<PathBuf> {
-    keep_sendable(paths, crate::mirror_drag::is_staged)
+    keep_sendable(paths, crate::mirror_drag::is_offered)
 }
 
 fn keep_sendable(paths: Vec<PathBuf>, staged: impl Fn(&Path) -> bool) -> Vec<PathBuf> {

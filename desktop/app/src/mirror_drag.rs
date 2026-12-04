@@ -311,6 +311,14 @@ impl State {
         true
     }
 
+    /// Whether `path` is one of the files a phone just shared, compared as
+    /// [`path_key`] does.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn is_shared(&self, path: &Path) -> bool {
+        let wanted = path_key(path);
+        !wanted.is_empty() && self.shared.values().flatten().any(|p| path_key(p) == wanted)
+    }
+
     fn remember_ended(&mut self, transfer: &str) {
         if !self.ended.iter().any(|t| t == transfer) {
             self.ended.push_back(transfer.to_owned());
@@ -859,26 +867,33 @@ fn staging_root_at(data_dir: &Path) -> PathBuf {
     data_dir.join("cache").join("mirror-drag")
 }
 
-/// Whether `path` is a file staged here to be dragged out of a mirror window.
-/// The screen-edge drop (#754) leaves these alone, so a file dragged out of a
-/// mirror window and let go over its pill isn't sent straight back.
+/// Whether `path` is a file a mirror window offers to drag onto the PC: one
+/// staged here for the drag, or one a phone just shared (its **Just shared**
+/// tiles and chip). The screen-edge drop (#754) leaves these alone, so a file
+/// dragged out of a mirror window and let go over its pill isn't sent
+/// straight back to the phone it came from.
 #[cfg(windows)]
-pub fn is_staged(path: &Path) -> bool {
+pub fn is_offered(path: &Path) -> bool {
     core_host::try_host().is_some_and(|host| is_staged_under(&staging_root_at(&host.data_dir), path))
+        || state(|s| s.is_shared(path))
 }
 
-/// Whether `path` is inside `root` (not `root` itself). On Windows, paths
-/// compare without case and with either slash, and a `\\?\` prefix on either
-/// side is ignored, since a dropped path can come in any of those spellings.
+/// `p` as paths are compared here. On Windows, without case and with either
+/// slash, and a `\\?\` prefix is ignored, since a dropped path can come in any
+/// of those spellings.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn path_key(p: &Path) -> String {
+    let s = p.to_string_lossy();
+    let s = s.strip_prefix(r"\\?\").unwrap_or(&s);
+    let s = if cfg!(windows) { s.replace('/', "\\").to_lowercase() } else { s.to_owned() };
+    s.trim_end_matches(std::path::MAIN_SEPARATOR).to_owned()
+}
+
+/// Whether `path` is inside `root` (not `root` itself), compared as
+/// [`path_key`] does.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn is_staged_under(root: &Path, path: &Path) -> bool {
-    fn key(p: &Path) -> String {
-        let s = p.to_string_lossy();
-        let s = s.strip_prefix(r"\\?\").unwrap_or(&s);
-        let s = if cfg!(windows) { s.replace('/', "\\").to_lowercase() } else { s.to_owned() };
-        s.trim_end_matches(std::path::MAIN_SEPARATOR).to_owned()
-    }
-    let (root, path) = (key(root), key(path));
+    let (root, path) = (path_key(root), path_key(path));
     !root.is_empty()
         && path.len() > root.len() + 1
         && path.starts_with(&root)
@@ -1636,6 +1651,40 @@ mod tests {
         // A sibling whose name only starts the same isn't inside it.
         assert!(!is_staged_under(&root, &tmp.path().join("cache").join("mirror-drag-old").join("a.jpg")));
         assert!(!is_staged_under(Path::new(""), &staged));
+    }
+
+    #[test]
+    fn files_a_phone_just_shared_are_told_apart_from_others() {
+        let tmp = tempfile::tempdir().unwrap();
+        let received = tmp.path().join("Downloads").join("NectarLink").join("b.zip");
+        let mut s = State::default();
+        assert!(!s.is_shared(&received), "nothing shared yet");
+        s.remember_shared(device(1), std::slice::from_ref(&received), Instant::now());
+        assert!(s.is_shared(&received));
+        assert!(
+            !s.is_shared(&tmp.path().join("Downloads").join("b.zip")),
+            "a file of the same name elsewhere"
+        );
+        assert!(!s.is_shared(&tmp.path().join("Downloads").join("NectarLink")), "its folder");
+        assert!(!s.is_shared(Path::new("")));
+        // Unpairing the phone forgets what it shared.
+        assert!(s.forget(device(1)).is_empty(), "nothing was on its way");
+        assert!(!s.is_shared(&received));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn shared_files_match_in_any_windows_spelling() {
+        let mut s = State::default();
+        let received = PathBuf::from(r"C:\Users\Me\Downloads\NectarLink\b.zip");
+        s.remember_shared(device(2), &[received], Instant::now());
+        for path in [
+            r"c:\users\me\downloads\nectarlink\B.ZIP",
+            r"\\?\C:\Users\Me\Downloads\NectarLink\b.zip",
+            "C:/Users/Me/Downloads/NectarLink/b.zip",
+        ] {
+            assert!(s.is_shared(Path::new(path)), "{path}");
+        }
     }
 
     #[cfg(windows)]

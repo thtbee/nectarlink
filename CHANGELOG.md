@@ -279,8 +279,9 @@ change things that need a step from you, and its notes say so.
   in its Download folder, and what it just shared with the PC. Drag one onto the desktop, a
   folder or an app. A file that isn't on the PC yet comes over first, with its progress on the
   tile, and the drag starts as soon as it's here. Files the phone shares while its window is
-  open also show in a chip you can drag straight out. Dropping files from the PC onto the
-  window still sends them to the phone. Thanks to [@aihehye](https://github.com/aihehye) for
+  open also show in a chip you can drag straight out. The screen-edge drop pill leaves all of
+  these alone, so one let go over it isn't sent back to the phone. Dropping files from the PC
+  onto the window still sends them to the phone. Thanks to [@aihehye](https://github.com/aihehye) for
   the idea ([Discussion #845](https://github.com/thtbee/nectarlink/discussions/845)).
 - **Choose what each click on the tray icon does.** Left-click, double-click, middle-click and
   middle double-click can each open NectarLink, show or hide its window, open the Command
