@@ -215,6 +215,31 @@ async fn always_asks_every_time_and_a_no_is_final() {
 }
 
 #[tokio::test]
+async fn pausing_while_the_user_decides_stops_the_approved_action() {
+    let host = FakeHost {
+        answers: Mutex::new(vec![Decision::Allow]),
+        delay: Duration::from_millis(250),
+        ..Default::default()
+    };
+    let s = setup(host, &[(Scope::Messages, Access::Write)]);
+    let invoke = s.gw.invoke(&s.caller, "t.always", json!({ "body": "hi" }));
+    let pause = async {
+        for _ in 0..100 {
+            if !s.host.asked.lock().unwrap().is_empty() {
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(s.host.asked.lock().unwrap().len(), 1, "the confirmation is open");
+        let mut client = s.gw.store().client(&s.client_id).unwrap().unwrap();
+        client.paused = true;
+        s.gw.store().update_client(&client).unwrap();
+    };
+    let (result, ()) = tokio::join!(invoke, pause);
+    assert_eq!(result.unwrap_err().code, Code::ClientPaused);
+}
+
+#[tokio::test]
 async fn first_use_can_be_remembered() {
     let host = FakeHost::default();
     host.answers.lock().unwrap().push(Decision::AllowAlways);

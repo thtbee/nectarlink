@@ -332,9 +332,48 @@ impl Gateway {
         record.confirm = self
             .confirm(client, def, &args, review.as_ref(), device_name.as_deref(), confirmation_id)
             .await?;
+        // Access can change while the user is deciding: pausing the agent,
+        // narrowing its scopes or devices, read-only mode, or the device's own
+        // permission must win over an approval that was already open.
+        let current =
+            self.store.client(&client.id).map_err(|e| ActionError::internal(e.to_string()))?.ok_or_else(
+                || {
+                    ActionError::new(Code::Unauthenticated, "This agent isn't known to NectarLink.")
+                        .user_action("Add the agent in NectarLink: Settings > AI agents.")
+                },
+            )?;
+        if current.paused {
+            return Err(ActionError::new(Code::ClientPaused, "This agent is paused in NectarLink.")
+                .user_action("Resume it in NectarLink: Settings > AI agents."));
+        }
+        if !current.holds(def.grant()) {
+            return Err(ActionError::new(
+                Code::ScopeDenied,
+                format!("This agent doesn't have the {} permission.", def.grant().to_text()),
+            )
+            .user_action(format!(
+                "In NectarLink, Settings > AI agents, give this agent {} if you want it to do this.",
+                def.grant().to_text()
+            ))
+            .details(json!({ "scope": def.grant().to_text() })));
+        }
+        if def.access == Access::Write && (self.switches().read_only || current.read_only) {
+            return Err(ActionError::new(Code::ReadOnly, "Agents are read-only in NectarLink right now.")
+                .user_action("Turn off read-only in NectarLink: Settings > AI agents."));
+        }
+        if let Some(id) = device {
+            if current.devices.as_ref().is_some_and(|set| !set.contains(&id.to_string())) {
+                return Err(ActionError::new(Code::DeviceNotAllowed, "This agent may not use this device."));
+            }
+            let node = node
+                .as_ref()
+                .ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+            check_toggle(node, id, def.scope)?;
+        }
         // The user may have edited the tile while the window was open: what
-        // runs must still be what they approved.
-        if review.is_some() && self.review(client, def, &args, node.as_deref())? != review {
+        // runs must still be what they approved. Check it with the access the
+        // agent has now, not the access it had when the window opened.
+        if review.is_some() && self.review(&current, def, &args, node.as_deref())? != review {
             return Err(ActionError::new(
                 Code::InvalidArguments,
                 "The tile changed while waiting for the user. Ask again.",
@@ -344,9 +383,9 @@ impl Gateway {
             node,
             host: self.host.clone(),
             device,
-            show_codes: client.holds(Grant::new(Scope::NotificationsSensitive, Access::Read)),
-            grants: client.grants.clone(),
-            devices: client.devices.clone(),
+            show_codes: current.holds(Grant::new(Scope::NotificationsSensitive, Access::Read)),
+            grants: current.grants.clone(),
+            devices: current.devices.clone(),
             events: self.events.clone(),
         };
         let out = tokio::time::timeout(RUN_TIMEOUT, (def.run)(ctx, args))
