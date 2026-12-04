@@ -797,16 +797,17 @@ class PhoneStorage(
 
         /** Validates a single path segment (no `/`, `\`, `..`, `.`, NUL, or control chars). */
         internal fun isValidName(name: String): Boolean {
-            if (name.isEmpty() || name.length > 255 || name == "." || name == "..") return false
+            if (name.isEmpty() || name.toByteArray(Charsets.UTF_8).size > 255 || name == "." || name == "..") return false
             return name.all { c -> c != '/' && c != '\\' && c != '\u0000' && !c.isISOControl() }
         }
 
         /** Validates a non-empty relative path (`a/b/c`). */
         internal fun isValidPath(path: String): Boolean {
-            if (path.isEmpty() || path.length > 1024 || path.startsWith('/') || path.endsWith('/')) {
+            if (path.isEmpty() || path.toByteArray(Charsets.UTF_8).size > 1024 || path.startsWith('/') || path.endsWith('/')) {
                 return false
             }
-            return path.split('/').all(::isValidName)
+            val segments = path.split('/')
+            return segments.size <= 32 && segments.all(::isValidName)
         }
 
         /** Validates a directory path (`""` for the root or a valid relative path). */
