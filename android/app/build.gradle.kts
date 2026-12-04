@@ -33,6 +33,17 @@ val appVersionCode: Int = run {
     major * 10_000_000 + minor * 100_000 + patch * 1_000 + build
 }
 
+// F-Droid's update checker reads the version from android/app/version.properties, since
+// it can't run this file (metadata/app.nectarlink.yml). .github/scripts/set-version.sh
+// writes both; a release that says otherwise there stops here, before it's tagged.
+if ('-' !in appVersion && '+' !in appVersion) {
+    val written = java.util.Properties().apply { file("version.properties").reader().use { load(it) } }
+    require(written.getProperty("versionName") == appVersion && written.getProperty("versionCode") == appVersionCode.toString()) {
+        "android/app/version.properties says ${written.getProperty("versionName")} (${written.getProperty("versionCode")}), " +
+            "Cargo.toml $appVersion ($appVersionCode): run .github/scripts/set-version.sh $appVersion"
+    }
+}
+
 /**
  * The cargo to build the core with: the one on PATH, or else rustup's in
  * ~/.cargo/bin (F-Droid's build server installs Rust there, in a shell Gradle
@@ -237,6 +248,17 @@ composeCompiler {
 // them when needed. Rust is always built in release: debug builds of the
 // core are large and slow.
 
+/** PATH for the tasks that run cargo (an object, so the task classes below can use it). */
+object CargoPath {
+    /**
+     * PATH with the folder of [cargo] first, when it's a full path (rustup's in
+     * ~/.cargo/bin, on F-Droid's build server): what cargo starts by name, cargo-ndk,
+     * rustc and build scripts, is found there too. Null for a cargo found on PATH.
+     */
+    fun forCargo(cargo: String): String? =
+        File(cargo).takeIf { it.isAbsolute }?.parentFile?.let { it.path + File.pathSeparator + System.getenv("PATH").orEmpty() }
+}
+
 /** Builds the Rust core into `<outputDir>/<abi>/libnectarlink_ffi.so`. */
 abstract class CargoNdkBuild : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
@@ -253,6 +275,7 @@ abstract class CargoNdkBuild : DefaultTask() {
         exec.exec {
             workingDir = workspace.get().asFile
             environment("ANDROID_NDK_HOME", ndk.get().asFile.absolutePath)
+            CargoPath.forCargo(cargoBinary.get())?.let { environment("PATH", it) }
             commandLine(
                 buildList {
                     addAll(listOf(cargoBinary.get(), "ndk", "--platform", "26", "-o", outputDir.get().asFile.path))
@@ -282,6 +305,7 @@ abstract class UniffiBindgen : DefaultTask() {
     fun generate() {
         exec.exec {
             workingDir = workspace.get().asFile
+            CargoPath.forCargo(cargoBinary.get())?.let { environment("PATH", it) }
             commandLine(
                 cargoBinary.get(), "run", "--quiet", "--locked", "-p", "nectarlink-ffi", "--features", "bindgen",
                 "--bin", "uniffi-bindgen", "--", "generate", "--library", library.get().asFile.path,

@@ -677,6 +677,8 @@ object Elevated {
     /** Connects and starts the input helper (when set up; again after it stopped). */
     suspend fun start(): Boolean = withContext(Dispatchers.IO) {
         if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return@withContext false
+        // The Play build: never before the user accepted Elevated's disclosure (see [consented]).
+        if (!consented()) return@withContext false
         setHeld(false)
         if (hasSystemService()) {
             val client = serviceClient
@@ -939,11 +941,17 @@ object Elevated {
      * others get it when Elevated starts, [grants]); without the helper running it
      * comes at its next start.
      */
-    fun grantSecureSettings() {
+    fun grantSecureSettings(onGranted: () -> Unit = {}) {
         if (!BuildConfig.PLAY || !::context.isInitialized) return
-        if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) return
+        val granted = { context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED }
+        if (granted()) return onGranted()
         if (!running) return
         runCommand(InputServer.SECURE_SETTINGS_GRANT)
+        // The helper runs `pm grant` after the line goes out: what needs the permission
+        // waits for it, rather than finding it missing straight away.
+        scope.launch {
+            if (SecureSettingsGrant.await(granted)) withContext(Dispatchers.Main) { onGranted() }
+        }
     }
 
     /** Whether Elevated may turn Wireless debugging on now, on [network] ([WirelessDebuggingGuard]). */
@@ -998,7 +1006,9 @@ object Elevated {
         // sent by text still reach PCs through Messages.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             if (!BuildConfig.PLAY && !NotificationListener.canReadSensitive(context)) {
-                add("appops set $pkg ${NotificationListener.OP_SENSITIVE_NAME} allow")
+                // Written out here, in a branch the Play build doesn't have, so its code
+                // carries no trace of the grant (android/scripts/check-store-build.py).
+                add("appops set $pkg RECEIVE_SENSITIVE_NOTIFICATIONS allow")
             }
             if (NotificationListener.hasAccess(context)) {
                 add("cmd notification allow_listener $pkg/${NotificationListener::class.java.name}")
@@ -1140,13 +1150,20 @@ object Elevated {
         if (romServiceHasAllCapabilities() || held || input != null || BankingPause.isPaused(context)) {
             return@withContext running
         }
-        // The Play build starts Elevated only for a user who read what it does and turned
-        // it on (its disclosure), never just because the phone is plugged into a PC.
-        if (!app.nectarlink.android.ui.Disclosures.accepted(context, app.nectarlink.android.ui.Disclosures.Kind.Elevated)) {
-            return@withContext false
-        }
+        if (!consented()) return@withContext false
         lock.withLock { input != null || startOverUsbLocked() }
     }
+
+    /**
+     * Whether Elevated may start: always outside Play; in the Play build only once the
+     * user accepted its disclosure. Checked by [start] and by [startOverUsbLocked]
+     * itself, which every start over USB goes through (a PC on USB would otherwise
+     * start it on a fresh install), and pinned by `ElevatedConsentTest`.
+     */
+    private fun consented(): Boolean = ElevatedConsent.mayStart(
+        play = BuildConfig.PLAY,
+        accepted = app.nectarlink.android.ui.Disclosures.accepted(context, app.nectarlink.android.ui.Disclosures.Kind.Elevated),
+    )
 
     /**
      * Asks the PC this phone is plugged into to run the grants and start the
@@ -1154,6 +1171,7 @@ object Elevated {
      * comes out (its socket then closes, see [connectSocketLocked]).
      */
     private suspend fun startOverUsbLocked(): Boolean {
+        if (!consented()) return false
         val app = context.applicationContext as? app.nectarlink.android.NectarlinkApplication ?: return false
         val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val port = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, token, grants()) ?: return false
@@ -1705,10 +1723,11 @@ object Elevated {
      * True when a PC may look after this phone's apps through the shell
      * helper (#762): it runs, and NectarLink runs for the phone's main user,
      * whose apps the helper's commands act on. The system service has no
-     * such calls.
+     * such calls. Never in the Play build, where a PC doesn't stop, clear or
+     * turn off other apps (not offered, and the helper refuses it too).
      */
     val supportsAppManage: Boolean
-        get() = helper != null && android.os.Process.myUid() / PER_USER_RANGE == 0
+        get() = !BuildConfig.PLAY && helper != null && android.os.Process.myUid() / PER_USER_RANGE == 0
 
     /** How a [manageApp] went. */
     enum class ManageReply { DONE, REFUSED, FAILED, UNAVAILABLE }

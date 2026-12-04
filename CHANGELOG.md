@@ -15,8 +15,9 @@ change things that need a step from you, and its notes say so.
   itself or install apps sent from a PC, and phone storage on the PC uses the folders you pick.
   It says what it shares before Android asks for texts, calls, contacts, photos, notifications or
   your list of apps. With Elevated it never starts the camera or microphone without a tap on the
-  phone, leaves one-time codes Android hides alone, and turns Wireless debugging back on only if
-  you ask it to, and uninstalling an app or deleting photos from the PC asks on the phone.
+  phone, leaves one-time codes Android hides alone, turns Wireless debugging back on only if you
+  ask it to, and doesn't let a PC stop, clear or turn off other apps. Uninstalling an app or
+  deleting photos from the PC asks on the phone, and the PC says to confirm there.
   Neither build is in a store yet. Thanks to [@aihehye](https://github.com/aihehye) for the
   F-Droid build ([#630](https://github.com/thtbee/nectarlink/pull/630),
   [#344](https://github.com/thtbee/nectarlink/issues/344)).

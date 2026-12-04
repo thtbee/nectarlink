@@ -88,6 +88,12 @@ PLAY_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [
     b"buymeacoffee.com",
     b"github.com/thtbee/nectarlink/releases",
     b"github.com/thtbee/nectarlink/issues/",
+    # Elevated's self-grant of Android 15's sensitive-notification access (only
+    # written out in branches the Play build doesn't have).
+    b"RECEIVE_SENSITIVE_NOTIFICATIONS",
+    # The screen that started the camera or microphone without a tap: out of the
+    # manifest, and so out of the code too.
+    b"Lapp/nectarlink/android/service/PcStartActivity;",
 ]
 FDROID_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [b"play.google.com", b"market://"]
 

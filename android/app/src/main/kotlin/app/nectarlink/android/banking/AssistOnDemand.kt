@@ -82,8 +82,10 @@ object AssistOnDemand {
             cancelOff()
             giveBack(context)
         } else {
-            // The Play build's Elevated gives itself the secure settings only for what uses them.
-            app.nectarlink.android.elevated.Elevated.grantSecureSettings()
+            // The Play build's Elevated gives itself the secure settings only for what uses
+            // them, so it looks again once they're granted.
+            val later = context.applicationContext
+            Elevated.grantSecureSettings { reconcile(later) }
             reconcile(context)
         }
     }

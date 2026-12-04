@@ -635,7 +635,11 @@ class PhoneStorage(
 
         /** Whether full shared-storage access (`MANAGE_EXTERNAL_STORAGE` on Android 11+) is granted. */
         fun hasAllFilesAccess(context: Context): Boolean =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // The Play build never has it on Android 11 and later, even with an app-op left
+            // over from the GitHub build it was installed over.
+            if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                false
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Environment.isExternalStorageManager()
             } else {
                 ContextCompat.checkSelfPermission(

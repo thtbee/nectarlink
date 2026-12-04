@@ -65,6 +65,9 @@ capability is missing.
 | `clip.share` | Sends the clipboard when the user taps "Send" | app update |
 | `clip.read.auto` | Sends clipboard changes automatically, in the background | Elevated |
 | `photos.read` | Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files on request ([photos](photos.md)) | photos permission |
+| `photos.delete.ask` | Moves photos a PC deletes to the trash only after the user confirms on the phone; `photos.delete` answers `0` at once ([photos](photos.md)) | the Google Play build |
+| `mirror.apps.uninstall` | Uninstalls an app a PC asks for, answering once it's gone ([mirroring](mirror.md)) | Elevated; Google Play build: once the app list is allowed |
+| `mirror.apps.uninstall.ask` | With `mirror.apps.uninstall`: asks the user first in Android's own dialog, so the PC says to confirm on the phone | the Google Play build |
 | `elevated.usb` | Starts a USB-connected phone's Elevated helper over adb ([Elevated over USB](elevated-usb.md)) | adb on the PC |
 | `mirror.capture` | Streams its screen (with the system's capture prompt at Basic; [mirroring](mirror.md)) | app update |
 | `mirror.pace` | Reports video packets as they arrive, and paces what it sends by those reports ([mirroring](mirror.md) §3) | app update |

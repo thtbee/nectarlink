@@ -213,8 +213,6 @@ class NotificationListener : NotificationListenerService() {
             }.getOrDefault(false)
         }
 
-        /** The app-op's name for `appops set`. */
-        const val OP_SENSITIVE_NAME = "RECEIVE_SENSITIVE_NOTIFICATIONS"
         private const val OP_SENSITIVE = "android:receive_sensitive_notifications"
 
         fun component(context: Context) = ComponentName(context, NotificationListener::class.java)

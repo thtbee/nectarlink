@@ -16,6 +16,7 @@ their store allows and in who updates them.
 | Ring and unlock prompts over the lock screen (full-screen intent, draw over apps) | Yes | No: a high-priority notification | Yes |
 | Asks to run unrestricted in the background | Yes | No: opens the battery settings list | Yes |
 | Nectarlink Services (custom ROM add-on) | Yes | No | Yes |
+| A PC stopping, clearing or turning off phone apps (Elevated, #762) | Yes | No | Yes |
 | Donation and GitHub links | Yes | No (a privacy page link instead) | Yes |
 | Disclosures before Android's permission prompts | No | Yes | No |
 | Anonymous daily count | On by default | On by default | Off by default |
@@ -100,12 +101,23 @@ Play's policies, and the review of this build (owner decisions of 2026-11-24 and
     messaging app's own Mark as read still works);
   - never starts the camera or microphone for a PC without a tap on the phone
     (no "Start without asking", no `PcStartActivity`);
-  - starts over USB only for a user who accepted its disclosure.
+  - never starts at all, however it would (Wireless debugging, Shizuku, root or
+    a PC on USB), before the user accepted its disclosure (`ElevatedConsent`,
+    checked in `Elevated.start()` and in the USB start itself);
+  - still reads the clipboard in the background, so what's copied on the phone
+    reaches the PC, and its disclosure says so;
+  - doesn't let a PC stop, clear or turn off other apps (#762 isn't offered,
+    and the helper refuses it).
 - **Uninstalling from a PC** opens Android's own uninstall dialog on the phone
   (with or without Elevated), never `pm uninstall`; the PC hears back once the
-  app is gone.
+  app is gone. The phone offers `mirror.apps.uninstall.ask`, so a 0.1.7 PC says
+  to confirm on the phone.
 - **Deleting photos from a PC** opens Android's own "Move to trash?" on the
-  phone.
+  phone, and the phone offers `photos.delete.ask`, so a 0.1.7 PC says to
+  confirm there instead of asking for All files access.
+- **The daily follow-up** (the daily count, reports waiting to go, replies to
+  them) runs every six hours in the background from the updater's stand-in,
+  since there's no update check to run it with (`FollowUpSchedule`).
 - **No GitHub paths:** no Releases link in What's new, no "Open on GitHub" in
   reports, no repository or donation rows, and the Discord invite doesn't
   promise early builds. Settings › About links the privacy page
@@ -132,6 +144,13 @@ the recipe declares, and why:
 - none for the daily count: it starts off in this build and is anonymous;
 - `NonFreeNet` isn't needed: "Connect over mobile data" uses iroh's open-source
   relays and address lookup, run by n0, only when the user turns it on.
+
+F-Droid's update checker can't run `build.gradle.kts`, which works the version
+out from `Cargo.toml`, so it reads `android/app/version.properties` at each `vX.Y.Z`
+tag. `.github/scripts/set-version.sh` writes both, and the Android build stops if a
+release's two disagree. F-Droid's build server installs Rust with rustup in a shell
+Gradle doesn't inherit, so the Gradle tasks fall back to `~/.cargo/bin/cargo` and put
+its folder first on PATH for what cargo starts.
 
 **Reproducible builds.** F-Droid can publish our own signed APK when its build
 of the same commit matches ours byte for byte. What that needs, and where we are:

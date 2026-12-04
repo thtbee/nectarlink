@@ -2787,6 +2787,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (notificationAccess) NOTIFICATION_CAPABILITIES + MEDIA_CAPABILITIES else emptyList()) +
             (if (notificationAccess && NotificationListener.canReadSensitive(context)) listOf("notify.sensitive") else emptyList()) +
             (if (_state.value.photoAccess) PHOTO_CAPABILITIES else emptyList()) +
+            // The Play build moves photos a PC deletes to the trash only after Android asks on
+            // the phone: the PC says to look there instead of "needs All files access".
+            (if (_state.value.photoAccess && BuildConfig.PLAY) listOf("photos.delete.ask") else emptyList()) +
             (if (PhoneCalls.canFollow(context)) listOf("call.state") else emptyList()) +
             (if (PhoneCalls.canControl(context)) listOf("call.control") else emptyList()) +
             (if (PhoneCalls.canControl(context) && CallCompanion.allowed(context)) listOf("call.incall") else emptyList()) +
@@ -2865,7 +2868,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     Elevated.hasCapability(NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)
                 }
             ) {
-                listOf("mirror.apps.uninstall")
+                // The Play build also says the phone asks first, so a PC says to look there.
+                if (BuildConfig.PLAY) listOf("mirror.apps.uninstall", "mirror.apps.uninstall.ask") else listOf("mirror.apps.uninstall")
             } else {
                 emptyList()
             }) +

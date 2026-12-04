@@ -29,7 +29,10 @@ import app.nectarlink.android.companion.PcCompanion
 internal object PhoneConfirm {
     // The "Requests to allow" channel, shared with a PC's other asks (PermissionAsks).
     private const val CHANNEL = "permission_asks"
-    private const val TAG = "phone_confirm"
+    /** The notifications' tag; the trash request screen clears its own with it. */
+    const val TAG = "phone_confirm"
+    /** The trash request screen's extra: its notification's ID, to clear when it opens. */
+    const val EXTRA_NOTIFICATION = "notification"
     private const val TIMEOUT_MS = 2 * 60 * 1000L
 
     /** Android's uninstall dialog for [pkg] ([label]), which [pcName] asked for. */
@@ -66,12 +69,17 @@ internal object PhoneConfirm {
     private fun trashIntent(context: Context, uris: List<Uri>): Intent =
         Intent().setClassName(context, "app.nectarlink.android.photos.TrashRequestActivity")
             .putStringArrayListExtra("uris", ArrayList(uris.map(Uri::toString)))
+            .putExtra(EXTRA_NOTIFICATION, "trash:${uris.hashCode()}".hashCode())
             // Each ask its own: a second one doesn't land in the first's open screen.
             .setData(Uri.fromParts("nectarlink-trash", uris.hashCode().toString(), null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
 
     private fun ask(context: Context, key: String, intent: Intent, title: String, text: String) {
-        if (PcCompanion.isAssociated(context) || inFront()) runCatching { context.startActivity(intent) }
+        // In front, the dialog surely opens: nothing to tap later. As the PC's companion
+        // app it may open too, but Android can drop that start without a word, so the
+        // notification still comes.
+        if (inFront() && runCatching { context.startActivity(intent) }.isSuccess) return
+        if (PcCompanion.isAssociated(context)) runCatching { context.startActivity(intent) }
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         ) {

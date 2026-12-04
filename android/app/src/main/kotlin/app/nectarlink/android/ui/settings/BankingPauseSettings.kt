@@ -175,10 +175,10 @@ internal fun BankingPauseAccess() {
                     Elevated.grantUsageAccess()
                     refreshUsageAccess()
                 }
-                // The Play build's Elevated gives itself the secure settings only for what uses them.
+                // The Play build's Elevated gives itself the secure settings only for what uses
+                // them; the card follows once they're granted.
                 if (picked.isNotEmpty()) {
-                    Elevated.grantSecureSettings()
-                    canChange = BankingPause.canChangeSettings(context)
+                    Elevated.grantSecureSettings { canChange = BankingPause.canChangeSettings(context) }
                 }
             },
             onCancel = { picking = false },

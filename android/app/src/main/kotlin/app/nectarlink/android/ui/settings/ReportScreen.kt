@@ -290,7 +290,8 @@ fun ReportScreen(
             }
             if (copied) {
                 Text(
-                    stringResource(R.string.report_copied),
+                    // The Play build has no GitHub page to paste it on.
+                    stringResource(if (StoreLinks.ISSUES.isEmpty()) R.string.report_copied_play else R.string.report_copied),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

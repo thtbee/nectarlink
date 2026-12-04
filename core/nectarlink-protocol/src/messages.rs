@@ -1584,6 +1584,10 @@ pub mod mirror {
     }
     /// Offered by phones that uninstall an app a PC asks for (Elevated, D349).
     pub const APP_UNINSTALL: &str = "mirror.apps.uninstall";
+    /// Offered with [`APP_UNINSTALL`] by phones that ask the user first, in
+    /// Android's own dialog (the Google Play build): the PC says to confirm
+    /// on the phone, and the answer may come only after the user did.
+    pub const APP_UNINSTALL_ASKS: &str = "mirror.apps.uninstall.ask";
     /// Offered by phones that look after their apps for a PC (Elevated,
     /// #762): `mirror.apps.manage`, and turned-off apps in `mirror.apps`
     /// when a PC asks for them (`AppsQuery::off`).
@@ -3259,6 +3263,10 @@ pub mod photos {
     pub const READ: &str = "photos.read";
     /// Offered by PCs that show announced photos and the phone's gallery.
     pub const SHOW: &str = "photos.show";
+    /// Offered by phones that move photos a PC deletes to the trash only after
+    /// the user confirms on the phone (the Google Play build): `photos.delete`
+    /// then answers `0` at once, and the PC says to look at the phone.
+    pub const DELETE_ASKS: &str = "photos.delete.ask";
     /// A photo's ID: at most this many bytes.
     pub const MAX_ID_BYTES: usize = 64;
     /// A preview or thumbnail: a JPEG of at most this many bytes.

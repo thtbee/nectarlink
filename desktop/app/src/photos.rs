@@ -1968,6 +1968,8 @@ pub fn delete_items(ids: Vec<String>) {
     let asked = ids.len();
     let Some(device) = gallery_state(|s| s.device) else { return };
     let Some(node) = core_host::node() else { return };
+    // A phone from Google Play asks before anything goes (photos.delete.ask).
+    let asks = node.peer_offers(device, nectarlink_protocol::messages::photos::DELETE_ASKS);
     core_host::spawn(async move {
         match node.photos_delete(device, ids.clone()).await {
             Ok(count) if count as usize >= asked => {
@@ -1980,6 +1982,7 @@ pub fn delete_items(ids: Vec<String>) {
                 });
                 gallery_changed();
             }
+            Ok(0) if asks => show_message(tr!("Photos", "Confirm on your phone to move them to the trash.")),
             Ok(0) => show_message(tr!(
                 "Photos",
                 "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."

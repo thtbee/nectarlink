@@ -121,11 +121,14 @@ object InputServer {
         "hotspot off",
         "cmd wifi start-softap",
         "cmd wifi stop-softap",
-        // Pause for banking apps: seeing which app is in front.
-        "appops set $PKG GET_USAGE_STATS allow",
         // Fast starts right after an install or update.
         COMPILE_APP_COMMAND,
-    ) + if (app.nectarlink.android.BuildConfig.PLAY) {
+    ) + if (app.nectarlink.android.BuildConfig.BANKING_PAUSE) {
+        // Pause for banking apps: seeing which app is in front (not in the build without it).
+        setOf("appops set $PKG GET_USAGE_STATS allow")
+    } else {
+        emptySet()
+    } + if (app.nectarlink.android.BuildConfig.PLAY) {
         // The Play build's Elevated gives itself the secure settings only when the user turns
         // on what writes them (Wireless debugging back on, Assist on demand, banking pause);
         // and the camera or microphone always waits for a tap on the phone there.
@@ -185,7 +188,13 @@ object InputServer {
      * is one it may run), run through [run], which gives its exit code and
      * output, or null when it didn't finish.
      */
-    internal fun manageAnswer(request: String, run: (List<String>) -> Pair<Int, String>?): String {
+    internal fun manageAnswer(
+        request: String,
+        play: Boolean = app.nectarlink.android.BuildConfig.PLAY,
+        run: (List<String>) -> Pair<Int, String>?,
+    ): String {
+        // Not in the Play build: a PC doesn't stop, clear or turn off other apps there.
+        if (play) return MANAGE_REFUSED
         val parts = request.split(' ')
         if (parts.size != 3 || parts[0] != "MANAGE") return MANAGE_REFUSED
         val action = parts[1]
@@ -290,6 +299,13 @@ object InputServer {
         }
     }
 
+    /**
+     * Android 15's sensitive-notification access, which the Play build never grants:
+     * null there, so its code carries no trace of it (android/scripts/check-store-build.py).
+     */
+    private fun sensitiveGrant(): Array<String>? =
+        if (app.nectarlink.android.BuildConfig.PLAY) null else arrayOf("appops", "set", PKG, "RECEIVE_SENSITIVE_NOTIFICATIONS", "allow")
+
     /** The grants [grantAppOps] runs, for the [play] build or not, on Android [sdk]. */
     internal fun startGrants(play: Boolean, sdk: Int): List<Array<String>> = buildList {
         if (!play) add(arrayOf("pm", "grant", PKG, "android.permission.WRITE_SECURE_SETTINGS"))
@@ -297,7 +313,7 @@ object InputServer {
             add(arrayOf("appops", "set", PKG, "MANAGE_ONGOING_CALLS", "allow"))
         }
         if (!play && sdk >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            add(arrayOf("appops", "set", PKG, "RECEIVE_SENSITIVE_NOTIFICATIONS", "allow"))
+            sensitiveGrant()?.let { add(it) }
         }
         add(arrayOf("cmd", "notification", "allow_dnd", PKG))
         add(arrayOf("appops", "set", PKG, "WRITE_SETTINGS", "allow"))
@@ -671,7 +687,7 @@ object InputServer {
             }
             // Its own connection, so a slow `pm` never holds up input.
             if (first != null && first.startsWith("MANAGE ")) {
-                val answer = manageAnswer(first, ::runForResult)
+                val answer = manageAnswer(first, run = ::runForResult)
                 client.getOutputStream().apply {
                     write("$answer\n".toByteArray(Charsets.UTF_8))
                     flush()

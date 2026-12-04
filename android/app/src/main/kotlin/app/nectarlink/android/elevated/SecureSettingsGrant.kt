@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.elevated
+
+import kotlinx.coroutines.delay
+
+/**
+ * Waiting for WRITE_SECURE_SETTINGS after the Play build's Elevated asked its helper
+ * for it ([Elevated.grantSecureSettings]): the helper answers before `pm grant` is
+ * done, so what turned on looks again until it's there.
+ */
+internal object SecureSettingsGrant {
+    const val STEP_MS = 100L
+    /** Up to 5 s: `pm grant` takes well under a second. */
+    const val STEPS = 50
+
+    /** Whether [granted] came true within [steps] looks [stepMs] apart. */
+    suspend fun await(granted: () -> Boolean, steps: Int = STEPS, stepMs: Long = STEP_MS): Boolean {
+        repeat(steps) {
+            if (granted()) return true
+            delay(stepMs)
+        }
+        return granted()
+    }
+}

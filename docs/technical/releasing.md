@@ -35,6 +35,9 @@ Linux install takes its own kind of package.
    change the `version` of the path dependencies in
    `[workspace.dependencies]`, and add a `<release>` line for it to
    `desktop/packaging/linux/org.nectarlink.desktop.metainfo.xml`.
+   `.github/scripts/set-version.sh <version>` does the Cargo.toml part and also
+   writes `android/app/version.properties`, the copy F-Droid's update checker
+   reads; the Android build stops if a release's two don't match.
 2. **Changelog.** Give the version's heading in CHANGELOG.md its date, a
    summary paragraph before the first `###`, and a `### Downloads` table
    like the last release's.

@@ -45,7 +45,11 @@ Builds:
       - rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
       - cargo install --locked cargo-ndk --version 4.1.2
 
-AutoUpdateMode: Version
+# Releases are tagged vX.Y.Z. Gradle works the version out from Cargo.toml, which
+# checkupdates can't run, so it reads android/app/version.properties at the tag
+# (.github/scripts/set-version.sh writes it, and the build checks it matches).
+AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckData: android/app/version.properties|versionCode=(\d+)|android/app/version.properties|versionName=(\S+)
 CurrentVersion: 0.1.7
 CurrentVersionCode: 107999

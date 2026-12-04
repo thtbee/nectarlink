@@ -8,6 +8,7 @@ import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
 
 /**
  * Shows Android's own "Move to trash?" for photos and videos a PC asked to
@@ -22,6 +23,11 @@ class TrashRequestActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Recreated (rotated) while Android's dialog is open: its answer still comes here.
         if (savedInstanceState != null) return
+        // The ask is answered here: its notification has nothing left to do.
+        val notification = intent.getIntExtra(app.nectarlink.android.core.PhoneConfirm.EXTRA_NOTIFICATION, 0)
+        if (notification != 0) {
+            runCatching { NotificationManagerCompat.from(this).cancel(app.nectarlink.android.core.PhoneConfirm.TAG, notification) }
+        }
         val uris = intent.getStringArrayListExtra(EXTRA_URIS).orEmpty().map(Uri::parse)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || uris.isEmpty()) return finish()
         runCatching {

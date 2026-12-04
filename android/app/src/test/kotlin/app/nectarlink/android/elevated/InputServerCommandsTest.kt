@@ -61,13 +61,14 @@ class InputServerCommandsTest {
         val play = InputServer.startGrants(play = true, sdk = 35).map { it.toList() }
         val sensitive = listOf("appops", "set", pkg, "RECEIVE_SENSITIVE_NOTIFICATIONS", "allow")
         val secure = listOf("pm", "grant", pkg, "android.permission.WRITE_SECURE_SETTINGS")
-        assertTrue(sensitive in github)
+        // The GitHub and F-Droid builds grant both; the Play build's code can't grant the first at all.
+        assertEquals(!BuildConfig.PLAY, sensitive in github)
         assertTrue(secure in github)
         // Play: no self-grant of Android 15's sensitive-notification access, and the secure
         // settings only through the app, once the user turned on what writes them.
         assertFalse(sensitive in play)
         assertFalse(secure in play)
-        assertEquals(github - setOf(sensitive, secure), play)
+        assertEquals(github.filterNot { it == sensitive || it == secure }, play)
         // Before Android 15 there's nothing sensitive to grant in either.
         assertFalse(sensitive in InputServer.startGrants(play = false, sdk = 34).map { it.toList() })
         // The one secure-settings grant the Play build's app may ask the helper for later.
@@ -325,7 +326,7 @@ class InputServerCommandsTest {
     fun aPcsRequestForAnAppRunsItsOneCommandAndSaysHowItWent() {
         val ran = mutableListOf<List<String>>()
         fun answer(request: String, exitCode: Int = 0, output: String = "") =
-            InputServer.manageAnswer(request) { command -> ran += command; exitCode to output }
+            InputServer.manageAnswer(request, play = false) { command -> ran += command; exitCode to output }
 
         assertEquals(InputServer.MANAGE_DONE, answer("MANAGE clear_data com.example.chat", output = "Success\n"))
         assertEquals(listOf("pm", "clear", "--user", "0", "com.example.chat"), ran.single())
@@ -336,7 +337,7 @@ class InputServerCommandsTest {
         assertEquals(InputServer.MANAGE_FAILED, answer("MANAGE clear_data com.example.chat", output = "Failed\n"))
         assertEquals(InputServer.MANAGE_FAILED, answer("MANAGE force_stop com.example.chat", exitCode = 255))
         // A command that didn't finish in time.
-        assertEquals(InputServer.MANAGE_FAILED, InputServer.manageAnswer("MANAGE on com.example.chat") { null })
+        assertEquals(InputServer.MANAGE_FAILED, InputServer.manageAnswer("MANAGE on com.example.chat", play = false) { null })
 
         // The helper checks again: nothing runs for these.
         ran.clear()
@@ -356,6 +357,16 @@ class InputServerCommandsTest {
         assertTrue(ran.isEmpty())
         // App info opens for a protected app too: it changes nothing.
         assertEquals(InputServer.MANAGE_DONE, answer("MANAGE info com.android.settings"))
+    }
+
+    /** The Play build: a PC doesn't stop, clear or turn off other apps (#762 is GitHub and F-Droid only). */
+    @Test
+    fun thePlayBuildsHelperRefusesToLookAfterApps() {
+        val ran = mutableListOf<List<String>>()
+        for (request in listOf("MANAGE force_stop com.example.chat", "MANAGE clear_data com.example.chat", "MANAGE off com.example.chat", "MANAGE info com.example.chat")) {
+            assertEquals(request, InputServer.MANAGE_REFUSED, InputServer.manageAnswer(request, play = true) { command -> ran += command; 0 to "Success\n" })
+        }
+        assertTrue(ran.isEmpty())
     }
 
     @Test

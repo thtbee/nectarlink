@@ -830,9 +830,10 @@ fun SettingsScreen(
                                     )
                                 }
                                 // Clearing and turning apps off from this PC (#762): off until the user says.
+                                // Not in the Play build, where a PC doesn't look after other apps.
                                 val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsStateWithLifecycle()
                                 val manageAppsTitle = stringResource(R.string.manage_apps_toggle)
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                if (!BuildConfig.PLAY) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                                         Text(manageAppsTitle, style = MaterialTheme.typography.bodyMedium)
                                         Text(
@@ -2106,7 +2107,8 @@ private fun ElevatedAccess() {
         AlertDialog(
             onDismissRequest = { steps = false },
             title = { Text(stringResource(R.string.elevated_steps_title)) },
-            text = { Text(stringResource(R.string.elevated_steps)) },
+            // The Play build leaves Android's hidden one-time codes alone: its steps don't promise them.
+            text = { Text(stringResource(if (BuildConfig.PLAY) R.string.elevated_steps_play else R.string.elevated_steps)) },
             confirmButton = {
                 TextButton(onClick = {
                     steps = false
