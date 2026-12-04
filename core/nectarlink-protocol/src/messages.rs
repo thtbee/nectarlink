@@ -6917,7 +6917,9 @@ name"
         // Finger 0 goes out as it always did, so a 0.1.6 phone reads it the same.
         let first = MirrorInput::Touch { action: TouchAction::Down, x: 0.25, y: 0.75, pointer: 0 };
         let env = Envelope::new(types::MIRROR_INPUT, &first).unwrap();
-        let Some(ciborium::Value::Map(fields)) = &env.b else { panic!("a touch is a map") };
+        let Some(ciborium::Value::Map(fields)) = env.body_value().unwrap() else {
+            panic!("a touch is a map")
+        };
         assert!(!fields.iter().any(|(k, _)| k.as_text() == Some("pointer")));
         assert_eq!(env.body::<MirrorInput>().unwrap(), first);
 
@@ -6928,7 +6930,7 @@ name"
             (ciborium::Value::Text("x".into()), ciborium::Value::Float(0.5)),
             (ciborium::Value::Text("y".into()), ciborium::Value::Float(0.5)),
         ]);
-        let old = Envelope { t: types::MIRROR_INPUT.into(), id: None, re: None, b: Some(old) };
+        let old = Envelope::from_cbor(&Envelope::new(types::MIRROR_INPUT, &old).unwrap().to_cbor()).unwrap();
         assert_eq!(
             old.body::<MirrorInput>().unwrap(),
             MirrorInput::Touch { action: TouchAction::Move, x: 0.5, y: 0.5, pointer: 0 }
@@ -6937,7 +6939,9 @@ name"
         // Another finger says which, and round-trips.
         let third = MirrorInput::Touch { action: TouchAction::Up, x: 0.1, y: 0.9, pointer: 3 };
         let env = Envelope::new(types::MIRROR_INPUT, &third).unwrap();
-        let Some(ciborium::Value::Map(fields)) = &env.b else { panic!("a touch is a map") };
+        let Some(ciborium::Value::Map(fields)) = env.body_value().unwrap() else {
+            panic!("a touch is a map")
+        };
         assert!(
             fields.iter().any(|(k, v)| k.as_text() == Some("pointer") && v.as_integer() == Some(3.into()))
         );
