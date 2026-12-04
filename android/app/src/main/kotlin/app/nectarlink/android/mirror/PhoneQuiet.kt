@@ -47,8 +47,10 @@ object PhoneQuiet {
         if (audio.isVolumeFixed) return
         val prefs = prefs(context)
         if (prefs.contains(KEY_VOLUME)) return
+        // Kept even at 0: the phone counts as quiet, so turning it up later
+        // is caught and put back (PcSoundVolume) instead of playing aloud
+        // beside the PC (#1043).
         val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-        if (volume == 0) return
         prefs.edit(commit = true) { putInt(KEY_VOLUME, volume) }
         runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0) }.onFailure {
             Log.w(TAG, "can't turn the media volume down", it)
