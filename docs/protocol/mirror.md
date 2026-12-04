@@ -44,7 +44,8 @@ On the control stream.
 t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, ? audio: bool,
                                      ? session: uint, ? app: text, ? app_user: uint,
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
-                                     ? sound_only: bool, ? display: uint, ? window: text }
+                                     ? sound_only: bool, ? display: uint, ? window: text,
+                                     ? no_prompt: bool }
 t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
@@ -82,6 +83,12 @@ means 0, so PCs and phones that predate sessions work as before.
   stream; the PC plays it without a window. Sent only to a phone that offers
   `mirror.sound`; one that doesn't answers `UNSUPPORTED`, so an older phone
   is never asked for its screen instead. `mirror.stop` (session 0) ends it.
+- `no_prompt` (PC → phone, with `sound_only`): the sound is only nice to
+  have (the PC asks for it with its app windows, §6). A phone that can't
+  share it without asking its user (Android's screen-capture prompt, say
+  when the Elevated helper can't record) goes without it: it answers an
+  error, or ends the sound stream before any sound. A phone from before it
+  ignores it and may still ask.
 - `audio` (phone → PC, viewing the PC's screen: `session` 0, no `watch`):
   Sound on phone. The PC sends its sound too, as Play on phone and Phone
   speaker send it, until the view stops. Sent only to a PC that offers

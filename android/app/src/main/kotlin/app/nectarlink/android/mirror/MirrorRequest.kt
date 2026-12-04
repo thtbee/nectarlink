@@ -30,6 +30,11 @@ data class MirrorRequest(
     val screenOff: Boolean = false,
     /** Only the sound: the PC plays it without a window. */
     val soundOnly: Boolean = false,
+    /**
+     * With [soundOnly]: the PC goes without the sound rather than this phone
+     * asking its user for it (its app windows, #1061). Never shown, so not in the intent.
+     */
+    val noPrompt: Boolean = false,
 ) {
     fun toIntent(intent: Intent): Intent = intent
         .putExtra("pc", pcId)

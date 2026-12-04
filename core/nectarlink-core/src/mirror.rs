@@ -1571,6 +1571,7 @@ mod tests {
             display: None,
             app_user: None,
             window: None,
+            no_prompt: false,
         }
     }
 

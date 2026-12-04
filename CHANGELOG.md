@@ -457,6 +457,12 @@ change things that need a step from you, and its notes say so.
   memory the app had and used and how many threads and system connections it held, and, when it
   ran out while doing something for the PC, what that was
   ([#1054](https://github.com/thtbee/nectarlink/issues/1054)).
+- **Opening a phone app on the PC no longer shows Android's "Start recording or casting" prompt.**
+  App windows bring the phone's sound with them, and where Elevated can't record it (Android 17,
+  for one), the phone asked for screen capture to get it another way, every time a window opened.
+  App windows now carry on without sound instead. A PC still on 0.1.6 gets the prompt at most once
+  until Elevated restarts. Thanks to [@canersin](https://github.com/canersin)
+  ([#1061](https://github.com/thtbee/nectarlink/issues/1061)).
 - **The laser pointer no longer opens a stray window on Linux with Wayland.** Wayland doesn't let
   an app put a window at a given spot, so the dot opened wherever the desktop placed it (tiled, on
   Hyprland) and never followed the phone. It stays off on Wayland for now; starting NectarLink with

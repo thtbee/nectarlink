@@ -908,7 +908,7 @@ object InputServer {
      * MediaProjection prompt and streams 10 ms (1920-byte) frames until the
      * socket closes.
      */
-    @android.annotation.SuppressLint("MissingPermission", "PrivateApi", "DiscouragedPrivateApi")
+    @android.annotation.SuppressLint("MissingPermission", "PrivateApi", "DiscouragedPrivateApi", "WrongConstant")
     private fun streamDeviceAudio(out: java.io.OutputStream, injector: Injector) {
         val rate = 48_000
         val channelMask = android.media.AudioFormat.CHANNEL_IN_STEREO
@@ -962,9 +962,50 @@ object InputServer {
             return null
         }
 
-        val recorder = openRecorder() ?: return
+        // 0. With the shell's own context (Android 12+), as scrcpy does: without
+        // one, startRecording throws inside AudioRecord on Android 17 (#518,
+        // #1061), which is likely the missing context and attribution.
+        fun openShellRecorder(): android.media.AudioRecord? {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return null
+            return runCatching {
+                val rec = android.media.AudioRecord.Builder()
+                    .setContext(ShellContext.get())
+                    .setAudioSource(android.media.MediaRecorder.AudioSource.REMOTE_SUBMIX)
+                    .setAudioFormat(format)
+                    .setBufferSizeInBytes(minBuf)
+                    .build()
+                if (rec.state == android.media.AudioRecord.STATE_INITIALIZED) {
+                    rec
+                } else {
+                    rec.release()
+                    null
+                }
+            }.onFailure { System.err.println("device audio: no recorder with the shell's context: $it") }
+                .getOrNull()
+        }
+
+        // The first that also starts recording: the ways from before stay for
+        // phones where the shell's context doesn't help.
+        fun startRecorder(): android.media.AudioRecord? {
+            var failure: RuntimeException? = null
+            for (open in listOf(::openShellRecorder, ::openRecorder)) {
+                val rec = open() ?: continue
+                try {
+                    rec.startRecording()
+                    return rec
+                } catch (e: RuntimeException) {
+                    failure = e
+                    runCatching { rec.release() }
+                }
+            }
+            // Some phones can't capture the submix from here at all: the phone's
+            // sound stays off and the screen still mirrors.
+            failure?.let { System.err.println("device audio unavailable: $it") }
+            return null
+        }
+
+        val recorder = startRecorder() ?: return
         try {
-            recorder.startRecording()
             thread(isDaemon = true, name = "submix-volume") {
                 raiseSubmixVolume(injector) { recorder.recordingState == android.media.AudioRecord.RECORDSTATE_RECORDING }
             }
@@ -978,9 +1019,8 @@ object InputServer {
         } catch (_: java.io.IOException) {
             // Client disconnected.
         } catch (e: RuntimeException) {
-            // Some phones can't capture the submix from here (startRecording
-            // throws on Android 17 MagicOS, #518): the phone's sound stays
-            // off and the screen still mirrors.
+            // Reading failed after all (#518): the phone's sound stops and
+            // the screen still mirrors.
             System.err.println("device audio unavailable: $e")
         } finally {
             runCatching { recorder.stop() }
