@@ -18,7 +18,7 @@ use nectarlink_core::{
 
 /// Which parts of the state changed, so listeners refresh only what they show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Changes(u32);
+pub struct Changes(u64);
 
 impl Changes {
     pub const NONE: Changes = Changes(0);
@@ -77,6 +77,8 @@ impl Changes {
     pub const PHOTO_BACKUP: Changes = Changes(1 << 30);
     /// Installing the phone app over USB (kept by crate::phone_install).
     pub const PHONE_INSTALL: Changes = Changes(1 << 31);
+    /// The phone's files in the app (kept by crate::phone_files).
+    pub const PHONE_FILES: Changes = Changes(1 << 32);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
