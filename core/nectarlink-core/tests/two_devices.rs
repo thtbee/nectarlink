@@ -4019,7 +4019,10 @@ async fn the_pc_reads_and_sends_texts_through_the_phone() {
     // Marking unread and deleting are offered on their own: a phone that offers neither
     // (the helper isn't running) is asked for nothing.
     assert!(matches!(pc.node.sms_mark_unread(phone_id, "3".into(), None).await, Err(Error::Unsupported)));
-    assert!(matches!(pc.node.sms_delete(phone_id, "3".into(), vec![], None).await, Err(Error::Unsupported)));
+    assert!(matches!(
+        pc.node.sms_delete(phone_id, "3".into(), vec![], Some(1_700_000_000_000)).await,
+        Err(Error::Unsupported)
+    ));
     phone
         .node
         .update_power(
@@ -4048,14 +4051,19 @@ async fn the_pc_reads_and_sends_texts_through_the_phone() {
         *phone.platform.marked_unread.lock().unwrap(),
         [("3".to_owned(), Some("mms:9".to_owned())), ("3".to_owned(), None)]
     );
-    pc.node.sms_delete(phone_id, "3".into(), vec![], None).await.unwrap();
     pc.node.sms_delete(phone_id, "4".into(), vec!["sms:7".into(), "mms:8".into()], None).await.unwrap();
     // A whole conversation, as far as the PC showed it.
     pc.node.sms_delete(phone_id, "5".into(), vec![], Some(1_700_000_000_000)).await.unwrap();
+    // A whole conversation without that bound is never sent.
+    assert!(matches!(pc.node.sms_delete(phone_id, "3".into(), vec![], None).await, Err(Error::Protocol(_))));
+    // Nor named messages with one.
+    assert!(matches!(
+        pc.node.sms_delete(phone_id, "3".into(), vec!["sms:7".into()], Some(1_700_000_000_000)).await,
+        Err(Error::Protocol(_))
+    ));
     assert_eq!(
         *phone.platform.deleted.lock().unwrap(),
         [
-            ("3".to_owned(), vec![], None),
             ("4".to_owned(), vec!["sms:7".to_owned(), "mms:8".to_owned()], None),
             ("5".to_owned(), vec![], Some(1_700_000_000_000)),
         ]
@@ -4064,7 +4072,7 @@ async fn the_pc_reads_and_sends_texts_through_the_phone() {
     for bad in ["3 OR 1=1", "", "3;reboot"] {
         assert!(matches!(pc.node.sms_mark_unread(phone_id, bad.into(), None).await, Err(Error::Protocol(_))));
         assert!(matches!(
-            pc.node.sms_delete(phone_id, bad.into(), vec![], None).await,
+            pc.node.sms_delete(phone_id, bad.into(), vec![], Some(1_700_000_000_000)).await,
             Err(Error::Protocol(_))
         ));
     }
@@ -4072,10 +4080,13 @@ async fn the_pc_reads_and_sends_texts_through_the_phone() {
         pc.node.sms_delete(phone_id, "3".into(), vec!["sms:1) OR (1=1".into()], None).await,
         Err(Error::Protocol(_))
     ));
-    assert_eq!(phone.platform.deleted.lock().unwrap().len(), 3);
+    assert_eq!(phone.platform.deleted.lock().unwrap().len(), 2);
     // A phone whose messages refuse the delete says so, and the PC hears it as a failure.
     phone.platform.delete_refused.store(true, std::sync::atomic::Ordering::Relaxed);
-    assert!(matches!(pc.node.sms_delete(phone_id, "3".into(), vec![], None).await, Err(Error::Protocol(_))));
+    assert!(matches!(
+        pc.node.sms_delete(phone_id, "3".into(), vec![], Some(1_700_000_000_000)).await,
+        Err(Error::Protocol(_))
+    ));
     phone.platform.delete_refused.store(false, std::sync::atomic::Ordering::Relaxed);
 
     // The phone says what changed.
