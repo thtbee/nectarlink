@@ -57,6 +57,7 @@ QtObject {
     property string askedDevice: ""
     property string askedThread: ""
     function markThreadsUnread(device, ids) { askedDevice = device; ask("markThreadsUnread", ids) }
+    function markAllRead(device, appFilter) { askedDevice = device; ask("markAllRead", appFilter) }
     function deleteThreads(device, ids) { askedDevice = device; ask("deleteThreads", ids) }
     function deleteMessages(device, thread, ids) { askedDevice = device; askedThread = thread; ask("deleteMessages", ids) }
     function markOpenUnread(device, thread) { askedDevice = device; askedThread = thread; ask("markOpenUnread", thread) }
