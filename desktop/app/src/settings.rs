@@ -494,6 +494,32 @@ pub fn set_tray_hover(action: &str) {
     crate::win::tray::set_hover_flyout(on);
 }
 
+/// The media tray icon (#911) is on, and it stays when nothing plays.
+static MEDIA_TRAY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static MEDIA_TRAY_KEEP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the media tray icon is on.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn media_tray() -> bool {
+    MEDIA_TRAY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Whether the media tray icon stays when nothing plays.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn media_tray_keep() -> bool {
+    MEDIA_TRAY_KEEP.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Turns the media tray icon on or off, and whether it stays when nothing
+/// plays; the icon follows at once.
+pub fn set_media_tray(on: bool, keep: bool) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let was = (MEDIA_TRAY.swap(on, Relaxed), MEDIA_TRAY_KEEP.swap(keep, Relaxed));
+    if was != (on, keep) {
+        crate::bridge::app::media_tray_settings_changed();
+    }
+}
+
 fn default_webcam_camera() -> String {
     "back".to_owned()
 }
@@ -1258,6 +1284,12 @@ pub struct Settings {
     /// What hovering over the tray icon does: "off" (default) or "flyout".
     #[serde(default = "default_tray_hover", alias = "tray_hover")]
     pub tray_hover: String,
+    /// A second tray icon for what's playing (#911), on Windows and Linux. Off by default.
+    #[serde(alias = "media_tray")]
+    pub media_tray: bool,
+    /// The media tray icon stays when nothing plays, instead of going away.
+    #[serde(alias = "media_tray_keep")]
+    pub media_tray_keep: bool,
     /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
     #[serde(default, alias = "detailed_log")]
     pub detailed_log: bool,
@@ -1753,6 +1785,8 @@ impl Default for Settings {
             tray_middle_double_click: default_tray_middle_double_click(),
             tray_wheel: default_tray_wheel(),
             tray_hover: default_tray_hover(),
+            media_tray: false,
+            media_tray_keep: false,
             detailed_log: false,
             local_contacts_system: false,
             auto_clipboard: true,
@@ -1964,6 +1998,7 @@ impl Settings {
         set_tray_middle_double_click(&self.tray_middle_double_click);
         set_tray_wheel(&self.tray_wheel);
         set_tray_hover(&self.tray_hover);
+        set_media_tray(self.media_tray, self.media_tray_keep);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
         set_received_folder(self.received_folder.clone());
@@ -2258,6 +2293,8 @@ mod tests {
             tray_middle_double_click: "page:messages".into(),
             tray_wheel: "volume".into(),
             tray_hover: "flyout".into(),
+            media_tray: true,
+            media_tray_keep: true,
             detailed_log: true,
             local_contacts_system: true,
             auto_clipboard: false,
@@ -2434,6 +2471,23 @@ mod tests {
         let settings = Settings { menu_bar_status: false, ..Settings::default() };
         settings.save(dir.path()).unwrap();
         assert!(!Settings::load(dir.path()).menu_bar_status);
+    }
+
+    #[test]
+    fn the_media_tray_icon_is_off_by_default_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().media_tray);
+        assert!(!Settings::default().media_tray_keep);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        let old = Settings::load(dir.path());
+        assert!(!old.media_tray && !old.media_tray_keep, "a file without the fields");
+
+        let settings = Settings { media_tray: true, media_tray_keep: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(text.contains("\"mediaTray\": true") && text.contains("\"mediaTrayKeep\": true"), "{text}");
+        let loaded = Settings::load(dir.path());
+        assert!(loaded.media_tray && loaded.media_tray_keep);
     }
 
     #[test]

@@ -135,9 +135,9 @@ FocusScope {
 
         Icon {
             anchors.centerIn: parent
-            width: 18; height: 18
+            size: Theme.iconSm
             opacity: item.dim ? 0.6 : 1
-            path: !item.showingDevice ? Icons.more
+            name: !item.showingDevice ? Icons.more
                 : (item.kind === "tablet" || item.kind === "phone" ? Icons.phone : Icons.laptop)
             color: circle.indicated ? Theme.indicatorContent
                 : (Theme.fluent && item.selected ? Theme.primary

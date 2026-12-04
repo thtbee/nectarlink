@@ -19,6 +19,7 @@
 #include <QtCore/QTimeZone>
 #include <QtCore/QTranslator>
 #include <QtCore/QUrl>
+#include <QtCore/QVersionNumber>
 #include <QtCore/QMetaObject>
 #include <QtCore/QtEnvironmentVariables>
 #include <QtGui/QDrag>
@@ -349,6 +350,14 @@ void prepare_qt_without_log()
     // swap chain's latency object (1 s), so dragging a window's edge stalled
     // (a quarter of resize steps took ~1 s; none over 15 ms without it).
     qputenv("QT_D3D_MAX_FRAME_LATENCY", "0");
+    // Before Qt 6.12.2, Qt's DXGI vblank threads could stop sending a window
+    // update requests: closing a window after a screen lock left the others
+    // frozen on their last frame (QTBUG-152049), and so did moving to another
+    // display (QTBUG-152348). Without the threads, a timer drives updates and
+    // Present(1) still paces frames to vsync. A value set by the user wins.
+    if (QLibraryInfo::version() < QVersionNumber(6, 12, 2)
+        && !qEnvironmentVariableIsSet("QT_D3D_NO_VBLANK_THREAD"))
+        qputenv("QT_D3D_NO_VBLANK_THREAD", "1");
     // Qt's V4 JS engine reserves 2 x QV4_JS_MAX_STACK_SIZE of committed RW
     // memory (8 MB by default). 512 KB per stack (1 MB total) is plenty for
     // UI bindings and saves 7 MB of private commit in the tray.
@@ -1600,6 +1609,176 @@ rust::Vec<int32_t> linux_tray_anchor()
     }
 #endif
     return out;
+}
+
+#ifdef __linux__
+namespace {
+// The media tray icon (#911): a second QSystemTrayIcon (a StatusNotifierItem
+// on most desktops), apart from the main one above. Its clicks and menu picks
+// queue here for linux/media_tray.rs.
+struct LinuxMediaTrayState {
+    QPointer<QSystemTrayIcon> icon;
+    QPointer<QMenu> menu;
+    QPointer<QAction> previousAction;
+    QPointer<QAction> playPauseAction;
+    QPointer<QAction> nextAction;
+    QPointer<QAction> openAction;
+    std::mutex mutex;
+    std::condition_variable cv;
+    std::deque<std::string> actions;
+};
+
+LinuxMediaTrayState &linuxMediaTray()
+{
+    static LinuxMediaTrayState *state = new LinuxMediaTrayState();
+    return *state;
+}
+
+void pushMediaTrayAction(const char *action)
+{
+    auto &st = linuxMediaTray();
+    {
+        std::lock_guard<std::mutex> lock(st.mutex);
+        st.actions.emplace_back(action);
+    }
+    st.cv.notify_all();
+}
+
+void setMediaTrayAction(QAction *action, const QString &text, bool enabled)
+{
+    if (!action)
+        return;
+    action->setText(text);
+    action->setEnabled(enabled);
+}
+} // namespace
+#endif
+
+void linux_media_tray_show(
+    rust::Str icon_name,
+    rust::Str icon_path,
+    rust::Str tooltip,
+    rust::Str previous_label,
+    bool previous_enabled,
+    rust::Str play_pause_label,
+    bool play_pause_enabled,
+    rust::Str next_label,
+    bool next_enabled,
+    rust::Str open_label)
+{
+#ifdef __linux__
+    const QString name = QString::fromUtf8(icon_name.data(), static_cast<qsizetype>(icon_name.size()));
+    const QString path = QString::fromUtf8(icon_path.data(), static_cast<qsizetype>(icon_path.size()));
+    const QString tip = QString::fromUtf8(tooltip.data(), static_cast<qsizetype>(tooltip.size()));
+    const QString previousStr = QString::fromUtf8(previous_label.data(), static_cast<qsizetype>(previous_label.size()));
+    const QString playPauseStr = QString::fromUtf8(play_pause_label.data(), static_cast<qsizetype>(play_pause_label.size()));
+    const QString nextStr = QString::fromUtf8(next_label.data(), static_cast<qsizetype>(next_label.size()));
+    const QString openStr = QString::fromUtf8(open_label.data(), static_cast<qsizetype>(open_label.size()));
+    runOnQtMainThread([=]() {
+        if (!qobject_cast<QApplication *>(QCoreApplication::instance()))
+            return;
+        auto &st = linuxMediaTray();
+        if (!st.icon) {
+            auto *menu = new QMenu();
+            QAction *previous = menu->addAction(previousStr);
+            QObject::connect(previous, &QAction::triggered, menu, []() { pushMediaTrayAction("PREVIOUS"); });
+            QAction *playPause = menu->addAction(playPauseStr);
+            QObject::connect(playPause, &QAction::triggered, menu, []() { pushMediaTrayAction("PLAY_PAUSE"); });
+            QAction *next = menu->addAction(nextStr);
+            QObject::connect(next, &QAction::triggered, menu, []() { pushMediaTrayAction("NEXT"); });
+            menu->addSeparator();
+            QAction *open = menu->addAction(openStr);
+            QObject::connect(open, &QAction::triggered, menu, []() { pushMediaTrayAction("OPEN"); });
+
+            auto *tray = new QSystemTrayIcon(QCoreApplication::instance());
+            tray->setContextMenu(menu);
+            QObject::connect(tray, &QSystemTrayIcon::activated, tray, [](QSystemTrayIcon::ActivationReason reason) {
+                // The action thread tells one click from two (linux/media_tray.rs).
+                readLinuxDoubleClickTime();
+                if (reason == QSystemTrayIcon::Trigger)
+                    pushMediaTrayAction("CLICK");
+                else if (reason == QSystemTrayIcon::DoubleClick)
+                    pushMediaTrayAction("DOUBLE_CLICK");
+                else if (reason == QSystemTrayIcon::MiddleClick)
+                    pushMediaTrayAction("MIDDLE_CLICK");
+            });
+            st.icon = tray;
+            st.menu = menu;
+            st.previousAction = previous;
+            st.playPauseAction = playPause;
+            st.nextAction = next;
+            st.openAction = open;
+        }
+        // A theme icon goes to the panel by name, so a panel that recolors
+        // icons (KDE Plasma) matches it to its own colors, as the main icon's
+        // one-color look does (#555).
+        QIcon icon = QIcon::fromTheme(name);
+        if (icon.isNull() && !path.isEmpty())
+            icon = QIcon(path);
+        if (icon.isNull())
+            icon = appIcon();
+        st.icon->setIcon(icon);
+        st.icon->setToolTip(tip);
+        setMediaTrayAction(st.previousAction.data(), previousStr, previous_enabled);
+        setMediaTrayAction(st.playPauseAction.data(), playPauseStr, play_pause_enabled);
+        setMediaTrayAction(st.nextAction.data(), nextStr, next_enabled);
+        setMediaTrayAction(st.openAction.data(), openStr, true);
+        if (!st.icon->isVisible())
+            st.icon->show();
+    });
+#else
+    (void)icon_name;
+    (void)icon_path;
+    (void)tooltip;
+    (void)previous_label;
+    (void)previous_enabled;
+    (void)play_pause_label;
+    (void)play_pause_enabled;
+    (void)next_label;
+    (void)next_enabled;
+    (void)open_label;
+#endif
+}
+
+void linux_media_tray_hide()
+{
+#ifdef __linux__
+    linuxMediaTray().cv.notify_all();
+    runOnQtMainThread([]() {
+        auto &st = linuxMediaTray();
+        if (st.icon) {
+            st.icon->hide();
+            delete st.icon.data();
+        }
+        if (st.menu)
+            delete st.menu.data();
+        st.previousAction = nullptr;
+        st.playPauseAction = nullptr;
+        st.nextAction = nullptr;
+        st.openAction = nullptr;
+        std::lock_guard<std::mutex> lock(st.mutex);
+        st.actions.clear();
+    });
+#endif
+}
+
+rust::String linux_media_tray_wait_action(uint32_t timeout_ms)
+{
+#ifdef __linux__
+    auto &st = linuxMediaTray();
+    std::unique_lock<std::mutex> lock(st.mutex);
+    if (st.actions.empty() && timeout_ms > 0) {
+        st.cv.wait_for(lock, std::chrono::milliseconds(timeout_ms));
+    }
+    if (!st.actions.empty()) {
+        std::string next = std::move(st.actions.front());
+        st.actions.pop_front();
+        return rust::String(next);
+    }
+#else
+    (void)timeout_ms;
+#endif
+    return rust::String();
 }
 
 bool linux_work_area(int32_t &x, int32_t &y, int32_t &w, int32_t &h)

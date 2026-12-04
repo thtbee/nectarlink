@@ -4,7 +4,8 @@ Contents:
 
 | Path | What it is |
 |---|---|
-| `tokens.json` | Single source of truth for colors (per theme and seed), type, spacing, shapes, elevation and motion. QML and Compose themes are generated from it |
+| `tokens.json` | Single source of truth for colors (per theme and seed), type, spacing, shapes, elevation, motion and icon sizes. QML and Compose themes are generated from it |
+| `icons.json` | The icon set: each icon name the app uses and its Material Symbols Rounded glyph. `cargo xtask icons` cuts the desktop font and writes `Icons.qml` from it (`assets/icons/README.md`) |
 | `themes/index.html` | Theme overview: Home screens, color roles, typography, components |
 | `mockups/index.html` | Core flows: pairing, phone setup, Choose your power, notifications, messages, mirroring and app windows, Deck, Power settings |
 | `assets/` | Shared preview stylesheet and helpers used by the mockups |
@@ -35,3 +36,8 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
 - Both themes share the same components and layout; themes only change tokens.
 - Fonts are bundled (SIL OFL): Figtree (UI), Instrument Serif (Graphite display),
   Space Mono (Graphite labels), Caveat (Graphite margin notes). No fonts from the web at runtime.
+- Icons are Material Symbols Rounded (Apache-2.0), one set on both apps, at the sizes in
+  `tokens.json` "icons" (12, 16, 18, 20, 24, 32, 40) and nothing between. A selected or
+  switched-on icon is the filled glyph, never a bigger one; transport controls are always
+  filled. Settings keeps its own stroke icons until its reworked set lands. Brand marks stay
+  vector paths.

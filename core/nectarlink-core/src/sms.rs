@@ -221,7 +221,7 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
         types::SMS_THREADS => {
             let SmsThreadsGet { limit } = env.body()?;
             blocking(Box::new(move || {
-                let mut threads = platform.sms_threads(limit.min(sms::MAX_PAGE))?;
+                let mut threads = platform.sms_threads(limit.clamp(1, sms::MAX_PAGE))?;
                 for t in &mut threads {
                     if t.photo.as_ref().is_some_and(|p| p.len() > sms::MAX_PHOTO_BYTES) {
                         t.photo = None;
@@ -234,7 +234,7 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
         types::SMS_MESSAGES => {
             let SmsMessagesGet { thread, before, limit } = env.body()?;
             blocking(Box::new(move || {
-                let messages = platform.sms_messages(&thread, before, limit.min(sms::MAX_PAGE))?;
+                let messages = platform.sms_messages(&thread, before, limit.clamp(1, sms::MAX_PAGE))?;
                 fit(messages, |messages| Envelope::new(types::SMS_MESSAGES, &SmsMessages { messages }))
             }))
             .await

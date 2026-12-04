@@ -19,11 +19,11 @@ Item {
             width: 52; height: 52
             radius: Theme.radiusMd
             color: Theme.graphite ? Theme.surfaceContent : Theme.primary
-            Icon {
+            PathIcon {
                 anchors.centerIn: parent
-                width: 26; height: 26
+                size: 26
                 path: Icons.mark
-                stroke: 2.4
+                largePath: Icons.markLarge
                 color: Theme.graphite ? Theme.surface : Theme.primaryContent
             }
         }

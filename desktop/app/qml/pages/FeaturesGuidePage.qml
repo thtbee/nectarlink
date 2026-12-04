@@ -627,9 +627,8 @@ Item {
                     spacing: 6
 
                     Icon {
-                        path: Icons.book
-                        width: 15
-                        height: 15
+                        name: Icons.book
+                        size: 18
                         color: Theme.primary
                     }
 
@@ -669,9 +668,8 @@ Item {
                 spacing: 10
 
                 Icon {
-                    path: Icons.phone
-                    width: 16
-                    height: 16
+                    name: Icons.phone
+                    size: 18
                     color: Theme.primary
                 }
 
@@ -707,9 +705,8 @@ Item {
                     spacing: 10
 
                     Icon {
-                        path: Icons.search
-                        width: 16
-                        height: 16
+                        name: Icons.search
+                        size: 18
                         color: Theme.surfaceContentVariant
                     }
 
@@ -736,7 +733,7 @@ Item {
 
                     IconButton {
                         iconPath: Icons.close
-                        iconSize: 13
+                        iconSize: Theme.iconXs
                         label: qsTr("Clear search")
                         visible: searchInput.text.length > 0
                         onClicked: {
@@ -822,9 +819,8 @@ Item {
 
                             Icon {
                                 anchors.centerIn: parent
-                                path: modelData.icon
-                                width: 18
-                                height: 18
+                                name: modelData.icon
+                                size: 20
                                 color: Theme.secondaryContainerContent
                             }
                         }
@@ -1062,9 +1058,8 @@ Item {
 
                     Icon {
                         anchors.centerIn: parent
-                        path: Icons.book
-                        width: 18
-                        height: 18
+                        name: Icons.book
+                        size: 20
                         color: Theme.secondaryContainerContent
                     }
                 }
