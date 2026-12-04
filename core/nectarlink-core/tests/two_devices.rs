@@ -6647,6 +6647,19 @@ async fn pc_storage_changes_are_not_hidden_by_the_pc_browser_toggle() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn pc_audio_stops_when_media_is_turned_off() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let pcm = vec![0u8; 960];
+
+    pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, pcm.clone()).await.unwrap();
+    pc.node.set_device_toggle(phone_id, "media", false).unwrap();
+    assert!(matches!(pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, pcm).await, Err(Error::Denied)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_security() {
     use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE};
 

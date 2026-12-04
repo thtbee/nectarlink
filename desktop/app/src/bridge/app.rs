@@ -2765,6 +2765,12 @@ impl qobject::AppController {
             });
             core_host::refresh_capabilities();
         }
+        if name_str == "media" && !on && crate::pc_audio_stream::is_enabled() {
+            let streaming_to = crate::pc_audio_stream::target();
+            if streaming_to.map_or(true, |phone| phone == id) {
+                crate::deck::play_on_phone(None);
+            }
+        }
         if name_str == "storage" {
             crate::storage::sync();
         }
