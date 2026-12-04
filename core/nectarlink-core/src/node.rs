@@ -394,6 +394,9 @@ pub(crate) struct TransferControl {
     pub direction: transfer::Direction,
     pub paused_transfer: Option<transfer::Transfer>,
     pub running: bool,
+    /// How an incoming transfer was last shown when its receive attempt
+    /// ended (paused or waiting), so a cancel can still end its row.
+    pub last: Option<transfer::Transfer>,
     /// When the receiver's `files.resume` came in while this sender didn't
     /// know it was paused yet: the resume travels on the control stream and
     /// can overtake the paused transfer stream's reset.
@@ -530,6 +533,7 @@ impl Shared {
                 direction: transfer::Direction::Incoming,
                 paused_transfer: None,
                 running: true,
+                last: None,
                 early_resume: None,
             },
         );
@@ -571,6 +575,7 @@ impl Shared {
                 direction,
                 paused_transfer: None,
                 running,
+                last: None,
                 early_resume: None,
             },
         );
@@ -599,6 +604,7 @@ impl Shared {
                 direction,
                 paused_transfer: None,
                 running: true,
+                last: None,
                 early_resume: None,
             },
         );
@@ -627,13 +633,36 @@ impl Shared {
         true
     }
 
-    pub(crate) fn mark_transfer_paused(&self, id: &str, transfer: transfer::Transfer) {
-        if let Some(ctrl) = lock(&self.transfers).get_mut(id)
-            && !ctrl.cancel.is_cancelled()
-        {
-            let _ = ctrl.paused.send(true);
-            ctrl.paused_transfer = Some(transfer);
+    /// An incoming receive attempt ended paused or waiting, as `transfer`
+    /// shows: the record stays, no longer running, so Resume and Cancel still
+    /// act on it. Returns false when it was cancelled meanwhile; the record is
+    /// gone then and the caller reports the cancel, as nobody else will.
+    pub(crate) fn incoming_attempt_ended(
+        &self,
+        id: &str,
+        transfer: &transfer::Transfer,
+        cancel: &CancellationToken,
+    ) -> bool {
+        let mut map = lock(&self.transfers);
+        if cancel.is_cancelled() {
+            map.remove(id);
+            return false;
         }
+        if let Some(ctrl) = map.get_mut(id) {
+            ctrl.running = false;
+            ctrl.last = Some(transfer.clone());
+            if transfer.state == transfer::TransferState::Paused {
+                let _ = ctrl.paused.send(true);
+                ctrl.paused_transfer = Some(transfer.clone());
+            }
+        }
+        true
+    }
+
+    /// The row to end for an incoming transfer this device has no record of
+    /// (or no longer runs), from what was last shown for it.
+    fn unfinished_incoming(&self, id: &str) -> Option<transfer::Transfer> {
+        lock(&self.latest).unfinished_incoming(id)
     }
 
     pub(crate) fn resume_transfer_from_peer(&self, id: &str, peer: DeviceId) {
@@ -644,7 +673,10 @@ impl Shared {
                 ctrl.early_resume = Some(std::time::Instant::now());
             }
             let _ = ctrl.paused.send(false);
-            ctrl.paused_transfer = None;
+            // An incoming one keeps what it showed until data arrives again.
+            if ctrl.direction == transfer::Direction::Outgoing {
+                ctrl.paused_transfer = None;
+            }
         }
     }
 
@@ -655,14 +687,26 @@ impl Shared {
                 && (ctrl.peer == peer || ctrl.peer == DeviceId([0; 32]))
             {
                 ctrl.cancel.cancel();
-                let paused = ctrl.paused_transfer.take();
-                if paused.is_some() {
+                let mut paused = ctrl.paused_transfer.take();
+                // An incoming one whose receive has returned: nothing else
+                // will report the cancel.
+                let ended = ctrl.direction == transfer::Direction::Incoming && !ctrl.running;
+                if ended {
+                    paused = paused.or_else(|| ctrl.last.take());
+                }
+                if paused.is_some() || ended {
                     map.remove(id);
                 }
-                (paused.is_none(), paused)
+                (paused.is_none() && !ended, paused)
             } else {
                 (false, None)
             }
+        };
+        // Still shown as unfinished with no record (#1055): end the row too.
+        let paused = if found_active {
+            paused
+        } else {
+            paused.or_else(|| self.unfinished_incoming(id).filter(|t| t.device == peer))
         };
         if !found_active {
             let dir = self.incoming_dir().join(peer.to_string()).join(id);
@@ -687,14 +731,21 @@ impl Shared {
                 ctrl.cancel.cancel();
                 let peer = ctrl.peer;
                 let direction = ctrl.direction;
-                let paused = ctrl.paused_transfer.take();
+                let mut paused = ctrl.paused_transfer.take();
                 let running = ctrl.running;
+                // An incoming one whose receive has returned (paused or
+                // waiting): nothing else will report the cancel (#1055).
+                if direction == transfer::Direction::Incoming && !running {
+                    paused = paused.or_else(|| ctrl.last.take());
+                }
                 if paused.is_some() || !running {
                     map.remove(id);
                 }
                 Some((peer, direction, paused, running))
             } else {
-                None
+                // No record but still shown as unfinished: end the row.
+                drop(map);
+                self.unfinished_incoming(id).map(|t| (t.device, t.direction, Some(t), false))
             }
         };
         let removed_queue = match self.store.remove_queue_item(id) {
@@ -3626,7 +3677,12 @@ impl Node {
             let mut map = lock(&self.shared.transfers);
             if let Some(ctrl) = map.get_mut(id) {
                 let _ = ctrl.paused.send(false);
-                ctrl.paused_transfer = None;
+                // An incoming one keeps what it showed until the sender
+                // offers it again (that replaces the record): if the sender
+                // no longer has it, Cancel still ends the row (#1055).
+                if ctrl.direction == transfer::Direction::Outgoing {
+                    ctrl.paused_transfer = None;
+                }
                 Some((ctrl.peer, ctrl.direction))
             } else {
                 None
@@ -7664,5 +7720,227 @@ mod wake_tests {
         .await
         .expect("the wake-up ends the wait well before the deadline");
         assert_eq!(found, Some(()));
+    }
+}
+
+/// An incoming transfer whose receive attempt has ended still ends its row
+/// on Cancel, whatever the sender knows of it (#1055).
+#[cfg(test)]
+mod stuck_incoming_tests {
+    use super::*;
+    use crate::config::NoopPlatform;
+    use crate::transfer::{Direction, Transfer, TransferState};
+    use nectarlink_protocol::messages::{DeviceInfo, DeviceKind};
+
+    async fn node(dir: &tempfile::TempDir) -> Node {
+        let mut config = NodeConfig::new(
+            dir.path().to_path_buf(),
+            DeviceInfo {
+                name: "Test".into(),
+                kind: DeviceKind::Desktop,
+                os: "windows".into(),
+                os_ver: "11".into(),
+                model: None,
+                accent: None,
+                screen: None,
+                install_id: None,
+            },
+            "0.0.0-test",
+        );
+        config.lan_discovery = false;
+        config.localsend_port = 0;
+        Node::start(config, Arc::new(NoopPlatform)).await.unwrap()
+    }
+
+    const SENDER: DeviceId = DeviceId([7; 32]);
+
+    fn shown(id: &str, state: TransferState) -> Transfer {
+        Transfer {
+            id: id.into(),
+            device: SENDER,
+            direction: Direction::Incoming,
+            names: vec!["movie.bin".into()],
+            files: 1,
+            total: 100,
+            done: 40,
+            state,
+            recording: false,
+            markers: Vec::new(),
+            open_on_arrival: false,
+        }
+    }
+
+    /// What a receive attempt does up to `state`: registers, shows it
+    /// running, then ends paused or waiting. Returns the attempt's token.
+    fn attempt_ended(node: &Node, id: &str, state: TransferState) -> CancellationToken {
+        let shared = &node.shared;
+        let cancel = CancellationToken::new();
+        let _ = shared.register_transfer_control(id, SENDER, Direction::Incoming, cancel.clone());
+        shared.emit(NodeEvent::Transfer(shown(id, TransferState::Running)));
+        let t = shown(id, state);
+        shared.emit(NodeEvent::Transfer(t.clone()));
+        assert!(shared.incoming_attempt_ended(id, &t, &cancel));
+        cancel
+    }
+
+    fn part_dir(node: &Node, id: &str) -> std::path::PathBuf {
+        let dir = node.shared.incoming_dir().join(SENDER.to_string()).join(id);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("0.part"), b"partial").unwrap();
+        dir
+    }
+
+    async fn next_state(events: &mut broadcast::Receiver<NodeEvent>, id: &str) -> Option<TransferState> {
+        let wait = async {
+            loop {
+                match events.recv().await {
+                    Ok(NodeEvent::Transfer(t)) if t.id == id => return t.state,
+                    Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
+                    Err(broadcast::error::RecvError::Closed) => panic!("events closed"),
+                }
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(2), wait).await.ok()
+    }
+
+    fn has_record(node: &Node, id: &str) -> bool {
+        lock(&node.shared.transfers).contains_key(id)
+    }
+
+    async fn gone(path: &std::path::Path) -> bool {
+        for _ in 0..100 {
+            if !path.exists() {
+                return true;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        false
+    }
+
+    #[tokio::test]
+    async fn paused_then_resumed_with_no_answer_then_cancelled_ends_the_row() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let partial = part_dir(&node, "t1");
+        let cancel = attempt_ended(&node, "t1", TransferState::Paused);
+        assert!(!lock(&node.shared.transfers)["t1"].running, "the attempt no longer runs");
+
+        let mut events = node.events();
+        // The sender doesn't have it any more: nothing answers the resume.
+        node.resume_transfer("t1");
+        assert!(has_record(&node, "t1"), "resume keeps the record until data arrives");
+        assert!(lock(&node.shared.transfers)["t1"].paused_transfer.is_some());
+
+        node.cancel_transfer("t1");
+        assert_eq!(next_state(&mut events, "t1").await, Some(TransferState::Cancelled));
+        assert!(!has_record(&node, "t1"));
+        assert!(cancel.is_cancelled());
+        assert!(gone(&partial).await, "what arrived is removed");
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn waiting_then_cancelled_here_ends_the_row() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let partial = part_dir(&node, "t2");
+        let _ = attempt_ended(&node, "t2", TransferState::Waiting);
+        assert!(has_record(&node, "t2"), "a waiting transfer keeps its record");
+
+        let mut events = node.events();
+        node.cancel_transfer("t2");
+        assert_eq!(next_state(&mut events, "t2").await, Some(TransferState::Cancelled));
+        assert!(!has_record(&node, "t2"));
+        assert!(gone(&partial).await);
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn waiting_then_cancelled_by_the_sender_ends_the_row() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let partial = part_dir(&node, "t3");
+        let _ = attempt_ended(&node, "t3", TransferState::Waiting);
+
+        let mut events = node.events();
+        node.shared.cancel_transfer_from_peer("t3", SENDER).await;
+        assert_eq!(next_state(&mut events, "t3").await, Some(TransferState::Cancelled));
+        assert!(!has_record(&node, "t3"));
+        assert!(!partial.exists());
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn paused_then_cancelled_by_the_sender_ends_the_row() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let partial = part_dir(&node, "t4");
+        let _ = attempt_ended(&node, "t4", TransferState::Paused);
+        node.resume_transfer("t4");
+
+        let mut events = node.events();
+        node.shared.cancel_transfer_from_peer("t4", SENDER).await;
+        assert_eq!(next_state(&mut events, "t4").await, Some(TransferState::Cancelled));
+        assert!(!has_record(&node, "t4"));
+        assert!(!partial.exists());
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_cancel_for_a_transfer_with_no_record_ends_a_row_still_shown() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        node.shared.emit(NodeEvent::Transfer(shown("t5", TransferState::Waiting)));
+        node.shared.emit(NodeEvent::Transfer(shown("t6", TransferState::Waiting)));
+        let partial = part_dir(&node, "t5");
+
+        let mut events = node.events();
+        node.shared.cancel_transfer_from_peer("t5", SENDER).await;
+        assert_eq!(next_state(&mut events, "t5").await, Some(TransferState::Cancelled));
+        assert!(!partial.exists());
+
+        node.cancel_transfer("t6");
+        assert_eq!(next_state(&mut events, "t6").await, Some(TransferState::Cancelled));
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_cancel_for_an_unknown_transfer_shows_nothing_new() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let partial = part_dir(&node, "t7");
+        // Shown as finished already, and from another device.
+        node.shared.emit(NodeEvent::Transfer(shown("t8", TransferState::Cancelled)));
+
+        let mut events = node.events();
+        node.shared.cancel_transfer_from_peer("t7", SENDER).await;
+        assert!(!partial.exists(), "the sender's cancel still removes what arrived");
+        node.shared.cancel_transfer_from_peer("t8", SENDER).await;
+        node.cancel_transfer("t8");
+        node.cancel_transfer("t9");
+        assert_eq!(next_state(&mut events, "t7").await, None);
+        assert_eq!(next_state(&mut events, "t8").await, None);
+        assert_eq!(next_state(&mut events, "t9").await, None);
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_cancel_while_the_attempt_stops_is_left_to_the_attempt() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir).await;
+        let shared = &node.shared;
+        let cancel = CancellationToken::new();
+        let _ = shared.register_transfer_control("t10", SENDER, Direction::Incoming, cancel.clone());
+        shared.emit(NodeEvent::Transfer(shown("t10", TransferState::Running)));
+
+        let mut events = node.events();
+        // Still running: the attempt reports it.
+        node.cancel_transfer("t10");
+        assert_eq!(next_state(&mut events, "t10").await, None);
+        assert!(has_record(&node, "t10"));
+        // It was already stopping as paused: told to report the cancel instead.
+        assert!(!shared.incoming_attempt_ended("t10", &shown("t10", TransferState::Paused), &cancel));
+        assert!(!has_record(&node, "t10"));
+        node.shutdown().await;
     }
 }

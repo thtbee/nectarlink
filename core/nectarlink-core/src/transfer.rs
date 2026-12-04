@@ -2036,10 +2036,22 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
             state
         }
     };
-    if state == TransferState::Paused {
-        reporter.transfer.state = TransferState::Paused;
-        shared.mark_transfer_paused(&offer.id, reporter.transfer.clone());
-        reporter.set(TransferState::Paused);
+    if matches!(state, TransferState::Paused | TransferState::Waiting) {
+        // Shown first: a cancel from here on is reported after it, below or
+        // by the cancel itself.
+        reporter.set(state);
+        if shared.incoming_attempt_ended(&offer.id, &reporter.transfer, &cancel) {
+            return;
+        }
+        // Cancelled while this attempt was stopping: the cancel left it to
+        // this attempt to report, and to remove what arrived.
+        let _ = take_photo_transfer(&offer.id);
+        let _ = take_quiet_transfer(&offer.id);
+        let _ = tokio::fs::remove_dir_all(&dir).await;
+        if let Some(parent) = dir.parent() {
+            let _ = tokio::fs::remove_dir(parent).await;
+        }
+        reporter.set(TransferState::Cancelled);
         return;
     }
     reporter.set(state);

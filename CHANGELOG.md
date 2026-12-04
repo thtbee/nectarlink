@@ -396,6 +396,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A file coming in no longer gets stuck on screen with buttons that do nothing.** When the sender
+  paused and then went away, or the connection dropped part way, Resume and Cancel on the receiving
+  device could stop working and the transfer stayed there for good. Cancel now always clears it and
+  removes what had arrived, and Resume can be tried again
+  ([#1055](https://github.com/thtbee/nectarlink/issues/1055)).
 - **The laser pointer no longer opens a stray window on Linux with Wayland.** Wayland doesn't let
   an app put a window at a given spot, so the dot opened wherever the desktop placed it (tiled, on
   Hyprland) and never followed the phone. It stays off on Wayland for now; starting NectarLink with
