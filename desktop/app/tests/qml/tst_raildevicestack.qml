@@ -112,9 +112,11 @@ Item {
         }
 
         function test_long_name_wraps_to_two_lines_then_elides() {
+            // The offscreen test runner has no fonts: every character is a box
+            // as wide as the font size, so a 76 px label holds six of them a line.
             root.setDevices([
                 { deviceId: "a", name: "Pixel", kind: "phone", online: true },
-                { deviceId: "b", name: "Living room laptop", kind: "laptop", online: false },
+                { deviceId: "b", name: "Den TV box", kind: "laptop", online: false },
                 { deviceId: "c", name: "Laptop", kind: "laptop", online: true }
             ])
             stack.height = 400
@@ -138,8 +140,8 @@ Item {
             verify(!longLabel.truncated)
             verify(longLabel.y + longLabel.height <= pin1.height)
             // The whole name is still in the tooltip and spoken.
-            compare(pin1.tip, "Living room laptop · Not connected")
-            compare(pin1.Accessible.name, "Living room laptop, not connected")
+            compare(pin1.tip, "Den TV box · Not connected")
+            compare(pin1.Accessible.name, "Den TV box, not connected")
 
             // Too long for two lines: cut short on the second.
             root.setDevices([
@@ -172,7 +174,7 @@ Item {
             root.setDevices([
                 { deviceId: "a", name: "Pixel", kind: "phone", online: true },
                 { deviceId: "b", name: "Tab", kind: "tablet", online: false },
-                { deviceId: "c", name: "Living room laptop", kind: "laptop", online: true }
+                { deviceId: "c", name: "Den TV box", kind: "laptop", online: true }
             ])
             stack.height = 400
             verify(!stack.namesWrap, "a device More doesn't show doesn't count")
