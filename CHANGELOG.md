@@ -283,6 +283,11 @@ change things that need a step from you, and its notes say so.
   saying it is wrong. Thanks to [@MakeTheNewHistory](https://github.com/MakeTheNewHistory) for
   finding the cause and to [@TheFootlessBird](https://github.com/TheFootlessBird) for the fix
   ([#887](https://github.com/thtbee/nectarlink/issues/887)).
+- **The phone app no longer crashes when Android gives it notification access back in the
+  background.** It could close with an error when Android reconnected notification access after
+  stopping the app, or when a PC woke it over USB after **Quit**. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the fix
+  ([#980](https://github.com/thtbee/nectarlink/issues/980)).
 - **Photos Delete resets if you don't confirm.** After clicking **Delete** (or pressing `Delete`
   in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
   Escape, and announces the confirmation step to screen readers
