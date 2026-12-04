@@ -31,7 +31,12 @@ import kotlinx.coroutines.launch
 class NectarlinkApplication : Application(), DefaultLifecycleObserver {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val core: Core by lazy { Core(this, scope) }
+    @Volatile private var initializedCore: Core? = null
+
+    val core: Core by lazy { Core(this, scope).also { initializedCore = it } }
+
+    /** Returns [core] if already initialized without triggering lazy startup on callers. */
+    fun coreIfInitialized(): Core? = initializedCore
 
     /** Updates from GitHub releases (release builds only). */
     val updater: AppUpdater by lazy { AppUpdater(this) }

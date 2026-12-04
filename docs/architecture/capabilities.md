@@ -92,6 +92,7 @@ pub enum UnsupportedReason {
     AndroidTooOld { needs: u32 },
     WindowsTooOld { needs_build: u32 },
     NotOnThisDevice,                   // right power level, still not offered (hardware/OEM)
+    HarmonyOs,                         // Assist needed, and the phone says its system won't run it
 }
 ```
 
@@ -100,7 +101,9 @@ pub enum UnsupportedReason {
 - `Cap`: met if announced. Otherwise, by `unlock`: `Power(level)` gives
   `RaisePower(level)` if the phone is below that level, and
   `NotOnThisDevice` if it already has it; the others give the matching
-  upgrade.
+  upgrade. `Power(Assist)` on a phone that announces
+  `input.assist_blocked` (HarmonyOS 5 and later, #541) is impossible:
+  `HarmonyOs`.
 - `AndroidAtLeast` / `WindowsBuildAtLeast`: an older OS can't be fixed, so the
   requirement is impossible. An unparseable version doesn't block anything.
 - `Path`, `DeviceToggle`, `PowerAtLeast`: give the matching upgrade.

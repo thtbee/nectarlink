@@ -32,7 +32,8 @@ pub mod qobject {
         #[qml_singleton]
         /// The windows, as JSON: `[{ key, device, session, name, title,
         /// phase ("asking", "showing", "ended"), reason, online, canControl,
-        /// keyMapping, sound, app }]`.
+        /// keyMapping, inputBlocked (the phone can't take input at all,
+        /// #541), sound, app }]`.
         #[qproperty(QString, windows)]
         /// The user turned the phones' sound off on this PC.
         #[qproperty(bool, muted)]
@@ -265,7 +266,7 @@ impl qobject::Mirror {
         let windows: Vec<serde_json::Value> = mirror::windows()
             .into_iter()
             .map(|(window, shown)| {
-                let (control, can_screen_off, key_mapping, name, online) = hub.read(|s| {
+                let (control, input_blocked, can_screen_off, key_mapping, name, online) = hub.read(|s| {
                     // The screen needs control turned on; app windows are Elevated already.
                     let feature = if window.session == MIRROR_SCREEN {
                         "mirroring.control"
@@ -274,6 +275,10 @@ impl qobject::Mirror {
                     };
                     let matrix = s.matrices.get(&window.device);
                     let control = matrix.and_then(|m| m.state(feature)) == Some(FeatureState::Available);
+                    // The phone can't take input at all (#541): the screen's
+                    // banner says so instead of asking the phone for control.
+                    let input_blocked = window.session == MIRROR_SCREEN
+                        && mirror::input_blocked(matrix.and_then(|m| m.state("mirroring.control")));
                     let can_screen_off = matrix.and_then(|m| m.state("mirroring.app_windows"))
                         == Some(FeatureState::Available);
                     // Several fingers at once, for games (#739).
@@ -283,6 +288,7 @@ impl qobject::Mirror {
                         s.device(&window.device).is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
                     (
                         control,
+                        input_blocked,
                         can_screen_off,
                         key_mapping,
                         s.name_of(&window.device).unwrap_or_default(),
@@ -331,6 +337,7 @@ impl qobject::Mirror {
                     "reason": reason,
                     "canControl": control,
                     "keyMapping": control && key_mapping,
+                    "inputBlocked": input_blocked,
                     // An app window has the phone's sound while it plays here (#121).
                     "sound": if window.session == MIRROR_SCREEN {
                         mirror::has_sound(&window.device)

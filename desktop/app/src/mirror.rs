@@ -2171,9 +2171,34 @@ pub fn drop_files(window: Window, urls: &QStringList) -> bool {
     true
 }
 
+/// Whether the phone said its system won't take this PC's taps and keys
+/// (`input.assist_blocked`, HarmonyOS 5 and later, #541), from the state of
+/// its `mirroring.control`. Its whole-screen window then shows it view-only,
+/// says why, and never asks the phone to turn control on.
+pub fn input_blocked(control: Option<nectarlink_core::FeatureState>) -> bool {
+    matches!(
+        control,
+        Some(nectarlink_core::FeatureState::Unsupported {
+            reason: nectarlink_core::features::UnsupportedReason::HarmonyOs
+        })
+    )
+}
+
+/// [`input_blocked`] for a paired phone, as this PC last heard from it.
+fn phone_input_blocked(device: &DeviceId) -> bool {
+    core_host::host()
+        .hub
+        .read(|s| input_blocked(s.matrices.get(device).and_then(|m| m.state("mirroring.control"))))
+}
+
 /// Requests remote input control from the phone for `key` and shows a guidance banner.
 pub fn request_control(key: &str) {
     let Some(window) = Window::parse(key) else { return };
+    // The phone can't turn control on (#541): no notice that says it can, and
+    // no touch to wake a prompt it never shows.
+    if window.session == MIRROR_SCREEN && phone_input_blocked(&window.device) {
+        return;
+    }
     set_notice(
         window,
         tr!("Mirror", "On your phone, tap Allow / turn on Control from your PC in NectarLink"),
@@ -3402,6 +3427,64 @@ mod adaptive {
 
 #[cfg(test)]
 mod tests {
+    /// The control state of a phone that announces `caps`, as this PC works it out.
+    fn control_state(
+        caps: &[&str],
+        power: nectarlink_core::PowerLevel,
+    ) -> Option<nectarlink_core::FeatureState> {
+        use nectarlink_core::{
+            ConnectionPath, DeviceId, DeviceKind, PowerLevel,
+            features::{DeviceFacts, MatrixInputs, compute},
+        };
+        let phone = DeviceFacts {
+            kind: DeviceKind::Phone,
+            os: "android".into(),
+            os_ver: "12".into(),
+            caps: caps.iter().map(|c| (*c).to_owned()).collect(),
+            power,
+        };
+        let pc = DeviceFacts {
+            kind: DeviceKind::Desktop,
+            os: "windows".into(),
+            os_ver: "10.0.26200".into(),
+            caps: ["mirror.view".to_owned()].into(),
+            power: PowerLevel::NotApplicable,
+        };
+        let toggles = std::collections::HashMap::new();
+        compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &pc,
+                peer: &phone,
+                paths: &[ConnectionPath::Lan],
+                toggles: &toggles,
+                peer_allows: None,
+            },
+        )
+        .state("mirroring.control")
+    }
+
+    #[test]
+    fn a_phone_that_cant_run_assist_is_view_only() {
+        use super::input_blocked;
+        use nectarlink_core::{INPUT_ASSIST_BLOCKED, MIRROR_CAPTURE, MIRROR_INPUT, OS_HARMONY, PowerLevel};
+        // HarmonyOS 5 and later: no Notify phone, no wake touch.
+        assert!(input_blocked(control_state(
+            &[MIRROR_CAPTURE, OS_HARMONY, INPUT_ASSIST_BLOCKED],
+            PowerLevel::Basic
+        )));
+        // HarmonyOS 4, and any other Android phone at Basic: asked as before.
+        assert!(!input_blocked(control_state(&[MIRROR_CAPTURE, OS_HARMONY], PowerLevel::Basic)));
+        assert!(!input_blocked(control_state(&[MIRROR_CAPTURE], PowerLevel::Basic)));
+        // Taps that work anyway (Elevated) win.
+        assert!(!input_blocked(control_state(
+            &[MIRROR_CAPTURE, OS_HARMONY, INPUT_ASSIST_BLOCKED, MIRROR_INPUT],
+            PowerLevel::Elevated
+        )));
+        // A phone app before 0.1.7 never says so, and a phone not heard from yet has no state.
+        assert!(!input_blocked(None));
+    }
+
     #[test]
     fn a_phones_end_reason_shows_as_one_plain_line() {
         use super::{END_REASON_CHARS, end_reason};
