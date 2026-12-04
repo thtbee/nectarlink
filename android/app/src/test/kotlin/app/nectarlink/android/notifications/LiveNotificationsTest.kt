@@ -185,7 +185,7 @@ class LiveNotificationsTest {
         assertEquals(75u, segmented!!.progress)
         assertEquals(100u, segmented.max)
         assertFalse(segmented.indeterminate)
-        assertEquals(16, segmented.chip?.length)
+        assertEquals("7 mins away from stop", segmented.chip)
         assertEquals(2, segmented.segments.size)
         assertEquals(1, segmented.points.size)
         assertTrue(segmented.chronometer)

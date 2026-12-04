@@ -478,7 +478,7 @@ internal class NotificationReader(private val context: Context) {
         const val IMAGE_PX = 512
         const val SMALL_IMAGE_PX = 360
         const val MAX_IMAGE_BYTES = 160 * 1024
-        const val MAX_CHIP_CHARS = 16
+        const val MAX_CHIP_CHARS = 32
         const val MAX_SEGMENTS = 16
         const val MAX_POINTS = 16
 
