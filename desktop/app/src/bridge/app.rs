@@ -3257,7 +3257,12 @@ impl qobject::AppController {
         #[cfg(target_os = "macos")]
         win::tray::set_panel_shown(shown);
         #[cfg(not(target_os = "macos"))]
-        let _ = shown;
+        {
+            let _ = shown;
+            // Only the Mac's menu bar item sends these; QML listens for them
+            // everywhere, so they stay declared on other systems too.
+            let _ = (Self::island_panel_toggled, Self::island_panel_dismissed);
+        }
     }
 
     pub fn work_area(&self) -> cxx_qt_lib::QMap<cxx_qt_lib::QMapPair_QString_QVariant> {
