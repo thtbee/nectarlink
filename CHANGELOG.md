@@ -343,6 +343,10 @@ change things that need a step from you, and its notes say so.
   Turning the phone's volume up afterwards made it play aloud beside the PC, and the volume buttons
   didn't come back to the PC. Now they do, and the phone goes quiet again
   ([#1043](https://github.com/thtbee/nectarlink/issues/1043)).
+- **The phone's volume buttons stay on the PC while its sound plays there.** When an app on the
+  phone started or resumed playing, its volume buttons went back to the phone's own volume, with
+  Elevated too. Now they come back to the PC's playback level. Thanks to
+  [@liqianlong441](https://github.com/liqianlong441) ([#1043](https://github.com/thtbee/nectarlink/issues/1043)).
 - **What you change for an AI agent while it waits for your OK counts.** Pausing it, giving it a
   new key, taking a permission away or turning on read-only while its approval window is open
   now stops the action, even if you then approve it. Thanks to
