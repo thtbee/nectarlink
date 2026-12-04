@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import QtQuick.Controls as Controls
 import QtQuick.Dialogs
+import QtQuick.Layouts
 import app.nectarlink
 
 // Photos: the phone's gallery on the PC. Albums on the left, a virtualized
@@ -66,6 +68,7 @@ Item {
         interval: page.confirmDeleteTimeoutMs
         onTriggered: page.confirmDelete = false
     }
+    readonly property int selectionLimit: Photos.selectionLimit()
     property bool selectMode: false
     property int lastClickedIndex: -1
 
@@ -126,7 +129,41 @@ Item {
         try { return JSON.parse(Photos.itemAt(viewerIndex)) } catch (e) { return null }
     }
 
-    // Whether the single selected item is a video (Copy is for still images).
+    readonly property bool canTransfer: !Photos.saving
+        && (Photos.status === "ready" || (Photos.status === "loading" && Photos.count > 0))
+    readonly property var photoDownload: {
+        try {
+            const job = JSON.parse(Photos.downloadProgress)
+            return job && job.device === page.deviceId ? job : null
+        } catch (e) { return null }
+    }
+    readonly property bool fileClipboard: Qt.platform.os === "windows"
+    readonly property bool actionDialogOpen: moveSheet.opened || deleteSheet.opened
+        || photoMenu.opened
+    readonly property var actionIds: viewerIndex >= 0
+        ? (viewedItem ? [viewedItem.id] : []) : selectedIds
+    readonly property bool canCopySelection: selectedCount > 0
+        && (fileClipboard || (selectedCount === 1 && !singleSelectedIsVideo))
+
+    function canCopy(ids) {
+        if (ids.length === 0 || Photos.saving)
+            return false
+        return fileClipboard ? canTransfer : (ids.length === 1 && !ids[0].startsWith("video:"))
+    }
+
+    function showPhotoMenu(ids, anchor) {
+        if (ids.length === 0 || page.actionDialogOpen)
+            return
+        photoMenu.ids = ids.slice()
+        photoMenu.phone = page.deviceId
+        if (anchor) {
+            photoMenu.popup(anchor, 0, anchor.height)
+        } else {
+            photoMenu.popup()
+        }
+    }
+
+    // System image copy on other platforms only supports a single still.
     readonly property bool singleSelectedIsVideo: {
         if (selectedCount !== 1 || Photos.revision < 0) return false
         const id = selectedIds[0]
@@ -216,16 +253,17 @@ Item {
 
     function toggleSelect(id, index, shiftHeld) {
         const next = Object.assign({}, selectedMap)
+        let taken = selectedCount
         if (shiftHeld && lastClickedIndex >= 0 && index >= 0 && Photos.count > 0) {
             const from = Math.min(lastClickedIndex, index)
             const to = Math.max(lastClickedIndex, index)
-            for (let r = from; r <= to; r++) {
+            for (let r = from; r <= to && taken < selectionLimit; r++) {
                 const rowId = Photos.idAt(r)
-                if (rowId.length > 0) next[rowId] = true
+                if (rowId.length > 0 && !next[rowId]) { next[rowId] = true; taken++ }
             }
         } else if (next[id]) {
             delete next[id]
-        } else {
+        } else if (taken < selectionLimit) {
             next[id] = true
         }
         if (index >= 0) {
@@ -245,7 +283,7 @@ Item {
         let first = row
         while (first > 0 && sameDay(first - 1)) first--
         const ids = []
-        for (let r = first; r < Photos.count && sameDay(r); r++) {
+        for (let r = first; r < Photos.count && ids.length < selectionLimit && sameDay(r); r++) {
             const rowId = Photos.idAt(r)
             if (rowId.length > 0) ids.push(rowId)
         }
@@ -263,9 +301,10 @@ Item {
         if (ids.length === 0) return
         const next = Object.assign({}, selectedMap)
         const clear = ids.every(id => !!next[id])
+        let taken = selectedCount
         for (const id of ids) {
             if (clear) delete next[id]
-            else next[id] = true
+            else if (taken < selectionLimit && !next[id]) { next[id] = true; taken++ }
         }
         selectedMap = next
         selectedIds = Object.keys(next)
@@ -274,9 +313,9 @@ Item {
 
     function selectAllLoaded() {
         const next = {}
-        // The first 500 photos; the grid's gaps between days have no ID.
+        // Day headers leave empty cells in the grid.
         let taken = 0
-        for (let r = 0; r < Photos.count && taken < 500; r++) {
+        for (let r = 0; r < Photos.count && taken < selectionLimit; r++) {
             const rowId = Photos.idAt(r)
             if (rowId.length > 0) { next[rowId] = true; taken++ }
         }
@@ -309,12 +348,13 @@ Item {
         const r1 = Math.max(0, Math.floor(Math.min(bandFrom.y, bandTo.y) / h))
         const r2 = Math.floor(Math.max(bandFrom.y, bandTo.y) / h)
         const next = Object.assign({}, bandBase)
-        for (let r = r1; r <= r2 && r * columns < Photos.count; r++) {
-            for (let c = c1; c <= c2; c++) {
+        let taken = Object.keys(next).length
+        for (let r = r1; r <= r2 && r * columns < Photos.count && taken < selectionLimit; r++) {
+            for (let c = c1; c <= c2 && taken < selectionLimit; c++) {
                 const i = r * columns + c
                 if (i >= Photos.count) break
                 const id = Photos.idAt(i)
-                if (id.length > 0) next[id] = true
+                if (id.length > 0 && !next[id]) { next[id] = true; taken++ }
             }
         }
         selectedMap = next
@@ -430,6 +470,16 @@ Item {
         confirmDelete = false
     }
 
+    component PhotoActions: Flow {
+        spacing: 8
+        height: implicitHeight
+        readonly property real naturalWidth: {
+            const actions = children.filter(action => action.visible)
+            return actions.reduce((total, action) => total + action.width, 0)
+                + Math.max(0, actions.length - 1) * spacing
+        }
+    }
+
     // Keyboard shortcuts for viewer navigation and selection.
     Shortcut {
         sequence: "Left"
@@ -443,7 +493,8 @@ Item {
     }
     Shortcut {
         sequence: "Esc"
-        enabled: page.photosActive && (page.viewerIndex >= 0 || page.selectedCount > 0 || page.selectMode)
+        enabled: page.photosActive && !page.actionDialogOpen
+            && (page.viewerIndex >= 0 || page.selectedCount > 0 || page.selectMode)
         onActivated: {
             if (page.viewerIndex >= 0) {
                 if (page.confirmViewerDelete)
@@ -463,20 +514,191 @@ Item {
         onActivated: page.deleteViewed()
     }
     Shortcut {
+        id: copyShortcut
         sequences: [StandardKey.Copy]
-        enabled: page.photosActive && (
-            (page.viewerIndex >= 0 && page.viewedItem !== null && !page.viewedItem.isVideo)
-            || (page.selectedCount === 1 && !page.singleSelectedIsVideo)
-        )
-        // The same pick as `enabled`: a video in the viewer isn't copied over
-        // the one image selected.
+        enabled: page.photosActive && !page.actionDialogOpen && page.canCopy(page.actionIds)
         onActivated: {
-            if (page.viewerIndex >= 0 && page.viewedItem && !page.viewedItem.isVideo) {
-                page.confirmViewerDelete = false
-                Photos.copyItem(page.viewedItem.id)
-            } else if (page.selectedCount === 1 && !page.singleSelectedIsVideo) {
-                page.confirmDelete = false
-                Photos.copyItem(page.selectedIds[0])
+            page.confirmDelete = false
+            page.confirmViewerDelete = false
+            Photos.copyItems(page.actionIds)
+        }
+    }
+    Shortcut {
+        sequence: "Shift+F10"
+        enabled: page.photosActive && page.actionIds.length > 0 && !page.actionDialogOpen
+        onActivated: page.showPhotoMenu(page.actionIds,
+                                       page.viewerIndex >= 0 ? viewerBar : toolbar)
+    }
+
+    component PhotoMenuItem: Controls.MenuItem {
+        id: action
+        property string iconPath
+        property Shortcut keyBinding: null
+        implicitWidth: implicitContentWidth + leftPadding + rightPadding
+        implicitHeight: Math.max(25, implicitContentHeight + 4)
+        height: visible ? implicitHeight : 0
+        leftPadding: 10
+        rightPadding: 10
+        topPadding: 0
+        bottomPadding: 0
+        hoverEnabled: true
+        background: Rectangle {
+            radius: Theme.radiusSm
+            color: action.highlighted && action.enabled ? Theme.menuHighlight : "transparent"
+            border.width: action.visualFocus ? 1 : 0
+            border.color: Theme.outline
+        }
+        readonly property color foreground: !enabled ? Theme.menuDisabled
+            : highlighted ? Theme.menuHighlightContent : Theme.surfaceContent
+        contentItem: RowLayout {
+            spacing: 8
+            Icon {
+                name: action.iconPath
+                color: action.foreground
+                size: Theme.iconXs
+            }
+            Txt {
+                Layout.fillWidth: true
+                role: "label"
+                size: 12
+                elide: Text.ElideRight
+                text: action.text
+                color: action.foreground
+            }
+            Txt {
+                visible: action.keyBinding !== null
+                role: "label"
+                size: 11
+                text: action.keyBinding ? action.keyBinding.nativeText : ""
+                color: action.foreground
+            }
+        }
+    }
+
+    Controls.Menu {
+        id: photoMenu
+        objectName: "photosContextMenu"
+        popupType: Controls.Popup.Item
+        leftPadding: 4
+        rightPadding: 4
+        topPadding: 4
+        bottomPadding: 4
+        // Qt styles can reserve shadow space outside the popup. This menu draws its own background.
+        leftInset: 0
+        rightInset: 0
+        topInset: 0
+        bottomInset: 0
+        width: Math.min(page.width, Math.max(168, leftPadding + rightPadding + Math.max(
+            photoOpen.implicitWidth, photoCopy.implicitWidth, photoSave.implicitWidth,
+            photoMove.implicitWidth, photoSaveToFolder.implicitWidth, photoShare.implicitWidth,
+            photoDelete.implicitWidth)))
+        background: Rectangle {
+            radius: Theme.radiusSm
+            color: Theme.menuSurface
+            border.width: 1
+            border.color: Theme.outlineVariant
+        }
+        property var ids: []
+        property string phone: ""
+        readonly property bool ready: phone === page.deviceId && ids.length > 0 && !Photos.saving
+        readonly property bool connected: ready && page.canTransfer
+
+        PhotoMenuItem {
+            id: photoOpen
+            iconPath: Icons.openExternal
+            text: qsTr("Open")
+            enabled: photoMenu.ready && photoMenu.ids.length === 1
+            onTriggered: Photos.openItem(photoMenu.ids[0])
+        }
+        PhotoMenuItem {
+            id: photoCopy
+            iconPath: Icons.copy
+            keyBinding: copyShortcut
+            text: qsTr("Copy")
+            enabled: photoMenu.ready && page.canCopy(photoMenu.ids)
+            onTriggered: Photos.copyItems(photoMenu.ids)
+        }
+        Controls.MenuSeparator {
+            topPadding: 2
+            bottomPadding: 2
+            contentItem: Rectangle { implicitHeight: 1; color: Theme.outlineVariant }
+        }
+        PhotoMenuItem {
+            id: photoSave
+            iconPath: Icons.download
+            text: qsTr("Save")
+            enabled: photoMenu.connected
+            onTriggered: Photos.saveItems(photoMenu.ids, "")
+        }
+        PhotoMenuItem {
+            id: photoMove
+            iconPath: Icons.send
+            text: qsTr("Move")
+            enabled: photoMenu.connected
+            onTriggered: moveSheet.ask(photoMenu.ids)
+        }
+        PhotoMenuItem {
+            id: photoSaveToFolder
+            iconPath: Icons.folder
+            text: qsTr("Save to folder…")
+            enabled: photoMenu.connected
+            onTriggered: saveToFolderPicker.ask(photoMenu.ids)
+        }
+        PhotoMenuItem {
+            id: photoShare
+            iconPath: Icons.share
+            text: qsTr("Share")
+            enabled: photoMenu.connected && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
+            onTriggered: Photos.shareItems(photoMenu.ids)
+        }
+        Controls.MenuSeparator {
+            topPadding: 2
+            bottomPadding: 2
+            contentItem: Rectangle { implicitHeight: 1; color: Theme.outlineVariant }
+        }
+        PhotoMenuItem {
+            id: photoDelete
+            iconPath: Icons.trash
+            text: qsTr("Delete")
+            enabled: photoMenu.connected
+            onTriggered: {
+                deleteSheet.ids = photoMenu.ids.slice()
+                deleteSheet.phone = photoMenu.phone
+                deleteSheet.open()
+            }
+        }
+    }
+
+    Sheet {
+        id: deleteSheet
+        property var ids: []
+        property string phone: ""
+        Column {
+            width: parent.width
+            spacing: 14
+            Txt { text: qsTr("Move to the phone's trash?"); role: "headline" }
+            Txt {
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: deleteSheet.ids.length === 1
+                    ? qsTr("Move the selected item to the phone's trash.")
+                    : qsTr("Move %1 selected items to the phone's trash.").arg(deleteSheet.ids.length)
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Button { variant: "text"; text: qsTr("Cancel"); onClicked: deleteSheet.close() }
+                Button {
+                    text: qsTr("Delete")
+                    enabled: deleteSheet.phone === page.deviceId && page.canTransfer
+                    onClicked: {
+                        Photos.deleteItems(deleteSheet.ids)
+                        // From the viewer, it's the photo shown: the selection stays.
+                        if (page.viewerIndex < 0)
+                            page.clearSelection()
+                        deleteSheet.close()
+                    }
+                }
             }
         }
     }
@@ -490,12 +712,68 @@ Item {
     FolderDialog {
         id: saveToFolderPicker
         property var pendingIds: []
+        property string phone: ""
+        property bool rememberFolder: false
+        function ask(ids, remember = false) {
+            rememberFolder = remember
+            pendingIds = ids.slice()
+            phone = page.deviceId
+            open()
+        }
         title: qsTr("Save to folder")
         onAccepted: {
-            if (pendingIds.length > 0) {
+            if (pendingIds.length > 0 && phone === page.deviceId) {
+                if (rememberFolder)
+                    Photos.chooseSaveFolder(selectedFolder.toString())
                 Photos.saveItems(pendingIds, selectedFolder.toString())
                 if (page.viewerIndex < 0)
                     page.clearSelection()
+            }
+        }
+    }
+
+    Sheet {
+        id: moveSheet
+        property var ids: []
+        property string phone: ""
+        property string folder: ""
+
+        function ask(items) {
+            ids = items.slice()
+            phone = page.deviceId
+            folder = Photos.saveFolder
+            open()
+        }
+
+        Column {
+            width: parent.width
+            spacing: 14
+            Txt { text: qsTr("Move"); role: "headline" }
+            Txt {
+                width: parent.width
+                wrapMode: Text.Wrap
+                role: "body"
+                muted: true
+                text: moveSheet.ids.length === 1
+                    ? qsTr("Save the selected item to %1, then move the original to the phone's trash.")
+                        .arg(moveSheet.folder)
+                    : qsTr("Save %1 selected items to %2, then move the originals to the phone's trash.")
+                        .arg(moveSheet.ids.length).arg(moveSheet.folder)
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Button { variant: "text"; text: qsTr("Cancel"); onClicked: moveSheet.close() }
+                Button {
+                    text: qsTr("Move")
+                    enabled: page.canTransfer
+                        && page.deviceId === moveSheet.phone && Photos.saveFolder === moveSheet.folder
+                    onClicked: {
+                        if (Photos.moveItems(moveSheet.ids, moveSheet.phone) && page.viewerIndex < 0)
+                            page.clearSelection()
+                        moveSheet.close()
+                    }
+                }
             }
         }
     }
@@ -640,7 +918,9 @@ Item {
         Item {
             id: toolbar
             width: parent.width
-            height: 56
+            readonly property bool stackSelection: selectionActions.visible
+                && selectionInfo.implicitWidth + selectionActions.naturalWidth + 36 > width
+            height: stackSelection ? 48 + selectionActions.height : 56
 
             // Normal mode header (no selection active).
             Row {
@@ -746,9 +1026,13 @@ Item {
 
             // Selection mode toolbar.
             Row {
+                id: selectionInfo
                 anchors.left: parent.left
                 anchors.leftMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.right: toolbar.stackSelection ? parent.right : selectionActions.left
+                anchors.rightMargin: 8
+                y: toolbar.stackSelection ? 6 : (toolbar.height - height) / 2
+                clip: true
                 spacing: 8
                 visible: page.selectedCount > 0 || page.selectMode
 
@@ -763,57 +1047,44 @@ Item {
                     role: "title"
                     size: 15
                     text: page.selectedCount > 0
-                        ? qsTr("%1 selected").arg(page.selectedCount)
+                        ? (page.selectedCount === page.selectionLimit
+                            ? qsTr("%1 selected · limit reached").arg(page.selectionLimit)
+                            : qsTr("%1 selected").arg(page.selectedCount))
                         : (gridPane.compactBar ? qsTr("Select items") : qsTr("Click items to select"))
                 }
                 Button {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: !gridPane.compactBar || page.selectedCount === 0
                     variant: "text"
                     size: "sm"
-                    // Selection stops at 500 (selectAllLoaded): say so past that.
-                    text: Photos.photoCount > 500 ? qsTr("Select first 500") : qsTr("Select all")
+                    text: Photos.photoCount >= page.selectionLimit
+                        ? qsTr("Select first %1").arg(page.selectionLimit)
+                        : Photos.more ? qsTr("Select loaded (%1)").arg(Photos.photoCount) : qsTr("Select all")
                     onClicked: page.selectAllLoaded()
                 }
             }
 
-            Row {
+            PhotoActions {
+                id: selectionActions
                 anchors.right: parent.right
                 anchors.rightMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 8
+                width: Math.min(naturalWidth, toolbar.width - 28)
+                y: toolbar.stackSelection ? toolbar.height - height - 8 : (toolbar.height - height) / 2
                 visible: page.selectedCount > 0 || page.selectMode
 
                 Button {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: page.selectedCount === 1 && !page.singleSelectedIsVideo
+                    visible: page.canCopySelection
                     variant: "tonal"
                     size: "sm"
                     iconPath: Icons.copy
                     text: qsTr("Copy")
-                    enabled: !Photos.saving
+                    enabled: page.canCopy(page.selectedIds)
                     onClicked: {
                         page.confirmDelete = false
-                        Photos.copyItem(page.selectedIds[0])
+                        Photos.copyItems(page.selectedIds)
                     }
                 }
 
                 Button {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: page.selectedCount > 0 && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
-                    variant: "tonal"
-                    size: "sm"
-                    iconPath: Icons.share
-                    text: qsTr("Share")
-                    enabled: !Photos.saving
-                    onClicked: {
-                        page.confirmDelete = false
-                        Photos.shareItems(page.selectedIds)
-                    }
-                }
-
-                Button {
-                    anchors.verticalCenter: parent.verticalCenter
                     visible: page.selectedCount === 1
                     variant: "tonal"
                     size: "sm"
@@ -827,11 +1098,53 @@ Item {
                 }
 
                 Button {
+                    variant: "fill"
+                    size: "sm"
+                    iconPath: Icons.download
+                    busy: Photos.saving
+                    enabled: page.selectedCount > 0 && page.canTransfer
+                    text: page.selectedCount > 1
+                        ? qsTr("Save (%1)").arg(page.selectedCount)
+                        : qsTr("Save")
+                    onClicked: {
+                        Photos.saveItems(page.selectedIds, "")
+                        page.clearSelection()
+                    }
+                }
+
+                Button {
+                    visible: page.selectedCount > 0
+                    variant: "fill"
+                    size: "sm"
+                    iconPath: Icons.send
+                    text: qsTr("Move")
+                    enabled: page.canTransfer
+                    onClicked: moveSheet.ask(page.selectedIds)
+                }
+
+                IconButton {
+                    filled: true
+                    iconPath: Icons.folder
+                    label: qsTr("Save to folder…")
+                    enabled: page.selectedCount > 0 && page.canTransfer
+                    onClicked: saveToFolderPicker.ask(page.selectedIds, true)
+                }
+
+                Button {
+                    visible: page.selectedCount > 0 && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
+                    variant: "tonal"
+                    size: "sm"
+                    iconPath: Icons.share
+                    text: qsTr("Share")
+                    enabled: !Photos.saving
+                    onClicked: Photos.shareItems(page.selectedIds)
+                }
+
+                Button {
+                    visible: page.selectedCount > 0
+                    variant: "danger"
                     id: gridDeleteButton
                     objectName: "gridDelete"
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: page.selectedCount > 0
-                    variant: page.confirmDelete ? "fill" : "tonal"
                     size: "sm"
                     iconPath: Icons.trash
                     text: page.confirmDelete ? qsTr("Move to the phone's trash?") : qsTr("Delete")
@@ -844,35 +1157,6 @@ Item {
                         }
                         Photos.deleteItems(page.selectedIds)
                         page.clearSelection()
-                    }
-                }
-
-                Button {
-                    anchors.verticalCenter: parent.verticalCenter
-                    variant: "fill"
-                    size: "sm"
-                    iconPath: Icons.download
-                    busy: Photos.saving
-                    enabled: page.selectedCount > 0 && !Photos.saving
-                    text: page.selectedCount > 1
-                        ? qsTr("Save (%1)").arg(page.selectedCount)
-                        : qsTr("Save")
-                    onClicked: {
-                        Photos.saveItems(page.selectedIds, "")
-                        page.clearSelection()
-                    }
-                }
-
-                IconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    tonal: true
-                    iconPath: Icons.folder
-                    label: qsTr("Save to folder…")
-                    enabled: page.selectedCount > 0 && !Photos.saving
-                    onClicked: {
-                        page.confirmDelete = false
-                        saveToFolderPicker.pendingIds = page.selectedIds.slice()
-                        saveToFolderPicker.open()
                     }
                 }
             }
@@ -968,6 +1252,11 @@ Item {
             // Virtualized thumbnail grid grouped by day.
             // Drag it to a date: the day at the top shows beside it.
             ScrollRail { flick: grid; label: grid.stickyDay }
+            WheelScroll {
+                flick: grid
+                notch: Math.max(132, grid.cellHeight * 0.85)
+                maxAdvance: Math.max(grid.cellHeight * 2, grid.height * 0.75)
+            }
             GridView {
                 id: grid
                 anchors.fill: parent
@@ -1133,6 +1422,198 @@ Item {
         }
     }
 
+    Rectangle {
+        id: transferCard
+        z: 20
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 12
+        width: Math.max(0, Math.min(352, parent.width - 24))
+        height: Math.max(0, Math.min(transferColumn.implicitHeight + 26,
+                                    Math.max(170, page.height * 0.45), page.height - 24))
+        readonly property var job: page.photoDownload
+        readonly property bool hasTransfers: {
+            for (let i = 0; i < transferItems.count; i++) {
+                const row = transferItems.itemAt(i)
+                if (row && row.relevant)
+                    return true
+            }
+            return false
+        }
+        visible: page.photosActive && (Photos.saving || hasTransfers)
+        radius: Theme.radiusMd
+        color: Theme.menuSurface
+        border.width: 1
+        border.color: Theme.outlineVariant
+        Accessible.role: Accessible.Pane
+        Accessible.name: qsTr("Transfers")
+
+        Flickable {
+            id: transferViewport
+            anchors.fill: parent
+            anchors.margins: 13
+            clip: true
+            contentWidth: width
+            contentHeight: transferColumn.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            Controls.ScrollBar.vertical: Controls.ScrollBar {
+                parent: transferCard
+                y: transferViewport.y
+                height: transferViewport.height
+                x: transferCard.width - width - 2
+            }
+
+            Column {
+                id: transferColumn
+                width: transferViewport.width
+                spacing: 9
+                RowLayout {
+                    width: parent.width
+                    spacing: 10
+                    Rectangle {
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                        Layout.alignment: Qt.AlignTop
+                        radius: Theme.graphite ? Theme.radiusSm : Theme.pill(height)
+                        color: Theme.graphite ? "transparent" : Theme.secondaryContainer
+                        border.width: Theme.graphite ? 1 : 0
+                        border.color: Theme.outlineVariant
+                        Icon {
+                            anchors.centerIn: parent
+                            size: Theme.iconSm
+                            name: !transferCard.job ? Icons.folder
+                                : transferCard.job.moving ? Icons.send : Icons.download
+                            color: Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainerContent
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 3
+                        Txt {
+                            Layout.fillWidth: true
+                            role: "title"
+                            size: 14
+                            wrapMode: Text.Wrap
+                            elide: Text.ElideNone
+                            text: transferCard.job
+                                ? (transferCard.job.total === 1
+                                    ? (transferCard.job.moving ? qsTr("Moving 1 item") : qsTr("Saving 1 item"))
+                                    : transferCard.job.moving ? qsTr("Moving %1 items").arg(transferCard.job.total)
+                                                              : qsTr("Saving %1 items").arg(transferCard.job.total))
+                                : (page.deviceName.length > 0 ? qsTr("Transfers · %1").arg(page.deviceName) : qsTr("Transfers"))
+                        }
+                        Txt {
+                            id: destination
+                            Layout.fillWidth: true
+                            visible: transferCard.job !== null
+                            role: "bodySmall"
+                            muted: true
+                            elide: Text.ElideMiddle
+                            text: transferCard.job ? qsTr("To %1").arg(transferCard.job.folder) : ""
+                            HoverHandler { id: pathHover }
+                            Controls.ToolTip.visible: truncated && pathHover.hovered
+                            Controls.ToolTip.text: text
+                        }
+                    }
+                }
+                Rectangle {
+                    width: parent.width
+                    height: 1
+                    color: Theme.outlineVariant
+                }
+                Txt {
+                    width: parent.width
+                    visible: transferCard.job !== null && transferCard.job.batches > 1
+                    role: "bodySmall"
+                    muted: true
+                    wrapMode: Text.Wrap
+                    elide: Text.ElideNone
+                    text: transferCard.job ? qsTr("Batch %1/%2 · %3 saved · %4 queued")
+                        .arg(transferCard.job.batch).arg(transferCard.job.batches)
+                        .arg(transferCard.job.completed).arg(transferCard.job.queued) : ""
+                }
+                Txt {
+                    width: parent.width
+                    visible: Photos.saving && !transferCard.hasTransfers
+                    role: "bodySmall"
+                    muted: true
+                    wrapMode: Text.Wrap
+                    elide: Text.ElideNone
+                    text: qsTr("Preparing or finishing photos…")
+                }
+                Repeater {
+                    id: transferItems
+                    model: page.photosActive ? TransferList : null
+                    delegate: Column {
+                        id: transfer
+                        required property string transferId
+                        required property string deviceId
+                        required property real progress
+                        required property real done
+                        required property real total
+                        required property real rate
+                        required property string status
+                        readonly property bool relevant: deviceId === page.deviceId
+                            && ["requested", "running", "waiting", "paused"].includes(status)
+                            && (!transferCard.job || transferId === transferCard.job.id)
+                        width: transferColumn.width
+                        spacing: 5
+                        visible: relevant
+
+                        RowLayout {
+                            width: parent.width
+                            spacing: 8
+                            Txt {
+                                Layout.fillWidth: true
+                                role: "bodySmall"
+                                wrapMode: Text.Wrap
+                                elide: Text.ElideNone
+                                text: transfer.status === "paused" ? qsTr("Paused")
+                                    : transfer.status === "waiting" ? qsTr("Waiting for %1").arg(page.deviceName)
+                                    : qsTr("%1% · %2 / %3").arg(Math.round(transfer.progress * 100))
+                                        .arg(page.formatBytes(transfer.done) || qsTr("0 B")).arg(page.formatBytes(transfer.total) || qsTr("0 B"))
+                                        + (transfer.rate > 0 ? " · " + qsTr("%1/s").arg(page.formatBytes(transfer.rate)) : "")
+                            }
+                            Row {
+                                spacing: 4
+                                IconButton {
+                                    tonal: true
+                                    iconSize: 16
+                                    visible: transfer.status === "running" || transfer.status === "paused"
+                                    iconPath: transfer.status === "paused" ? Icons.play : Icons.pause
+                                    label: transfer.status === "paused" ? qsTr("Resume") : qsTr("Pause")
+                                    onClicked: transfer.status === "paused" ? TransferList.resume(transfer.transferId)
+                                        : TransferList.pause(transfer.transferId)
+                                }
+                                IconButton {
+                                    iconSize: 16
+                                    iconPath: Icons.close
+                                    label: qsTr("Cancel transfer")
+                                    onClicked: TransferList.cancel(transfer.transferId)
+                                }
+                            }
+                        }
+                        Rectangle {
+                            width: parent.width
+                            height: 4
+                            radius: 2
+                            color: Theme.outlineVariant
+                            Accessible.role: Accessible.ProgressBar
+                            Accessible.name: qsTr("Transfer progress")
+                            Accessible.description: qsTr("%1%").arg(Math.round(transfer.progress * 100))
+                            Rectangle {
+                                width: parent.width * Math.max(0, Math.min(1, transfer.progress))
+                                height: parent.height
+                                radius: parent.radius
+                                color: transfer.status === "paused" ? Theme.surfaceContentVariant : Theme.primary
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // ---- In-app Photo & Video Viewer Overlay ----
     Rectangle {
         id: viewer
@@ -1161,7 +1642,7 @@ Item {
         Item {
             id: viewerBar
             width: parent.width
-            height: 60
+            height: Math.max(60, viewerActions.height + 16)
 
             IconButton {
                 id: closeViewerBtn
@@ -1209,16 +1690,15 @@ Item {
                 }
             }
 
-            Row {
+            PhotoActions {
                 id: viewerActions
                 anchors.right: parent.right
                 anchors.rightMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 8
+                width: Math.min(naturalWidth, viewerBar.width - 132)
 
                 Button {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: page.viewedItem !== null && !page.viewedItem.isVideo
+                    visible: page.viewedItem !== null && (page.fileClipboard || !page.viewedItem.isVideo)
                     variant: "tonal"
                     size: "sm"
                     iconPath: Icons.copy
@@ -1226,26 +1706,11 @@ Item {
                     enabled: !Photos.saving
                     onClicked: {
                         page.confirmViewerDelete = false
-                        if (page.viewedItem) Photos.copyItem(page.viewedItem.id)
+                        if (page.viewedItem) Photos.copyItems([page.viewedItem.id])
                     }
                 }
 
                 Button {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: page.viewedItem !== null && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
-                    variant: "tonal"
-                    size: "sm"
-                    iconPath: Icons.share
-                    text: qsTr("Share")
-                    enabled: !Photos.saving
-                    onClicked: {
-                        page.confirmViewerDelete = false
-                        if (page.viewedItem) Photos.shareItems([page.viewedItem.id])
-                    }
-                }
-
-                Button {
-                    anchors.verticalCenter: parent.verticalCenter
                     variant: "tonal"
                     size: "sm"
                     iconPath: page.viewedItem && page.viewedItem.isVideo ? Icons.play : Icons.openExternal
@@ -1260,7 +1725,6 @@ Item {
                 Button {
                     id: viewerDeleteButton
                     objectName: "viewerDelete"
-                    anchors.verticalCenter: parent.verticalCenter
                     visible: page.viewedItem !== null
                     variant: page.confirmViewerDelete ? "fill" : "tonal"
                     size: "sm"
@@ -1272,12 +1736,11 @@ Item {
                 }
 
                 Button {
-                    anchors.verticalCenter: parent.verticalCenter
                     variant: "fill"
                     size: "sm"
                     iconPath: Icons.download
                     busy: Photos.saving
-                    enabled: !Photos.saving
+                    enabled: page.canTransfer
                     text: qsTr("Save")
                     onClicked: {
                         page.confirmViewerDelete = false
@@ -1285,18 +1748,36 @@ Item {
                     }
                 }
 
+                Button {
+                    variant: "fill"
+                    size: "sm"
+                    iconPath: Icons.send
+                    text: qsTr("Move")
+                    enabled: page.viewedItem !== null && page.canTransfer
+                    onClicked: if (page.viewedItem) moveSheet.ask([page.viewedItem.id])
+                }
+
                 IconButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    tonal: true
+                    filled: true
                     iconPath: Icons.folder
                     label: qsTr("Save to folder…")
-                    enabled: !Photos.saving
+                    enabled: page.canTransfer
                     onClicked: {
                         page.confirmViewerDelete = false
-                        if (page.viewedItem) {
-                            saveToFolderPicker.pendingIds = [page.viewedItem.id]
-                            saveToFolderPicker.open()
-                        }
+                        if (page.viewedItem) saveToFolderPicker.ask(page.actionIds, true)
+                    }
+                }
+
+                Button {
+                    visible: page.viewedItem !== null && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
+                    variant: "tonal"
+                    size: "sm"
+                    iconPath: Icons.share
+                    text: qsTr("Share")
+                    enabled: page.canTransfer
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        if (page.viewedItem) Photos.shareItems([page.viewedItem.id])
                     }
                 }
             }
@@ -1311,6 +1792,10 @@ Item {
             anchors.bottom: parent.bottom
             width: parent.width
             clip: true
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: page.showPhotoMenu(page.actionIds)
+            }
             readonly property bool zoomable: page.viewedItem !== null && !page.viewedItem.isVideo
 
             // Zoom (#587), in ZoomImage: the wheel, a double click and dragging.
@@ -1766,6 +2251,17 @@ Item {
                     anchors.margins: -6
                     onClicked: (mouse) => page.toggleSelect(tile.itemId, tile.index,
                                                             (mouse.modifiers & Qt.ShiftModifier) !== 0)
+                }
+            }
+
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: {
+                    if (!tile.selected) {
+                        page.clearSelection()
+                        page.toggleSelect(tile.itemId, tile.index, false)
+                    }
+                    page.showPhotoMenu(page.selectedIds)
                 }
             }
 

@@ -46,10 +46,12 @@ You do not need to click Save before using a photo in another Windows program:
 2. Click and drag the photo directly onto your Windows Desktop, into a File Explorer folder, or into an open app (such as PowerPoint, Photoshop, Figma, Slack, or your web browser).
 3. NectarLink stages the full-resolution file with its original sanitized filename (for example, `IMG_20261012_091500.jpg`) so the receiving app gets the real file immediately.
 
-### Selecting and Saving Multiple Photos
+### Copying, Saving and Moving Multiple Photos
 
-1. Hover over a photo tile and click its selection check mark (or hold `Shift` / `Ctrl` while clicking) to select multiple photos.
-2. In the selection bar at the top, click **Save** to download all chosen originals to the folder for received files (`Downloads\Nectarlink` unless you chose another in **Settings › Files**; the folder button picks another) in one batch, or **Share** to send them on with the system's share sheet (Windows and macOS; Linux has no system share sheet, so use **Save** there).
+1. Use the selection check mark or hold `Shift` or `Ctrl` while clicking to select up to **500** items. Right-click a selected item or press `Shift+F10` to open the Photos menu.
+2. On Windows, use **Copy** (`Ctrl+C`) to paste the original files into File Explorer. A supported single image can also paste into an image editor. Copy keeps the phone originals.
+3. Use **Save** to keep the originals on your PC, or **Save to folder…** to choose a destination. NectarLink fetches up to 200 items at a time and shows progress. If part of a batch cannot be saved to the chosen folder, the result reports what was saved and what remains.
+4. Use **Move** to save originals to the displayed destination and send them to the phone's trash. Move requires Android 11 or newer, an up-to-date NectarLink app, and **All files access**. NectarLink saves and verifies the destination before asking the phone to trash any originals.
 
 ### Deleting Photos from Your PC
 

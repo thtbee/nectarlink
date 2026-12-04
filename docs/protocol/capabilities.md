@@ -67,6 +67,8 @@ capability is missing.
 | `clip.share` | Sends the clipboard when the user taps "Send" | app update |
 | `clip.read.auto` | Sends clipboard changes automatically, in the background | Elevated |
 | `photos.read` | Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files on request ([photos](photos.md)) | photos permission |
+| `photos.trash-check` | Says whether it can move photos to its trash: a phone with this and without `photos.trash` can't, and a PC doesn't offer Move | photos permission |
+| `photos.trash` | Moves photos and videos to its trash without asking on the phone (`photos.delete`, [photos](photos.md)) | photos permission, All files access, Android 11+ |
 | `elevated.usb` | Starts a USB-connected phone's Elevated helper over adb ([Elevated over USB](elevated-usb.md)) | adb on the PC |
 | `mirror.capture` | Streams its screen (with the system's capture prompt at Basic; [mirroring](mirror.md)) | app update |
 | `mirror.pace` | Reports video packets as they arrive, and paces what it sends by those reports ([mirroring](mirror.md) §3) | app update |

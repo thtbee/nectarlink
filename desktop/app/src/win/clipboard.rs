@@ -45,6 +45,9 @@ use windows::{
     core::{HSTRING, w},
 };
 
+#[path = "photo_clipboard.rs"]
+pub(crate) mod photos;
+
 /// Standard clipboard formats.
 const CF_DIB: u32 = 8;
 const CF_UNICODETEXT: u32 = 13;
@@ -533,24 +536,28 @@ fn write_clipboard_image(mime: &str, bytes: &[u8], received: bool) -> Result<(),
     Ok(())
 }
 
-/// Copies `data` into a global block and hands it to the clipboard, which
-/// must be open.
-fn set_block(format: u32, data: &[u8]) -> Result<(), String> {
-    // SAFETY: the block is sized for `data`; ownership passes to the
-    // clipboard only when SetClipboardData succeeds (it's freed otherwise).
+/// Allocates a Windows clipboard block, which the caller must hand off or free.
+fn global_block(data: &[u8]) -> windows::core::Result<HGLOBAL> {
+    // SAFETY: we lock the block before copying exactly the allocated length.
     unsafe {
-        let block = GlobalAlloc(GMEM_MOVEABLE, data.len()).map_err(|e| e.to_string())?;
+        let block = GlobalAlloc(GMEM_MOVEABLE, data.len())?;
         let target = GlobalLock(block).cast::<u8>();
         if target.is_null() {
             let _ = GlobalFree(Some(block));
-            return Err("can't lock memory".into());
+            return Err(windows::Win32::Foundation::E_OUTOFMEMORY.into());
         }
         std::ptr::copy_nonoverlapping(data.as_ptr(), target, data.len());
         let _ = GlobalUnlock(block);
-        if let Err(e) = SetClipboardData(format, Some(HANDLE(block.0))) {
-            let _ = GlobalFree(Some(block));
-            return Err(e.to_string());
-        }
+        Ok(block)
+    }
+}
+
+fn set_block(format: u32, data: &[u8]) -> Result<(), String> {
+    let block = global_block(data).map_err(|e| e.to_string())?;
+    // SAFETY: the clipboard is open and takes ownership only on success.
+    if let Err(e) = unsafe { SetClipboardData(format, Some(HANDLE(block.0))) } {
+        let _ = unsafe { GlobalFree(Some(block)) };
+        return Err(e.to_string());
     }
     Ok(())
 }
@@ -592,6 +599,19 @@ fn format(name: &str) -> u32 {
     unsafe { RegisterClipboardFormatW(&HSTRING::from(name)) }
 }
 
+fn photo_format() -> u32 {
+    format("NectarLink Photos Copy")
+}
+
+/// Discard a staged Photos copy before releasing the clipboard's OLE owner.
+pub fn clear_photo_copy() {
+    let Some(_open) = Opened::open(None) else { return };
+    if read_dword(photo_format()) == Some(std::process::id()) {
+        // SAFETY: we hold the clipboard, and its tag belongs to this process.
+        let _ = unsafe { EmptyClipboard() };
+    }
+}
+
 fn read_with(owner: Option<HWND>, skip_private: bool) -> Clip {
     read_limited(owner, skip_private, MAX_BITMAP_BYTES, MAX_BITMAP_BYTES)
 }
@@ -614,6 +634,9 @@ fn read_limited(owner: Option<HWND>, skip_private: bool, max_png: usize, max_bit
         return Clip::Private;
     }
     let Some(_open) = Opened::open(owner) else { return Clip::Empty };
+    if skip_private && has(photo_format()) {
+        return Clip::Empty;
+    }
     if skip_private && let Some(0) = read_dword(format("CanIncludeInClipboardHistory")) {
         return Clip::Private;
     }
