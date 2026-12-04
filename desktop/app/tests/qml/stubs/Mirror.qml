@@ -10,6 +10,7 @@ QtObject {
     }])
     property bool muted: false
     property var lastResize: null
+    property int resizes: 0
     property var presses: []
     property var startedApps: []
     // The Apps page (#762): the phone's apps as the bridge gives them, and what was asked.
@@ -53,7 +54,10 @@ QtObject {
     function hasAppShortcut(device, key) { return false }
     function addAppShortcut(device, key, label) {}
     function removeAppShortcut(device, key, label) {}
-    function resize(key, w, h) { lastResize = { width: w, height: h } }
+    function resize(key, w, h) {
+        lastResize = { width: w, height: h }
+        resizes += 1
+    }
     function press(key, what) { presses = presses.concat([what]) }
     function saveGeometry(key, x, y, w, h) {}
     function changeZoom(key, steps) { return false }
