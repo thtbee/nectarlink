@@ -401,6 +401,11 @@ change things that need a step from you, and its notes say so.
   never came back for stayed usable, so it could run the action hours after you said yes. Now it
   ends with the approval window. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1004](https://github.com/thtbee/nectarlink/pull/1004)).
+- **Saving to a Windows PC's shared folders works whatever the sending app calls the upload.** An
+  app talking to NectarLink directly could name an upload with characters Windows doesn't allow
+  in file names, like `:` or `?`, and the save failed. NectarLink's own apps weren't affected.
+  Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1006](https://github.com/thtbee/nectarlink/pull/1006)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.
