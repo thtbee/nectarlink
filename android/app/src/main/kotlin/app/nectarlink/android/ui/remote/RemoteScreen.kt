@@ -479,7 +479,7 @@ fun RemoteScreen(
                     )
                     // The touchpad under the screen: watch the PC and move its pointer together.
                     // While typing, the room goes to the screen and the field.
-                    val failedPc by core.pcMirrorCaptureFailed.collectAsState()
+                    val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
                     if (!screenFullScreen && sharedWindowId == null && failedPc != device.id &&
                         !WindowInsets.isImeVisible
                     ) {
