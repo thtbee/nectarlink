@@ -11,9 +11,11 @@ QtObject {
     // Material Symbols can't stand in for it.
     readonly property string fontFamily: "Material Symbols Rounded NL"
     // Glyphs that point one way: Icon flips them in right-to-left layouts.
-    readonly property var mirrored: ({ "\ue0b2": true, "\ue0b4": true, "\ue0b5": true, "\ue14a": true, "\ue163": true, "\ue241": true, "\ue5cb": true, "\ue5cc": true, "\ue89e": true })
+    readonly property var mirrored: ({ "\ue0b2": true, "\ue0b4": true, "\ue0b5": true, "\ue14a": true, "\ue15a": true, "\ue163": true, "\ue166": true, "\ue241": true, "\ue5cb": true, "\ue5cc": true, "\ue89e": true })
 
     readonly property string apps: "\ue5c3" // apps
+    readonly property string arrowDown: "\ue5db" // arrow_downward
+    readonly property string arrowUp: "\ue5d8" // arrow_upward
     readonly property string attach: "\ue226" // attach_file
     readonly property string back: "\ue5cb" // chevron_left
     readonly property string backspace: "\ue14a" // backspace
@@ -41,6 +43,7 @@ QtObject {
     readonly property string coffee: "\uefef" // coffee
     readonly property string colorDrop: "\ue798" // water_drop
     readonly property string colorSwatch: "\ue997" // colors
+    readonly property string columns: "\uf847" // view_column_2
     readonly property string compass: "\ue87a" // explore
     readonly property string copy: "\ue14d" // content_copy
     readonly property string deck: "\ue871" // dashboard
@@ -87,6 +90,7 @@ QtObject {
     readonly property string power: "\uf8c7" // power_settings_new
     readonly property string qr: "\uef6b" // qr_code
     readonly property string record: "\ue061" // fiber_manual_record
+    readonly property string redo: "\ue15a" // redo
     readonly property string refresh: "\ue5d5" // refresh
     readonly property string resize: "\uf1ce" // open_in_full
     readonly property string rewind10: "\ue059" // replay_10
@@ -113,6 +117,7 @@ QtObject {
     readonly property string toggleOff: "\ue9f5" // toggle_off
     readonly property string toggleOn: "\ue9f6" // toggle_on
     readonly property string trash: "\ue92e" // delete
+    readonly property string undo: "\ue166" // undo
     readonly property string unlink: "\ue16f" // link_off
     readonly property string usb: "\ue1e0" // usb
     readonly property string video: "\ue04b" // videocam
@@ -120,6 +125,7 @@ QtObject {
     readonly property string volumeUp: "\ue050" // volume_up
     readonly property string warning: "\uf083" // warning
     readonly property string whatsNew: "\uef49" // campaign
+    readonly property string wide: "\uf730" // width
     readonly property string wifi: "\ue63e" // wifi
     readonly property string window: "\ue069" // web_asset
 

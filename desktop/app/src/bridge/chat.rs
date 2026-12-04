@@ -152,6 +152,10 @@ pub mod qobject {
         /// when there's none.
         #[qinvokable]
         fn latest(self: &ChatModel, device: &QString) -> QString;
+        /// The latest `count` items in the chat with `device`, oldest first,
+        /// as a JSON list shaped like `latest` (Home's Chat card, #476).
+        #[qinvokable]
+        fn recent(self: &ChatModel, device: &QString, count: i32) -> QString;
 
         /// A note couldn't be sent: its text, to put back in the box.
         #[qsignal]
@@ -253,6 +257,14 @@ fn role_value(row: &Row, role: &str) -> QVariant {
         "mediaUrl" => text(a.map_or("", |a| &a.media_url)),
         _ => QVariant::default(),
     }
+}
+
+/// What Home shows of a chat item: its kind, its text (an attachment's
+/// name), who sent it and when.
+fn summary(row: &Row) -> serde_json::Value {
+    let text = row.attachment.as_ref().map_or(&row.entry.detail, |a| &a.title);
+    let e = &row.entry;
+    json!({ "kind": row.kind(), "text": text, "incoming": e.incoming, "timestamp": e.timestamp })
 }
 
 /// The chat as rows, oldest first, from timeline entries newest first: its
@@ -469,16 +481,18 @@ impl qobject::ChatModel {
         };
         let (entries, _) = read_chat(&node, peer, 1);
         match build_rows(&entries).pop() {
-            Some(row) => {
-                let text = row.attachment.as_ref().map_or(&row.entry.detail, |a| &a.title);
-                let e = &row.entry;
-                QString::from(
-                    &json!({ "kind": row.kind(), "text": text, "incoming": e.incoming, "timestamp": e.timestamp })
-                        .to_string(),
-                )
-            }
+            Some(row) => QString::from(&summary(&row).to_string()),
             None => QString::default(),
         }
+    }
+
+    pub fn recent(&self, device: &QString, count: i32) -> QString {
+        let (Some(peer), Some(node)) = (super::parse_device(device), core_host::node()) else {
+            return QString::from("[]");
+        };
+        let (entries, _) = read_chat(&node, peer, count.clamp(1, 20) as u32);
+        let rows: Vec<serde_json::Value> = build_rows(&entries).iter().map(summary).collect();
+        QString::from(&serde_json::Value::Array(rows).to_string())
     }
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {

@@ -90,6 +90,232 @@ QtObject {
     property string mirrorToolbarLayout: "top"
     property bool closeToTray: true
     property bool closeChoiceMade: false
+
+    // ---- Home layouts (#476) ----
+    // A small stand-in for home_layout.rs: enough rules for the page's menu,
+    // keys and undo to be checked here. The rules themselves are tested in
+    // Rust against docs/design/home-layout-cases.json. `homeOps` is every
+    // change the page asked for.
+    readonly property var homeCatalogData: ({
+        cards: [
+            { id: "device", sizes: ["s", "m", "l"], wide: true, hideable: false, autoHide: false, items: [] },
+            { id: "nowPlaying", sizes: ["s", "m", "l"], wide: true, hideable: true, autoHide: true, items: [] },
+            { id: "quickActions", sizes: ["s", "m", "l"], wide: true, hideable: true, autoHide: false,
+              items: ["mirror", "sendFiles", "sendClipboard", "findPhone"] },
+            { id: "notifications", sizes: ["s", "m", "l"], wide: true, hideable: true, autoHide: false, items: [] },
+            { id: "chat", sizes: ["s", "m", "l"], wide: false, hideable: true, autoHide: false, items: [] },
+            { id: "typeOnPhone", sizes: ["s", "m"], wide: false, hideable: true, autoHide: false, items: [] }
+        ],
+        default: {
+            v: 1, columns: 2, weights: { "2": [3, 2], "3": [2, 1, 1] },
+            cards: [
+                { id: "device", lane: 0, size: "m" },
+                { id: "chat", lane: 1, size: "m" },
+                { id: "nowPlaying", lane: 0, size: "m", autoHide: true },
+                { id: "quickActions", lane: 0, size: "m", items: ["mirror", "sendFiles", "sendClipboard"] },
+                { id: "typeOnPhone", lane: 1, size: "s" },
+                { id: "notifications", lane: 0, size: "m" }
+            ]
+        },
+        maxLanes: 3, laneMinWidth: 300, gutter: 16
+    })
+    property int homeLayoutRevision: 0
+    property bool homeCanUndo: false
+    property bool homeCanRedo: false
+    property var homeLayouts: ({})
+    property var homeOps: []
+    property var homeUndoStack: []
+    property var homeRedoStack: []
+    property var homeSessionStart: null
+    property var homeEndedSession: null
+    property var homeUsedForAll: null
+
+    function resetHomeStub() {
+        homeLayouts = ({})
+        homeOps = []
+        homeUndoStack = []
+        homeRedoStack = []
+        homeSessionStart = null
+        homeEndedSession = null
+        homeUsedForAll = null
+        homeChanged()
+    }
+    function homeChanged() {
+        homeCanUndo = homeUndoStack.length > 0
+        homeCanRedo = homeRedoStack.length > 0
+        homeLayoutRevision++
+    }
+    function homeCatalog() { return JSON.stringify(homeCatalogData) }
+    function homeLayoutOf(id) {
+        return homeLayouts[id] !== undefined ? homeLayouts[id] : JSON.parse(JSON.stringify(homeCatalogData.default))
+    }
+    function homeLayout(id) { return JSON.stringify(homeLayoutOf(id)) }
+    function homePut(id, layout) {
+        const all = Object.assign({}, homeLayouts)
+        all[id] = layout
+        homeLayouts = all
+    }
+    function homeRecord(id, next) {
+        homeUndoStack = homeUndoStack.concat([homeLayout(id)])
+        homeRedoStack = []
+        homeEndedSession = null
+        homePut(id, next)
+        homeChanged()
+    }
+    function homeApply(layout, op) {
+        const next = JSON.parse(JSON.stringify(layout))
+        const i = next.cards.findIndex(c => c.id === op.card)
+        const spec = homeCatalogData.cards.find(s => s.id === op.card)
+        if (i < 0 || !spec)
+            return null
+        const c = next.cards[i]
+        const lanes = Math.max(1, op.lanes || 1)
+        const laneOf = x => Math.min(x.lane || 0, lanes - 1)
+        const inLane = (x, lane) => !x.hidden && !x.wide && laneOf(x) === lane
+        switch (op.op) {
+        case "move": {
+            if (c.hidden || c.wide)
+                return null
+            const lane = laneOf(c)
+            if (op.dir === "up" || op.dir === "down") {
+                let j = -1
+                if (op.dir === "up") {
+                    for (let k = i - 1; k >= 0 && j < 0; k--)
+                        if (inLane(next.cards[k], lane)) j = k
+                } else {
+                    for (let k = i + 1; k < next.cards.length && j < 0; k++)
+                        if (inLane(next.cards[k], lane)) j = k
+                }
+                if (j < 0)
+                    return null
+                next.cards.splice(i, 1)
+                next.cards.splice(j, 0, c)
+            } else {
+                const to = lane + (op.dir === "left" ? -1 : 1)
+                if (to < 0 || to >= lanes)
+                    return null
+                c.lane = to
+            }
+            return next
+        }
+        case "setSize":
+            if (spec.sizes.indexOf(op.size) < 0 || c.size === op.size)
+                return null
+            c.size = op.size
+            return next
+        case "stepSize": {
+            const k = spec.sizes.indexOf(c.size) + (op.by > 0 ? 1 : -1)
+            if (k < 0 || k >= spec.sizes.length)
+                return null
+            c.size = spec.sizes[k]
+            return next
+        }
+        case "setWide":
+            if (!spec.wide || (c.wide === true) === op.on)
+                return null
+            c.wide = op.on
+            return next
+        case "hide":
+            if (!spec.hideable || c.hidden === true)
+                return null
+            c.hidden = true
+            return next
+        case "show":
+            if (c.hidden !== true)
+                return null
+            c.hidden = false
+            c.lane = op.lane
+            next.cards.splice(i, 1)
+            next.cards.push(c)
+            return next
+        case "setAutoHide":
+            if (!spec.autoHide || (c.autoHide === true) === op.on)
+                return null
+            c.autoHide = op.on
+            return next
+        case "setItems": {
+            const items = op.items.filter(x => spec.items.indexOf(x) >= 0)
+            if (items.length === 0 || JSON.stringify(items) === JSON.stringify(c.items || []))
+                return null
+            c.items = items
+            return next
+        }
+        }
+        return null
+    }
+    function previewHomeLayout(layout, op) {
+        const next = homeApply(JSON.parse(layout), JSON.parse(op))
+        return next ? JSON.stringify(next) : ""
+    }
+    function changeHomeLayout(id, opText) {
+        const op = JSON.parse(opText)
+        homeOps = homeOps.concat([op])
+        const next = homeApply(homeLayoutOf(id), op)
+        if (!next)
+            return false
+        homeRecord(id, next)
+        return true
+    }
+    function setHomeLayout(id, layout) {
+        homeOps = homeOps.concat([{ op: "set" }])
+        if (layout === homeLayout(id))
+            return false
+        homeRecord(id, JSON.parse(layout))
+        return true
+    }
+    function undoHomeLayout(id) {
+        if (homeUndoStack.length === 0)
+            return false
+        const previous = homeUndoStack[homeUndoStack.length - 1]
+        homeUndoStack = homeUndoStack.slice(0, -1)
+        homeRedoStack = homeRedoStack.concat([homeLayout(id)])
+        homePut(id, JSON.parse(previous))
+        homeChanged()
+        return true
+    }
+    function redoHomeLayout(id) {
+        if (homeRedoStack.length === 0)
+            return false
+        const next = homeRedoStack[homeRedoStack.length - 1]
+        homeRedoStack = homeRedoStack.slice(0, -1)
+        homeUndoStack = homeUndoStack.concat([homeLayout(id)])
+        homePut(id, JSON.parse(next))
+        homeChanged()
+        return true
+    }
+    function resetHomeLayout(id) {
+        const current = homeLayoutOf(id)
+        const next = JSON.parse(JSON.stringify(homeCatalogData.default))
+        next.columns = current.columns
+        homeOps = homeOps.concat([{ op: "reset" }])
+        if (JSON.stringify(next) === JSON.stringify(current))
+            return false
+        homeRecord(id, next)
+        return true
+    }
+    function beginHomeEdit(id) {
+        homeSessionStart = homeLayout(id)
+        homeUndoStack = []
+        homeRedoStack = []
+        homeEndedSession = null
+        homeChanged()
+    }
+    function endHomeEdit(id) {
+        const changed = homeSessionStart !== null && homeSessionStart !== homeLayout(id)
+        homeEndedSession = changed ? homeSessionStart : null
+        homeSessionStart = null
+        return changed
+    }
+    function revertHomeEdit(id) {
+        if (homeEndedSession === null)
+            return false
+        const start = homeEndedSession
+        homeRecord(id, JSON.parse(start))
+        return true
+    }
+    function useHomeLayoutForAll(id, others) {
+        homeUsedForAll = { device: id, others: JSON.parse(others) }
+    }
     property bool screenEdgeDrop: false
     property string screenEdgeDropSide: "right"
     // Devices pinned to the sidebar (#873), as the app keeps them: a JSON
