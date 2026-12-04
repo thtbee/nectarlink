@@ -572,6 +572,26 @@ impl Session {
         self.selected_ip_path().filter(|(_, usb)| !usb).map(|(addr, _)| addr)
     }
 
+    /// Waits, up to `max`, until iroh has selected a path for the connection. For a
+    /// moment after it opens, and after the path in use is dropped, none is, and a
+    /// check of the path in use ([`crate::unlock::on_local_network`]) would take that
+    /// moment for "not on this network".
+    pub(crate) async fn wait_for_selected_path(&self, max: Duration) {
+        use n0_future::StreamExt;
+        if self.has_usb_tunnel() {
+            return;
+        }
+        let mut snapshots = self.conn.paths_stream();
+        let _ = tokio::time::timeout(max, async {
+            while let Some(paths) = snapshots.next().await {
+                if paths.iter().any(|p| p.is_selected()) {
+                    return;
+                }
+            }
+        })
+        .await;
+    }
+
     /// The selected direct address and whether it belongs to this peer's USB bridge.
     pub(crate) fn selected_ip_path(&self) -> Option<(std::net::SocketAddr, bool)> {
         let paths = self.conn.paths();
