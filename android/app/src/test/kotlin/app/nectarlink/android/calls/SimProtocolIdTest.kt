@@ -31,4 +31,13 @@ class SimProtocolIdTest {
         assertEquals(65, sixtyThreeAsciiPlusTwoByteRune.toByteArray(Charsets.UTF_8).size)
         assertEquals(64, simProtocolId(sixtyThreeAsciiPlusTwoByteRune).length)
     }
+
+    @Test
+    fun ids_with_control_characters_are_hashed() {
+        val id = simProtocolId("sim\t1")
+        assertEquals(64, id.length)
+        assertTrue(id.startsWith("h"))
+        assertTrue(id.none(Char::isISOControl))
+        assertNotEquals(id, simProtocolId("sim\t2"))
+    }
 }

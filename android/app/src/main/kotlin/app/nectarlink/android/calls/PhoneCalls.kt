@@ -38,24 +38,23 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /**
+ * A stable SIM/calling-account ID within the protocol's 64-byte limit. Long
+ * Android account IDs, and any with control characters (which a PC refuses),
+ * are hashed, not truncated, so two accounts cannot collapse into one choice.
+ */
+internal fun simProtocolId(rawId: String): String {
+    val bytes = rawId.toByteArray(Charsets.UTF_8)
+    if (bytes.size <= PhoneCalls.MAX_ID_BYTES && rawId.none(Char::isISOControl)) return rawId
+    val hex = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    return "h" + hex.take(PhoneCalls.MAX_ID_BYTES - 1)
+}
+
+/**
  * The phone's calls, for PCs (docs/protocol/calls.md): follows the call
  * state while the app runs, answers, declines or silences a ringing
  * call when a PC asks, lists recent calls (`call.log`), and places calls
  * (`call.dial`). The call's audio stays on the phone.
  */
-
-/**
- * A stable SIM/calling-account ID within the protocol's 64-byte limit. Long
- * Android account IDs are hashed, not truncated, so two accounts cannot
- * collapse into one choice.
- */
-internal fun simProtocolId(rawId: String): String {
-    if (rawId.toByteArray(Charsets.UTF_8).size <= PhoneCalls.MAX_ID_BYTES) return rawId
-    val hex = MessageDigest.getInstance("SHA-256").digest(rawId.toByteArray(Charsets.UTF_8))
-        .joinToString("") { "%02x".format(it) }
-    return "h" + hex.take(PhoneCalls.MAX_ID_BYTES - 1)
-}
-
 internal class PhoneCalls(
     context: Context,
     private val onChange: (Call) -> Unit,
