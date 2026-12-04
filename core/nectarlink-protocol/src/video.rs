@@ -5,11 +5,18 @@
 
 use tokio::io::{AsyncRead, AsyncReadExt};
 
-use crate::ProtocolError;
+use crate::{ProtocolError, frame::read_growing};
 
 /// The largest packet accepted (a keyframe at a high bitrate fits easily).
 pub const MAX_VIDEO_PACKET: usize = 8 << 20;
 const HEADER: usize = 1 + 8;
+/// The length field and the header, read together.
+const PREFIX: usize = 4 + HEADER;
+/// Room set aside for a packet's data before any of it has arrived. The rest
+/// is reserved once this much is in, so a length field with nothing behind it
+/// can't make us set aside 8 MiB, and a keyframe still gets one allocation
+/// after its first 64 KiB rather than a doubling for every step.
+const INITIAL_DATA_ALLOC: usize = 64 * 1024;
 
 /// What a video packet holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,23 +83,38 @@ pub fn video_packet_header(
 pub async fn read_video_packet<R: AsyncRead + Unpin>(
     reader: &mut R,
 ) -> Result<Option<VideoPacket>, ProtocolError> {
-    let mut len = [0u8; 4];
-    len[0] = match reader.read_u8().await {
-        Ok(byte) => byte,
-        Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(None),
-        Err(e) => return Err(e.into()),
-    };
-    reader.read_exact(&mut len[1..]).await?;
-    let len = u32::from_be_bytes(len) as usize;
-    if !(HEADER..=MAX_VIDEO_PACKET).contains(&len) {
-        return Err(ProtocolError::FrameTooLarge(len));
+    let mut prefix = [0u8; PREFIX];
+    let mut filled = 0usize;
+    while filled < PREFIX {
+        let n = match reader.read(&mut prefix[filled..]).await {
+            Ok(n) => n,
+            Err(e) if filled == 0 && e.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        if n == 0 {
+            return if filled == 0 {
+                Ok(None)
+            } else {
+                Err(std::io::Error::from(std::io::ErrorKind::UnexpectedEof).into())
+            };
+        }
+        let checked = filled >= 4;
+        filled += n;
+        // The length is checked as soon as its four bytes are in.
+        if !checked && filled >= 4 {
+            let len = u32::from_be_bytes([prefix[0], prefix[1], prefix[2], prefix[3]]) as usize;
+            if !(HEADER..=MAX_VIDEO_PACKET).contains(&len) {
+                return Err(ProtocolError::FrameTooLarge(len));
+            }
+        }
     }
-    let mut header = [0u8; HEADER];
-    reader.read_exact(&mut header).await?;
-    let kind = PacketKind::from_u8(header[0]).ok_or(ProtocolError::BadLength)?;
-    let time_us = u64::from_be_bytes(header[1..].try_into().expect("8 bytes"));
-    let mut data = vec![0u8; len - HEADER];
-    reader.read_exact(&mut data).await?;
+    let len = u32::from_be_bytes([prefix[0], prefix[1], prefix[2], prefix[3]]) as usize;
+    let kind = PacketKind::from_u8(prefix[4]).ok_or(ProtocolError::BadLength)?;
+    let time_us = u64::from_be_bytes([
+        prefix[5], prefix[6], prefix[7], prefix[8], prefix[9], prefix[10], prefix[11], prefix[12],
+    ]);
+    let mut data = Vec::new();
+    read_growing(reader, len - HEADER, INITIAL_DATA_ALLOC, &mut data).await?;
     Ok(Some(VideoPacket { kind, time_us, data }))
 }
 
@@ -155,5 +177,34 @@ mod tests {
         assert!(read_video_packet(&mut bytes.as_slice()).await.is_err());
         // A length too short for the header.
         assert!(read_video_packet(&mut [0u8, 0, 0, 3, 1, 2, 3].as_slice()).await.is_err());
+        // A packet that claims 8 MiB and sends 5 bytes fails without setting the 8 MiB aside.
+        let mut huge =
+            video_packet_header(PacketKind::Keyframe, 42, MAX_VIDEO_PACKET - HEADER).unwrap().to_vec();
+        huge.extend_from_slice(&[1, 2, 3, 4, 5]);
+        assert!(read_video_packet(&mut huge.as_slice()).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn packets_read_the_same_through_a_buffer() {
+        let mut stream = Vec::new();
+        let packets = [
+            (PacketKind::Config, 1, vec![9u8; 3]),
+            (PacketKind::Keyframe, 2, vec![7u8; INITIAL_DATA_ALLOC + 1]),
+            (PacketKind::Frame, 3, Vec::new()),
+            (PacketKind::Frame, 4, vec![1u8; 300]),
+        ];
+        for (kind, time, data) in &packets {
+            stream.extend_from_slice(&video_packet_header(*kind, *time, data.len()).unwrap());
+            stream.extend_from_slice(data);
+        }
+        for cap in [1usize, 5, 13, 16 * 1024, 64 * 1024] {
+            let mut reader = tokio::io::BufReader::with_capacity(cap, stream.as_slice());
+            for (kind, time, data) in &packets {
+                let packet = read_video_packet(&mut reader).await.unwrap().unwrap();
+                assert_eq!((packet.kind, packet.time_us), (*kind, *time), "cap {cap}");
+                assert!(packet.data == *data, "cap {cap}");
+            }
+            assert!(read_video_packet(&mut reader).await.unwrap().is_none(), "cap {cap}");
+        }
     }
 }

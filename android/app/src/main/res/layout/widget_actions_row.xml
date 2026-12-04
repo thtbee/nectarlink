@@ -100,16 +100,20 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <ImageView
+    <FrameLayout
         android:id="@+id/act_power"
         android:layout_width="56dp"
         android:layout_height="match_parent"
         android:layout_marginStart="6dp"
         android:background="@drawable/widget_bloom_tile"
-        android:contentDescription="@string/widget_power"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:scaleType="centerInside"
-        android:src="@drawable/ic_widget_power"
-        android:tint="@color/widget_primary" />
+        android:contentDescription="@string/widget_power">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_widget_power"
+            android:tint="@color/widget_primary" />
+    </FrameLayout>
 </LinearLayout>

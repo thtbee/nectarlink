@@ -101,7 +101,11 @@ Card {
     padding: expanded ? 14 : 12
     radius: embeddedInHero ? 22 : Theme.radiusLg
 
-    readonly property bool activelyRendered: card.visible
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+    readonly property bool activelyRendered: card.visible && card.windowShown
         && (alwaysActive || Qt.application.state === Qt.ApplicationActive)
     readonly property bool windowResizing: Window.window && Window.window.resizing ? true : false
 

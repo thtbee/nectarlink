@@ -430,6 +430,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink no aparece en la pantalla de aplicaciones recientes, así que al borrarla no se cierra por error.</string>
     <string name="settings_assist_on_demand">Assist solo mientras un PC usa el teléfono</string>
     <string name="settings_assist_on_demand_hint">Con Elevated, Assist se activa mientras un PC muestra este teléfono o escribe en él, y se desactiva poco después. Para aplicaciones que no se abren con un servicio de accesibilidad activo.</string>
+    <string name="settings_hide_phone_keyboard">Ocultar el teclado del teléfono al escribir desde el PC</string>
+    <string name="settings_hide_phone_keyboard_hint">Mantiene oculto el teclado en pantalla mientras un PC escribe en este teléfono y lo vuelve a mostrar en cuanto dejas de escribir. Requiere Assist.</string>
     <string name="settings_touchpad_sensitivity">Velocidad del panel táctil</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Panel táctil</string>
@@ -1579,6 +1581,8 @@
     <string name="banking_paused_title">En pausa para una aplicación bancaria</string>
     <string name="banking_paused_text">Las opciones de desarrollador, la depuración y el servicio de accesibilidad de NectarLink están desactivados hasta que salgas de la aplicación bancaria.</string>
     <string name="banking_turn_back_on">Volver a activar</string>
+    <string name="banking_assist_offer_title">¿Mantener Assist desactivado hasta que un PC lo necesite?</string>
+    <string name="banking_assist_offer_text">Con «Assist solo mientras un PC usa el teléfono», el servicio de accesibilidad de NectarLink solo está activo mientras tu PC controla este teléfono. Algunas aplicaciones bancarias lo necesitan desactivado para abrirse.</string>
     <string name="action_done">Listo</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>
