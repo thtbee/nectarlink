@@ -1862,7 +1862,7 @@
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="217"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1132"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1135"/>
         <source>Contacts</source>
         <translation>联系人</translation>
     </message>
@@ -1996,15 +1996,15 @@
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="596"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1062"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1231"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1065"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1234"/>
         <source>Text %1</source>
         <translation>给%1发短信</translation>
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="604"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1070"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1240"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1073"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1243"/>
         <source>Call %1</source>
         <translation>呼叫%1</translation>
     </message>
@@ -2074,32 +2074,37 @@
         <translation>打开蓝牙设置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="934"/>
+        <location filename="../qml/pages/CallsPage.qml" line="933"/>
+        <source>Unknown caller</source>
+        <translation>未知来电</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/CallsPage.qml" line="936"/>
         <source>Missed</source>
         <translation>未接</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="935"/>
+        <location filename="../qml/pages/CallsPage.qml" line="937"/>
         <source>Outgoing</source>
         <translation>呼出</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="936"/>
+        <location filename="../qml/pages/CallsPage.qml" line="938"/>
         <source>Declined</source>
         <translation>已拒接</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="937"/>
+        <location filename="../qml/pages/CallsPage.qml" line="939"/>
         <source>Incoming</source>
         <translation>来电</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="1132"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1135"/>
         <source>Favorites</source>
         <translation>收藏</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="1215"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1218"/>
         <source>+%1 more</source>
         <translation>另有%1项</translation>
     </message>

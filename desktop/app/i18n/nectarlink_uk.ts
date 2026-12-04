@@ -1779,7 +1779,7 @@
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="217"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1132"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1135"/>
         <source>Contacts</source>
         <translation>Контакти</translation>
     </message>
@@ -1913,15 +1913,15 @@
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="596"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1062"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1231"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1065"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1234"/>
         <source>Text %1</source>
         <translation>Написати %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="604"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1070"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1240"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1073"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1243"/>
         <source>Call %1</source>
         <translation>Подзвонити %1</translation>
     </message>
@@ -1991,32 +1991,37 @@
         <translation>Відкрити налаштування Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="934"/>
+        <location filename="../qml/pages/CallsPage.qml" line="933"/>
+        <source>Unknown caller</source>
+        <translation>Невідомий абонент</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/CallsPage.qml" line="936"/>
         <source>Missed</source>
         <translation>Пропущений</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="935"/>
+        <location filename="../qml/pages/CallsPage.qml" line="937"/>
         <source>Outgoing</source>
         <translation>Вихідний</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="936"/>
+        <location filename="../qml/pages/CallsPage.qml" line="938"/>
         <source>Declined</source>
         <translation>Відхилений</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="937"/>
+        <location filename="../qml/pages/CallsPage.qml" line="939"/>
         <source>Incoming</source>
         <translation>Вхідний</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="1132"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1135"/>
         <source>Favorites</source>
         <translation>Обрані</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="1215"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1218"/>
         <source>+%1 more</source>
         <translation>+ще %1</translation>
     </message>

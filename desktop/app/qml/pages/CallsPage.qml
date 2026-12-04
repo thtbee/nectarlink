@@ -928,7 +928,9 @@ Item {
         property var previous: null
         readonly property bool newDay: !previous || new Date(previous.date).toDateString() !== new Date(entry.date).toDateString()
         readonly property bool missed: entry.direction === "missed"
-        readonly property string displayName: (entry.name && entry.name.length > 0) ? entry.name : entry.number
+        // A withheld number comes with no number at all.
+        readonly property string displayName: (entry.name && entry.name.length > 0) ? entry.name
+            : entry.number.length > 0 ? entry.number : qsTr("Unknown caller")
         readonly property bool named: !!(entry.name && entry.name.length > 0 && !/^[\d+(#*]/.test(entry.name))
         readonly property string durText: page.formatDuration(entry.duration)
         readonly property string dirLabel: entry.direction === "missed" ? qsTr("Missed")
@@ -1059,6 +1061,7 @@ Item {
                 IconButton {
                     width: 34; height: 34
                     iconPath: Icons.messages
+                    enabled: row.entry.number.length > 0
                     label: qsTr("Text %1").arg(row.displayName)
                     onClicked: page.startText(row.entry.number, row.entry.name || "")
                 }
