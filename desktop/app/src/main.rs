@@ -44,6 +44,8 @@ mod logging;
 mod mark;
 mod media;
 mod media_file;
+#[cfg(any(windows, target_os = "linux"))]
+mod media_tray;
 mod messages;
 mod messages_local;
 mod mirror;
