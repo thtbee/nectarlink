@@ -78,7 +78,25 @@ struct State {
     private: HashMap<String, Instant>,
     /// Incoming transfers that finished lately, in case one finishes
     /// before the phone's answer says which it was.
-    finished: HashMap<String, (Instant, DeviceId, Option<Vec<PathBuf>>)>,
+    finished: HashMap<String, (Instant, DeviceId, Ended)>,
+}
+
+/// How an incoming transfer ended.
+#[derive(Debug, Clone)]
+enum Ended {
+    Saved(Vec<PathBuf>),
+    Failed,
+    /// Cancelled on either side: a gallery save stops instead of going on.
+    Cancelled,
+}
+
+impl Ended {
+    fn files(&self) -> Option<&[PathBuf]> {
+        match self {
+            Ended::Saved(files) => Some(files),
+            Ended::Failed | Ended::Cancelled => None,
+        }
+    }
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -296,7 +314,7 @@ fn asked(transfer: String, intent: Intent) {
             s.private.insert(transfer.clone(), now);
         }
         match s.finished.remove(&transfer) {
-            Some((_, device, saved)) => Some((device, saved)),
+            Some((_, device, ended)) => Some((device, ended)),
             None => {
                 s.pending.insert(transfer, intent.clone());
                 None
@@ -311,18 +329,19 @@ fn asked(transfer: String, intent: Intent) {
         }
     }
     // Already here: the usual notification came first.
-    if let Some((device, saved)) = done {
-        if let (true, Some(first)) = (intent != Intent::ToastSave, saved.as_ref().and_then(|p| p.first())) {
+    if let Some((device, ended)) = done {
+        if let (true, Some(first)) = (intent != Intent::ToastSave, ended.files().and_then(<[_]>::first)) {
             toast::remove(crate::transfers::TOAST_GROUP, &first.to_string_lossy());
         }
-        deliver(&id, device, intent, saved.as_deref());
+        deliver(&id, device, intent, &ended);
     }
 }
 
 fn finished(t: &Transfer) {
-    let saved = match &t.state {
-        TransferState::Done { saved } => Some(saved.clone()),
-        TransferState::Failed(_) | TransferState::Cancelled => None,
+    let ended = match &t.state {
+        TransferState::Done { saved } => Ended::Saved(saved.clone()),
+        TransferState::Failed(_) => Ended::Failed,
+        TransferState::Cancelled => Ended::Cancelled,
         _ => return,
     };
     let intent = state(|s| {
@@ -336,26 +355,26 @@ fn finished(t: &Transfer) {
                 Some(intent)
             }
             None => {
-                s.finished.insert(t.id.clone(), (now, t.device, saved.clone()));
+                s.finished.insert(t.id.clone(), (now, t.device, ended.clone()));
                 None
             }
         }
     });
     if let Some(intent) = intent {
-        deliver(&t.id, t.device, intent, saved.as_deref());
+        deliver(&t.id, t.device, intent, &ended);
     }
 }
 
-fn deliver(transfer_id: &str, device: DeviceId, intent: Intent, saved: Option<&[PathBuf]>) {
-    if saved.is_none()
+fn deliver(transfer_id: &str, device: DeviceId, intent: Intent, ended: &Ended) {
+    if ended.files().is_none()
         && let Intent::Attach { token } = intent
     {
         crate::phone_picker::failed(token, &nectarlink_core::Error::Internal(String::new()));
         return;
     }
-    let saved = saved.unwrap_or_default();
+    let saved = ended.files().unwrap_or_default();
     if let Intent::GallerySave(job) = intent {
-        complete_gallery_batch(transfer_id, device, job, saved);
+        complete_gallery_batch(transfer_id, device, job, saved, matches!(ended, Ended::Cancelled));
         return;
     }
     #[cfg(windows)]
@@ -465,21 +484,27 @@ fn deliver(transfer_id: &str, device: DeviceId, intent: Intent, saved: Option<&[
     }
 }
 
-fn complete_gallery_batch(transfer_id: &str, device: DeviceId, mut job: GalleryDownload, saved: &[PathBuf]) {
-    if device != job.phone {
+fn complete_gallery_batch(
+    transfer_id: &str,
+    device: DeviceId,
+    mut job: GalleryDownload,
+    saved: &[PathBuf],
+    cancelled: bool,
+) {
+    let batch_size = job.next_batch().len();
+    // Cancelling a batch stops the whole job; a Move goes on only with every item.
+    if device != job.phone || cancelled || (job.moving && saved.len() != batch_size) {
         stop_gallery_download(&job);
         return;
     }
-    let batch_size = job.next_batch().len();
-    if saved.len() != batch_size {
-        if job.moving {
-            stop_gallery_download(&job);
-        } else {
-            job.processed += batch_size;
-            continue_gallery_save(job);
-        }
+    if saved.is_empty() || saved.len() > batch_size {
+        job.processed += batch_size;
+        continue_gallery_save(job);
         return;
     }
+    // A short batch (an item gone from the phone meanwhile) is still saved,
+    // though which file is which item isn't known then.
+    let whole = saved.len() == batch_size;
     let mut final_paths = Vec::with_capacity(saved.len());
     // Files that cannot be placed in the chosen folder stay where they were received.
     let mut not_moved = 0usize;
@@ -533,14 +558,14 @@ fn complete_gallery_batch(transfer_id: &str, device: DeviceId, mut job: GalleryD
     }
     let end = job.processed + batch_size;
     gallery_state(|g| {
-        if g.device == Some(job.phone) {
+        if whole && g.device == Some(job.phone) {
             for (id, path) in job.ids[job.processed..end].iter().zip(&final_paths) {
                 g.full_files.insert(id.clone(), path.clone());
             }
         }
     });
     job.processed = end;
-    job.completed += batch_size - not_moved;
+    job.completed += saved.len() - not_moved;
     if !job.moving {
         continue_gallery_save(job);
         return;
