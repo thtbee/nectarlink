@@ -34,7 +34,20 @@ import app.nectarlink.core.CallLogEntry
 import app.nectarlink.core.CallPhase
 import app.nectarlink.core.CallSim
 import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
 import java.util.concurrent.Executors
+
+/**
+ * A stable SIM/calling-account ID within the protocol's 64-byte limit. Long
+ * Android account IDs, and any with control characters (which a PC refuses),
+ * are hashed, not truncated, so two accounts cannot collapse into one choice.
+ */
+internal fun simProtocolId(rawId: String): String {
+    val bytes = rawId.toByteArray(Charsets.UTF_8)
+    if (bytes.size <= PhoneCalls.MAX_ID_BYTES && rawId.none(Char::isISOControl)) return rawId
+    val hex = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    return "h" + hex.take(PhoneCalls.MAX_ID_BYTES - 1)
+}
 
 /**
  * The phone's calls, for PCs (docs/protocol/calls.md): follows the call
@@ -514,8 +527,7 @@ internal class PhoneCalls(
             tm.callCapablePhoneAccounts.mapNotNull { handle ->
                 val rawId = handle.id?.trim().orEmpty()
                 if (rawId.isEmpty()) return@mapNotNull null
-                val id = truncateUtf8(rawId, MAX_ID_BYTES)
-                CallSim(id = id, label = simLabel(tm, handle), isDefault = handle == default)
+                CallSim(id = simProtocolId(rawId), label = simLabel(tm, handle), isDefault = handle == default)
             }.let { sims ->
                 // The calling apps fit within what a PC takes, after the SIMs.
                 val apps = AppDial.choices(context)
@@ -539,7 +551,7 @@ internal class PhoneCalls(
             runCatching {
                 context.getSystemService(TelecomManager::class.java)?.callCapablePhoneAccounts?.firstOrNull {
                     val rawId = it.id?.trim().orEmpty()
-                    rawId == sim || truncateUtf8(rawId, MAX_ID_BYTES) == sim
+                    rawId == sim || simProtocolId(rawId) == sim
                 }
             }.getOrNull()
         } else {
@@ -671,7 +683,7 @@ internal class PhoneCalls(
         private const val TAG = "PhoneCalls"
         /** The protocol's limit for a label (`calls::MAX_TEXT_BYTES`), in characters to be safe. */
         private const val MAX_SIM_LABEL = 64
-        internal const val MAX_ID_BYTES = 128
+        internal const val MAX_ID_BYTES = 64
         /** SIMs and calling apps a PC takes in `call.sims`, at most (protocol `calls::MAX_SIMS`). */
         internal const val MAX_SIMS = 8
         internal const val MAX_NUMBER_BYTES = 64
