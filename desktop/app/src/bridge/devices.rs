@@ -92,6 +92,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "deviceNameAt"]
         fn device_name_at(self: &DeviceList, row: i32) -> QString;
+        /// One role of a row by its name (such as "kind" or "online"), or
+        /// nothing for a row or role that isn't there.
+        #[qinvokable]
+        #[cxx_name = "roleAt"]
+        fn role_at(self: &DeviceList, row: i32, role: &QString) -> QVariant;
     }
 
     unsafe extern "C++" {
@@ -349,6 +354,14 @@ impl qobject::DeviceList {
             .ok()
             .and_then(|i| self.rows.get(i))
             .map(|d| QString::from(d.shown_name()))
+            .unwrap_or_default()
+    }
+
+    pub fn role_at(&self, row: i32, role: &QString) -> QVariant {
+        usize::try_from(row)
+            .ok()
+            .and_then(|i| self.rows.get(i))
+            .map(|d| role_value(d, &String::from(role)))
             .unwrap_or_default()
     }
 }

@@ -279,7 +279,7 @@
         <service
             android:name=".clipboard.ClipboardTileService"
             android:exported="true"
-            android:icon="@drawable/ic_clipboard"
+            android:icon="@drawable/ic_qs_clipboard"
             android:label="@string/clip_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -290,7 +290,7 @@
         <service
             android:name=".service.UsbOnlyTileService"
             android:exported="true"
-            android:icon="@drawable/ic_usb"
+            android:icon="@drawable/ic_qs_usb"
             android:label="@string/usb_only_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

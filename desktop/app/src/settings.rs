@@ -809,6 +809,80 @@ pub fn set_app_pinned(device: &str, pkg: &str, on: bool) {
     }
 }
 
+/// Most devices pinned to the sidebar (#873): more than fits even in a
+/// maximized window, and it keeps the list and its menu short.
+pub const MAX_RAIL_DEVICES: usize = 8;
+
+static RAIL_DEVICES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// The devices pinned to the sidebar (#873), by device ID, in the user's order.
+pub fn rail_devices() -> Vec<String> {
+    RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_rail_devices(devices: Vec<String>) {
+    *RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner()) = normalize_rail_devices(devices);
+}
+
+/// Whether `id` can be a device ID as `DeviceId` writes it (z-base-32).
+fn is_device_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric())
+}
+
+/// The pinned list as it may be kept: device IDs only, each once, in order,
+/// up to [`MAX_RAIL_DEVICES`].
+pub fn normalize_rail_devices(devices: Vec<String>) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::with_capacity(devices.len().min(MAX_RAIL_DEVICES));
+    for id in devices {
+        let id = id.trim();
+        if kept.len() < MAX_RAIL_DEVICES && is_device_id(id) && !kept.iter().any(|k| k == id) {
+            kept.push(id.to_owned());
+        }
+    }
+    kept
+}
+
+/// `devices` with `id` pinned last when `on` (unless it's there already or the
+/// list is full), or unpinned otherwise.
+pub fn with_rail_pinned(mut devices: Vec<String>, id: &str, on: bool) -> Vec<String> {
+    if !on {
+        devices.retain(|d| d != id);
+    } else if is_device_id(id) && !devices.iter().any(|d| d == id) && devices.len() < MAX_RAIL_DEVICES {
+        devices.push(id.to_owned());
+    }
+    devices
+}
+
+/// `devices` with `id` moved to place `to` (counted after it's taken out, and
+/// kept within the list). An ID that isn't pinned changes nothing.
+pub fn with_rail_moved(mut devices: Vec<String>, id: &str, to: usize) -> Vec<String> {
+    if let Some(from) = devices.iter().position(|d| d == id) {
+        let moved = devices.remove(from);
+        let to = to.min(devices.len());
+        devices.insert(to, moved);
+    }
+    devices
+}
+
+/// `devices` without the ones that aren't paired any more. `paired` empty
+/// means the device list hasn't loaded yet, and then nothing is dropped:
+/// that would unpin every device.
+pub fn rail_devices_among(mut devices: Vec<String>, paired: &[String]) -> Vec<String> {
+    if !paired.is_empty() {
+        devices.retain(|d| paired.contains(d));
+    }
+    devices
+}
+
+/// An unpaired device leaves the sidebar. Changes the list kept here only;
+/// returns whether it was pinned, so the caller can have it saved.
+pub fn unpin_rail_device(id: &str) -> bool {
+    let mut lock = RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner());
+    let before = lock.len();
+    lock.retain(|d| d != id);
+    lock.len() != before
+}
+
 static KEEP_SCREEN_OFF: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 static OWN_NAME: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
@@ -1167,6 +1241,9 @@ pub struct Settings {
     /// Apps pinned to the top of Apps (#477), by device ID: package names.
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty", alias = "pinned_apps")]
     pub pinned_apps: std::collections::HashMap<String, Vec<String>>,
+    /// Devices pinned to the sidebar (#873), by device ID, in the user's order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "rail_devices")]
+    pub rail_devices: Vec<String>,
     /// Start when the user signs in. Unset until the user chooses: then an
     /// installed copy starts with Windows and a build run from its folder
     /// doesn't.
@@ -1540,6 +1617,7 @@ impl Default for Settings {
             keep_screen_off: Vec::new(),
             device_nicknames: std::collections::HashMap::new(),
             pinned_apps: std::collections::HashMap::new(),
+            rail_devices: Vec::new(),
             start_with_windows: None,
             recordings_folder: None,
             recordings_format: RecordingFormat::default(),
@@ -1662,6 +1740,7 @@ impl Settings {
             normalize_player_ids(std::mem::take(&mut self.media_player_custom_order));
         self.screen_edge_drop_side = normalize_edge_drop_side(&self.screen_edge_drop_side);
         self.walkthrough_step = self.walkthrough_step.min(6);
+        self.rail_devices = normalize_rail_devices(std::mem::take(&mut self.rail_devices));
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         self.window_width = self.window_width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
         self.window_height = self.window_height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT);
@@ -1726,6 +1805,7 @@ impl Settings {
         set_own_name(self.own_name.clone());
         set_device_nicknames(self.device_nicknames.clone());
         set_pinned_apps_all(self.pinned_apps.clone());
+        set_rail_devices(self.rail_devices.clone());
         set_window_geometry(
             self.window_screen.clone(),
             self.window_x,
@@ -2030,6 +2110,7 @@ mod tests {
                 "abc".to_owned(),
                 vec!["com.example.notes".to_owned()],
             )]),
+            rail_devices: vec!["def".to_owned(), "abc".to_owned()],
             start_with_windows: Some(true),
             recordings_folder: Some(PathBuf::from(r"C:\Recordings")),
             recordings_format: RecordingFormat::Flac,
@@ -2508,6 +2589,73 @@ mod tests {
         assert_eq!(on, ["a", "b"]);
         assert_eq!(with_keep_screen_off(on.clone(), "b", true), ["a", "b"]);
         assert_eq!(with_keep_screen_off(on, "a", false), ["b"]);
+    }
+
+    #[test]
+    fn pinning_to_the_sidebar_appends_once_up_to_the_cap() {
+        let list = with_rail_pinned(Vec::new(), "aaa", true);
+        let list = with_rail_pinned(list, "bbb", true);
+        assert_eq!(list, ["aaa", "bbb"]);
+        assert_eq!(with_rail_pinned(list.clone(), "aaa", true), ["aaa", "bbb"], "no duplicates");
+        assert_eq!(with_rail_pinned(list.clone(), "aaa", false), ["bbb"]);
+        assert_eq!(
+            with_rail_pinned(list.clone(), "zzz", false),
+            ["aaa", "bbb"],
+            "unknown IDs change nothing"
+        );
+        assert_eq!(with_rail_pinned(list.clone(), "", true), ["aaa", "bbb"], "not a device ID");
+        assert_eq!(with_rail_pinned(list, "a/b", true), ["aaa", "bbb"], "not a device ID");
+
+        let mut full = Vec::new();
+        for i in 0..MAX_RAIL_DEVICES + 3 {
+            full = with_rail_pinned(full, &format!("dev{i}"), true);
+        }
+        assert_eq!(full.len(), MAX_RAIL_DEVICES);
+        assert_eq!(full.last().map(String::as_str), Some(format!("dev{}", MAX_RAIL_DEVICES - 1).as_str()));
+    }
+
+    #[test]
+    fn moving_a_pinned_device_keeps_it_inside_the_list() {
+        let list = || vec!["a".to_owned(), "b".to_owned(), "c".to_owned(), "d".to_owned()];
+        assert_eq!(with_rail_moved(list(), "c", 0), ["c", "a", "b", "d"]);
+        assert_eq!(with_rail_moved(list(), "a", 3), ["b", "c", "d", "a"]);
+        assert_eq!(with_rail_moved(list(), "a", 1), ["b", "a", "c", "d"]);
+        assert_eq!(with_rail_moved(list(), "b", 99), ["a", "c", "d", "b"], "past the end goes last");
+        assert_eq!(with_rail_moved(list(), "b", 1), list(), "same place");
+        assert_eq!(with_rail_moved(list(), "x", 0), list(), "not pinned");
+    }
+
+    #[test]
+    fn unpaired_devices_drop_out_only_once_the_device_list_is_known() {
+        let list = vec!["a".to_owned(), "gone".to_owned(), "b".to_owned()];
+        let paired = ["b".to_owned(), "a".to_owned()];
+        assert_eq!(rail_devices_among(list.clone(), &paired), ["a", "b"], "the user's order stays");
+        assert_eq!(rail_devices_among(list.clone(), &[]), list, "nothing loaded yet: nothing dropped");
+    }
+
+    #[test]
+    fn the_pinned_list_is_cleaned_up_when_read() {
+        let mut raw =
+            vec![" abc ".to_owned(), "abc".to_owned(), String::new(), "../x".to_owned(), "x".repeat(65)];
+        raw.extend((0..MAX_RAIL_DEVICES + 2).map(|i| format!("dev{i}")));
+        let kept = normalize_rail_devices(raw);
+        assert_eq!(kept.len(), MAX_RAIL_DEVICES);
+        assert_eq!(kept[0], "abc");
+        assert_eq!(kept[1], "dev0");
+
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "railDevices": ["b", "a", "b", "", "no spaces"] }"#)
+            .unwrap();
+        assert_eq!(Settings::load(dir.path()).rail_devices, ["b", "a"]);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(Settings::load(dir.path()).rail_devices.is_empty(), "a file from before #873 pins nothing");
+
+        Settings::default().save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(!text.contains("railDevices"), "nothing pinned leaves it out of the file");
+        let pinned = Settings { rail_devices: vec!["b".into(), "a".into()], ..Settings::default() };
+        pinned.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).rail_devices, ["b", "a"], "order kept");
     }
 
     #[test]

@@ -89,7 +89,7 @@ The pause runs in NectarLink's background service. With **Run in the background*
 
 If the card says Android kept some settings on, or didn't let NectarLink turn them off, a banking app may still see them. Turn off **Developer options** and Assist by hand before you open it.
 
-Some apps only mind the accessibility service, and crash or close even when opened from the app drawer. With `Elevated` set up, turn on **Assist only while a PC uses the phone** in the same section: Assist is then on only while a PC shows the phone's screen, an app window, or types on it, and off again about 15 seconds after. That's all `Elevated` still needs Assist for (pressing Send in chat apps, and typing letters outside the basic Latin set).
+Some apps only mind the accessibility service, and crash or close even when opened from the app drawer. With `Elevated` set up, turn on **Assist only while a PC uses the phone** in the same section: Assist is then on only while a PC shows the phone's screen, an app window, or types on it, and off again about 15 seconds after. That's all `Elevated` still needs Assist for (pressing Send in chat apps, and typing letters outside the basic Latin set). The first time you add a banking app to Pause with `Elevated` ready, NectarLink also offers to turn this on with **Turn on** / **Not now** (never on its own, and only once on that phone; you can still change the switch in Settings later).
 
 Some banking apps also check things the pause can't switch off, and NectarLink can't change those:
 

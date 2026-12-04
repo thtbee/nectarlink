@@ -425,6 +425,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink son uygulamalar ekranında görünmez, böylece listeyi temizlemek onu yanlışlıkla kapatmaz.</string>
     <string name="settings_assist_on_demand">Assist yalnızca bir bilgisayar telefonu kullanırken</string>
     <string name="settings_assist_on_demand_hint">Elevated ile Assist, bir bilgisayar bu telefonu gösterirken veya ona yazarken açılır ve kısa süre sonra kapanır. Bir erişilebilirlik hizmeti açıkken açılmayan uygulamalar için.</string>
+    <string name="settings_hide_phone_keyboard">Bilgisayardan yazarken telefon klavyesini gizle</string>
+    <string name="settings_hide_phone_keyboard_hint">Bir bilgisayar bu telefona yazarken ekran klavyesini gizli tutar ve yazmayı bıraktığınızda geri getirir. Assist gerekir.</string>
     <string name="settings_touchpad_sensitivity">Dokunmatik yüzey hızı</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">Dokunmatik yüzey</string>
@@ -1570,6 +1572,8 @@
     <string name="banking_paused_title">Bir bankacılık uygulaması için duraklatıldı</string>
     <string name="banking_paused_text">Geliştirici seçenekleri, hata ayıklama ve NectarLink\'in erişilebilirlik hizmeti, uygulamadan çıkana kadar kapalı.</string>
     <string name="banking_turn_back_on">Yeniden aç</string>
+    <string name="banking_assist_offer_title">Bir bilgisayar ihtiyaç duyana kadar Assist kapalı kalsın mı?</string>
+    <string name="banking_assist_offer_text">“Assist yalnızca bir bilgisayar telefonu kullanırken” açık olduğunda, NectarLink\'in erişilebilirlik hizmeti yalnızca bilgisayarınız bu telefonu kontrol ederken açık olur. Bazı bankacılık uygulamalarının açılması için bunun kapalı olması gerekir.</string>
     <string name="action_done">Bitti</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>
