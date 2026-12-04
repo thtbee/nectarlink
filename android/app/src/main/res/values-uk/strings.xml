@@ -416,6 +416,8 @@
     <string name="action_remote_pc">Керувати ПК</string>
     <string name="action_back">Назад</string>
     <string name="settings_remote">Керування ПК</string>
+    <string name="settings_pc_media_notification">Показувати медіа ПК у сповіщеннях</string>
+    <string name="settings_pc_media_notification_hint">Показує, що грає на ПК, у сповіщеннях і елементах керування медіа на телефоні. «Зараз грає» в застосунку та віджети продовжать працювати, якщо вимкнути.</string>
     <string name="settings_volume_keys_control_pc">Кнопки гучності керують ПК</string>
     <string name="settings_volume_keys_control_pc_hint">Поки на ПК грає музика чи відео, кнопки гучності телефона змінюють гучність ПК.</string>
     <string name="settings_pc_sound_buffer">Буфер звуку ПК</string>

@@ -247,7 +247,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         setPcAudio = { pc, volume, muted, keys -> setPcAudio(pc, volume, muted, byKeys = keys) },
     ) { pc, player, action, position ->
         command { it.mediaCommand(pc, player, action, position) }
-    }.also { it.volumeKeys(app.nectarlink.android.ui.Preferences.isVolumeKeysControlPcEnabled(this.context)) }
+    }.also {
+        it.volumeKeys(app.nectarlink.android.ui.Preferences.isVolumeKeysControlPcEnabled(this.context))
+        it.showNotification(app.nectarlink.android.ui.Preferences.isPcMediaNotificationEnabled(this.context))
+    }
 
     private fun syncActiveMediaColor() {
         val nextColor = phoneMedia.activeSeedColor ?: pcMedia.activeSeedColor

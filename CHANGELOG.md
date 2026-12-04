@@ -19,6 +19,11 @@ change things that need a step from you, and its notes say so.
   narrow strip at their right edge: drag it up or down to scroll the PC with one finger. TalkBack
   gets **Scroll up** and **Scroll down** actions on it. Thanks to
   [@m-uvex](https://github.com/m-uvex) ([#978](https://github.com/thtbee/nectarlink/pull/978)).
+- **Keep PC media out of the phone's notifications.** Turn off **Show PC media in notifications**
+  in the phone's **Settings › Control your PC**. **Now playing** and the widgets still work, and
+  the volume buttons stop controlling the PC while it's off. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1012](https://github.com/thtbee/nectarlink/pull/1012)).
 - **Mark all as read in Messages.** The check mark next to **Refresh** marks every conversation
   read on the PC, or only the ones the filter shows (SMS or one app), and clears the badges. With
   **Sync read state with the phone** on, the phone marks those texts read too. Thanks to

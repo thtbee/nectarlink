@@ -413,6 +413,8 @@
     <string name="action_remote_pc">Control PC</string>
     <string name="action_back">Back</string>
     <string name="settings_remote">Control your PC</string>
+    <string name="settings_pc_media_notification">Show PC media in notifications</string>
+    <string name="settings_pc_media_notification_hint">Show what\'s playing on your PC in your phone\'s notifications and media controls. Now playing in the app and widgets still work when off.</string>
     <string name="settings_volume_keys_control_pc">Volume buttons control your PC</string>
     <string name="settings_volume_keys_control_pc_hint">While your PC plays music or video, your phone\'s volume buttons change the PC\'s volume.</string>
     <string name="settings_pc_sound_buffer">PC sound buffer</string>

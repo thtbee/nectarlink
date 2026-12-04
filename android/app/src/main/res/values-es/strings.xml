@@ -413,6 +413,8 @@
     <string name="action_remote_pc">Controlar PC</string>
     <string name="action_back">Atrás</string>
     <string name="settings_remote">Controlar tu PC</string>
+    <string name="settings_pc_media_notification">Mostrar contenido multimedia del PC en las notificaciones</string>
+    <string name="settings_pc_media_notification_hint">Muestra lo que se reproduce en tu PC en las notificaciones y los controles multimedia del teléfono. «Reproduciendo» en la app y los widgets siguen funcionando al desactivarlo.</string>
     <string name="settings_volume_keys_control_pc">Los botones de volumen controlan tu PC</string>
     <string name="settings_volume_keys_control_pc_hint">Mientras tu PC reproduce música o vídeo, los botones de volumen del teléfono cambian el volumen del PC.</string>
     <string name="settings_pc_sound_buffer">Búfer del sonido del PC</string>
