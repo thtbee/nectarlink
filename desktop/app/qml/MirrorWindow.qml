@@ -88,7 +88,7 @@ Window {
     }
     Shortcut {
         sequence: "Escape"
-        enabled: win.fullscreen && !toolbarMenu.opened
+        enabled: win.fullscreen && !toolbarMenu.opened && !dragTray.opened
         autoRepeat: false
         onActivated: win.toggleFullscreen()
     }
@@ -319,6 +319,8 @@ Window {
         // Typing goes to the picture again, not to the hidden Try again button.
         if (phase === "showing")
             video.forceActiveFocus()
+        else
+            dragTray.close()
     }
     WindowPlacement {
         id: windowPlacement
@@ -1034,6 +1036,17 @@ Window {
                     label: qsTr("Save screenshot (Ctrl+S)")
                     onClicked: Mirror.screenshotFile(win.mirrorKey)
                 }
+                // The phone's files to drag onto the PC (D845).
+                IconButton {
+                    id: dragOutBtn
+                    readonly property bool shown: win.phase === "showing" && win.info.online === true
+                    readonly property bool on: dragTray.opened
+                    visible: shown && !win.compactToolbar
+                    iconPath: Icons.download
+                    iconColor: dragTray.opened ? Theme.primary : "white"
+                    label: qsTr("Drag files to your PC")
+                    onClicked: dragTray.toggle()
+                }
                 IconButton {
                     id: recordBtn
                     iconPath: win.info.recording === true ? Icons.stopSquare : Icons.record
@@ -1444,7 +1457,7 @@ Window {
 
                     Repeater {
                         model: toolbarMenu.withActions
-                            ? [saveShotBtn, darkBtn, flexibleBtn, stayAwakeBtn, screenOffBtn, rotateBtn, lockBtn, pinBtn, hideToolbarBtn]
+                            ? [saveShotBtn, dragOutBtn, darkBtn, flexibleBtn, stayAwakeBtn, screenOffBtn, rotateBtn, lockBtn, pinBtn, hideToolbarBtn]
                             : []
                         delegate: ToolbarMenuRow {
                             required property var modelData
@@ -1532,7 +1545,9 @@ Window {
     DropArea {
         id: mirrorDropArea
         anchors.fill: parent
-        enabled: win.phase === "showing" && win.info.online === true
+        // Not while a file from this window's tray is being dragged out: it
+        // would go straight back to the phone.
+        enabled: win.phase === "showing" && win.info.online === true && !dragTray.dragging
 
         function localUrls(drag) {
             return drag.hasUrls && (drag.supportedActions & Qt.CopyAction)
@@ -1593,6 +1608,23 @@ Window {
             color: "white"
             text: noticePill.pillText
         }
+    }
+
+    // The phone's files to drag onto the PC, and the chip for one it just
+    // shared (D845). Over the picture, under the toolbar's menu.
+    MirrorDragTray {
+        id: dragTray
+        anchors.fill: parent
+        z: 40
+        mirrorKey: win.mirrorKey
+        deviceId: win.info.device || ""
+        deviceName: win.deviceName
+        // Above a toolbar laid over the picture's bottom edge.
+        readonly property real toolbarRoom: win.toolbarBottom && win.strip === 0 && !win.sideToolbar
+            ? toolbar.height + 12 : 0
+        area: Qt.rect(video.x, video.y, video.width, video.height - toolbarRoom)
+        // Closed: typing goes to the phone again.
+        onOpenedChanged: if (!opened && win.phase === "showing") video.forceActiveFocus()
     }
 
     // How to control it, until the phone allows it.

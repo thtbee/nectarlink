@@ -104,6 +104,43 @@ Item {
             compare(target.localUrls({ hasUrls: false, supportedActions: Qt.CopyAction }), [])
         }
 
+        // D845: the toolbar opens the tray of the phone's files to drag out,
+        // and the window takes no drop while one of them is dragged.
+        function test_drag_out_button_opens_the_tray() {
+            MirrorDrag.reset()
+            const drag = button("Drag files to your PC")
+            verify(drag && drag.visible)
+            const tray = find(mirror.contentItem, i => i.mirrorKey === "test" && typeof i.dragOut === "function")
+            verify(tray)
+            drag.clicked()
+            verify(tray.opened)
+            verify(MirrorDrag.calls.indexOf("open:test") >= 0)
+            drag.clicked()
+            verify(!tray.opened)
+            verify(MirrorDrag.calls.indexOf("close:test") >= 0)
+
+            const target = find(mirror.contentItem, i => typeof i.localUrls === "function")
+            verify(target.enabled)
+            tray.dragging = true
+            verify(!target.enabled, "a file dragged out isn't sent back to the phone")
+            tray.dragging = false
+            verify(target.enabled)
+        }
+
+        function test_compact_keeps_drag_out_behind_more() {
+            Preferences.mirrorToolbarLayout = "compact"
+            wait(20)
+            verify(!button("Drag files to your PC").visible)
+            button("More").clicked()
+            const row = menuRow("Drag files to your PC")
+            verify(row && row.visible)
+            row.triggered()
+            verify(!menu().opened)
+            const tray = find(mirror.contentItem, i => i.mirrorKey === "test" && typeof i.dragOut === "function")
+            verify(tray.opened)
+            tray.close()
+        }
+
         function test_top_bar_shows_every_button() {
             verify(button("Lock phone").visible)
             verify(button("Save screenshot (Ctrl+S)").visible)

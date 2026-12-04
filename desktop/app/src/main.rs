@@ -47,6 +47,7 @@ mod media_file;
 mod messages;
 mod messages_local;
 mod mirror;
+mod mirror_drag;
 mod new_settings;
 mod notification_store;
 mod notifications;
@@ -927,6 +928,8 @@ fn main() -> ExitCode {
     if startup_settings.clear_photo_thumbnails_on_disconnect {
         photos::clear_cache_at(&data_dir);
     }
+    // Files staged to drag out of a mirror window last time (D845).
+    mirror_drag::clean_up_at(&data_dir);
     if let Err(e) = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform)) {
         tracing::error!(error = %e, "can't start the core runtime");
         return ExitCode::FAILURE;
@@ -1200,6 +1203,7 @@ fn main() -> ExitCode {
     photos::clear_shared_files();
     phone_picker::clean_up();
     phone_files::clean_up();
+    mirror_drag::clean_up();
     quit.at(Step::LocalApi);
     local_api::stop();
     quit.at(Step::Agents);
