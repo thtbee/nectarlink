@@ -931,24 +931,25 @@ impl Shared {
     /// that's up, from the OS (never the outside address a relay sees). Sessions
     /// ask on every heartbeat, so the list is shared rather than copied.
     pub(crate) fn own_networks(&self) -> Arc<[netdev::ipnet::IpNet]> {
-        self.local_networks(|local| Arc::clone(&local.nets))
+        // Longer than the 7 s a session's heartbeat evidence covers.
+        self.local_networks(Duration::from_secs(30), |local| Arc::clone(&local.nets))
     }
 
     /// The routers this device's default interface sends through (an IPv4
     /// and an IPv6 one, usually), from the OS. Empty when the OS doesn't say.
     pub(crate) fn default_gateways(&self) -> Vec<crate::session::Gateway> {
-        self.local_networks(|local| local.gateways.clone())
+        // Fresher: the hotspot check (`is_current_gateway`) admits a peer at
+        // this router, and on a Mac nothing reports joining a new network.
+        self.local_networks(Duration::from_secs(5), |local| local.gateways.clone())
     }
 
-    /// Reads `own_nets`, asking the OS again once it's half a minute old. It's
+    /// Reads `own_nets`, asking the OS again once it's older than `fresh`. It's
     /// dropped at once when the platform reports a network change
     /// ([`Node::network_changed`]).
-    fn local_networks<T>(&self, read: impl FnOnce(&LocalNetworks) -> T) -> T {
-        // Longer than the 7 s a session's heartbeat evidence covers.
-        const FRESH: Duration = Duration::from_secs(30);
+    fn local_networks<T>(&self, fresh: Duration, read: impl FnOnce(&LocalNetworks) -> T) -> T {
         let mut cached = lock(&self.own_nets);
         if let Some(local) = cached.as_ref()
-            && local.at.elapsed() < FRESH
+            && local.at.elapsed() < fresh
         {
             return read(local);
         }
