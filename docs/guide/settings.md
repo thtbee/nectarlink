@@ -237,7 +237,7 @@ Per paired device:
 | **Plain Now playing** | **Off** | Now playing on Home and in the tray flyout uses the app's colors instead of the artwork's. |
 | **Player order** | **Automatic** | The order of this PC's player buttons in Now playing: **Automatic**, **A to Z** or **Custom**. With **Custom**, drag a button there to move it. |
 | **Stream PC audio to phone** | **Off** (default) | Streams real-time Windows system audio (uncompressed 16-bit stereo) to your connected phone so you can listen through your phone's speakers or headphones. |
-| **Phone sound buffer** | **Medium** | A bigger buffer smooths phone sound on a busy Wi-Fi, with a little more delay. |
+| **Phone sound buffer** | **Low** | A bigger buffer smooths phone sound on a busy Wi-Fi, with a little more delay. |
 | **Phone as microphone** and **Microphone volume** | Off, 100% | Starts the phone's microphone into an output; with a virtual audio cable, apps pick its other end as a microphone. |
 | **Ring sound** | Default sound, or a file you pick | What plays when your phone rings this PC to find it. **Choose file** picks a WAV, MP3, OGG or FLAC file (WAV, MP3, FLAC, AIFF or M4A on a Mac). **Play** tries it for five seconds, and **Use default** goes back to the system alarm sound. If the file is moved or won't play, the default sound rings instead. |
 
