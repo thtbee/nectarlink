@@ -412,6 +412,11 @@ change things that need a step from you, and its notes say so.
   even if it was cut off a minute before. It now goes by when the file was last written. Thanks to
   [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1007](https://github.com/thtbee/nectarlink/pull/1007)).
+- **A file offer that asks to open on arrival must be one file.** The protocol allows opening on
+  arrival only for a single file, not several, a folder or a recording, and the app now refuses
+  any other offer that asks for it, as the protocol says. Such an offer never opened anything
+  before either. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1008](https://github.com/thtbee/nectarlink/pull/1008)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.
