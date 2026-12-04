@@ -5014,12 +5014,19 @@ impl std::fmt::Debug for PcAudioSet {
 impl PcAudioSet {
     pub fn is_valid(&self) -> bool {
         let vol_ok = self.volume.is_none_or(|v| v <= 100 || v == 200 || v == 201);
+        let phone_speaker = self.volume.is_some_and(|v| v == 200 || v == 201);
+        // The phone-speaker sentinels are a request of their own, not a volume
+        // level to combine with mute or an output change.
+        let phone_speaker_ok = !phone_speaker || (self.muted.is_none() && self.output.is_none());
         let output_ok = self.output.as_deref().is_none_or(|id| {
             !id.trim().is_empty()
                 && id.len() <= deck::MAX_DEVICE_ID_BYTES
                 && !id.chars().any(char::is_control)
         });
-        (self.volume.is_some() || self.muted.is_some() || self.output.is_some()) && vol_ok && output_ok
+        (self.volume.is_some() || self.muted.is_some() || self.output.is_some())
+            && vol_ok
+            && phone_speaker_ok
+            && output_ok
     }
 }
 
@@ -7614,6 +7621,12 @@ name"
         assert!(!env.to_cbor().windows(4).any(|w| w == b"keys"), "left out unless set");
         assert!(!PcAudioSet::default().is_valid());
         assert!(!PcAudioSet { volume: Some(101), ..Default::default() }.is_valid());
+        assert!(PcAudioSet { volume: Some(201), ..Default::default() }.is_valid());
+        assert!(!PcAudioSet { volume: Some(201), muted: Some(true), ..Default::default() }.is_valid());
+        assert!(
+            !PcAudioSet { volume: Some(200), output: Some("headphones".into()), ..Default::default() }
+                .is_valid()
+        );
 
         // Switching the output: an ID on its own is enough, and goes over the wire.
         let switch =
