@@ -8,6 +8,18 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **The phone app for Google Play and F-Droid.** Next to the app on GitHub, which stays as it is,
+  the phone app now builds for Google Play and for F-Droid. The F-Droid build is the GitHub app
+  without its own updater, since F-Droid updates it, and its anonymous daily count is off until
+  you turn it on. The Google Play build leaves out what Play doesn't allow: it doesn't update
+  itself or install apps sent from a PC, and phone storage on the PC uses the folders you pick.
+  It says what it shares before Android asks for texts, calls, contacts, photos, notifications or
+  your list of apps. With Elevated it never starts the camera or microphone without a tap on the
+  phone, leaves one-time codes Android hides alone, and turns Wireless debugging back on only if
+  you ask it to, and uninstalling an app or deleting photos from the PC asks on the phone.
+  Neither build is in a store yet. Thanks to [@aihehye](https://github.com/aihehye) for the
+  F-Droid build ([#630](https://github.com/thtbee/nectarlink/pull/630),
+  [#344](https://github.com/thtbee/nectarlink/issues/344)).
 - **Set the PC's volume from the phone's sound banner.** While the phone's sound plays on the PC,
   the banner on Home has a **Volume** slider next to **Stop**, so an app that takes the volume
   buttons no longer leaves you without a control. It sets the same level as the PC's **Phone

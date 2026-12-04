@@ -2,7 +2,6 @@
 package app.nectarlink.android.ui.walkthrough
 
 import android.Manifest
-import app.nectarlink.android.ui.Disclosures
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -106,6 +105,7 @@ import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
+import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.android.ui.pairing.PairingActions

@@ -1983,4 +1983,6 @@
     <string name="guide_storage_phone_1_play">Elige carpetas en Ajustes › Permisos › Fotos y vídeos.</string>
     <string name="guide_storage_opt_1_play">Carpetas seleccionadas: comparte solo las carpetas que elijas con el selector de carpetas de Android.</string>
     <string name="guide_assist_limits_play">Solo actúa según lo que haces en la ventana del teléfono en tu PC, nunca por su cuenta.</string>
+    <string name="report_limited_play">Hoy han llegado demasiados informes desde esta red. Envíalo mañana.</string>
+    <string name="report_failed_play">No se pudo enviar el informe. Vuelve a intentarlo dentro de un rato.</string>
 </resources>

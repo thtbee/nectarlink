@@ -1883,4 +1883,6 @@
     <string name="guide_storage_phone_1_play">Pilih folder di Pengaturan › Izin › Foto dan video.</string>
     <string name="guide_storage_opt_1_play">Folder terpilih: bagikan hanya folder yang Anda pilih dengan pemilih folder Android.</string>
     <string name="guide_assist_limits_play">Ia hanya bertindak sesuai yang Anda lakukan di jendela ponsel di PC, tidak pernah sendiri.</string>
+    <string name="report_limited_play">Terlalu banyak laporan dari jaringan ini hari ini. Kirim besok.</string>
+    <string name="report_failed_play">Laporan tidak dapat dikirim. Coba lagi nanti.</string>
 </resources>

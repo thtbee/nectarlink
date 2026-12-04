@@ -1973,4 +1973,6 @@
     <string name="guide_storage_phone_1_play">Escolha pastas em Configurações › Permissões › Fotos e vídeos.</string>
     <string name="guide_storage_opt_1_play">Pastas selecionadas: compartilhe só as pastas que você escolher no seletor de pastas do Android.</string>
     <string name="guide_assist_limits_play">Ele só age conforme o que você faz na janela do celular no PC, nunca sozinho.</string>
+    <string name="report_limited_play">Muitos relatórios vieram desta rede hoje. Envie amanhã.</string>
+    <string name="report_failed_play">Não foi possível enviar o relatório. Tente de novo daqui a pouco.</string>
 </resources>

@@ -1898,4 +1898,6 @@
     <string name="guide_storage_phone_1_play">Chọn thư mục trong Cài đặt › Quyền › Ảnh và video.</string>
     <string name="guide_storage_opt_1_play">Thư mục đã chọn: chỉ chia sẻ các thư mục bạn chọn bằng trình chọn thư mục của Android.</string>
     <string name="guide_assist_limits_play">Nó chỉ làm theo thao tác của bạn trong cửa sổ điện thoại trên PC, không bao giờ tự làm.</string>
+    <string name="report_limited_play">Hôm nay có quá nhiều báo cáo từ mạng này. Hãy gửi vào ngày mai.</string>
+    <string name="report_failed_play">Không gửi được báo cáo. Hãy thử lại sau ít phút.</string>
 </resources>

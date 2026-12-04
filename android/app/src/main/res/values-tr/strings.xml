@@ -1972,4 +1972,6 @@
     <string name="guide_storage_phone_1_play">Ayarlar › İzinler › Fotoğraflar ve videolar bölümünden klasör seçin.</string>
     <string name="guide_storage_opt_1_play">Seçili klasörler: yalnızca Android\'in klasör seçicisiyle seçtiğiniz klasörleri paylaşın.</string>
     <string name="guide_assist_limits_play">Yalnızca bilgisayarınızdaki telefon penceresinde yaptıklarınıza göre hareket eder, asla kendiliğinden değil.</string>
+    <string name="report_limited_play">Bugün bu ağdan çok fazla rapor geldi. Yarın gönder.</string>
+    <string name="report_failed_play">Rapor gönderilemedi. Biraz sonra yeniden dene.</string>
 </resources>

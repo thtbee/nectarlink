@@ -53,7 +53,9 @@ DESKTOP = re.compile(
     r"|desktop/packaging/linux/nectarlink-symbolic\.svg$"
     r"|core/nectarlink-(protocol|core|adb|actions|mcp)/)"
 )
-ANDROID = re.compile(r"^(android/|assets/|core/nectarlink-(protocol|core|adb|ffi)/)")
+# The F-Droid recipe (metadata/) and store texts (fastlane/) go with the Android
+# app, whose store builds CI checks.
+ANDROID = re.compile(r"^(android/|assets/|metadata/|fastlane/|core/nectarlink-(protocol|core|adb|ffi)/)")
 # build-translations.sh reads the offered languages from i18n.rs.
 LINUX_PACKAGES = re.compile(
     r"^(desktop/packaging/linux/|desktop/app/i18n/|desktop/app/src/i18n\.rs$|assets/)"

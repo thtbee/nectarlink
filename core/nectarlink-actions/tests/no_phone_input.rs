@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MPL-2.0
 //! AI agents never reach a phone's input. Neither the actions an agent can run
 //! (this crate) nor the MCP server that offers them to agents (nectarlink-mcp)
 //! may use the calls that put taps, keys or text on a phone: the phone's

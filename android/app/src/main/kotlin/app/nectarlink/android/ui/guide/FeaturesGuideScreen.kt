@@ -2,7 +2,6 @@
 package app.nectarlink.android.ui.guide
 
 import android.content.Context
-import app.nectarlink.android.ui.Disclosures
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -67,6 +66,7 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.toggles.PhoneToggles
+import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.bentoWell

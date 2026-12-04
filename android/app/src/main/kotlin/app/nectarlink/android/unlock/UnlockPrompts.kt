@@ -190,7 +190,11 @@ object UnlockPrompts {
         // otherwise. Android drops a blocked start silently, so when it may well have worked the
         // notification waits a moment and only comes if the prompt didn't show.
         runCatching { context.startActivity(open) }
-        if (Settings.canDrawOverlays(context)) {
+        // The Play build can't draw over other apps; as the PC's companion app it may still
+        // open the prompt straight away.
+        val mayOpen = Settings.canDrawOverlays(context) ||
+            (BuildConfig.PLAY && app.nectarlink.android.companion.PcCompanion.isAssociated(context))
+        if (mayOpen) {
             Handler(Looper.getMainLooper()).postDelayed({
                 if (pending[id] === request && !request.showing.get()) notify(context, id, request, open)
             }, 1_500L)

@@ -1831,4 +1831,6 @@
     <string name="guide_storage_phone_1_play">在设置 › 权限 › 照片和视频中选择文件夹。</string>
     <string name="guide_storage_opt_1_play">已选择的文件夹：只共享你用 Android 文件夹选择器选择的文件夹。</string>
     <string name="guide_assist_limits_play">它只响应你在电脑上手机窗口中的操作，绝不会自行操作。</string>
+    <string name="report_limited_play">今天来自这个网络的报告太多了。请明天再发送。</string>
+    <string name="report_failed_play">无法发送报告。请稍后再试。</string>
 </resources>

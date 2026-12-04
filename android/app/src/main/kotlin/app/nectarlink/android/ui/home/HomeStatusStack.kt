@@ -2,7 +2,6 @@
 package app.nectarlink.android.ui.home
 
 import android.content.Intent
-import app.nectarlink.android.ui.Disclosures
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +35,7 @@ import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.proximity.ProximityPrompts
 import app.nectarlink.android.proximity.allowOnceText
 import app.nectarlink.android.recorder.RecorderSession
+import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.update.AppUpdater
 import app.nectarlink.android.update.UpdateCard

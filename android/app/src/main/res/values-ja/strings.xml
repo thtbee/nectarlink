@@ -1963,4 +1963,6 @@
     <string name="guide_storage_phone_1_play">「設定」›「権限」›「写真と動画」でフォルダを選択してください。</string>
     <string name="guide_storage_opt_1_play">選択したフォルダ：Androidのフォルダ選択で選んだフォルダだけを共有。</string>
     <string name="guide_assist_limits_play">PC上のスマートフォンのウィンドウでの操作にだけ反応し、自分から動くことはありません。</string>
+    <string name="report_limited_play">今日はこのネットワークからのレポートが多すぎます。明日送信してください。</string>
+    <string name="report_failed_play">レポートを送信できませんでした。しばらくしてからもう一度お試しください。</string>
 </resources>

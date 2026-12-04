@@ -2,8 +2,6 @@
 package app.nectarlink.android.ui.home
 
 import android.graphics.BitmapFactory
-import app.nectarlink.android.ui.launchDisclosed
-import app.nectarlink.android.ui.Disclosures
 import android.net.Uri
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -96,7 +94,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import app.nectarlink.android.NectarlinkApplication
-import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.clipboard.SendActivity
@@ -119,9 +116,12 @@ import app.nectarlink.android.recorder.RecorderSession
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.sms.PhoneSms
+import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.WhatsNewButton
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
+import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.LocalHomeCardColors
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion

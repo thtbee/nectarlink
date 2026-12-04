@@ -33,6 +33,18 @@ val appVersionCode: Int = run {
     major * 10_000_000 + minor * 100_000 + patch * 1_000 + build
 }
 
+/**
+ * The cargo to build the core with: the one on PATH, or else rustup's in
+ * ~/.cargo/bin (F-Droid's build server installs Rust there, in a shell Gradle
+ * doesn't inherit). `nectarlink.cargo` names another.
+ */
+val cargoCommand: String = (findProperty("nectarlink.cargo") as String?) ?: run {
+    val onPath = System.getenv("PATH").orEmpty().split(File.pathSeparator)
+        .any { dir -> File(dir, "cargo").canExecute() || File(dir, "cargo.exe").canExecute() }
+    val rustup = File(System.getProperty("user.home"), ".cargo/bin/cargo")
+    if (!onPath && rustup.canExecute()) rustup.path else "cargo"
+}
+
 /** The ABIs the Rust core is built for (`nectarlink.abis`): devices and the x86_64 emulator by default. */
 val rustAbis: List<String> =
     (findProperty("nectarlink.abis") as String?)?.split(",")?.map(String::trim) ?: listOf("arm64-v8a", "x86_64")
@@ -228,6 +240,7 @@ composeCompiler {
 /** Builds the Rust core into `<outputDir>/<abi>/libnectarlink_ffi.so`. */
 abstract class CargoNdkBuild : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
+    @get:Internal abstract val cargoBinary: Property<String>
     @get:Input abstract val abis: ListProperty<String>
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val crates: DirectoryProperty
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val lockFile: RegularFileProperty
@@ -242,7 +255,7 @@ abstract class CargoNdkBuild : DefaultTask() {
             environment("ANDROID_NDK_HOME", ndk.get().asFile.absolutePath)
             commandLine(
                 buildList {
-                    addAll(listOf("cargo", "ndk", "--platform", "26", "-o", outputDir.get().asFile.path))
+                    addAll(listOf(cargoBinary.get(), "ndk", "--platform", "26", "-o", outputDir.get().asFile.path))
                     abis.get().forEach { addAll(listOf("-t", it)) }
                     addAll(listOf("build", "--profile", "android", "--locked", "-p", "nectarlink-ffi"))
                 },
@@ -260,6 +273,7 @@ abstract class CargoNdkBuild : DefaultTask() {
 /** Generates the Kotlin bindings from a built core library. */
 abstract class UniffiBindgen : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
+    @get:Internal abstract val cargoBinary: Property<String>
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val library: RegularFileProperty
     @get:Internal abstract val workspace: DirectoryProperty
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
@@ -269,7 +283,7 @@ abstract class UniffiBindgen : DefaultTask() {
         exec.exec {
             workingDir = workspace.get().asFile
             commandLine(
-                "cargo", "run", "--quiet", "--locked", "-p", "nectarlink-ffi", "--features", "bindgen",
+                cargoBinary.get(), "run", "--quiet", "--locked", "-p", "nectarlink-ffi", "--features", "bindgen",
                 "--bin", "uniffi-bindgen", "--", "generate", "--library", library.get().asFile.path,
                 "--language", "kotlin", "--no-format", "--out-dir", outputDir.get().asFile.path,
             )
@@ -304,6 +318,7 @@ androidComponents {
         val suffix = variant.name.replaceFirstChar(Char::uppercase)
         val cargo = tasks.register<CargoNdkBuild>("cargoNdkBuild$suffix") {
             description = "Builds the Rust core for Android."
+            cargoBinary.set(cargoCommand)
             abis.set(rustAbis)
             crates.set(workspaceDir.dir("core"))
             lockFile.set(workspaceDir.file("Cargo.lock"))
@@ -312,6 +327,7 @@ androidComponents {
         }
         val bindgen = tasks.register<UniffiBindgen>("uniffiBindgen$suffix") {
             description = "Generates the Kotlin bindings for the Rust core."
+            cargoBinary.set(cargoCommand)
             library.set(cargo.flatMap { it.outputDir.file("${rustAbis.first()}/libnectarlink_ffi.so") })
             workspace.set(workspaceDir)
         }

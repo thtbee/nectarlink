@@ -1988,4 +1988,6 @@
     <string name="guide_storage_phone_1_play">Виберіть папки в Налаштування › Дозволи › Фото й відео.</string>
     <string name="guide_storage_opt_1_play">Вибрані папки: відкривати лише папки, вибрані у вікні вибору папок Android.</string>
     <string name="guide_assist_limits_play">Він діє лише за вашими діями у вікні телефона на ПК, ніколи сам.</string>
+    <string name="report_limited_play">Із цієї мережі сьогодні надійшло забагато звітів. Надішліть завтра.</string>
+    <string name="report_failed_play">Не вдалося надіслати звіт. Спробуйте ще раз трохи згодом.</string>
 </resources>

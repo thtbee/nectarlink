@@ -1987,4 +1987,6 @@
     <string name="guide_storage_phone_1_play">Wybierz foldery w Ustawienia › Uprawnienia › Zdjęcia i filmy.</string>
     <string name="guide_storage_opt_1_play">Wybrane foldery: udostępniaj tylko foldery wybrane w selektorze folderów Androida.</string>
     <string name="guide_assist_limits_play">Działa tylko na podstawie tego, co robisz w oknie telefonu na komputerze, nigdy samodzielnie.</string>
+    <string name="report_limited_play">Z tej sieci przyszło dziś zbyt wiele zgłoszeń. Wyślij je jutro.</string>
+    <string name="report_failed_play">Nie udało się wysłać zgłoszenia. Spróbuj ponownie za jakiś czas.</string>
 </resources>

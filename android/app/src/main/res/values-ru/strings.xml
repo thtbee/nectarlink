@@ -1845,4 +1845,6 @@
     <string name="guide_storage_phone_1_play">Выберите папки в Настройки › Разрешения › Фото и видео.</string>
     <string name="guide_storage_opt_1_play">Выбранные папки: открыть только папки, выбранные в средстве выбора папок Android.</string>
     <string name="guide_assist_limits_play">Он действует только по вашим действиям в окне телефона на ПК, никогда сам.</string>
+    <string name="report_limited_play">Сегодня из этой сети пришло слишком много отчётов. Отправьте завтра.</string>
+    <string name="report_failed_play">Не удалось отправить отчёт. Попробуйте ещё раз чуть позже.</string>
 </resources>

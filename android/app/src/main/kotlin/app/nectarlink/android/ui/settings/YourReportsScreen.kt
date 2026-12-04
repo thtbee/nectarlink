@@ -40,10 +40,10 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.diag.ReportNotices
 import app.nectarlink.android.diag.Reports
+import app.nectarlink.android.ui.StoreLinks
 import app.nectarlink.core.ReportAnswer
 import app.nectarlink.core.ReportConversation
 import app.nectarlink.core.ReportReplyOutcome
-import app.nectarlink.android.ui.StoreLinks
 import java.text.DateFormat
 import java.time.Instant
 import java.util.Date

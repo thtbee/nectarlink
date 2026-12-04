@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.diag.Reports
+import app.nectarlink.android.ui.StoreLinks
 import app.nectarlink.core.ReportOutcome
 import app.nectarlink.core.ReportPeer
 import app.nectarlink.core.reportGuessArea
@@ -61,7 +62,6 @@ import app.nectarlink.core.reportIssueUrl
 import app.nectarlink.core.reportLooksLikeContact
 import app.nectarlink.core.reportOutgoing
 import app.nectarlink.core.reportPrepare
-import app.nectarlink.android.ui.StoreLinks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -349,8 +349,9 @@ private fun SendStatus(send: SendState, onView: ((ULong) -> Unit)?) {
             is ReportOutcome.Filed -> stringResource(R.string.report_filed, o.issue.toLong()) to false
             ReportOutcome.Queued -> stringResource(R.string.report_queued) to false
             ReportOutcome.Later -> stringResource(R.string.report_later) to false
-            ReportOutcome.Limited -> stringResource(R.string.report_limited) to true
-            ReportOutcome.Failed -> stringResource(R.string.report_failed) to true
+            // The Google Play build has no Open on GitHub to point to.
+            ReportOutcome.Limited -> stringResource(if (StoreLinks.ISSUES.isEmpty()) R.string.report_limited_play else R.string.report_limited) to true
+            ReportOutcome.Failed -> stringResource(if (StoreLinks.ISSUES.isEmpty()) R.string.report_failed_play else R.string.report_failed) to true
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

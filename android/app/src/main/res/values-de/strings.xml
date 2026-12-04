@@ -1973,4 +1973,6 @@
     <string name="guide_storage_phone_1_play">Wähle Ordner unter Einstellungen › Berechtigungen › Fotos und Videos aus.</string>
     <string name="guide_storage_opt_1_play">Ausgewählte Ordner: Gib nur die Ordner frei, die du mit der Ordnerauswahl von Android auswählst.</string>
     <string name="guide_assist_limits_play">Es reagiert nur auf das, was du im Fenster des Smartphones auf deinem PC tust, nie von selbst.</string>
+    <string name="report_limited_play">Aus diesem Netzwerk kamen heute zu viele Berichte. Sende ihn morgen.</string>
+    <string name="report_failed_play">Der Bericht konnte nicht gesendet werden. Versuche es später noch einmal.</string>
 </resources>

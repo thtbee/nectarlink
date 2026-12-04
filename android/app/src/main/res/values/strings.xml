@@ -1976,4 +1976,6 @@
     <string name="guide_storage_phone_1_play">Pick folders in Settings › Permissions › Photos and videos.</string>
     <string name="guide_storage_opt_1_play">Selected folders: share only the folders you pick with Android\'s folder picker.</string>
     <string name="guide_assist_limits_play">It acts only on what you do in the phone\'s window on your PC, never on its own.</string>
+    <string name="report_limited_play">Too many reports came from this network today. Send it tomorrow.</string>
+    <string name="report_failed_play">The report couldn\'t be sent. Try again in a while.</string>
 </resources>

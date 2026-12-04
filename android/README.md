@@ -18,8 +18,13 @@ Then, from `android/`:
 ```
 ./gradlew assembleGithubDebug                    # phones + x86_64 emulator
 ./gradlew assembleGithubDebug -Pnectarlink.abis=x86_64 # emulator only (faster)
-./gradlew testGithubDebugUnitTest testPlayDebugUnitTest
+./gradlew testGithubDebugUnitTest testPlayDebugUnitTest testFdroidDebugUnitTest
+./gradlew bundlePlayRelease assembleFdroidRelease  # the Google Play and F-Droid builds
 ```
+
+There are three builds of the app, `github` (the default), `play` and `fdroid`:
+[docs/technical/app-stores.md](../docs/technical/app-stores.md) says what each one
+leaves out and how CI checks them.
 
 Gradle builds the core with cargo-ndk (cargo profile `android`: release
 optimizations, symbols kept for UniFFI and stripped when packaging) and
