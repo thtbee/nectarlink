@@ -102,7 +102,7 @@ class PcNotificationPoster(context: Context) {
             builder.setWhen(n.`when`).setShowWhen(true)
         }
         n.icon?.let { iconBytes ->
-            runCatching { BitmapFactory.decodeByteArray(iconBytes, 0, iconBytes.size) }
+            runCatching { decodeLargeIcon(iconBytes) }
                 .getOrNull()
                 ?.let(builder::setLargeIcon)
         }
@@ -149,6 +149,26 @@ class PcNotificationPoster(context: Context) {
     companion object {
         const val CHANNEL_ID = "pc_notifications"
         const val PEER_CHANNEL_ID = "peer_notifications"
+
+        /** Large icons are shown small; decoding one bigger than this only spends memory. */
+        private const val ICON_PX = 256
+
+        internal fun iconSampleSize(width: Int, height: Int): Int {
+            var sample = 1
+            while (maxOf(width, height) / (sample * 2) >= ICON_PX) sample *= 2
+            return sample
+        }
+
+        /** Decodes a mirrored icon near its shown size: compressed size says nothing about its dimensions. */
+        private fun decodeLargeIcon(bytes: ByteArray): android.graphics.Bitmap? {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = iconSampleSize(bounds.outWidth, bounds.outHeight)
+            }
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        }
     }
 
     /** The user dismissed a paired phone's or tablet's notification here: dismiss it there. */
