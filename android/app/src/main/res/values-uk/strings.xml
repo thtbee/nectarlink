@@ -454,6 +454,8 @@
     <string name="remote_air_no_gyro_title">На цьому телефоні немає гіроскопа</string>
     <string name="remote_air_no_gyro_text">Повітряна миша стежить за нахилом телефона за допомогою гіроскопа. Скористайтеся режимом «Тачпад».</string>
     <string name="remote_scroll_strip">Коліщатко прокручування: проведіть вгору або вниз, щоб прокручувати на ПК</string>
+    <string name="remote_scroll_up">Прокрутити вгору</string>
+    <string name="remote_scroll_down">Прокрутити вниз</string>
     <string name="remote_left_click">Ліва</string>
     <string name="remote_right_click">Права</string>
     <string name="remote_middle_click">Середня</string>

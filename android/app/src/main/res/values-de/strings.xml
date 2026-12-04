@@ -444,6 +444,8 @@
     <string name="remote_air_no_gyro_title">Kein Gyroskop in diesem Gerät</string>
     <string name="remote_air_no_gyro_text">Die Air-Maus nutzt ein Gyroskop, um der Neigung deines Geräts zu folgen. Verwende stattdessen den Touchpad-Modus.</string>
     <string name="remote_scroll_strip">Scrollrad: Zum Scrollen auf dem PC nach oben oder unten ziehen</string>
+    <string name="remote_scroll_up">Nach oben scrollen</string>
+    <string name="remote_scroll_down">Nach unten scrollen</string>
     <string name="remote_left_click">Links</string>
     <string name="remote_right_click">Rechts</string>
     <string name="remote_middle_click">Mitte</string>

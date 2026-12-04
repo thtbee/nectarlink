@@ -439,6 +439,8 @@
     <string name="remote_air_no_gyro_title">このスマートフォンにはジャイロセンサーが搭載されていません</string>
     <string name="remote_air_no_gyro_text">エアマウスはジャイロセンサーを使用して、スマートフォンの傾きに追従します。代わりにタッチパッドモードをご利用ください。</string>
     <string name="remote_scroll_strip">スクロールホイール：上下にドラッグするとPCでスクロールします</string>
+    <string name="remote_scroll_up">上にスクロール</string>
+    <string name="remote_scroll_down">下にスクロール</string>
     <string name="remote_left_click">左</string>
     <string name="remote_right_click">右</string>
     <string name="remote_middle_click">中ボタン</string>

@@ -454,6 +454,8 @@
     <string name="remote_air_no_gyro_title">Ten telefon nie ma żyroskopu</string>
     <string name="remote_air_no_gyro_text">Mysz powietrzna korzysta z żyroskopu, aby śledzić przechylenie telefonu. Zamiast tego użyj trybu touchpada.</string>
     <string name="remote_scroll_strip">Kółko przewijania: przeciągnij w górę lub w dół, aby przewijać na komputerze</string>
+    <string name="remote_scroll_up">Przewiń w górę</string>
+    <string name="remote_scroll_down">Przewiń w dół</string>
     <string name="remote_left_click">Lewy</string>
     <string name="remote_right_click">Prawy</string>
     <string name="remote_middle_click">Środkowy</string>

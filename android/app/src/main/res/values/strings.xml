@@ -451,6 +451,8 @@
     <string name="remote_air_no_gyro_title">No gyroscope on this phone</string>
     <string name="remote_air_no_gyro_text">Air mouse uses a gyroscope to follow how you tilt the phone. Use Touchpad mode instead.</string>
     <string name="remote_scroll_strip">Scroll wheel: drag up or down to scroll on the PC</string>
+    <string name="remote_scroll_up">Scroll up</string>
+    <string name="remote_scroll_down">Scroll down</string>
     <string name="remote_left_click">Left</string>
     <string name="remote_right_click">Right</string>
     <string name="remote_middle_click">Middle</string>

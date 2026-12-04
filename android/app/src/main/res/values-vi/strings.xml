@@ -438,6 +438,8 @@
 <string name="remote_air_no_gyro_title">Điện thoại này không có con quay hồi chuyển</string>
 <string name="remote_air_no_gyro_text">Air Mouse dùng con quay hồi chuyển để theo dõi cách bạn nghiêng điện thoại. Hãy dùng chế độ Touchpad thay thế.</string>
 <string name="remote_scroll_strip">Con lăn cuộn: kéo lên hoặc xuống để cuộn trên PC</string>
+<string name="remote_scroll_up">Cuộn lên</string>
+<string name="remote_scroll_down">Cuộn xuống</string>
 <string name="remote_left_click">Trái</string>
 <string name="remote_right_click">Phải</string>
 <string name="remote_middle_click">Giữa</string>

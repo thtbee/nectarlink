@@ -21,15 +21,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
-import kotlin.math.abs
-
-/** Reference-density pixels of strip travel per wheel notch sent to the PC. */
-private const val SCROLL_STEP_PX = 36f
 
 /**
  * A narrow strip beside the touchpad and air mouse pads that works as a scroll
@@ -48,6 +46,8 @@ fun ScrollWheelStrip(
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val stripDesc = stringResource(R.string.remote_scroll_strip)
+    val scrollUpLabel = stringResource(R.string.remote_scroll_up)
+    val scrollDownLabel = stringResource(R.string.remote_scroll_down)
     Surface(
         shape = MaterialTheme.shapes.large,
         color = surfaceColor,
@@ -56,27 +56,43 @@ fun ScrollWheelStrip(
             color = if (dragging) primaryColor else outlineColor,
         ),
         modifier = modifier
-            .semantics { contentDescription = stripDesc }
+            .semantics {
+                contentDescription = stripDesc
+                // TalkBack can't drag the strip: one notch per action instead.
+                customActions = listOf(
+                    CustomAccessibilityAction(scrollUpLabel) {
+                        core.remoteScroll(pcId, 0f, -1f, fast = true)
+                        true
+                    },
+                    CustomAccessibilityAction(scrollDownLabel) {
+                        core.remoteScroll(pcId, 0f, 1f, fast = true)
+                        true
+                    },
+                )
+            }
             .pointerInput(pcId) {
                 // Same reference density as the touchpad, so the strip scrolls
                 // the same amount on every phone's screen.
                 val toReference = TOUCHPAD_REFERENCE_DENSITY / density
                 val wheelH = 20.dp.toPx()
-                val maxTravel = ((size.height - 24.dp.toPx() - wheelH) / 2f).coerceAtLeast(0f)
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
+                    // Per drag, so the glyph's travel follows the strip after a rotation or resize.
+                    val maxTravel = ((size.height - 24.dp.toPx() - wheelH) / 2f).coerceAtLeast(0f)
                     dragging = true
                     var accum = 0f
                     while (true) {
                         val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.pressed } ?: break
+                        // Follow the finger that started the drag; a second finger doesn't take over.
+                        val change = event.changes.firstOrNull { it.id == down.id && it.pressed } ?: break
                         val d = change.positionChange()
                         change.consume()
                         accum += d.y * toReference
                         wheelOffset = (wheelOffset + d.y).coerceIn(-maxTravel, maxTravel)
-                        if (abs(accum) >= SCROLL_STEP_PX) {
-                            core.remoteScroll(pcId, 0f, -(accum / SCROLL_STEP_PX), fast = true)
+                        val notches = scrollWheelNotches(accum)
+                        if (notches != 0f) {
+                            core.remoteScroll(pcId, 0f, notches, fast = true)
                             accum = 0f
                         }
                     }

@@ -430,6 +430,8 @@
     <string name="remote_air_no_gyro_title">本手机没有陀螺仪</string>
     <string name="remote_air_no_gyro_text">空中鼠标依靠陀螺仪跟随手机的倾斜角度。请改用触控板模式。</string>
     <string name="remote_scroll_strip">滚轮：上下拖动即可在电脑上滚动</string>
+    <string name="remote_scroll_up">向上滚动</string>
+    <string name="remote_scroll_down">向下滚动</string>
     <string name="remote_left_click">左键</string>
     <string name="remote_right_click">右键</string>
     <string name="remote_middle_click">中键</string>
