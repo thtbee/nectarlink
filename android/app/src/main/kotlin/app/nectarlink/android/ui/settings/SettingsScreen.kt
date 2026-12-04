@@ -2101,21 +2101,23 @@ private fun ElevatedSetup(state: Elevated.State) {
                     Text(stringResource(R.string.elevated_set_up))
                 }
                 Elevated.State.Waiting -> Button(onClick = {
-                    // Picked another way while waiting for this one.
-                    val waitingFor =
-                        if (Elevated.usesShizuku()) ElevatedMethod.Shizuku else ElevatedMethod.WirelessDebugging
-                    if (method != waitingFor) {
-                        setUp()
-                        return@Button
-                    }
-                    scope.launch {
-                        if (Elevated.usesShizuku()) {
-                            if (!Elevated.start() && !ShizukuElevated.running()) openShizuku(context)
-                            return@launch
+                    Disclosures.before(context, Disclosures.Kind.Elevated) {
+                        // Picked another way while waiting for this one.
+                        val waitingFor =
+                            if (Elevated.usesShizuku()) ElevatedMethod.Shizuku else ElevatedMethod.WirelessDebugging
+                        if (method != waitingFor) {
+                            setUp()
+                            return@before
                         }
-                        PairingNotification.show(context)
-                        if (!Elevated.tryAgain()) {
-                            openDeveloperOptionsSettings(context)
+                        scope.launch {
+                            if (Elevated.usesShizuku()) {
+                                if (!Elevated.start() && !ShizukuElevated.running()) openShizuku(context)
+                                return@launch
+                            }
+                            PairingNotification.show(context)
+                            if (!Elevated.tryAgain()) {
+                                openDeveloperOptionsSettings(context)
+                            }
                         }
                     }
                 }) {

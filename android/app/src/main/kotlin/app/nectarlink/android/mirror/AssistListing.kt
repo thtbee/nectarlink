@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityManager
 import androidx.core.content.edit
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.banking.AccessibilityServices
 import app.nectarlink.android.core.HarmonyOs
 import app.nectarlink.android.mirror.AssistListingDecider.Listing
@@ -38,6 +39,11 @@ import app.nectarlink.android.mirror.AssistListingDecider.Wait
  * The manifest still declares it enabled, so an update never takes away a
  * service the user had on; it's hidden the first time NectarLink starts, if
  * it was off.
+ *
+ * The Play build never hides it: a Play install isn't from outside the Play
+ * Store, and Android's settings must always show it. It only puts back the
+ * manifest's state if a build from GitHub hid it before the Play one was
+ * installed over it, and follows nothing.
  */
 object AssistListing {
     private const val TAG = "AssistListing"
@@ -72,6 +78,10 @@ object AssistListing {
     fun init(context: Context) {
         val app = context.applicationContext
         appContext = app
+        if (BuildConfig.PLAY) {
+            reconcile(app)
+            return
+        }
         runCatching {
             app.contentResolver.registerContentObserver(
                 Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
@@ -92,6 +102,10 @@ object AssistListing {
     fun beforeSetup(context: Context) {
         val app = context.applicationContext
         appContext = app
+        if (BuildConfig.PLAY) {
+            reconcile(app)
+            return
+        }
         prefs(app).edit(commit = true) { putLong(SETUP_AT, System.currentTimeMillis()) }
         synchronized(this) { setListed(app, true) }
         scheduleRecheck(app)
@@ -99,6 +113,10 @@ object AssistListing {
 
     /** NectarLink is in front again: back from Android's settings, whether Assist was turned on or not. */
     fun onAppResumed(context: Context) {
+        if (BuildConfig.PLAY) {
+            reconcile(context)
+            return
+        }
         val setupAt = prefs(context).getLong(SETUP_AT, 0L)
         if (setupAt != 0L && System.currentTimeMillis() - setupAt >= RESUME_GRACE_MS) {
             prefs(context).edit(commit = true) { remove(SETUP_AT) }
@@ -116,11 +134,17 @@ object AssistListing {
      * again, under [key] so asking twice runs it once. If Android hasn't
      * listed it within [AssistListingDecider.LIST_WAIT_MS], [retry] doesn't
      * run and it's hidden again unless it's on.
+     *
+     * In the Play build it's never hidden, so [write] runs straight away.
      */
     @Synchronized
     fun <T> listedFor(context: Context, key: String, retry: () -> Unit, write: () -> T): T? {
         val app = context.applicationContext
         appContext = app
+        if (BuildConfig.PLAY) {
+            reconcile(app)
+            return write()
+        }
         if (AssistListingDecider.readyToWrite(componentEnabled(app), androidLists(app))) {
             return try {
                 write()
@@ -164,6 +188,7 @@ object AssistListing {
             settingUp = AssistListingDecider.settingUp(setupAt, System.currentTimeMillis()),
             waiting = waitUntil != 0L,
             neverRuns = HarmonyOs.isNext,
+            play = BuildConfig.PLAY,
         )
         when (listing) {
             Listing.SHOW -> setListed(context, true)
@@ -228,6 +253,7 @@ object AssistListing {
     }.getOrNull()
 
     private fun setListed(context: Context, listed: Boolean) {
+        if (BuildConfig.PLAY) return restoreManifestState(context)
         val packages = context.packageManager
         val me = component(context)
         runCatching {
@@ -239,5 +265,23 @@ object AssistListing {
             )
             Log.i(TAG, if (listed) "Assist listed with Android" else "Assist hidden while it's off")
         }.onFailure { Log.w(TAG, "couldn't change Assist's listing", it) }
+    }
+
+    /**
+     * The Play build's only change: a component a build from GitHub disabled
+     * goes back to the manifest's state, which is enabled. Never disables it,
+     * and leaves an enabled one alone, so a service that's on isn't touched.
+     */
+    private fun restoreManifestState(context: Context) {
+        val me = component(context)
+        runCatching {
+            if (componentEnabled(context)) return
+            context.packageManager.setComponentEnabledSetting(
+                me,
+                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+                PackageManager.DONT_KILL_APP,
+            )
+            Log.i(TAG, "Assist listed with Android again")
+        }.onFailure { Log.w(TAG, "couldn't list Assist with Android again", it) }
     }
 }

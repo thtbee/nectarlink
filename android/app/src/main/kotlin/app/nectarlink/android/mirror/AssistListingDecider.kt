@@ -36,9 +36,13 @@ internal object AssistListingDecider {
      * which only show a listed service. [waiting]: NectarLink waits for
      * Android to list it, to put it back on. [neverRuns]: a system that
      * doesn't run accessibility services at all (HarmonyOS 5 and later),
-     * where the listing is how NectarLink tells, so it stays.
+     * where the listing is how NectarLink tells, so it stays. [play]: the
+     * Play build, which never hides it. Hiding it is for banking apps that
+     * refuse an app from outside the Play Store, which a Play install isn't,
+     * and Play's own review must find it in Android's settings.
      */
-    fun decide(turnedOn: Boolean?, settingUp: Boolean, waiting: Boolean, neverRuns: Boolean): Listing = when {
+    fun decide(turnedOn: Boolean?, settingUp: Boolean, waiting: Boolean, neverRuns: Boolean, play: Boolean): Listing = when {
+        play -> Listing.SHOW
         neverRuns -> Listing.SHOW
         turnedOn == null -> Listing.LEAVE
         turnedOn || settingUp || waiting -> Listing.SHOW

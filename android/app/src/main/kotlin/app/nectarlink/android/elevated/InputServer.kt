@@ -130,9 +130,10 @@ object InputServer {
         emptySet()
     } + if (app.nectarlink.android.BuildConfig.PLAY) {
         // The Play build's Elevated gives itself the secure settings only when the user turns
-        // on what writes them (Wireless debugging back on, Assist on demand, banking pause);
-        // and the camera or microphone always waits for a tap on the phone there.
-        setOf(SECURE_SETTINGS_GRANT)
+        // on what writes them (Wireless debugging back on, Assist on demand, banking pause),
+        // and gives them back once nothing needs them; and the camera or microphone always
+        // waits for a tap on the phone there.
+        setOf(SECURE_SETTINGS_GRANT, SECURE_SETTINGS_REVOKE)
     } else {
         // Start without asking: the camera or microphone a chosen PC asked for.
         setOf(app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND)
@@ -140,6 +141,16 @@ object InputServer {
 
     /** NectarLink granting itself WRITE_SECURE_SETTINGS through the helper (the Play build). */
     internal const val SECURE_SETTINGS_GRANT = "pm grant $PKG android.permission.WRITE_SECURE_SETTINGS"
+
+    /** NectarLink giving WRITE_SECURE_SETTINGS back once nothing it does needs it (the Play build). */
+    internal const val SECURE_SETTINGS_REVOKE = "pm revoke $PKG android.permission.WRITE_SECURE_SETTINGS"
+
+    /**
+     * Android 15's sensitive-notification access back to Android's own rule, in the
+     * Play build: a Play install over a GitHub one keeps what the GitHub build granted.
+     * The op by its lowercase name, which the app already reads (`NotificationListener`).
+     */
+    internal val SENSITIVE_RESET = arrayOf("appops", "set", PKG, "android:receive_sensitive_notifications", "default")
 
     /**
      * The commands that turn location on or off, newest Android's first: the
@@ -480,8 +491,8 @@ object InputServer {
         if (sdk >= android.os.Build.VERSION_CODES.S) {
             add(arrayOf("appops", "set", PKG, "MANAGE_ONGOING_CALLS", "allow"))
         }
-        if (!play && sdk >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            sensitiveGrant()?.let { add(it) }
+        if (sdk >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            if (play) add(SENSITIVE_RESET) else sensitiveGrant()?.let { add(it) }
         }
         add(arrayOf("cmd", "notification", "allow_dnd", PKG))
         add(arrayOf("appops", "set", PKG, "WRITE_SETTINGS", "allow"))
@@ -493,8 +504,9 @@ object InputServer {
      * What the helper grants NectarLink as it starts. The Play build leaves out
      * what Play would read as working around Android's own protections: the
      * sensitive-notification access Android 15 keeps for itself (one-time codes
-     * in texts still reach PCs through Messages), and WRITE_SECURE_SETTINGS, which
-     * the app grants itself only for what the user turned on that needs it
+     * in texts still reach PCs through Messages), which it sets back to Android's
+     * rule instead ([SENSITIVE_RESET]), and WRITE_SECURE_SETTINGS, which the app
+     * grants itself only for what the user turned on that needs it
      * (`Elevated.grants`, `Elevated.grantSecureSettings`).
      */
     private fun grantAppOps() {

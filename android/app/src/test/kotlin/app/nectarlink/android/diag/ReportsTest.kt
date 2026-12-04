@@ -25,6 +25,15 @@ class ReportsTest {
     }
 
     @Test
+    fun thePlayBuildsFirstDailyCountWaitsADay() {
+        // A fresh Play install: nothing goes the first day, so the user can turn it off first.
+        assertEquals(true, Reports.firstCountWaits(play = true, started = false))
+        assertEquals(false, Reports.firstCountWaits(play = true, started = true))
+        // The GitHub and F-Droid builds are as they were.
+        assertEquals(false, Reports.firstCountWaits(play = false, started = false))
+    }
+
+    @Test
     fun theDailyCountStartsOffOnlyInTheFDroidBuild() {
         assertEquals(BuildConfig.STORE != "fdroid", BuildConfig.DAILY_COUNT_DEFAULT)
     }

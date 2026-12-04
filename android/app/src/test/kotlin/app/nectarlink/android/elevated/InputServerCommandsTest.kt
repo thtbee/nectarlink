@@ -68,12 +68,20 @@ class InputServerCommandsTest {
         // settings only through the app, once the user turned on what writes them.
         assertFalse(sensitive in play)
         assertFalse(secure in play)
-        assertEquals(github.filterNot { it == sensitive || it == secure }, play)
-        // Before Android 15 there's nothing sensitive to grant in either.
+        // It sets one a GitHub build granted before back to Android's rule instead.
+        val reset = listOf("appops", "set", pkg, "android:receive_sensitive_notifications", "default")
+        assertTrue(reset in play)
+        assertFalse(reset in github)
+        assertEquals(github.filterNot { it == sensitive || it == secure }, play.filterNot { it == reset })
+        // Before Android 15 there's nothing sensitive to grant or reset in either.
         assertFalse(sensitive in InputServer.startGrants(play = false, sdk = 34).map { it.toList() })
-        // The one secure-settings grant the Play build's app may ask the helper for later.
+        assertFalse(reset in InputServer.startGrants(play = true, sdk = 34).map { it.toList() })
+        // The one secure-settings grant the Play build's app may ask the helper for later,
+        // and giving it back once nothing needs it.
         assertEquals(BuildConfig.PLAY, InputServer.isAllowedCommand(InputServer.SECURE_SETTINGS_GRANT))
         assertEquals(secure.joinToString(" "), InputServer.SECURE_SETTINGS_GRANT)
+        assertEquals(BuildConfig.PLAY, InputServer.isAllowedCommand(InputServer.SECURE_SETTINGS_REVOKE))
+        assertEquals("pm revoke $pkg android.permission.WRITE_SECURE_SETTINGS", InputServer.SECURE_SETTINGS_REVOKE)
     }
 
     /** The Play build doesn't write the phone's messages as the shell: not read, unread or deleted. */

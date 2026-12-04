@@ -95,6 +95,9 @@ PLAY_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [
     # The screen that started the camera or microphone without a tap: out of the
     # manifest, and so out of the code too.
     b"Lapp/nectarlink/android/service/PcStartActivity;",
+    # The Nectarlink Services add-on's client (and its nested classes): the Play
+    # build doesn't look for that app, and R8 drops the unreachable client.
+    b"Lapp/nectarlink/services/client/NectarlinkServiceClient",
 ]
 FDROID_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [b"play.google.com", b"market://"]
 

@@ -16,7 +16,8 @@ class AssistListingDeciderTest {
         settingUp: Boolean = false,
         waiting: Boolean = false,
         neverRuns: Boolean = false,
-    ) = AssistListingDecider.decide(turnedOn, settingUp, waiting, neverRuns)
+        play: Boolean = false,
+    ) = AssistListingDecider.decide(turnedOn, settingUp, waiting, neverRuns, play)
 
     @Test
     fun hiddenWhileAssistIsOff() {
@@ -98,6 +99,22 @@ class AssistListingDeciderTest {
         assertEquals(Wait.GIVE_UP, AssistListingDecider.waitStep(ready = false, nowMs = deadline, deadlineMs = deadline))
         // Listed on the last look still counts.
         assertEquals(Wait.WRITE, AssistListingDecider.waitStep(ready = true, nowMs = deadline + 50, deadlineMs = deadline))
+    }
+
+    @Test
+    fun thePlayBuildNeverHidesIt() {
+        // Every combination, including Assist off with nothing pending: the
+        // Play build always lists it, so a reviewer finds it in Android's
+        // settings and an install over a build that hid it shows it again.
+        for (turnedOn in listOf(true, false, null)) {
+            for (settingUp in listOf(true, false)) {
+                for (waiting in listOf(true, false)) {
+                    for (neverRuns in listOf(true, false)) {
+                        assertEquals(Listing.SHOW, decide(turnedOn, settingUp, waiting, neverRuns, play = true))
+                    }
+                }
+            }
+        }
     }
 
     @Test
