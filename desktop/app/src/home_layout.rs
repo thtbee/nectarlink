@@ -1004,7 +1004,12 @@ impl HomeLayouts {
                     out.layouts.insert(key.clone(), layout);
                 }
                 None => {
-                    tracing::warn!(device = %key, "a saved Home layout can't be read; using the default");
+                    match key.parse::<nectarlink_core::DeviceId>() {
+                        Ok(id) => {
+                            tracing::warn!(device = %id.short(), "a saved Home layout can't be read; using the default");
+                        }
+                        Err(_) => tracing::warn!("a saved Home layout can't be read; using the default"),
+                    }
                     out.corrupt.get_or_insert_with(|| saved.to_string());
                 }
             }
