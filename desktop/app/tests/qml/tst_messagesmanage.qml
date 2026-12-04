@@ -527,5 +527,31 @@ Item {
             click(btn)
             compare(Messages.lastAsk("markAllRead"), "com.whatsapp")
         }
+
+        function test_mark_all_read_is_dimmed_when_it_would_change_nothing() {
+            const btn = root.find(page, "markAllReadButton")
+            const rows = root.threadRows(3)
+            // Unread on the phone but already seen: bold, no badge. Without syncing the read
+            // state, Mark all as read can't change it.
+            rows[1].unread = 3
+            rows[1].fresh = 0
+            Messages.threads = JSON.stringify(rows)
+            wait(50)
+            verify(!btn.enabled)
+            Preferences.markReadOnPhone = true
+            verify(btn.enabled, "synced: the phone is asked to mark it read")
+            Preferences.markReadOnPhone = false
+            // Marked unread here: Mark all as read clears it.
+            rows[1].markedUnread = true
+            Messages.threads = JSON.stringify(rows)
+            wait(50)
+            verify(btn.enabled)
+            // A badge.
+            rows[1].markedUnread = false
+            rows[1].fresh = 2
+            Messages.threads = JSON.stringify(rows)
+            wait(50)
+            verify(btn.enabled)
+        }
     }
 }

@@ -98,7 +98,10 @@ Item {
     readonly property var messages: { try { return JSON.parse(Messages.messages) } catch (e) { return [] } }
     readonly property var contacts: { try { return JSON.parse(PhoneCall.contacts) } catch (e) { return [] } }
     readonly property var availableApps: { try { return JSON.parse(Messages.availableApps) } catch (e) { return [] } }
-    readonly property bool hasUnreadThreads: threads.some(t => t.unread > 0)
+    // Something Mark all as read would change: a badge, a conversation marked unread here, or,
+    // when read state is synced, one the phone calls unread (otherwise that stays bold).
+    readonly property bool hasUnreadThreads: threads.some(t => (t.fresh === undefined ? t.unread : t.fresh) > 0
+        || t.markedUnread === true || (Preferences.markReadOnPhone && t.unread > 0))
     readonly property string activeAppLabel: {
         if (Messages.appFilter === "sms") return qsTr("SMS")
         for (let i = 0; i < availableApps.length; i++) {

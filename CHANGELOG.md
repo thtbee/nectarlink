@@ -10,7 +10,7 @@ change things that need a step from you, and its notes say so.
 
 - **Mark all as read in Messages.** The check mark next to **Refresh** marks every conversation
   read on the PC, or only the ones the filter shows (SMS or one app), and clears the badges. With
-  **Mark texts read on the phone** on, the phone marks those texts read too. Thanks to
+  **Sync read state with the phone** on, the phone marks those texts read too. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for building it and to
   [@Del235](https://github.com/Del235) for asking
   ([#986](https://github.com/thtbee/nectarlink/issues/986)).

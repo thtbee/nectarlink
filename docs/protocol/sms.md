@@ -141,7 +141,7 @@ the texts read in the phone's messages (the shell may write once it allows
 itself the SMS write app-op for the one change, then restores the mode it read first). A phone offers
 `sms.mark_read` with notification access or a running helper; one that
 doesn't answers `UNSUPPORTED`. The PC sends it only if the user turned on
-**Mark texts read on the phone**, which is off by default.
+**Sync read state with the phone** (once called **Mark texts read on the phone**), which is off by default.
 
 ### 2.5 Marking unread
 
