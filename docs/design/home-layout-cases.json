@@ -1,6 +1,6 @@
 {
   "about": [
-    "Shared cases for the Home layout rules (#476): desktop/app/src/home_layout.rs and the Android HomeLayout.kt both run them.",
+    "Shared cases for the Home layout rules (#476): desktop/app/src/home_layout.rs runs them all. Android (HomeLayoutSharedCasesTest.kt) runs 'normalize' (comparing the shown cards; it keeps a hidden card where it was) and 'effectiveLane'; it counts columns in dp and its ops use its own card catalogue, so it skips the rest.",
     "The catalog below is made up for the tests, so the rules are checked apart from either app's own cards.",
     "A card in 'layout' and 'expect' is written 'id lane size [wide] [hidden] [autoHide] [new]', flags in that order. Cards with items take the default's items unless 'expectItems' says otherwise.",
     "Without 'layout', a case starts from the catalog's default. 'expect': null means the op or load is refused: the layout stays as it was (or, for a load, the default is used and the text is kept).",
