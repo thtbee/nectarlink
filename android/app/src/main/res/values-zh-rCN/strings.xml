@@ -1833,7 +1833,7 @@
     <string name="disclosure_apps_text">NectarLink 会把此手机上应用的名称和图标发送到已配对的电脑，让你看到通知来自哪个应用，在电脑上打开应用以及卸载应用。使用 Elevated 时，也包括工作资料和应用分身中的应用。</string>
     <string name="disclosure_control_title">从电脑控制此手机</string>
     <string name="disclosure_control_text">NectarLink 使用 Android 的无障碍服务，让已配对的电脑可以控制此手机：用电脑的鼠标和键盘点击、滑动、滚动和输入，并读取你正在输入的文本框，以便填入文字并点按发送。它只响应你在电脑上的操作，绝不会自行操作，也不会收集或分享你屏幕上的内容。</string>
-    <string name="disclosure_elevated_text">Elevated 让 NectarLink 拥有普通应用没有的能力。它使用此手机自带的无线调试，或你选择的 Shizuku 或 root，并且只在此手机上运行。有了它，NectarLink 可以共享屏幕而无需每次询问、显示电脑的指针、在电脑上以独立窗口打开应用、把通话声音传到电脑（绝不录音）、控制通话、开关 Wi-Fi、蓝牙、热点和位置信息，以及设置亮度和屏幕旋转。它还会为自己授予勿扰模式和修改系统设置的权限。它可以在 NectarLink 位于后台时读取你在此手机上复制的内容，以便发送到你的电脑。只有当你在设置中打开相应选项时，它才会在重启后重新开启无线调试。Elevated 由你自己开启，你可以随时在设置中关闭它。</string>
+    <string name="disclosure_elevated_text">Elevated 让 NectarLink 拥有普通应用没有的能力。它使用此手机自带的无线调试，或你选择的 Shizuku 或 root，并且只在此手机上运行。有了它，NectarLink 可以共享屏幕和声音而无需每次询问、显示电脑的指针、在电脑上以独立窗口打开应用、把通话声音传到电脑（绝不录音）、控制通话、开关 Wi-Fi、蓝牙、热点和位置信息，以及设置亮度和屏幕旋转。它还会为自己授予勿扰模式和修改系统设置的权限。它可以在 NectarLink 位于后台时读取你在此手机上复制的内容，以便发送到你的电脑。只有当你在设置中打开相应选项时，它才会在重启后重新开启无线调试。Elevated 由你自己开启，你可以随时在设置中关闭它。</string>
     <string name="disclosure_elevated_pause">如果你开启“仅在电脑使用手机时开启 Assist”或“为银行应用暂停”，它会为自己授予使用情况访问权限以查看哪个应用处于打开状态，并为此关闭再重新开启它自己的无障碍服务。它绝不会开启你已关闭的服务。</string>
     <string name="disclosure_usage_title">哪个应用处于打开状态</string>
     <string name="disclosure_usage_text">为了在银行应用打开时暂停，NectarLink 需要知道哪个应用在前台。它只在手机上检查，绝不会发送到任何地方。</string>
