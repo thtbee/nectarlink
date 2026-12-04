@@ -770,9 +770,8 @@ FocusScope {
 
                                                 Icon {
                                                     anchors.centerIn: parent
-                                                    path: modelData.icon
-                                                    width: 18
-                                                    height: 18
+                                                    name: modelData.icon
+                                                    size: 20
                                                     color: Theme.primaryContainerContent
                                                 }
                                             }
@@ -822,10 +821,9 @@ FocusScope {
                                     spacing: 10
 
                                     Icon {
-                                        path: walkthrough.hasPairedDevice ? Icons.check : Icons.phone
-                                        width: 16
-                                        height: 16
-                                        color: walkthrough.hasPairedDevice ? Qt.rgba(0.22, 0.80, 0.48, 1.0) : Theme.primary
+                                        name: walkthrough.hasPairedDevice ? Icons.check : Icons.phone
+                                        size: 18
+                                        color: Theme.primary
                                     }
 
                                     Txt {
@@ -899,9 +897,8 @@ FocusScope {
 
                                             Icon {
                                                 anchors.centerIn: parent
-                                                path: modelData.icon
-                                                width: 18
-                                                height: 18
+                                                name: modelData.icon
+                                                size: 20
                                                 color: Theme.primaryContainerContent
                                             }
                                         }
@@ -956,9 +953,8 @@ FocusScope {
                                         spacing: 10
 
                                         Icon {
-                                            path: Icons.download
-                                            width: 18
-                                            height: 18
+                                            name: Icons.download
+                                            size: 20
                                             color: Theme.primary
                                         }
 
@@ -1036,9 +1032,8 @@ FocusScope {
                                         spacing: 10
 
                                         Icon {
-                                            path: Icons.terminal
-                                            width: 18
-                                            height: 18
+                                            name: Icons.terminal
+                                            size: 20
                                             color: Theme.primary
                                         }
 
@@ -1123,10 +1118,9 @@ FocusScope {
                                     spacing: 10
 
                                     Icon {
-                                        path: Icons.check
-                                        width: 16
-                                        height: 16
-                                        color: Qt.rgba(0.22, 0.80, 0.48, 1.0)
+                                        name: Icons.check
+                                        size: 18
+                                        color: Theme.primary
                                     }
 
                                     Txt {
@@ -1212,9 +1206,8 @@ FocusScope {
                                                     spacing: 10
 
                                                     Icon {
-                                                        path: Icons.check
-                                                        width: 14
-                                                        height: 14
+                                                        name: Icons.check
+                                                        size: 16
                                                         color: Theme.primary
                                                     }
 
@@ -1275,9 +1268,8 @@ FocusScope {
                                                     spacing: 10
 
                                                     Icon {
-                                                        path: Icons.lock
-                                                        width: 14
-                                                        height: 14
+                                                        name: Icons.lock
+                                                        size: 16
                                                         color: Theme.surfaceContentVariant
                                                     }
 
@@ -1460,9 +1452,8 @@ FocusScope {
 
                                         Icon {
                                             anchors.centerIn: parent
-                                            path: Icons.bell
-                                            width: 18
-                                            height: 18
+                                            name: Icons.bell
+                                            size: 20
                                             color: Theme.primaryContainerContent
                                         }
                                     }
@@ -1544,9 +1535,8 @@ FocusScope {
 
                                         Icon {
                                             anchors.centerIn: parent
-                                            path: Icons.power
-                                            width: 18
-                                            height: 18
+                                            name: Icons.power
+                                            size: 20
                                             color: Theme.primaryContainerContent
                                         }
                                     }
@@ -1610,9 +1600,8 @@ FocusScope {
 
                                             Icon {
                                                 anchors.centerIn: parent
-                                                path: Icons.bolt
-                                                width: 18
-                                                height: 18
+                                                name: Icons.bolt
+                                                size: 20
                                                 color: Theme.primaryContainerContent
                                             }
                                         }
@@ -1708,9 +1697,8 @@ FocusScope {
 
                                             Icon {
                                                 anchors.centerIn: parent
-                                                path: modelData.icon
-                                                width: 18
-                                                height: 18
+                                                name: modelData.icon
+                                                size: 20
                                                 color: Theme.primaryContainerContent
                                             }
                                         }

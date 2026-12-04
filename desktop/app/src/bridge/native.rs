@@ -165,11 +165,43 @@ pub mod ffi {
         #[allow(dead_code)]
         fn linux_tray_wait_action(timeout_ms: u32) -> String;
 
+        /// The desktop's double-click time in milliseconds, for telling one
+        /// click on the tray icon from two (#914).
+        #[allow(dead_code)]
+        fn linux_tray_double_click_ms() -> u32;
+
         #[allow(dead_code)]
         fn linux_tray_is_available() -> bool;
 
         #[allow(dead_code)]
         fn linux_tray_anchor() -> Vec<i32>;
+
+        /// Shows or updates the media tray icon (#911): the theme icon
+        /// `icon_name` (the SVG at `icon_path` if the theme lacks it), its
+        /// tooltip and its menu. Linux; nothing elsewhere.
+        #[allow(dead_code)]
+        #[allow(clippy::too_many_arguments)]
+        fn linux_media_tray_show(
+            icon_name: &str,
+            icon_path: &str,
+            tooltip: &str,
+            previous_label: &str,
+            previous_enabled: bool,
+            play_pause_label: &str,
+            play_pause_enabled: bool,
+            next_label: &str,
+            next_enabled: bool,
+            open_label: &str,
+        );
+
+        /// Removes the media tray icon.
+        #[allow(dead_code)]
+        fn linux_media_tray_hide();
+
+        /// The media tray icon's next click or menu pick ("" after
+        /// `timeout_ms` without one).
+        #[allow(dead_code)]
+        fn linux_media_tray_wait_action(timeout_ms: u32) -> String;
 
         #[allow(dead_code)]
         fn linux_work_area(x: &mut i32, y: &mut i32, w: &mut i32, h: &mut i32) -> bool;

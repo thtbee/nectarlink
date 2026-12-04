@@ -355,17 +355,33 @@ pub fn open_app(device: DeviceId, player: String, title: String) {
 
 /// Picks the player that tray actions target: a playing phone first, then a
 /// playing PC player, then a paused phone, then a paused PC player.
-fn pick_current_player(
-    phone_players: &[PlayerView],
-    local_players: &[PlayerView],
-) -> Option<(DeviceId, String, bool)> {
+fn pick_current_view<'a>(
+    phone_players: &'a [PlayerView],
+    local_players: &'a [PlayerView],
+) -> Option<&'a PlayerView> {
     phone_players
         .iter()
         .find(|p| p.player.playing)
         .or_else(|| local_players.iter().find(|p| p.player.playing))
         .or_else(|| phone_players.first())
         .or_else(|| local_players.first())
-        .map(|p| (p.device, p.player.id.clone(), p.player.playing))
+}
+
+/// [`pick_current_view`]'s device, player ID and whether it plays.
+fn pick_current_player(
+    phone_players: &[PlayerView],
+    local_players: &[PlayerView],
+) -> Option<(DeviceId, String, bool)> {
+    pick_current_view(phone_players, local_players).map(|p| (p.device, p.player.id.clone(), p.player.playing))
+}
+
+/// The player tray actions target right now (on a phone or this PC), which
+/// the media tray icon shows (#911).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn current_player() -> Option<PlayerView> {
+    let phones = core_host::host().hub.read(|s| s.media.clone());
+    let locals = local_views();
+    pick_current_view(&phones, &locals).cloned()
 }
 
 /// Moves a percentage volume by `steps` notches of `step_size`, clamped to `0..=100`.

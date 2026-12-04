@@ -435,6 +435,9 @@
     <string name="gamepad_driver_text">请在 %1$s 上安装 ViGEmBus，然后重试。游戏会将其识别为 Xbox 手柄。</string>
     <string name="remote_air_no_gyro_title">本手机没有陀螺仪</string>
     <string name="remote_air_no_gyro_text">空中鼠标依靠陀螺仪跟随手机的倾斜角度。请改用触控板模式。</string>
+    <string name="remote_scroll_strip">滚轮：上下拖动即可在电脑上滚动</string>
+    <string name="remote_scroll_up">向上滚动</string>
+    <string name="remote_scroll_down">向下滚动</string>
     <string name="remote_left_click">左键</string>
     <string name="remote_right_click">右键</string>
     <string name="remote_middle_click">中键</string>
@@ -467,7 +470,9 @@
     <string name="remote_mode_screen">屏幕</string>
     <string name="pc_mirror_connecting">正在连接到 %1$s…</string>
     <string name="pc_mirror_capture_failed">屏幕共享失败。请解锁电脑，检查共享权限后重试。</string>
+    <string name="pc_mirror_source_unavailable">此共享来源不可用。请重新选择要共享的内容。</string>
     <string name="pc_mirror_fullscreen">全屏</string>
+    <string name="pc_mirror_zoom">缩放</string>
     <string name="pc_mirror_exit_fullscreen">退出全屏</string>
     <string name="pc_mirror_right_click">右键单击</string>
     <string name="pc_mirror_task_view">任务视图</string>
@@ -1801,4 +1806,14 @@
     <string name="settings_reset_home_all">在所有设备上重置主页</string>
     <string name="settings_reset_home_all_hint">为每台已配对设备恢复默认卡片和顺序。</string>
     <string name="settings_reset_home_all_snackbar">已在所有设备上重置主页</string>
+    <string name="pc_mirror_choose_source">选择共享内容</string>
+    <string name="pc_mirror_entire_screen">整个屏幕</string>
+    <string name="pc_mirror_primary_screen">主屏幕</string>
+    <string name="pc_mirror_displays_error">无法加载屏幕列表。</string>
+    <string name="pc_mirror_windows_error">无法加载窗口列表。</string>
+    <string name="pc_mirror_no_windows">没有可共享的已打开窗口。</string>
+    <string name="pc_mirror_applications">应用</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">帧率</string>
+    <string name="pc_mirror_fps">%1$d 帧/秒</string>
 </resources>

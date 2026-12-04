@@ -15,9 +15,10 @@ use std::{
 
 use nectarlink_core::{PcBeacon, beacon::UUID_LEN};
 
-/// How often the beacon is checked: whether a phone needs it, and the
-/// window's new UUID (every 15 minutes).
+/// How often the beacon is checked while starting or recovering from an error.
 const CHECK_EVERY: Duration = Duration::from_secs(5);
+const BROADCASTING_CHECK: Duration = Duration::from_secs(30);
+const IDLE_CHECK: Duration = Duration::from_secs(60);
 
 /// The longest wait before asking macOS again for a beacon it failed to
 /// broadcast.
@@ -52,7 +53,12 @@ impl Retry {
     }
 }
 
-type Stop = Arc<(Mutex<bool>, Condvar)>;
+struct Control {
+    stopped: bool,
+    wake_gen: u64,
+}
+
+type Stop = Arc<(Mutex<Control>, Condvar)>;
 
 static WORKER: Mutex<Option<(Stop, JoinHandle<()>)>> = Mutex::new(None);
 
@@ -86,13 +92,14 @@ pub fn start(node: nectarlink_core::Node) {
     if worker.is_some() {
         return;
     }
-    let stop: Stop = Arc::new((Mutex::new(false), Condvar::new()));
+    let stop: Stop = Arc::new((Mutex::new(Control { stopped: false, wake_gen: 0 }), Condvar::new()));
     let flag = stop.clone();
     let spawned = std::thread::Builder::new().name("ble-beacon".into()).spawn(move || {
         let mut shown = None;
         let mut reported = None;
         let mut retry = Retry::default();
         loop {
+            let wake_seen = flag.0.lock().unwrap_or_else(|e| e.into_inner()).wake_gen;
             let uuid = node.beacon_uuid();
             if uuid != shown {
                 set(uuid);
@@ -112,11 +119,19 @@ pub fn start(node: nectarlink_core::Node) {
                 reported = Some(now);
                 crate::core_host::report_beacon(&node, now);
             }
-            let (stopped, wake) = &*flag;
-            let guard = stopped.lock().unwrap_or_else(|e| e.into_inner());
-            let (guard, _) =
-                wake.wait_timeout_while(guard, CHECK_EVERY, |s| !*s).unwrap_or_else(|e| e.into_inner());
-            if *guard {
+            let wait = if shown.is_none() {
+                IDLE_CHECK
+            } else if reported == Some(PcBeacon::Broadcasting) {
+                BROADCASTING_CHECK
+            } else {
+                CHECK_EVERY
+            };
+            let (ctrl, wake) = &*flag;
+            let guard = ctrl.lock().unwrap_or_else(|e| e.into_inner());
+            let (guard, _) = wake
+                .wait_timeout_while(guard, wait, |c| !c.stopped && c.wake_gen == wake_seen)
+                .unwrap_or_else(|e| e.into_inner());
+            if guard.stopped {
                 break;
             }
         }
@@ -128,12 +143,23 @@ pub fn start(node: nectarlink_core::Node) {
     }
 }
 
+/// Wakes the beacon worker to re-check immediately.
+pub fn wake() {
+    let worker = WORKER.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((stop, _)) = worker.as_ref() {
+        let (ctrl, wake) = &**stop;
+        let mut guard = ctrl.lock().unwrap_or_else(|e| e.into_inner());
+        guard.wake_gen = guard.wake_gen.wrapping_add(1);
+        wake.notify_all();
+    }
+}
+
 /// Stops the beacon, if it's running.
 pub fn stop() {
     let worker = WORKER.lock().unwrap_or_else(|e| e.into_inner()).take();
     if let Some((stop, handle)) = worker {
-        let (stopped, wake) = &*stop;
-        *stopped.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        let (ctrl, wake) = &*stop;
+        ctrl.lock().unwrap_or_else(|e| e.into_inner()).stopped = true;
         wake.notify_all();
         let _ = handle.join();
     }

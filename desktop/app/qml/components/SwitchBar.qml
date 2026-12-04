@@ -35,13 +35,15 @@ Rectangle {
         spacing: 10
         opacity: bar.enabled ? 1 : 0.38
         Icon {
+            id: barIcon
             anchors.verticalCenter: parent.verticalCenter
-            width: 17; height: 17
-            path: bar.iconPath
+            size: Theme.iconSm
+            name: bar.iconPath
+            filled: bar.checked
             color: bar.ink
         }
         Column {
-            width: parent.width - 27
+            width: parent.width - barIcon.width - parent.spacing
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1
             Txt {

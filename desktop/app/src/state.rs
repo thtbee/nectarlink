@@ -1086,7 +1086,7 @@ impl AppState {
             return Changes::NONE;
         }
         self.app_icons.insert(app.to_owned(), path);
-        Changes::NOTIFICATIONS
+        Changes::NOTIFICATIONS | Changes::APPS
     }
 
     fn update_device(&mut self, id: &DeviceId, f: impl FnOnce(&mut DeviceView)) -> Changes {

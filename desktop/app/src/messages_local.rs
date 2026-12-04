@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What was done with conversations on this PC: deleted, marked unread. The
-//! phone is never asked, so this is a layer over what the phone lists: the
-//! conversations and messages are still on the phone. Kept by device in
+//! What was done with conversations on this PC: deleted, marked unread. This
+//! is a layer over what the phone lists: the phone is asked to delete (only
+//! when the user chose it, each time) or to mark unread (only when read state
+//! is synced) as well, and a phone that can't or won't leaves its
+//! conversations and messages as they were. Kept by device in
 //! `messages-local.json` in the data folder, and dropped with the phone.
 //!
 //! Dates are the phone's, from the conversation's latest message. A mark
@@ -138,6 +140,12 @@ impl Local {
         } else {
             count
         }
+    }
+
+    /// How many of `thread`'s new texts count towards a badge, given `count`: none when it's
+    /// deleted here. Marked unread doesn't add one: that's only shown bold, as on the phone.
+    pub fn counted_of(&self, thread: &str, date: i64, count: u32) -> u32 {
+        if self.thread_hidden(thread, date) { 0 } else { count }
     }
 
     /// Forgets what newer messages made stale, given the conversations as
@@ -450,6 +458,17 @@ mod tests {
         local.delete_thread("7", 100);
         assert_eq!(local.unread_of("7", 100, 3), 0, "deleted: none");
         assert_eq!(local.unread_of("7", 101, 1), 1, "back with a newer text");
+    }
+
+    #[test]
+    fn marked_unread_adds_nothing_to_a_badge() {
+        let mut local = Local::default();
+        local.mark_unread("7");
+        assert_eq!(local.counted_of("7", 100, 0), 0, "only bold");
+        assert_eq!(local.counted_of("7", 100, 3), 3);
+        local.delete_thread("7", 100);
+        assert_eq!(local.counted_of("7", 100, 3), 0, "deleted: none");
+        assert_eq!(local.counted_of("7", 101, 1), 1, "back with a newer text");
     }
 
     #[test]

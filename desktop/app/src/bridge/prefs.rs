@@ -56,14 +56,22 @@ pub mod qobject {
         #[qproperty(bool, close_choice_made)]
         /// The tray icon in one colour, matching the taskbar.
         #[qproperty(bool, tray_one_colour, cxx_name = "trayOneColour")]
-        /// What left-clicking the tray icon does: "open" or "flyout".
+        /// What left-clicking the tray icon does (a `TrayClickAction` key).
         #[qproperty(QString, tray_left_click, cxx_name = "trayLeftClick")]
-        /// What middle-clicking the tray icon does: "none", "play_pause", or "flyout".
+        /// What double-clicking the tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, tray_double_click, cxx_name = "trayDoubleClick")]
+        /// What middle-clicking the tray icon does (a `TrayClickAction` key).
         #[qproperty(QString, tray_middle_click, cxx_name = "trayMiddleClick")]
+        /// What a middle double-click on the tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, tray_middle_double_click, cxx_name = "trayMiddleDoubleClick")]
         /// What scrolling over the tray icon does: "none" or "volume".
         #[qproperty(QString, tray_wheel, cxx_name = "trayWheel")]
         /// What hovering over the tray icon does: "off" or "flyout".
         #[qproperty(QString, tray_hover, cxx_name = "trayHover")]
+        /// A second tray icon for what's playing (#911), Windows and Linux.
+        #[qproperty(bool, media_tray, cxx_name = "mediaTray")]
+        /// The media tray icon stays when nothing plays.
+        #[qproperty(bool, media_tray_keep, cxx_name = "mediaTrayKeep")]
         /// Log more (the USB cable, the connection, the call's sound).
         #[qproperty(bool, detailed_log, cxx_name = "detailedLog")]
         /// Use this computer's own contacts (the Mac's Contacts) as well as the phone's.
@@ -88,6 +96,8 @@ pub mod qobject {
         #[qproperty(bool, exclusive_playback, cxx_name = "exclusivePlayback")]
         /// Mute this PC while a phone watches its playback (Play on phone).
         #[qproperty(bool, mute_while_watched, cxx_name = "muteWhileWatched")]
+        #[qproperty(i32, pc_screen_resolution)]
+        #[qproperty(i32, pc_screen_fps, cxx_name = "pcScreenFps")]
         /// This PC's name on other devices, or "" for its hostname (#648).
         #[qproperty(QString, own_name, cxx_name = "ownName")]
         /// The app's language: "" for the system's, "en", "zh_CN".
@@ -566,9 +576,13 @@ pub struct PreferencesRust {
     close_choice_made: bool,
     tray_one_colour: bool,
     tray_left_click: QString,
+    tray_double_click: QString,
     tray_middle_click: QString,
+    tray_middle_double_click: QString,
     tray_wheel: QString,
     tray_hover: QString,
+    media_tray: bool,
+    media_tray_keep: bool,
     detailed_log: bool,
     local_contacts_system: bool,
     auto_clipboard: bool,
@@ -581,6 +595,8 @@ pub struct PreferencesRust {
     pause_media_on_call: bool,
     exclusive_playback: bool,
     mute_while_watched: bool,
+    pc_screen_resolution: i32,
+    pc_screen_fps: i32,
     own_name: QString,
     language: QString,
     ui_language: QString,
@@ -726,9 +742,13 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_close_choice_made(settings.close_choice_made);
         self.as_mut().set_tray_one_colour(settings.tray_one_colour);
         self.as_mut().set_tray_left_click(QString::from(&settings.tray_left_click));
+        self.as_mut().set_tray_double_click(QString::from(&settings.tray_double_click));
         self.as_mut().set_tray_middle_click(QString::from(&settings.tray_middle_click));
+        self.as_mut().set_tray_middle_double_click(QString::from(&settings.tray_middle_double_click));
         self.as_mut().set_tray_wheel(QString::from(&settings.tray_wheel));
         self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
+        self.as_mut().set_media_tray(settings.media_tray);
+        self.as_mut().set_media_tray_keep(settings.media_tray_keep);
         self.as_mut().set_detailed_log(settings.detailed_log);
         self.as_mut().set_local_contacts_system(settings.local_contacts_system);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
@@ -749,6 +769,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_exclusive_playback(settings.exclusive_playback);
         crate::media::set_exclusive_playback(settings.exclusive_playback);
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
+        self.as_mut().set_pc_screen_resolution(crate::settings::sane_pc_screen_resolution(
+            settings.pc_screen_resolution,
+        ));
+        self.as_mut().set_pc_screen_fps(crate::settings::sane_pc_screen_fps(settings.pc_screen_fps));
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
         let shown = crate::i18n::effective(&settings.language);
@@ -928,8 +952,20 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
+            .on_tray_double_click_changed(|p| {
+                crate::settings::set_tray_double_click(&String::from(&p.tray_double_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_tray_middle_click_changed(|p| {
                 crate::settings::set_tray_middle_click(&String::from(&p.tray_middle_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_tray_middle_double_click_changed(|p| {
+                crate::settings::set_tray_middle_double_click(&String::from(&p.tray_middle_double_click));
                 p.save();
             })
             .release();
@@ -942,6 +978,18 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_tray_hover_changed(|p| {
                 crate::settings::set_tray_hover(&String::from(&p.tray_hover));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_changed(|p| {
+                crate::settings::set_media_tray(p.media_tray, p.media_tray_keep);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_keep_changed(|p| {
+                crate::settings::set_media_tray(p.media_tray, p.media_tray_keep);
                 p.save();
             })
             .release();
@@ -1030,6 +1078,18 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_mute_while_watched_changed(|p| {
                 crate::pc_mirror::set_mute_while_watched(p.mute_while_watched);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_pc_screen_resolution_changed(|p| {
+                crate::settings::set_pc_screen_quality(p.pc_screen_resolution, p.pc_screen_fps);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_pc_screen_fps_changed(|p| {
+                crate::settings::set_pc_screen_quality(p.pc_screen_resolution, p.pc_screen_fps);
                 p.save();
             })
             .release();
@@ -1970,11 +2030,19 @@ impl qobject::Preferences {
             // Whatever is saved now is the choice, not the old default.
             tray_icon_default_applied: true,
             tray_left_click: crate::settings::normalize_tray_left_click(&String::from(&p.tray_left_click)),
+            tray_double_click: crate::settings::normalize_tray_double_click(&String::from(
+                &p.tray_double_click,
+            )),
             tray_middle_click: crate::settings::normalize_tray_middle_click(&String::from(
                 &p.tray_middle_click,
             )),
+            tray_middle_double_click: crate::settings::normalize_tray_middle_double_click(&String::from(
+                &p.tray_middle_double_click,
+            )),
             tray_wheel: crate::settings::normalize_tray_wheel(&String::from(&p.tray_wheel)),
             tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
+            media_tray: p.media_tray,
+            media_tray_keep: p.media_tray_keep,
             detailed_log: p.detailed_log,
             local_contacts_system: p.local_contacts_system,
             auto_clipboard: p.auto_clipboard,
@@ -1987,6 +2055,8 @@ impl qobject::Preferences {
             pause_media_on_call: p.pause_media_on_call,
             exclusive_playback: p.exclusive_playback,
             mute_while_watched: p.mute_while_watched,
+            pc_screen_resolution: crate::settings::sane_pc_screen_resolution(p.pc_screen_resolution),
+            pc_screen_fps: crate::settings::sane_pc_screen_fps(p.pc_screen_fps),
             own_name: String::from(&p.own_name).trim().to_owned(),
             language: String::from(&p.language),
             media_time: String::from(&p.media_time),

@@ -104,6 +104,8 @@ import androidx.compose.ui.draw.drawBehind
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.theme.Appearance
+import app.nectarlink.android.ui.remote.PcMirrorFrameRateChoices
+import app.nectarlink.android.ui.remote.PcMirrorResolutionChoices
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.glassModalBlur
@@ -120,6 +122,10 @@ fun SettingsScreen(
     onAppearance: ((Appearance) -> Appearance) -> Unit,
     touchpadSensitivity: Float,
     onTouchpadSensitivity: (Float) -> Unit,
+    screenResolution: Int,
+    onScreenResolution: (Int) -> Unit,
+    screenFrameRate: Int,
+    onScreenFrameRate: (Int) -> Unit,
     onUnpair: (String) -> Unit,
     onPairNew: () -> Unit,
     onAccessChanged: () -> Unit,
@@ -1319,6 +1325,17 @@ fun SettingsScreen(
                         selected = pcSoundBufferMs.toString(),
                         onSelect = { onSetPcSoundBufferMs(it.toInt()) },
                     )
+                }
+            }
+
+            item(key = "screen", contentType = "section") {
+                Section(
+                    title = stringResource(R.string.remote_mode_screen),
+                    highlighted = pulsingSectionKey == "screen",
+                ) {
+                    PcMirrorResolutionChoices(screenResolution, onScreenResolution)
+                    SettingRowDivider()
+                    PcMirrorFrameRateChoices(screenFrameRate, onScreenFrameRate)
                 }
             }
 

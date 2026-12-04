@@ -1115,6 +1115,12 @@ pub const FEATURES: &[FeatureDef] = &[
         partial: None,
     },
     FeatureDef {
+        id: "mirror.windows",
+        group: FeatureGroup::Mirroring,
+        requires: &[desktop("mirror.windows", UPDATE), phone("mirror.view", UPDATE)],
+        partial: None,
+    },
+    FeatureDef {
         id: "mirroring.control",
         group: FeatureGroup::Mirroring,
         requires: &[
