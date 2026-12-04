@@ -338,11 +338,6 @@ androidComponents {
         variant.sources.jniLibs?.addGeneratedSourceDirectory(cargo, CargoNdkBuild::outputDir)
         variant.sources.java?.addGeneratedSourceDirectory(bindgen, UniffiBindgen::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(fonts, BundleFonts::outputDir)
-        // The Play and F-Droid builds' stand-in for the GitHub build's self-updater:
-        // their store updates them (src/storeUpdates; the updater is in src/github).
-        if (variant.flavorName == "play" || variant.flavorName == "fdroid") {
-            variant.sources.java?.addStaticSourceDirectory("src/storeUpdates/kotlin")
-        }
     }
 }
 

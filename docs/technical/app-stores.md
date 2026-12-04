@@ -51,8 +51,8 @@ Source sets:
   `src/play/AndroidManifest.xml` with `-Pnectarlink.play.bankingPause=false`.
   Change the two together.
 - `src/fdroid`: its links and the add-on's `<queries>` (as in `src/github`).
-- `src/storeUpdates`: the stand-in for the updater in the Play and F-Droid
-  builds; added to both from `androidComponents.onVariants`.
+- `update/AppUpdater.kt` and `UpdateCard.kt` in `src/play` and `src/fdroid`: the same
+  stand-in for the updater in both store builds, which only opens the store's page.
 
 Signing is per build, not per build type: `github` uses our key from
 `NECTARLINK_KEYSTORE` (or the debug key locally), `play` the upload key from

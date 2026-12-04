@@ -11,7 +11,8 @@ import app.nectarlink.android.BuildConfig
  * The Google Play and F-Droid builds don't update themselves: their store
  * does. This keeps the entry points the rest of the app calls, and they do
  * nothing, except [checkNow], which opens NectarLink's page in that store
- * (`BuildConfig.STORE_PAGE`). The GitHub build's updater is in src/github.
+ * (`BuildConfig.STORE_PAGE`). The GitHub build's updater is in src/github;
+ * src/play and src/fdroid each have this same file.
  */
 @androidx.compose.runtime.Stable
 class AppUpdater(context: Context) {
