@@ -2863,6 +2863,8 @@ Item {
                                 onPicked: (v) => Preferences.mediaPlayerOrder = v
                             }
                         }
+                        // What's playing as the Discord status (#925), with its own divider.
+                        DiscordPresenceRow { width: parent.width }
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
