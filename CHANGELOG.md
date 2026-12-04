@@ -416,6 +416,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Calls follow the phone's Do Not Disturb on the PC.** With **Follow phone Do not disturb** on,
+  notifications stayed quiet but phone calls and calls in apps like Telegram still popped up on the
+  PC. Now a call your phone's Do Not Disturb keeps quiet doesn't pop up on the PC either, and its
+  missed call goes to your missed calls without a pop-up; a call the phone lets ring through, such
+  as a starred contact or a repeat caller if you allow those, still shows. Home still shows a call
+  that's ringing ([#1058](https://github.com/thtbee/nectarlink/issues/1058)).
 - **A file coming in no longer gets stuck on screen with buttons that do nothing.** When the sender
   paused and then went away, or the connection dropped part way, Resume and Cancel on the receiving
   device could stop working and the transfer stayed there for good. Cancel now always clears it and

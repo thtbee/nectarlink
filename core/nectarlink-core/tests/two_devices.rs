@@ -4250,6 +4250,7 @@ async fn calls_show_on_the_pc_which_can_answer_them() {
         since: None,
         controls: None,
         app: None,
+        quiet: None,
     };
     // The call in `state` (a PC that just connected may hear the earlier
     // one again).
@@ -4344,6 +4345,7 @@ async fn app_calls_are_answered_without_phone_call_control() {
         since: None,
         controls: None,
         app: Some("WhatsApp".into()),
+        quiet: None,
     };
     phone.node.call_changed(ringing.clone()).await.unwrap();
     let seen = wait_for(&mut pc, "the app call", |e| match e {
@@ -10465,6 +10467,7 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
         since: None,
         controls: None,
         app: None,
+        quiet: None,
     };
 
     // Only a call in progress: not a ringing one, not another.
@@ -10653,6 +10656,7 @@ async fn a_call_ringing_on_the_phone_ends_a_sound_test() {
         since: None,
         controls: None,
         app: None,
+        quiet: None,
     };
     phone.node.call_changed(ringing).await.unwrap();
     wait_for(&mut phone, "test ended", |e| {
@@ -10712,6 +10716,7 @@ async fn an_older_phone_has_no_test_and_a_test_gives_way_to_a_calls_sound() {
         since: None,
         controls: None,
         app: None,
+        quiet: None,
     };
     phone.node.call_changed(call).await.unwrap();
     // Any call on the phone keeps a new test out, even with its sound on the phone.

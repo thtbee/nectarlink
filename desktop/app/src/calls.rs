@@ -294,17 +294,38 @@ fn changed(device: DeviceId, call: &CallState) {
             {
                 toast::remove(TOAST_GROUP, &key(device, &previous.id));
             }
-            show_ringing(device, call, false);
+            // Quiet on the phone, quiet here: Home still shows it ringing.
+            if !dnd_keeps_quiet(device, call) {
+                show_ringing(device, call, false);
+            }
             core_host::host().hub.changed(Changes::CALLS);
         }
         "ended" if call.missed => {
             stop_ringing(device);
-            show_missed(device, call);
+            if !dnd_keeps_quiet(device, call) {
+                show_missed(device, call);
+            }
             crate::badges::missed_call(device);
         }
         // Answered (here or on the phone) or over.
         _ => stop_ringing(device),
     }
+}
+
+/// Whether a call's pop-up stays off this PC because the phone's Do Not
+/// Disturb keeps it quiet there and the user asked this PC to follow it
+/// (#1058). The phone says so for each call, as Android decides it (a starred
+/// contact or a repeat caller may ring through); a phone that doesn't say
+/// (0.1.6) keeps every call quiet while it's on Do Not Disturb.
+fn dnd_keeps_quiet(device: DeviceId, call: &CallState) -> bool {
+    crate::notifications::follows_phone_dnd() && {
+        let phone_dnd = core_host::host().hub.read(|s| s.toggles.get(&device).is_some_and(|t| t.dnd));
+        quiet_for_dnd(true, phone_dnd, call.quiet)
+    }
+}
+
+fn quiet_for_dnd(follow_dnd: bool, phone_dnd: bool, quiet: Option<bool>) -> bool {
+    follow_dnd && quiet.unwrap_or(phone_dnd)
 }
 
 /// How far apart the phone's clock and this PC's may be for a call that has
@@ -1243,6 +1264,7 @@ mod tests {
             since: None,
             controls: None,
             app: None,
+            quiet: None,
         }
     }
 
@@ -1265,6 +1287,23 @@ mod tests {
 
         let another = CallState { id: "2".into(), photo: None, ..ringing };
         assert_eq!(caller_photo_in(dir.path(), device, &another), None, "another call's photo isn't reused");
+    }
+
+    #[test]
+    fn calls_follow_the_phones_do_not_disturb_only_when_asked() {
+        for phone_dnd in [false, true] {
+            for quiet in [None, Some(false), Some(true)] {
+                assert!(!quiet_for_dnd(false, phone_dnd, quiet), "setting off: always pops up");
+            }
+        }
+        // The phone says what its Do Not Disturb does with this call.
+        assert!(quiet_for_dnd(true, true, Some(true)));
+        assert!(!quiet_for_dnd(true, true, Some(false)), "a caller DND lets through still rings");
+        assert!(quiet_for_dnd(true, false, Some(true)), "the phone's word wins over a late toggle");
+        assert!(!quiet_for_dnd(true, false, Some(false)));
+        // A phone that doesn't say (0.1.6): quiet whenever it's on DND.
+        assert!(quiet_for_dnd(true, true, None));
+        assert!(!quiet_for_dnd(true, false, None));
     }
 
     #[test]

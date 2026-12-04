@@ -624,6 +624,16 @@ fn toggle_values(rng: &mut Rng) -> Result<Vec<PhoneToggleValue>, String> {
     Ok(out)
 }
 
+/// Calls with and without `quiet` (#1058): a phone from before it sends
+/// none, a newer one `true` or `false`, and both kinds of PC read either.
+fn call_states(rng: &mut Rng) -> Result<Vec<crate::messages::CallState>, String> {
+    let mut out = generated::<crate::messages::CallState>(rng)?;
+    for (i, call) in out.iter_mut().enumerate() {
+        call.quiet = [None, Some(false), Some(true)][i % 3];
+    }
+    Ok(out)
+}
+
 fn toggle_sets(rng: &mut Rng) -> Result<Vec<PhoneToggleSet>, String> {
     let values = toggle_values(rng)?;
     Ok(values
@@ -688,8 +698,9 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         MirrorAudioConfig, ElevatedUsbStart, ElevatedUsbReady, WebcamStart, WebcamConfig, CameraCaptureMode,
         CameraCaptureRequest, CameraCaptureOk, CameraCaptureCancel, CameraCaptureResultMeta, SmsThread, SmsPart,
         SmsMessage, SmsThreadsGet, SmsThreads, SmsMessagesGet, SmsMessages, SmsAttachment, SmsSend, SmsPartGet,
-        SmsPartData, SmsMarkRead, SmsMarkUnread, SmsDelete, SmsChanged, CallControls, CallState, CallAction,
-        CallLogEntry, CallLogGet,
+        SmsPartData, SmsMarkRead, SmsMarkUnread, SmsDelete, SmsChanged, CallControls,
+        CallState => call_states,
+        CallAction, CallLogEntry, CallLogGet,
         CallLog, CallLogChanged, CallDial, CallAudioStart, CallSim, CallSims, ContactNumber, Contact,
         ContactsListGet, ContactsList, ContactsChanged, PhotoNew, PhotoAlbum, PhotoAlbumsGet, PhotoAlbumsList,
         PhotoListGet, PhotoItem, PhotoItems, PhotoThumbsGet, PhotoDelete, PhotosDeleted, PhotoThumb,

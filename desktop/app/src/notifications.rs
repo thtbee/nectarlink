@@ -194,6 +194,12 @@ pub(crate) fn quiet_now() -> bool {
     stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::win::session_locked)
 }
 
+/// Whether the user asked the phone's Do Not Disturb to quiet pop-ups here;
+/// incoming calls follow it too (#1058, `calls::dnd_keeps_quiet`).
+pub(crate) fn follows_phone_dnd() -> bool {
+    SYNC_DND.load(Ordering::Relaxed)
+}
+
 pub fn set_sync_dnd(on: bool) {
     SYNC_DND.store(on, Ordering::Relaxed);
     if on {
