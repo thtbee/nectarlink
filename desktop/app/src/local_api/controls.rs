@@ -7,7 +7,7 @@
 //!
 //! The shape follows what @vladikchi's Noctalia plugin asks for (D511).
 
-use nectarlink_core::{DeviceId, FeatureState, PhoneToggleValue};
+use nectarlink_core::{DeviceId, FeatureState, LinkState, PhoneToggleValue};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
@@ -90,10 +90,35 @@ fn webcam_state(device: DeviceId) -> &'static str {
     }
 }
 
-/// The phone this PC's sound plays on, while it does.
+/// The phone this PC's sound plays on, while it does: the one that asked, or
+/// when the PC turned it on itself (no phone named), the first online phone,
+/// as the stream picks it.
 fn pc_audio_device() -> Option<DeviceId> {
-    crate::pc_audio_stream::target().filter(|_| crate::pc_audio_stream::is_enabled())
+    if !crate::pc_audio_stream::is_enabled() {
+        return None;
+    }
+    crate::pc_audio_stream::target().or_else(|| {
+        with_state(|s| s.devices.iter().find(|d| matches!(d.link, LinkState::Online { .. })).map(|d| d.id))
+            .flatten()
+    })
 }
+
+/// Calls off a start of the PC's sound on `device` that still waits for the
+/// PC's approval, so approving it later doesn't start what was stopped.
+#[cfg(not(test))]
+fn cancel_pc_audio_prompt(device: DeviceId) {
+    crate::core_host::host().hub.update(|s| {
+        if s.pc_audio_prompt == Some(device) {
+            s.pc_audio_prompt = None;
+            crate::state::Changes::REMOTE
+        } else {
+            crate::state::Changes::NONE
+        }
+    });
+}
+
+#[cfg(test)]
+fn cancel_pc_audio_prompt(_device: DeviceId) {}
 
 /// `GET /v1/sessions`: each paired phone's sessions, and which it can start.
 pub(super) fn sessions() -> Reply {
@@ -180,6 +205,9 @@ fn change(device: DeviceId, kind: &str, on: bool) -> Result<(), Reply> {
     let elsewhere = |holder: Option<DeviceId>| holder.is_some_and(|d| d != device);
     match kind {
         "pc_audio" => {
+            if !on {
+                cancel_pc_audio_prompt(device);
+            }
             let holder = pc_audio_device();
             if elsewhere(holder) {
                 return Err(conflict("another_device"));

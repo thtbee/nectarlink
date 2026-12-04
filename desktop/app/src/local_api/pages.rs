@@ -428,10 +428,9 @@ fn call_row(entry: CallLogEntry) -> Value {
 }
 
 /// The call ringing or going on for `device`, if any, and whether it rings.
+/// Only this phone's: another phone ringing never hides its call.
 fn current_call(device: DeviceId) -> Option<(nectarlink_core::CallState, bool)> {
-    crate::calls::active_or_ringing(Some(device))
-        .filter(|(d, ..)| *d == device)
-        .map(|(_, call, ringing)| (call, ringing))
+    crate::calls::all().into_iter().find(|(d, ..)| *d == device).map(|(_, call, ringing)| (call, ringing))
 }
 
 /// Recent calls (with call history allowed), the call going on, and whether
@@ -773,6 +772,11 @@ async fn run(a: Action) -> Result<Value, Reply> {
             Ok(requested())
         }
         "photo" => {
+            // The original comes to the PC: photos sit behind Notifications
+            // and messages, as their page does.
+            if private_epoch().is_none() {
+                return Err(super::not_allowed());
+            }
             gate(device, PHOTOS)?;
             let transfer = node.fetch_photo(device, a.id).await.map_err(failed)?;
             Ok(json!({ "ok": true, "accepted": true, "transfer": transfer }))
