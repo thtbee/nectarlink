@@ -86,7 +86,7 @@ How each item plays:
 
 Keys you didn't map keep doing what they do in the mirror window, and the left mouse button stays your own finger on the picture unless you map it. Mapped mouse buttons count only while mapping is on.
 
-The editor works from the keyboard too: `Tab` picks an item, the arrow keys nudge it (with `Shift`, further), `Enter` waits for its key, `Delete` removes it, `Ctrl+Z` undoes, and the menu key adds a tap or joystick. `Esc` stops waiting for a key. Nothing is saved until **Done**.
+The editor works from the keyboard too: `Tab` picks an item, the arrow keys nudge it (with `Shift`, further), `Enter` waits for its key, `Delete` removes it, `Ctrl+Z` undoes, and the menu key adds a tap or joystick. `F2` goes to the name, and `Ctrl+S` saves like **Done**. `Esc` stops waiting for a key, then clears the selection; with nothing selected, it closes the editor like **Cancel**. Nothing is saved until **Done**.
 
 A profile is made for the way the phone was turned when you made it, landscape or portrait, and works only that way up. In an app window, the profile made for that app is picked when it opens; on the whole screen, the one you used last. Mapping always starts off, so typing in a game's chat isn't eaten. Faint labels show the keys on the picture while mapping is on; **Show keys on the picture** hides them.
 

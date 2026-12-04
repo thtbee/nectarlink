@@ -201,6 +201,13 @@ FocusScope {
                 : { type: "joystick", x: it.x, y: it.y, r: it.r, keys: it.keys })
         })
     }
+    // From the keyboard (F2): the profile's name, its text selected.
+    function editName() {
+        nameInput.forceActiveFocus()
+        nameInput.selectAll()
+    }
+    readonly property bool editingName: nameInput.activeFocus
+
     function finish() {
         if (name.trim().length === 0) {
             nameInput.forceActiveFocus()
@@ -221,8 +228,14 @@ FocusScope {
     }
 
     Keys.onPressed: (event) => {
+        // Ctrl+S is Done, F2 the name and Esc with nothing selected Cancel,
+        // so the editor can be finished from the keyboard too.
+        const save = event.key === Qt.Key_S && (event.modifiers & Qt.ControlModifier)
         if (nameInput.activeFocus) {
-            if (event.key === Qt.Key_Escape || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (save) {
+                finish()
+                event.accepted = true
+            } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                 editor.takeKeys()
                 event.accepted = true
             }
@@ -256,8 +269,16 @@ FocusScope {
             removeSelected()
         else if (event.key === Qt.Key_Z && (event.modifiers & Qt.ControlModifier))
             undo()
-        else if (event.key === Qt.Key_Escape)
-            selected = -1
+        else if (save)
+            finish()
+        else if (event.key === Qt.Key_F2)
+            editName()
+        else if (event.key === Qt.Key_Escape) {
+            if (selected >= 0)
+                selected = -1
+            else
+                cancelled()
+        }
         else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
             const it = selected >= 0 ? items[selected] : null
             openAdd(picture.x + (it ? it.x : 0.5) * picture.width, picture.y + (it ? it.y : 0.5) * picture.height)

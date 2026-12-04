@@ -182,6 +182,33 @@ Item {
             compare(editor.cancels, 1)
         }
 
+        // The keyboard reaches the name, Done and Cancel too.
+        function test_ctrl_s_saves_like_done() {
+            keyClick(Qt.Key_S, Qt.ControlModifier)
+            compare(editor.savedJson.length, 1)
+            compare(JSON.parse(editor.savedJson[0]).name, "Wild Rift")
+        }
+
+        function test_f2_edits_the_name_and_ctrl_s_saves_from_there() {
+            keyClick(Qt.Key_F2)
+            verify(editor.editingName)
+            keyClick(Qt.Key_X)
+            compare(editor.name, "x")
+            keyClick(Qt.Key_S, Qt.ControlModifier)
+            compare(editor.savedJson.length, 1)
+            compare(JSON.parse(editor.savedJson[0]).name, "x")
+        }
+
+        function test_escape_clears_the_selection_then_cancels() {
+            editor.selected = 0
+            keyClick(Qt.Key_Escape)
+            compare(editor.selected, -1)
+            compare(editor.cancels, 0)
+            keyClick(Qt.Key_Escape)
+            compare(editor.cancels, 1)
+            compare(editor.savedJson.length, 0)
+        }
+
         function test_items_have_accessible_names() {
             const tap = findItem(editor, (i) => i.stick === false && i.chosen !== undefined)
             verify(tap !== null)
