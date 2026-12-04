@@ -1548,8 +1548,9 @@ pub(crate) fn parse_tray_click(line: &str) -> Option<Click> {
     }
 }
 
-/// The desktop's double-click time, as Qt has it.
-fn double_click_time() -> Duration {
+/// The desktop's double-click time, as Qt has it. Also for the media tray
+/// icon (#911).
+pub(super) fn double_click_time() -> Duration {
     Duration::from_millis(u64::from(crate::bridge::native::ffi::linux_tray_double_click_ms()).max(1))
 }
 
