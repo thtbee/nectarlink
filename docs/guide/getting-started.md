@@ -6,7 +6,7 @@ This guide walks you through installing NectarLink on Windows, Linux, macOS and 
 
 | Platform | Minimum Version | Notes |
 | :--- | :--- | :--- |
-| **Windows PC** | Windows 10 (version 2004 or newer) or Windows 11, 64-bit | On Windows 10, the virtual webcam works in DirectShow capture apps and offers 720p or 1080p. The Mica backdrop needs Windows 11 (build 22000 or newer). The phone's storage in File Explorer has only been tested on Windows 11. |
+| **Windows PC** | Windows 10 (version 2004 or newer) or Windows 11, 64-bit | On Windows 10 the phone as webcam shows in 64-bit apps that use DirectShow, at 720p or 1080p. The Mica backdrop needs Windows 11 (build 22000 or newer). The phone's storage in File Explorer has only been tested on Windows 11. |
 | **Linux PC** | Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, or another distribution from 2024 on (glibc 2.39 or newer), 64-bit Intel or AMD | X11 or Wayland. The phone as a webcam needs the `v4l2loopback` driver, which the install command sets up. |
 | **Mac (preview)** | macOS 14 or newer, Apple silicon | A preview: mirroring, recording, the phone's sound and microphone, the menu bar icon, the Mac's sound on the phone (macOS asks for Screen Recording permission the first time) the phone's storage in Finder and the rest of the shared features work; the phone as a webcam doesn't yet. |
 | **Android Phone or Tablet** | Android 8.0 (API 26) or newer | Android 10+ required for internal audio capture during mirroring; Android 11+ required for on-device Wireless Debugging (`Elevated`) and `app window` streaming; Android 12+ required for `Elevated` in-call mute/hold/speaker controls. |

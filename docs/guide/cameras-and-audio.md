@@ -30,7 +30,7 @@ You can preview your phone's camera inside NectarLink's **Settings › Camera** 
 2. Next to **Virtual camera add-on**, click **Set up** and approve the Windows User Account Control (UAC) administrator prompt.
 3. The add-on status changes to **Ready** when the camera registers. Click **Remove** to unregister it.
 
-Windows 10 exposes the camera to 64-bit DirectShow capture apps such as OBS Studio at 720p or 1080p. Camera availability in calling apps depends on which capture API they use. Windows 11 uses Media Foundation and also offers 4K.
+On Windows 11 the camera is a Media Foundation virtual camera and offers up to 4K. Windows 10 has no virtual cameras, so there NectarLink Webcam is a DirectShow camera at 720p or 1080p: it shows in apps that list cameras through DirectShow, and only in 64-bit apps. 32-bit apps don't see it, and an app that only looks for Media Foundation cameras won't either.
 
 #### Starting and Controlling the Webcam Stream
 
