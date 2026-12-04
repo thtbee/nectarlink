@@ -40,6 +40,8 @@ const REPLY_TIMEOUT: Duration = Duration::from_secs(5);
 /// A receiving side gives up this long after the sender's time is up.
 const GRACE: Duration = Duration::from_secs(2);
 const STOPPED: u32 = diag::LINK_TEST_STOPPED;
+/// How often throughput checks the connection hasn't moved to a relay.
+const PATH_CHECK_EVERY: Duration = Duration::from_millis(100);
 /// What's sent: zeros, this much per write.
 static ZEROS: [u8; 64 * 1024] = [0; 64 * 1024];
 
@@ -96,7 +98,9 @@ pub(crate) async fn run(shared: &Arc<Shared>, peer: DeviceId, over_relay: bool) 
     let Some((rtt_p50_ms, rtt_p95_ms)) = rtt_summary(rtts) else {
         return Err(Error::Timeout);
     };
-    let skipped = match path {
+    // The path now, not when the pings began: the session can move to a
+    // relay in between (Wi-Fi lost with away mode on).
+    let skipped = match session.path() {
         ConnectionPath::Bluetooth => Some(ThroughputSkipped::Bluetooth),
         ConnectionPath::Relay if !over_relay => Some(ThroughputSkipped::Relay),
         _ if !shared.offers(&peer, diag::LINK_TEST)? => Some(ThroughputSkipped::Unsupported),
@@ -105,9 +109,12 @@ pub(crate) async fn run(shared: &Arc<Shared>, peer: DeviceId, over_relay: bool) 
     let (up_mbps, down_mbps, skipped) = match skipped {
         Some(why) => (None, None, Some(why)),
         None => {
-            let up = upload(&session).await;
-            let down = if up.is_ok() { download(&session).await } else { Err(Error::Offline) };
+            let mut guard = PathGuard::new(&session, over_relay);
+            let up = upload(&session, &mut guard).await;
+            let down = if up.is_ok() { download(&session, &mut guard).await } else { Err(Error::Offline) };
             match (up, down) {
+                // Moved to a relay mid-test: stopped there, like one that began on it.
+                _ if guard.tripped => (None, None, Some(ThroughputSkipped::Relay)),
                 (Ok(up), Ok(down)) => {
                     // Nothing at all moved one way: as good as broken off.
                     let failed = (up.is_none() || down.is_none()).then_some(ThroughputSkipped::Failed);
@@ -213,31 +220,72 @@ async fn read_envelope(recv: &mut RecvStream) -> Result<Envelope> {
     }
 }
 
+/// Stops throughput once the connection moves to a relay nobody asked for:
+/// the same session can migrate while the test runs. Looks at most every
+/// [`PATH_CHECK_EVERY`]; the answering side, which can't tell, has none.
+struct PathGuard<'a> {
+    session: Option<&'a Session>,
+    checked: Instant,
+    /// It moved, and throughput stopped.
+    tripped: bool,
+}
+
+impl<'a> PathGuard<'a> {
+    fn new(session: &'a Session, over_relay: bool) -> Self {
+        PathGuard { session: (!over_relay).then_some(session), checked: Instant::now(), tripped: false }
+    }
+
+    fn none() -> Self {
+        PathGuard { session: None, checked: Instant::now(), tripped: false }
+    }
+
+    /// Whether to stop now.
+    fn moved(&mut self) -> bool {
+        let Some(session) = self.session else { return false };
+        if self.tripped {
+            return true;
+        }
+        if self.checked.elapsed() >= PATH_CHECK_EVERY {
+            self.checked = Instant::now();
+            self.tripped = session.path() == ConnectionPath::Relay;
+        }
+        self.tripped
+    }
+}
+
 /// This device sends; the other counts what arrived.
-async fn upload(session: &Session) -> Result<Option<f64>> {
+async fn upload(session: &Session, guard: &mut PathGuard<'_>) -> Result<Option<f64>> {
     let ms = THROUGHPUT_FOR.as_millis() as u32;
     let (mut send, mut recv) = open(session, diag::OP_SINK, ms).await?;
     let started = Instant::now();
-    send_zeros(&mut send, started + THROUGHPUT_FOR).await?;
+    send_zeros(&mut send, started + THROUGHPUT_FOR, guard).await?;
     send.finish().map_err(crate::error::net)?;
     let done: LinkTestDone = read_envelope(&mut recv).await?.expect_body(types::DIAG_LINK_DONE)?;
     Ok(mbps(done.bytes.min(diag::LINK_TEST_MAX_BYTES), started.elapsed()))
 }
 
 /// The other device sends; this one counts.
-async fn download(session: &Session) -> Result<Option<f64>> {
+async fn download(session: &Session, guard: &mut PathGuard<'_>) -> Result<Option<f64>> {
+    if guard.moved() {
+        return Err(Error::Offline);
+    }
     let ms = THROUGHPUT_FOR.as_millis() as u32;
     let (_send, mut recv) = open(session, diag::OP_SOURCE, ms).await?;
     let started = Instant::now();
-    let bytes = count_bytes(&mut recv, started + THROUGHPUT_FOR + GRACE).await?;
+    let bytes = count_bytes(&mut recv, started + THROUGHPUT_FOR + GRACE, guard).await?;
     Ok(mbps(bytes, started.elapsed()))
 }
 
 /// Writes zeros until `until` or the byte cap: how many bytes were written.
 /// The receiver's count is the one that matters (some may still be in flight).
-async fn send_zeros(send: &mut SendStream, until: Instant) -> Result<u64> {
+/// The stream is reset if `guard` says the connection moved to a relay.
+async fn send_zeros(send: &mut SendStream, until: Instant, guard: &mut PathGuard<'_>) -> Result<u64> {
     let mut sent: u64 = 0;
     while sent < diag::LINK_TEST_MAX_BYTES {
+        if guard.moved() {
+            let _ = send.reset(VarInt::from_u32(STOPPED));
+            return Err(Error::Offline);
+        }
         let n = ZEROS.len().min((diag::LINK_TEST_MAX_BYTES - sent) as usize);
         match tokio::time::timeout_at(until.into(), send.write_all(&ZEROS[..n])).await {
             Ok(written) => written.map_err(crate::error::net)?,
@@ -249,10 +297,15 @@ async fn send_zeros(send: &mut SendStream, until: Instant) -> Result<u64> {
 }
 
 /// Reads and drops what arrives until the stream ends or `until`: how many
-/// bytes came. A sender going past the byte cap is stopped there.
-async fn count_bytes(recv: &mut RecvStream, until: Instant) -> Result<u64> {
+/// bytes came. A sender going past the byte cap is stopped there, and so is
+/// one whose connection `guard` says moved to a relay.
+async fn count_bytes(recv: &mut RecvStream, until: Instant, guard: &mut PathGuard<'_>) -> Result<u64> {
     let mut bytes: u64 = 0;
     loop {
+        if guard.moved() {
+            let _ = recv.stop(VarInt::from_u32(STOPPED));
+            return Err(Error::Offline);
+        }
         match tokio::time::timeout_at(until.into(), recv.read_chunk(ZEROS.len())).await {
             Ok(Ok(Some(chunk))) => {
                 bytes = bytes.saturating_add(chunk.len() as u64);
@@ -313,7 +366,10 @@ pub(crate) async fn receive(
     }
     let for_ms = Duration::from_millis(u64::from(ask.ms));
     if sink {
-        let Ok(bytes) = count_bytes(&mut recv, Instant::now() + for_ms + GRACE).await else { return };
+        let Ok(bytes) = count_bytes(&mut recv, Instant::now() + for_ms + GRACE, &mut PathGuard::none()).await
+        else {
+            return;
+        };
         if let Ok(done) = Envelope::new(types::DIAG_LINK_DONE, &LinkTestDone { bytes }) {
             let _ = write_frame(&mut send, &done.to_cbor()).await;
         }
@@ -321,7 +377,7 @@ pub(crate) async fn receive(
     } else {
         // The opener sends nothing more: whatever it does is ignored.
         let _ = recv.stop(VarInt::from_u32(STOPPED));
-        if send_zeros(&mut send, Instant::now() + for_ms).await.is_ok() {
+        if send_zeros(&mut send, Instant::now() + for_ms, &mut PathGuard::none()).await.is_ok() {
             let _ = send.finish();
         }
     }
