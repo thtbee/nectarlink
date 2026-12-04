@@ -185,6 +185,7 @@ fun WalkthroughScreen(
         state.storageAllFilesAccess,
         state.storageSafFolders,
         state.inputAccess,
+        state.assistBlocked,
         state.elevated,
         state.romServiceAvailable,
         state.romServiceCapabilities,
@@ -196,7 +197,9 @@ fun WalkthroughScreen(
             state.smsAccess && state.contactsAccess,
             state.photoAccess,
             state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty(),
-            state.inputAccess || state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
+            // Nothing to grant where the system won't run it (#541).
+            state.inputAccess || state.assistBlocked ||
+                state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
         )
     }
 
@@ -1067,6 +1070,8 @@ private fun PermissionsStepContent(
         onAccessChanged()
     }
 
+    // The accessibility card leaves where the system won't run the service
+    // (HarmonyOS 5 and later, #541): there's nothing to ask for.
     val specs = listOf(
         WalkthroughPermissionSpec(
             id = "notifications",
@@ -1156,12 +1161,12 @@ private fun PermissionsStepContent(
             optional = true,
             granted = state.inputAccess || state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
             onGrant = {
-                runCatching { context.startActivity(InputService.settingsIntent()) }
+                InputService.openSettings(context)
             },
-            onManage = { runCatching { context.startActivity(InputService.settingsIntent()) } },
+            onManage = { InputService.openSettings(context) },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
         ),
-    )
+    ).filterNot { it.id == "accessibility" && state.assistBlocked && !it.granted }
 
     val safeIndex = activeCardIndex.coerceIn(0, specs.lastIndex)
     val currentSpec = specs[safeIndex]
@@ -1785,12 +1790,21 @@ private fun PowerLevelStepContent(
                 title = stringResource(R.string.walkthrough_power_assist_title),
                 subtitle = stringResource(R.string.walkthrough_power_assist_sub),
                 active = (state.hideElevated || !state.elevated) && state.inputAccess,
-                summary = stringResource(R.string.walkthrough_power_assist_desc),
-                actionLabel = stringResource(
-                    if (state.inputAccess) R.string.walkthrough_power_assist_manage else R.string.walkthrough_power_assist_open,
+                // The system won't run it (HarmonyOS 5 and later, #541): why, and no button.
+                summary = stringResource(
+                    if (state.assistBlocked) R.string.control_harmony_blocked else R.string.walkthrough_power_assist_desc,
                 ),
-                onAction = {
-                    runCatching { context.startActivity(InputService.settingsIntent()) }
+                actionLabel = if (state.assistBlocked) {
+                    null
+                } else {
+                    stringResource(
+                        if (state.inputAccess) R.string.walkthrough_power_assist_manage else R.string.walkthrough_power_assist_open,
+                    )
+                },
+                onAction = if (state.assistBlocked) {
+                    null
+                } else {
+                    { InputService.openSettings(context) }
                 },
             )
 

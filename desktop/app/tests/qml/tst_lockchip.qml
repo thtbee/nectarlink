@@ -28,6 +28,20 @@ Item {
             ]
         }
 
+        function test_names_why_it_cant_work_data() {
+            return [
+                { tag: "Windows 11", reason: "windows:22000", label: "Needs Windows 11" },
+                { tag: "Android", reason: "android:11", label: "Needs Android 11" },
+                { tag: "HarmonyOS", reason: "harmonyos", label: "Not on HarmonyOS" },
+                { tag: "anything else", reason: "notOnThisDevice", label: "Unavailable" }
+            ]
+        }
+
+        function test_names_why_it_cant_work(data) {
+            chip.feature = { state: "unsupported", reason: data.reason }
+            compare(chip.label, data.label)
+        }
+
         function test_opens_the_settings_page_that_unlocks_it(data) {
             AppController.highlightTarget = ""
             chip.feature = { state: "locked", action: data.action, target: data.lock }

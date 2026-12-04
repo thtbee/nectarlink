@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use nectarlink_protocol::{
     DeviceId,
-    messages::{DeviceInfo, DeviceKind, PowerLevel},
+    messages::{DeviceInfo, DeviceKind, PowerLevel, platform::ASSIST_BLOCKED},
 };
 
 use crate::events::ConnectionPath;
@@ -223,17 +223,21 @@ pub enum UnsupportedReason {
     /// The phone has the needed power level but still doesn't offer the
     /// capability (hardware or OEM limitation).
     NotOnThisDevice,
+    /// The phone runs on HarmonyOS 5 or later, which doesn't let Android apps
+    /// control its screen: it announces `input.assist_blocked` (#541).
+    HarmonyOs,
 }
 
 impl UnsupportedReason {
     /// A stable key for UIs and bindings: `deviceKinds`, `android:<release>`,
-    /// `windows:<build>` or `notOnThisDevice`.
+    /// `windows:<build>`, `notOnThisDevice` or `harmonyos`.
     pub fn describe(self) -> String {
         match self {
             UnsupportedReason::DeviceKinds => "deviceKinds".into(),
             UnsupportedReason::AndroidTooOld { needs } => format!("android:{needs}"),
             UnsupportedReason::WindowsTooOld { needs_build } => format!("windows:{needs_build}"),
             UnsupportedReason::NotOnThisDevice => "notOnThisDevice".into(),
+            UnsupportedReason::HarmonyOs => "harmonyos".into(),
         }
     }
 }
@@ -493,6 +497,11 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
                 return Check::Met;
             }
             match unlock {
+                // Assist is the phone's accessibility service, which the
+                // phone says its system won't run (HarmonyOS 5 and later).
+                Unlock::Power(PowerLevel::Assist) if ctx.phone.caps.contains(ASSIST_BLOCKED) => {
+                    Check::Impossible(UnsupportedReason::HarmonyOs)
+                }
                 Unlock::Power(level) if power_rank(ctx.phone.power) < power_rank(level) => {
                     Check::Unlockable(Upgrade::new(UpgradeAction::RaisePower(level)))
                 }
@@ -2133,5 +2142,69 @@ mod tests {
                 assert_eq!(unlocked_by, Some(*perm), "{id}");
             }
         }
+    }
+
+    /// A HarmonyOS 5+ phone whose system won't run Assist (#541): control
+    /// from the PC is explained, not offered as an upgrade.
+    #[test]
+    fn assist_blocked_phone_says_why_it_cant_be_controlled() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.extend(["os.harmony", "input.assist_blocked"]);
+        let m = matrix(&facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps));
+        assert_eq!(
+            m.state("mirroring.control"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::HarmonyOs })
+        );
+        assert_eq!(UnsupportedReason::HarmonyOs.describe(), "harmonyos");
+        // Viewing still works, and features that don't need Assist are untouched.
+        assert_eq!(m.state("mirroring.view"), Some(FeatureState::Available));
+        assert_eq!(
+            m.state("mirroring.app_windows"),
+            Some(locked(UpgradeAction::RaisePower(PowerLevel::Elevated), Effort::Minutes(2)))
+        );
+        // The phone's own matrix agrees.
+        let phone = facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps);
+        let paths = [ConnectionPath::Lan];
+        let toggles = HashMap::new();
+        let own = compute(
+            DeviceId([8; 32]),
+            MatrixInputs { local: &phone, peer: &pc(), paths: &paths, toggles: &toggles, peer_allows: None },
+        );
+        assert_eq!(own.state("mirroring.control"), m.state("mirroring.control"));
+    }
+
+    /// The HarmonyOS cap alone changes nothing (HarmonyOS 4 runs Assist as
+    /// Android does), and input that works anyway (Elevated) wins.
+    #[test]
+    fn harmony_phone_keeps_control_where_it_works() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("os.harmony");
+        let m = matrix(&facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps));
+        assert_eq!(
+            m.state("mirroring.control"),
+            Some(locked(UpgradeAction::RaisePower(PowerLevel::Assist), Effort::Minutes(1)))
+        );
+
+        caps.extend(["input.assist_blocked", "mirror.input"]);
+        let m = matrix(&facts(DeviceKind::Phone, "android", "12", PowerLevel::Elevated, &caps));
+        assert_eq!(m.state("mirroring.control"), Some(FeatureState::Available));
+    }
+
+    /// Mirroring switched off for the phone: still Unsupported, since turning
+    /// the switch on wouldn't make control work.
+    #[test]
+    fn assist_blocked_wins_over_a_switch_that_is_off() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("input.assist_blocked");
+        let toggles = HashMap::from([("mirroring".to_owned(), false)]);
+        let m = matrix_with(
+            &facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps),
+            &pc(),
+            &toggles,
+        );
+        assert_eq!(
+            m.state("mirroring.control"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::HarmonyOs })
+        );
     }
 }
