@@ -631,6 +631,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: messages are turned off for this PC there. It was removed from this PC only."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Couldn't send that reply. The notification may have been dismissed on your phone."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Messages are turned off for this phone."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "No phone can send texts from this PC right now."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("Messages", "Notifications are turned off for this phone."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Only image or voice-note audio files can be attached."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Picture saved."), // desktop/app/src/bridge/messages.rs
