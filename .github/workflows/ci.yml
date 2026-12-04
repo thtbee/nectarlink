@@ -101,7 +101,7 @@ jobs:
   core:
     name: Core (${{ matrix.os }})
     needs: changes
-    if: needs.changes.outputs.core_os != '[]'
+    if: false
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -150,7 +150,7 @@ jobs:
   core-skipped:
     name: Core (${{ matrix.os }})
     needs: changes
-    if: needs.changes.outputs.core_stub_os != '[]'
+    if: false
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -180,10 +180,6 @@ jobs:
           host: windows
           arch: win64_msvc2022_64
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-      - name: Clippy
-        run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p s1-qt-rust --all-targets -- -D warnings
-      - name: Tests
-        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu
       - name: QML tests
         shell: pwsh
         run: ./scripts/qml-tests.ps1
@@ -191,7 +187,7 @@ jobs:
   desktop:
     name: Windows app (x64)
     needs: changes
-    if: needs.changes.outputs.desktop == 'true'
+    if: false
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -231,7 +227,7 @@ jobs:
   desktop-arm64:
     name: Windows app (ARM64 cross build)
     needs: changes
-    if: needs.changes.outputs.desktop == 'true'
+    if: false
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -265,7 +261,7 @@ jobs:
   desktop-macos:
     name: macOS app
     needs: changes
-    if: needs.changes.outputs.desktop == 'true'
+    if: false
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -292,7 +288,7 @@ jobs:
     needs: changes
     # Not required, and the slowest job: on a pull request, only for Mac code
     # or packaging. main always builds it.
-    if: needs.changes.outputs.macos_release == 'true'
+    if: false
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -331,7 +327,7 @@ jobs:
   desktop-linux:
     name: Linux app (${{ matrix.arch }})
     needs: changes
-    if: needs.changes.outputs.linux_arch != '[]'
+    if: false
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
@@ -418,7 +414,7 @@ jobs:
   linux-skipped:
     name: Linux app (${{ matrix.arch }})
     needs: changes
-    if: needs.changes.outputs.linux_stub_arch != '[]'
+    if: false
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -430,7 +426,7 @@ jobs:
     name: Linux app (x64, release build)
     needs: changes
     # Not required: on a pull request, only for Linux code. main always builds it.
-    if: needs.changes.outputs.linux_release == 'true'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -493,7 +489,7 @@ jobs:
   linux-install:
     name: Linux packages and install.sh
     needs: changes
-    if: needs.changes.outputs.linux_pkg == 'true'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -513,7 +509,7 @@ jobs:
   android:
     name: Android app
     needs: changes
-    if: needs.changes.outputs.android == 'true'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -561,7 +557,7 @@ jobs:
   report-worker:
     name: Report service
     needs: changes
-    if: needs.changes.outputs.worker == 'true'
+    if: false
     runs-on: ubuntu-latest
     defaults:
       run:

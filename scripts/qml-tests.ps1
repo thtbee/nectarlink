@@ -70,5 +70,13 @@ $lines += 'AppsPage 1.0 AppsPage.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)
 
 $env:PATH = "$(Join-Path $QtRoot 'bin');$env:PATH"
-& $runner -platform offscreen -import $imports -input $tests -o "-,txt"
-if ($LASTEXITCODE -ne 0) { throw "QML tests failed" }
+$failed = $false
+foreach ($t in Get-ChildItem $tests -Filter 'tst_*.qml') {
+    $log = Join-Path $imports "$($t.BaseName).txt"
+    & $runner -platform offscreen -import $imports -input $t.FullName -o "$log,txt"
+    $code = $LASTEXITCODE
+    Write-Host ("==== {0}: exit {1} (0x{2:X8})" -f $t.Name, $code, $code)
+    if (Test-Path $log) { Get-Content $log | Where-Object { $_ -notmatch '^PASS' } | Write-Host }
+    if ($code -ne 0) { $failed = $true }
+}
+if ($failed) { throw "QML tests failed" }
