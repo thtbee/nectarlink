@@ -266,9 +266,10 @@ async fn code_after_approving(change: impl FnOnce(&Setup)) -> Option<Code> {
 #[tokio::test]
 async fn access_taken_away_while_the_user_decides_wins_over_the_approval() {
     assert_eq!(code_after_approving(|_| {}).await, None, "nothing changed: it runs");
+    // Turning agent access off drops every open confirmation.
     assert_eq!(
         code_after_approving(|s| s.gw.set_switches(Switches { enabled: false, read_only: false })).await,
-        Some(Code::AgentAccessOff)
+        Some(Code::NotFound)
     );
     assert_eq!(
         code_after_approving(|s| s.gw.set_switches(Switches { enabled: true, read_only: true })).await,
