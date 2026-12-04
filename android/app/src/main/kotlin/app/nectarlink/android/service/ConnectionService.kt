@@ -58,16 +58,19 @@ class ConnectionService : LifecycleService() {
 
     override fun onCreate() {
         super.onCreate()
-        if (Preferences.isAppQuit(this)) {
-            stopSelf()
-            return
-        }
         createConnectionChannel(this)
+        // Foreground first, even when this is about to stop. Android wants startForeground()
+        // after every startForegroundService() (a PC's USB wake after Quit is one), and stopping
+        // before it crashes the app (#980).
         if (!startInForeground(initialStatus())) {
             stopSelf()
             return
         }
         foregroundStarted = true
+        if (Preferences.isAppQuit(this)) {
+            stopSelf()
+            return
+        }
         runningInForeground = true
         createSecondaryChannels(this)
         multicastLock = getSystemService(WifiManager::class.java)
