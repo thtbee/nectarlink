@@ -544,7 +544,7 @@ FocusScope {
                         Accessible.name: qsTr("Profile name")
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: nameInput.text.length === 0
+                            visible: Theme.hintShown(nameInput)
                             role: "bodySmall"
                             color: Qt.rgba(1, 1, 1, 0.5)
                             text: qsTr("Profile name")
