@@ -8767,6 +8767,64 @@ async fn a_resume_that_overtakes_its_pause_still_resumes() {
     phone.node.shutdown().await;
 }
 
+/// A sender that's gone (#1055): the receiver's row still ends on Cancel,
+/// whether it stopped paused (and a resume went unanswered) or waiting.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_incoming_row_ends_on_cancel_once_the_sender_is_gone() {
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let src = tempfile::tempdir().unwrap();
+    let big = data(64 * 1024 * 1024, 93);
+
+    // Paused by the sender, which then goes away.
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let paused = pc.node.send_files(phone_id, vec![outgoing(src.path(), "paused.bin", &big)]).await.unwrap();
+    wait_transfer(&mut phone, &paused, "receiving", |t| (t.state == TransferState::Running).then_some(()))
+        .await;
+    pc.node.pause_transfer(&paused);
+    wait_transfer(&mut phone, &paused, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    pc.node.shutdown().await;
+    drop(pc);
+    phone.node.resume_transfer(&paused);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    phone.node.cancel_transfer(&paused);
+    wait_transfer(&mut phone, &paused, "cancelled from pause", |t| {
+        (t.state == TransferState::Cancelled).then_some(())
+    })
+    .await;
+    let part_dir = phone.dir.path().join("incoming").join(pc_id.to_string()).join(&paused);
+    for _ in 0..100 {
+        if !part_dir.exists() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(!part_dir.exists(), "what arrived is removed");
+
+    // The sender goes away mid-transfer: the receiver waits for it.
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let waiting =
+        pc.node.send_files(phone_id, vec![outgoing(src.path(), "waiting.bin", &big)]).await.unwrap();
+    wait_transfer(&mut phone, &waiting, "receiving", |t| (t.state == TransferState::Running).then_some(()))
+        .await;
+    pc.node.shutdown().await;
+    drop(pc);
+    let stopped = wait_transfer(&mut phone, &waiting, "stopped", |t| {
+        (t.state != TransferState::Running).then(|| t.state.clone())
+    })
+    .await;
+    assert_eq!(stopped, TransferState::Waiting);
+    phone.node.cancel_transfer(&waiting);
+    wait_transfer(&mut phone, &waiting, "cancelled while waiting", |t| {
+        (t.state == TransferState::Cancelled).then_some(())
+    })
+    .await;
+
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn battery_signal_strength_and_peer_diagnostics_flow() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
