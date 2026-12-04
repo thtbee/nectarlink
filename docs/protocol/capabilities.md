@@ -55,6 +55,8 @@ capability is missing.
 | `sms.sims` | Lists the SIMs it texts from and sends on the one a PC picks ([messages](sms.md)) | SMS and phone permissions |
 | `sms.group` | Sends one group text (MMS) to several numbers ([messages](sms.md)) | SMS permission, and a phone that sends MMS |
 | `sms.mark_read` | Marks a conversation's texts read in the phone's messages when a PC asks ([messages](sms.md)) | SMS permission, and notification access or Elevated |
+| `sms.mark_unread` | Marks a conversation's latest received text unread in the phone's messages when a PC asks ([messages](sms.md)) | SMS permission and Elevated |
+| `sms.delete` | Deletes a conversation or some of its messages from the phone's messages when a PC asks, only after its user chose it ([messages](sms.md)) | SMS permission and Elevated |
 | `call.state` | Reports incoming and ongoing calls ([calls](calls.md)) | phone permission |
 | `call.control` | Answers, declines and silences calls when a PC asks ([calls](calls.md)) | phone permission |
 | `call.incall` | Mutes, holds and presses keys on the call in progress ([calls](calls.md)) | Elevated, Android 12+ |

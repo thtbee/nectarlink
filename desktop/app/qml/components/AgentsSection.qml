@@ -101,7 +101,7 @@ Column {
             width: parent.width
             ListRow {
                 width: parent.width
-                iconPath: Icons.terminal
+                iconPath: StrokeIcons.terminal
                 title: qsTr("Let AI agents use NectarLink")
                 description: Preferences.agentAccessEnabled
                     ? qsTr("On. Agents only get the permissions you give each one, and sensitive actions always ask you first.")
@@ -116,7 +116,7 @@ Column {
             ListRow {
                 width: parent.width
                 visible: Preferences.agentAccessEnabled
-                iconPath: Icons.lock
+                iconPath: StrokeIcons.lock
                 title: qsTr("Read-only for every agent")
                 description: qsTr("Agents can look, but can't send, change or delete anything.")
                 Toggle {
@@ -358,7 +358,7 @@ Column {
                     Divider { width: parent.width; visible: index > 0 }
                     ListRow {
                         width: parent.width
-                        iconPath: Icons.terminal
+                        iconPath: StrokeIcons.terminal
                         title: modelData.name + (modelData.paused ? " · " + qsTr("paused") : "")
                         description: section.presetName(modelData.preset)
                                      + (modelData.readOnly ? " · " + qsTr("read-only") : "")

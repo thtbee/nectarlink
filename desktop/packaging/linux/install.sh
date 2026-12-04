@@ -520,7 +520,8 @@ uninstall() {
     if [ -d /opt/nectarlink ]; then
         admin rm -rf /opt/nectarlink /usr/local/bin/nectarlink-desktop /usr/share/applications/nectarlink.desktop \
             /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml /usr/share/icons/hicolor/scalable/apps/nectarlink.svg \
-            /usr/share/icons/hicolor/512x512/apps/nectarlink.png && removed=1
+            /usr/share/icons/hicolor/*/apps/nectarlink.png \
+            /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg && removed=1
     fi
     user_share="${XDG_DATA_HOME:-$TARGET_HOME/.local/share}"
     if [ -d "$user_share/nectarlink-app" ]; then
@@ -528,8 +529,10 @@ uninstall() {
             "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" && removed=1
     fi
     # The menu entry and icon the app keeps for itself, and starting with the computer.
-    run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/icons/hicolor/256x256/apps/nectarlink.png" \
-        "$user_share/icons/hicolor/512x512/apps/nectarlink.png" "$user_share/icons/hicolor/scalable/apps/nectarlink.svg" \
+    run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/icons/hicolor/"*/apps/nectarlink.png \
+        "$user_share/icons/hicolor/scalable/apps/nectarlink.svg" \
+        "$user_share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg" \
+        "$user_share/icons/hicolor/scalable/apps/nectarlink-symbolic.svg" \
         "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/autostart/nectarlink.desktop"
     if [ "$removed" -eq 1 ]; then good "The app is removed"; else say "The app wasn't installed by a package or the tarball."; fi
 

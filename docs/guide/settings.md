@@ -77,7 +77,7 @@ Per paired device:
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Mark texts read on the phone** | **Off** | When you read an SMS conversation on your PC it is marked read on the phone too, so the phone's unread count and notification match. NectarLink presses the messaging app's own **Mark as read** button on the conversation's notification (needs notification access), and dismisses the notification if the app has no such button. With `Elevated` it also marks the texts read in the phone's messages directly. Nothing happens when the conversation has no notification on the phone and `Elevated` is off. |
+| **Sync read state with the phone** | **Off** | When you read an SMS conversation on your PC it is marked read on the phone too, so the phone's unread count and notification match. NectarLink presses the messaging app's own **Mark as read** button on the conversation's notification (needs notification access), and dismisses the notification if the app has no such button. With `Elevated` it also marks the texts read in the phone's messages directly. Nothing happens when the conversation has no notification on the phone and `Elevated` is off. Marking a conversation unread here marks it unread on the phone too (with `Elevated`), and only with this on. |
 | **Show chat apps in Messages** | **On** | Includes conversations from messaging apps like Telegram and WhatsApp alongside SMS. Their notifications still show when it's off. |
 
 ---
@@ -318,6 +318,8 @@ Language, startup, the tray and Nectar Island.
 | **Tray middle double-click** *(Windows and Linux)* | **Nothing** | The same choices for two quick middle-clicks, and the same rule: one middle-click only waits when this does something different from it. |
 | **Tray hover** *(Windows)* | **Off** | Shows the **Now playing** flyout after a short pause over the tray icon, without taking focus. It replaces the icon's tooltip. |
 | **Tray mouse wheel** *(Windows)* | **Nothing** | Scrolling over the tray icon changes the volume of what's playing, 5% per notch, the phone first when both play. |
+| **Media tray icon** *(Windows and Linux)* | **Off** | A second tray icon, beside NectarLink's, for what's playing on your phone or this PC. Its tooltip says what plays and where; click to play or pause, middle-click for the next track, right-click for **Previous**, **Play** or **Pause**, **Next** and **Open Now playing**. On Windows 11 it may start with the hidden icons. |
+| **Keep it when nothing plays** *(shown when Media tray icon is On)* | **Off** | Keeps the media tray icon, faint, when nothing plays. Off, it goes away until something plays. |
 | **Plain Now playing** | **Off** | Now playing on Home and in the tray flyout keeps the app's own colors, with no glow from the artwork behind it. In the flyout the card takes a calm surface with a touch of your accent color. Graphite already looks this way. |
 | **Player order** | **Automatic** | The order of this PC's player buttons on the **Now playing** card: as Windows or Linux lists them (**Automatic**), by name (**A to Z**), or your own (**Custom**). With **Custom**, drag a button on the card to move it, or focus it and press `Ctrl` with the left or right arrow; NectarLink remembers the order, and players it hasn't seen yet go at the end. |
 | **Play one at a time** | **Off** | Pressing Play in NectarLink (Now playing on Home, the tray flyout, Nectar Island) pauses everything else playing on this PC and your phones. Players you start in their own apps aren't affected. |

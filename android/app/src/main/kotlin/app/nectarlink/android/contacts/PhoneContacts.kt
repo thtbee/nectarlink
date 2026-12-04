@@ -157,7 +157,7 @@ internal class PhoneContacts(context: Context, private val onChange: () -> Unit)
         private const val TAG = "PhoneContacts"
         private const val SETTLE_MS = 500L
         private const val MAX_PAGE = 200
-        private const val MAX_NUMBERS = 8
+        private const val MAX_NUMBERS = 16
         private const val MAX_PHOTO_BYTES = 16 * 1024
         private const val PHOTO_EDGE = 96
 
