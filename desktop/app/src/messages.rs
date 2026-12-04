@@ -925,29 +925,34 @@ fn filter_matches_chat(app_filter: &str, app: &str) -> bool {
     f.is_empty() || (f != "sms" && app == f)
 }
 
+/// What a Mark all as read pass did, for what has to follow outside the state lock.
+#[derive(Debug, Default)]
+struct MarkedAllRead {
+    /// Whether `seen` moved on, so it's saved.
+    seen_changed: bool,
+    /// Conversations whose "marked unread" here ends.
+    clear_local: Vec<String>,
+    /// Texts the phone calls unread, each as of its latest message.
+    sms_for_phone: Vec<(String, i64)>,
+    /// Chat-app conversations to mark read in the store.
+    chats_read: Vec<String>,
+}
+
 /// Applies a mark-all-read pass to `s` for conversations matching `app_filter`:
-/// updates `s.seen` for SMS, zeroes unread counts on matching visible chat
-/// threads, and returns `(seen_changed, clear_local_ids, sms_to_mark_phone, chat_to_mark_read)`.
-fn mark_all_read_in_state(
-    s: &mut State,
-    hidden: &BTreeSet<String>,
-    app_filter: &str,
-) -> (bool, Vec<String>, Vec<(String, i64)>, Vec<String>) {
-    let mut seen_changed = false;
-    let mut clear_local_ids = Vec::new();
-    let mut sms_to_mark_phone = Vec::new();
-    let mut chat_to_mark_read = Vec::new();
+/// updates `s.seen` for SMS and zeroes unread counts on matching visible chat threads.
+fn mark_all_read_in_state(s: &mut State, hidden: &BTreeSet<String>, app_filter: &str) -> MarkedAllRead {
+    let mut done = MarkedAllRead::default();
     let app_filter = shown_filter(app_filter.trim(), hidden);
 
     if filter_matches_sms(app_filter) {
         for t in &s.threads {
-            clear_local_ids.push(t.id.clone());
+            done.clear_local.push(t.id.clone());
             if s.seen.get(&t.id).is_none_or(|seen| *seen < t.date) {
                 s.seen.insert(t.id.clone(), t.date);
-                seen_changed = true;
+                done.seen_changed = true;
             }
             if t.unread > 0 {
-                sms_to_mark_phone.push((t.id.clone(), t.date));
+                done.sms_for_phone.push((t.id.clone(), t.date));
             }
         }
     }
@@ -955,15 +960,15 @@ fn mark_all_read_in_state(
     for ct in &mut s.chat_threads {
         if !hidden.contains(&ct.app) && chat_app_visible(&ct.app) && filter_matches_chat(app_filter, &ct.app)
         {
-            clear_local_ids.push(ct.thread_id.clone());
+            done.clear_local.push(ct.thread_id.clone());
             if ct.unread > 0 {
-                chat_to_mark_read.push(ct.thread_id.clone());
+                done.chats_read.push(ct.thread_id.clone());
                 ct.unread = 0;
             }
         }
     }
 
-    (seen_changed, clear_local_ids, sms_to_mark_phone, chat_to_mark_read)
+    done
 }
 
 /// Marks conversations shown on `device` (scoped to `app_filter`: `""` for all,
@@ -974,27 +979,28 @@ pub fn mark_all_read(device: DeviceId, app_filter: &str) {
         return;
     }
     let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
-    let (seen_to_save, clear_local_ids, sms_to_mark_phone, chat_to_mark_read) = state(|s| {
-        let (seen_changed, clear_ids, sms_phone, chat_ids) = mark_all_read_in_state(s, &hidden, app_filter);
-        (seen_changed.then(|| s.seen.clone()), clear_ids, sms_phone, chat_ids)
+    let (done, seen) = state(|s| {
+        let done = mark_all_read_in_state(s, &hidden, app_filter);
+        let seen = done.seen_changed.then(|| s.seen.clone());
+        (done, seen)
     });
-    if let Some(seen) = seen_to_save {
+    if let Some(seen) = seen {
         std::thread::spawn(move || save_seen(device, &seen));
     }
-    if !clear_local_ids.is_empty() {
+    if !done.clear_local.is_empty() {
         messages_local::update(device, |l| {
-            for id in &clear_local_ids {
+            for id in &done.clear_local {
                 l.clear_unread(id);
             }
         });
     }
     if let Some(node) = core_host::node() {
-        for thread_id in &chat_to_mark_read {
+        for thread_id in &done.chats_read {
             node.mark_chat_thread_read(device, thread_id);
         }
     }
     if MARK_READ_ON_PHONE.load(Ordering::Relaxed) {
-        ask_phone_mark_read(device, sms_to_mark_phone);
+        ask_phone_mark_read(device, done.sms_for_phone);
     }
     managed(device);
 }
@@ -3064,28 +3070,27 @@ mod tests {
 
         // Filter to WhatsApp: only WhatsApp chat is cleared; SMS and Telegram remain untouched.
         let hidden = std::collections::BTreeSet::from(["org.telegram.messenger".to_owned()]);
-        let (seen_changed, clear_ids, sms_phone, chat_ids) =
-            mark_all_read_in_state(&mut s, &hidden, "com.whatsapp");
-        assert!(!seen_changed);
-        assert_eq!(clear_ids, ["chat:com.whatsapp:1"]);
-        assert!(sms_phone.is_empty());
-        assert_eq!(chat_ids, ["chat:com.whatsapp:1"]);
+        let done = mark_all_read_in_state(&mut s, &hidden, "com.whatsapp");
+        assert!(!done.seen_changed);
+        assert_eq!(done.clear_local, ["chat:com.whatsapp:1"]);
+        assert!(done.sms_for_phone.is_empty());
+        assert_eq!(done.chats_read, ["chat:com.whatsapp:1"]);
         assert_eq!(s.chat_threads[0].unread, 0);
         assert_eq!(s.chat_threads[1].unread, 4);
         assert!(!s.seen.contains_key("t1"));
 
         // Filter to "sms": SMS seen timestamp advances, hidden Telegram stays unread.
-        let (seen_changed, clear_ids, sms_phone, chat_ids) = mark_all_read_in_state(&mut s, &hidden, "sms");
-        assert!(seen_changed);
-        assert_eq!(clear_ids, ["t1"]);
-        assert_eq!(sms_phone, [("t1".to_owned(), 150)]);
-        assert!(chat_ids.is_empty());
+        let done = mark_all_read_in_state(&mut s, &hidden, "sms");
+        assert!(done.seen_changed);
+        assert_eq!(done.clear_local, ["t1"]);
+        assert_eq!(done.sms_for_phone, [("t1".to_owned(), 150)]);
+        assert!(done.chats_read.is_empty());
         assert_eq!(s.seen.get("t1").copied(), Some(150));
 
         // A filter on an app since hidden marks what the list shows: everything still shown.
-        let (_, clear_ids, _, chat_ids) = mark_all_read_in_state(&mut s, &hidden, "org.telegram.messenger");
-        assert_eq!(clear_ids, ["t1", "chat:com.whatsapp:1"]);
-        assert!(chat_ids.is_empty());
+        let done = mark_all_read_in_state(&mut s, &hidden, "org.telegram.messenger");
+        assert_eq!(done.clear_local, ["t1", "chat:com.whatsapp:1"]);
+        assert!(done.chats_read.is_empty());
         assert_eq!(s.chat_threads[1].unread, 4);
 
         state(|s| *s = State::default());
