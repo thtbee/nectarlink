@@ -21,6 +21,8 @@ use tokio::sync::broadcast::Receiver;
 const WAIT: Duration = Duration::from_secs(20);
 
 type MmsRecord = (Vec<String>, String, Vec<nectarlink_core::SmsAttachment>);
+/// A delete the phone was asked for: the conversation, the messages named, and the bound (ms).
+type DeleteRecord = (String, Vec<String>, Option<i64>);
 type RichClipboardRecord = (String, Option<String>, Option<String>);
 type LinuxUnlockPause = (tokio::sync::oneshot::Sender<()>, std::sync::mpsc::Receiver<()>);
 
@@ -63,7 +65,7 @@ struct RecordingPlatform {
     mms_sent: Mutex<Vec<MmsRecord>>,
     marked_read: Mutex<Vec<String>>,
     marked_unread: Mutex<Vec<(String, Option<String>)>>,
-    deleted: Mutex<Vec<(String, Vec<String>, Option<i64>)>>,
+    deleted: Mutex<Vec<DeleteRecord>>,
     /// Makes the phone's messages refuse a delete.
     delete_refused: std::sync::atomic::AtomicBool,
     mirror_asks: Mutex<Vec<String>>,
