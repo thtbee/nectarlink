@@ -612,8 +612,19 @@ rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes)
     rust::Vec<uint8_t> result;
     if (bytes.empty())
         return result;
-    QImage img;
-    if (!img.loadFromData(bytes.data(), static_cast<int>(bytes.size())))
+    QByteArray source(reinterpret_cast<const char *>(bytes.data()), static_cast<qsizetype>(bytes.size()));
+    QBuffer input(&source);
+    if (!input.open(QIODevice::ReadOnly))
+        return result;
+    QImageReader reader(&input);
+    const QSize size = reader.size();
+    // A compressed image can describe far more pixels than its bytes suggest.
+    // Refuse what Linux's decoders refuse too: over 100 MP (400 MB of pixels).
+    constexpr qint64 MAX_PIXELS = 100000000;
+    if (!size.isValid() || static_cast<qint64>(size.width()) * size.height() > MAX_PIXELS)
+        return result;
+    QImage img = reader.read();
+    if (img.isNull())
         return result;
     const QImage argb = img.convertToFormat(QImage::Format_ARGB32);
     const uint32_t width = static_cast<uint32_t>(argb.width());

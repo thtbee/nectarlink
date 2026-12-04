@@ -61,6 +61,13 @@ pub fn decode(bytes: &[u8]) -> Result<Bitmap> {
             )?;
             let (mut width, mut height) = (0, 0);
             converter.GetSize(&mut width, &mut height)?;
+            // A compressed image can describe far more pixels than its bytes
+            // suggest; without a cap, allocating them can take the app down.
+            // Linux uses the same 100 MP ceiling (400 MB of BGRA pixels).
+            const MAX_PIXELS: u64 = 100_000_000;
+            if u64::from(width) * u64::from(height) > MAX_PIXELS {
+                return Err(invalid("image too large"));
+            }
             let len = (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(4));
             let mut bgra = vec![0u8; len.ok_or_else(|| invalid("image too large"))?];
             converter.CopyPixels(std::ptr::null(), width * 4, &mut bgra)?;
