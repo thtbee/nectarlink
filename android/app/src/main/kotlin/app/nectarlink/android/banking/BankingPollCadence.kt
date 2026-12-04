@@ -9,9 +9,23 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** A long screen-off wait needs a registered receiver that can end it. */
-internal fun bankingPollWaitMs(screenInteractive: Boolean, wakeAvailable: Boolean, pollMs: Long, idleMs: Long): Long =
-    if (screenInteractive || !wakeAvailable) pollMs else idleMs
+/**
+ * How long to wait before the next look at the app in front, or `null` to wait only for
+ * the screen to come back. A screen-off wait needs a registered receiver that can end it.
+ * While paused, the screen-off wait stays at [idleMs] so the pause still ends some time
+ * after the screen goes off; with nothing paused there is nothing to do until it's back.
+ */
+internal fun bankingPollWaitMs(
+    screenInteractive: Boolean,
+    wakeAvailable: Boolean,
+    paused: Boolean,
+    pollMs: Long,
+    idleMs: Long,
+): Long? = when {
+    screenInteractive || !wakeAvailable -> pollMs
+    paused -> idleMs
+    else -> null
+}
 
 /**
  * Screen-on permission waits fall back to a long timeout (e.g. for `adb shell pm grant`),
@@ -20,9 +34,14 @@ internal fun bankingPollWaitMs(screenInteractive: Boolean, wakeAvailable: Boolea
 internal fun bankingReadyTimeoutMs(screenInteractive: Boolean, wakeAvailable: Boolean, fallbackMs: Long): Long? =
     if (screenInteractive || !wakeAvailable) fallbackMs else null
 
-/** Returns true when a screen return ended the wait. */
-internal suspend fun awaitScreenWake(waitMs: Long, wake: Channel<Unit>): Boolean =
-    withTimeoutOrNull(waitMs) { wake.receive(); true } ?: false
+/** Returns true when a screen return ended the wait. A `null` [waitMs] waits for it alone. */
+internal suspend fun awaitScreenWake(waitMs: Long?, wake: Channel<Unit>): Boolean =
+    if (waitMs == null) {
+        wake.receive()
+        true
+    } else {
+        withTimeoutOrNull(waitMs) { wake.receive(); true } ?: false
+    }
 
 /**
  * Suspends until any wake source fires (or [timeoutMs] elapses when non-null),

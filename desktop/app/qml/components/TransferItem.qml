@@ -22,7 +22,11 @@ Item {
 
     readonly property bool active: status === "requested" || status === "waiting" || status === "running" || status === "paused"
     readonly property bool showBar: status === "waiting" || status === "running" || status === "paused"
-    readonly property bool motion: !Theme.reduceMotion && item.visible
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+    readonly property bool motion: !Theme.reduceMotion && item.visible && item.windowShown
     // Progress as drawn. Updates arrive a few times a second; easing each one
     // over about the same time keeps the bar gliding instead of stepping.
     property real shown: status === "done" ? 1 : Math.max(0, Math.min(1, progress))
@@ -135,6 +139,7 @@ Item {
                 width: parent.width
                 height: item.showBar ? 16 : 0
                 opacity: item.showBar ? 1 : 0
+                visible: item.showBar || height > 0 || opacity > 0
                 clip: true
                 Accessible.role: Accessible.ProgressBar
                 Accessible.name: item.title
@@ -176,7 +181,7 @@ Item {
                         NumberAnimation { to: 0.8; duration: 900; easing.type: Easing.InOutSine }
                         NumberAnimation { to: 0.4; duration: 900; easing.type: Easing.InOutSine }
                     }
-                    layer.enabled: width > 0 && height > 0
+                    layer.enabled: barSlot.visible && width > 0 && height > 0 && fill.reach > 0
                     layer.smooth: true
                     layer.effect: MultiEffect {
                         maskEnabled: true
@@ -216,7 +221,7 @@ Item {
                     id: fillMask
                     anchors.fill: track
                     visible: false
-                    layer.enabled: true
+                    layer.enabled: fill.layer.enabled
                     layer.smooth: true
                     Rectangle {
                         width: fill.reach

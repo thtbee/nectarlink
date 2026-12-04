@@ -134,20 +134,26 @@ class MainActivity : ComponentActivity() {
         }
 
     /** The star ask was posted as the app opened: the Discord card waits for another time. */
-    private var starAskedNow = false
+    private var starAskedNow by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val core = (application as NectarlinkApplication).core
         val preferences = Preferences(this)
-        // One ask at a time: the Discord card waits while the star ask is new.
-        starAskedNow = StarNotification.onAppOpened(this)
-        runCatching {
-            val info = packageManager.getPackageInfo(packageName, 0)
-            preferences.armCommunityInvite(updated = info.lastUpdateTime > info.firstInstallTime)
+        // Defer startup PackageManager/SharedPreferences/AlarmManager checks off the main thread.
+        lifecycleScope.launch(Dispatchers.IO) {
+            // One ask at a time: the Discord card waits while the star ask is new.
+            val asked = StarNotification.onAppOpened(this@MainActivity)
+            runCatching {
+                val info = packageManager.getPackageInfo(packageName, 0)
+                preferences.armCommunityInvite(updated = info.lastUpdateTime > info.firstInstallTime)
+            }
+            withContext(Dispatchers.Main.immediate) {
+                starAskedNow = asked
+            }
+            WhatsNew.onAppOpened(this@MainActivity)
         }
-        lifecycleScope.launch { WhatsNew.onAppOpened(this@MainActivity) }
 
         // Notifications (transfers, calls, requests from PCs) and, on Android
         // 17, the local network, without which no PC can be reached.
