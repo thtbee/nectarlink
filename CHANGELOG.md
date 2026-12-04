@@ -120,6 +120,11 @@ change things that need a step from you, and its notes say so.
   until you click elsewhere. The main tray icon still opens it as before. Thanks to
   [@jed84](https://github.com/jed84) for asking
   ([#1067](https://github.com/thtbee/nectarlink/issues/1067)).
+- **The tray remembers the player you used last.** With nothing playing, Play on the media tray
+  icon, a tray click set to play or pause, and **Now playing** resume the player you last played,
+  paused or skipped from NectarLink, or picked in **Now playing**, instead of another paused app.
+  A player that starts playing still takes over. Thanks to [@jed84](https://github.com/jed84) for
+  asking ([#1083](https://github.com/thtbee/nectarlink/issues/1083)).
 - **What's playing as your Discord status.** Turn on **Show what's playing in Discord** in
   **Settings › Sound and media** and Discord shows "Listening to" with the title, the artist and
   the time of what's playing on your phone or this PC. It goes through the Discord app on the PC,

@@ -11,6 +11,9 @@ ListModel {
     property bool canPlayOnPhone: false
     property bool canOpenApp: false
     property string playOnPhoneState: "off"
+    // The player the tray acts on (#1083), "device|player"; remember() sets it
+    // as the app does.
+    property string remembered: ""
     property var lastCommands: []
     // Phone names by device ID, as the app takes them from its devices, not
     // from the rows. (Reading a role no row has makes bindings loop.)
@@ -75,6 +78,10 @@ ListModel {
 
     function isPlaying(row) {
         return row >= 0 && row < count ? Boolean(get(row).playing) : false
+    }
+
+    function remember(device, player) {
+        remembered = device + "|" + player
     }
 
     function phoneSoundState(device) { return "off" }
