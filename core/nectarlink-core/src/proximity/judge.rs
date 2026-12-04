@@ -339,10 +339,13 @@ impl Judge {
         if let Some(since) = self.low_since_ms {
             consider(since.saturating_add(tuning::AWAY_DELAY_MS));
         }
+        // A reading ageing out can change the reason (or a silent-PC verdict)
+        // even when the phone isn't near.
+        if let Some(last) = self.last_heard_ms {
+            consider(last.saturating_add(tuning::READINGS_WINDOW_MS + 1));
+        }
         if self.bt_near {
-            // The last reading ageing out of the window starts the absence timer.
             if let Some(last) = self.last_heard_ms {
-                consider(last.saturating_add(tuning::READINGS_WINDOW_MS + 1));
                 consider(last.saturating_add(tuning::AWAY_DELAY_MS));
             } else {
                 consider(self.started_ms.saturating_add(tuning::AWAY_DELAY_MS));
@@ -449,6 +452,26 @@ mod tests {
         assert_eq!(3 * S + away_at as u64 * 3 * S, 36 * S, "{states:?}");
         let verdict = judge.verdict(room(), 60 * S);
         assert_eq!(verdict.reason, Reason::Far);
+    }
+
+    #[test]
+    fn stale_readings_age_out_even_when_already_away() {
+        let mut judge = Judge::new(0);
+        judge.heard(-95, 0);
+        let v = judge.verdict(room(), 0);
+        assert_eq!((v.state, v.reason), (State::Away, Reason::Far));
+        let deadline = judge.next_deadline(0);
+        assert_eq!(deadline, Some(tuning::READINGS_WINDOW_MS + 1));
+        let v = judge.verdict(room(), deadline.unwrap());
+        assert_eq!((v.state, v.reason), (State::Away, Reason::NotHeard));
+
+        let mut judge = Judge::new(0);
+        judge.heard(-95, 0);
+        let silent = Inputs { pc_beacon: Some(PcBeacon::CantAdvertise), ..room() };
+        assert_eq!(judge.verdict(silent, 0).reason, Reason::Far);
+        let deadline = judge.next_deadline(0).unwrap();
+        let v = judge.verdict(silent, deadline);
+        assert_eq!((v.state, v.reason), (State::Unknown, Reason::PcNoBeacon));
     }
 
     #[test]

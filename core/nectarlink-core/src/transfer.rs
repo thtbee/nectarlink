@@ -4,7 +4,7 @@
 //! and resuming after a dropped connection.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::{Path, PathBuf},
     sync::Arc,
     time::{Duration, Instant},
@@ -2359,6 +2359,33 @@ async fn store(
     .map_err(std::io::Error::other)?
 }
 
+/// Creates the directory `folder` (the sender's `/`-joined names) under
+/// `target`, and remembers it by its original path. Names that the receiving
+/// system can't store are made storable one folder at a time, so two distinct
+/// sent folders that clean up to the same name get distinct directories
+/// instead of being merged.
+fn place_folder(
+    target: &Path,
+    folder: &str,
+    placed: &mut HashMap<String, PathBuf>,
+) -> std::io::Result<PathBuf> {
+    if let Some(path) = placed.get(folder) {
+        return Ok(path.clone());
+    }
+    let (parent_folder, leaf) = match folder.rsplit_once('/') {
+        Some((parent, leaf)) => (Some(parent), leaf),
+        None => (None, folder),
+    };
+    let parent = match parent_folder {
+        Some(parent) => place_folder(target, parent, placed)?,
+        None => target.to_path_buf(),
+    };
+    let path = unique_path(&parent, &storable_name(leaf));
+    std::fs::create_dir(&path)?;
+    placed.insert(folder.to_owned(), path.clone());
+    Ok(path)
+}
+
 /// Moves the received part files into `target`, under their own names.
 /// When one can't be saved, the ones already moved go back to their part
 /// files: the sender hears it failed, and a retry resumes instead of leaving
@@ -2369,6 +2396,7 @@ fn save_files(target: &Path, entries: &[FileEntry], parts: Vec<PathBuf>) -> std:
     // A sent folder lands under a name of its own: `Trip`, or
     // `Trip (2)` when there already is one.
     let mut folders: HashMap<String, PathBuf> = HashMap::new();
+    let mut saved_tops: HashSet<String> = HashSet::new();
     let mut saved = Vec::with_capacity(entries.len());
     let mut moved: Vec<(PathBuf, PathBuf)> = Vec::new();
     let result = (|| {
@@ -2376,20 +2404,13 @@ fn save_files(target: &Path, entries: &[FileEntry], parts: Vec<PathBuf>) -> std:
             let at = match entry.folder.as_deref() {
                 None => target.to_path_buf(),
                 Some(folder) => {
-                    let mut names = folder.split('/').map(storable_name);
-                    let top = names.next().unwrap_or_else(|| "Folder".into());
-                    let mut at = match folders.get(&top) {
-                        Some(at) => at.clone(),
-                        None => {
-                            let at = unique_path(target, &top);
-                            std::fs::create_dir(&at)?;
-                            folders.insert(top, at.clone());
-                            saved.push(at.clone());
-                            at
-                        }
-                    };
-                    at.extend(names);
-                    std::fs::create_dir_all(&at)?;
+                    let at = place_folder(target, folder, &mut folders)?;
+                    let top = folder.split('/').next().unwrap_or(folder);
+                    if saved_tops.insert(top.to_owned())
+                        && let Some(path) = folders.get(top)
+                    {
+                        saved.push(path.clone());
+                    }
                     at
                 }
             };
@@ -2708,6 +2729,38 @@ mod tests {
         let saved = save_files(&target, &entries, parts).unwrap();
         assert_eq!(saved, [target.join("a.txt"), target.join("Trip"), target.join("c.txt")]);
         assert_eq!(std::fs::read(target.join("Trip").join("b.txt")).unwrap(), b"b");
+    }
+
+    #[test]
+    fn folders_whose_storable_names_collide_stay_separate() {
+        let dir = tempfile::tempdir().unwrap();
+        let (incoming, target) = (dir.path().join("incoming"), dir.path().join("Downloads"));
+        std::fs::create_dir_all(&incoming).unwrap();
+        let entry = |name: &str, folder: &str| FileEntry {
+            name: name.into(),
+            size: 1,
+            folder: Some(folder.into()),
+            blake3: None,
+        };
+        let entries = [
+            entry("a.txt", "One<Two"),
+            entry("b.txt", "One>Two"),
+            entry("c.txt", "One<Two/Sub<"),
+            entry("d.txt", "One<Two/Sub>"),
+        ];
+        let parts: Vec<PathBuf> = (0..entries.len()).map(|i| incoming.join(format!("{i}.part"))).collect();
+        for (part, bytes) in parts.iter().zip([b"a", b"b", b"c", b"d"]) {
+            std::fs::write(part, bytes).unwrap();
+        }
+
+        let saved = save_files(&target, &entries, parts).unwrap();
+        let first = target.join("One_Two");
+        let second = target.join("One_Two (2)");
+        assert_eq!(saved, [first.clone(), second.clone()]);
+        assert_eq!(std::fs::read(first.join("a.txt")).unwrap(), b"a");
+        assert_eq!(std::fs::read(second.join("b.txt")).unwrap(), b"b");
+        assert_eq!(std::fs::read(first.join("Sub_").join("c.txt")).unwrap(), b"c");
+        assert_eq!(std::fs::read(first.join("Sub_ (2)").join("d.txt")).unwrap(), b"d");
     }
 
     #[test]
