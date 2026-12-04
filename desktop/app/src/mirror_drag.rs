@@ -1223,7 +1223,7 @@ fn prune(root: &Path, now: SystemTime, keep: Duration, budget: u64, busy: &HashS
             staged.push((item_dir, modified, size));
         }
     }
-    staged.sort_by(|a, b| b.1.cmp(&a.1));
+    staged.sort_by_key(|&(_, modified, _)| std::cmp::Reverse(modified));
     let busy_size: u64 = busy.iter().map(|d| dir_size(d)).sum();
     let mut total = busy_size;
     for (dir, modified, size) in staged {
@@ -1423,14 +1423,14 @@ mod tests {
         let now = Instant::now();
         assert!(!s.remember_shared(d, &[], now), "nothing shared");
         let (a, b, c) = (PathBuf::from("a.jpg"), PathBuf::from("b.pdf"), PathBuf::from("c.zip"));
-        assert!(s.remember_shared(d, &[a.clone()], now));
+        assert!(s.remember_shared(d, std::slice::from_ref(&a), now));
         let first = s.arrivals[&d].0;
         assert!(s.remember_shared(d, &[b.clone(), c.clone()], now));
         assert_eq!(s.shared[&d], [b.clone(), c.clone(), a.clone()]);
         assert_eq!(s.arrivals[&d].1, b, "the chip offers the first of the newest");
         assert!(s.arrivals[&d].0 > first, "a new chip each time");
         // Sent again: moved to the front, not listed twice.
-        s.remember_shared(d, &[a.clone()], now);
+        s.remember_shared(d, std::slice::from_ref(&a), now);
         assert_eq!(s.shared[&d], [a, b, c]);
         for i in 0..SHARED_KEPT + 3 {
             s.remember_shared(d, &[PathBuf::from(format!("{i}"))], now);

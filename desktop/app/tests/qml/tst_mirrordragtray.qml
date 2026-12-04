@@ -56,6 +56,12 @@ Item {
         function tile(key) { return find(tray, "tile:" + key) }
         function face(key) { return find(tile(key), "face") }
         function has(call) { return MirrorDrag.calls.indexOf(call) >= 0 }
+        // The card fades in, and its tiles and buttons only exist (or show)
+        // once it's visible.
+        function openTray() {
+            tray.open()
+            tryVerify(() => find(tray, "dragTrayCard").opacity === 1)
+        }
 
         function init() {
             MirrorDrag.reset()
@@ -85,7 +91,7 @@ Item {
 
         function test_files_just_shared_come_first() {
             MirrorDrag.shared = JSON.stringify([{ key: "shared:C:/Downloads/b.zip", name: "b.zip", size: "3 KB", video: false }])
-            tray.open()
+            openTray()
             compare(tray.section, "shared")
             verify(tile("shared:C:/Downloads/b.zip") !== null)
             compare(tray.phaseOf("shared:C:/Downloads/b.zip"), "ready", "it's on this PC already")
@@ -106,8 +112,7 @@ Item {
 
         function test_a_failed_listing_can_be_tried_again() {
             MirrorDrag.photosStatus = "failed"
-            tray.open()
-            wait(20)
+            openTray()
             compare(find(tray, "dragTrayMessage").text, "Couldn't list them.")
             const again = findBy(tray, i => i.text === "Try again" && i.clicked !== undefined)
             verify(again && again.visible)
