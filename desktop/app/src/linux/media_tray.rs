@@ -5,8 +5,10 @@
 //! Play and Pause signs as symbolic theme icons that panels which recolor
 //! icons (KDE Plasma) match to their own colors, as the main icon's one-color
 //! look does (#555). Clicks and menu picks come back as
-//! `crate::media_tray::Event`s on a thread of their own. Qt reports clicks
-//! but not scrolling over tray icons on Linux.
+//! `crate::media_tray::Event`s on a thread of their own, which tells one
+//! click from two with a `tray_clicks::Dispatcher` of its own, as the main
+//! icon's thread does (#914). Qt reports clicks but not scrolling over tray
+//! icons on Linux.
 
 use std::{
     path::{Path, PathBuf},
@@ -15,9 +17,13 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
     thread::JoinHandle,
+    time::Instant,
 };
 
-use crate::media_tray::{Click, Event, Glyph, MenuCommand, View, glyph};
+use crate::{
+    media_tray::{self, Event, Glyph, MenuCommand, View, glyph},
+    tray_clicks::{Click, Dispatcher},
+};
 
 /// The glyphs' names in the icon theme, as the panel looks them up.
 fn icon_name(g: Glyph) -> &'static str {
@@ -62,11 +68,20 @@ fn install_icons() -> Vec<(Glyph, Option<PathBuf>)> {
         .collect()
 }
 
-/// A click or menu pick as the Qt side queues it.
+/// A click on the icon as the Qt side queues it. Qt has no middle
+/// double-click: the dispatcher takes two quick middle-clicks as one.
+fn parse_click(line: &str) -> Option<Click> {
+    match line.trim() {
+        "CLICK" => Some(Click::Left),
+        "DOUBLE_CLICK" => Some(Click::Double),
+        "MIDDLE_CLICK" => Some(Click::Middle),
+        _ => None,
+    }
+}
+
+/// A menu pick as the Qt side queues it.
 fn parse_action(line: &str) -> Option<Event> {
     match line.trim() {
-        "CLICK" => Some(Event::Click(Click::Primary)),
-        "MIDDLE_CLICK" => Some(Event::Click(Click::Middle)),
         "PREVIOUS" => Some(Event::Menu(MenuCommand::Previous)),
         "PLAY_PAUSE" => Some(Event::Menu(MenuCommand::PlayPause)),
         "NEXT" => Some(Event::Menu(MenuCommand::Next)),
@@ -96,13 +111,29 @@ impl MediaTray {
         } else {
             let stop = Arc::clone(&stop);
             Some(std::thread::Builder::new().name("media-tray-actions".into()).spawn(move || {
+                let mut clicks = Dispatcher::default();
                 while !stop.load(Ordering::Acquire) {
                     let action = crate::bridge::native::ffi::linux_media_tray_wait_action(200);
                     if stop.load(Ordering::Acquire) {
                         break;
                     }
-                    if let Some(event) = parse_action(&action) {
-                        handler(event);
+                    let Some(click) = parse_click(&action) else {
+                        if let Some(event) = parse_action(&action) {
+                            handler(event);
+                        }
+                        continue;
+                    };
+                    // None of the media icon's clicks waits for a second one
+                    // (`media_tray::CLICKS`), so there's never a click to run
+                    // later and this thread needs no timer.
+                    let outcome = clicks.click(
+                        click,
+                        media_tray::CLICKS,
+                        super::tray::double_click_time(),
+                        Instant::now(),
+                    );
+                    for action in outcome.run {
+                        handler(Event::Click(action));
                     }
                 }
             })?)
@@ -168,8 +199,11 @@ mod tests {
 
     #[test]
     fn every_click_and_menu_pick_is_understood() {
-        assert_eq!(parse_action("CLICK\n"), Some(Event::Click(Click::Primary)));
-        assert_eq!(parse_action("MIDDLE_CLICK"), Some(Event::Click(Click::Middle)));
+        assert_eq!(parse_click("CLICK\n"), Some(Click::Left));
+        assert_eq!(parse_click("DOUBLE_CLICK"), Some(Click::Double));
+        assert_eq!(parse_click("MIDDLE_CLICK"), Some(Click::Middle));
+        assert_eq!(parse_click("NEXT"), None, "menu picks aren't clicks");
+        assert_eq!(parse_action("CLICK"), None, "clicks go through the dispatcher");
         assert_eq!(parse_action("PREVIOUS"), Some(Event::Menu(MenuCommand::Previous)));
         assert_eq!(parse_action("PLAY_PAUSE"), Some(Event::Menu(MenuCommand::PlayPause)));
         assert_eq!(parse_action("NEXT"), Some(Event::Menu(MenuCommand::Next)));

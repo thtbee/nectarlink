@@ -3,7 +3,8 @@
 //! with its own hidden window, beside NectarLink's own (`tray`). It shows
 //! what `crate::media_tray::view` works out; clicks and menu picks go to the
 //! handler as `crate::media_tray::Event`s. It shares the main icon's icon
-//! builder, dark menus and anchor maths, and none of its click handling.
+//! builder, dark menus, anchor maths and double-click time, and tells one
+//! click from two with a `tray_clicks::Dispatcher` of its own (#914).
 //!
 //! Everything runs on the Qt GUI thread, which creates the window, so Qt's
 //! event loop dispatches its messages.
@@ -11,6 +12,7 @@
 use std::{
     cell::{Cell, RefCell},
     sync::atomic::{AtomicIsize, Ordering},
+    time::Instant,
 };
 
 use windows::{
@@ -28,7 +30,8 @@ use windows::{
                 DestroyWindow, HICON, HMENU, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
                 RegisterClassExW, RegisterWindowMessageW, SetForegroundWindow, TPM_BOTTOMALIGN,
                 TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx, WINDOW_EX_STYLE, WM_APP, WM_CONTEXTMENU,
-                WM_MBUTTONUP, WM_NULL, WM_SETTINGCHANGE, WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_POPUP,
+                WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_NULL, WM_SETTINGCHANGE, WNDCLASSEXW,
+                WS_EX_TOOLWINDOW, WS_POPUP,
             },
         },
     },
@@ -36,7 +39,10 @@ use windows::{
 };
 
 use super::tray::{self, TrayAnchor};
-use crate::media_tray::{Click, Event, Glyph, MenuCommand, View, glyph};
+use crate::{
+    media_tray::{self, Event, Glyph, MenuCommand, View, glyph},
+    tray_clicks::{Click, Dispatcher, Outcome},
+};
 
 const CALLBACK_MESSAGE: u32 = WM_APP + 1;
 /// Not the main icon's ID (1): Windows keeps each icon's place in the
@@ -64,6 +70,7 @@ thread_local! {
     /// The icon is in the notification area.
     static ADDED: Cell<bool> = const { Cell::new(false) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
+    static CLICKS: RefCell<Dispatcher> = RefCell::new(Dispatcher::default());
 }
 
 /// The media tray icon. Removed when dropped. Create, use and drop on the
@@ -161,6 +168,7 @@ impl Drop for MediaTray {
         ICON_GLYPH.with(|g| g.set(None));
         VIEW.with(|v| *v.borrow_mut() = None);
         HANDLER.with(|h| *h.borrow_mut() = None);
+        CLICKS.with(|c| *c.borrow_mut() = Dispatcher::default());
     }
 }
 
@@ -256,6 +264,30 @@ fn emit(event: Event) {
     });
 }
 
+/// Runs the clicks the dispatcher let through. None of the media icon's
+/// clicks waits for a second one (`media_tray::CLICKS`), so `outcome.wait` is
+/// never set and the icon needs no timer.
+fn finish_click(outcome: Outcome<media_tray::MediaClick>) {
+    debug_assert!(outcome.wait.is_none(), "a media icon click never waits");
+    for action in outcome.run {
+        emit(Event::Click(action));
+    }
+}
+
+/// A click on the icon.
+fn on_click(click: Click) {
+    let outcome = CLICKS
+        .with(|c| c.borrow_mut().click(click, media_tray::CLICKS, tray::double_click_time(), Instant::now()));
+    finish_click(outcome);
+}
+
+/// The icon selected with the keyboard: runs at once, once per press of Enter.
+fn on_key() {
+    let outcome =
+        CLICKS.with(|c| c.borrow_mut().key(media_tray::KEYBOARD, tray::double_click_time(), Instant::now()));
+    finish_click(outcome);
+}
+
 fn show_menu(hwnd: HWND, x: i32, y: i32) {
     let Some(menu) = VIEW.with(|v| v.borrow().as_ref().map(|view| view.menu.clone())) else { return };
     let to_wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
@@ -310,8 +342,11 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             let x = i32::from((wparam.0 & 0xFFFF) as i16);
             let y = i32::from(((wparam.0 >> 16) & 0xFFFF) as i16);
             match event {
-                NIN_SELECT | NIN_KEYSELECT => emit(Event::Click(Click::Primary)),
-                WM_MBUTTONUP => emit(Event::Click(Click::Middle)),
+                NIN_SELECT => on_click(Click::Left),
+                NIN_KEYSELECT => on_key(),
+                WM_LBUTTONDBLCLK => on_click(Click::Double),
+                WM_MBUTTONUP => on_click(Click::Middle),
+                WM_MBUTTONDBLCLK => on_click(Click::MiddleDouble),
                 WM_CONTEXTMENU => show_menu(hwnd, x, y),
                 _ => {}
             }
