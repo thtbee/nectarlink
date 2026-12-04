@@ -167,10 +167,14 @@ Sheet {
                     text: qsTr("Add")
                     Accessible.name: qsTr("Add %1").arg(gallery.controller ? gallery.controller.title(offRow.modelData.id) : "")
                     onClicked: {
+                        // Showing the card takes this row away, and its
+                        // names with it: hold on to what's needed first.
+                        const sheet = gallery
+                        const ctl = sheet.controller
                         const id = offRow.modelData.id
-                        const lane = gallery.grid && gallery.grid.shortestLane ? gallery.grid.shortestLane() : 0
-                        if (gallery.controller && gallery.controller.show(id, lane))
-                            gallery.added(id)
+                        const lane = sheet.grid && sheet.grid.shortestLane ? sheet.grid.shortestLane() : 0
+                        if (ctl && ctl.show(id, lane))
+                            sheet.added(id)
                     }
                 }
             }

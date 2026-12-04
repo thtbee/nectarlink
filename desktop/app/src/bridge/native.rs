@@ -165,6 +165,11 @@ pub mod ffi {
         #[allow(dead_code)]
         fn linux_tray_wait_action(timeout_ms: u32) -> String;
 
+        /// The desktop's double-click time in milliseconds, for telling one
+        /// click on the tray icon from two (#914).
+        #[allow(dead_code)]
+        fn linux_tray_double_click_ms() -> u32;
+
         #[allow(dead_code)]
         fn linux_tray_is_available() -> bool;
 

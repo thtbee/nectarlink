@@ -56,10 +56,14 @@ pub mod qobject {
         #[qproperty(bool, close_choice_made)]
         /// The tray icon in one colour, matching the taskbar.
         #[qproperty(bool, tray_one_colour, cxx_name = "trayOneColour")]
-        /// What left-clicking the tray icon does: "open" or "flyout".
+        /// What left-clicking the tray icon does (a `TrayClickAction` key).
         #[qproperty(QString, tray_left_click, cxx_name = "trayLeftClick")]
-        /// What middle-clicking the tray icon does: "none", "play_pause", or "flyout".
+        /// What double-clicking the tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, tray_double_click, cxx_name = "trayDoubleClick")]
+        /// What middle-clicking the tray icon does (a `TrayClickAction` key).
         #[qproperty(QString, tray_middle_click, cxx_name = "trayMiddleClick")]
+        /// What a middle double-click on the tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, tray_middle_double_click, cxx_name = "trayMiddleDoubleClick")]
         /// What scrolling over the tray icon does: "none" or "volume".
         #[qproperty(QString, tray_wheel, cxx_name = "trayWheel")]
         /// What hovering over the tray icon does: "off" or "flyout".
@@ -151,6 +155,10 @@ pub mod qobject {
         #[qproperty(i32, phone_sound_buffer_ms)]
         /// Goes up when an app is pinned or unpinned, so Apps reads the pins again.
         #[qproperty(i32, pins_revision, cxx_name = "pinsRevision")]
+        /// The devices pinned to the sidebar (#873): a JSON list of device
+        /// IDs, in the user's order. Changed with `setRailPinned` and
+        /// `moveRailDevice`.
+        #[qproperty(QString, rail_devices, cxx_name = "railDevices")]
         /// How big the app draws, in percent. Takes effect after a restart.
         #[qproperty(i32, ui_scale)]
         /// How big text draws, in percent, on top of `ui_scale` (#733): 100, 112 or 125.
@@ -468,6 +476,18 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setAppPinned"]
         fn set_app_pinned(self: Pin<&mut Preferences>, device_id: &QString, pkg: &QString, on: bool);
+        /// Pins a device to the sidebar (last), or unpins it (#873).
+        #[qinvokable]
+        #[cxx_name = "setRailPinned"]
+        fn set_rail_pinned(self: Pin<&mut Preferences>, device_id: &QString, on: bool);
+        /// Moves a pinned device to place `to` in the sidebar.
+        #[qinvokable]
+        #[cxx_name = "moveRailDevice"]
+        fn move_rail_device(self: Pin<&mut Preferences>, device_id: &QString, to: i32);
+        /// How many devices can be pinned to the sidebar.
+        #[qinvokable]
+        #[cxx_name = "maxRailDevices"]
+        fn max_rail_devices(self: &Preferences) -> i32;
         /// Gets custom nickname for a device or empty.
         #[qinvokable]
         fn nickname_of(self: &Preferences, device_id: &QString) -> QString;
@@ -622,7 +642,9 @@ pub struct PreferencesRust {
     close_choice_made: bool,
     tray_one_colour: bool,
     tray_left_click: QString,
+    tray_double_click: QString,
     tray_middle_click: QString,
+    tray_middle_double_click: QString,
     tray_wheel: QString,
     tray_hover: QString,
     detailed_log: bool,
@@ -678,6 +700,7 @@ pub struct PreferencesRust {
     home_history_device: String,
     /// What "Reset Home on all devices" reset, for its Undo.
     home_reset_backup: Option<crate::home_layout::HomeLayouts>,
+    rail_devices: QString,
     ui_scale: i32,
     text_size: i32,
     font_family: QString,
@@ -789,7 +812,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_close_choice_made(settings.close_choice_made);
         self.as_mut().set_tray_one_colour(settings.tray_one_colour);
         self.as_mut().set_tray_left_click(QString::from(&settings.tray_left_click));
+        self.as_mut().set_tray_double_click(QString::from(&settings.tray_double_click));
         self.as_mut().set_tray_middle_click(QString::from(&settings.tray_middle_click));
+        self.as_mut().set_tray_middle_double_click(QString::from(&settings.tray_middle_double_click));
         self.as_mut().set_tray_wheel(QString::from(&settings.tray_wheel));
         self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
         self.as_mut().set_detailed_log(settings.detailed_log);
@@ -859,6 +884,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_font_family(QString::from(&settings.font_family));
         self.as_mut().set_text_rendering(QString::from(&settings.text_rendering));
         self.as_mut().set_system_font(QString::from(&crate::bridge::native::ffi::system_ui_font()));
+        self.as_mut().set_rail_devices(rail_devices_json(&settings.rail_devices));
         let start_effective = crate::startup::effective(settings.start_with_windows);
         self.as_mut().set_start_with_windows(start_effective);
         self.as_mut().set_start_at_login(start_effective);
@@ -990,8 +1016,20 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
+            .on_tray_double_click_changed(|p| {
+                crate::settings::set_tray_double_click(&String::from(&p.tray_double_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_tray_middle_click_changed(|p| {
                 crate::settings::set_tray_middle_click(&String::from(&p.tray_middle_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_tray_middle_double_click_changed(|p| {
+                crate::settings::set_tray_middle_double_click(&String::from(&p.tray_middle_double_click));
                 p.save();
             })
             .release();
@@ -1546,6 +1584,13 @@ impl qobject::Preferences {
         if *self.whats_new_dismissed() != disk.whats_new_dismissed {
             self.as_mut().set_whats_new_dismissed(disk.whats_new_dismissed);
         }
+        // An unpaired device left the sidebar (core_host): show it, and save
+        // it here, in order with this object's other saves.
+        let rail = rail_devices_json(&crate::settings::rail_devices());
+        if *self.rail_devices() != rail {
+            self.as_mut().set_rail_devices(rail);
+            self.as_mut().save();
+        }
         // Only read: writing this snapshot back could undo a save that came
         // in between.
     }
@@ -1684,6 +1729,32 @@ impl qobject::Preferences {
         let next = self.pins_revision().wrapping_add(1);
         self.as_mut().set_pins_revision(next);
         self.save();
+    }
+
+    pub fn set_rail_pinned(self: Pin<&mut Self>, device_id: &QString, on: bool) {
+        let id = String::from(device_id);
+        let list = crate::settings::with_rail_pinned(paired_rail_devices(), &id, on);
+        self.apply_rail_devices(list);
+    }
+
+    pub fn move_rail_device(self: Pin<&mut Self>, device_id: &QString, to: i32) {
+        let id = String::from(device_id);
+        let to = usize::try_from(to).unwrap_or(0);
+        let list = crate::settings::with_rail_moved(paired_rail_devices(), &id, to);
+        self.apply_rail_devices(list);
+    }
+
+    pub fn max_rail_devices(&self) -> i32 {
+        crate::settings::MAX_RAIL_DEVICES as i32
+    }
+
+    fn apply_rail_devices(mut self: Pin<&mut Self>, list: Vec<String>) {
+        crate::settings::set_rail_devices(list);
+        let json = rail_devices_json(&crate::settings::rail_devices());
+        if *self.rail_devices() != json {
+            self.as_mut().set_rail_devices(json);
+            self.save();
+        }
     }
 
     pub fn nickname_of(&self, device_id: &QString) -> QString {
@@ -2186,8 +2257,14 @@ impl qobject::Preferences {
             // Whatever is saved now is the choice, not the old default.
             tray_icon_default_applied: true,
             tray_left_click: crate::settings::normalize_tray_left_click(&String::from(&p.tray_left_click)),
+            tray_double_click: crate::settings::normalize_tray_double_click(&String::from(
+                &p.tray_double_click,
+            )),
             tray_middle_click: crate::settings::normalize_tray_middle_click(&String::from(
                 &p.tray_middle_click,
+            )),
+            tray_middle_double_click: crate::settings::normalize_tray_middle_double_click(&String::from(
+                &p.tray_middle_double_click,
             )),
             tray_wheel: crate::settings::normalize_tray_wheel(&String::from(&p.tray_wheel)),
             tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
@@ -2252,6 +2329,7 @@ impl qobject::Preferences {
             device_nicknames: crate::settings::device_nicknames(),
             pinned_apps: crate::settings::pinned_apps_all(),
             home_layouts: crate::settings::home_layouts_all(),
+            rail_devices: crate::settings::rail_devices(),
             start_with_windows: p.start_choice,
             recordings_folder: p.custom_recordings_folder.clone(),
             recordings_format: RecordingFormat::from_str_lossy(&String::from(&p.recordings_format)),
@@ -2350,6 +2428,19 @@ impl qobject::Preferences {
     fn save(self: Pin<&mut Self>) {
         save_in_background(self.current_settings());
     }
+}
+
+/// The pinned sidebar devices as QML reads them: a JSON list of IDs.
+fn rail_devices_json(devices: &[String]) -> QString {
+    QString::from(&serde_json::to_string(devices).unwrap_or_else(|_| "[]".into()))
+}
+
+/// The pinned sidebar devices that are still paired, so a place counted in
+/// the sidebar (which shows only those) is a place in the list.
+fn paired_rail_devices() -> Vec<String> {
+    let paired: Vec<String> =
+        core_host::host().hub.read(|s| s.devices.iter().map(|d| d.id.to_string()).collect());
+    crate::settings::rail_devices_among(crate::settings::rail_devices(), &paired)
 }
 
 /// Saves off the UI thread (the write is flushed to disk, which can take a

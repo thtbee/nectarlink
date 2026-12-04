@@ -40,7 +40,7 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 url.workspace = true
 # This device's own interface networks, for telling the local network from the internet.
-netdev = { version = "0.48", default-features = false }
+netdev = { version = "0.48", default-features = false, features = ["gateway"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Storage_FileSystem"] }

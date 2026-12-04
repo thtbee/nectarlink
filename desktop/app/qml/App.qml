@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import QtQuick.Window
 import QtQml
 import QtQml.Models
 import app.nectarlink
@@ -220,6 +221,21 @@ QtObject {
         }
     }
 
+    // A tray click set to Show or hide window (#914, #992): hides the main
+    // window when it's showing, the way closing it does, else shows it. Where
+    // closing would quit, it's minimized instead.
+    function toggleMain() {
+        const win = mainLoader.active ? mainLoader.item : null
+        if (win && win.visible && win.visibility !== Window.Minimized) {
+            if (Preferences.closeToTray && AppController.hasTray())
+                win.closeAfterAll()
+            else
+                win.showMinimized()
+        } else {
+            showMain()
+        }
+    }
+
     // Every Quit (#814): at once when nothing live would stop, otherwise the
     // main window opens to ask. Without a window to ask in, it quits.
     readonly property QuitFlow quitFlow: QuitFlow {}
@@ -283,6 +299,7 @@ QtObject {
     readonly property Connections controller: Connections {
         target: AppController
         function onActivateRequested() { app.showMain() }
+        function onToggleMainRequested() { app.toggleMain() }
         function onQuitAsked() { app.askToQuit() }
         function onQuitRequested() {
             if (mainLoader.active && mainLoader.item)

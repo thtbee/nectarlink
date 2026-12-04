@@ -38,6 +38,8 @@ Item {
             width: parent.width
             height: implicitHeight
             controller: ctl
+            // Cards jump to their places, so positions read right away.
+            allowMotion: false
 
             HomeCardFrame {
                 id: deviceCard
@@ -108,6 +110,12 @@ Item {
         function entry(cardId, key) {
             return ctl.menuEntries(cardId).find(e => e.key === key)
         }
+        // Lets the window lay out and draw what changed (columns, rows and
+        // the cards put back in reading order) before a click aims at it.
+        function settle() {
+            waitForRendering(root, 1000)
+            wait(30)
+        }
 
         function init() {
             gallery.close()
@@ -120,6 +128,8 @@ Item {
             toastSpy.clear()
             menuSpy.clear()
             chooseSpy.clear()
+            tryCompare(grid, "order", ids().join(","))
+            settle()
         }
 
         function test_cards_sit_in_columns_in_list_order() {
@@ -199,12 +209,15 @@ Item {
             verify(!undo.enabled)
             ctl.setSize("notifications", "l")
             verify(undo.enabled)
+            settle()
             mouseClick(undo)
             compare(ctl.card("notifications").size, "m")
             verify(redo.enabled)
+            settle()
             mouseClick(redo)
             compare(ctl.card("notifications").size, "l")
             // Done saves (it already has) and offers to put the whole session back.
+            settle()
             mouseClick(findChild(bar, "homeDone"))
             verify(!ctl.editing)
             compare(toastSpy.count, 1)
@@ -217,6 +230,7 @@ Item {
             ctl.startEditing()
             const button = findChild(bar, "homeUseForAll")
             verify(button.visible)
+            settle()
             mouseClick(button)
             compare(Preferences.homeUsedForAll.device, "phone1")
             compare(Preferences.homeUsedForAll.others.join(), "phone2")
@@ -295,6 +309,7 @@ Item {
             verify(menuSpy.signalArguments[0][4], "from the keyboard")
             keyClick(Qt.Key_F10, Qt.ShiftModifier)
             compare(menuSpy.count, 2)
+            settle()
             mouseClick(findChild(chatCard, "cardMenuButton"))
             compare(menuSpy.count, 3)
             verify(!menuSpy.signalArguments[2][4])
@@ -315,6 +330,7 @@ Item {
         function test_add_cards_lists_hidden_cards_and_adds_one_to_the_shortest_column() {
             ctl.hide("chat")
             gallery.openFor(ctl, grid)
+            settle()
             compare(gallery.offHome.map(c => c.id).join(), "chat")
             const lane = grid.shortestLane()
             const add = findChild(gallery, "galleryAdd_chat")
@@ -325,6 +341,7 @@ Item {
             verify(chatCard.visible)
             compare(gallery.offHome.length, 0)
             // The cards on Home are listed with Hide; the phone card isn't hideable.
+            settle()
             verify(!findChild(gallery, "galleryHide_device").visible)
             mouseClick(findChild(gallery, "galleryHide_notifications"))
             verify(!feedCard.visible)
@@ -332,17 +349,23 @@ Item {
 
         function test_choose_saves_the_order_and_keeps_one_item_on() {
             chooser.openFor(ctl, "quickActions")
+            settle()
             compare(chooser.order.join(), "mirror,sendFiles,sendClipboard,findPhone")
             mouseClick(findChild(chooser, "chooseCheck_findPhone"))
             compare(lastOp().op, "setItems")
             compare(ctl.itemsOf("quickActions").join(), "mirror,sendFiles,sendClipboard,findPhone")
+            settle()
             mouseClick(findChild(chooser, "chooseDown_mirror"))
             compare(ctl.itemsOf("quickActions").join(), "sendFiles,mirror,sendClipboard,findPhone")
+            settle()
             mouseClick(findChild(chooser, "chooseCheck_mirror"))
+            settle()
             mouseClick(findChild(chooser, "chooseCheck_sendClipboard"))
+            settle()
             mouseClick(findChild(chooser, "chooseCheck_findPhone"))
             compare(ctl.itemsOf("quickActions").join(), "sendFiles")
             const before = Preferences.homeOps.length
+            settle()
             mouseClick(findChild(chooser, "chooseCheck_sendFiles"))
             compare(Preferences.homeOps.length, before, "the last item stays on")
             compare(ctl.itemsOf("quickActions").join(), "sendFiles")
@@ -366,6 +389,7 @@ Item {
             sizes.picked("s")
             compare(ctl.card("chat").size, "s")
             verify(!findChild(chatCard, "cardWide").visible, "chat can't be wide")
+            settle()
             mouseClick(findChild(feedCard, "cardWide"))
             verify(ctl.card("notifications").wide)
             verify(!findChild(deviceCard, "cardHide").visible)
