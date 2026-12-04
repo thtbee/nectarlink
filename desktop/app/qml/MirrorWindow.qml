@@ -1373,7 +1373,7 @@ Window {
             height: Math.min(menuColumn.height + 12, room)
             opacity: toolbarMenu.opened ? 1 : 0
             scale: toolbarMenu.opened || Theme.reduceMotion ? 1 : 0.96
-            Behavior on opacity { NumberAnimation { id: menuFade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+            Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { id: menuFade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
             Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
             Accessible.role: Accessible.PopupMenu
             Accessible.name: toolbarMenu.withActions ? qsTr("More") : qsTr("Toolbar layout")
