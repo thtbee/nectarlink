@@ -219,7 +219,7 @@ pub fn stop() {
 static PRIVATE: AtomicU64 = AtomicU64::new(0);
 
 fn set_private(allowed: bool) {
-    let _ = PRIVATE.fetch_update(Ordering::AcqRel, Ordering::Acquire, |now| {
+    let _ = PRIVATE.try_update(Ordering::AcqRel, Ordering::Acquire, |now| {
         (now & 1 != u64::from(allowed)).then(|| now.wrapping_add(1))
     });
 }
@@ -1456,7 +1456,7 @@ mod tests {
             body: Vec::new(),
         };
         let bearer = ("authorization", format!("Bearer {token}"));
-        let (code, _, body) = answer(request(&[bearer.clone()]), &token).await;
+        let (code, _, body) = answer(request(std::slice::from_ref(&bearer)), &token).await;
         assert_eq!(code, 200);
         assert_eq!(body["api"], API_LEVEL);
         let (code, _, _) = answer(request(&[]), &token).await;
