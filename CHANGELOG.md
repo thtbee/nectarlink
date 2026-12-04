@@ -502,9 +502,11 @@ change things that need a step from you, and its notes say so.
   seconds when it reached the phone at its mobile data address, which on the phone's own hotspot
   still goes straight to the phone. A phone that is the PC's router now counts as on this network,
   whichever of its addresses is used ([#945](https://github.com/thtbee/nectarlink/issues/945)).
-- **The phone's sound starts at its chosen volume.** The PC now sends the saved volume before
-  asking the phone to start sound, so the phone's volume session no longer opens at 100% and
-  then jumps down ([#882](https://github.com/thtbee/nectarlink/issues/882)).
+- **The phone's volume buttons start at the PC's Phone sound volume.** When the phone's sound
+  started playing on the PC, its volume buttons showed 100%, or an old level if the slider moved
+  while nothing played, until a moment later. The PC now tells the phone its level first. Thanks
+  to [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1002](https://github.com/thtbee/nectarlink/pull/1002)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.
