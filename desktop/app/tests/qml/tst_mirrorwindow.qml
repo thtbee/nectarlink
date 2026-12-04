@@ -77,6 +77,101 @@ Item {
             wait(400)
         }
 
+        // Key mapping (#739) is offered only where the phone holds several fingers.
+        function withKeyMapping(state, test) {
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            info.keyMapping = true
+            Mirror.windows = JSON.stringify([info])
+            Keymap.reset()
+            if (state)
+                Keymap.stateJson = JSON.stringify(state)
+            Keymap.revision += 1
+            try {
+                test()
+            } finally {
+                const m = menu()
+                if (m.opened)
+                    m.close(false)
+                mirror.keymapWarningOpen = false
+                Mirror.windows = windows
+                Keymap.reset()
+            }
+        }
+        function gameState(orientation, warned) {
+            return { file: "game.json", name: "Game", app: "", orientation: orientation, on: false,
+                     switchKey: "Backquote", switchLabel: "`", items: [], warned: warned,
+                     profiles: [{ file: "game.json", name: "Game", app: "" }] }
+        }
+
+        function test_keys_button_needs_a_phone_that_holds_several_fingers() {
+            verify(!button("Key mapping").visible)
+            withKeyMapping(null, () => {
+                verify(button("Key mapping").visible)
+                button("Key mapping").clicked()
+                verify(menu().opened)
+                verify(menu().keysMenu)
+                verify(menuRow("Use key mapping (`)").visible)
+                verify(menuRow("New profile").visible)
+                // No profile yet: nothing to edit, export or delete.
+                verify(!menuRow("Edit").visible)
+                verify(!menuRow("Export…").visible)
+                // The layouts aren't in this menu.
+                compare(menuRow("Top bar"), null)
+            })
+            verify(!button("Key mapping").visible)
+        }
+
+        function test_a_profile_shows_in_the_menu_and_can_be_picked() {
+            withKeyMapping(gameState("portrait", true), () => {
+                button("Key mapping").clicked()
+                const row = menuRow("Game")
+                verify(row.visible)
+                verify(row.checked)
+                verify(menuRow("Edit").visible)
+                row.triggered()
+                verify(Keymap.calls.indexOf("select game.json") >= 0)
+            })
+        }
+
+        function test_first_use_warns_once() {
+            withKeyMapping(gameState("portrait", false), () => {
+                mirror.toggleMapping()
+                verify(mirror.keymapWarningOpen)
+                compare(Keymap.calls.indexOf("on"), -1)
+                const ok = find(mirror.contentItem, (i) => i.text === "OK" && i.clicked !== undefined && i.visible)
+                ok.clicked()
+                verify(!mirror.keymapWarningOpen)
+                verify(Keymap.calls.indexOf("warned") >= 0)
+                verify(mirror.mappingOn)
+                compare(mirror.localNotice, "Key mapping on: Game")
+                mirror.toggleMapping()
+                verify(!mirror.mappingOn)
+                compare(mirror.localNotice, "Key mapping off")
+            })
+        }
+
+        function test_a_landscape_mapping_waits_for_landscape() {
+            withKeyMapping(gameState("landscape", true), () => {
+                mirror.toggleMapping()
+                verify(!mirror.mappingOn)
+                compare(mirror.localNotice, "This mapping is for landscape")
+            })
+        }
+
+        function test_editing_hides_the_toolbar_and_cancel_comes_back() {
+            withKeyMapping(gameState("portrait", true), () => {
+                mirror.startEditingKeys()
+                verify(mirror.editingKeys)
+                verify(!toolbar().visible)
+                const editor = find(mirror.contentItem, (i) => typeof i.profileJson === "function")
+                verify(editor.visible)
+                editor.cancelled()
+                verify(!mirror.editingKeys)
+                verify(toolbar().visible)
+            })
+        }
+
         function test_file_drop_requires_an_online_and_showing_mirror() {
             const target = find(mirror.contentItem, i => typeof i.localUrls === "function")
             const windows = Mirror.windows

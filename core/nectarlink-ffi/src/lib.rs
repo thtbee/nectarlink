@@ -1249,6 +1249,10 @@ pub enum MirrorInputEvent {
         action: TouchPhase,
         x: f32,
         y: f32,
+        /// Which finger (#739): 0 unless several are down at once, which only
+        /// a phone offering `mirror.touch.multi` is sent.
+        #[uniffi(default = 0)]
+        pointer: u8,
     },
     /// The mouse wheel, in notches (positive: down / right).
     Scroll {
@@ -1373,7 +1377,7 @@ pub enum TouchPhase {
 impl From<core::MirrorInput> for MirrorInputEvent {
     fn from(input: core::MirrorInput) -> Self {
         match input {
-            core::MirrorInput::Touch { action, x, y } => MirrorInputEvent::Touch {
+            core::MirrorInput::Touch { action, x, y, pointer } => MirrorInputEvent::Touch {
                 action: match action {
                     core::TouchAction::Down => TouchPhase::Down,
                     core::TouchAction::Move => TouchPhase::Move,
@@ -1381,6 +1385,7 @@ impl From<core::MirrorInput> for MirrorInputEvent {
                 },
                 x,
                 y,
+                pointer,
             },
             core::MirrorInput::Scroll { x, y, dx, dy } => MirrorInputEvent::Scroll { x, y, dx, dy },
             core::MirrorInput::Key { key } => MirrorInputEvent::Key { key },
@@ -1395,7 +1400,7 @@ impl From<core::MirrorInput> for MirrorInputEvent {
 impl From<MirrorInputEvent> for core::MirrorInput {
     fn from(input: MirrorInputEvent) -> Self {
         match input {
-            MirrorInputEvent::Touch { action, x, y } => core::MirrorInput::Touch {
+            MirrorInputEvent::Touch { action, x, y, pointer } => core::MirrorInput::Touch {
                 action: match action {
                     TouchPhase::Down => core::TouchAction::Down,
                     TouchPhase::Move => core::TouchAction::Move,
@@ -1403,6 +1408,7 @@ impl From<MirrorInputEvent> for core::MirrorInput {
                 },
                 x,
                 y,
+                pointer,
             },
             MirrorInputEvent::Scroll { x, y, dx, dy } => core::MirrorInput::Scroll { x, y, dx, dy },
             MirrorInputEvent::Key { key } => core::MirrorInput::Key { key },

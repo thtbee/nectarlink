@@ -27,6 +27,7 @@
     "fonttools": "4.68.0"
   },
   "glyphs": {
+    "gamepad": "sports_esports",
     "grip": "drag_indicator",
     "eyeOff": "visibility_off",
     "home": "home",

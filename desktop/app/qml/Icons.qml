@@ -56,6 +56,7 @@ QtObject {
     readonly property string flashlight: "\uf00b" // flashlight_on
     readonly property string folder: "\ue2c7" // folder
     readonly property string forward10: "\ue056" // forward_10
+    readonly property string gamepad: "\uea28" // sports_esports
     readonly property string glass: "\ue3a5" // blur_on
     readonly property string globe: "\uea07" // language
     readonly property string grip: "\ue945" // drag_indicator

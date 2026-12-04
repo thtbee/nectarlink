@@ -13,6 +13,7 @@
 #include <QtGui/QImage>
 #include <QtGui/QInputMethod>
 #include <QtGui/QInputMethodEvent>
+#include <QtGui/QKeyEvent>
 #include <QtGui/QPainter>
 #include <QtGui/QPixmap>
 #include <QtQuick/QQuickWindow>
@@ -678,6 +679,13 @@ void clearTaskbarProperties(QWindow *win)
 void VideoView::itemChange(ItemChange change, const ItemChangeData &value)
 {
     QQuickItem::itemChange(change, value);
+    if (change == ItemSceneChange) {
+        if (m_keyWindow)
+            m_keyWindow->removeEventFilter(this);
+        m_keyWindow = value.window;
+        if (m_keyWindow)
+            m_keyWindow->installEventFilter(this);
+    }
     if (change == ItemSceneChange && value.window) {
         connect(value.window, &QWindow::visibleChanged, this, [this](bool) { applyWindowChrome(); });
 #ifdef _WIN32
@@ -690,6 +698,23 @@ void VideoView::itemChange(ItemChange change, const ItemChangeData &value)
 #endif
         applyWindowChrome();
     }
+}
+
+bool VideoView::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_keyWindow && (event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease)) {
+        const auto *key = static_cast<QKeyEvent *>(event);
+        if (!event->spontaneous()) {
+            m_nativeKey = -1;
+        } else {
+#ifdef Q_OS_MACOS
+            m_nativeKey = static_cast<int>(key->nativeVirtualKey());
+#else
+            m_nativeKey = static_cast<int>(key->nativeScanCode());
+#endif
+        }
+    }
+    return QQuickItem::eventFilter(watched, event);
 }
 
 void VideoView::applyWindowChrome()
