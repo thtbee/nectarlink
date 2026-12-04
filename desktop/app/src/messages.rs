@@ -1090,24 +1090,19 @@ fn mark_unread_on_phone(device: DeviceId, targets: Vec<(String, Option<String>)>
         .get_or_insert_default()
         .retain(|(d, t, _)| *d != device || !targets.iter().any(|(thread, _)| thread == t));
     core_host::spawn(async move {
+        let mut marked = false;
         for (thread, message) in targets {
-            match node.sms_mark_unread(device, thread.clone(), message.clone()).await {
-                Ok(()) => {
-                    tracing::info!(device = %device.short(), "the phone marked a text unread");
-                    state(|s| {
-                        if s.device == Some(device)
-                            && let Some(t) = s.threads.iter_mut().find(|t| t.id == thread)
-                        {
-                            // A message each, or the conversation's latest.
-                            t.unread = if message.is_some() { t.unread + 1 } else { t.unread.max(1) };
-                        }
-                    });
-                    changed();
-                }
+            match node.sms_mark_unread(device, thread, message).await {
+                Ok(()) => marked = true,
                 Err(e) => {
                     tracing::info!(device = %device.short(), error = %e, "the phone didn't mark a text unread");
                 }
             }
+        }
+        // The phone's own counts, rather than a guess: a message chosen may have been unread already.
+        if marked && state(|s| s.device == Some(device)) {
+            tracing::info!(device = %device.short(), "the phone marked texts unread");
+            load_threads();
         }
     });
 }
@@ -3142,9 +3137,7 @@ mod tests {
         // The PC's own side is always said to be done, and the phone's reason is not repeated.
         for e in [Error::Offline, Error::Denied, Error::Unsupported, Error::Protocol("secret".into())] {
             let text = said(e);
-            assert!(
-                text.contains("removed from this PC only") || text.contains("removed from this PC only.")
-            );
+            assert!(text.contains("removed from this PC only"), "{text}");
             assert!(!text.contains("secret") && !text.contains("INTERNAL"));
         }
     }
