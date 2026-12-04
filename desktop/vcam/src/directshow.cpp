@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The DirectShow graph and allocator run in the camera client's process.
+// Timing uses Win32 rather than std::thread or std::chrono, so the filter
+// doesn't pull msvcp140.dll into an app that may ship its own copy.
 #include <streams.h>
-#include <chrono>
 #include <memory>
 #include <new>
-#include <thread>
 
 // Required by the DirectShow Base Classes' optional filter registration
 // helpers. NectarLink supplies its own COM entry points and registration.
@@ -18,6 +18,32 @@ using ReadFrame = void (*)(void*, unsigned char*, int, int);
 
 constexpr wchar_t CameraName[] = L"NectarLink Webcam";
 constexpr REFERENCE_TIME FrameDuration = 333333;
+
+// The performance counter's ticks per second; fixed at boot.
+LONGLONG counter_frequency()
+{
+    static const LONGLONG frequency = [] {
+        LARGE_INTEGER value{};
+        QueryPerformanceFrequency(&value);
+        return value.QuadPart;
+    }();
+    return frequency;
+}
+
+LONGLONG counter_now()
+{
+    LARGE_INTEGER value{};
+    QueryPerformanceCounter(&value);
+    return value.QuadPart;
+}
+
+// Sleeps until the counter reaches `deadline`, to the nearest millisecond.
+void sleep_until(LONGLONG deadline)
+{
+    const LONGLONG remaining = deadline - counter_now();
+    if (remaining > 0)
+        Sleep(static_cast<DWORD>(remaining * 1000 / counter_frequency()));
+}
 
 struct Mode {
     LONG width;
@@ -125,7 +151,7 @@ public:
     HRESULT OnThreadStartPlay() override
     {
         sample_time_ = 0;
-        next_frame_ = std::chrono::steady_clock::now();
+        next_frame_ = counter_now();
         return DeliverNewSegment(0, MAXLONGLONG, 1.0);
     }
 
@@ -140,11 +166,10 @@ public:
         if (FAILED(result))
             return result;
 
-        using namespace std::chrono;
-        std::this_thread::sleep_until(next_frame_);
-        const auto now = steady_clock::now();
-        const auto interval = microseconds(FrameDuration / 10);
-        const auto scheduled = next_frame_ + interval;
+        sleep_until(next_frame_);
+        const LONGLONG now = counter_now();
+        const LONGLONG interval = FrameDuration * counter_frequency() / 10000000;
+        const LONGLONG scheduled = next_frame_ + interval;
         next_frame_ = scheduled > now ? scheduled : now + interval;
         read_(reader_.get(), output, mode.width, mode.height);
 
@@ -264,7 +289,7 @@ private:
     Reader reader_;
     ReadFrame read_;
     REFERENCE_TIME sample_time_ = 0;
-    std::chrono::steady_clock::time_point next_frame_{};
+    LONGLONG next_frame_ = 0;
 };
 } // namespace
 

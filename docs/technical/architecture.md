@@ -104,9 +104,9 @@ The desktop client for Windows, Linux and macOS, combining a Rust service host w
 
 ### 6. `desktop/vcam` (`nectarlink-vcam`)
 
-A standalone Windows Media Foundation virtual camera COM DLL (`nectarlink_vcam.dll`) registered via `IMFVirtualCamera` or DirectShow/Media Foundation class factories.
+A standalone Windows virtual camera COM DLL (`nectarlink_vcam.dll`). On Windows 11 it's a Media Foundation media source started through `IMFVirtualCamera` and run by the Frame Server. On Windows 10, which has no virtual cameras, the same DLL holds a DirectShow capture filter (`directshow.rs` and `directshow.cpp`, built on the MIT-licensed DirectShow Base Classes in `third_party/directshow-baseclasses`). The filter is registered in the video input category and runs inside each camera app's own process, reading the app's `Local\NectarlinkVcamFrame_v2` mapping in the same session.
 
-- Communicates with `nectarlink-desktop` across a lock-free sequence-numbered shared memory region (`Global\NectarlinkVcamFrame_v2`, `Local\NectarlinkVcamFrame_v2`, or `Local\NectarlinkVirtualCamera_v2` defined in `desktop/vcam/src/shm.rs`).
+- Communicates with `nectarlink-desktop` across a lock-free sequence-numbered shared memory region. On Windows 11 each camera has its own channel (`desktop/vcam/src/channel.rs`): the media source creates `Global\NectarlinkVcamFrame_v3_<id>` and `Global\NectarlinkVcamGpu_v2_<id>`, open only to the account that started the camera, LocalService and SYSTEM. The DirectShow camera on Windows 10 reads the app's `Local\NectarlinkVcamFrame_v2`, and Linux and macOS use `NectarlinkVcamFrame_v2` (`desktop/vcam/src/shm.rs`).
 - Supports `RGB32` (`PIXEL_FORMAT_RGB32 = 0`) and `NV12` (`PIXEL_FORMAT_NV12 = 1`) frames up to `3840x2160` (`MAX_WIDTH = 3840`, `MAX_HEIGHT = 2160`, `MAX_FRAME_BYTES = 33,177,600`) with a 64-byte `SharedHeader` (signature `0x4E4C5643` / `"NLVC"`, `VERSION = 1`).
 - Writers update payload bytes between odd and even sequence numbers (`seq`), allowing camera consumers (Zoom, Teams, Meet, OBS) to read frames without cross-process mutexes.
 

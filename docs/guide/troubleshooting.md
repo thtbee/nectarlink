@@ -132,7 +132,8 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 
 1. Open NectarLink on your PC and go to **Settings › Camera**.
 2. Check the **Virtual camera add-on** row. If it shows **Set up** instead of **Ready**, click **Set up** and approve the Windows Administrator prompt.
-3. Restart the capture app to refresh its camera list. On Windows 10, use a DirectShow capture app such as OBS Studio.
+3. Restart the app so it reads its list of cameras again.
+4. On Windows 10, the camera only shows in 64-bit apps that find cameras through DirectShow. A 32-bit app, or one that only looks for Media Foundation cameras, won't list it.
 
 ### Clicking "Start Webcam" on the PC Waits on "Asking..."
 

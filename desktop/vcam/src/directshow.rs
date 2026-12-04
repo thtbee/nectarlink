@@ -4,6 +4,7 @@
 
 use std::{
     ffi::c_void,
+    panic::{AssertUnwindSafe, catch_unwind},
     ptr, slice,
     time::{Duration, Instant},
 };
@@ -102,22 +103,40 @@ impl CaptureReader {
     }
 }
 
+// Both callbacks run inside the camera client's process (Zoom, OBS and so on),
+// where a panic unwinding out of `extern "C"` would end that app. They catch it
+// instead.
+
 unsafe extern "C" fn destroy_reader(reader: *mut c_void) {
     // The pin owns the pointer and destroys it after its streaming thread exits.
-    drop(unsafe { Box::from_raw(reader.cast::<CaptureReader>()) });
+    let reader = unsafe { Box::from_raw(reader.cast::<CaptureReader>()) };
+    let _ = catch_unwind(AssertUnwindSafe(move || drop(reader)));
 }
 
 unsafe extern "C" fn read_rgb24(reader: *mut c_void, output: *mut u8, width: i32, height: i32) {
     // The pin validates the media type and sample size before passing an
     // exclusive reader reference and the allocator's writable sample buffer.
     let len = (width * height * 3) as usize;
-    unsafe {
-        (*reader.cast::<CaptureReader>()).read_rgb24(
-            width as u32,
-            height as u32,
-            slice::from_raw_parts_mut(output, len),
-        );
+    let output = unsafe { slice::from_raw_parts_mut(output, len) };
+    let reader = unsafe { &mut *reader.cast::<CaptureReader>() };
+    fill_frame(reader, width as u32, height as u32, output);
+}
+
+/// Writes the next frame into `output`, or a black one if reading it panics.
+fn fill_frame(reader: &mut CaptureReader, width: u32, height: u32, output: &mut [u8]) {
+    if !guarded_frame(output, |output| reader.read_rgb24(width, height, output)) {
+        // Start over on the next frame rather than trust what was half-updated.
+        *reader = CaptureReader::default();
     }
+}
+
+/// Runs `read` on `output`; if it panics, blacks `output` out and returns false.
+fn guarded_frame(output: &mut [u8], read: impl FnOnce(&mut [u8])) -> bool {
+    let ok = catch_unwind(AssertUnwindSafe(|| read(&mut *output))).is_ok();
+    if !ok {
+        output.fill(0);
+    }
+    ok
 }
 
 #[cfg(test)]
@@ -138,6 +157,22 @@ mod tests {
         },
         core::{HSTRING, w},
     };
+
+    #[test]
+    fn a_panicking_read_writes_a_black_frame() {
+        let mut output = vec![0x7f; 8 * 4 * 3];
+        let ok = guarded_frame(&mut output, |output| {
+            output[0] = 0xff;
+            panic!("reading the frame failed");
+        });
+        assert!(!ok);
+        assert!(output.iter().all(|&b| b == 0));
+
+        // A read that works leaves its frame alone.
+        let ok = guarded_frame(&mut output, |output| output.fill(0x42));
+        assert!(ok);
+        assert!(output.iter().all(|&b| b == 0x42));
+    }
 
     #[test]
     fn directshow_graph_captures_frames_from_shared_memory() {
