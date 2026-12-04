@@ -859,6 +859,32 @@ fn staging_root_at(data_dir: &Path) -> PathBuf {
     data_dir.join("cache").join("mirror-drag")
 }
 
+/// Whether `path` is a file staged here to be dragged out of a mirror window.
+/// The screen-edge drop (#754) leaves these alone, so a file dragged out of a
+/// mirror window and let go over its pill isn't sent straight back.
+#[cfg(windows)]
+pub fn is_staged(path: &Path) -> bool {
+    core_host::try_host().is_some_and(|host| is_staged_under(&staging_root_at(&host.data_dir), path))
+}
+
+/// Whether `path` is inside `root` (not `root` itself). On Windows, paths
+/// compare without case and with either slash, and a `\\?\` prefix on either
+/// side is ignored, since a dropped path can come in any of those spellings.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn is_staged_under(root: &Path, path: &Path) -> bool {
+    fn key(p: &Path) -> String {
+        let s = p.to_string_lossy();
+        let s = s.strip_prefix(r"\\?\").unwrap_or(&s);
+        let s = if cfg!(windows) { s.replace('/', "\\").to_lowercase() } else { s.to_owned() };
+        s.trim_end_matches(std::path::MAIN_SEPARATOR).to_owned()
+    }
+    let (root, path) = (key(root), key(path));
+    !root.is_empty()
+        && path.len() > root.len() + 1
+        && path.starts_with(&root)
+        && path[root.len()..].starts_with(std::path::MAIN_SEPARATOR)
+}
+
 /// The name a staged file takes: the phone's, made safe for this PC, with
 /// `ext` (the file's, as it came) when the phone's name has none.
 fn staged_name(name: &str, ext: Option<&str>) -> String {
@@ -1597,6 +1623,34 @@ mod tests {
         clean_up_at(tmp.path());
         assert!(!staging_root_at(tmp.path()).exists());
         assert!(tmp.path().exists());
+    }
+
+    #[test]
+    fn staged_files_are_told_apart_from_others() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = staging_root_at(tmp.path());
+        let staged = staging_dir(&root, device(1), 7).join("IMG_1.jpg");
+        assert!(is_staged_under(&root, &staged));
+        assert!(!is_staged_under(&root, &root), "the folder itself isn't a staged file");
+        assert!(!is_staged_under(&root, &tmp.path().join("cache").join("photos").join("IMG_1.jpg")));
+        // A sibling whose name only starts the same isn't inside it.
+        assert!(!is_staged_under(&root, &tmp.path().join("cache").join("mirror-drag-old").join("a.jpg")));
+        assert!(!is_staged_under(Path::new(""), &staged));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn staged_files_match_in_any_windows_spelling() {
+        let root = Path::new(r"C:\Users\Me\AppData\Local\NectarLink\cache\mirror-drag");
+        let inside = [
+            r"c:\users\me\appdata\local\nectarlink\CACHE\Mirror-Drag\1\2\a.jpg",
+            r"\\?\C:\Users\Me\AppData\Local\NectarLink\cache\mirror-drag\1\2\a.jpg",
+            "C:/Users/Me/AppData/Local/NectarLink/cache/mirror-drag/1/2/a.jpg",
+        ];
+        for path in inside {
+            assert!(is_staged_under(root, Path::new(path)), "{path}");
+        }
+        assert!(!is_staged_under(root, Path::new(r"C:\Users\Me\Downloads\a.jpg")));
     }
 
     #[test]
