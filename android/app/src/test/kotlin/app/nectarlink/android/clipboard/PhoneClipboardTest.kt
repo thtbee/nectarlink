@@ -178,4 +178,15 @@ class PhoneClipboardTest {
         assertFalse(OutgoingFiles.isAppPrivatePath("/data/user/0/app.nectarlink/cache/clipboard/Image 1.png", priv, clipCache))
         assertFalse(OutgoingFiles.isAppPrivatePath("/storage/emulated/0/Download/report.pdf", priv, clipCache))
     }
+
+    @Test
+    fun `bitmapSampleSize keeps huge images within the decoded pixel budget`() {
+        val max = 8L * 1024 * 1024
+        assertEquals(1, PhoneClipboard.bitmapSampleSize(1024, 1024, max))
+        assertEquals(4, PhoneClipboard.bitmapSampleSize(10000, 10000, max))
+        val sample = PhoneClipboard.bitmapSampleSize(40000, 30000, max)
+        assertTrue(sample and (sample - 1) == 0)
+        assertTrue((40000L / sample) * (30000L / sample) <= max)
+    }
+
 }
