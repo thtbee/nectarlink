@@ -195,7 +195,7 @@ fn check(shared: &Shared, session: &Session, local_cap: &str, peer_cap: &str) ->
         return Err(Error::Unsupported);
     }
     if let Some(refusal) = refusal(shared, session) {
-        tracing::info!(peer = %session.peer.short(), "Linux phone unlock refused: {refusal}");
+        tracing::info!(peer = %session.peer.short(), %refusal, "Linux phone unlock refused");
         return Err(Error::Denied);
     }
     Ok(())
