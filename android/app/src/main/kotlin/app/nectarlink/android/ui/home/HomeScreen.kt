@@ -2,6 +2,8 @@
 package app.nectarlink.android.ui.home
 
 import android.graphics.BitmapFactory
+import app.nectarlink.android.ui.launchDisclosed
+import app.nectarlink.android.ui.Disclosures
 import android.net.Uri
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -94,6 +96,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.clipboard.SendActivity
@@ -261,6 +264,9 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    // Google Play build: the installed apps list goes to PCs only once allowed (Disclosures).
+    val rememberedDisclosures by Disclosures.rememberedKinds(context).collectAsStateWithLifecycle()
+    val appsShared = !BuildConfig.PLAY || rememberedDisclosures?.contains(Disclosures.Kind.Apps) == true
     val resources = LocalResources.current
     var showClipboardHistory by remember { mutableStateOf(false) }
     var showTimeline by remember { mutableStateOf(false) }
@@ -545,6 +551,7 @@ fun HomeScreen(
         if (!editState.editing) {
             homeStatusStack(
                 state = state,
+                appsShared = appsShared,
                 proximityAsks = proximityAsks,
                 crashCard = crashCard,
                 updater = updater,
@@ -907,7 +914,8 @@ internal fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = stringResource(R.string.community_invite_text),
+                // The Play build's Discord ask doesn't promise early builds (they're GitHub's).
+                text = stringResource(if (BuildConfig.PLAY) R.string.community_invite_text_play else R.string.community_invite_text),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1214,6 +1222,7 @@ internal fun PermissionsSetupCard(
     state: CoreState,
     missingCount: Int,
     onAccessChanged: () -> Unit,
+    appsShared: Boolean = true,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1310,7 +1319,7 @@ internal fun PermissionsSetupCard(
                         stringResource(R.string.notifications_title),
                         stringResource(R.string.notifications_off),
                     ) {
-                        runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }
+                        Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
                     }
                 }
                 if (!state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)) {
@@ -1320,10 +1329,12 @@ internal fun PermissionsSetupCard(
                         secondaryLabel = stringResource(R.string.elevated_open_developer),
                         onSecondary = { openDeveloperOptions(context) },
                     ) {
-                        scope.launch {
-                            app.nectarlink.android.elevated.PairingNotification.show(context)
-                            if (!app.nectarlink.android.elevated.Elevated.start()) {
-                                openDeveloperOptions(context)
+                        Disclosures.before(context, Disclosures.Kind.Elevated) {
+                            scope.launch {
+                                app.nectarlink.android.elevated.PairingNotification.show(context)
+                                if (!app.nectarlink.android.elevated.Elevated.start()) {
+                                    openDeveloperOptions(context)
+                                }
                             }
                         }
                     }
@@ -1335,32 +1346,39 @@ internal fun PermissionsSetupCard(
                         stringResource(R.string.control_title),
                         stringResource(R.string.control_off),
                     ) {
-                        runCatching { context.startActivity(InputService.settingsIntent()) }
+                        Disclosures.before(context, Disclosures.Kind.Control) { runCatching { context.startActivity(InputService.settingsIntent()) } }
                     }
                 }
                 if (!state.smsAccess) {
                     SetupCard(
                         stringResource(R.string.sms_title),
                         stringResource(R.string.sms_off),
-                    ) { smsLauncher.launch(PhoneSms.permissions) }
+                    ) { smsLauncher.launchDisclosed(context, PhoneSms.permissions) }
                 }
                 if (!state.callAccess) {
                     SetupCard(
                         stringResource(R.string.calls_title),
                         stringResource(R.string.calls_off),
-                    ) { callsLauncher.launch(PhoneCalls.permissions) }
+                    ) { callsLauncher.launchDisclosed(context, PhoneCalls.permissions) }
                 }
                 if (!state.contactsAccess) {
                     SetupCard(
                         stringResource(R.string.contacts_title),
                         stringResource(R.string.contacts_off),
-                    ) { contactsLauncher.launch(PhoneContacts.permissions) }
+                    ) { contactsLauncher.launchDisclosed(context, PhoneContacts.permissions) }
                 }
                 if (!state.photoAccess) {
                     SetupCard(
                         stringResource(R.string.photos_title),
                         stringResource(R.string.photos_off),
-                    ) { photosLauncher.launch(RecentPhotos.permissions) }
+                    ) { photosLauncher.launchDisclosed(context, RecentPhotos.permissions) }
+                }
+                // Google Play build: the installed apps list goes to PCs once allowed.
+                if (!appsShared) {
+                    SetupCard(
+                        stringResource(R.string.disclosure_apps_title),
+                        stringResource(R.string.apps_share_off),
+                    ) { Disclosures.shareApps(context) { onAccessChanged() } }
                 }
             }
         }

@@ -14,12 +14,15 @@ class LinksTest {
         assertEquals("https://discord.gg/AA2Dp8PYqf", Link.DISCORD.url)
         assertEquals("https://x.com/thtbee_", Link.X.url)
         if (BuildConfig.PLAY) {
-            // Play: no donations, no link to the code and its APKs.
+            // Play: no donations, no link to the code and its APKs; the privacy page instead.
             listOf(Link.DONATE, Link.REPO, Link.RELEASES).forEach { assertEquals(it.name, "", it.url) }
+            assertEquals("https://nectarlink.org/privacy", Link.PRIVACY.url)
         } else {
+            // GitHub and F-Droid.
             assertEquals("https://buymeacoffee.com/thtbee_", Link.DONATE.url)
             assertEquals("https://github.com/thtbee/nectarlink", Link.REPO.url)
             assertEquals("https://github.com/thtbee/nectarlink/releases", Link.RELEASES.url)
+            assertEquals("", Link.PRIVACY.url)
         }
     }
 

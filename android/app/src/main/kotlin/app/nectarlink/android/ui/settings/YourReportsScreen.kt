@@ -43,6 +43,7 @@ import app.nectarlink.android.diag.Reports
 import app.nectarlink.core.ReportAnswer
 import app.nectarlink.core.ReportConversation
 import app.nectarlink.core.ReportReplyOutcome
+import app.nectarlink.android.ui.StoreLinks
 import java.text.DateFormat
 import java.time.Instant
 import java.util.Date
@@ -170,8 +171,9 @@ private fun Conversation(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (issue != null) {
-                    TextButton(onClick = { runCatching { uriHandler.openUri("https://github.com/thtbee/nectarlink/issues/$issue") } }) {
+                // Not in the Google Play build, which doesn't link GitHub.
+                if (issue != null && StoreLinks.ISSUES.isNotEmpty()) {
+                    TextButton(onClick = { runCatching { uriHandler.openUri("${StoreLinks.ISSUES}$issue") } }) {
                         Text(stringResource(R.string.your_reports_on_github))
                     }
                 }

@@ -2,6 +2,7 @@
 package app.nectarlink.android.ui.guide
 
 import android.content.Context
+import app.nectarlink.android.ui.Disclosures
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -179,7 +180,7 @@ fun FeaturesGuideScreen(
         { action ->
             when (action) {
                 GuideFixAction.GRANT_NOTIFICATIONS -> {
-                    runCatching { app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Notifications) { context.startActivity(NotificationListener.settingsIntent(context)) } }
+                    Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
                 }
                 GuideFixAction.GRANT_BATTERY -> {
                     runCatching { context.startActivity(BackgroundAccess.requestIntent(context)) }
@@ -197,9 +198,9 @@ fun FeaturesGuideScreen(
                     runCatching { context.startActivity(PhoneStorage.allFilesAccessIntent(context)) }
                 }
                 GuideFixAction.OPEN_ACCESSIBILITY -> {
-                    runCatching { app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Control) { context.startActivity(InputService.settingsIntent()) } }
+                    Disclosures.before(context, Disclosures.Kind.Control) { runCatching { context.startActivity(InputService.settingsIntent()) } }
                 }
-                GuideFixAction.ENABLE_ELEVATED -> app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Elevated) {
+                GuideFixAction.ENABLE_ELEVATED -> Disclosures.before(context, Disclosures.Kind.Elevated) {
                     scope.launch {
                         if (Elevated.hasSystemService(context)) {
                             Elevated.start()

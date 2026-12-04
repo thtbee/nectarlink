@@ -2857,8 +2857,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
-            // A PC can uninstall an app through Elevated (D349).
-            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)) {
+            // A PC can uninstall an app through Elevated (D349); in the Play build, through
+            // Android's own dialog on the phone, once its apps may go to PCs at all.
+            (if (if (BuildConfig.PLAY) {
+                    app.nectarlink.android.ui.Disclosures.appsShared(context)
+                } else {
+                    Elevated.hasCapability(NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)
+                }
+            ) {
                 listOf("mirror.apps.uninstall")
             } else {
                 emptyList()

@@ -37,6 +37,13 @@ val appVersionCode: Int = run {
 val rustAbis: List<String> =
     (findProperty("nectarlink.abis") as String?)?.split(",")?.map(String::trim) ?: listOf("arm64-v8a", "x86_64")
 
+/**
+ * Whether the Play build keeps Assist on demand and Pause for banking apps
+ * (`nectarlink.play.bankingPause`, on by default). Off is the fallback if Play's
+ * review objects to them; the other builds always keep them.
+ */
+val playBankingPause: Boolean = (findProperty("nectarlink.play.bankingPause") as String?)?.toBooleanStrict() ?: true
+
 android {
     namespace = "app.nectarlink.android"
     // 37.1: Compose 1.13 needs it to build against; targetSdk stays 37.
@@ -77,6 +84,11 @@ android {
     // installed over a debug build for testing. Never publish such a build: the
     // release workflow refuses to run without the key and verifies the signature.
     val keystore = System.getenv("NECTARLINK_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
+    // The Google Play bundle is signed with the upload key Play Console registers
+    // (NECTARLINK_PLAY_UPLOAD_KEYSTORE, its password in NECTARLINK_PLAY_UPLOAD_KEYSTORE_PASSWORD,
+    // alias `upload`); Play re-signs it with the app's own key (Play App Signing). Without
+    // it the bundle is left unsigned, which is what CI builds to look at.
+    val playUploadKeystore = System.getenv("NECTARLINK_PLAY_UPLOAD_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
     signingConfigs {
         if (keystore != null) {
             create("release") {
@@ -86,39 +98,93 @@ android {
                 keyPassword = System.getenv("NECTARLINK_KEYSTORE_PASSWORD")
             }
         }
+        if (playUploadKeystore != null) {
+            create("playUpload") {
+                storeFile = playUploadKeystore
+                storePassword = System.getenv("NECTARLINK_PLAY_UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("NECTARLINK_PLAY_UPLOAD_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
-    // Two builds of the same app (same ID, same key, so either installs over the other):
-    // `github`, everything, updated from GitHub releases; and `play`, for Google Play,
-    // without what Play doesn't allow (src/play/AndroidManifest.xml, BuildConfig.PLAY):
-    // no self-update, no installing APKs, no donation links (.private Play plan).
+    // Three builds of the same app (same ID), told apart by `BuildConfig.STORE`
+    // (docs/technical/app-stores.md):
+    // - `github`: everything, and it updates itself from GitHub releases. The
+    //   default, and what the release workflow publishes.
+    // - `play`: for Google Play, without what Play doesn't allow
+    //   (src/play/AndroidManifest.xml, `BuildConfig.PLAY`): no self-update, no
+    //   installing APKs, no All files access, no donation or GitHub links, and
+    //   disclosures before Android's prompts.
+    // - `fdroid`: for F-Droid, the GitHub build without its self-updater: F-Droid
+    //   builds it from source, signs it and updates it.
+    // Signing is per build (a build type's signing config would win over these),
+    // so a debug build of any of them is still signed with the debug key.
     flavorDimensions += "store"
     productFlavors {
         create("github") {
             dimension = "store"
             isDefault = true
+            buildConfigField("String", "STORE", "\"github\"")
             buildConfigField("boolean", "PLAY", "false")
+            buildConfigField("String", "STORE_PAGE", "\"\"")
+            buildConfigField("boolean", "SERVICES_ADDON", "true")
+            buildConfigField("boolean", "BANKING_PAUSE", "true")
+            buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "true")
+            signingConfig = if (keystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
         create("play") {
             dimension = "store"
+            buildConfigField("String", "STORE", "\"play\"")
             buildConfigField("boolean", "PLAY", "true")
+            buildConfigField("String", "STORE_PAGE", "\"market://details?id=app.nectarlink\"")
+            // Nectarlink Services is a separate app: the Play build doesn't look for it.
+            buildConfigField("boolean", "SERVICES_ADDON", "false")
+            buildConfigField("boolean", "BANKING_PAUSE", playBankingPause.toString())
+            buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "true")
+            signingConfig = if (playUploadKeystore != null) signingConfigs.getByName("playUpload") else null
         }
+        create("fdroid") {
+            dimension = "store"
+            buildConfigField("String", "STORE", "\"fdroid\"")
+            buildConfigField("boolean", "PLAY", "false")
+            buildConfigField("String", "STORE_PAGE", "\"https://f-droid.org/packages/app.nectarlink/\"")
+            buildConfigField("boolean", "SERVICES_ADDON", "true")
+            buildConfigField("boolean", "BANKING_PAUSE", "true")
+            // F-Droid users expect nothing sent unasked: the daily count starts off there.
+            buildConfigField("boolean", "DAILY_COUNT_DEFAULT", "false")
+            // F-Droid signs what it builds: unsigned unless our own key is there.
+            signingConfig = if (keystore != null) signingConfigs.getByName("release") else null
+        }
+    }
+    // The Play build without Assist on demand and Pause for banking apps
+    // (-Pnectarlink.play.bankingPause=false), ready in case Play's review objects
+    // to them: its manifest also drops what only they use.
+    if (!playBankingPause) {
+        sourceSets.getByName("play").manifest.srcFile("src/play/without-banking-pause/AndroidManifest.xml")
     }
 
     // Play's bundle: every language stays in the base (the in-app language picker
-    // switches to any of them), and the native symbols go with it for Play's crash reports.
+    // switches to any of them).
     bundle {
         language {
             enableSplit = false
         }
     }
 
+    // Google's encrypted list of dependencies is for Play, which reads it from the
+    // bundle; F-Droid refuses APKs that carry it, and no APK needs it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
+    }
+
     buildTypes {
         release {
-            signingConfig = if (keystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // The native symbols go into Play's bundle for its crash reports (APKs are unchanged).
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
@@ -256,6 +322,11 @@ androidComponents {
         variant.sources.jniLibs?.addGeneratedSourceDirectory(cargo, CargoNdkBuild::outputDir)
         variant.sources.java?.addGeneratedSourceDirectory(bindgen, UniffiBindgen::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(fonts, BundleFonts::outputDir)
+        // The Play and F-Droid builds' stand-in for the GitHub build's self-updater:
+        // their store updates them (src/storeUpdates; the updater is in src/github).
+        if (variant.flavorName == "play" || variant.flavorName == "fdroid") {
+            variant.sources.java?.addStaticSourceDirectory("src/storeUpdates/kotlin")
+        }
     }
 }
 

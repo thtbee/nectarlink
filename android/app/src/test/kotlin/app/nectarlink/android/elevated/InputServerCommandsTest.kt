@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.elevated
 
+import app.nectarlink.android.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -41,8 +42,9 @@ class InputServerCommandsTest {
 
     @Test
     fun aPcMayUninstallOtherAppsButNeverNectarLink() {
-        assertTrue(InputServer.isAllowedCommand("pm uninstall com.example.app"))
-        assertTrue(InputServer.isAllowedCommand("pm uninstall org.Some_App.v2"))
+        // The Google Play build never uninstalls through the shell: Android's own dialog asks.
+        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand("pm uninstall com.example.app"))
+        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand("pm uninstall org.Some_App.v2"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall app.nectarlink"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall app.nectarlink.dev"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall sn.nectarlink.services"))
@@ -50,6 +52,33 @@ class InputServerCommandsTest {
         assertFalse(InputServer.isAllowedCommand("pm uninstall --user 0 com.example.app"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall com"))
         assertFalse(InputServer.isAllowedCommand("pm uninstall "))
+    }
+
+    @Test
+    fun theGooglePlayBuildLeavesOutWhatPlayWouldReadAsWorkingAroundAndroid() {
+        val pkg = BuildConfig.APPLICATION_ID
+        val github = InputServer.startGrants(play = false, sdk = 35).map { it.toList() }
+        val play = InputServer.startGrants(play = true, sdk = 35).map { it.toList() }
+        val sensitive = listOf("appops", "set", pkg, "RECEIVE_SENSITIVE_NOTIFICATIONS", "allow")
+        val secure = listOf("pm", "grant", pkg, "android.permission.WRITE_SECURE_SETTINGS")
+        assertTrue(sensitive in github)
+        assertTrue(secure in github)
+        // Play: no self-grant of Android 15's sensitive-notification access, and the secure
+        // settings only through the app, once the user turned on what writes them.
+        assertFalse(sensitive in play)
+        assertFalse(secure in play)
+        assertEquals(github - setOf(sensitive, secure), play)
+        // Before Android 15 there's nothing sensitive to grant in either.
+        assertFalse(sensitive in InputServer.startGrants(play = false, sdk = 34).map { it.toList() })
+        // The one secure-settings grant the app may still ask the helper for.
+        assertTrue(InputServer.isAllowedCommand(InputServer.SECURE_SETTINGS_GRANT))
+        assertEquals(secure.joinToString(" "), InputServer.SECURE_SETTINGS_GRANT)
+    }
+
+    @Test
+    fun aPcStartsTheCameraOrMicrophoneWithoutATapOnlyOutsidePlay() {
+        assertEquals(!BuildConfig.PLAY, InputServer.isAllowedCommand(app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND))
+        assertEquals(!BuildConfig.PLAY, app.nectarlink.android.service.PcAutoStart.available)
     }
 
     @Test

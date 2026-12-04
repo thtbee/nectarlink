@@ -2,6 +2,7 @@
 package app.nectarlink.android.ui.walkthrough
 
 import android.Manifest
+import app.nectarlink.android.ui.Disclosures
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -91,6 +92,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.contacts.PhoneContacts
@@ -1042,7 +1044,7 @@ private fun PermissionsStepContent(
     ) {
         onAccessChanged()
         if (!NotificationListener.hasAccess(context)) {
-            runCatching { app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Notifications) { context.startActivity(NotificationListener.settingsIntent(context)) } }
+            Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
         }
     }
 
@@ -1078,10 +1080,10 @@ private fun PermissionsStepContent(
                 ) {
                     notifRuntimeLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
-                    runCatching { app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Notifications) { context.startActivity(NotificationListener.settingsIntent(context)) } }
+                    Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
                 }
             },
-            onManage = { runCatching { app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Notifications) { context.startActivity(NotificationListener.settingsIntent(context)) } } },
+            onManage = { Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } } },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
         ),
         WalkthroughPermissionSpec(
@@ -1137,7 +1139,8 @@ private fun PermissionsStepContent(
             id = "storage",
             titleRes = R.string.walkthrough_perm_storage_title,
             whatItDoesRes = R.string.walkthrough_perm_storage_does,
-            whatAndroidRequiresRes = R.string.walkthrough_perm_storage_requires,
+            // The Play build has picked folders only, no All files access.
+            whatAndroidRequiresRes = if (BuildConfig.PLAY) R.string.walkthrough_perm_storage_requires_play else R.string.walkthrough_perm_storage_requires,
             optional = true,
             granted = state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty(),
             onGrant = {
@@ -1153,9 +1156,9 @@ private fun PermissionsStepContent(
             optional = true,
             granted = state.inputAccess || state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
             onGrant = {
-                runCatching { app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Control) { context.startActivity(InputService.settingsIntent()) } }
+                Disclosures.before(context, Disclosures.Kind.Control) { runCatching { context.startActivity(InputService.settingsIntent()) } }
             },
-            onManage = { runCatching { app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Control) { context.startActivity(InputService.settingsIntent()) } } },
+            onManage = { Disclosures.before(context, Disclosures.Kind.Control) { runCatching { context.startActivity(InputService.settingsIntent()) } } },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
         ),
     )
@@ -1791,7 +1794,7 @@ private fun PowerLevelStepContent(
                     if (state.inputAccess) R.string.walkthrough_power_assist_manage else R.string.walkthrough_power_assist_open,
                 ),
                 onAction = {
-                    runCatching { app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Control) { context.startActivity(InputService.settingsIntent()) } }
+                    Disclosures.before(context, Disclosures.Kind.Control) { runCatching { context.startActivity(InputService.settingsIntent()) } }
                 },
             )
 
@@ -1834,7 +1837,7 @@ private fun PowerLevelStepContent(
                 ) {
                     FilledTonalButton(
                         onClick = {
-                            app.nectarlink.android.ui.Disclosures.before(context, app.nectarlink.android.ui.Disclosures.Kind.Elevated) {
+                            Disclosures.before(context, Disclosures.Kind.Elevated) {
                                 scope.launch {
                                     PairingNotification.show(context)
                                     if (!Elevated.start()) {

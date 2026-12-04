@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The F-Droid build: the GitHub build without its self-updater, which F-Droid
+     replaces (no UPDATE_PACKAGES_WITHOUT_USER_ACTION, no AppUpdater$InstallResult).
+     CI checks the APK with android/scripts/check-store-build.py. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Nectarlink Services, the privileged add-on some custom ROMs ship
+         (Elevated without Wireless debugging). -->
+    <queries>
+        <package android:name="sn.nectarlink.services" />
+        <intent>
+            <action android:name="sn.nectarlink.services.ACTION_BIND" />
+        </intent>
+    </queries>
+</manifest>

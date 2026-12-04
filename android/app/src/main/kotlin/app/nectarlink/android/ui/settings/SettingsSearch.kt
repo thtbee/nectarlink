@@ -2,10 +2,17 @@
 package app.nectarlink.android.ui.settings
 
 import androidx.annotation.StringRes
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 
 /** A setting search can find (#522): the section it's in and its title. */
 internal data class SettingsSearchEntry(val section: String, @StringRes val title: Int)
+
+/** What the Google Play build leaves out of Settings, so search doesn't find it either. */
+private val PLAY_HIDDEN = setOf(R.string.storage_all_files_title, R.string.community_github_title, R.string.support_title)
+
+/** Rows only the Google Play build has. */
+private val PLAY_ONLY = setOf(R.string.disclosure_apps_title, R.string.disclosure_privacy_policy)
 
 /**
  * Every setting's title, by section. Built from the titles SettingsScreen
@@ -53,6 +60,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("control", R.string.write_settings_title),
     SettingsSearchEntry("control", R.string.settings_assist_on_demand),
     SettingsSearchEntry("control", R.string.control_title),
+    SettingsSearchEntry("control", R.string.disclosure_apps_title),
     SettingsSearchEntry("background", R.string.settings_background_title),
     SettingsSearchEntry("background", R.string.settings_run_in_background),
     SettingsSearchEntry("background", R.string.settings_hide_from_recents),
@@ -98,13 +106,18 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("data_storage", R.string.data_clear_everything_button),
     SettingsSearchEntry("about", R.string.settings_about),
     SettingsSearchEntry("about", R.string.guide_title),
+    SettingsSearchEntry("about", R.string.disclosure_privacy_policy),
     SettingsSearchEntry("support", R.string.community_title),
     SettingsSearchEntry("support", R.string.community_discord_title),
     SettingsSearchEntry("support", R.string.community_x_title),
     SettingsSearchEntry("support", R.string.community_github_title),
     SettingsSearchEntry("support", R.string.support_title),
     SettingsSearchEntry("support", R.string.report_title),
-)
+).filter { entry ->
+    // Per build: the Google Play build has no All files access, GitHub or donation rows,
+    // and only it has the installed apps switch and the privacy page link.
+    if (BuildConfig.PLAY) entry.title !in PLAY_HIDDEN else entry.title !in PLAY_ONLY
+}
 
 /** Which category chip shows [section], and its place in that category's list. */
 internal fun settingsSectionPlace(section: String): Pair<String, Int> = when (section) {

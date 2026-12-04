@@ -659,11 +659,13 @@ class PhoneStorage(
         /**
          * Intent to open Android's "All files access" settings screen for NectarLink. The
          * Play build can't have All files access (Play keeps it for file managers), so
-         * there it opens the folder picker instead ([PickFolderActivity]).
+         * there it opens the folder picker instead (src/play: `PickFolderActivity`).
          */
         fun allFilesAccessIntent(context: Context): Intent {
             if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                return Intent(context, PickFolderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // The Play build's own activity (src/play), which only it declares.
+                return Intent().setClassName(context, "app.nectarlink.android.storage.PickFolderActivity")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val perApp = Intent(

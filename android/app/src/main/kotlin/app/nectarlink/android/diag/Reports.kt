@@ -85,7 +85,7 @@ object Reports {
             role = "Phone",
             appVersion = version,
             channel = if ("-nightly." in version) "nightly" else "stable",
-            install = if (BuildConfig.DEBUG) "debug apk" else "apk",
+            install = if (BuildConfig.DEBUG) "debug ${installName()}" else installName(),
             os = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
             arch = Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
             hardware = listOf("${Build.MANUFACTURER} ${Build.MODEL}".trim()),
@@ -174,9 +174,19 @@ object Reports {
     private const val PREFS = "reports"
     private const val KEY_DAILY_COUNT = "daily_count"
 
-    /** Whether the daily count goes: Settings, on by default (#534). */
+    /** Where this build came from, for a report: GitHub's APK, Google Play or F-Droid. */
+    internal fun installName(store: String = BuildConfig.STORE): String = when (store) {
+        "play" -> "play"
+        "fdroid" -> "fdroid"
+        else -> "apk"
+    }
+
+    /**
+     * Whether the daily count goes: Settings, on by default (#534), off by default in
+     * the F-Droid build (`BuildConfig.DAILY_COUNT_DEFAULT`).
+     */
     fun dailyCountOn(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DAILY_COUNT, true)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DAILY_COUNT, BuildConfig.DAILY_COUNT_DEFAULT)
 
     fun setDailyCount(context: Context, on: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_DAILY_COUNT, on).apply()
