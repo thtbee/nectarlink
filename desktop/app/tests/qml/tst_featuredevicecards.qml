@@ -108,6 +108,16 @@ Item {
             verify(!storageToggle().visible)
         }
 
+        function test_a_harmony_phone_says_why() {
+            AppController.featureStates = {
+                "p1:files.storage": { state: "unsupported", reason: "harmonyos" },
+                "p1:files.send": { state: "available" }
+            }
+            AppController.capsRevision++
+            tryCompare(storageRow(), "reason", "Not on Pixel 9: HarmonyOS doesn't allow it")
+            verify(!storageToggle().visible)
+        }
+
         function test_a_blocked_switch_that_is_on_still_turns_off() {
             AppController.setDeviceToggle("p1", "storage", true)
             tryCompare(storageToggle(), "enabled", true)

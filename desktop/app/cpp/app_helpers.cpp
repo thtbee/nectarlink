@@ -63,6 +63,10 @@
 #include <vector>
 #endif
 
+#ifdef __linux__
+#include <QtGui/QStyleHints>
+#endif
+
 #ifdef __APPLE__
 #include <algorithm>
 #include <crt_externs.h>
@@ -1197,6 +1201,22 @@ std::unique_ptr<QGuiApplication> create_qt_app()
 #endif
 }
 
+#ifdef __linux__
+// The desktop's double-click time, read on the GUI thread when the tray is set
+// up and on each click, for the tray thread that tells one click from two (#914).
+static std::atomic<uint32_t> &linuxTrayDoubleClickMs()
+{
+    static std::atomic<uint32_t> ms { 400 };
+    return ms;
+}
+
+static void readLinuxDoubleClickTime()
+{
+    const int ms = QGuiApplication::styleHints()->mouseDoubleClickInterval();
+    linuxTrayDoubleClickMs().store(ms > 0 ? static_cast<uint32_t>(ms) : 400u, std::memory_order_relaxed);
+}
+#endif
+
 void linux_tray_setup(
     rust::Str icon_path,
     rust::Str tooltip,
@@ -1302,6 +1322,9 @@ void linux_tray_setup(
         }
 #endif
 
+#ifdef __linux__
+        readLinuxDoubleClickTime();
+#endif
         auto *tray = new QSystemTrayIcon(QCoreApplication::instance());
         QIcon icon = appIcon();
         if (icon.isNull() && !iconPath.isEmpty())
@@ -1311,10 +1334,12 @@ void linux_tray_setup(
         tray->setContextMenu(menu);
         QObject::connect(tray, &QSystemTrayIcon::activated, tray, [](QSystemTrayIcon::ActivationReason reason) {
 #ifdef __linux__
+            // The tray thread decides what each click does (tray_clicks.rs).
+            readLinuxDoubleClickTime();
             if (reason == QSystemTrayIcon::Trigger)
                 pushTrayAction("LEFT_CLICK");
             else if (reason == QSystemTrayIcon::DoubleClick)
-                pushTrayAction("OPEN");
+                pushTrayAction("DOUBLE_CLICK");
             else if (reason == QSystemTrayIcon::MiddleClick)
                 pushTrayAction("MIDDLE_CLICK");
 #else
@@ -1502,6 +1527,15 @@ rust::String linux_tray_wait_action(uint32_t timeout_ms)
     (void)timeout_ms;
 #endif
     return rust::String();
+}
+
+uint32_t linux_tray_double_click_ms()
+{
+#ifdef __linux__
+    return linuxTrayDoubleClickMs().load(std::memory_order_relaxed);
+#else
+    return 400;
+#endif
 }
 
 bool linux_tray_is_available()

@@ -121,6 +121,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "markThreadsUnread"]
         fn mark_threads_unread(self: &Messages, device: &QString, ids: &QString);
+        /// Marks all conversations on `device` matching `app_filter` read (#986).
+        #[qinvokable]
+        #[cxx_name = "markAllRead"]
+        fn mark_all_read(self: &Messages, device: &QString, app_filter: &QString);
         /// Deletes a phone's conversations (a JSON array of IDs) from this PC;
         /// the phone keeps its own. Only while that phone is shown.
         #[qinvokable]
@@ -351,6 +355,12 @@ impl qobject::Messages {
     pub fn mark_threads_unread(&self, device: &QString, ids: &QString) {
         if let Some(device) = super::parse_device(device) {
             messages::mark_threads_unread(device, ids_of(ids));
+        }
+    }
+
+    pub fn mark_all_read(&self, device: &QString, app_filter: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::mark_all_read(device, &String::from(app_filter));
         }
     }
 

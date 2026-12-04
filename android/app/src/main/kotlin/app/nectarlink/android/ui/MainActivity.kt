@@ -73,6 +73,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
+import app.nectarlink.android.core.HarmonyOs
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.PairingState
 import app.nectarlink.android.mirror.MirrorService
@@ -276,7 +277,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         Preferences.applyHideFromRecents(this, Preferences.isHideFromRecents(this))
-        // Back from Settings, maybe with notification access changed.
+        // Back from Settings, maybe with notification access changed, or
+        // (HarmonyOS, #541) from the accessibility settings with Assist still off.
+        HarmonyOs.noteResumed(this)
         val app = application as NectarlinkApplication
         if (app.core.state.value.status is CoreStatus.Ready) {
             app.core.refreshNotificationAccess()

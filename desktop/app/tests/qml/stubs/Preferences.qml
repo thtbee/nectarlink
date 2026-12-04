@@ -50,7 +50,9 @@ QtObject {
     property int nectarIslandSize: 100
     property bool menuBarStatus: true
     property string trayLeftClick: "open"
+    property string trayDoubleClick: "open"
     property string trayMiddleClick: "none"
+    property string trayMiddleDoubleClick: "none"
     property string trayWheel: "none"
     property string trayHover: "off"
     property string newSettings: "[]"

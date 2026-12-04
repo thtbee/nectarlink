@@ -56,10 +56,14 @@ pub mod qobject {
         #[qproperty(bool, close_choice_made)]
         /// The tray icon in one colour, matching the taskbar.
         #[qproperty(bool, tray_one_colour, cxx_name = "trayOneColour")]
-        /// What left-clicking the tray icon does: "open" or "flyout".
+        /// What left-clicking the tray icon does (a `TrayClickAction` key).
         #[qproperty(QString, tray_left_click, cxx_name = "trayLeftClick")]
-        /// What middle-clicking the tray icon does: "none", "play_pause", or "flyout".
+        /// What double-clicking the tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, tray_double_click, cxx_name = "trayDoubleClick")]
+        /// What middle-clicking the tray icon does (a `TrayClickAction` key).
         #[qproperty(QString, tray_middle_click, cxx_name = "trayMiddleClick")]
+        /// What a middle double-click on the tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, tray_middle_double_click, cxx_name = "trayMiddleDoubleClick")]
         /// What scrolling over the tray icon does: "none" or "volume".
         #[qproperty(QString, tray_wheel, cxx_name = "trayWheel")]
         /// What hovering over the tray icon does: "off" or "flyout".
@@ -568,7 +572,9 @@ pub struct PreferencesRust {
     close_choice_made: bool,
     tray_one_colour: bool,
     tray_left_click: QString,
+    tray_double_click: QString,
     tray_middle_click: QString,
+    tray_middle_double_click: QString,
     tray_wheel: QString,
     tray_hover: QString,
     detailed_log: bool,
@@ -729,7 +735,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_close_choice_made(settings.close_choice_made);
         self.as_mut().set_tray_one_colour(settings.tray_one_colour);
         self.as_mut().set_tray_left_click(QString::from(&settings.tray_left_click));
+        self.as_mut().set_tray_double_click(QString::from(&settings.tray_double_click));
         self.as_mut().set_tray_middle_click(QString::from(&settings.tray_middle_click));
+        self.as_mut().set_tray_middle_double_click(QString::from(&settings.tray_middle_double_click));
         self.as_mut().set_tray_wheel(QString::from(&settings.tray_wheel));
         self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
         self.as_mut().set_detailed_log(settings.detailed_log);
@@ -932,8 +940,20 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
+            .on_tray_double_click_changed(|p| {
+                crate::settings::set_tray_double_click(&String::from(&p.tray_double_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_tray_middle_click_changed(|p| {
                 crate::settings::set_tray_middle_click(&String::from(&p.tray_middle_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_tray_middle_double_click_changed(|p| {
+                crate::settings::set_tray_middle_double_click(&String::from(&p.tray_middle_double_click));
                 p.save();
             })
             .release();
@@ -1985,8 +2005,14 @@ impl qobject::Preferences {
             // Whatever is saved now is the choice, not the old default.
             tray_icon_default_applied: true,
             tray_left_click: crate::settings::normalize_tray_left_click(&String::from(&p.tray_left_click)),
+            tray_double_click: crate::settings::normalize_tray_double_click(&String::from(
+                &p.tray_double_click,
+            )),
             tray_middle_click: crate::settings::normalize_tray_middle_click(&String::from(
                 &p.tray_middle_click,
+            )),
+            tray_middle_double_click: crate::settings::normalize_tray_middle_double_click(&String::from(
+                &p.tray_middle_double_click,
             )),
             tray_wheel: crate::settings::normalize_tray_wheel(&String::from(&p.tray_wheel)),
             tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
