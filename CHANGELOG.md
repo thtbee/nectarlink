@@ -267,6 +267,10 @@ change things that need a step from you, and its notes say so.
   nothing else. It now names the place in NectarLink's code the phone app was stuck in, and what
   Android was waiting for (a tap, a broadcast, a service). Thanks to whoever sent the report
   ([#946](https://github.com/thtbee/nectarlink/issues/946)).
+- **The Connection Doctor says when reconnecting is off.** After **Disconnect** or **Stop
+  reconnecting**, on the PC or on the phone, it could blame the router (AP isolation) for a phone
+  that wasn't connecting. It now says which side has reconnecting off and where to turn it back on
+  ([#964](https://github.com/thtbee/nectarlink/issues/964)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.
