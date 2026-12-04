@@ -272,6 +272,7 @@ internal class PhonePlatform(
         Elevated.pointerWhere()?.let { (x, y) -> PointerPosition(x, y) }
 
     override fun pointerLeave(pcId: String) {
+        app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(pcId)
         Elevated.pointerStop()
     }
 
@@ -283,6 +284,18 @@ internal class PhonePlatform(
     // Real events when Elevated runs; gestures through the accessibility service otherwise.
     override fun mirrorInput(pcId: String, session: UInt, requested: MirrorInputEvent) {
         lastMirrorInput = pcId to session
+        // Hide the phone's on-screen keyboard while a PC types on its screen (#921).
+        if (session == SCREEN) {
+            when (requested) {
+                is MirrorInputEvent.Text -> app.nectarlink.android.mirror.SoftKeyboardHider.onTypingInput(pcId)
+                is MirrorInputEvent.Key -> when {
+                    requested.key == "lock" -> app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
+                    app.nectarlink.android.mirror.SoftKeyboardState.isTypingKey(requested.key) ->
+                        app.nectarlink.android.mirror.SoftKeyboardHider.onTypingInput(pcId)
+                }
+                else -> {}
+            }
+        }
         // Send needs the accessibility service. Without it, it's a plain Enter.
         var input = requested
         if (requested is MirrorInputEvent.Key && requested.key == "send") {

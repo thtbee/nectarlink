@@ -54,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -83,6 +82,9 @@ import app.nectarlink.android.ui.deck.DeckScreen
 import app.nectarlink.android.ui.guide.FeaturesGuideScreen
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.home.HomeScreen
+import app.nectarlink.android.ui.icons.NavTabIcon
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.pairing.PairingScreen
 import app.nectarlink.android.ui.recorder.RecorderScreen
@@ -1422,7 +1424,7 @@ private fun FloatingBottomPillDock(
             FloatingDockTabPill(
                 selected = selectedTab == Tab.Home,
                 onClick = { onSelectTab(Tab.Home) },
-                iconRes = R.drawable.ic_home,
+                iconRes = NectarIcons.forTab(NavTabIcon.Home, selected = selectedTab == Tab.Home),
                 label = stringResource(R.string.home_title),
                 statusDotColor = when {
                     onlineCount > 0 -> scheme.primary
@@ -1434,7 +1436,7 @@ private fun FloatingBottomPillDock(
             FloatingDockTabPill(
                 selected = selectedTab == Tab.Settings,
                 onClick = { onSelectTab(Tab.Settings) },
-                iconRes = R.drawable.ic_settings,
+                iconRes = NectarIcons.forTab(NavTabIcon.Settings, selected = selectedTab == Tab.Settings),
                 label = stringResource(R.string.settings_title),
                 statusDotColor = null,
                 reducedMotion = reducedMotion,
@@ -1453,20 +1455,6 @@ private fun FloatingDockTabPill(
     reducedMotion: Boolean,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val scaleState = androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (selected) 1f else 0.95f,
-        animationSpec = if (reducedMotion) {
-            androidx.compose.animation.core.snap()
-        } else {
-            androidx.compose.animation.core.spring(
-                dampingRatio = 0.72f,
-                stiffness = androidx.compose.animation.core.Spring.StiffnessMedium,
-                visibilityThreshold = 0.005f,
-            )
-        },
-        visibilityThreshold = 0.005f,
-        label = "pill_scale",
-    )
     val bgColorState = androidx.compose.animation.animateColorAsState(
         targetValue = if (selected) scheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
         animationSpec = if (reducedMotion) {
@@ -1482,11 +1470,6 @@ private fun FloatingDockTabPill(
             .semantics {
                 role = Role.Tab
                 this.selected = selected
-            }
-            .graphicsLayer {
-                val s = scaleState.value
-                scaleX = s
-                scaleY = s
             }
             .drawWithCache {
                 val r = 24.dp.toPx()
@@ -1511,7 +1494,7 @@ private fun FloatingDockTabPill(
             painter = painterResource(iconRes),
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(NectarIconSize.Md),
         )
         Text(
             text = label,
