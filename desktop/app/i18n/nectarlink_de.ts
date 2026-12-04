@@ -8125,37 +8125,42 @@ Voraussetzungen
         <translation>App aktualisieren</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="36"/>
+        <location filename="../qml/components/LockChip.qml" line="37"/>
+        <source>Not on HarmonyOS</source>
+        <translation>Nicht unter HarmonyOS</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/LockChip.qml" line="38"/>
         <source>Unavailable</source>
         <translation>Nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="56"/>
+        <location filename="../qml/components/LockChip.qml" line="58"/>
         <source>On your phone, open NectarLink › Settings › Permissions › Control from your PC and turn on the Accessibility service.</source>
         <translation>Öffne auf deinem Gerät NectarLink › Einstellungen › Berechtigungen › Steuerung vom PC und aktiviere die Bedienungshilfe.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="58"/>
+        <location filename="../qml/components/LockChip.qml" line="60"/>
         <source>Needs Elevated: set it up in NectarLink › Settings › Permissions › Control from your PC, or connect the phone over USB with USB debugging allowed.</source>
         <translation>Erfordert Elevated: Richte es in NectarLink › Einstellungen › Berechtigungen › Steuerung vom PC ein oder verbinde das Telefon per USB mit aktiviertem USB-Debugging.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="70"/>
+        <location filename="../qml/components/LockChip.qml" line="72"/>
         <source>Open Settings › Camera to set up the NectarLink virtual camera add-on.</source>
         <translation>Öffne Einstellungen › Kamera, um das Add-on für die virtuelle NectarLink-Kamera einzurichten.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="72"/>
+        <location filename="../qml/components/LockChip.qml" line="74"/>
         <source>Open Settings › Connection and turn on Connect over mobile data.</source>
         <translation>Öffne Einstellungen › Verbindung und schalte „Über mobile Daten verbinden“ ein.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="74"/>
+        <location filename="../qml/components/LockChip.qml" line="76"/>
         <source>This feature is turned off for this device. Its switch is in the feature&apos;s section of Settings.</source>
         <translation>Diese Funktion ist für dieses Gerät ausgeschaltet. Ihr Schalter ist im Abschnitt der Funktion in den Einstellungen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="76"/>
+        <location filename="../qml/components/LockChip.qml" line="78"/>
         <source>The phone hasn&apos;t allowed this for this PC yet. Settings › Permissions can ask it.</source>
         <translation>Das Smartphone hat dies für diesen PC noch nicht erlaubt. Einstellungen › Berechtigungen kann danach fragen.</translation>
     </message>
@@ -8172,27 +8177,27 @@ Voraussetzungen
         <translation type="vanished">Erfordert den erweiterten Modus: Richte Kabelloses Debugging ein oder verbinde das Gerät über USB.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="60"/>
+        <location filename="../qml/components/LockChip.qml" line="62"/>
         <source>On your phone, set NectarLink as the default SMS/Caller ID app when prompted.</source>
         <translation>Lege NectarLink auf deinem Gerät als Standard-App für SMS/Anrufer-ID fest, wenn du dazu aufgefordert wirst.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="63"/>
+        <location filename="../qml/components/LockChip.qml" line="65"/>
         <source>On your phone, open NectarLink and allow Notification access.</source>
         <translation>Öffne NectarLink auf deinem Gerät und erlaube den Benachrichtigungszugriff.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="65"/>
+        <location filename="../qml/components/LockChip.qml" line="67"/>
         <source>On your phone, open NectarLink and allow Do Not Disturb access.</source>
         <translation>Öffne NectarLink auf deinem Gerät und erlaube den Zugriff auf „Nicht stören“.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="67"/>
+        <location filename="../qml/components/LockChip.qml" line="69"/>
         <source>On your phone, open NectarLink and allow Modify system settings.</source>
         <translation>Öffne NectarLink auf deinem Gerät und erlaube das Ändern von Systemeinstellungen.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="68"/>
+        <location filename="../qml/components/LockChip.qml" line="70"/>
         <source>Open NectarLink on your phone and grant this permission in Settings.</source>
         <translation>Öffne NectarLink auf deinem Gerät und erteile diese Berechtigung in den Einstellungen.</translation>
     </message>
@@ -8581,158 +8586,169 @@ Voraussetzungen
 <context>
     <name>MessagesPage</name>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="187"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="196"/>
         <source>Attach image or voice note</source>
         <translation>Bild oder Sprachnotiz anhängen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="189"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="198"/>
         <source>Media (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>Medien (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="190"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="199"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</source>
         <translation>Bilder (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="191"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="200"/>
         <source>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="369"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="378"/>
         <source>Today</source>
         <translation>Heute</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="370"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="577"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="379"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="586"/>
         <source>Yesterday</source>
         <translation>Gestern</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="600"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="609"/>
         <source>Text from your PC</source>
         <translation>Nachrichten vom PC schreiben</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="601"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="610"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 ist nicht verbunden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="602"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="611"/>
         <source>Messages are off for %1</source>
         <translation>Nachrichten sind für %1 deaktiviert</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="603"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="612"/>
         <source>Allow texting on %1</source>
         <translation>Nachrichten auf %1 erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="604"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="613"/>
         <source>Couldn&apos;t load messages</source>
         <translation>Nachrichten konnten nicht geladen werden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="612"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="621"/>
         <source>Pair your phone to read and send texts.</source>
         <translation>Kopple dein Gerät, um SMS zu lesen und zu senden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="613"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="622"/>
         <source>Connect %1 to view messages.</source>
         <translation>Verbinde %1, um Nachrichten anzuzeigen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="614"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="623"/>
         <source>Enable Messages in Settings.</source>
         <translation>Aktiviere „Nachrichten“ in den Einstellungen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="615"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="624"/>
         <source>Grant SMS permission on %1.</source>
         <translation>Erteile die SMS-Berechtigung auf %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="616"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="625"/>
         <source>Unable to load messages.</source>
         <translation>Nachrichten können nicht geladen werden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="622"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="631"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="648"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="660"/>
         <source>Conversations</source>
         <translation>Unterhaltungen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="658"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="670"/>
         <source>New message (Ctrl+N)</source>
         <translation>Neue Nachricht (Strg+N)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="669"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="681"/>
         <source>Refresh</source>
         <translation>Aktualisieren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="762"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="692"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="694"/>
+        <source>Mark all as read</source>
+        <translation>Alle als gelesen markieren</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="693"/>
+        <source>Mark all %1 conversations as read</source>
+        <translation>Alle %1-Unterhaltungen als gelesen markieren</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="788"/>
         <source>Search conversations</source>
         <translation>Unterhaltungen durchsuchen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="772"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="798"/>
         <source>Search</source>
         <translation>Suchen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="783"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="809"/>
         <source>Clear search</source>
         <translation>Suche löschen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="857"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="883"/>
         <source>No conversations match.</source>
         <translation>Keine passenden Unterhaltungen gefunden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="857"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="883"/>
         <source>No conversations yet.</source>
         <translation>Noch keine Unterhaltungen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="908"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="934"/>
         <source>Drop image to attach (MMS)</source>
         <translation>Bild zum Anhängen hier ablegen (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="914"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="940"/>
         <source>PNG, JPEG, WebP, GIF, or BMP up to 900 KB</source>
         <translation>PNG, JPEG, WebP, GIF oder BMP bis zu 900 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="924"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="950"/>
         <source>Select a conversation</source>
         <translation>Wähle eine Unterhaltung aus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="939"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="965"/>
         <source>Back to conversations (Esc)</source>
         <translation>Zurück zu den Unterhaltungen (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1005"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1031"/>
         <source>Call %1</source>
         <translation>%1 anrufen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1005"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1031"/>
         <source>Call</source>
         <translation>Anrufen</translation>
     </message>
@@ -8741,68 +8757,68 @@ Voraussetzungen
         <translation type="vanished">Unterhaltung vom PC entfernen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1083"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1109"/>
         <source>To</source>
         <translation>An</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1207"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1233"/>
         <source>Name or phone number</source>
         <translation>Name oder Telefonnummer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1211"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1237"/>
         <source>Up to %1 people in a group text</source>
         <translation>Bis zu %1 Personen in einer Gruppennachricht</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1405"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1431"/>
         <source>No mirrored messages yet</source>
         <translation>Noch keine gespiegelten Nachrichten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1406"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1432"/>
         <source>No messages</source>
         <translation>Keine Nachrichten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1456"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1482"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · Als MMS gesendet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1466"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1492"/>
         <source>Remove attachment</source>
         <translation>Anhang entfernen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1530"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1556"/>
         <source>Attach image (MMS)</source>
         <translation>Bild anhängen (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1556"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1582"/>
         <source>Sending from %1. Switch SIM</source>
         <translation>Wird über %1 gesendet. SIM wechseln</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1587"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1613"/>
         <source>Reply in %1</source>
         <translation>In %1 antworten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1588"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1626"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1614"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1652"/>
         <source>Text message</source>
         <translation>SMS-Nachricht</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1617"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1643"/>
         <source>Replies are available while the notification is active on your phone</source>
         <translation>Antworten sind möglich, solange die Benachrichtigung auf deinem Gerät aktiv ist</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1619"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1645"/>
         <source>Reply in %1…</source>
         <translation>In %1 antworten…</translation>
     </message>
@@ -8811,17 +8827,17 @@ Voraussetzungen
         <translation type="vanished">Gruppennachrichten können noch nicht vom PC aus gesendet werden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1623"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1649"/>
         <source>Add a caption (optional)…</source>
         <translation>Bildunterschrift hinzufügen (optional)…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1638"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1664"/>
         <source>Send</source>
         <translation>Senden</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="1656"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1682"/>
         <source>%1 characters · %n text(s)</source>
         <translation>
             <numerusform>%1 Zeichen · %n SMS</numerusform>
@@ -8829,115 +8845,120 @@ Voraussetzungen
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1963"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1989"/>
         <source>Open image attachment</source>
         <translation>Bildanhang öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2035"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2061"/>
         <source>Voice note</source>
         <translation>Sprachnotiz</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2041"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2067"/>
         <source> · Click to play</source>
         <translation> · Klicken zum Abspielen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2041"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2067"/>
         <source> · Loading…</source>
         <translation> · Lädt…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2064"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2090"/>
         <source>Attachment (open it on the phone)</source>
         <translation>Anhang (auf dem Gerät öffnen)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2157"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2183"/>
         <source>Not sent</source>
         <translation>Nicht gesendet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2158"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2184"/>
         <source>Sending…</source>
         <translation>Wird gesendet…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="312"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1045"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2173"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="321"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1071"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2199"/>
         <source>Copy text</source>
         <translation>Text kopieren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2191"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2217"/>
         <source>Copied</source>
         <translation>Kopiert</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2191"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2217"/>
         <source>Copy code %1</source>
         <translation>Code %1 kopieren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2224"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2250"/>
         <source>Image attachment</source>
         <translation>Bildanhang</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2231"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2257"/>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2267"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2293"/>
         <source>Open externally</source>
         <translation>Extern öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2261"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2287"/>
         <source>Done</source>
         <translation>Fertig</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2330"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2356"/>
         <source>Attach from</source>
         <translation>Anhängen von</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2343"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2369"/>
         <source>From this computer</source>
         <translation>Von diesem Computer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2344"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2370"/>
         <source>From the phone</source>
         <translation>Vom Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="221"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="230"/>
         <source>Save picture</source>
         <translation>Bild speichern</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="223"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="103"/>
+        <source>SMS</source>
+        <translation>SMS</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="232"/>
         <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
         <translation>Bilder (*.jpg *.jpeg *.png *.gif *.webp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="223"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="232"/>
         <source>All files (*)</source>
         <translation>Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="292"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="310"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="301"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="319"/>
         <source>Select</source>
         <translation>Auswählen</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="293"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="302"/>
         <source>Mark %n as unread</source>
         <translation>
             <numerusform>%n als ungelesen markieren</numerusform>
@@ -8945,14 +8966,14 @@ Voraussetzungen
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="293"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="334"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="712"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="302"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="343"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="738"/>
         <source>Mark as unread</source>
         <translation>Als ungelesen markieren</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="296"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="305"/>
         <source>Delete %n conversation(s)</source>
         <translation>
             <numerusform>%n Unterhaltung löschen</numerusform>
@@ -8960,16 +8981,16 @@ Voraussetzungen
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="296"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="335"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="720"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1064"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2431"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="305"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="344"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="746"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1090"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2457"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="312"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="321"/>
         <source>Copy text of %n messages</source>
         <translation>
             <numerusform>Text von %n Nachricht kopieren</numerusform>
@@ -8977,13 +8998,13 @@ Voraussetzungen
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="313"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1056"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="322"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1082"/>
         <source>Mark conversation as unread</source>
         <translation>Unterhaltung als ungelesen markieren</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="316"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="325"/>
         <source>Delete %n messages</source>
         <translation>
             <numerusform>%n Nachricht löschen</numerusform>
@@ -8991,30 +9012,30 @@ Voraussetzungen
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="316"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="325"/>
         <source>Delete message</source>
         <translation>Nachricht löschen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="333"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="996"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="342"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1022"/>
         <source>Select messages</source>
         <translation>Nachrichten auswählen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="679"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="705"/>
         <source>Select conversations (or Ctrl+click)</source>
         <translation>Unterhaltungen auswählen (oder Strg+Klick)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="695"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1029"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="721"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1055"/>
         <source>Cancel selection (Esc)</source>
         <translation>Auswahl aufheben (Esc)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="705"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1038"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="731"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1064"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n ausgewählt</numerusform>
@@ -9022,37 +9043,37 @@ Voraussetzungen
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1212"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1238"/>
         <source>Update NectarLink on the phone to text a group</source>
         <translation>Aktualisiere NectarLink auf dem Telefon, um einer Gruppe zu schreiben</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1621"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
         <source>Update NectarLink on the phone to reply to a group</source>
         <translation>Aktualisiere NectarLink auf dem Telefon, um einer Gruppe zu antworten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1625"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1651"/>
         <source>Group text (MMS)</source>
         <translation>Gruppennachricht (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2276"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2302"/>
         <source>Share</source>
         <translation>Teilen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2283"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2309"/>
         <source>Save as…</source>
         <translation>Speichern unter…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2293"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2319"/>
         <source>Copy image</source>
         <translation>Bild kopieren</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2410"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2436"/>
         <source>Delete %n conversation(s)?</source>
         <translation>
             <numerusform>%n Unterhaltung löschen?</numerusform>
@@ -9060,7 +9081,7 @@ Voraussetzungen
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2411"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2437"/>
         <source>Delete %n message(s)?</source>
         <translation>
             <numerusform>%n Nachricht löschen?</numerusform>
@@ -9068,37 +9089,37 @@ Voraussetzungen
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2418"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2444"/>
         <source>Removes them from this PC. They stay on your phone.</source>
         <translation>Entfernt sie von diesem PC. Auf deinem Telefon bleiben sie.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2419"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2445"/>
         <source>Removes it from this PC. It stays on your phone.</source>
         <translation>Entfernt sie von diesem PC. Auf deinem Telefon bleibt sie.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2426"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2452"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1012"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1038"/>
         <source>More</source>
         <translation>Mehr</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1134"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1160"/>
         <source>Remove %1</source>
         <translation>%1 entfernen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1209"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1235"/>
         <source>Add another recipient</source>
         <translation>Weiteren Empfänger hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1222"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1248"/>
         <source>Add recipient</source>
         <translation>Empfänger hinzufügen</translation>
     </message>
@@ -9334,138 +9355,138 @@ Voraussetzungen
 <context>
     <name>MirrorWindow</name>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="29"/>
+        <location filename="../qml/MirrorWindow.qml" line="32"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="30"/>
+        <location filename="../qml/MirrorWindow.qml" line="33"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="30"/>
+        <location filename="../qml/MirrorWindow.qml" line="33"/>
         <source>Phone screen · NectarLink</source>
         <translation>Gerätebildschirm · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="31"/>
+        <location filename="../qml/MirrorWindow.qml" line="34"/>
         <source>Recording</source>
         <translation>Aufnahme</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="32"/>
+        <location filename="../qml/MirrorWindow.qml" line="35"/>
         <source>Phone screen off</source>
         <translation>Telefonbildschirm aus</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="804"/>
+        <location filename="../qml/MirrorWindow.qml" line="809"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>Symbolleiste ausgeblendet. Strg+Umschalt+T zeigt sie wieder an.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="932"/>
+        <location filename="../qml/MirrorWindow.qml" line="937"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>Ziehen, um die Leiste in eine andere Ecke zu verschieben</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1024"/>
+        <location filename="../qml/MirrorWindow.qml" line="1029"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>Screenshot kopieren (Strg+Umschalt+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1034"/>
+        <location filename="../qml/MirrorWindow.qml" line="1039"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>Screenshot speichern (Strg+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1041"/>
+        <location filename="../qml/MirrorWindow.qml" line="1046"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>Aufnahme beenden (Strg+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1041"/>
+        <location filename="../qml/MirrorWindow.qml" line="1046"/>
         <source>Record video (Ctrl+R)</source>
         <translation>Video aufnehmen (Strg+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1067"/>
+        <location filename="../qml/MirrorWindow.qml" line="1072"/>
         <source>Show the picture as it is</source>
         <translation>Bild unverändert zeigen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1067"/>
+        <location filename="../qml/MirrorWindow.qml" line="1072"/>
         <source>Dark picture: swap light and dark</source>
         <translation>Dunkles Bild: Hell und Dunkel tauschen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1077"/>
+        <location filename="../qml/MirrorWindow.qml" line="1082"/>
         <source>Flex mode</source>
         <translation>Flex-Modus</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1088"/>
+        <location filename="../qml/MirrorWindow.qml" line="1093"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>Gerät bleibt beim Spiegeln wach (ausschalten)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1089"/>
+        <location filename="../qml/MirrorWindow.qml" line="1094"/>
         <source>Keep phone awake while mirroring</source>
         <translation>Gerät beim Spiegeln wach halten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1100"/>
+        <location filename="../qml/MirrorWindow.qml" line="1105"/>
         <source>Turn phone screen back on</source>
         <translation>Gerätebildschirm wieder einschalten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1101"/>
+        <location filename="../qml/MirrorWindow.qml" line="1106"/>
         <source>Turn phone screen off while mirroring</source>
         <translation>Gerätebildschirm beim Spiegeln ausschalten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1111"/>
+        <location filename="../qml/MirrorWindow.qml" line="1116"/>
         <source>Turn the phone to portrait</source>
         <translation>Telefon ins Hochformat drehen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1111"/>
+        <location filename="../qml/MirrorWindow.qml" line="1116"/>
         <source>Turn the phone to landscape</source>
         <translation>Telefon ins Querformat drehen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1138"/>
+        <location filename="../qml/MirrorWindow.qml" line="1143"/>
         <source>Enter fullscreen (F11)</source>
         <translation>Vollbild aktivieren (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1138"/>
+        <location filename="../qml/MirrorWindow.qml" line="1143"/>
         <source>Exit fullscreen (F11)</source>
         <translation>Vollbild verlassen (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1156"/>
+        <location filename="../qml/MirrorWindow.qml" line="1161"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Symbolleiste ausblenden (Strg+Umschalt+T)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1209"/>
+        <location filename="../qml/MirrorWindow.qml" line="1214"/>
         <source>Back (right-click)</source>
         <translation>Zurück (Rechtsklick)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1217"/>
+        <location filename="../qml/MirrorWindow.qml" line="1222"/>
         <source>Home (middle-click)</source>
         <translation>Startbildschirm (Mittelklick)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1224"/>
+        <location filename="../qml/MirrorWindow.qml" line="1229"/>
         <source>Recent apps</source>
         <translation>Letzte Apps</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1147"/>
-        <location filename="../qml/MirrorWindow.qml" line="1527"/>
+        <location filename="../qml/MirrorWindow.qml" line="1152"/>
+        <location filename="../qml/MirrorWindow.qml" line="1532"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>Ton des Geräts hier abspielen</translation>
     </message>
@@ -9474,139 +9495,149 @@ Voraussetzungen
         <translation type="vanished">Ton des Geräts hier stummschalten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1121"/>
+        <location filename="../qml/MirrorWindow.qml" line="1126"/>
         <source>Lock phone</source>
         <translation>Gerät sperren</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1131"/>
+        <location filename="../qml/MirrorWindow.qml" line="1136"/>
         <source>Don&apos;t keep on top</source>
         <translation>Nicht im Vordergrund halten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1131"/>
+        <location filename="../qml/MirrorWindow.qml" line="1136"/>
         <source>Keep on top</source>
         <translation>Im Vordergrund halten</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1147"/>
+        <location filename="../qml/MirrorWindow.qml" line="1152"/>
         <source>Play the sound on the phone</source>
         <translation>Ton auf dem Gerät abspielen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1210"/>
+        <location filename="../qml/MirrorWindow.qml" line="1215"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1210"/>
+        <location filename="../qml/MirrorWindow.qml" line="1215"/>
         <source>Back (Esc)</source>
         <translation>Zurück (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1571"/>
+        <location filename="../qml/MirrorWindow.qml" line="1576"/>
         <source>Release to send files to %1</source>
         <translation>Loslassen, um Dateien an %1 zu senden</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1571"/>
+        <location filename="../qml/MirrorWindow.qml" line="1576"/>
         <source>phone</source>
         <translation>Gerät</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1642"/>
+        <location filename="../qml/MirrorWindow.qml" line="1650"/>
+        <source>%1 runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
+        <translation>%1 läuft mit HarmonyOS, das NectarLink nicht erlaubt, den Bildschirm zu steuern. Ansehen kannst du ihn trotzdem.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1651"/>
+        <source>This phone runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
+        <translation>Dieses Gerät läuft mit HarmonyOS, das NectarLink nicht erlaubt, den Bildschirm zu steuern. Ansehen kannst du ihn trotzdem.</translation>
+    </message>
+    <message>
+        <location filename="../qml/MirrorWindow.qml" line="1652"/>
         <source>To control the phone, turn on Control from your PC in NectarLink&apos;s settings on the phone.</source>
         <translation>Um das Gerät zu steuern, aktiviere „Vom PC aus steuern“ in den NectarLink-Einstellungen auf dem Gerät.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1651"/>
+        <location filename="../qml/MirrorWindow.qml" line="1664"/>
         <source>Notify phone</source>
         <translation>Hinweis auf Gerät senden</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1662"/>
+        <location filename="../qml/MirrorWindow.qml" line="1675"/>
         <source>Hide</source>
         <translation>Ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1701"/>
+        <location filename="../qml/MirrorWindow.qml" line="1714"/>
         <source>Opening %1</source>
         <translation>%1 wird geöffnet</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1701"/>
+        <location filename="../qml/MirrorWindow.qml" line="1714"/>
         <source>Allow it on your phone</source>
         <translation>Auf deinem Gerät erlauben</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1702"/>
+        <location filename="../qml/MirrorWindow.qml" line="1715"/>
         <source>%1 closed</source>
         <translation>%1 geschlossen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1702"/>
+        <location filename="../qml/MirrorWindow.qml" line="1715"/>
         <source>Mirroring stopped</source>
         <translation>Spiegelung beendet</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1703"/>
+        <location filename="../qml/MirrorWindow.qml" line="1716"/>
         <source>Starting…</source>
         <translation>Wird gestartet…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1712"/>
+        <location filename="../qml/MirrorWindow.qml" line="1725"/>
         <source>Tap the notification on %1, then choose to share the entire screen.</source>
         <translation>Tippe auf die Benachrichtigung auf %1 und wähle dann die Freigabe des gesamten Bildschirms aus.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1714"/>
+        <location filename="../qml/MirrorWindow.qml" line="1727"/>
         <source>The app closed on %1.</source>
         <translation>Die App wurde auf %1 geschlossen.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1715"/>
+        <location filename="../qml/MirrorWindow.qml" line="1728"/>
         <source>The phone stopped sharing its screen.</source>
         <translation>Das Gerät hat die Bildschirmfreigabe beendet.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1722"/>
+        <location filename="../qml/MirrorWindow.qml" line="1735"/>
         <source>Open again</source>
         <translation>Erneut öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1722"/>
+        <location filename="../qml/MirrorWindow.qml" line="1735"/>
         <source>Try again</source>
         <translation>Erneut versuchen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1164"/>
-        <location filename="../qml/MirrorWindow.qml" line="1374"/>
+        <location filename="../qml/MirrorWindow.qml" line="1169"/>
+        <location filename="../qml/MirrorWindow.qml" line="1379"/>
         <source>More</source>
         <translation>Mehr</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1374"/>
-        <location filename="../qml/MirrorWindow.qml" line="1477"/>
+        <location filename="../qml/MirrorWindow.qml" line="1379"/>
+        <location filename="../qml/MirrorWindow.qml" line="1482"/>
         <source>Toolbar layout</source>
         <translation>Anordnung der Werkzeugleiste</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1483"/>
+        <location filename="../qml/MirrorWindow.qml" line="1488"/>
         <source>Top bar</source>
         <translation>Leiste oben</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1484"/>
+        <location filename="../qml/MirrorWindow.qml" line="1489"/>
         <source>Side bar</source>
         <translation>Seitenleiste</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1485"/>
+        <location filename="../qml/MirrorWindow.qml" line="1490"/>
         <source>Compact</source>
         <translation>Kompakt</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1497"/>
+        <location filename="../qml/MirrorWindow.qml" line="1502"/>
         <source>Toolbar beside the picture</source>
         <translation>Werkzeugleiste neben dem Bild</translation>
     </message>
@@ -12763,32 +12794,37 @@ Voraussetzungen
         <translation>Nicht auf diesem PC: braucht ein neueres Windows</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="159"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="161"/>
+        <source>Not on %1: HarmonyOS doesn&apos;t allow it</source>
+        <translation>Nicht auf %1: HarmonyOS erlaubt es nicht</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsLogic.qml" line="162"/>
         <source>Not on %1</source>
         <translation>Nicht auf %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="165"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="168"/>
         <source>Copies on %1 come over when you share them. Automatic needs Elevated.</source>
         <translation>Kopien auf %1 kommen an, wenn du sie teilst. Automatisch braucht Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="167"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="170"/>
         <source>Sound from some apps only. All of it needs Elevated on %1.</source>
         <translation>Ton nur von einigen Apps. Für allen Ton braucht es Elevated auf %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="169"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="172"/>
         <source>Silent mode needs Do not disturb access on %1.</source>
         <translation>Der Lautlos-Modus braucht Zugriff auf „Nicht stören“ auf %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="215"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="218"/>
         <source>Needs permission</source>
         <translation>Braucht Berechtigung</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="216"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="219"/>
         <source>Limited</source>
         <translation>Eingeschränkt</translation>
     </message>
