@@ -238,6 +238,10 @@ pub(crate) struct Shared {
     /// Peers whose last answer to a dial was "reconnect off": the user
     /// turned reconnecting to this device off on that one.
     declined_by_peer: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Session connections per peer whose handshake is under way, from just before
+    /// this device greets the other until the session is registered (or isn't).
+    /// Turning reconnecting off closes them ([`Shared::begin_handshake`]).
+    handshakes: Mutex<HashMap<DeviceId, Vec<Connection>>>,
     /// The last capability matrix emitted per device, to emit only changes.
     matrices: Mutex<HashMap<DeviceId, CapabilityMatrix>>,
     /// The toggles each peer has on for this device, as it last announced
@@ -2065,6 +2069,12 @@ impl Shared {
             }
             return Err(Error::Offline);
         }
+        // Reconnecting was turned off while this dialed: no hello, so the other
+        // device doesn't register a session this one would close at once.
+        let Some(_handshake) = self.begin_handshake(peer, conn_ref) else {
+            tracing::debug!(peer = %peer.short(), "not greeting: reconnecting is off for this device");
+            return Err(Error::Declined);
+        };
         let hello = session::local_hello(self);
         let (send, recv, remote) = match session::handshake_dialer(conn_ref, &hello).await {
             Ok(parts) => parts,
@@ -2096,6 +2106,32 @@ impl Shared {
     fn note_dial_refusal(&self, peer: DeviceId, conn: &Connection) {
         if closed_as_reconnect_off(conn) {
             lock(&self.declined_by_peer).insert(peer);
+        }
+    }
+
+    /// Starts a session handshake with `peer` over `conn`, unless reconnecting to
+    /// it is off: then `conn` is closed as turned away, and `None`. The switch is
+    /// read and the handshake recorded under one lock, and turning it off closes
+    /// what's recorded afterwards ([`Self::close_handshakes`]), so a handshake that
+    /// saw it on is closed: it can't greet the other device (which would register
+    /// the session and show this one online) or register here after the switch.
+    fn begin_handshake(&self, peer: DeviceId, conn: &Connection) -> Option<Handshake<'_>> {
+        let mut handshakes = lock(&self.handshakes);
+        if !self.reconnects(&peer) {
+            drop(handshakes);
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
+            return None;
+        }
+        handshakes.entry(peer).or_default().push(conn.clone());
+        Some(Handshake { shared: self, peer, id: conn.stable_id() })
+    }
+
+    /// Closes the session handshakes under way with `peer`: reconnecting to it was
+    /// just turned off.
+    fn close_handshakes(&self, peer: &DeviceId) {
+        let running = lock(&self.handshakes).remove(peer).unwrap_or_default();
+        for conn in running {
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
         }
     }
 
@@ -2325,6 +2361,26 @@ fn closed_as_reconnect_off(conn: &Connection) -> bool {
 /// The reason a device gives when it turns away one it isn't reconnecting to.
 const RECONNECT_OFF: &[u8] = b"reconnect off";
 
+/// A session handshake under way with a peer ([`Shared::begin_handshake`]);
+/// dropped once the session is registered or the handshake failed.
+struct Handshake<'a> {
+    shared: &'a Shared,
+    peer: DeviceId,
+    id: usize,
+}
+
+impl Drop for Handshake<'_> {
+    fn drop(&mut self) {
+        let mut handshakes = lock(&self.shared.handshakes);
+        if let Some(running) = handshakes.get_mut(&self.peer) {
+            running.retain(|conn| conn.stable_id() != self.id);
+            if running.is_empty() {
+                handshakes.remove(&self.peer);
+            }
+        }
+    }
+}
+
 /// Accepts `nectarlink/0` sessions from paired devices.
 #[derive(Debug, Clone)]
 struct SessionProtocol(Weak<Shared>);
@@ -2345,13 +2401,12 @@ impl ProtocolHandler for SessionProtocol {
         }
         // "Stop reconnecting": refused before the handshake, so the device
         // dialing never registers the session and shows this one online for a
-        // moment on each try. (`register_session` checks again, for a switch
-        // turned off while a handshake runs.)
-        if !shared.reconnects(&peer) {
+        // moment on each try. A switch turned off while the handshake runs closes
+        // it (`Shared::begin_handshake`).
+        let Some(_handshake) = shared.begin_handshake(peer, &conn) else {
             tracing::debug!(peer = %peer.short(), "refusing incoming session: reconnecting is off for this device");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
             return Err(AcceptError::from_err(Error::Declined));
-        }
+        };
         if !shared.wait_connection_allowed(&conn).await {
             tracing::debug!(peer = %peer.short(), "refusing incoming session on non-LAN path while away_mode is off");
             conn.close(VarInt::from_u32(CLOSE_NORMAL), b"away mode disabled");
@@ -2522,6 +2577,7 @@ impl Node {
             incoming_turns: Mutex::new(HashMap::new()),
             dial_failures: Mutex::new(HashMap::new()),
             declined_by_peer: Mutex::new(std::collections::HashSet::new()),
+            handshakes: Mutex::new(HashMap::new()),
             matrices: Mutex::new(HashMap::new()),
             peer_allows: Mutex::new(HashMap::new()),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
@@ -3296,8 +3352,11 @@ impl Node {
         if on {
             lock(&self.shared.dial_failures).remove(&peer);
             self.shared.wake_supervisor(&peer);
-        } else if let Some(session) = self.shared.session(&peer) {
-            session.close(CLOSE_NORMAL, RECONNECT_OFF);
+        } else {
+            self.shared.close_handshakes(&peer);
+            if let Some(session) = self.shared.session(&peer) {
+                session.close(CLOSE_NORMAL, RECONNECT_OFF);
+            }
         }
         self.shared.emit(NodeEvent::ReconnectChanged { device: peer, on });
         self.shared.relay_scope.notify_one();
