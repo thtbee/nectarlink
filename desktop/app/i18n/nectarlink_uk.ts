@@ -11394,87 +11394,77 @@ What it needs
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="698"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
-        <translation>Не вдалося перемістити %1 з %2 до %3. Вони в %4.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="699"/>
         <source>Copied to clipboard.</source>
         <translation>Скопійовано в буфер обміну.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="701"/>
+        <location filename="rust_strings.h" line="702"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>Не вдалося відкрити вікно поширення. Спробуйте «Зберегти».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="703"/>
+        <location filename="rust_strings.h" line="706"/>
         <source>From %1</source>
         <translation>З %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="704"/>
+        <location filename="rust_strings.h" line="710"/>
         <source>New photo</source>
         <translation>Нове фото</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="705"/>
+        <location filename="rust_strings.h" line="711"/>
         <source>New screenshot</source>
         <translation>Новий знімок екрана</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="706"/>
+        <location filename="rust_strings.h" line="712"/>
         <source>No recent photos found on the phone.</source>
         <translation>На телефоні не знайдено нещодавніх фото.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="707"/>
+        <location filename="rust_strings.h" line="713"/>
         <source>Opening latest photo…</source>
         <translation>Відкриваємо останнє фото…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="709"/>
+        <location filename="rust_strings.h" line="715"/>
         <source>Saved %1 items to %2.</source>
         <translation>Збережено елементів у %2: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="710"/>
-        <source>Saved %1 to %2.</source>
-        <translation>%1 збережено в %2.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="714"/>
+        <location filename="rust_strings.h" line="724"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Телефон їх залишив. Для видалення з ПК потрібен доступ до всіх файлів на телефоні (Android 11 або новіший).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="702"/>
+        <location filename="rust_strings.h" line="705"/>
         <source>Deleted %1 of %2.</source>
         <translation>Видалено %1 з %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="711"/>
+        <location filename="rust_strings.h" line="721"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>Цього фото вже немає на телефоні.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="712"/>
+        <location filename="rust_strings.h" line="722"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>Телефон не ділиться фото чи файлами з цим ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="713"/>
+        <location filename="rust_strings.h" line="723"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>Телефон зараз не підключено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="715"/>
+        <location filename="rust_strings.h" line="725"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Не вдалося скопіювати фото в буфер обміну.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="716"/>
+        <location filename="rust_strings.h" line="726"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Не вдалося скопіювати фото. Воно в %1.</translation>
     </message>
@@ -11492,320 +11482,511 @@ What it needs
         <translation>Копіювати</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="708"/>
+        <location filename="rust_strings.h" line="714"/>
         <source>Save</source>
         <translation>Зберегти</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="701"/>
+        <source>Couldn&apos;t download all selected items. The phone originals were kept.</source>
+        <translation>Не вдалося завантажити всі елементи. Оригінали залишилися на телефоні.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="703"/>
+        <source>Couldn&apos;t prepare the clipboard. Downloaded items are in Downloads.</source>
+        <translation>Не вдалося підготувати буфер обміну. Файли в папці «Завантаження».</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="704"/>
+        <source>Couldn&apos;t set the clipboard. The phone originals were kept.</source>
+        <translation>Не вдалося записати в буфер обміну. Оригінали залишилися на телефоні.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="707"/>
+        <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
+        <translation>Переміщення зупинено після збереження %1 із %2 елементів. Оригінали залишилися на телефоні.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="708"/>
+        <source>Moved %1 items to %2.</source>
+        <translation>Файли переміщено в %2. Кількість: %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="709"/>
+        <source>Moved 1 item to %1.</source>
+        <translation>1 елемент переміщено до %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="727"/>
+        <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
+        <translation>Оновіть NectarLink на телефоні, щоб переміщувати оригінали. Ви й далі можете зберегти копію.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="698"/>
+        <source>%1 saved · %2 failed to save · %3 not fetched</source>
+        <translation>Збережено %1 · Помилки збереження %2 · Не завантажено %3</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="716"/>
+        <source>Saved 1 item to %1.</source>
+        <translation>1 елемент збережено в %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="717"/>
+        <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
+        <translation>Файли збережено в %1. Перевірте в кошику телефона, які оригінали було переміщено.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="718"/>
+        <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
+        <translation>Файли збережено в %1. До кошика телефона переміщено %2 із %3 оригіналів.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="719"/>
+        <source>Select at most %1 items at once.</source>
+        <translation>Виберіть не більше ніж %1 елементів за раз.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="720"/>
+        <source>Select at most %1 items to share at once.</source>
+        <translation>Виберіть не більше ніж %1 елементів для поширення.</translation>
     </message>
 </context>
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="114"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="560"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="151"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="819"/>
         <source>All photos</source>
         <translation>Усі фото</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="118"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="155"/>
         <source>Album</source>
         <translation>Альбом</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="143"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="158"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="180"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="195"/>
         <source>Today</source>
         <translation>Сьогодні</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="144"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="159"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="181"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="196"/>
         <source>Yesterday</source>
         <translation>Учора</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="182"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="219"/>
         <source>%1 B</source>
         <translation>%1 Б</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 KB</source>
         <translation>%1 КБ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 MB</source>
         <translation>%1 МБ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 GB</source>
         <translation>%1 ГБ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 TB</source>
         <translation>%1 ТБ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="461"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="667"/>
         <source>Choose default folder for saved photos</source>
         <translation>Виберіть типову папку для збережених фото</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="468"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="682"/>
         <source>Save to folder</source>
         <translation>Зберегти в папку</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="497"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="756"/>
         <source>Photos</source>
         <translation>Фото</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="498"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="879"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="757"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1144"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 не підключено</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="507"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="766"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>Спарте телефон, щоб переглядати фото й альбоми.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="508"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="893"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="767"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1158"/>
         <source>Connect %1 to view photos.</source>
         <translation>Підключіть %1, щоб бачити фото.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="529"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="788"/>
         <source>Albums</source>
         <translation>Альбоми</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="536"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="795"/>
         <source>Refresh</source>
         <translation>Оновити</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="634"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="895"/>
         <source>%1+ items</source>
         <translation>%1+ елементів</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="635"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="896"/>
         <source>1 item</source>
         <translation>1 елемент</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="635"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="896"/>
         <source>%1 items</source>
         <translation>Елементів: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="661"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="651"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="722"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="922"/>
         <source>Cancel</source>
         <translation>Скасувати</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="671"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="932"/>
         <source>Photo</source>
         <translation>Фото</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="671"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="932"/>
         <source>Take photo</source>
         <translation>Сфотографувати</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="681"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="942"/>
         <source>Scan</source>
         <translation>Сканувати</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="681"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="942"/>
         <source>Scan document</source>
         <translation>Відсканувати документ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="706"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="967"/>
         <source>Select</source>
         <translation>Вибрати</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="722"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="987"/>
         <source>Cancel selection</source>
         <translation>Скасувати вибір</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="730"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
         <source>%1 selected</source>
         <translation>Вибрано: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="731"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="998"/>
         <source>Select items</source>
         <translation>Вибрати елементи</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="731"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="998"/>
         <source>Click items to select</source>
         <translation>Клацайте елементи, щоб вибрати</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="739"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
         <source>Select all</source>
         <translation>Вибрати все</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="739"/>
-        <source>Select first 500</source>
-        <translation>Вибрати перші 500</translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="757"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1189"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="580"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1024"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1648"/>
         <source>Copy</source>
         <translation>Копіювати</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="771"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1203"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="613"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1083"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1719"/>
         <source>Share</source>
         <translation>Поділитися</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="785"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="572"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1037"/>
         <source>Open</source>
         <translation>Відкрити</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="801"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1232"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="625"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="653"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1095"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1675"/>
         <source>Delete</source>
         <translation>Видалити</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="822"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1052"/>
         <source>Save (%1)</source>
         <translation>Зберегти (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="823"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1245"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="592"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1053"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1687"/>
         <source>Save</source>
         <translation>Зберегти</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="834"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1256"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="606"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1073"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1706"/>
         <source>Save to folder…</source>
         <translation>Зберегти в папку…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="801"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1232"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="642"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1095"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1675"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>Перемістити в кошик телефона?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="28"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="31"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="30"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="33"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>Натисніть ще раз, щоб перемістити в кошик телефона</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="30"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="32"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>Натисніть ще раз, щоб перемістити їх у кошик телефона</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="877"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1142"/>
         <source>Photos are off for %1</source>
         <translation>Фото вимкнено для %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="878"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1143"/>
         <source>Allow photos on %1</source>
         <translation>Дозвольте доступ до фото на %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="880"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1145"/>
         <source>Couldn&apos;t load photos</source>
         <translation>Не вдалося завантажити фото</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="889"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1154"/>
         <source>Enable Photos in Settings.</source>
         <translation>Увімкніть «Фото» в налаштуваннях.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="891"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1156"/>
         <source>Grant photos permission on %1.</source>
         <translation>Надайте дозвіл на фото на %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="894"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1159"/>
         <source>Unable to load photos.</source>
         <translation>Не вдалося завантажити фото.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="906"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1171"/>
         <source>Try again</source>
         <translation>Спробувати ще раз</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="928"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1193"/>
         <source>No photos or videos</source>
         <translation>Немає фото чи відео</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1136"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1596"/>
         <source>Back to gallery</source>
         <translation>Назад до галереї</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1216"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1367"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1660"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1831"/>
         <source>Play video</source>
         <translation>Відтворити відео</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1216"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1660"/>
         <source>Open in Photos</source>
         <translation>Відкрити у «Фото»</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1318"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1782"/>
         <source>This photo&apos;s format can&apos;t be shown here at full size. Open in Photos shows it.</source>
         <translation>Формат цього фото не можна показати тут у повному розмірі. Кнопка «Відкрити у „Фото“» покаже його.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1345"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1809"/>
         <source>Loading full resolution…</source>
         <translation>Завантаження в повній роздільності…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1418"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1882"/>
         <source>Previous photo</source>
         <translation>Попереднє фото</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1431"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1895"/>
         <source>Next photo</source>
         <translation>Наступне фото</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1519"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1983"/>
         <source>%1</source>
         <translation>%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1716"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="2180"/>
         <source>Select photo</source>
         <translation>Вибрати фото</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="599"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="710"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="724"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1065"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1698"/>
+        <source>Move</source>
+        <translation>Перемістити</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="646"/>
+        <source>Move %1 selected items to the phone&apos;s trash.</source>
+        <translation>Перемістити %1 вибраних елементів до кошика телефона.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="716"/>
+        <source>Save %1 selected items to %2, then move the originals to the phone&apos;s trash.</source>
+        <translation>Зберегти вибрані файли (%1) у %2, а потім перемістити оригінали в кошик телефона.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="996"/>
+        <source>%1 selected · limit reached</source>
+        <translation>Вибрано %1 · досягнуто ліміту</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
+        <source>Select first %1</source>
+        <translation>Вибрати перші %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
+        <source>Select loaded (%1)</source>
+        <translation>Вибрати завантажені (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1394"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1446"/>
+        <source>Transfers</source>
+        <translation>Передачі</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1444"/>
+        <source>Moving %1 items</source>
+        <translation>Переміщення елементів: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1445"/>
+        <source>Saving %1 items</source>
+        <translation>Збереження елементів: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1446"/>
+        <source>Transfers · %1</source>
+        <translation>Передачі · %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1455"/>
+        <source>To %1</source>
+        <translation>До %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1474"/>
+        <source>Batch %1/%2 · %3 saved · %4 queued</source>
+        <translation>Пакет %1/%2 · збережено %3 · у черзі %4</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1485"/>
+        <source>Preparing or finishing photos…</source>
+        <translation>Підготовка або завершення обробки фотографій…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1514"/>
+        <source>Paused</source>
+        <translation>На паузі</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1515"/>
+        <source>Waiting for %1</source>
+        <translation>Чекаємо на %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1516"/>
+        <source>%1% · %2 / %3</source>
+        <translation>%1% · %2 / %3</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1517"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1517"/>
+        <source>0 B</source>
+        <translation>0 B</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1518"/>
+        <source>%1/s</source>
+        <translation>%1/s</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1527"/>
+        <source>Resume</source>
+        <translation>Продовжити</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1527"/>
+        <source>Pause</source>
+        <translation>Призупинити</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1534"/>
+        <source>Cancel transfer</source>
+        <translation>Скасувати передавання</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1545"/>
+        <source>Transfer progress</source>
+        <translation>Хід передавання</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1546"/>
+        <source>%1%</source>
+        <translation>%1%</translation>
     </message>
 </context>
 <context>

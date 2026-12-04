@@ -11439,87 +11439,77 @@ Nó cần gì
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="698"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
-        <translation>%1 trong số %2 không thể di chuyển tới %3. Chúng đang ở %4.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="699"/>
         <source>Copied to clipboard.</source>
         <translation>Đã sao chép vào Bảng nhớ tạm.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="701"/>
+        <location filename="rust_strings.h" line="702"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>Không thể mở cửa sổ chia sẻ. Hãy thử Lưu thay vào đó.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="703"/>
+        <location filename="rust_strings.h" line="706"/>
         <source>From %1</source>
         <translation>Từ %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="704"/>
+        <location filename="rust_strings.h" line="710"/>
         <source>New photo</source>
         <translation>Ảnh mới</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="705"/>
+        <location filename="rust_strings.h" line="711"/>
         <source>New screenshot</source>
         <translation>Ảnh chụp màn hình mới</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="706"/>
+        <location filename="rust_strings.h" line="712"/>
         <source>No recent photos found on the phone.</source>
         <translation>Không tìm thấy ảnh gần đây trên điện thoại.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="707"/>
+        <location filename="rust_strings.h" line="713"/>
         <source>Opening latest photo…</source>
         <translation>Đang mở ảnh mới nhất…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="709"/>
+        <location filename="rust_strings.h" line="715"/>
         <source>Saved %1 items to %2.</source>
         <translation>Đã lưu %1 mục vào %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="710"/>
-        <source>Saved %1 to %2.</source>
-        <translation>Đã lưu %1 vào %2.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="714"/>
+        <location filename="rust_strings.h" line="724"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Điện thoại vẫn giữ chúng. Xóa khỏi PC cần quyền truy cập Tất cả tệp trên điện thoại (Android 11 trở lên).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="702"/>
+        <location filename="rust_strings.h" line="705"/>
         <source>Deleted %1 of %2.</source>
         <translation>Đã xóa %1 trong số %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="711"/>
+        <location filename="rust_strings.h" line="721"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>Ảnh đó không còn trên điện thoại nữa.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="712"/>
+        <location filename="rust_strings.h" line="722"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>Điện thoại không chia sẻ ảnh hoặc tệp với PC này.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="713"/>
+        <location filename="rust_strings.h" line="723"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>Điện thoại hiện chưa kết nối.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="715"/>
+        <location filename="rust_strings.h" line="725"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Không thể sao chép ảnh vào Bảng nhớ tạm.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="716"/>
+        <location filename="rust_strings.h" line="726"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Không thể sao chép ảnh. Ảnh đang ở %1.</translation>
     </message>
@@ -11537,320 +11527,511 @@ Nó cần gì
         <translation>Sao chép</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="708"/>
+        <location filename="rust_strings.h" line="714"/>
         <source>Save</source>
         <translation>Lưu</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="701"/>
+        <source>Couldn&apos;t download all selected items. The phone originals were kept.</source>
+        <translation>Không thể tải xuống tất cả các mục. Các bản gốc vẫn còn trên điện thoại.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="703"/>
+        <source>Couldn&apos;t prepare the clipboard. Downloaded items are in Downloads.</source>
+        <translation>Không thể chuẩn bị bảng tạm. Các tệp nằm trong thư mục Tải xuống.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="704"/>
+        <source>Couldn&apos;t set the clipboard. The phone originals were kept.</source>
+        <translation>Không thể ghi vào bảng tạm. Các bản gốc vẫn còn trên điện thoại.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="707"/>
+        <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
+        <translation>Đã dừng di chuyển sau khi lưu %1 trên %2 mục. Các bản gốc vẫn còn trên điện thoại.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="708"/>
+        <source>Moved %1 items to %2.</source>
+        <translation>Đã chuyển %1 mục vào %2.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="709"/>
+        <source>Moved 1 item to %1.</source>
+        <translation>Đã chuyển 1 mục đến %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="727"/>
+        <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
+        <translation>Hãy cập nhật NectarLink trên điện thoại để di chuyển tệp gốc. Bạn vẫn có thể lưu bản sao.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="698"/>
+        <source>%1 saved · %2 failed to save · %3 not fetched</source>
+        <translation>Đã lưu %1 · Lỗi lưu %2 · Chưa tải %3</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="716"/>
+        <source>Saved 1 item to %1.</source>
+        <translation>Đã lưu 1 mục vào %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="717"/>
+        <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
+        <translation>Đã lưu vào %1. Hãy kiểm tra thùng rác của điện thoại để xem bản gốc nào đã được chuyển.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="718"/>
+        <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
+        <translation>Đã lưu vào %1. Đã chuyển %2 trong số %3 bản gốc vào thùng rác của điện thoại.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="719"/>
+        <source>Select at most %1 items at once.</source>
+        <translation>Chọn tối đa %1 mục cùng lúc.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="720"/>
+        <source>Select at most %1 items to share at once.</source>
+        <translation>Chọn tối đa %1 mục để chia sẻ.</translation>
     </message>
 </context>
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="114"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="560"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="151"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="819"/>
         <source>All photos</source>
         <translation>Tất cả ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="118"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="155"/>
         <source>Album</source>
         <translation>Album</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="143"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="158"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="180"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="195"/>
         <source>Today</source>
         <translation>Hôm nay</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="144"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="159"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="181"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="196"/>
         <source>Yesterday</source>
         <translation>Hôm qua</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="182"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="219"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="461"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="667"/>
         <source>Choose default folder for saved photos</source>
         <translation>Chọn thư mục mặc định để lưu ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="468"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="682"/>
         <source>Save to folder</source>
         <translation>Lưu vào thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="497"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="756"/>
         <source>Photos</source>
         <translation>Ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="498"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="879"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="757"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1144"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 chưa kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="507"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="766"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>Ghép nối điện thoại của bạn để duyệt ảnh và album.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="508"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="893"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="767"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1158"/>
         <source>Connect %1 to view photos.</source>
         <translation>Kết nối %1 để xem ảnh.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="529"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="788"/>
         <source>Albums</source>
         <translation>Album</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="536"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="795"/>
         <source>Refresh</source>
         <translation>Làm mới</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="634"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="895"/>
         <source>%1+ items</source>
         <translation>%1+ mục</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="635"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="896"/>
         <source>1 item</source>
         <translation>1 mục</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="635"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="896"/>
         <source>%1 items</source>
         <translation>%1 mục</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="661"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="651"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="722"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="922"/>
         <source>Cancel</source>
         <translation>Hủy</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="671"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="932"/>
         <source>Photo</source>
         <translation>Ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="671"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="932"/>
         <source>Take photo</source>
         <translation>Chụp ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="681"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="942"/>
         <source>Scan</source>
         <translation>Quét</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="681"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="942"/>
         <source>Scan document</source>
         <translation>Quét tài liệu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="706"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="967"/>
         <source>Select</source>
         <translation>Chọn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="722"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="987"/>
         <source>Cancel selection</source>
         <translation>Hủy chọn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="730"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
         <source>%1 selected</source>
         <translation>Đã chọn %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="731"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="998"/>
         <source>Select items</source>
         <translation>Chọn mục</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="731"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="998"/>
         <source>Click items to select</source>
         <translation>Nhấp vào các mục để chọn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="739"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
         <source>Select all</source>
         <translation>Chọn tất cả</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="739"/>
-        <source>Select first 500</source>
-        <translation>Chọn 500 mục đầu tiên</translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="757"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1189"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="580"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1024"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1648"/>
         <source>Copy</source>
         <translation>Sao chép</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="771"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1203"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="613"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1083"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1719"/>
         <source>Share</source>
         <translation>Chia sẻ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="785"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="572"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1037"/>
         <source>Open</source>
         <translation>Mở</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="801"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1232"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="625"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="653"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1095"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1675"/>
         <source>Delete</source>
         <translation>Xóa</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="822"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1052"/>
         <source>Save (%1)</source>
         <translation>Lưu (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="823"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1245"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="592"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1053"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1687"/>
         <source>Save</source>
         <translation>Lưu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="834"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1256"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="606"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1073"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1706"/>
         <source>Save to folder…</source>
         <translation>Lưu vào thư mục…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="801"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1232"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="642"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1095"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1675"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>Chuyển vào thùng rác của điện thoại?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="28"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="31"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="30"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="33"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>Nhấn lần nữa để chuyển vào thùng rác của điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="30"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="32"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>Nhấn lần nữa để chuyển các mục này vào thùng rác của điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="877"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1142"/>
         <source>Photos are off for %1</source>
         <translation>Ảnh đã tắt cho %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="878"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1143"/>
         <source>Allow photos on %1</source>
         <translation>Cho phép ảnh trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="880"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1145"/>
         <source>Couldn&apos;t load photos</source>
         <translation>Không tải được ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="889"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1154"/>
         <source>Enable Photos in Settings.</source>
         <translation>Bật Ảnh trong Cài đặt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="891"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1156"/>
         <source>Grant photos permission on %1.</source>
         <translation>Cấp quyền ảnh trên %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="894"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1159"/>
         <source>Unable to load photos.</source>
         <translation>Không thể tải ảnh.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="906"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1171"/>
         <source>Try again</source>
         <translation>Thử lại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="928"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1193"/>
         <source>No photos or videos</source>
         <translation>Không có ảnh hoặc video</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1136"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1596"/>
         <source>Back to gallery</source>
         <translation>Quay lại bộ sưu tập</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1216"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1367"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1660"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1831"/>
         <source>Play video</source>
         <translation>Phát video</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1216"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1660"/>
         <source>Open in Photos</source>
         <translation>Mở trong Ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1318"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1782"/>
         <source>This photo&apos;s format can&apos;t be shown here at full size. Open in Photos shows it.</source>
         <translation>Định dạng của ảnh này không hiển thị được ở kích thước đầy đủ tại đây. Hãy dùng Mở trong Ảnh.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1345"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1809"/>
         <source>Loading full resolution…</source>
         <translation>Đang tải độ phân giải đầy đủ…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1418"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1882"/>
         <source>Previous photo</source>
         <translation>Ảnh trước</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1431"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1895"/>
         <source>Next photo</source>
         <translation>Ảnh tiếp theo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1519"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1983"/>
         <source>%1</source>
         <translation>%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1716"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="2180"/>
         <source>Select photo</source>
         <translation>Chọn ảnh</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="599"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="710"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="724"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1065"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1698"/>
+        <source>Move</source>
+        <translation>Di chuyển</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="646"/>
+        <source>Move %1 selected items to the phone&apos;s trash.</source>
+        <translation>Chuyển %1 mục đã chọn vào thùng rác trên điện thoại.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="716"/>
+        <source>Save %1 selected items to %2, then move the originals to the phone&apos;s trash.</source>
+        <translation>Lưu %1 mục đã chọn vào %2, sau đó chuyển các bản gốc vào thùng rác của điện thoại.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="996"/>
+        <source>%1 selected · limit reached</source>
+        <translation>Đã chọn %1 · đạt giới hạn</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
+        <source>Select first %1</source>
+        <translation>Chọn %1 mục đầu tiên</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
+        <source>Select loaded (%1)</source>
+        <translation>Chọn mục đã tải (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1394"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1446"/>
+        <source>Transfers</source>
+        <translation>Chuyển tệp</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1444"/>
+        <source>Moving %1 items</source>
+        <translation>Đang di chuyển %1 mục</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1445"/>
+        <source>Saving %1 items</source>
+        <translation>Đang lưu %1 mục</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1446"/>
+        <source>Transfers · %1</source>
+        <translation>Chuyển tệp · %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1455"/>
+        <source>To %1</source>
+        <translation>Đến %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1474"/>
+        <source>Batch %1/%2 · %3 saved · %4 queued</source>
+        <translation>Đợt %1/%2 · đã lưu %3 · đang chờ %4</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1485"/>
+        <source>Preparing or finishing photos…</source>
+        <translation>Đang chuẩn bị hoặc hoàn tất xử lý ảnh…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1514"/>
+        <source>Paused</source>
+        <translation>Đang tạm dừng</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1515"/>
+        <source>Waiting for %1</source>
+        <translation>Đang chờ %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1516"/>
+        <source>%1% · %2 / %3</source>
+        <translation>%1% · %2 / %3</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1517"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1517"/>
+        <source>0 B</source>
+        <translation>0 B</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1518"/>
+        <source>%1/s</source>
+        <translation>%1/s</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1527"/>
+        <source>Resume</source>
+        <translation>Tiếp tục</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1527"/>
+        <source>Pause</source>
+        <translation>Tạm dừng</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1534"/>
+        <source>Cancel transfer</source>
+        <translation>Hủy truyền tệp</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1545"/>
+        <source>Transfer progress</source>
+        <translation>Tiến độ truyền tệp</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1546"/>
+        <source>%1%</source>
+        <translation>%1%</translation>
     </message>
 </context>
 <context>

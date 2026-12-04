@@ -11470,87 +11470,77 @@ Neler gerekir
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="698"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
-        <translation>%2 öğeden %1 tanesi %3 konumuna taşınamadı. %4 klasöründeler.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="699"/>
         <source>Copied to clipboard.</source>
         <translation>Panoya kopyalandı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="701"/>
+        <location filename="rust_strings.h" line="702"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>Paylaşma penceresi açılamadı. Bunun yerine Kaydet&apos;i dene.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="703"/>
+        <location filename="rust_strings.h" line="706"/>
         <source>From %1</source>
         <translation>Kaynak: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="704"/>
+        <location filename="rust_strings.h" line="710"/>
         <source>New photo</source>
         <translation>Yeni fotoğraf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="705"/>
+        <location filename="rust_strings.h" line="711"/>
         <source>New screenshot</source>
         <translation>Yeni ekran görüntüsü</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="706"/>
+        <location filename="rust_strings.h" line="712"/>
         <source>No recent photos found on the phone.</source>
         <translation>Telefonda son fotoğraf bulunamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="707"/>
+        <location filename="rust_strings.h" line="713"/>
         <source>Opening latest photo…</source>
         <translation>Son fotoğraf açılıyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="709"/>
+        <location filename="rust_strings.h" line="715"/>
         <source>Saved %1 items to %2.</source>
         <translation>%1 öğe %2 konumuna kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="710"/>
-        <source>Saved %1 to %2.</source>
-        <translation>%1, %2 konumuna kaydedildi.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="714"/>
+        <location filename="rust_strings.h" line="724"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Telefon bunları sakladı. Bilgisayardan silmek için telefonda Tüm dosyalara erişim gerekir (Android 11 veya üstü).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="702"/>
+        <location filename="rust_strings.h" line="705"/>
         <source>Deleted %1 of %2.</source>
         <translation>%2 öğeden %1 tanesi silindi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="711"/>
+        <location filename="rust_strings.h" line="721"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>Bu fotoğraf artık telefonda değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="712"/>
+        <location filename="rust_strings.h" line="722"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>Telefon bu bilgisayarla fotoğraf veya dosya paylaşmıyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="713"/>
+        <location filename="rust_strings.h" line="723"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>Telefon şu anda bağlı değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="715"/>
+        <location filename="rust_strings.h" line="725"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Fotoğraf panoya kopyalanamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="716"/>
+        <location filename="rust_strings.h" line="726"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Fotoğraf kopyalanamadı. %1 klasöründe.</translation>
     </message>
@@ -11568,320 +11558,511 @@ Neler gerekir
         <translation>Kopyala</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="708"/>
+        <location filename="rust_strings.h" line="714"/>
         <source>Save</source>
         <translation>Kaydet</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="701"/>
+        <source>Couldn&apos;t download all selected items. The phone originals were kept.</source>
+        <translation>Tüm öğeler indirilemedi. Özgün dosyalar telefonda kaldı.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="703"/>
+        <source>Couldn&apos;t prepare the clipboard. Downloaded items are in Downloads.</source>
+        <translation>Pano hazırlanamadı. Dosyalar İndirilenler klasöründe.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="704"/>
+        <source>Couldn&apos;t set the clipboard. The phone originals were kept.</source>
+        <translation>Panoya yazılamadı. Özgün dosyalar telefonda kaldı.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="707"/>
+        <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
+        <translation>%2 öğeden %1 tanesi kaydedildikten sonra taşıma durdu. Özgün dosyalar telefonda kaldı.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="708"/>
+        <source>Moved %1 items to %2.</source>
+        <translation>%1 öğe %2 konumuna taşındı.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="709"/>
+        <source>Moved 1 item to %1.</source>
+        <translation>1 öğe %1 konumuna taşındı.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="727"/>
+        <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
+        <translation>Orijinalleri taşımak için telefondaki NectarLink’i güncelleyin. Yine de bir kopya kaydedebilirsiniz.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="698"/>
+        <source>%1 saved · %2 failed to save · %3 not fetched</source>
+        <translation>%1 kaydedildi · %2 kaydedilemedi · %3 indirilmedi</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="716"/>
+        <source>Saved 1 item to %1.</source>
+        <translation>1 öğe %1 konumuna kaydedildi.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="717"/>
+        <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
+        <translation>%1 konumuna kaydedildi. Hangi orijinallerin taşındığını telefonun çöp kutusundan kontrol edin.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="718"/>
+        <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
+        <translation>%1 konumuna kaydedildi. %3 orijinalin %2 tanesi telefonun çöp kutusuna taşındı.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="719"/>
+        <source>Select at most %1 items at once.</source>
+        <translation>Aynı anda en fazla %1 öğe seçin.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="720"/>
+        <source>Select at most %1 items to share at once.</source>
+        <translation>Paylaşmak için en fazla %1 öğe seçin.</translation>
     </message>
 </context>
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="114"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="560"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="151"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="819"/>
         <source>All photos</source>
         <translation>Tüm fotoğraflar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="118"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="155"/>
         <source>Album</source>
         <translation>Albüm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="143"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="158"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="180"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="195"/>
         <source>Today</source>
         <translation>Bugün</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="144"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="159"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="181"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="196"/>
         <source>Yesterday</source>
         <translation>Dün</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="182"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="219"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="461"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="667"/>
         <source>Choose default folder for saved photos</source>
         <translation>Kaydedilen fotoğraflar için varsayılan klasörü seçin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="468"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="682"/>
         <source>Save to folder</source>
         <translation>Klasöre kaydet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="497"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="756"/>
         <source>Photos</source>
         <translation>Fotoğraflar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="498"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="879"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="757"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1144"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 bağlı değil</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="507"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="766"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>Fotoğraflara ve albümlere göz atmak için telefonunuzu eşleştirin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="508"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="893"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="767"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1158"/>
         <source>Connect %1 to view photos.</source>
         <translation>Fotoğrafları görmek için %1 cihazını bağlayın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="529"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="788"/>
         <source>Albums</source>
         <translation>Albümler</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="536"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="795"/>
         <source>Refresh</source>
         <translation>Yenile</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="634"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="895"/>
         <source>%1+ items</source>
         <translation>%1+ öğe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="635"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="896"/>
         <source>1 item</source>
         <translation>1 öğe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="635"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="896"/>
         <source>%1 items</source>
         <translation>%1 öğe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="661"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="651"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="722"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="922"/>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="671"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="932"/>
         <source>Photo</source>
         <translation>Fotoğraf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="671"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="932"/>
         <source>Take photo</source>
         <translation>Fotoğraf çek</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="681"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="942"/>
         <source>Scan</source>
         <translation>Tara</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="681"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="942"/>
         <source>Scan document</source>
         <translation>Belge tara</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="706"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="967"/>
         <source>Select</source>
         <translation>Seç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="722"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="987"/>
         <source>Cancel selection</source>
         <translation>Seçimi iptal et</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="730"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
         <source>%1 selected</source>
         <translation>%1 seçildi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="731"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="998"/>
         <source>Select items</source>
         <translation>Öğeleri seç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="731"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="998"/>
         <source>Click items to select</source>
         <translation>Seçmek için öğelere tıklayın</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="739"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
         <source>Select all</source>
         <translation>Tümünü seç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="739"/>
-        <source>Select first 500</source>
-        <translation>İlk 500&apos;ü seç</translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="757"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1189"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="580"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1024"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1648"/>
         <source>Copy</source>
         <translation>Kopyala</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="771"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1203"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="613"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1083"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1719"/>
         <source>Share</source>
         <translation>Paylaş</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="785"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="572"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1037"/>
         <source>Open</source>
         <translation>Aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="801"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1232"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="625"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="653"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1095"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1675"/>
         <source>Delete</source>
         <translation>Sil</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="822"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1052"/>
         <source>Save (%1)</source>
         <translation>Kaydet (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="823"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1245"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="592"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1053"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1687"/>
         <source>Save</source>
         <translation>Kaydet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="834"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1256"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="606"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1073"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1706"/>
         <source>Save to folder…</source>
         <translation>Klasöre kaydet…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="801"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1232"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="642"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1095"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1675"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>Telefonun çöp kutusuna taşınsın mı?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="28"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="31"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="30"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="33"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>Telefonun çöp kutusuna taşımak için tekrar basın</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="30"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="32"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>Hepsini telefonun çöp kutusuna taşımak için tekrar basın</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="877"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1142"/>
         <source>Photos are off for %1</source>
         <translation>%1 için fotoğraflar kapalı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="878"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1143"/>
         <source>Allow photos on %1</source>
         <translation>%1 cihazında fotoğraflara izin verin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="880"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1145"/>
         <source>Couldn&apos;t load photos</source>
         <translation>Fotoğraflar yüklenemedi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="889"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1154"/>
         <source>Enable Photos in Settings.</source>
         <translation>Ayarlar&apos;da Fotoğraflar&apos;ı etkinleştirin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="891"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1156"/>
         <source>Grant photos permission on %1.</source>
         <translation>%1 cihazında fotoğraf izni verin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="894"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1159"/>
         <source>Unable to load photos.</source>
         <translation>Fotoğraflar yüklenemiyor.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="906"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1171"/>
         <source>Try again</source>
         <translation>Tekrar dene</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="928"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1193"/>
         <source>No photos or videos</source>
         <translation>Fotoğraf veya video yok</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1136"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1596"/>
         <source>Back to gallery</source>
         <translation>Galeriye dön</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1216"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1367"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1660"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1831"/>
         <source>Play video</source>
         <translation>Videoyu oynat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1216"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1660"/>
         <source>Open in Photos</source>
         <translation>Fotoğraflar&apos;da aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1318"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1782"/>
         <source>This photo&apos;s format can&apos;t be shown here at full size. Open in Photos shows it.</source>
         <translation>Bu fotoğrafın biçimi burada tam boyutta gösterilemiyor. Fotoğraflar&apos;da aç ile görebilirsin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1345"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1809"/>
         <source>Loading full resolution…</source>
         <translation>Tam çözünürlük yükleniyor…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1418"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1882"/>
         <source>Previous photo</source>
         <translation>Önceki fotoğraf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1431"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1895"/>
         <source>Next photo</source>
         <translation>Sonraki fotoğraf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1519"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1983"/>
         <source>%1</source>
         <translation>%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1716"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="2180"/>
         <source>Select photo</source>
         <translation>Fotoğrafı seç</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="599"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="710"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="724"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1065"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1698"/>
+        <source>Move</source>
+        <translation>Taşı</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="646"/>
+        <source>Move %1 selected items to the phone&apos;s trash.</source>
+        <translation>Seçili %1 öğeyi telefonun çöp kutusuna taşı.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="716"/>
+        <source>Save %1 selected items to %2, then move the originals to the phone&apos;s trash.</source>
+        <translation>Seçilen %1 öğeyi %2 konumuna kaydet, ardından orijinalleri telefonun çöp kutusuna taşı.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="996"/>
+        <source>%1 selected · limit reached</source>
+        <translation>%1 seçildi · sınıra ulaşıldı</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
+        <source>Select first %1</source>
+        <translation>İlk %1 öğeyi seç</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
+        <source>Select loaded (%1)</source>
+        <translation>Yüklenenleri seç (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1394"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1446"/>
+        <source>Transfers</source>
+        <translation>Aktarımlar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1444"/>
+        <source>Moving %1 items</source>
+        <translation>%1 öğe taşınıyor</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1445"/>
+        <source>Saving %1 items</source>
+        <translation>%1 öğe kaydediliyor</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1446"/>
+        <source>Transfers · %1</source>
+        <translation>Aktarımlar · %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1455"/>
+        <source>To %1</source>
+        <translation>Hedef: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1474"/>
+        <source>Batch %1/%2 · %3 saved · %4 queued</source>
+        <translation>Grup %1/%2 · %3 kaydedildi · %4 sırada</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1485"/>
+        <source>Preparing or finishing photos…</source>
+        <translation>Fotoğraflar hazırlanıyor veya işlem tamamlanıyor…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1514"/>
+        <source>Paused</source>
+        <translation>Duraklatıldı</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1515"/>
+        <source>Waiting for %1</source>
+        <translation>%1 bekleniyor</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1516"/>
+        <source>%1% · %2 / %3</source>
+        <translation>%1% · %2 / %3</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1517"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1517"/>
+        <source>0 B</source>
+        <translation>0 B</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1518"/>
+        <source>%1/s</source>
+        <translation>%1/s</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1527"/>
+        <source>Resume</source>
+        <translation>Sürdür</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1527"/>
+        <source>Pause</source>
+        <translation>Duraklat</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1534"/>
+        <source>Cancel transfer</source>
+        <translation>Aktarımı iptal et</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1545"/>
+        <source>Transfer progress</source>
+        <translation>Aktarım ilerlemesi</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1546"/>
+        <source>%1%</source>
+        <translation>%1%</translation>
     </message>
 </context>
 <context>

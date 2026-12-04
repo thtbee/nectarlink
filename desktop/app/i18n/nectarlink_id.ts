@@ -11358,87 +11358,77 @@ Kebutuhannya
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="698"/>
-        <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
-        <translation>%1 dari %2 tidak dapat dipindahkan ke %3. Berkas berada di %4.</translation>
-    </message>
-    <message>
         <location filename="rust_strings.h" line="699"/>
         <source>Copied to clipboard.</source>
         <translation>Disalin ke papan klip.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="701"/>
+        <location filename="rust_strings.h" line="702"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>Tidak dapat membuka jendela berbagi. Coba Simpan saja.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="703"/>
+        <location filename="rust_strings.h" line="706"/>
         <source>From %1</source>
         <translation>Dari %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="704"/>
+        <location filename="rust_strings.h" line="710"/>
         <source>New photo</source>
         <translation>Foto baru</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="705"/>
+        <location filename="rust_strings.h" line="711"/>
         <source>New screenshot</source>
         <translation>Tangkapan layar baru</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="706"/>
+        <location filename="rust_strings.h" line="712"/>
         <source>No recent photos found on the phone.</source>
         <translation>Tidak ditemukan foto terbaru di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="707"/>
+        <location filename="rust_strings.h" line="713"/>
         <source>Opening latest photo…</source>
         <translation>Membuka foto terbaru…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="709"/>
+        <location filename="rust_strings.h" line="715"/>
         <source>Saved %1 items to %2.</source>
         <translation>%1 item disimpan ke %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="710"/>
-        <source>Saved %1 to %2.</source>
-        <translation>%1 disimpan ke %2.</translation>
-    </message>
-    <message>
-        <location filename="rust_strings.h" line="714"/>
+        <location filename="rust_strings.h" line="724"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Ponsel menyimpannya. Menghapus dari PC memerlukan akses Semua berkas di ponsel (Android 11 atau lebih baru).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="702"/>
+        <location filename="rust_strings.h" line="705"/>
         <source>Deleted %1 of %2.</source>
         <translation>%1 dari %2 dihapus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="711"/>
+        <location filename="rust_strings.h" line="721"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>Foto itu tidak ada lagi di ponsel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="712"/>
+        <location filename="rust_strings.h" line="722"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>Ponsel tidak membagikan foto atau berkas dengan PC ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="713"/>
+        <location filename="rust_strings.h" line="723"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>Ponsel tidak terhubung saat ini.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="715"/>
+        <location filename="rust_strings.h" line="725"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Foto tidak dapat disalin ke papan klip.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="716"/>
+        <location filename="rust_strings.h" line="726"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Foto tidak dapat disalin. Berkas berada di %1.</translation>
     </message>
@@ -11456,320 +11446,511 @@ Kebutuhannya
         <translation>Salin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="708"/>
+        <location filename="rust_strings.h" line="714"/>
         <source>Save</source>
         <translation>Simpan</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="701"/>
+        <source>Couldn&apos;t download all selected items. The phone originals were kept.</source>
+        <translation>Tidak semua item dapat diunduh. File asli tetap ada di ponsel.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="703"/>
+        <source>Couldn&apos;t prepare the clipboard. Downloaded items are in Downloads.</source>
+        <translation>Papan klip tidak dapat disiapkan. File ada di folder Unduhan.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="704"/>
+        <source>Couldn&apos;t set the clipboard. The phone originals were kept.</source>
+        <translation>Papan klip tidak dapat diisi. File asli tetap ada di ponsel.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="707"/>
+        <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
+        <translation>Pemindahan berhenti setelah menyimpan %1 dari %2 item. File asli tetap ada di ponsel.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="708"/>
+        <source>Moved %1 items to %2.</source>
+        <translation>%1 item dipindahkan ke %2.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="709"/>
+        <source>Moved 1 item to %1.</source>
+        <translation>1 item dipindahkan ke %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="727"/>
+        <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
+        <translation>Perbarui NectarLink di ponsel untuk memindahkan file asli. Anda masih dapat menyimpan salinan.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="698"/>
+        <source>%1 saved · %2 failed to save · %3 not fetched</source>
+        <translation>%1 disimpan · %2 gagal disimpan · %3 belum diunduh</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="716"/>
+        <source>Saved 1 item to %1.</source>
+        <translation>1 item disimpan ke %1.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="717"/>
+        <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
+        <translation>Disimpan ke %1. Periksa sampah ponsel untuk melihat file asli yang dipindahkan.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="718"/>
+        <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
+        <translation>Disimpan ke %1. %2 dari %3 file asli dipindahkan ke sampah ponsel.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="719"/>
+        <source>Select at most %1 items at once.</source>
+        <translation>Pilih maksimal %1 item sekaligus.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="720"/>
+        <source>Select at most %1 items to share at once.</source>
+        <translation>Pilih maksimal %1 item untuk dibagikan.</translation>
     </message>
 </context>
 <context>
     <name>PhotosPage</name>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="114"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="560"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="151"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="819"/>
         <source>All photos</source>
         <translation>Semua foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="118"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="155"/>
         <source>Album</source>
         <translation>Album</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="143"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="158"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="180"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="195"/>
         <source>Today</source>
         <translation>Hari ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="144"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="159"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="181"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="196"/>
         <source>Yesterday</source>
         <translation>Kemarin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="182"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="219"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="183"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="220"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="461"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="667"/>
         <source>Choose default folder for saved photos</source>
         <translation>Pilih folder default untuk foto tersimpan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="468"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="682"/>
         <source>Save to folder</source>
         <translation>Simpan ke folder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="497"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="756"/>
         <source>Photos</source>
         <translation>Foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="498"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="879"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="757"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1144"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 tidak terhubung</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="507"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="766"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>Pasangkan ponsel Anda untuk menelusuri foto dan album.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="508"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="893"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="767"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1158"/>
         <source>Connect %1 to view photos.</source>
         <translation>Hubungkan %1 untuk melihat foto.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="529"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="788"/>
         <source>Albums</source>
         <translation>Album</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="536"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="795"/>
         <source>Refresh</source>
         <translation>Muat ulang</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="634"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="895"/>
         <source>%1+ items</source>
         <translation>%1+ item</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="635"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="896"/>
         <source>1 item</source>
         <translation>1 item</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="635"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="896"/>
         <source>%1 items</source>
         <translation>%1 item</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="661"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="651"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="722"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="922"/>
         <source>Cancel</source>
         <translation>Batal</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="671"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="932"/>
         <source>Photo</source>
         <translation>Foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="671"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="932"/>
         <source>Take photo</source>
         <translation>Ambil foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="681"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="942"/>
         <source>Scan</source>
         <translation>Pindai</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="681"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="942"/>
         <source>Scan document</source>
         <translation>Pindai dokumen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="706"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="967"/>
         <source>Select</source>
         <translation>Pilih</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="722"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="987"/>
         <source>Cancel selection</source>
         <translation>Batalkan pilihan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="730"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
         <source>%1 selected</source>
         <translation>%1 dipilih</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="731"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="998"/>
         <source>Select items</source>
         <translation>Pilih item</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="731"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="998"/>
         <source>Click items to select</source>
         <translation>Klik item untuk memilih</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="739"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
         <source>Select all</source>
         <translation>Pilih semua</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="739"/>
-        <source>Select first 500</source>
-        <translation>Pilih 500 pertama</translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="757"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1189"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="580"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1024"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1648"/>
         <source>Copy</source>
         <translation>Salin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="771"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1203"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="613"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1083"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1719"/>
         <source>Share</source>
         <translation>Bagikan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="785"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="572"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1037"/>
         <source>Open</source>
         <translation>Buka</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="801"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1232"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="625"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="653"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1095"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1675"/>
         <source>Delete</source>
         <translation>Hapus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="822"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1052"/>
         <source>Save (%1)</source>
         <translation>Simpan (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="823"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1245"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="592"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1053"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1687"/>
         <source>Save</source>
         <translation>Simpan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="834"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1256"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="606"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1073"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1706"/>
         <source>Save to folder…</source>
         <translation>Simpan ke folder…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="801"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1232"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="642"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1095"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1675"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>Pindahkan ke sampah ponsel?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="28"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="31"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="30"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="33"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>Tekan lagi untuk memindahkannya ke sampah ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="30"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="32"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>Tekan lagi untuk memindahkan semuanya ke sampah ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="877"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1142"/>
         <source>Photos are off for %1</source>
         <translation>Foto dimatikan untuk %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="878"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1143"/>
         <source>Allow photos on %1</source>
         <translation>Izinkan foto di %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="880"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1145"/>
         <source>Couldn&apos;t load photos</source>
         <translation>Tidak dapat memuat foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="889"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1154"/>
         <source>Enable Photos in Settings.</source>
         <translation>Aktifkan Foto di Pengaturan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="891"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1156"/>
         <source>Grant photos permission on %1.</source>
         <translation>Berikan izin foto di %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="894"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1159"/>
         <source>Unable to load photos.</source>
         <translation>Tidak dapat memuat foto.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="906"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1171"/>
         <source>Try again</source>
         <translation>Coba lagi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="928"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1193"/>
         <source>No photos or videos</source>
         <translation>Tidak ada foto atau video</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1136"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1596"/>
         <source>Back to gallery</source>
         <translation>Kembali ke galeri</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1216"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1367"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1660"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1831"/>
         <source>Play video</source>
         <translation>Putar video</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1216"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1660"/>
         <source>Open in Photos</source>
         <translation>Buka di Foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1318"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1782"/>
         <source>This photo&apos;s format can&apos;t be shown here at full size. Open in Photos shows it.</source>
         <translation>Format foto ini tidak dapat ditampilkan dalam ukuran penuh di sini. Buka di Foto akan menampilkannya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1345"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1809"/>
         <source>Loading full resolution…</source>
         <translation>Memuat resolusi penuh…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1418"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1882"/>
         <source>Previous photo</source>
         <translation>Foto sebelumnya</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1431"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1895"/>
         <source>Next photo</source>
         <translation>Foto berikutnya</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1519"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1983"/>
         <source>%1</source>
         <translation>%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1716"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="2180"/>
         <source>Select photo</source>
         <translation>Pilih foto</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="599"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="710"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="724"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1065"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1698"/>
+        <source>Move</source>
+        <translation>Pindahkan</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="646"/>
+        <source>Move %1 selected items to the phone&apos;s trash.</source>
+        <translation>Pindahkan %1 item terpilih ke sampah ponsel.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="716"/>
+        <source>Save %1 selected items to %2, then move the originals to the phone&apos;s trash.</source>
+        <translation>Simpan %1 item terpilih ke %2, lalu pindahkan file asli ke sampah ponsel.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="996"/>
+        <source>%1 selected · limit reached</source>
+        <translation>%1 dipilih · batas tercapai</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1005"/>
+        <source>Select first %1</source>
+        <translation>Pilih %1 pertama</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
+        <source>Select loaded (%1)</source>
+        <translation>Pilih yang dimuat (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1394"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1446"/>
+        <source>Transfers</source>
+        <translation>Transfer</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1444"/>
+        <source>Moving %1 items</source>
+        <translation>Memindahkan %1 item</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1445"/>
+        <source>Saving %1 items</source>
+        <translation>Menyimpan %1 item</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1446"/>
+        <source>Transfers · %1</source>
+        <translation>Transfer · %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1455"/>
+        <source>To %1</source>
+        <translation>Ke %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1474"/>
+        <source>Batch %1/%2 · %3 saved · %4 queued</source>
+        <translation>Batch %1/%2 · %3 tersimpan · %4 dalam antrean</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1485"/>
+        <source>Preparing or finishing photos…</source>
+        <translation>Menyiapkan atau menyelesaikan foto…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1514"/>
+        <source>Paused</source>
+        <translation>Dijeda</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1515"/>
+        <source>Waiting for %1</source>
+        <translation>Menunggu %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1516"/>
+        <source>%1% · %2 / %3</source>
+        <translation>%1% · %2 / %3</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1517"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1517"/>
+        <source>0 B</source>
+        <translation>0 B</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1518"/>
+        <source>%1/s</source>
+        <translation>%1/s</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1527"/>
+        <source>Resume</source>
+        <translation>Lanjutkan</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1527"/>
+        <source>Pause</source>
+        <translation>Jeda</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1534"/>
+        <source>Cancel transfer</source>
+        <translation>Batalkan transfer</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1545"/>
+        <source>Transfer progress</source>
+        <translation>Progres transfer</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PhotosPage.qml" line="1546"/>
+        <source>%1%</source>
+        <translation>%1%</translation>
     </message>
 </context>
 <context>

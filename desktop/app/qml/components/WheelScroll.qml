@@ -16,6 +16,8 @@ Item {
     required property Flickable flick
     // Pixels for one notch (120 units of angle) when no pixel distance comes.
     property real notch: 120
+    // Keep queued mouse-wheel motion close enough for a paginated view to load.
+    property real maxAdvance: Infinity
     // The wheel is moving the view.
     readonly property bool active: glide.running || rest.running
     // The wheel moved the view; `settled` when it has come to rest.
@@ -40,12 +42,15 @@ Item {
             flick.cancelFlick()
             if (event.pixelDelta.y !== 0) {
                 glide.stop()
-                flick.contentY = scroller.clamp(flick.contentY - event.pixelDelta.y)
+                flick.contentY = scroller.clamp(flick.contentY - Math.max(-scroller.maxAdvance,
+                    Math.min(scroller.maxAdvance, event.pixelDelta.y)))
                 rest.restart()
             } else {
                 // From where the last notch is headed, so quick turns add up.
                 const from = glide.running ? glide.to : flick.contentY
-                const to = scroller.clamp(from - event.angleDelta.y / 120 * scroller.notch)
+                const delta = from - flick.contentY - event.angleDelta.y / 120 * scroller.notch
+                const to = scroller.clamp(flick.contentY + Math.max(-scroller.maxAdvance,
+                    Math.min(scroller.maxAdvance, delta)))
                 glide.stop()
                 glide.from = flick.contentY
                 glide.to = to

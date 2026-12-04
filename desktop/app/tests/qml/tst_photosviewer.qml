@@ -212,5 +212,13 @@ Item {
             compare(Photos.deleted, ["p0"])
             compare(page.viewerId, "p1")
         }
+
+        function test_select_loaded_respects_the_gallery_limit() {
+            Photos.fill(520)
+            page.selectAllLoaded()
+            compare(page.selectedCount, Photos.selectionLimit())
+            verify(page.selectedIds.indexOf("p499") >= 0)
+            verify(page.selectedIds.indexOf("p500") < 0)
+        }
     }
 }
