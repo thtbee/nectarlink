@@ -4322,6 +4322,7 @@ mod imp {
                 display: None,
                 app_user: None,
                 window: None,
+                notification_key: None,
             }
         }
 

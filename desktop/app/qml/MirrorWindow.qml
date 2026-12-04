@@ -127,6 +127,17 @@ Window {
             Keymap.lift(win.mirrorKey)
     }
 
+    function bringToFront() {
+        if (visibility === Window.Minimized) {
+            if (lastWindowedVisibility === Window.Maximized)
+                showMaximized()
+            else
+                showNormal()
+        }
+        raise()
+        requestActivate()
+    }
+
     function toggleFullscreen() {
         const wayland = Qt.platform.pluginName.startsWith("wayland")
         if (fullscreen) {

@@ -149,6 +149,7 @@ const OPTIONS: MirrorStart = MirrorStart {
     display: None,
     app_user: None,
     window: None,
+    notification_key: None,
 };
 /// A short burst, rather than seconds of old frames behind the user's input.
 const BACKLOG: usize = 8;
@@ -205,6 +206,8 @@ pub struct Shown {
     /// Stopped to start again (flexible display turned off): its stream's
     /// end starts it again instead of ending the window.
     pub restarting: bool,
+    /// The newest notification clicked while the app window was starting.
+    pending_notification: Option<String>,
 }
 
 /// A phone's apps that open in windows.
@@ -294,6 +297,7 @@ impl SavedWindows {
 #[derive(Debug)]
 struct State {
     windows: HashMap<Window, Shown>,
+    focus_requested: Option<Window>,
     /// Most recently focused or interacted-with mirror window.
     active_window: Option<Window>,
     /// Last clipboard text synced on window focus so unchanged text isn't resent.
@@ -357,6 +361,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             windows: HashMap::new(),
+            focus_requested: None,
             active_window: None,
             last_focus_clip: None,
             sound: HashSet::new(),
@@ -953,7 +958,7 @@ fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
 
 fn set_phase(window: Window, phase: Phase) {
     let showing = matches!(phase, Phase::Showing);
-    state(|s| {
+    let pending_notification = state(|s| {
         if showing && s.active_window.is_none() {
             s.active_window = Some(window);
         } else if !showing && s.active_window == Some(window) {
@@ -963,11 +968,14 @@ fn set_phase(window: Window, phase: Phase) {
                 .find(|(w, shown)| **w != window && matches!(shown.phase, Phase::Showing))
                 .map(|(w, _)| *w);
         }
-        if let Some(shown) = s.windows.get_mut(&window) {
-            shown.phase = phase;
-        }
+        let shown = s.windows.get_mut(&window)?;
+        shown.phase = phase;
+        shown.pending_notification.take()
     });
     if showing {
+        if let Some(key) = pending_notification {
+            open_notification_in_window(window, key);
+        }
         ensure_gamepad_loop();
     }
     core_host::host().hub.changed(Changes::MIRROR);
@@ -976,6 +984,10 @@ fn set_phase(window: Window, phase: Phase) {
 /// Where a mirroring stands (`None`: not asked, or closed).
 pub fn phase(window: &Window) -> Option<Phase> {
     state(|s| s.windows.get(window).map(|w| w.phase.clone()))
+}
+
+pub fn take_focus_request() -> Option<Window> {
+    state(|s| s.focus_requested.take())
 }
 
 /// Every mirroring the PC asked for, oldest first.
@@ -1257,7 +1269,16 @@ pub fn start(device: DeviceId) {
     let (stay_awake, screen_off) = state(|s| {
         // The phone's screen starts as it's set to, unless app windows already turned it off.
         s.reset_screen_off(&device);
-        s.windows.insert(window, Shown { phase: Phase::Asking, app: None, pkg: None, restarting: false });
+        s.windows.insert(
+            window,
+            Shown {
+                phase: Phase::Asking,
+                app: None,
+                pkg: None,
+                restarting: false,
+                pending_notification: None,
+            },
+        );
         power(s, &device)
     });
     let relayed = on_relay(&device);
@@ -1339,16 +1360,45 @@ pub fn keyboard_paste(device: DeviceId) {
 /// Opens one of the phone's apps in a window of its own (or does nothing
 /// when it's already open; reuses an ended window for that app).
 pub fn start_app(device: DeviceId, app_key: String, label: String) {
+    start_app_with_notification(device, app_key, label, None);
+}
+
+/// Opens one of the phone's apps in a window of its own from a notification,
+/// carrying the notification's key so the phone can open its deep link.
+pub fn start_app_from_notification(
+    device: DeviceId,
+    app_key: String,
+    label: String,
+    notification_key: String,
+) {
+    let key = (!notification_key.is_empty()).then_some(notification_key);
+    start_app_with_notification(device, app_key, label, key);
+}
+
+fn start_app_with_notification(
+    device: DeviceId,
+    app_key: String,
+    label: String,
+    notification_key: Option<String>,
+) {
     let Some((raw_pkg, app_user)) = nectarlink_core::parse_app_key(&app_key) else { return };
     let pkg = raw_pkg.to_owned();
     let key = nectarlink_core::app_key(&pkg, app_user);
-    let window = state(|s| {
-        if s.windows.iter().any(|(w, shown)| {
+    let mut notification_key = notification_key;
+    let focus = notification_key.is_some();
+    let (window, already_open) = state(|s| {
+        if let Some((&window, shown)) = s.windows.iter_mut().find(|(w, shown)| {
             w.device == device
                 && shown.pkg.as_deref() == Some(key.as_str())
                 && matches!(shown.phase, Phase::Asking | Phase::Showing)
         }) {
-            return None;
+            if focus {
+                s.focus_requested = Some(window);
+                if shown.phase == Phase::Asking {
+                    shown.pending_notification = notification_key.take();
+                }
+            }
+            return (window, true);
         }
         record_recent(s, &device, &key);
         let ended = s
@@ -1361,11 +1411,25 @@ pub fn start_app(device: DeviceId, app_key: String, label: String) {
         s.reset_screen_off(&device);
         s.windows.insert(
             window,
-            Shown { phase: Phase::Asking, app: Some(label), pkg: Some(key.clone()), restarting: false },
+            Shown {
+                phase: Phase::Asking,
+                app: Some(label),
+                pkg: Some(key),
+                restarting: false,
+                pending_notification: None,
+            },
         );
-        Some(window)
+        (window, false)
     });
-    let Some(window) = window else { return };
+    if already_open {
+        if let Some(key) = notification_key {
+            open_notification_in_window(window, key);
+        }
+        if focus {
+            core_host::host().hub.changed(Changes::MIRROR);
+        }
+        return;
+    }
     let (stay_awake, screen_off) = app_power(&window);
     let relayed = on_relay(&device);
     let quality = crate::settings::mirror_quality().for_device(&device);
@@ -1378,11 +1442,21 @@ pub fn start_app(device: DeviceId, app_key: String, label: String) {
             session: window.session,
             app: Some(pkg),
             app_user,
+            notification_key,
             stay_awake,
             screen_off,
             ..options
         },
     );
+}
+
+fn open_notification_in_window(window: Window, key: String) {
+    let Some(node) = core_host::node() else { return };
+    core_host::spawn(async move {
+        if let Err(error) = node.mirror_open_notification(window.device, window.session, key).await {
+            tracing::debug!(%error, "couldn't open a notification in the app window");
+        }
+    });
 }
 
 /// Reopens a mirroring window that ended (the screen or an app window).

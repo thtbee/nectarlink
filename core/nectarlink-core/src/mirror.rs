@@ -26,9 +26,10 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN, PacketKind,
     messages::{
         AppManage, AppsQuery, MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput,
-        MirrorNotice, MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound, MirrorStart,
-        MirrorStop, MirrorVolume, MirrorWindow, MirrorWindows, PhoneApp, PhoneApps, PointerAt, PointerEdge,
-        PointerEnter, PointerMove, PointerScreen, StreamHeader, app_manage, mirror, types,
+        MirrorNotice, MirrorOpenNotification, MirrorPower, MirrorResize, MirrorRotate, MirrorSession,
+        MirrorSound, MirrorStart, MirrorStop, MirrorVolume, MirrorWindow, MirrorWindows, PhoneApp, PhoneApps,
+        PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader, app_manage, mirror,
+        types,
     },
     read_video_packet, video_packet_header, write_frame,
 };
@@ -281,6 +282,23 @@ pub(crate) async fn request_keyframe(session: &Session, mirroring: u32) {
     if let Ok(env) = Envelope::new(types::MIRROR_KEYFRAME, &MirrorSession { session: mirroring }) {
         let _ = session.send(env).await;
     }
+}
+
+/// Opens a notification in an app window that is already streaming.
+pub(crate) async fn open_notification(
+    shared: &Shared,
+    session: &Session,
+    mirroring: u32,
+    key: String,
+) -> Result<()> {
+    if !shared.toggle_on(&session.peer, TOGGLE) {
+        return Err(Error::Denied);
+    }
+    let msg = MirrorOpenNotification { session: mirroring, key };
+    if !msg.is_valid() {
+        return Err(Error::Protocol("invalid mirrored notification request".into()));
+    }
+    session.send(Envelope::new(types::MIRROR_OPEN_NOTIFICATION, &msg)?).await
 }
 
 /// Resize an app window's display (`mirroring` != 0) on a phone.
@@ -818,6 +836,15 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::MIRROR_KEYFRAME => {
             let MirrorSession { session: mirroring } = env.body()?;
             tokio::task::spawn_blocking(move || platform.mirror_keyframe_requested(&peer, mirroring));
+        }
+        types::MIRROR_OPEN_NOTIFICATION => {
+            let request: MirrorOpenNotification = env.body()?;
+            if request.is_valid()
+                && shared.toggle_on(&peer, TOGGLE)
+                && shared.we_offer(mirror::VIRTUAL_DISPLAY)
+            {
+                platform.mirror_open_notification(&peer, request.session, &request.key);
+            }
         }
         types::MIRROR_RESIZE => {
             let resize: MirrorResize = env.body()?;
@@ -1571,6 +1598,7 @@ mod tests {
             display: None,
             app_user: None,
             window: None,
+            notification_key: None,
         }
     }
 

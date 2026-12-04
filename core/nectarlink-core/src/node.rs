@@ -4271,6 +4271,12 @@ impl Node {
         }
     }
 
+    /// Opens a notification in an existing mirrored app window.
+    pub async fn mirror_open_notification(&self, peer: DeviceId, mirroring: u32, key: String) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::mirror::open_notification(&self.shared, &session, mirroring, key).await
+    }
+
     /// Resizes an app window's display (`mirroring` != 0) on a phone; the app
     /// draws at `zoom` percent of its usual size (100: as it is).
     pub async fn mirror_resize(
