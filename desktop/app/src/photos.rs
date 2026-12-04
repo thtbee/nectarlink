@@ -58,6 +58,9 @@ enum Intent {
     /// Picked in the Messages composer's phone picker: staged as the
     /// attachment (`crate::phone_picker`), not kept.
     Attach { token: u64 },
+    /// Brought over to be dragged out of a mirror window onto the PC
+    /// (`crate::mirror_drag`): moved to its staging folder, not kept here.
+    DragOut { token: u64 },
 }
 
 #[derive(Debug, Default)]
@@ -258,9 +261,21 @@ pub(crate) fn attach_requested(transfer: String, token: u64) {
     asked(transfer, Intent::Attach { token });
 }
 
+/// A photo or video to drag out of a mirror window (`crate::mirror_drag`)
+/// is coming as `transfer`.
+pub(crate) fn drag_requested(transfer: String, token: u64) {
+    asked(transfer, Intent::DragOut { token });
+}
+
 fn asked(transfer: String, intent: Intent) {
-    let private =
-        matches!(intent, Intent::View { .. } | Intent::Copy { .. } | Intent::Share | Intent::Attach { .. });
+    let private = matches!(
+        intent,
+        Intent::View { .. }
+            | Intent::Copy { .. }
+            | Intent::Share
+            | Intent::Attach { .. }
+            | Intent::DragOut { .. }
+    );
     let id = transfer.clone();
     let done = state(|s| {
         let now = Instant::now();
@@ -304,6 +319,8 @@ fn finished(t: &Transfer) {
             let removed = state(|s| s.pending.remove(&t.id));
             if let Some(Intent::Attach { token }) = removed {
                 crate::phone_picker::failed(token, &nectarlink_core::Error::Internal(String::new()));
+            } else if let Some(Intent::DragOut { token }) = removed {
+                crate::mirror_drag::photo_failed(token);
             } else if removed.is_some() {
                 gallery_state(|g| {
                     g.saving = false;
@@ -340,6 +357,8 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
     let Some(first) = saved.first() else {
         if let Intent::Attach { token } = intent {
             crate::phone_picker::failed(token, &nectarlink_core::Error::NotFound);
+        } else if let Intent::DragOut { token } = intent {
+            crate::mirror_drag::photo_failed(token);
         }
         gallery_state(|g| {
             g.saving = false;
@@ -417,6 +436,12 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
                 node.delete_timeline_by_ref(transfer_id);
             }
             crate::phone_picker::downloaded(token, first.clone());
+        }
+        Intent::DragOut { token } => {
+            if let Some(node) = core_host::node() {
+                node.delete_timeline_by_ref(transfer_id);
+            }
+            crate::mirror_drag::photo_arrived(token, first.clone());
         }
         Intent::Share => {
             if let Some(node) = core_host::node() {
@@ -2138,22 +2163,27 @@ fn show_photo_error(error: &Error) {
     }
 }
 
-/// Sanitizes a photo's display name into a safe Windows filename for drag-and-drop.
-pub(crate) fn sanitize_drag_filename(raw_name: &str, fallback_ext: &str) -> String {
+/// `raw_name`'s last part as a file name every PC accepts (Windows' reserved
+/// names and characters taken out), or "" when nothing of it is left.
+pub(crate) fn safe_file_name(raw_name: &str) -> String {
     let leaf = raw_name.rsplit(['/', '\\']).next().unwrap_or(raw_name);
     let cleaned: String =
         leaf.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { '_' } else { c }).collect();
-    let mut name = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
-    name = name.trim_matches(['.', ' ']).chars().take(120).collect();
+    let name = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let name: String = name.trim_matches(['.', ' ']).chars().take(120).collect();
     let stem = name.split('.').next().unwrap_or_default().to_ascii_uppercase();
     let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
         || ((stem.starts_with("COM") || stem.starts_with("LPT"))
             && stem.len() == 4
             && stem.as_bytes()[3].is_ascii_digit());
+    if reserved { format!("_{name}") } else { name }
+}
+
+/// Sanitizes a photo's display name into a safe Windows filename for drag-and-drop.
+pub(crate) fn sanitize_drag_filename(raw_name: &str, fallback_ext: &str) -> String {
+    let mut name = safe_file_name(raw_name);
     if name.is_empty() {
         name = "photo".into();
-    } else if reserved {
-        name = format!("_{name}");
     }
     let ext = fallback_ext.trim_start_matches('.');
     let ext = if ext.is_empty() { "jpg" } else { ext };
@@ -2235,6 +2265,17 @@ fn stage_for_drag_in(id: &str, drag_dir: &Path) -> Option<PathBuf> {
         }
     }
     Some(dst)
+}
+
+/// The photo or video `id` from `device` as it came, if the gallery already
+/// brought it over (opened in the viewer, say): a mirror window's drag-out
+/// (`crate::mirror_drag`) takes it from here instead of asking again.
+pub(crate) fn cached_full(device: DeviceId, id: &str) -> Option<PathBuf> {
+    let dir = thumbs_dir(device);
+    let prefix = format!("full-{:016x}.", fingerprint(id));
+    std::fs::read_dir(&dir).ok()?.flatten().map(|e| e.path()).find(|p| {
+        p.is_file() && p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(&prefix))
+    })
 }
 
 /// Stages a gallery photo on disk under `<data_dir>/cache/photos/drag/<name>`

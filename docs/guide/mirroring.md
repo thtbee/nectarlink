@@ -41,6 +41,20 @@ Once `Assist` or `Elevated` is enabled on your phone:
 
 On Xiaomi, Redmi and POCO phones, `Elevated` control also needs **USB debugging (Security settings)** turned on in **Developer options**.
 
+### Dragging Files from the Mirror onto Your PC
+
+Files go the other way too: from the phone onto your desktop, into a folder, or into any app on the PC. Click **Drag files to your PC** (the download arrow) in the toolbar of a mirroring or app window. A tray opens over the bottom of the picture:
+
+- **Just shared**: files you sent to this PC from the phone while its window was open. Share from any app on the phone and pick **NectarLink**, and the file shows up here.
+- **Photos**: the phone's 30 latest photos and videos.
+- **Downloads**: the 30 newest files in the phone's `Download` folder.
+
+Press a tile and drag it where you want it. A file that isn't on the PC yet comes over first: the tile shows how far along it is, and the drag starts as soon as it's here, even if you're still holding it. Small files come over when you rest the pointer on them, so they're usually ready before you press. Hover a tile that's coming over and click the **x** to stop it. Closing the tray stops what's still on its way.
+
+When the phone sends a file while its window is open, a chip with its name shows over the picture for a moment. Drag the chip straight onto your PC, or click it to open the tray.
+
+**Photos** needs **Photos** and **Files** turned on for the phone, and photo access allowed on it. **Downloads** needs the phone to let this PC browse its files (the `storage` permission). A section the phone doesn't allow says how to turn it on; one an older phone doesn't offer isn't shown. **Just shared** works with every phone.
+
 ### Mirror Toolbar and Keyboard Shortcuts
 
 The `mirror` window header includes quick controls and keyboard shortcuts:
@@ -53,6 +67,7 @@ The `mirror` window header includes quick controls and keyboard shortcuts:
 | **Keep phone awake** | Toolbar icon | Prevents your phone's screen timeout from locking the device while mirroring is active. |
 | **Turn phone screen off** | Toolbar icon (`Elevated`) | Blanks your phone's physical OLED/LCD display while the `mirror` window continues running on your PC, and turns the physical display back on automatically when mirroring stops. |
 | **Lock phone** | Toolbar icon | Locks the phone, as its power button would. Shows when you can control the phone. |
+| **Drag files to your PC** | Toolbar icon | Opens the tray of the phone's files to drag onto the PC. See [Dragging Files from the Mirror onto Your PC](#dragging-files-from-the-mirror-onto-your-pc). |
 | **Play the sound on the phone / here** | Toolbar icon | Stops sending the phone's sound to the PC so the phone plays it again, or brings it back to the PC. While it's on the phone, new mirroring leaves it there. |
 | **Hide the toolbar** | `Ctrl+Shift+T` | Hides the toolbar in every mirroring and app window, so it no longer covers the top corner of the app. `Ctrl+Shift+T` in a window, or **Settings › Screen › Toolbar in mirroring and app windows**, shows it again. |
 | **Toolbar beside the picture** | **Settings › Screen** | Gives the toolbar a strip of its own beside the phone's picture, so it never covers the app's buttons. The window grows by the strip, and the toolbar stays in view. Drag it by its grip to the top or the bottom, or to the left or the right for the side bar. |
@@ -141,12 +156,15 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 ## Data and Privacy
 
 - **Live streaming only**: Video frames and audio samples are encoded in hardware, transmitted directly over your end-to-end encrypted QUIC connection, and decoded into GPU textures in memory. Nothing is recorded to disk unless you explicitly press **Save screenshot** (`Ctrl+S`) or **Record video** (`Ctrl+R`).
+- **Files dragged out of the mirror**: A photo or file brought over for a drag waits in NectarLink's cache folder until it's dropped. Each one goes after an hour, the oldest go first beyond 2 GB, and all of them go when NectarLink quits or starts, or when you unpair the phone. They don't show in **Transfers** or **Timeline**. Files you dropped stay where you dropped them.
+- **Screen-edge file drop**: The pill leaves the files a mirror window offers alone, both the ones brought over for a drag and the ones under **Just shared**, so one let go over it isn't sent back to the phone it came from.
 - **Session log in `Timeline`**: When a mirroring session ends, `Timeline` records a single summary entry noting the device name and session duration (without storing any video or screenshots).
 - **Your phone's app list**: It goes to the PC only when **Apps** asks for it. Turned-off apps are listed only for a PC that can look after them, and the PC never saves them. Neither side logs which apps you have or which one you managed.
 - **Consent and visibility**: Phone-to-PC mirroring shows a persistent **Sharing your screen with `<PC>`** notification on your phone with a **Stop** button (and an **app is open in a window on a PC** notification with **Close all** when using `app window` streaming). PC-to-phone reverse mirroring requires PC consent and shows a persistent **Stop sharing** banner on the PC.
 
 ## Limits
 
+- **Dragging from inside a phone app**: Android doesn't show the PC a drag inside a phone app, so a long press in Google Photos or Files can't be pulled past the window's edge. Share it to NectarLink instead (it shows up under **Just shared**), or pick it in the tray.
 - **`FLAG_SECURE` Protected Content**: Android apps that set the `FLAG_SECURE` window flag (such as banking apps, password managers, and DRM-protected video streaming apps like Netflix) render black inside `Standard` and `Assist` `MediaProjection` streams by Android OS design.
 - **Audio Capture Rules and `REMOTE_SUBMIX`**: Standard Android 10+ `AudioPlaybackCapture` captures apps that allow playback capture (`USAGE_MEDIA`, `USAGE_GAME`). Apps that opt out of playback capture in their manifest cannot be captured at `Standard` or `Assist`. At `Elevated`, NectarLink attempts internal audio capture via `REMOTE_SUBMIX` (`UID 2000`), which works on AOSP/Pixel builds but may be blocked by custom SELinux policies on some OEM ROMs (falling back automatically to standard playback capture).
 - **HarmonyOS 5 and later**: The phone's screen shows on the PC, but HarmonyOS doesn't let Android apps control it, so `Assist` and `Elevated` can't be turned on. The mirror window says so and shows no controls that need them. HarmonyOS 4 and older work like Android.
