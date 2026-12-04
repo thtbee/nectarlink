@@ -159,9 +159,8 @@ Item {
         visible: page.deviceId.length === 0 || !page.available
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 40; height: 40
-            stroke: 1.5
-            path: Icons.apps
+            size: 40
+            name: Icons.apps
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -219,8 +218,8 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18
-                    path: Icons.search
+                    size: 20
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -403,9 +402,8 @@ Item {
                 spacing: 8
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 40; height: 40
-                    stroke: 1.6
-                    path: Icons.download
+                    name: Icons.download
+                    size: Theme.icon2xl
                     color: Theme.primaryContainerContent
                 }
                 Txt {
@@ -496,8 +494,8 @@ Item {
                     Accessible.name: qsTr("Clone")
                     Icon {
                         anchors.centerIn: parent
-                        width: 10; height: 10
-                        path: Icons.copy
+                        size: 12
+                        name: Icons.copy
                         color: Theme.graphite ? Theme.surface : Theme.primaryContent
                     }
                 }

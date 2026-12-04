@@ -44,6 +44,8 @@ mod logging;
 mod mark;
 mod media;
 mod media_file;
+#[cfg(any(windows, target_os = "linux"))]
+mod media_tray;
 mod messages;
 mod messages_local;
 mod mirror;
@@ -86,6 +88,9 @@ mod startup;
 mod state;
 mod storage;
 mod transfers;
+// The macOS menu bar item doesn't use it (yet).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+mod tray_clicks;
 mod update_relay;
 mod updater;
 mod version;
@@ -124,10 +129,11 @@ use crate::{
     win::single_instance::{self, Instance},
 };
 
-/// How many fonts `build.rs` compiles in.
-const BUNDLED_FONTS: i32 = 4;
-/// The window icon's sizes, in pixels.
-const APP_ICON_SIZES: [i32; 8] = [16, 20, 24, 32, 40, 48, 64, 256];
+/// How many fonts `build.rs` compiles in: four text faces and the icon font.
+const BUNDLED_FONTS: i32 = 5;
+/// The window icon's sizes, in pixels: the same as the .exe icon's
+/// (`build.rs`), so title bars and Alt+Tab get an exact size at any scale.
+const APP_ICON_SIZES: [i32; 15] = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
 
 /// The mark at every window icon size, as straight-alpha RGBA.
 fn app_icons() -> Vec<(i32, Vec<u8>)> {

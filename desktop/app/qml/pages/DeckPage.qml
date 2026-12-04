@@ -296,8 +296,8 @@ Item {
                             spacing: 6
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 15; height: 15
-                                path: DeckController.muted ? Icons.soundOff : Icons.speaker
+                                size: 18
+                                name: DeckController.muted ? Icons.soundOff : Icons.speaker
                                 color: Theme.surfaceContentVariant
                             }
                             Txt {
@@ -313,8 +313,8 @@ Item {
                             spacing: 6
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 15; height: 15
-                                path: DeckController.micState === 1 ? Icons.micOff : Icons.mic
+                                size: 18
+                                name: DeckController.micState === 1 ? Icons.micOff : Icons.mic
                                 color: Theme.surfaceContentVariant
                             }
                             Txt {
@@ -330,8 +330,9 @@ Item {
                             spacing: 6
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 15; height: 15
-                                path: DeckController.playing ? Icons.play : Icons.pause
+                                size: 18
+                                name: DeckController.playing ? Icons.play : Icons.pause
+                                filled: true
                                 color: Theme.surfaceContentVariant
                             }
                             Txt {
@@ -522,8 +523,9 @@ Item {
 
                                     Icon {
                                         anchors.centerIn: parent
-                                        width: 14; height: 14
-                                        path: Icons.play
+                                        size: 16
+                                        name: Icons.play
+                                        filled: true
                                         color: Theme.surfaceContentVariant
                                     }
                                     HoverHandler { id: testHover; cursorShape: Qt.PointingHandCursor }
@@ -641,7 +643,8 @@ Item {
                         spacing: 6
                         Icon {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            path: Icons.plus
+                            size: Theme.iconLg
+                            name: Icons.plus
                             color: Theme.surfaceContentVariant
                         }
                         Txt {
@@ -795,7 +798,7 @@ Item {
                         width: 24; height: 24
                         color: Theme.graphite ? Theme.surfaceContainerHigh : Theme.secondaryContainer
                         imageUrl: editorSheet.tileImageUrl
-                        iconSize: 14
+                        iconSize: Theme.iconXs
                         iconPath: page.iconPathFor(editorSheet.tileIcon, editorSheet.actionKind)
                         iconColor: Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainerContent
                     }
@@ -1244,8 +1247,8 @@ Item {
                             }
                             Icon {
                                 anchors.centerIn: parent
-                                width: 15; height: 15
-                                path: page.iconPathFor(modelData, "")
+                                size: 18
+                                name: page.iconPathFor(modelData, "")
                                 color: chosen ? Theme.secondaryContainerContent : Theme.surfaceContent
                             }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }

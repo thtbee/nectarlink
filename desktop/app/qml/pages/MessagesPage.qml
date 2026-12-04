@@ -98,6 +98,15 @@ Item {
     readonly property var messages: { try { return JSON.parse(Messages.messages) } catch (e) { return [] } }
     readonly property var contacts: { try { return JSON.parse(PhoneCall.contacts) } catch (e) { return [] } }
     readonly property var availableApps: { try { return JSON.parse(Messages.availableApps) } catch (e) { return [] } }
+    readonly property bool hasUnreadThreads: threads.some(t => t.unread > 0)
+    readonly property string activeAppLabel: {
+        if (Messages.appFilter === "sms") return qsTr("SMS")
+        for (let i = 0; i < availableApps.length; i++) {
+            if (availableApps[i].key === Messages.appFilter)
+                return availableApps[i].label
+        }
+        return ""
+    }
     readonly property var openThread: threads.find(t => t.id === Messages.thread) || null
     readonly property bool ready: Messages.status === "ready"
     // The lists follow the phone's by changing only what differs, so a list
@@ -588,9 +597,8 @@ Item {
         visible: !list.visible && (page.deviceId.length === 0 || Messages.status !== "loading")
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 40; height: 40
-            stroke: 1.5
-            path: Icons.messages
+            size: 40
+            name: Icons.messages
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -643,8 +651,11 @@ Item {
             Txt {
                 anchors.left: parent.left
                 anchors.leftMargin: 20
+                anchors.right: selectThreadsButton.left
+                anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !threadSel.active
+                elide: Text.ElideRight
                 text: qsTr("Conversations")
                 role: "title"
             }
@@ -671,7 +682,21 @@ Item {
                 onClicked: Messages.refresh()
             }
             IconButton {
+                id: markAllReadButton
+                objectName: "markAllReadButton"
                 anchors.right: refreshButton.left
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !threadSel.active
+                iconPath: Icons.check
+                label: Messages.appFilter.length === 0 ? qsTr("Mark all as read")
+                    : page.activeAppLabel.length > 0 ? qsTr("Mark all %1 conversations as read").arg(page.activeAppLabel)
+                    : qsTr("Mark all as read")
+                enabled: page.hasUnreadThreads
+                onClicked: Messages.markAllRead(page.deviceId, Messages.appFilter)
+            }
+            IconButton {
+                id: selectThreadsButton
+                anchors.right: markAllReadButton.left
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !threadSel.active
                 objectName: "selectThreads"
@@ -741,8 +766,8 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16; height: 16
-                path: Icons.search
+                size: 18
+                name: Icons.search
                 color: Theme.surfaceContentVariant
             }
             TextInput {
@@ -897,8 +922,8 @@ Item {
                 spacing: 8
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 32; height: 32
-                    path: Icons.photo
+                    size: 32
+                    name: Icons.photo
                     color: Theme.primaryContainerContent
                 }
                 Txt {
@@ -1135,8 +1160,8 @@ Item {
                                 Accessible.onPressAction: page.removeRecipient(rcChip.index)
                                 Icon {
                                     anchors.centerIn: parent
-                                    width: 11; height: 11
-                                    path: Icons.close
+                                    size: 16
+                                    name: Icons.close
                                     color: rcRemoveMouse.containsMouse
                                         ? Theme.secondaryContainerContent
                                         : Theme.surfaceContentVariant
@@ -1761,9 +1786,9 @@ Item {
             border.color: row.picked ? Theme.primary : Theme.outline
             Icon {
                 anchors.centerIn: parent
-                width: 12; height: 12
+                size: 16
                 visible: row.picked
-                path: Icons.check
+                name: Icons.check
                 color: Theme.primaryContent
             }
         }
@@ -2020,8 +2045,8 @@ Item {
                                 color: bubble.mine ? Theme.primary : Theme.secondaryContainer
                                 Icon {
                                     anchors.centerIn: parent
-                                    width: 14; height: 14
-                                    path: Icons.speaker
+                                    size: 16
+                                    name: Icons.speaker
                                     color: bubble.mine ? Theme.primaryContent : Theme.secondaryContainerContent
                                 }
                             }
@@ -2089,9 +2114,9 @@ Item {
             border.color: bubble.picked ? Theme.primary : Theme.outline
             Icon {
                 anchors.centerIn: parent
-                width: 10; height: 10
+                size: 12
                 visible: bubble.picked
-                path: Icons.check
+                name: Icons.check
                 color: Theme.primaryContent
             }
         }
@@ -2375,8 +2400,8 @@ Item {
                             spacing: 10
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 16; height: 16
-                                path: attachItem.modelData.icon
+                                size: 18
+                                name: attachItem.modelData.icon
                                 color: Theme.surfaceContentVariant
                             }
                             Txt {

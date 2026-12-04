@@ -909,5 +909,76 @@ Item {
                 mouseMove(island.contentItem, 0, 0)
             }
         }
+
+        function test_expanding_and_collapsing_never_leaves_the_pill_blank() {
+            start("t1", "package.apk")
+            tryVerify(() => island.visible)
+            const compact = root.findByObjectName(island.contentItem, "compactView")
+            const expanded = root.findByObjectName(island.contentItem, "expandedView")
+            verify(compact !== null && expanded !== null)
+
+            // Under Reduced motion, switching views snaps with no blank frame.
+            compare(AppController.reduceMotion, true)
+            ring(true)
+            compare(expanded.visible, true)
+            compare(expanded.opacity, 1)
+            compare(compact.visible, false)
+            compare(compact.opacity, 0)
+            ring(false)
+            compare(compact.visible, true)
+            compare(compact.opacity, 1)
+            compare(expanded.visible, false)
+            compare(expanded.opacity, 0)
+
+            // With motion on, the outgoing view stays visible while fading out.
+            AppController.reduceMotion = false
+            try {
+                waitForRendering(island.contentItem)
+                ring(true)
+                verify(compact.visible, "compact view stays visible while fading out")
+                verify(compact.opacity + expanded.opacity > 0.5, "expanding never drops both views at once")
+                compare(island.animating, true)
+                tryCompare(expanded, "opacity", 1, 2000)
+                tryCompare(compact, "visible", false, 2000)
+
+                ring(false)
+                verify(expanded.visible, "expanded view stays visible while fading out")
+                verify(compact.opacity + expanded.opacity > 0.5, "collapsing never drops both views at once")
+                compare(island.animating, true)
+                tryCompare(compact, "opacity", 1, 2000)
+                tryCompare(expanded, "visible", false, 2000)
+            } finally {
+                AppController.reduceMotion = true
+                ring(false)
+                // The part that takes clicks shrinks a moment after the pill;
+                // the next test starts from the closed pill.
+                tryCompare(island, "inputOpen", false, 2000)
+            }
+        }
+
+        function test_step_aside_small_change_restarts_repaint_clock_when_motion_is_on() {
+            AppController.reduceMotion = false
+            try {
+                AppController.islandAwareForTest = true
+                AppController.islandCoverForTest = 0
+                start("t1", "a.zip")
+                tryVerify(() => island.visible)
+                island.peeking = false
+                tryCompare(island, "animating", false, 2000)
+
+                AppController.islandCoverForTest = 1
+                island.lookAround()
+                compare(island.small, true)
+                compare(island.animating, true, "shrinking to small restarts repaint clock")
+
+                tryCompare(island, "animating", false, 2000)
+                AppController.islandCoverForTest = 0
+                island.lookAround()
+                compare(island.small, false)
+                compare(island.animating, true, "expanding from small restarts repaint clock")
+            } finally {
+                AppController.reduceMotion = true
+            }
+        }
     }
 }

@@ -193,8 +193,8 @@ pub enum FeatureStatus {
     Locked {
         upgrade: Upgrade,
     },
-    /// `reason`: "deviceKinds", "android:<release>", "windows:<build>" or
-    /// "notOnThisDevice".
+    /// `reason`: "deviceKinds", "android:<release>", "windows:<build>",
+    /// "notOnThisDevice" or "harmonyos".
     Unsupported {
         reason: String,
     },

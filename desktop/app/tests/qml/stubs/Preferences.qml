@@ -49,9 +49,13 @@ QtObject {
     property bool nectarIslandTransfers: true
     property int nectarIslandSize: 100
     property string trayLeftClick: "open"
+    property string trayDoubleClick: "open"
     property string trayMiddleClick: "none"
+    property string trayMiddleDoubleClick: "none"
     property string trayWheel: "none"
     property string trayHover: "off"
+    property bool mediaTray: false
+    property bool mediaTrayKeep: false
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }

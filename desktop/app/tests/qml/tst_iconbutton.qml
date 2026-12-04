@@ -53,7 +53,7 @@ Item {
                 const child = item.children[i]
                 if (!child.visible)
                     continue
-                if (child.hasOwnProperty("path") && child.hasOwnProperty("filled"))
+                if (child.hasOwnProperty("name") && child.hasOwnProperty("filled"))
                     count++
                 count += visibleIcons(child)
             }
@@ -124,6 +124,19 @@ Item {
             compare(button.Accessible.description, "New changes")
             button.dot = false
             tryVerify(() => !d.visible, 2000, "and goes again")
+        }
+
+        // 36 with a 20 px icon, or compact: 32 with 18. Both leave an even
+        // margin, so the icon sits on whole pixels.
+        function test_sizes_leave_the_icon_on_whole_pixels() {
+            compare(button.implicitWidth, 36)
+            compare(button.implicitHeight, 36)
+            compare(button.iconSize, Theme.iconMd)
+            button.compact = true
+            compare(button.implicitWidth, 32)
+            compare(button.implicitHeight, 32)
+            compare(button.iconSize, Theme.iconSm)
+            button.compact = false
         }
     }
 }

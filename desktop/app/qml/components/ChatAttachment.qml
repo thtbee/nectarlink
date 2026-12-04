@@ -182,9 +182,10 @@ Item {
                     color: Qt.rgba(0, 0, 0, 0.6)
                     Icon {
                         anchors.centerIn: parent
-                        anchors.horizontalCenterOffset: 2
-                        width: 24; height: 24
-                        path: Icons.play
+                        size: Theme.iconLg
+                        name: Icons.play
+                        filled: true
+                        opticalX: 1
                         color: "#ffffff"
                     }
                 }
@@ -192,8 +193,8 @@ Item {
                     anchors.left: parent.left
                     anchors.bottom: parent.bottom
                     anchors.margins: 12
-                    width: 18; height: 18
-                    path: Icons.video
+                    size: 20
+                    name: Icons.video
                     color: Theme.surfaceContentVariant
                 }
             }
@@ -226,8 +227,8 @@ Item {
                 color: attachment.mine ? Theme.surfaceContainerLow : Theme.surfaceContainerHighest
                 Icon {
                     anchors.centerIn: parent
-                    width: 20; height: 20
-                    path: attachment.iconFor(attachment.kind, attachment.title)
+                    size: 24
+                    name: attachment.iconFor(attachment.kind, attachment.title)
                     color: Theme.primary
                 }
             }

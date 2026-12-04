@@ -48,10 +48,7 @@ mkdir -p \
     "${APPDIR}/usr/lib" \
     "${APPDIR}/usr/share/nectarlink" \
     "${APPDIR}/usr/share/applications" \
-    "${APPDIR}/usr/share/metainfo" \
-    "${APPDIR}/usr/share/icons/hicolor/256x256/apps" \
-    "${APPDIR}/usr/share/icons/hicolor/512x512/apps" \
-    "${APPDIR}/usr/share/icons/hicolor/scalable/apps"
+    "${APPDIR}/usr/share/metainfo"
 
 install -m 0755 "${BIN_PATH}" "${APPDIR}/usr/bin/nectarlink-desktop"
 AGENT_PATH="${AGENT_PATH:-$(dirname "${BIN_PATH}")/nectarlink-agent}"
@@ -84,15 +81,10 @@ install -m 0644 "${STAGE_DIR}/nectarlink.desktop" "${APPDIR}/usr/share/applicati
 install -m 0644 "${STAGE_DIR}/nectarlink.desktop" "${APPDIR}/nectarlink.desktop"
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${APPDIR}/usr/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
-if [[ -f "${REPO_ROOT}/assets/brand/icon.svg" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${APPDIR}/usr/share/icons/hicolor/scalable/apps/nectarlink.svg"
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${APPDIR}/nectarlink.svg"
-fi
-if [[ -f "${REPO_ROOT}/assets/brand/icon-512.png" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${APPDIR}/usr/share/icons/hicolor/512x512/apps/nectarlink.png"
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${APPDIR}/usr/share/icons/hicolor/256x256/apps/nectarlink.png"
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${APPDIR}/nectarlink.png"
-fi
+bash "${SCRIPT_DIR}/install-icons.sh" "${APPDIR}/usr/share/icons/hicolor"
+# The AppImage's own icon, at its top level.
+install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${APPDIR}/nectarlink.svg"
+install -m 0644 "${APPDIR}/usr/share/icons/hicolor/512x512/apps/nectarlink.png" "${APPDIR}/nectarlink.png"
 
 bundle_qt_runtime() {
     local qmake_bin="${QMAKE:-}"

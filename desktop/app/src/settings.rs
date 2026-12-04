@@ -291,26 +291,178 @@ macro_rules! tray_action {
     };
 }
 
-tray_action!(
+/// What a click on the tray icon can do (#657, #914), as saved in settings.json.
+/// Left-click, double-click, middle-click and middle double-click each pick one.
+/// The live value is kept as the action's place in [`TrayClickAction::ALL`], so
+/// the two must stay in the same order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum TrayClickAction {
+    /// Open the main window.
+    Open,
+    /// Show the main window, or hide it when it's showing (#992).
+    ToggleWindow,
+    /// Open the main window with the Command palette (#992).
+    CommandPalette,
+    /// Show or hide the Now playing flyout (#827).
+    Flyout,
+    /// Show or hide the File Shelf.
+    Shelf,
+    /// Open NectarLink with the Send files picker.
+    SendFiles,
+    /// Show the phone's screen.
+    Mirror,
+    /// The tray icon's menu, as a right-click shows it. Windows only.
+    Menu,
+    /// Play or pause what's playing.
+    PlayPause,
+    /// Open the main window on one of its pages (#992).
+    PageMessages,
+    PageCalls,
+    PageNotifications,
+    PagePhotos,
+    PageApps,
+    PageDeck,
+    None,
+}
+
+impl TrayClickAction {
+    const ALL: &[Self] = &[
+        Self::Open,
+        Self::ToggleWindow,
+        Self::CommandPalette,
+        Self::Flyout,
+        Self::Shelf,
+        Self::SendFiles,
+        Self::Mirror,
+        Self::Menu,
+        Self::PlayPause,
+        Self::PageMessages,
+        Self::PageCalls,
+        Self::PageNotifications,
+        Self::PagePhotos,
+        Self::PageApps,
+        Self::PageDeck,
+        Self::None,
+    ];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::ToggleWindow => "toggle_window",
+            Self::CommandPalette => "command_palette",
+            Self::Flyout => "flyout",
+            Self::Shelf => "shelf",
+            Self::SendFiles => "send_files",
+            Self::Mirror => "mirror",
+            Self::Menu => "menu",
+            Self::PlayPause => "play_pause",
+            Self::PageMessages => "page:messages",
+            Self::PageCalls => "page:calls",
+            Self::PageNotifications => "page:notifications",
+            Self::PagePhotos => "page:photos",
+            Self::PageApps => "page:apps",
+            Self::PageDeck => "page:deck",
+            Self::None => "none",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        let value = value.trim();
+        Self::ALL.iter().copied().find(|a| a.key().eq_ignore_ascii_case(value))
+    }
+
+    /// The main window's page this action opens, as `AppController.currentPage` names it.
+    pub fn page(self) -> Option<&'static str> {
+        match self {
+            Self::PageMessages => Some("messages"),
+            Self::PageCalls => Some("calls"),
+            Self::PageNotifications => Some("notifications"),
+            Self::PagePhotos => Some("photos"),
+            Self::PageApps => Some("apps"),
+            Self::PageDeck => Some("deck"),
+            _ => None,
+        }
+    }
+}
+
+/// Declares one tray click setting: its default (what that click did before
+/// #914), a parser that falls back to it, and the live value the tray reads.
+macro_rules! tray_click {
+    ($(#[$doc:meta])* $cell:ident, $get:ident, $set:ident, $default:ident, $normalize:ident, $fallback:expr) => {
+        $(#[$doc])*
+        static $cell: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new($fallback as u8);
+
+        fn $default() -> String {
+            $fallback.key().to_owned()
+        }
+
+        pub fn $normalize(value: &str) -> String {
+            TrayClickAction::parse(value).unwrap_or($fallback).key().to_owned()
+        }
+
+        #[cfg_attr(target_os = "macos", allow(dead_code))]
+        pub fn $get() -> TrayClickAction {
+            let raw = $cell.load(std::sync::atomic::Ordering::Relaxed);
+            TrayClickAction::ALL.get(usize::from(raw)).copied().unwrap_or($fallback)
+        }
+
+        pub fn $set(value: &str) {
+            let action = TrayClickAction::parse(value).unwrap_or($fallback);
+            $cell.store(action as u8, std::sync::atomic::Ordering::Relaxed);
+        }
+    };
+}
+
+tray_click!(
     /// What a left-click on the tray icon does.
-    TrayLeftAction,
     TRAY_LEFT_CLICK,
     tray_left_click,
-    store_tray_left_click,
+    set_tray_left_click,
     default_tray_left_click,
     normalize_tray_left_click,
-    [Open = "open", Flyout = "flyout"]
+    TrayClickAction::Open
 );
-tray_action!(
+tray_click!(
+    /// What a double-click on the tray icon does.
+    TRAY_DOUBLE_CLICK,
+    tray_double_click,
+    set_tray_double_click,
+    default_tray_double_click,
+    normalize_tray_double_click,
+    TrayClickAction::Open
+);
+tray_click!(
     /// What a middle-click on the tray icon does.
-    TrayMiddleAction,
     TRAY_MIDDLE_CLICK,
     tray_middle_click,
-    store_tray_middle_click,
+    set_tray_middle_click,
     default_tray_middle_click,
     normalize_tray_middle_click,
-    [None = "none", PlayPause = "play_pause", Flyout = "flyout"]
+    TrayClickAction::None
 );
+tray_click!(
+    /// What a middle double-click on the tray icon does. Nothing by default,
+    /// which keeps a middle-click from waiting to see if a second follows.
+    TRAY_MIDDLE_DOUBLE_CLICK,
+    tray_middle_double_click,
+    set_tray_middle_double_click,
+    default_tray_middle_double_click,
+    normalize_tray_middle_double_click,
+    TrayClickAction::None
+);
+
+/// The double-click setting for a settings file from before it existed: a
+/// double-click opened NectarLink when a left-click did, and added nothing
+/// when a left-click showed Now playing. "none" keeps that, and keeps one
+/// click on the flyout from waiting to see if a second follows.
+fn legacy_tray_double_click(left: &str) -> String {
+    if TrayClickAction::parse(left) == Some(TrayClickAction::Flyout) {
+        TrayClickAction::None.key().to_owned()
+    } else {
+        default_tray_double_click()
+    }
+}
 tray_action!(
     /// What scrolling over the tray icon does.
     TrayWheelAction,
@@ -332,14 +484,6 @@ tray_action!(
     [Off = "off", Flyout = "flyout"]
 );
 
-pub fn set_tray_left_click(action: &str) {
-    store_tray_left_click(action);
-}
-
-pub fn set_tray_middle_click(action: &str) {
-    store_tray_middle_click(action);
-}
-
 pub fn set_tray_wheel(action: &str) {
     let on = store_tray_wheel(action) == TrayWheelAction::Volume;
     crate::win::tray::set_wheel_enabled(on);
@@ -348,6 +492,32 @@ pub fn set_tray_wheel(action: &str) {
 pub fn set_tray_hover(action: &str) {
     let on = store_tray_hover(action) == TrayHoverAction::Flyout;
     crate::win::tray::set_hover_flyout(on);
+}
+
+/// The media tray icon (#911) is on, and it stays when nothing plays.
+static MEDIA_TRAY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static MEDIA_TRAY_KEEP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the media tray icon is on.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn media_tray() -> bool {
+    MEDIA_TRAY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Whether the media tray icon stays when nothing plays.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn media_tray_keep() -> bool {
+    MEDIA_TRAY_KEEP.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Turns the media tray icon on or off, and whether it stays when nothing
+/// plays; the icon follows at once.
+pub fn set_media_tray(on: bool, keep: bool) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let was = (MEDIA_TRAY.swap(on, Relaxed), MEDIA_TRAY_KEEP.swap(keep, Relaxed));
+    if was != (on, keep) {
+        crate::bridge::app::media_tray_settings_changed();
+    }
 }
 
 fn default_webcam_camera() -> String {
@@ -1071,18 +1241,32 @@ pub struct Settings {
     /// predates it, which holds `trayOneColour: false` only because every field is saved.
     #[serde(default)]
     pub tray_icon_default_applied: bool,
-    /// What left-clicking the tray icon does: "open" (default) or "flyout".
+    /// What left-clicking the tray icon does: a [`TrayClickAction`] key, "open" by default.
     #[serde(default = "default_tray_left_click", alias = "tray_left_click")]
     pub tray_left_click: String,
-    /// What middle-clicking the tray icon does: "none" (default), "play_pause", or "flyout".
+    /// What double-clicking the tray icon does: a [`TrayClickAction`] key. Empty in a
+    /// file from before #914, which [`Settings::sanitized`] fills in from the left-click.
+    #[serde(default, alias = "tray_double_click")]
+    pub tray_double_click: String,
+    /// What middle-clicking the tray icon does: a [`TrayClickAction`] key, "none" by default.
     #[serde(default = "default_tray_middle_click", alias = "tray_middle_click")]
     pub tray_middle_click: String,
+    /// What a middle double-click on the tray icon does: a [`TrayClickAction`] key,
+    /// "none" by default.
+    #[serde(default = "default_tray_middle_double_click", alias = "tray_middle_double_click")]
+    pub tray_middle_double_click: String,
     /// What scrolling the mouse wheel over the tray icon does: "none" (default) or "volume".
     #[serde(default = "default_tray_wheel", alias = "tray_wheel")]
     pub tray_wheel: String,
     /// What hovering over the tray icon does: "off" (default) or "flyout".
     #[serde(default = "default_tray_hover", alias = "tray_hover")]
     pub tray_hover: String,
+    /// A second tray icon for what's playing (#911), on Windows and Linux. Off by default.
+    #[serde(alias = "media_tray")]
+    pub media_tray: bool,
+    /// The media tray icon stays when nothing plays, instead of going away.
+    #[serde(alias = "media_tray_keep")]
+    pub media_tray_keep: bool,
     /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
     #[serde(default, alias = "detailed_log")]
     pub detailed_log: bool,
@@ -1567,9 +1751,13 @@ impl Default for Settings {
             tray_one_colour: default_tray_one_colour(),
             tray_icon_default_applied: true,
             tray_left_click: default_tray_left_click(),
+            tray_double_click: default_tray_double_click(),
             tray_middle_click: default_tray_middle_click(),
+            tray_middle_double_click: default_tray_middle_double_click(),
             tray_wheel: default_tray_wheel(),
             tray_hover: default_tray_hover(),
+            media_tray: false,
+            media_tray_keep: false,
             detailed_log: false,
             local_contacts_system: false,
             auto_clipboard: true,
@@ -1731,8 +1919,13 @@ impl Settings {
         }
         self.fluent_backdrop = normalize_fluent_backdrop(&self.fluent_backdrop);
         self.nectar_island_edge = normalize_island_edge(&self.nectar_island_edge);
+        if self.tray_double_click.trim().is_empty() {
+            self.tray_double_click = legacy_tray_double_click(&self.tray_left_click);
+        }
         self.tray_left_click = normalize_tray_left_click(&self.tray_left_click);
+        self.tray_double_click = normalize_tray_double_click(&self.tray_double_click);
         self.tray_middle_click = normalize_tray_middle_click(&self.tray_middle_click);
+        self.tray_middle_double_click = normalize_tray_middle_double_click(&self.tray_middle_double_click);
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
@@ -1770,9 +1963,12 @@ impl Settings {
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         crate::win::tray::set_one_colour(self.tray_one_colour);
         set_tray_left_click(&self.tray_left_click);
+        set_tray_double_click(&self.tray_double_click);
         set_tray_middle_click(&self.tray_middle_click);
+        set_tray_middle_double_click(&self.tray_middle_double_click);
         set_tray_wheel(&self.tray_wheel);
         set_tray_hover(&self.tray_hover);
+        set_media_tray(self.media_tray, self.media_tray_keep);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
         set_received_folder(self.received_folder.clone());
@@ -2060,9 +2256,13 @@ mod tests {
             tray_one_colour: true,
             tray_icon_default_applied: true,
             tray_left_click: "flyout".into(),
+            tray_double_click: "mirror".into(),
             tray_middle_click: "play_pause".into(),
+            tray_middle_double_click: "page:messages".into(),
             tray_wheel: "volume".into(),
             tray_hover: "flyout".into(),
+            media_tray: true,
+            media_tray_keep: true,
             detailed_log: true,
             local_contacts_system: true,
             auto_clipboard: false,
@@ -2224,6 +2424,23 @@ mod tests {
         settings.save(dir.path()).unwrap();
         let loaded = Settings::load(dir.path());
         assert!(loaded.clear_photo_thumbnails_on_disconnect);
+    }
+
+    #[test]
+    fn the_media_tray_icon_is_off_by_default_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().media_tray);
+        assert!(!Settings::default().media_tray_keep);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        let old = Settings::load(dir.path());
+        assert!(!old.media_tray && !old.media_tray_keep, "a file without the fields");
+
+        let settings = Settings { media_tray: true, media_tray_keep: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(text.contains("\"mediaTray\": true") && text.contains("\"mediaTrayKeep\": true"), "{text}");
+        let loaded = Settings::load(dir.path());
+        assert!(loaded.media_tray && loaded.media_tray_keep);
     }
 
     #[test]
@@ -2818,26 +3035,34 @@ mod tests {
         fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
         let loaded = Settings::load(dir.path());
         assert_eq!(loaded.tray_left_click, "open");
+        assert_eq!(loaded.tray_double_click, "open");
         assert_eq!(loaded.tray_middle_click, "none");
+        assert_eq!(loaded.tray_middle_double_click, "none");
         assert_eq!(loaded.tray_wheel, "none");
         assert_eq!(loaded.tray_hover, "off");
+        assert_eq!(Settings::default().tray_double_click, "open");
+        assert_eq!(Settings::default().tray_middle_double_click, "none");
 
         // Unknown values sanitize back to the safe defaults.
         fs::write(
             dir.path().join(FILE_NAME),
-            r#"{ "trayLeftClick": "bogus", "trayMiddleClick": "bogus", "trayWheel": "bogus", "trayHover": "bogus" }"#,
+            r#"{ "trayLeftClick": "bogus", "trayDoubleClick": "bogus", "trayMiddleClick": "bogus", "trayMiddleDoubleClick": "bogus", "trayWheel": "bogus", "trayHover": "bogus" }"#,
         )
         .unwrap();
         let sanitized = Settings::load(dir.path());
         assert_eq!(sanitized.tray_left_click, "open");
+        assert_eq!(sanitized.tray_double_click, "open");
         assert_eq!(sanitized.tray_middle_click, "none");
+        assert_eq!(sanitized.tray_middle_double_click, "none");
         assert_eq!(sanitized.tray_wheel, "none");
         assert_eq!(sanitized.tray_hover, "off");
 
         // Valid values round-trip cleanly.
         let custom = Settings {
             tray_left_click: "flyout".into(),
+            tray_double_click: "send_files".into(),
             tray_middle_click: "play_pause".into(),
+            tray_middle_double_click: "toggle_window".into(),
             tray_wheel: "volume".into(),
             tray_hover: "flyout".into(),
             ..Default::default()
@@ -2845,9 +3070,74 @@ mod tests {
         custom.save(dir.path()).unwrap();
         let reloaded = Settings::load(dir.path());
         assert_eq!(reloaded.tray_left_click, "flyout");
+        assert_eq!(reloaded.tray_double_click, "send_files");
         assert_eq!(reloaded.tray_middle_click, "play_pause");
+        assert_eq!(reloaded.tray_middle_double_click, "toggle_window");
         assert_eq!(reloaded.tray_wheel, "volume");
         assert_eq!(reloaded.tray_hover, "flyout");
+    }
+
+    #[test]
+    fn every_tray_click_takes_every_action() {
+        let keys = [
+            "open",
+            "toggle_window",
+            "command_palette",
+            "flyout",
+            "shelf",
+            "send_files",
+            "mirror",
+            "menu",
+            "play_pause",
+            "page:messages",
+            "page:calls",
+            "page:notifications",
+            "page:photos",
+            "page:apps",
+            "page:deck",
+            "none",
+        ];
+        assert_eq!(keys.len(), TrayClickAction::ALL.len());
+        for key in keys {
+            assert_eq!(TrayClickAction::parse(key).map(TrayClickAction::key), Some(key));
+            assert_eq!(normalize_tray_left_click(key), key);
+            assert_eq!(normalize_tray_double_click(key), key);
+            assert_eq!(normalize_tray_middle_click(&key.to_uppercase()), key);
+            assert_eq!(normalize_tray_middle_double_click(key), key);
+        }
+        assert_eq!(TrayClickAction::parse(" Mirror "), Some(TrayClickAction::Mirror));
+        assert_eq!(TrayClickAction::parse("volume"), None);
+        assert_eq!(TrayClickAction::parse("page:settings"), None);
+        assert_eq!(normalize_tray_double_click("bogus"), "open");
+        assert_eq!(normalize_tray_middle_click(""), "none");
+        assert_eq!(normalize_tray_middle_double_click("bogus"), "none");
+        // The live value is read back by its place in the list.
+        for (i, action) in TrayClickAction::ALL.iter().enumerate() {
+            assert_eq!(*action as usize, i);
+            // Only the page jumps name a page, and each its own.
+            match action.page() {
+                Some(page) => assert_eq!(action.key(), format!("page:{page}")),
+                None => assert!(!action.key().starts_with("page:"), "{}", action.key()),
+            }
+        }
+    }
+
+    #[test]
+    fn a_double_click_from_before_914_keeps_what_it_did() {
+        let dir = tempfile::tempdir().unwrap();
+        // A left-click on Now playing: a double-click added nothing, and one click mustn't wait.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "trayLeftClick": "flyout" }"#).unwrap();
+        let old = Settings::load(dir.path());
+        assert_eq!(old.tray_double_click, "none");
+        // A middle-click kept running at once: a middle double-click does nothing.
+        assert_eq!(old.tray_middle_double_click, "none");
+        // A left-click that opened NectarLink: a double-click opened it too.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "trayLeftClick": "open" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).tray_double_click, "open");
+        // Once chosen, the choice is kept whatever the left-click does.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "trayLeftClick": "flyout", "trayDoubleClick": "open" }"#)
+            .unwrap();
+        assert_eq!(Settings::load(dir.path()).tray_double_click, "open");
     }
 
     #[test]
