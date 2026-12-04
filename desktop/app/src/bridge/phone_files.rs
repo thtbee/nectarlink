@@ -202,7 +202,7 @@ impl qobject::PhoneFiles {
         if self.rust().last.as_ref() == Some(&view) {
             return;
         }
-        let last = self.rust().last.take();
+        let last = self.as_mut().rust_mut().last.take();
         let differs =
             |f: fn(&phone_files::View) -> &serde_json::Value| last.as_ref().is_none_or(|l| f(l) != f(&view));
         self.as_mut().set_device(QString::from(&view.device.map(|d| d.to_string()).unwrap_or_default()));
