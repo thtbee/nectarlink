@@ -240,19 +240,21 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
     private fun mmsParts(message: Long): Pair<String, List<SmsPart>> {
         val text = StringBuilder()
         val parts = mutableListOf<SmsPart>()
-        resolver.query(
-            Uri.parse("content://mms/part"),
-            arrayOf("_id", "ct", "text"),
-            "mid = ?",
-            arrayOf(message.toString()),
-            null,
-        )?.use { c ->
+        val uri = Uri.parse("content://mms/part")
+        val args = arrayOf(message.toString())
+        val columns = arrayOf("_id", "ct", "text", "_size")
+        val cursor = runCatching { resolver.query(uri, columns, "mid = ?", args, null) }
+            .getOrElse { resolver.query(uri, columns.dropLast(1).toTypedArray(), "mid = ?", args, null) }
+        cursor?.use { c ->
             while (c.moveToNext()) {
                 val mime = c.getString(1).orEmpty()
                 when {
                     mime == "text/plain" -> c.getString(2)?.let { if (text.isNotEmpty()) text.append('\n'); text.append(it) }
                     mime == "application/smil" -> {}
-                    else -> parts += SmsPart(id = "mms-part:${c.getLong(0)}", mime = mime, size = 0u)
+                    else -> {
+                        val size = if (c.columnCount > 3 && !c.isNull(3)) c.getLong(3).coerceAtLeast(0).toULong() else 0u
+                        parts += SmsPart(id = "mms-part:${c.getLong(0)}", mime = mime, size = size)
+                    }
                 }
             }
         }
