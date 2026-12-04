@@ -611,6 +611,9 @@ pub mod qobject {
         /// Show the main window (tray click, second launch).
         #[qsignal]
         fn activate_requested(self: Pin<&mut AppController>);
+        /// Show the main window, or hide it when it's showing (a tray click, #914).
+        #[qsignal]
+        fn toggle_main_requested(self: Pin<&mut AppController>);
         /// Quit now: save the window's place and end the app.
         #[qsignal]
         fn quit_requested(self: Pin<&mut AppController>);
@@ -1456,14 +1459,7 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
                 }
             });
         }
-        tray::TrayEvent::CommandPalette => {
-            let results = crate::command_palette::open();
-            let _ = qt.queue(move |mut object| {
-                object.as_mut().set_command_palette_results(QString::from(&results));
-                object.as_mut().set_command_palette_open(true);
-                object.activate_requested();
-            });
-        }
+        tray::TrayEvent::CommandPalette => open_command_palette(qt),
         tray::TrayEvent::Shelf => {
             let _ = qt.queue(|object| object.toggle_shelf());
         }
@@ -1509,6 +1505,22 @@ fn run_tray_click(qt: &CxxQtThread<qobject::AppController>, action: crate::setti
         TrayClickAction::Open => {
             let _ = qt.queue(|object| object.activate_requested());
         }
+        TrayClickAction::ToggleWindow => {
+            let _ = qt.queue(|object| object.toggle_main_requested());
+        }
+        TrayClickAction::CommandPalette => open_command_palette(qt),
+        TrayClickAction::PageMessages
+        | TrayClickAction::PageCalls
+        | TrayClickAction::PageNotifications
+        | TrayClickAction::PagePhotos
+        | TrayClickAction::PageApps
+        | TrayClickAction::PageDeck => {
+            let page = action.page().unwrap_or("home");
+            let _ = qt.queue(move |mut object| {
+                object.as_mut().set_current_page(QString::from(page));
+                object.activate_requested();
+            });
+        }
         TrayClickAction::Flyout => {
             let _ = qt.queue(|object| object.toggle_media_flyout());
         }
@@ -1535,6 +1547,16 @@ fn run_tray_click(qt: &CxxQtThread<qobject::AppController>, action: crate::setti
         TrayClickAction::PlayPause => crate::media::toggle_play_pause_current(),
         TrayClickAction::Menu | TrayClickAction::None => {}
     }
+}
+
+/// Opens the main window with the Command palette, from the tray's menu or a click on it.
+fn open_command_palette(qt: &CxxQtThread<qobject::AppController>) {
+    let results = crate::command_palette::open();
+    let _ = qt.queue(move |mut object| {
+        object.as_mut().set_command_palette_results(QString::from(&results));
+        object.as_mut().set_command_palette_open(true);
+        object.activate_requested();
+    });
 }
 
 /// The phone whose screen a tray click shows: the one picked on Home if it's

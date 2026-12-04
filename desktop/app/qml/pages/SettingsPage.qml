@@ -3798,7 +3798,10 @@ Item {
 
                             Divider { width: parent.width }
 
-                            TrayClickRows { width: parent.width }
+                            TrayClickRows {
+                                width: parent.width
+                                picker: trayActionSheet
+                            }
 
                             Column {
                                 visible: Qt.platform.os === "windows"
@@ -6012,6 +6015,8 @@ Item {
     }
 
     RelaySheet { id: relaySheet }
+
+    TrayActionSheet { id: trayActionSheet }
 
     Sheet {
         id: hotspotSheet

@@ -3,32 +3,48 @@ import QtQuick
 import app.nectarlink
 
 // Settings › General: what each click on the tray icon does (#914). Left-click,
-// double-click and middle-click each pick an action, on Preferences'
-// trayLeftClick, trayDoubleClick and trayMiddleClick (TrayClickAction in
-// settings.rs). Right-click keeps the menu. The menu as a click's action is
-// offered on Windows only: on Linux the panel shows the menu itself.
+// double-click, middle-click and middle double-click each pick an action, on
+// Preferences' trayLeftClick, trayDoubleClick, trayMiddleClick and
+// trayMiddleDoubleClick (TrayClickAction in settings.rs), from a
+// TrayActionSheet over the page. Right-click keeps the menu. The menu as a
+// click's action is offered on Windows only: on Linux the panel shows the menu
+// itself.
 Column {
     id: clicks
+    // The sheet that picks an action.
+    property TrayActionSheet picker: null
     // Whether a click can open the tray menu.
     property bool menuOffered: Qt.platform.os === "windows"
     // The rows, for tests.
     readonly property Item leftClickRow: leftRow
     readonly property Item doubleClickRow: doubleRow
     readonly property Item middleClickRow: middleRow
+    readonly property Item middleDoubleClickRow: middleDoubleRow
 
-    // Every action a click can take, in the order they're offered.
+    // Every action a click can take, in the order they're offered, in groups:
+    // the window, its pages, things to do, and nothing.
     readonly property var actions: {
         const list = [
-            { value: "open", label: qsTr("Open NectarLink") },
-            { value: "flyout", label: qsTr("Now playing") },
-            { value: "shelf", label: qsTr("Shelf") },
-            { value: "send_files", label: qsTr("Send files") },
-            { value: "mirror", label: qsTr("Mirror screen") }
+            { value: "open", label: qsTr("Open NectarLink"), icon: Icons.window, group: "window" },
+            { value: "toggle_window", label: qsTr("Show or hide window"), icon: Icons.resize, group: "window" },
+            { value: "command_palette", label: qsTr("Command palette"), icon: Icons.terminal, group: "window" }
         ]
         if (menuOffered)
-            list.push({ value: "menu", label: qsTr("Tray menu") })
-        list.push({ value: "play_pause", label: qsTr("Play or pause") })
-        list.push({ value: "none", label: qsTr("Nothing") })
+            list.push({ value: "menu", label: qsTr("Tray menu"), icon: Icons.more, group: "window" })
+        list.push(
+            { value: "page:messages", label: qsTr("Open Messages"), icon: Icons.messages, group: "pages" },
+            { value: "page:calls", label: qsTr("Open Calls"), icon: Icons.call, group: "pages" },
+            { value: "page:notifications", label: qsTr("Open Notifications"), icon: Icons.bell, group: "pages" },
+            { value: "page:photos", label: qsTr("Open Photos"), icon: Icons.photo, group: "pages" },
+            { value: "page:apps", label: qsTr("Open Apps"), icon: Icons.apps, group: "pages" },
+            { value: "page:deck", label: qsTr("Open Deck"), icon: Icons.deck, group: "pages" },
+            { value: "flyout", label: qsTr("Now playing"), icon: Icons.music, group: "do" },
+            { value: "play_pause", label: qsTr("Play or pause"), icon: Icons.play, group: "do" },
+            { value: "shelf", label: qsTr("Shelf"), icon: Icons.shelf, group: "do" },
+            { value: "send_files", label: qsTr("Send files"), icon: Icons.send, group: "do" },
+            { value: "mirror", label: qsTr("Mirror screen"), icon: Icons.mirror, group: "do" },
+            { value: "none", label: qsTr("Nothing"), icon: Icons.close, group: "none" }
+        )
         return list
     }
 
@@ -37,7 +53,30 @@ Column {
         return !menuOffered && value === "menu" ? "none" : value
     }
 
-    // Saves `value` for "left", "double" or "middle".
+    // The label for a saved value, as its row shows it.
+    function labelFor(value) {
+        const v = shown(value)
+        for (let i = 0; i < actions.length; i++) {
+            if (actions[i].value === v)
+                return actions[i].label
+        }
+        return qsTr("Nothing")
+    }
+
+    // What "left", "double", "middle" or "middle_double" is set to.
+    function valueOf(click) {
+        if (click === "left")
+            return Preferences.trayLeftClick
+        if (click === "double")
+            return Preferences.trayDoubleClick
+        if (click === "middle")
+            return Preferences.trayMiddleClick
+        if (click === "middle_double")
+            return Preferences.trayMiddleDoubleClick
+        return "none"
+    }
+
+    // Saves `value` for "left", "double", "middle" or "middle_double".
     function choose(click, value) {
         if (click === "left")
             Preferences.trayLeftClick = value
@@ -45,63 +84,74 @@ Column {
             Preferences.trayDoubleClick = value
         else if (click === "middle")
             Preferences.trayMiddleClick = value
+        else if (click === "middle_double")
+            Preferences.trayMiddleDoubleClick = value
+    }
+
+    // Opens the picker for one click, titled with its row.
+    function pick(click, title) {
+        if (picker)
+            picker.ask(title, actions, shown(valueOf(click)), (value) => clicks.choose(click, value))
     }
 
     spacing: 0
 
-    ListRow {
+    // One click's row: its title and a button with what it does now.
+    component ClickRow: ListRow {
+        id: clickRow
+        property string click
+        width: parent ? parent.width : 0
+        Button {
+            variant: "tonal"
+            size: "sm"
+            iconPath: Icons.chevronDown
+            text: clicks.labelFor(clicks.valueOf(clickRow.click))
+            Accessible.name: clickRow.title
+            Accessible.description: text
+            onClicked: clicks.pick(clickRow.click, clickRow.title)
+        }
+    }
+
+    ClickRow {
         id: leftRow
-        width: parent.width
+        click: "left"
         iconPath: Icons.settingsPointer
         newKey: "tray-media"
-        stackBelow: true
         title: qsTr("Tray left-click")
         description: clicks.menuOffered
             ? qsTr("Right-click still opens the menu.")
             : qsTr("Right-click still opens the menu. Some panels open it on every click instead.")
-        Segmented {
-            maxWidth: Math.max(180, leftRow.width - 32)
-            Accessible.name: leftRow.title
-            options: clicks.actions
-            value: clicks.shown(Preferences.trayLeftClick)
-            onPicked: (val) => clicks.choose("left", val)
-        }
     }
 
     Divider { width: parent.width }
 
-    ListRow {
+    ClickRow {
         id: doubleRow
-        width: parent.width
+        click: "double"
         iconPath: Icons.mark
         newKey: "tray-clicks"
-        stackBelow: true
         title: qsTr("Tray double-click")
         description: qsTr("When this is different from the left-click, one click waits a moment to see if a second follows.")
-        Segmented {
-            maxWidth: Math.max(180, doubleRow.width - 32)
-            Accessible.name: doubleRow.title
-            options: clicks.actions
-            value: clicks.shown(Preferences.trayDoubleClick)
-            onPicked: (val) => clicks.choose("double", val)
-        }
     }
 
     Divider { width: parent.width }
 
-    ListRow {
+    ClickRow {
         id: middleRow
-        width: parent.width
+        click: "middle"
         iconPath: Icons.play
-        stackBelow: true
         title: qsTr("Tray middle-click")
         description: qsTr("Play or pause acts on what's playing. The phone comes first when both play.")
-        Segmented {
-            maxWidth: Math.max(180, middleRow.width - 32)
-            Accessible.name: middleRow.title
-            options: clicks.actions
-            value: clicks.shown(Preferences.trayMiddleClick)
-            onPicked: (val) => clicks.choose("middle", val)
-        }
+    }
+
+    Divider { width: parent.width }
+
+    ClickRow {
+        id: middleDoubleRow
+        click: "middle_double"
+        iconPath: Icons.mark
+        newKey: "tray-clicks"
+        title: qsTr("Tray middle double-click")
+        description: qsTr("When this is different from the middle-click, one middle-click waits a moment to see if a second follows.")
     }
 }
