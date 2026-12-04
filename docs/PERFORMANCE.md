@@ -109,7 +109,7 @@ Measured over a 10-second steady-state window on 12 logical cores (`release` bui
 The scale benchmarks move gigabytes and hold timing limits, so they are opt-in. Measured with a release build on Windows 11 x64 on 2026-10-14:
 
 ```powershell
-cargo test -p nectarlink-core --release --test scale_tests -- --ignored --nocapture
+cargo test -p nectarlink-core --release --features perf-tests --test scale_tests -- --ignored --nocapture
 ```
 
 1. **4 GiB file transfer with pause, resume and BLAKE3 (`scale_4gb_file_transfer_with_pause_resume_interruption_and_blake3`)**
