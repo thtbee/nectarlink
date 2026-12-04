@@ -261,10 +261,6 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         }.orEmpty()
     }
 
-    /** The MMS seconds cutoff for a protocol milliseconds cutoff: an MMS inside the cutoff's second counts as older. */
-    internal fun mmsCutoffSeconds(beforeMs: Long): Long =
-        Math.floorDiv(beforeMs, 1000L) + if (Math.floorMod(beforeMs, 1000L) == 0L) 0 else 1
-
     /** Selection for a thread's messages, before a date when paging back. */
     private fun page(threadColumn: String, dateColumn: String, thread: Long, before: Long?): Pair<String, Array<String>> =
         if (before == null) {
@@ -412,6 +408,10 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
     }
 
     companion object {
+        /** The MMS seconds cutoff for a protocol milliseconds cutoff: an MMS inside the cutoff's second counts as older. */
+        internal fun mmsCutoffSeconds(beforeMs: Long): Long =
+            Math.floorDiv(beforeMs, 1000L) + if (Math.floorMod(beforeMs, 1000L) == 0L) 0 else 1
+
         private const val TAG = "PhoneSms"
         private const val SETTLE_MS = 1000L
         private val WATCHED_URIS = listOf("content://mms-sms/", "content://sms", "content://mms")

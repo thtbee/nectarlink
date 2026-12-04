@@ -1880,7 +1880,11 @@ fn load_messages(before: Option<i64>) {
                             }
                         }
                     } else {
-                        s.messages.extend(page);
+                        // A phone may send again what's in the oldest
+                        // message's second (MMS dates are whole seconds).
+                        let known: std::collections::HashSet<String> =
+                            s.messages.iter().map(|m| m.id.clone()).collect();
+                        s.messages.extend(page.into_iter().filter(|m| !known.contains(&m.id)));
                         s.more = full;
                     }
                     s.messages

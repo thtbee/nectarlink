@@ -696,8 +696,10 @@ rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes)
     const QSize size = reader.size();
     // A compressed image can describe far more pixels than its bytes suggest.
     // Refuse what Linux's decoders refuse too: over 100 MP (400 MB of pixels).
+    // A format that can't say its size up front still decodes, within Qt's own
+    // allocation limit.
     constexpr qint64 MAX_PIXELS = 100000000;
-    if (!size.isValid() || static_cast<qint64>(size.width()) * size.height() > MAX_PIXELS)
+    if (size.isValid() && static_cast<qint64>(size.width()) * size.height() > MAX_PIXELS)
         return result;
     QImage img = reader.read();
     if (img.isNull())
