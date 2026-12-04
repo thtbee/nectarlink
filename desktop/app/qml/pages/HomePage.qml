@@ -2756,7 +2756,7 @@ Item {
                                     label: qsTr("Open on phone")
                                     onClicked: {
                                         clipboardSheet.close()
-                                        AppController.openLinkOnPhone(page.currentDeviceId, clipRow.modelData.text)
+                                        AppController.openLinkOn(page.currentDeviceId, clipRow.modelData.text)
                                     }
                                 }
                                 IconButton {
@@ -2811,7 +2811,10 @@ Item {
             || (kind === "unknown" && (os === "windows" || os === "macos" || os === "linux"))
     }
 
-    // Another PC (#432): its status, and sending it files and the clipboard, or ringing it.
+    // A link to open on another PC, from its page (#731).
+    OpenLinkSheet { id: pcLinkSheet }
+
+    // Another PC (#432): its status, and sending it files, the clipboard and links, or ringing it.
     component PcHome: Column {
         id: pcHome
         required property string deviceId
@@ -2926,6 +2929,16 @@ Item {
                 iconPath: Icons.clipboard
                 feature: pcHome.feature("pc.clipboard")
                 onClicked: AppController.sendClipboard(pcHome.deviceId)
+            }
+            ActionTile {
+                width: pcActions.tileWidth
+                deviceOnline: pcHome.online
+                queueableWhenOffline: true
+                title: qsTr("Open a link")
+                subtitle: ""
+                iconPath: Icons.openExternal
+                feature: pcHome.feature("pc.links")
+                onClicked: pcLinkSheet.openFor(pcHome.deviceId, pcHome.name)
             }
             ActionTile {
                 width: pcActions.tileWidth

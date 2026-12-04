@@ -135,11 +135,12 @@ Per paired device:
 | **Show the phone in File Explorer** (`storage`) | **Off** (and the phone's own **Browse this phone's storage in File Explorer** for this PC) | Mounting the phone's storage under `%USERPROFILE%\Nectarlink\<Phone name>` via Windows Cloud Files (includes an **Open** button when enabled), and allowing the phone to browse shared PC folders when **Your PC in your pocket** is also turned on. |
 | **Voice recordings** (`recordings`) | **On** | Receiving voice notes recorded on the phone. |
 | **Open links from this phone** (`links`) | **On** | Opening the web links and map locations this phone sends in your browser. Turned off, the phone hears that links are off for it here. |
+| **Open links from this PC** (`links`) | **On** | The same for another paired PC: links it sends with **Open a link** open in your browser. Turned off, that PC is told links are off for it here. |
 | **Remote PC file access** (`remote_files`) | **Off** | Allowing storage browsing when the phone and PC are connected over mobile data / relay (**Connect over mobile data**) rather than your local Wi-Fi network. |
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **File Explorer Send to** | **On** (default) | Adds your paired phones to the right-click **Send to** menu in Windows File Explorer. |
+| **File Explorer Send to** | **On** (default) | Adds your paired phones and PCs to the right-click **Send to** menu in Windows File Explorer. |
 | **Screen-edge file drop** | **Off** (default) | Windows only. Drag files to the edge of the screen and a pill slides out there; drop them on it to send them to your phone, or hold `Shift` to send and open them on the phone. Only while a phone is connected, and not over fullscreen apps. |
 | **Drop edge** | **Right** (default), **Left** | Which edge of the screen the pill comes out from. Shows while **Screen-edge file drop** is on. |
 | **Save received files in** | `Downloads\Nectarlink` (default); **Choose folder** / **Reset to default** | The folder files from your devices are saved in. If the folder you chose isn't there or can't take files, they go to `Downloads\Nectarlink` and NectarLink tells you once. Mirror screenshots and recordings stay in `Downloads\Nectarlink`. |

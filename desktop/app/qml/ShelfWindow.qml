@@ -131,6 +131,7 @@ Window {
             return ({
                 hasDevice: false,
                 deviceName: "",
+                deviceIsPc: false,
                 latestPhoto: null,
                 latestScreenshot: null,
                 currentClip: null,
@@ -143,6 +144,7 @@ Window {
             return ({
                 hasDevice: false,
                 deviceName: "",
+                deviceIsPc: false,
                 latestPhoto: null,
                 latestScreenshot: null,
                 currentClip: null,
@@ -857,7 +859,9 @@ Window {
                                                 && ((clipCard.clipData.text || "").length > 0
                                                     || (clipCard.clipData.kind === "image" && clipCard.clipId.length > 0))
                                             iconPath: Icons.send
-                                            label: qsTr("Send clip to phone")
+                                            label: shelfWin.shelfData.deviceIsPc
+                                                ? qsTr("Send clip to %1").arg(shelfWin.targetPhoneName)
+                                                : qsTr("Send clip to phone")
                                             onClicked: {
                                                 clipFlickAnim.restart()
                                                 if (clipCard.clipData.kind === "image")
@@ -1240,7 +1244,9 @@ Window {
                                                 width: 28
                                                 height: 28
                                                 iconPath: Icons.send
-                                                label: qsTr("Send to phone")
+                                                label: shelfWin.shelfData.deviceIsPc
+                                                    ? qsTr("Send to %1").arg(shelfWin.targetPhoneName)
+                                                    : qsTr("Send to phone")
                                                 onClicked: {
                                                     fileFlickAnim.restart()
                                                     shelfWin.queueSendToPhone([modelData.path], "", modelData.name)
@@ -1274,7 +1280,9 @@ Window {
                             role: "caption"
                             size: 11
                             muted: true
-                            text: qsTr("Flick any card up to send to phone, drag out to use, or drop files in")
+                            text: shelfWin.shelfData.deviceIsPc
+                                ? qsTr("Flick any card up to send to %1, drag out to use, or drop files in").arg(shelfWin.targetPhoneName)
+                                : qsTr("Flick any card up to send to phone, drag out to use, or drop files in")
                         }
                     }
                 }

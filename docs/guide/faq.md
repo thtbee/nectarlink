@@ -36,6 +36,10 @@ It is not lost. NectarLink places files, folders, clipboard sends, `Handoff` lin
 
 Yes. You can pair two or more phones (for example, a personal phone and a work phone, or a phone and an Android tablet) with the same PC, and you can pair your phone with both a desktop PC and a laptop. Connected devices appear first in the device switcher on Home, and each feature's section of PC **Settings** lets you configure it independently for each paired device.
 
+### Does NectarLink only work between a phone and a PC?
+
+No. Two PCs pair with each other and send files, the clipboard and links, ring each other, and share one mouse and keyboard, with no phone needed. See [Two PCs Together](pc-to-pc.md).
+
 ## Power Levels and Permissions
 
 ### Do I need to root my phone to use NectarLink?

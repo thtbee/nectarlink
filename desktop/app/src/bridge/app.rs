@@ -457,9 +457,16 @@ pub mod qobject {
         /// Runs the suggested action for the most recently received clipboard item.
         #[qinvokable]
         fn run_clip_suggestion(self: &AppController);
-        /// Hands off a web link, video URL (with timestamp), `geo:` URI, or street address to a phone.
+        /// Hands off a web link, video URL (with timestamp), `geo:` URI, or
+        /// street address to a paired phone or PC, which opens it.
         #[qinvokable]
-        fn open_link_on_phone(self: &AppController, device: &QString, text: &QString);
+        #[cxx_name = "openLinkOn"]
+        fn open_link_on(self: &AppController, device: &QString, text: &QString);
+        /// What's on the clipboard, if it's a link or address that can be
+        /// handed off (trimmed), or "" (#731).
+        #[qinvokable]
+        #[cxx_name = "copiedLink"]
+        fn copied_link(self: &AppController) -> QString;
         /// Whether `text` is a web link, video URL, `geo:` URI, or street address that can be handed off.
         #[qinvokable]
         fn is_handoff_text(self: &AppController, text: &QString) -> bool;
@@ -2166,10 +2173,14 @@ impl qobject::AppController {
         }
     }
 
-    pub fn open_link_on_phone(&self, device: &QString, text: &QString) {
+    pub fn open_link_on(&self, device: &QString, text: &QString) {
         if let Some(id) = super::parse_device(device) {
             crate::links::send_to(id, String::from(text));
         }
+    }
+
+    pub fn copied_link(&self) -> QString {
+        QString::from(&crate::links::copied_handoff_text().unwrap_or_default())
     }
 
     pub fn is_handoff_text(&self, text: &QString) -> bool {
@@ -3917,6 +3928,9 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
     use nectarlink_core::{ClipboardItemKind, Direction, TimelineKind, TimelineQuery, TransferState};
 
     let (device_opt, device_name, online) = resolve_shelf_device(current_device_idx);
+    // Another PC takes what's dropped as well (#731); the Shelf names it then.
+    let device_is_pc =
+        device_opt.is_some_and(|d| core_host::host().hub.read(|s| s.device(&d).is_some_and(|v| v.is_pc())));
     let node = core_host::node();
 
     let mut latest_photo: Option<serde_json::Value> = None;
@@ -4162,6 +4176,7 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         "hasDevice": device_opt.is_some(),
         "deviceId": device_opt.map(|d| d.to_string()).unwrap_or_default(),
         "deviceName": device_name,
+        "deviceIsPc": device_is_pc,
         "online": online,
         "latestPhoto": latest_photo.unwrap_or(serde_json::Value::Null),
         "latestScreenshot": latest_screenshot.unwrap_or(serde_json::Value::Null),
