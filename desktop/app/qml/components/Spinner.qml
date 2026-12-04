@@ -8,6 +8,10 @@ import app.nectarlink
 Item {
     id: spinner
     property color color: Theme.primary
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
     implicitWidth: 20
     implicitHeight: 20
 
@@ -15,12 +19,12 @@ Item {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         RotationAnimator on rotation {
-            running: spinner.visible && !Theme.reduceMotion
+            running: spinner.visible && spinner.windowShown && !Theme.reduceMotion
             from: 0; to: 360; duration: 900
             loops: Animation.Infinite
         }
         SequentialAnimation on opacity {
-            running: spinner.visible && Theme.reduceMotion
+            running: spinner.visible && spinner.windowShown && Theme.reduceMotion
             loops: Animation.Infinite
             NumberAnimation { to: 0.35; duration: 600 }
             NumberAnimation { to: 1; duration: 600 }
