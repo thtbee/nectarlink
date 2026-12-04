@@ -2398,7 +2398,7 @@ Item {
                             id: pcScreenResolutionRow
                             width: parent.width
                             visible: Qt.platform.os !== "osx"
-                            iconPath: Icons.screenOff
+                            iconPath: Icons.desktop
                             title: qsTr("Resolution")
                             description: qsTr("Use the phone's settings or set the quality here for the next stream.")
                             Segmented {

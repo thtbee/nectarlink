@@ -1927,7 +1927,7 @@ pub struct MirrorWindow {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorWindows {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub want_previews: bool,
     #[serde(default)]
     pub windows: Vec<MirrorWindow>,
