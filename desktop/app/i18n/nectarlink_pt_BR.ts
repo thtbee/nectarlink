@@ -9495,210 +9495,210 @@ O que precisa
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../qml/MainWindow.qml" line="799"/>
-        <location filename="../qml/MainWindow.qml" line="1060"/>
+        <location filename="../qml/MainWindow.qml" line="802"/>
+        <location filename="../qml/MainWindow.qml" line="1063"/>
         <source>Home</source>
         <translation>Início</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="822"/>
-        <location filename="../qml/MainWindow.qml" line="1064"/>
+        <location filename="../qml/MainWindow.qml" line="825"/>
+        <location filename="../qml/MainWindow.qml" line="1067"/>
         <source>Messages</source>
         <translation>Mensagens</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="834"/>
-        <location filename="../qml/MainWindow.qml" line="1065"/>
+        <location filename="../qml/MainWindow.qml" line="837"/>
+        <location filename="../qml/MainWindow.qml" line="1068"/>
         <source>Calls</source>
         <translation>Chamadas</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="846"/>
-        <location filename="../qml/MainWindow.qml" line="1067"/>
+        <location filename="../qml/MainWindow.qml" line="849"/>
+        <location filename="../qml/MainWindow.qml" line="1070"/>
         <source>Photos</source>
         <translation>Fotos</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="857"/>
-        <location filename="../qml/MainWindow.qml" line="1068"/>
+        <location filename="../qml/MainWindow.qml" line="860"/>
+        <location filename="../qml/MainWindow.qml" line="1071"/>
         <source>Apps</source>
         <translation>Apps</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="868"/>
-        <location filename="../qml/MainWindow.qml" line="1069"/>
+        <location filename="../qml/MainWindow.qml" line="871"/>
+        <location filename="../qml/MainWindow.qml" line="1072"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="879"/>
+        <location filename="../qml/MainWindow.qml" line="882"/>
         <source>Guide</source>
         <translation>Guia</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="890"/>
-        <location filename="../qml/MainWindow.qml" line="1071"/>
+        <location filename="../qml/MainWindow.qml" line="893"/>
+        <location filename="../qml/MainWindow.qml" line="1074"/>
         <source>Settings</source>
         <translation>Configurações</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1011"/>
+        <location filename="../qml/MainWindow.qml" line="1014"/>
         <source>Pair a new device</source>
         <translation>Parear um novo dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1051"/>
+        <location filename="../qml/MainWindow.qml" line="1054"/>
         <source>Back to Home</source>
         <translation>Voltar ao Início</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1062"/>
-        <location filename="../qml/MainWindow.qml" line="1191"/>
+        <location filename="../qml/MainWindow.qml" line="1065"/>
+        <location filename="../qml/MainWindow.qml" line="1194"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1067"/>
+        <location filename="../qml/MainWindow.qml" line="1070"/>
         <source>Files</source>
         <translation>Arquivos</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1070"/>
+        <location filename="../qml/MainWindow.qml" line="1073"/>
         <source>Features guide</source>
         <translation>Guia de recursos</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1084"/>
+        <location filename="../qml/MainWindow.qml" line="1087"/>
         <source>Sharing screen with %1</source>
         <translation>Compartilhando a tela com %1</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1085"/>
+        <location filename="../qml/MainWindow.qml" line="1088"/>
         <source>Sharing screen</source>
         <translation>Compartilhando a tela</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1162"/>
+        <location filename="../qml/MainWindow.qml" line="1165"/>
         <source>Stop</source>
         <translation>Parar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1163"/>
+        <location filename="../qml/MainWindow.qml" line="1166"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Parar de compartilhar a tela deste PC</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1179"/>
+        <location filename="../qml/MainWindow.qml" line="1182"/>
         <source>Commands</source>
         <translation>Comandos</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1181"/>
+        <location filename="../qml/MainWindow.qml" line="1184"/>
         <source>Command palette (%1)</source>
         <translation>Paleta de comandos (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1182"/>
+        <location filename="../qml/MainWindow.qml" line="1185"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>Paleta de comandos (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1193"/>
+        <location filename="../qml/MainWindow.qml" line="1196"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>Arquivos, itens copiados, links, fotos, gravações e sessões</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1207"/>
+        <location filename="../qml/MainWindow.qml" line="1210"/>
         <source>Customize</source>
         <translation>Personalizar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1208"/>
+        <location filename="../qml/MainWindow.qml" line="1211"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>Personalizar o Início (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1220"/>
+        <location filename="../qml/MainWindow.qml" line="1223"/>
         <source>Refresh</source>
         <translation>Atualizar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1241"/>
+        <location filename="../qml/MainWindow.qml" line="1244"/>
         <source>What&apos;s new</source>
         <translation>Novidades</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1063"/>
+        <location filename="../qml/MainWindow.qml" line="1066"/>
         <source>Chat with %1</source>
         <translation>Chat com %1</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1502"/>
+        <location filename="../qml/MainWindow.qml" line="1505"/>
         <source>%1 is ringing this PC</source>
         <translation>%1 está fazendo este PC tocar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1508"/>
+        <location filename="../qml/MainWindow.qml" line="1511"/>
         <source>Stop ringing</source>
         <translation>Parar de tocar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1534"/>
+        <location filename="../qml/MainWindow.qml" line="1537"/>
         <source>Allow %1 to control this PC?</source>
         <translation>Permitir que %1 controle este PC?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1541"/>
+        <location filename="../qml/MainWindow.qml" line="1544"/>
         <source>%1 wants to use this PC&apos;s mouse and keyboard. You can change this in Settings.</source>
         <translation>%1 quer usar o mouse e o teclado deste PC. Você pode mudar essa opção em Configurações.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1551"/>
-        <location filename="../qml/MainWindow.qml" line="1599"/>
-        <location filename="../qml/MainWindow.qml" line="1652"/>
+        <location filename="../qml/MainWindow.qml" line="1554"/>
+        <location filename="../qml/MainWindow.qml" line="1602"/>
+        <location filename="../qml/MainWindow.qml" line="1655"/>
         <source>Not now</source>
         <translation>Agora não</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1555"/>
-        <location filename="../qml/MainWindow.qml" line="1604"/>
-        <location filename="../qml/MainWindow.qml" line="1657"/>
+        <location filename="../qml/MainWindow.qml" line="1558"/>
+        <location filename="../qml/MainWindow.qml" line="1607"/>
+        <location filename="../qml/MainWindow.qml" line="1660"/>
         <source>Allow</source>
         <translation>Permitir</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1582"/>
+        <location filename="../qml/MainWindow.qml" line="1585"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>Permitir que %1 veja a tela deste PC?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1589"/>
+        <location filename="../qml/MainWindow.qml" line="1592"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
         <translation>%1 quer ver a tela deste PC. Para controlar o PC, ative Mouse, teclado e Deck remotos em Configurações.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1608"/>
-        <location filename="../qml/MainWindow.qml" line="1661"/>
+        <location filename="../qml/MainWindow.qml" line="1611"/>
+        <location filename="../qml/MainWindow.qml" line="1664"/>
         <source>Allow for this device</source>
         <translation>Permitir para este dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1690"/>
+        <location filename="../qml/MainWindow.qml" line="1693"/>
         <source>Photo ready on clipboard</source>
         <translation>Foto pronta na área de transferência</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1707"/>
+        <location filename="../qml/MainWindow.qml" line="1710"/>
         <source>Keep on clipboard</source>
         <translation>Manter na área de transferência</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1711"/>
+        <location filename="../qml/MainWindow.qml" line="1714"/>
         <source>Paste into active window</source>
         <translation>Colar na janela ativa</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/MainWindow.qml" line="915"/>
+        <location filename="../qml/MainWindow.qml" line="918"/>
         <source>Device: %1. Switch device, %n new on the others</source>
         <translation>
             <numerusform>Dispositivo: %1. Trocar de dispositivo, %n novo nos outros</numerusform>
@@ -9706,27 +9706,27 @@ O que precisa
         </translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="916"/>
+        <location filename="../qml/MainWindow.qml" line="919"/>
         <source>Device: %1. Switch device</source>
         <translation>Dispositivo: %1. Trocar de dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1635"/>
+        <location filename="../qml/MainWindow.qml" line="1638"/>
         <source>Play this PC&apos;s sound on %1?</source>
         <translation>Tocar o som deste PC em %1?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1642"/>
+        <location filename="../qml/MainWindow.qml" line="1645"/>
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 pediu para tocar nele tudo o que este PC toca, inclusive chamadas.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1061"/>
+        <location filename="../qml/MainWindow.qml" line="1064"/>
         <source>Notifications</source>
         <translation>Notificações</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="810"/>
+        <location filename="../qml/MainWindow.qml" line="813"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Notificações</translation>
@@ -9840,32 +9840,36 @@ O que precisa
 <context>
     <name>MediaTrayRows</name>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="21"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="22"/>
         <source>Media tray icon</source>
         <translation>Ícone de mídia na bandeja</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="23"/>
         <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, right-click for more. Windows may put it with the hidden icons at first.</source>
-        <translation>Um segundo ícone na bandeja para o que está tocando. Clique para reproduzir ou pausar, clique do meio para a próxima faixa e clique direito para mais. No começo, o Windows pode colocá-lo entre os ícones ocultos.</translation>
+        <translation type="vanished">Um segundo ícone na bandeja para o que está tocando. Clique para reproduzir ou pausar, clique do meio para a próxima faixa e clique direito para mais. No começo, o Windows pode colocá-lo entre os ícones ocultos.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaTrayRows.qml" line="24"/>
+        <source>A second tray icon for what&apos;s playing. Rest the pointer on it for Now playing, click to play or pause, middle-click for the next track, right-click for more. Windows may put it with the hidden icons at first.</source>
+        <translation>Um segundo ícone na bandeja para o que está tocando. Deixe o ponteiro sobre ele para ver Tocando agora, clique para reproduzir ou pausar, clique do meio para a próxima faixa e clique direito para mais. No começo, o Windows pode colocá-lo entre os ícones ocultos.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaTrayRows.qml" line="25"/>
         <source>A second tray icon for what&apos;s playing. Click to play or pause, middle-click for the next track, right-click for more.</source>
         <translation>Um segundo ícone na bandeja para o que está tocando. Clique para reproduzir ou pausar, clique do meio para a próxima faixa e clique direito para mais.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="25"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="26"/>
         <source>Media controls</source>
         <translation>Controles de mídia</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="44"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="45"/>
         <source>Keep it when nothing plays</source>
         <translation>Manter quando nada estiver tocando</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaTrayRows.qml" line="45"/>
+        <location filename="../qml/components/MediaTrayRows.qml" line="46"/>
         <source>Otherwise it goes away until something plays.</source>
         <translation>Senão, ele some até algo voltar a tocar.</translation>
     </message>
@@ -14476,46 +14480,46 @@ O que precisa
 <context>
     <name>RailDevice</name>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="50"/>
+        <location filename="../qml/components/RailDevice.qml" line="55"/>
         <source>%1 · Connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="51"/>
+        <location filename="../qml/components/RailDevice.qml" line="56"/>
         <source>%1 · Not connected</source>
         <comment>Sidebar device tooltip; %1 is the device name</comment>
         <translation>%1 · Não conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="53"/>
+        <location filename="../qml/components/RailDevice.qml" line="58"/>
         <source>%1, connected</source>
         <translation>%1, conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="54"/>
+        <location filename="../qml/components/RailDevice.qml" line="59"/>
         <source>%1, not connected</source>
         <translation>%1, não conectado</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="57"/>
+        <location filename="../qml/components/RailDevice.qml" line="62"/>
         <source>More devices · %1</source>
         <comment>Sidebar tooltip; %1 is a device name and its status</comment>
         <translation>Mais dispositivos · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="58"/>
-        <location filename="../qml/components/RailDevice.qml" line="64"/>
+        <location filename="../qml/components/RailDevice.qml" line="63"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices</source>
         <translation>Mais dispositivos</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="64"/>
+        <location filename="../qml/components/RailDevice.qml" line="69"/>
         <source>More devices, showing %1</source>
         <translation>Mais dispositivos, mostrando %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/RailDevice.qml" line="65"/>
+        <location filename="../qml/components/RailDevice.qml" line="70"/>
         <source>%1, %n new</source>
         <translation>
             <numerusform>%1, %n novo</numerusform>
@@ -14523,17 +14527,17 @@ O que precisa
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="69"/>
+        <location filename="../qml/components/RailDevice.qml" line="74"/>
         <source>Command+Shift+Up or Command+Shift+Down moves it.</source>
         <translation>Command+Shift+Seta para cima ou Command+Shift+Seta para baixo move o dispositivo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="70"/>
+        <location filename="../qml/components/RailDevice.qml" line="75"/>
         <source>Ctrl+Shift+Up or Ctrl+Shift+Down moves it.</source>
         <translation>Ctrl+Shift+Seta para cima ou Ctrl+Shift+Seta para baixo move o dispositivo.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDevice.qml" line="172"/>
+        <location filename="../qml/components/RailDevice.qml" line="182"/>
         <source>More</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Mais</translation>
@@ -14542,23 +14546,23 @@ O que precisa
 <context>
     <name>RailDeviceStack</name>
     <message>
-        <location filename="../qml/components/RailDeviceStack.qml" line="152"/>
+        <location filename="../qml/components/RailDeviceStack.qml" line="180"/>
         <source>Move up</source>
         <translation>Mover para cima</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDeviceStack.qml" line="154"/>
+        <location filename="../qml/components/RailDeviceStack.qml" line="182"/>
         <source>Move down</source>
         <translation>Mover para baixo</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDeviceStack.qml" line="155"/>
-        <location filename="../qml/components/RailDeviceStack.qml" line="157"/>
+        <location filename="../qml/components/RailDeviceStack.qml" line="183"/>
+        <location filename="../qml/components/RailDeviceStack.qml" line="185"/>
         <source>Unpin from the sidebar</source>
         <translation>Desafixar da barra lateral</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailDeviceStack.qml" line="159"/>
+        <location filename="../qml/components/RailDeviceStack.qml" line="187"/>
         <source>Pin to the sidebar</source>
         <translation>Fixar na barra lateral</translation>
     </message>
