@@ -406,6 +406,12 @@ change things that need a step from you, and its notes say so.
   in file names, like `:` or `?`, and the save failed. NectarLink's own apps weren't affected.
   Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1006](https://github.com/thtbee/nectarlink/pull/1006)).
+- **A big file cut off partway can still be resumed after the app restarts.** At start, the app
+  cleared partly received files older than an hour by the age of the transfer's folder, which
+  doesn't change while a file is written. A file that took over an hour lost what had arrived,
+  even if it was cut off a minute before. It now goes by when the file was last written. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1007](https://github.com/thtbee/nectarlink/pull/1007)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.

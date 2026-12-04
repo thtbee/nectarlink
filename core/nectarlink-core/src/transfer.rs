@@ -2548,7 +2548,8 @@ pub(crate) fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Deletes partly received files nobody resumed in time.
+/// Whether a staged entry, or for a folder everything directly in it, is
+/// older than [`KEEP_PARTIAL`].
 fn is_stale_incoming(entry: &std::fs::DirEntry) -> bool {
     let is_stale = |entry: &std::fs::DirEntry| {
         entry
@@ -2569,7 +2570,6 @@ fn is_stale_incoming(entry: &std::fs::DirEntry) -> bool {
 
 /// Deletes partly received files nobody resumed in time.
 pub(crate) fn clean_incoming(dir: &Path) {
-    let is_stale = is_stale_incoming;
     let Ok(peers) = std::fs::read_dir(dir) else { return };
     for peer in peers.flatten() {
         let path = peer.path();
@@ -2578,7 +2578,7 @@ pub(crate) fn clean_incoming(dir: &Path) {
         if peer.file_name() == "storage" {
             for peer in std::fs::read_dir(&path).into_iter().flatten().flatten() {
                 for part in std::fs::read_dir(peer.path()).into_iter().flatten().flatten() {
-                    if is_stale(&part) {
+                    if is_stale_incoming(&part) {
                         let _ = std::fs::remove_file(part.path());
                     }
                 }
@@ -2589,7 +2589,7 @@ pub(crate) fn clean_incoming(dir: &Path) {
         }
         if peer.file_name() == "localsend" {
             for session in std::fs::read_dir(&path).into_iter().flatten().flatten() {
-                if is_stale(&session) {
+                if is_stale_incoming(&session) {
                     let _ = std::fs::remove_dir_all(session.path());
                 }
             }
@@ -2598,14 +2598,14 @@ pub(crate) fn clean_incoming(dir: &Path) {
         }
         // Transfers from before they were kept per peer: `incoming/<offer>`.
         if peer.file_name().to_str().and_then(|n| n.parse::<DeviceId>().ok()).is_none() {
-            if is_stale(&peer) {
+            if is_stale_incoming(&peer) {
                 let _ = std::fs::remove_dir_all(&path);
             }
             continue;
         }
         if let Ok(offers) = std::fs::read_dir(&path) {
             for offer in offers.flatten() {
-                if is_stale(&offer) {
+                if is_stale_incoming(&offer) {
                     let _ = std::fs::remove_dir_all(offer.path());
                 }
             }
