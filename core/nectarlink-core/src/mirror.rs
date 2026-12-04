@@ -446,7 +446,7 @@ pub(crate) async fn displays(shared: &Shared, session: &Session) -> Result<Vec<M
     if !shared.offers(&session.peer, mirror::DISPLAYS)? {
         return Ok(Vec::new());
     }
-    let env = Envelope::new(types::MIRROR_DISPLAYS, &MirrorDisplays::default())?;
+    let env = Envelope::empty(types::MIRROR_DISPLAYS);
     let answer: MirrorDisplays =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::MIRROR_DISPLAYS)?;
     if !answer.is_valid() {
