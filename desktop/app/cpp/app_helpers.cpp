@@ -345,6 +345,14 @@ void prepare_qt_without_log()
     // swap chain's latency object (1 s), so dragging a window's edge stalled
     // (a quarter of resize steps took ~1 s; none over 15 ms without it).
     qputenv("QT_D3D_MAX_FRAME_LATENCY", "0");
+    // In Qt 6.12.0, QDxgiVSyncService resets adapter refcounts to 1 when the
+    // DXGI factory goes stale (lock/unlock, sleep, display change — QTBUG-152049),
+    // so closing the main window stops the vblank thread while the Island,
+    // Mirror, Shelf or flyout stay registered and stop receiving updates (and
+    // QTBUG-152348 stalls windows when a display is replaced). Without the
+    // vblank thread, QPlatformWindow's update timer delivers frames while DXGI
+    // Present(1) still paces them to vsync.
+    qputenv("QT_D3D_NO_VBLANK_THREAD", "1");
     // Qt's V4 JS engine reserves 2 x QV4_JS_MAX_STACK_SIZE of committed RW
     // memory (8 MB by default). 512 KB per stack (1 MB total) is plenty for
     // UI bindings and saves 7 MB of private commit in the tray.

@@ -145,7 +145,7 @@ Card {
         objectName: "cardArtBackdrop"
         visible: card.art.length > 0 && cardArtBg.status === Image.Ready && !Theme.graphite && !card.plain
         opacity: Theme.dark ? 0.38 : 0.26
-        Behavior on opacity { NumberAnimation { duration: 320 } }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 320 } }
 
         Rectangle {
             id: cardArtMask

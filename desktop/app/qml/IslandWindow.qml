@@ -467,8 +467,10 @@ Window {
         if (hasActivity) {
             keepTimer.stop()
             // Coming back while kept: the window is already up, so drop in here.
-            if (keptForMinutes && visible && !Theme.reduceMotion)
+            if (keptForMinutes && visible && !Theme.reduceMotion) {
                 dropInAnim.restart()
+                transitionSettle.restart()
+            }
             // Not on Niri: there an empty window still catches clicks (D511).
             keptForMinutes = onWayland && !AppController.onNiri
         } else if (keptForMinutes) {
@@ -535,6 +537,10 @@ Window {
     readonly property bool behindFullScreen: stepAside && cover === 2 && mode !== "call"
     readonly property bool yielding: stepAside && cover === 1 && !claimed && !ringing
     readonly property bool small: yielding && !peeking
+    onSmallChanged: {
+        if (visible && hasActivity && !Theme.reduceMotion)
+            transitionSettle.restart()
+    }
     onCoverChanged: if (cover !== 1) claimed = false
 
     // How long the pointer has rested on the yielding pill, or been away from a
@@ -948,12 +954,12 @@ Window {
 
             TapHandler {
                 onTapped: (eventPoint) => {
-                    if (compactMediaControls.visible) {
+                    if (!islandWin.expanded && compactMediaControls.visible) {
                         const p1 = compactMediaControls.mapFromItem(pillBg, eventPoint.position)
                         if (p1.x >= 0 && p1.y >= 0 && p1.x <= compactMediaControls.width && p1.y <= compactMediaControls.height)
                             return
                     }
-                    if (expandedControlsRow.visible) {
+                    if (islandWin.expanded && expandedControlsRow.visible) {
                         const p2 = expandedControlsRow.mapFromItem(pillBg, eventPoint.position)
                         if (p2.x >= 0 && p2.y >= 0 && p2.x <= expandedControlsRow.width && p2.y <= expandedControlsRow.height)
                             return
@@ -983,12 +989,14 @@ Window {
             // ================================================================
             Item {
                 id: compactView
+                objectName: "compactView"
                 anchors.fill: parent
                 anchors.leftMargin: 8
                 anchors.rightMargin: 10
-                visible: !islandWin.expanded
+                visible: !islandWin.expanded || opacity > 0.01
+                enabled: !islandWin.expanded
                 opacity: islandWin.expanded ? 0.0 : 1.0
-                Behavior on opacity { NumberAnimation { duration: 140 } }
+                Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 140 } }
 
                 // Left slot: Album Art / Progress Ring / Call Pulse / Brand Badge
                 Item {
@@ -1244,7 +1252,7 @@ Window {
                     // No words in the small pill, only what's on.
                     opacity: islandWin.small ? 0 : 1
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                    Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120 } }
 
                     readonly property bool shouldMarquee: compactTitleMetrics.width > compactTitleClip.width
                         && islandWin.visible && !islandWin.expanded && !islandWin.small
@@ -1296,14 +1304,16 @@ Window {
             // ================================================================
             Item {
                 id: expandedView
+                objectName: "expandedView"
                 anchors.fill: parent
                 anchors.leftMargin: 14
                 anchors.rightMargin: 14
                 anchors.topMargin: 12
                 anchors.bottomMargin: 12
-                visible: islandWin.expanded
+                visible: islandWin.expanded || opacity > 0.01
+                enabled: islandWin.expanded
                 opacity: islandWin.expanded ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: 160 } }
+                Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 160 } }
 
                 // Left cover / artwork / progress dial (48×48px)
                 Item {
@@ -1462,7 +1472,7 @@ Window {
                                     return parent.width * Math.max(0, Math.min(1, islandWin.mediaPositionNow / islandWin.mediaDuration))
                                 return 0
                             }
-                            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                         }
                     }
                 }

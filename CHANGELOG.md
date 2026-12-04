@@ -259,6 +259,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Nectar Island and other windows keep updating after closing the main window on Windows.**
+  Closing the main window to the tray after a lock, sleep or display change could leave the
+  Island, mirrored phone windows, the Shelf or the tray flyout frozen on their last frame —
+  showing an empty dark Island pill when hovered. The Island also crossfades smoothly between
+  its compact and expanded views without flashing blank and honours Reduced motion.
 - **A crash report says which part of the PC app crashed when Qt called into it.** Those reports
   only said "panic in ffi function" and hid the rest, which is the name of the function in
   NectarLink's code. They keep that name now. Thanks to whoever sent the report
