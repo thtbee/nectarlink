@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.detached
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.webcam.WebcamService
 
 @Composable
@@ -146,7 +147,7 @@ fun WebcamScreen(
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_back),
+                        painter = painterResource(NectarIcons.Back),
                         contentDescription = stringResource(R.string.action_back),
                     )
                 }

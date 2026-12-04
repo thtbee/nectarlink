@@ -49,6 +49,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -82,6 +83,7 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -105,6 +107,8 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.services.client.NectarlinkServiceContract
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.pairing.QrScanner
 import app.nectarlink.android.ui.theme.LocalGlassTheme
@@ -181,6 +185,7 @@ fun WalkthroughScreen(
         state.storageAllFilesAccess,
         state.storageSafFolders,
         state.inputAccess,
+        state.assistBlocked,
         state.elevated,
         state.romServiceAvailable,
         state.romServiceCapabilities,
@@ -192,7 +197,9 @@ fun WalkthroughScreen(
             state.smsAccess && state.contactsAccess,
             state.photoAccess,
             state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty(),
-            state.inputAccess || state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
+            // Nothing to grant where the system won't run it (#541).
+            state.inputAccess || state.assistBlocked ||
+                state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
         )
     }
 
@@ -1063,6 +1070,8 @@ private fun PermissionsStepContent(
         onAccessChanged()
     }
 
+    // The accessibility card leaves where the system won't run the service
+    // (HarmonyOS 5 and later, #541): there's nothing to ask for.
     val specs = listOf(
         WalkthroughPermissionSpec(
             id = "notifications",
@@ -1152,12 +1161,12 @@ private fun PermissionsStepContent(
             optional = true,
             granted = state.inputAccess || state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
             onGrant = {
-                runCatching { context.startActivity(InputService.settingsIntent()) }
+                InputService.openSettings(context)
             },
-            onManage = { runCatching { context.startActivity(InputService.settingsIntent()) } },
+            onManage = { InputService.openSettings(context) },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
         ),
-    )
+    ).filterNot { it.id == "accessibility" && state.assistBlocked && !it.granted }
 
     val safeIndex = activeCardIndex.coerceIn(0, specs.lastIndex)
     val currentSpec = specs[safeIndex]
@@ -1245,16 +1254,12 @@ private fun PermissionsStepContent(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (spec.granted) {
-                                val checkPath = remember { Path() }
-                                Canvas(modifier = Modifier.size(14.dp)) {
-                                    drawCheckGlyph(
-                                        path = checkPath,
-                                        center = Offset(size.width * 0.5f, size.height * 0.5f),
-                                        size = size.minDimension * 0.42f,
-                                        color = contentColor,
-                                        strokeWidth = 2.dp.toPx(),
-                                    )
-                                }
+                                Icon(
+                                    painter = painterResource(NectarIcons.Check),
+                                    contentDescription = null,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(NectarIconSize.Xs),
+                                )
                             } else {
                                 Text(
                                     text = stringResource(R.string.walkthrough_perm_pill_number, idx + 1),
@@ -1785,12 +1790,21 @@ private fun PowerLevelStepContent(
                 title = stringResource(R.string.walkthrough_power_assist_title),
                 subtitle = stringResource(R.string.walkthrough_power_assist_sub),
                 active = (state.hideElevated || !state.elevated) && state.inputAccess,
-                summary = stringResource(R.string.walkthrough_power_assist_desc),
-                actionLabel = stringResource(
-                    if (state.inputAccess) R.string.walkthrough_power_assist_manage else R.string.walkthrough_power_assist_open,
+                // The system won't run it (HarmonyOS 5 and later, #541): why, and no button.
+                summary = stringResource(
+                    if (state.assistBlocked) R.string.control_harmony_blocked else R.string.walkthrough_power_assist_desc,
                 ),
-                onAction = {
-                    runCatching { context.startActivity(InputService.settingsIntent()) }
+                actionLabel = if (state.assistBlocked) {
+                    null
+                } else {
+                    stringResource(
+                        if (state.inputAccess) R.string.walkthrough_power_assist_manage else R.string.walkthrough_power_assist_open,
+                    )
+                },
+                onAction = if (state.assistBlocked) {
+                    null
+                } else {
+                    { InputService.openSettings(context) }
                 },
             )
 

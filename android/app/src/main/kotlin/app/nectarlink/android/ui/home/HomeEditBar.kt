@@ -32,6 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 
 /**
  * Top bar replacing the Home header while editing: Undo, Redo, title, Add cards (+),
@@ -71,9 +73,9 @@ internal fun HomeEditBar(
                 modifier = Modifier.size(40.dp),
             ) {
                 Icon(
-                    imageVector = UndoArrowIcon,
+                    painter = painterResource(NectarIcons.Undo),
                     contentDescription = stringResource(R.string.home_undo),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
             }
             IconButton(
@@ -82,9 +84,9 @@ internal fun HomeEditBar(
                 modifier = Modifier.size(40.dp),
             ) {
                 Icon(
-                    imageVector = RedoArrowIcon,
+                    painter = painterResource(NectarIcons.Redo),
                     contentDescription = stringResource(R.string.home_redo),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
             }
             Text(
@@ -101,9 +103,9 @@ internal fun HomeEditBar(
                 modifier = Modifier.size(40.dp),
             ) {
                 Icon(
-                    imageVector = PlusActionIcon,
+                    painter = painterResource(NectarIcons.Add),
                     contentDescription = stringResource(R.string.home_add_cards),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
             }
             Box {
@@ -112,9 +114,9 @@ internal fun HomeEditBar(
                     modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_more_vertical),
+                        painter = painterResource(NectarIcons.MoreVertical),
                         contentDescription = stringResource(R.string.home_more_options),
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(NectarIconSize.Md),
                     )
                 }
                 DropdownMenu(
@@ -151,9 +153,9 @@ internal fun HomeEditBar(
                 modifier = Modifier.heightIn(min = 40.dp),
             ) {
                 Icon(
-                    imageVector = CheckMarkIcon,
+                    painter = painterResource(NectarIcons.Check),
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(NectarIconSize.Xs),
                 )
                 Spacer(Modifier.width(5.dp))
                 Text(

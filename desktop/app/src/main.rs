@@ -87,6 +87,9 @@ mod startup;
 mod state;
 mod storage;
 mod transfers;
+// The macOS menu bar item doesn't use it (yet).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+mod tray_clicks;
 mod update_relay;
 mod updater;
 mod version;
