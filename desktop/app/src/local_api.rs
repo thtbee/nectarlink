@@ -1260,7 +1260,9 @@ mod tests {
         assert_eq!(code, 200);
         assert_eq!(body["privateMessages"], true);
         assert_eq!(body["privateReadEpoch"], json!(private_epoch().unwrap().to_string()));
-        assert_eq!(body["notificationPolicy"]["hidden"], json!([]));
+        // Tests have no app state to read hidden apps from, so there is no policy
+        // to send; privacy.rs tests the policy itself.
+        assert!(body["notificationPolicy"].is_null());
         for private in ["messages", "calls", "photos"] {
             let (code, body) = raw_http_call(addr, &post("/v1/page", &page(private))).await;
             assert_eq!(code, 409, "{private}");
