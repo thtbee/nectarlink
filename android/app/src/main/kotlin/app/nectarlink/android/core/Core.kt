@@ -1085,6 +1085,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.PcMirrorConfig -> {
                 val display = event.display?.toInt()
                 pcMirrorConfigDisplay = display
+                if (lastPcMirrorKeyframe?.pcId == event.id) lastPcMirrorKeyframe = null
                 _pcMirrorConfig.value = PcMirrorConfigState(
                     pcId = event.id,
                     codec = event.codec,
@@ -1441,9 +1442,26 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** A PC's available screens, default first. A portal can list them only while sharing. */
-    suspend fun pcDisplays(pcId: String): List<app.nectarlink.core.PcDisplay> {
+    suspend fun pcDisplays(pcId: String, wantPreviews: Boolean = false): List<app.nectarlink.core.PcDisplay>? {
         startJob?.join()
-        return runCatching { node?.pcDisplays(pcId) }.getOrNull().orEmpty()
+        return try {
+            node?.pcDisplays(pcId, wantPreviews)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun pcWindows(pcId: String): List<app.nectarlink.core.PcWindow>? {
+        startJob?.join()
+        return try {
+            node?.pcWindows(pcId)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** Accepted screen codecs from the connected PC; unknown receivers use H.264. */
@@ -3474,6 +3492,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         display: Int? = null,
         clearCachedVideo: Boolean = false,
         sound: Boolean = false,
+        window: String? = null,
     ): Job? = enqueuePcMirrorRequest { node ->
         _pcMirrorCaptureFailed.compareAndSet(id, null)
         if (clearCachedVideo) clearPcMirrorVideo(id)
@@ -3484,10 +3503,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 fps.coerceIn(10, 60).toUInt(),
                 bitrate.coerceIn(500_000, 20_000_000).toUInt(),
                 watch,
-                display?.takeIf { it >= 0 }?.toUInt(),
-                sound,
+                display?.takeIf { window == null }?.toUInt(),
+                sound && window == null,
+                window,
             )
         } catch (e: NectarlinkException) {
+            if (window != null) _pcMirrorCaptureFailed.value = id
             _messages.tryEmit(describe(e))
         }
     }

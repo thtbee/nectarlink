@@ -2463,6 +2463,45 @@ Item {
                         width: parent.width
                         Txt { text: qsTr("This PC's screen on your phones"); role: "label"; muted: true; bottomPadding: 4 }
                         ListRow {
+                            id: pcScreenResolutionRow
+                            width: parent.width
+                            visible: Qt.platform.os !== "osx"
+                            iconPath: Icons.desktop
+                            title: qsTr("Resolution")
+                            description: qsTr("Use the phone's settings or set the quality here for the next stream.")
+                            Segmented {
+                                maxWidth: pcScreenResolutionRow.width
+                                options: [
+                                    { value: "0", label: qsTr("Follow phone") },
+                                    { value: "480", label: "480p" },
+                                    { value: "720", label: "720p" },
+                                    { value: "1080", label: "1080p" }
+                                ]
+                                value: String(Preferences.pcScreenResolution)
+                                onPicked: (value) => Preferences.pcScreenResolution = Number(value)
+                            }
+                        }
+                        Divider { width: parent.width; visible: pcScreenResolutionRow.visible }
+                        ListRow {
+                            id: pcScreenFpsRow
+                            width: parent.width
+                            visible: pcScreenResolutionRow.visible
+                            iconPath: Icons.bolt
+                            title: qsTr("Frame rate")
+                            Segmented {
+                                maxWidth: pcScreenFpsRow.width
+                                options: [
+                                    { value: "0", label: qsTr("Follow phone") },
+                                    { value: "15", label: "15" },
+                                    { value: "30", label: "30" },
+                                    { value: "60", label: "60" }
+                                ]
+                                value: String(Preferences.pcScreenFps)
+                                onPicked: (value) => Preferences.pcScreenFps = Number(value)
+                            }
+                        }
+                        Divider { width: parent.width; visible: pcScreenFpsRow.visible }
+                        ListRow {
                             width: parent.width
                             iconPath: StrokeIcons.soundOff
                             title: qsTr("Mute this PC while a phone watches")

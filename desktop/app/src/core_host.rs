@@ -286,7 +286,10 @@ pub fn compute_capabilities(
         caps.push(nectarlink_core::MIRROR_CAPTURE_SOUND.into());
         // A phone viewing this PC picks which screen (#442).
         #[cfg(windows)]
-        caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
+        {
+            caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
+            caps.push(nectarlink_core::MIRROR_WINDOWS.into());
+        }
     }
     #[cfg(windows)]
     let input_available = true;

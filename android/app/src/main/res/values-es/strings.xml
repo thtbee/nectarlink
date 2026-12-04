@@ -486,7 +486,9 @@
     <string name="remote_mode_screen">Pantalla</string>
     <string name="pc_mirror_connecting">Conectándose a %1$s…</string>
     <string name="pc_mirror_capture_failed">No se pudo compartir la pantalla. Desbloquea el PC, comprueba los permisos para compartir y vuelve a intentarlo.</string>
+    <string name="pc_mirror_source_unavailable">Esta fuente no está disponible. Vuelve a elegir qué quieres compartir.</string>
     <string name="pc_mirror_fullscreen">Pantalla completa</string>
+    <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Salir de pantalla completa</string>
     <string name="pc_mirror_right_click">Clic derecho</string>
     <string name="pc_mirror_task_view">Vista de tareas</string>
@@ -1951,4 +1953,14 @@
     <string name="settings_reset_home_all">Restablecer Inicio en todos los dispositivos</string>
     <string name="settings_reset_home_all_hint">Restaura las tarjetas y el orden predeterminados para cada dispositivo emparejado.</string>
     <string name="settings_reset_home_all_snackbar">Inicio restablecido en todos los dispositivos</string>
+    <string name="pc_mirror_choose_source">Elegir qué compartir</string>
+    <string name="pc_mirror_entire_screen">Pantalla completa</string>
+    <string name="pc_mirror_primary_screen">Pantalla principal</string>
+    <string name="pc_mirror_displays_error">No se pudieron cargar las pantallas.</string>
+    <string name="pc_mirror_windows_error">No se pudieron cargar las ventanas.</string>
+    <string name="pc_mirror_no_windows">No hay ventanas abiertas para compartir.</string>
+    <string name="pc_mirror_applications">Aplicaciones</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Frecuencia de fotogramas</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 </resources>

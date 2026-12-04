@@ -4185,11 +4185,25 @@ impl Node {
         crate::mirror::notice(&session, mirroring, code).await
     }
 
+    /// A paired PC's open windows, if that PC allows screen sharing.
+    pub async fn mirror_windows(&self, peer: DeviceId) -> Result<Vec<crate::MirrorWindow>> {
+        let session = self.connected(&peer)?;
+        crate::mirror::windows(&self.shared, &session).await
+    }
+
     /// A PC's screens, to pick the one to view (`MirrorStart::display`);
     /// empty from a PC that only shares its main one.
     pub async fn mirror_displays(&self, peer: DeviceId) -> Result<Vec<crate::MirrorDisplay>> {
+        self.mirror_displays_with_previews(peer, false).await
+    }
+
+    pub async fn mirror_displays_with_previews(
+        &self,
+        peer: DeviceId,
+        want_previews: bool,
+    ) -> Result<Vec<crate::MirrorDisplay>> {
         let session = self.connected(&peer)?;
-        crate::mirror::displays(&self.shared, &session).await
+        crate::mirror::displays(&self.shared, &session, want_previews).await
     }
 
     /// The apps a phone can open in windows of their own (Elevated), by name.

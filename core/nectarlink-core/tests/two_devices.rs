@@ -229,9 +229,22 @@ impl Platform for RecordingPlatform {
             .push(format!("start {}{sound}{only}{app}{watch}{on}", options.max_size));
         Ok(())
     }
-    fn mirror_displays(&self) -> Vec<nectarlink_core::MirrorDisplay> {
+    fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
+        vec![nectarlink_core::MirrorWindow {
+            id: "123:456:789".into(),
+            title: "Sample window".into(),
+            preview: if previews { vec![1, 2, 3] } else { Vec::new() },
+        }]
+    }
+    fn mirror_displays(&self, want_previews: bool) -> Vec<nectarlink_core::MirrorDisplay> {
         [(0, 1920, 1080, true), (1, 2560, 1440, false)]
-            .map(|(id, width, height, primary)| nectarlink_core::MirrorDisplay { id, width, height, primary })
+            .map(|(id, width, height, primary)| nectarlink_core::MirrorDisplay {
+                id,
+                width,
+                height,
+                primary,
+                preview: if want_previews { vec![17] } else { Vec::new() },
+            })
             .to_vec()
     }
     fn watch_offered(
@@ -2003,6 +2016,7 @@ async fn a_video_stream_outlasts_its_reports() {
         sound_only: false,
         display: None,
         app_user: None,
+        window: None,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -3188,6 +3202,7 @@ async fn the_phone_sound_plays_on_the_pc_without_its_screen() {
         sound_only: true,
         display: None,
         app_user: None,
+        window: None,
     };
 
     // An older phone: no mirror.sound, so the request is refused, not
@@ -3304,6 +3319,7 @@ async fn the_phone_screen_streams_to_the_pc() {
         sound_only: false,
         display: None,
         app_user: None,
+        window: None,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     assert_eq!(*phone.platform.mirror_asks.lock().unwrap(), ["start 1920 with sound"]);
@@ -3668,6 +3684,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
         sound_only: false,
         display: None,
         app_user,
+        window: None,
     };
 
     // Not Elevated yet: no apps, no app windows.
@@ -9215,6 +9232,7 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
         sound_only: false,
         display: None,
         app_user: None,
+        window: None,
     };
     with_timeout("start mirror over USB", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open mirror over USB", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -9253,6 +9271,63 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
     phone.node.shutdown().await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_can_only_list_and_view_windows_from_a_pc_that_shares_its_screen() {
+    use nectarlink_core::{MIRROR_CAPTURE, MIRROR_SCREEN, MIRROR_WINDOWS, MirrorStart, PC_MIRROR_TOGGLE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_WINDOWS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    let phone_id = phone.node.device_id();
+    let options = MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio: false,
+        session: MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        window: Some("123:456:789".into()),
+        app_user: None,
+    };
+
+    let denied = with_timeout("list without consent", phone.node.mirror_windows(pc_id)).await;
+    assert!(matches!(denied, Err(Error::Denied)), "{denied:?}");
+    let denied = with_timeout("view without consent", phone.node.mirror_start(pc_id, options.clone())).await;
+    assert!(matches!(denied, Err(Error::Denied)), "{denied:?}");
+
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+    assert_eq!(
+        phone.node.capabilities(pc_id).unwrap().state("mirror.windows"),
+        Some(FeatureState::Available)
+    );
+    let windows = with_timeout("list windows", phone.node.mirror_windows(pc_id)).await.unwrap();
+    assert_eq!(windows, pc.platform.mirror_windows(true));
+    with_timeout("view a window", phone.node.mirror_start(pc_id, options.clone())).await.unwrap();
+    assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280"]);
+
+    let mut old_pc = device_with("Laptop", DeviceKind::Desktop, &[MIRROR_CAPTURE]).await;
+    pair_qr(&mut old_pc, &mut phone).await;
+    let old_id = old_pc.node.device_id();
+    old_pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+    assert_ne!(
+        phone.node.capabilities(old_id).unwrap().state("mirror.windows"),
+        Some(FeatureState::Available)
+    );
+    assert!(with_timeout("no window support", phone.node.mirror_windows(old_id)).await.unwrap().is_empty());
+    assert!(
+        with_timeout("no fallback to the full screen", phone.node.mirror_start(old_id, options))
+            .await
+            .is_err()
+    );
+    assert!(old_pc.platform.mirror_asks.lock().unwrap().is_empty());
+}
+
 /// A phone viewing a PC lists its screens and picks one (#442): only from a
 /// PC that offers `mirror.displays` and shares its screen with that phone.
 #[tokio::test(flavor = "multi_thread")]
@@ -9266,7 +9341,8 @@ async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
     let phone_id = phone.node.device_id();
 
     // Not while the PC doesn't share its screen with this phone.
-    let refused = with_timeout("displays before sharing", phone.node.mirror_displays(pc_id)).await;
+    let refused =
+        with_timeout("displays before sharing", phone.node.mirror_displays_with_previews(pc_id, true)).await;
     assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
 
     pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
@@ -9275,6 +9351,11 @@ async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
         displays.iter().map(|d| (d.id, d.width, d.primary)).collect::<Vec<_>>(),
         [(0, 1920, true), (1, 2560, false)]
     );
+    assert!(displays.iter().all(|display| display.preview.is_empty()));
+    let previews = with_timeout("display previews", phone.node.mirror_displays_with_previews(pc_id, true))
+        .await
+        .unwrap();
+    assert!(previews.iter().all(|display| display.preview == [17]));
 
     let second = MirrorStart {
         max_size: 1280,
@@ -9289,6 +9370,7 @@ async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
         sound_only: false,
         display: Some(1),
         app_user: None,
+        window: None,
     };
     with_timeout("view the second screen", phone.node.mirror_start(pc_id, second)).await.unwrap();
     assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280 on screen 1"]);
@@ -9322,6 +9404,7 @@ async fn a_phone_viewing_a_pc_asks_for_its_sound_only_where_it_is_sent() {
         sound_only: false,
         display: None,
         app_user: None,
+        window: None,
     };
 
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
@@ -9372,6 +9455,7 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
         sound_only: false,
         display: None,
         app_user: None,
+        window: None,
     };
 
     // (a) A paired phone calling `mirror_start` against a PC is denied by default
@@ -10129,6 +10213,7 @@ async fn play_on_phone_lets_the_phone_watch_only_what_the_pc_offered() {
         sound_only: false,
         display: None,
         app_user: None,
+        window: None,
     };
 
     // Not offered: the phone can't watch, and the PC isn't asked to share its screen.
@@ -10843,6 +10928,7 @@ async fn one_time_screen_consent_ends_with_the_pairing() {
         sound_only: false,
         display: None,
         app_user: None,
+        window: None,
     };
 
     // "Allow once" lets the phone view the PC's screen during this connection
@@ -11768,6 +11854,7 @@ async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
         sound_only: false,
         display: None,
         app_user: None,
+        window: None,
     };
 
     let control_room = ProximitySettings { control: true, ..Default::default() };

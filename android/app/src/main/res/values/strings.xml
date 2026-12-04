@@ -486,7 +486,9 @@
     <string name="remote_mode_screen">Screen</string>
     <string name="pc_mirror_connecting">Connecting to %1$s…</string>
     <string name="pc_mirror_capture_failed">Screen sharing failed. Unlock the PC, check its sharing permissions and try again.</string>
+    <string name="pc_mirror_source_unavailable">This source is unavailable. Choose what to share again.</string>
     <string name="pc_mirror_fullscreen">Full screen</string>
+    <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Exit full screen</string>
     <string name="pc_mirror_right_click">Right click</string>
     <string name="pc_mirror_task_view">Task View</string>
@@ -1943,4 +1945,14 @@
     <string name="settings_reset_home_all">Reset Home on all devices</string>
     <string name="settings_reset_home_all_hint">Restores the default cards and order for every paired device.</string>
     <string name="settings_reset_home_all_snackbar">Home reset on all devices</string>
+    <string name="pc_mirror_choose_source">Choose what to share</string>
+    <string name="pc_mirror_entire_screen">Entire screen</string>
+    <string name="pc_mirror_primary_screen">Primary screen</string>
+    <string name="pc_mirror_displays_error">Couldn\'t load screens.</string>
+    <string name="pc_mirror_windows_error">Couldn\'t load windows.</string>
+    <string name="pc_mirror_no_windows">No open windows to share.</string>
+    <string name="pc_mirror_applications">Applications</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Frame rate</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 </resources>

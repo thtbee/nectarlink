@@ -81,6 +81,9 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("remote", R.string.settings_touchpad_sensitivity),
     SettingsSearchEntry("remote", R.string.settings_volume_keys_control_pc),
     SettingsSearchEntry("remote", R.string.settings_pc_sound_buffer),
+    SettingsSearchEntry("screen", R.string.remote_mode_screen),
+    SettingsSearchEntry("screen", R.string.webcam_resolution_label),
+    SettingsSearchEntry("screen", R.string.pc_mirror_frame_rate),
     SettingsSearchEntry("localsend", R.string.settings_localsend_title),
     SettingsSearchEntry("localsend", R.string.settings_localsend_subtitle),
     SettingsSearchEntry("data_storage", R.string.settings_data_storage_title),
@@ -118,10 +121,11 @@ internal fun settingsSectionPlace(section: String): Pair<String, Int> = when (se
     "photos" -> "permissions" to 5
     "clipboard" -> "features" to 1
     "remote" -> "features" to 2
-    "localsend" -> "features" to 3
-    "data_storage" -> "features" to 4
-    "about" -> "features" to 5
-    "support" -> "features" to 6
+    "screen" -> "features" to 3
+    "localsend" -> "features" to 4
+    "data_storage" -> "features" to 5
+    "about" -> "features" to 6
+    "support" -> "features" to 7
     else -> "all" to 0
 }
 

@@ -1688,6 +1688,14 @@ pub struct CallSim {
     pub is_default: bool,
 }
 
+/// A PC window that can be viewed on the phone.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PcWindow {
+    pub id: String,
+    pub title: String,
+    pub preview: Vec<u8>,
+}
+
 /// One of a PC's screens, for picking the one to view (`mirror.displays`, #442).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct PcDisplay {
@@ -1697,6 +1705,7 @@ pub struct PcDisplay {
     pub height: u32,
     /// The PC's main screen.
     pub primary: bool,
+    pub preview: Vec<u8>,
 }
 
 /// One call in this phone's call history (docs/protocol/calls.md).
@@ -5589,6 +5598,7 @@ impl NectarlinkNode {
         watch: Option<String>,
         display: Option<u32>,
         sound: bool,
+        window: Option<String>,
     ) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
@@ -5605,21 +5615,42 @@ impl NectarlinkNode {
             sound_only: false,
             display,
             app_user: None,
+            window,
         };
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
     }
 
-    /// A paired PC's screens, the main one first, to pick the one to view;
-    /// empty from a PC that only shares its main one (#442).
-    pub async fn pc_displays(&self, pc_id: String) -> Result<Vec<PcDisplay>> {
+    pub async fn pc_windows(&self, pc_id: String) -> Result<Vec<PcWindow>> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
         self.run(async move {
             Ok(node
-                .mirror_displays(id)
+                .mirror_windows(id)
                 .await?
                 .into_iter()
-                .map(|d| PcDisplay { id: d.id, width: d.width, height: d.height, primary: d.primary })
+                .map(|w| PcWindow { id: w.id, title: w.title, preview: w.preview })
+                .collect())
+        })
+        .await
+    }
+
+    /// A paired PC's screens, the main one first, to pick the one to view;
+    /// empty from a PC that only shares its main one (#442).
+    pub async fn pc_displays(&self, pc_id: String, want_previews: bool) -> Result<Vec<PcDisplay>> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            Ok(node
+                .mirror_displays_with_previews(id, want_previews)
+                .await?
+                .into_iter()
+                .map(|d| PcDisplay {
+                    id: d.id,
+                    width: d.width,
+                    height: d.height,
+                    primary: d.primary,
+                    preview: d.preview,
+                })
                 .collect())
         })
         .await

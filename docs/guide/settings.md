@@ -193,6 +193,7 @@ Per paired device:
 | **Enter sends messages**, **Right-click is a long press** | **Off** | How the keyboard and mouse act in mirroring and app windows. |
 | **Toolbar in mirroring and app windows**, **Toolbar layout**, **Toolbar beside the picture** | On, **Top bar**, Off | Whether the window's toolbar shows, as a row, a side bar or compact, and whether it gets its own strip beside the picture. |
 | **Mute this PC while a phone watches** | **On** | With **Play on phone**, the phone still gets the sound. |
+| **Resolution**, **Frame rate** *(under This PC's screen on your phones)* | **Follow phone** | The quality of the next stream when a phone views this PC: 480p, 720p or 1080p, and 15, 30 or 60 frames a second. **Follow phone** uses what the phone asks for; anything else wins over the phone's choice. |
 
 ---
 
@@ -491,6 +492,7 @@ Each permission row shows its live state (**On** / **Allowed** vs **Off**) and a
 | :--- | :--- | :--- |
 | **Clipboard › Background clipboard access** | **Allow** / **Manage** | Opens the `Elevated` Wireless Debugging setup so clipboard changes on your phone sync to your PC automatically in the background. |
 | **Clipboard › Suggest actions for copied text** | **On** (default) | Shows context chips (**Open**, **Open in Maps**, **Call**, **Track**, **Email**) when text arrives from your PC. |
+| **Screen › Resolution**, **Frame rate** | `480p`, `720p` (default), `1080p`; `15`, `30` (default), `60` fps | What a new stream of your PC's screen starts with. The quality button in **Control PC › Screen** changes it while you watch. |
 | **Control your PC › Touchpad speed** | `0.5x` to `2.5x` (`1.0x` default) | Adjusts the pointer sensitivity of the remote touchpad when controlling your PC from your phone. |
 | **LocalSend › LocalSend** | **Off** (default) | Enables sending and receiving files with nearby LocalSend devices on your Wi-Fi network (always prompts before saving incoming files). |
 | **Data & storage › Notification history** | Informational summary | Explains that notifications are mirrored live to paired PCs and not stored a second time on the phone. |

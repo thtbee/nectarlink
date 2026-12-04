@@ -479,7 +479,9 @@
     <string name="remote_mode_screen">Bildschirm</string>
     <string name="pc_mirror_connecting">%1$s wird verbunden…</string>
     <string name="pc_mirror_capture_failed">Die Bildschirmfreigabe ist fehlgeschlagen. Entsperre den PC, prüfe die Freigabeberechtigungen und versuche es erneut.</string>
+    <string name="pc_mirror_source_unavailable">Diese Quelle ist nicht verfügbar. Wähle erneut aus, was du teilen möchtest.</string>
     <string name="pc_mirror_fullscreen">Vollbild</string>
+    <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Vollbild beenden</string>
     <string name="pc_mirror_right_click">Rechtsklick</string>
     <string name="pc_mirror_task_view">Aktive Anwendungen</string>
@@ -1941,4 +1943,14 @@
     <string name="settings_reset_home_all">Startseite auf allen Geräten zurücksetzen</string>
     <string name="settings_reset_home_all_hint">Stellt die Standardkarten und -reihenfolge für jedes gekoppelte Gerät wieder her.</string>
     <string name="settings_reset_home_all_snackbar">Startseite auf allen Geräten zurückgesetzt</string>
+    <string name="pc_mirror_choose_source">Freigabe auswählen</string>
+    <string name="pc_mirror_entire_screen">Gesamter Bildschirm</string>
+    <string name="pc_mirror_primary_screen">Hauptbildschirm</string>
+    <string name="pc_mirror_displays_error">Bildschirme konnten nicht geladen werden.</string>
+    <string name="pc_mirror_windows_error">Fenster konnten nicht geladen werden.</string>
+    <string name="pc_mirror_no_windows">Keine geöffneten Fenster zum Freigeben.</string>
+    <string name="pc_mirror_applications">Anwendungen</string>
+    <string name="pc_mirror_quality_480p">480p</string>
+    <string name="pc_mirror_frame_rate">Bildrate</string>
+    <string name="pc_mirror_fps">%1$d fps</string>
 </resources>

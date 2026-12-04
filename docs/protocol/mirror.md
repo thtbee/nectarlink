@@ -28,6 +28,7 @@ windows of their own (§6).
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
 | `mirror.displays` | PC | Lists its screens and shares the one a phone picks (`display`) |
+| `mirror.windows` | PC | Lists shareable app windows and streams the one a phone picks (`window`) |
 | `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
 | `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows or Linux |
 
@@ -42,7 +43,7 @@ On the control stream.
 t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, ? audio: bool,
                                      ? session: uint, ? app: text, ? app_user: uint,
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
-                                     ? sound_only: bool, ? display: uint }
+                                     ? sound_only: bool, ? display: uint, ? window: text }
 t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
@@ -53,8 +54,11 @@ t = "mirror.apps"      id = n   b = { ? off: bool }
 t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: bytes, ? user_id: uint, ? profile_kind: text,
                                                 ? off: bool }] }
 t = "mirror.apps.manage" id = n b = { pkg: text, action: text }
-t = "mirror.displays"  id = n   b = { }
-t = "mirror.displays"  re = n   b = { displays: [{ id: uint, width: uint, height: uint, ? primary: bool }] }
+t = "mirror.displays"  id = n   b = { ? want_previews: bool }
+t = "mirror.displays"  re = n   b = { displays: [{ id: uint, width: uint, height: uint,
+                                                  ? primary: bool, ? preview: bytes }] }
+t = "mirror.windows"   id = n   b = { ? want_previews: bool }
+t = "mirror.windows"   re = n   b = { windows: [{ id: text, title: text, ? preview: bytes }] }
 t = "ok"               re = n
 ```
 
@@ -126,9 +130,17 @@ means 0, so PCs and phones that predate sessions work as before.
 - `mirror.displays` (phone → PC): the PC's screens, its main one first, at
   most 16. Only to a PC offering `mirror.displays` that shares its screen
   with this phone. The phone names one in `mirror.start`'s `display` for a
-  session 0 view of that PC; a PC shows its main screen when `display` is
-  missing or no longer there, and its taps land on the screen shown. A PC
-  from before this ignores `display`.
+  session 0 view of that PC. Windows uses the main screen at stream start
+  when `display` is omitted. If that screen or an explicitly selected screen
+  disappears, the stream ends with `pc_capture_failed`. Older PCs may ignore
+  `display`.
+- `mirror.windows` (phone → PC): at most 64 app windows on a PC that allows
+  screen sharing for that phone. The phone can select a window ID in
+  `mirror.start`'s `window` for a view-only session 0 stream. Closing the
+  window ends the stream. Audio and input are available with entire-screen
+  sharing, while a selected app window sends video only.
+- `want_previews` requests PNG thumbnails up to 48 KiB each. Displays and
+  windows can be listed without thumbnails when capture is unavailable.
 
 ## 3. The video stream
 

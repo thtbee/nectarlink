@@ -29,6 +29,11 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -45,6 +50,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -57,6 +63,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -71,11 +78,13 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -95,6 +104,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -144,6 +155,8 @@ fun RemoteScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     initialMode: RemoteMode = RemoteMode.Touchpad,
+    defaultResolution: Int,
+    defaultFrameRate: Int,
 ) {
     val view = LocalView.current
     val context = LocalContext.current
@@ -168,6 +181,18 @@ fun RemoteScreen(
 
     var mode by rememberSaveable(initialMode) { mutableStateOf(initialMode) }
     var screenFullScreen by rememberSaveable { mutableStateOf(false) }
+    var sharedDisplay by rememberSaveable(device.id) { mutableStateOf<Int?>(null) }
+    var sharedWindowId by rememberSaveable(device.id) { mutableStateOf<String?>(null) }
+    var sharedWindowTitle by rememberSaveable(device.id) { mutableStateOf("") }
+    var showWindowPicker by rememberSaveable(device.id) { mutableStateOf(false) }
+    var sourceSelectionTick by rememberSaveable(device.id) { mutableIntStateOf(0) }
+    val canShareWindows = device.has("mirror.windows")
+    // Only a PC that can list its screens or windows gets the picker: elsewhere it would offer a
+    // single "Entire screen" card, and picking it restarts the share for nothing.
+    val canChooseSource = !device.isAndroid && (device.has("mirror.displays") || canShareWindows)
+    var showStreamQuality by rememberSaveable(device.id) { mutableStateOf(false) }
+    var streamResolution by rememberSaveable(device.id, defaultResolution) { mutableIntStateOf(defaultResolution) }
+    var streamFrameRate by rememberSaveable(device.id, defaultFrameRate) { mutableIntStateOf(defaultFrameRate) }
     var access by remember(device.id) { mutableStateOf(Core.RemoteAccess.Allowed) }
     // In landscape the touchpad takes the screen, with its buttons under it.
     var touchpadOnlyChosen by rememberSaveable { mutableStateOf(true) }
@@ -400,19 +425,66 @@ fun RemoteScreen(
                     modifier = Modifier.fillMaxSize().imePadding(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    if (!screenFullScreen && canChooseSource) {
+                        OutlinedButton(onClick = { showWindowPicker = true }) {
+                            Text(
+                                sharedWindowTitle.ifEmpty { stringResource(R.string.pc_mirror_choose_source) },
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (showWindowPicker && canChooseSource) {
+                        PcWindowPicker(
+                            device.id,
+                            core,
+                            canShareWindows = canShareWindows,
+                            qualityLabel = pcMirrorQualityLabel(streamResolution, streamFrameRate),
+                            onStreamQuality = { showStreamQuality = true },
+                            onDismiss = { showWindowPicker = false },
+                        ) { window, display, label ->
+                            sourceSelectionTick++
+                            sharedDisplay = display
+                            sharedWindowId = window?.id
+                            sharedWindowTitle = label
+                            showWindowPicker = false
+                        }
+                    }
+                    if (showStreamQuality) {
+                        PcMirrorQualityPicker(
+                            streamResolution,
+                            streamFrameRate,
+                            onDismiss = { showStreamQuality = false },
+                        ) { resolution, frameRate ->
+                            streamResolution = resolution
+                            streamFrameRate = frameRate
+                            showStreamQuality = false
+                        }
+                    }
                     PcMirrorView(
                         pcId = device.id,
+                        window = sharedWindowId,
+                        selectedDisplay = sharedDisplay,
+                        onDisplayChange = { sharedDisplay = it; sharedWindowTitle = "" },
+                        onChooseSource = if (canChooseSource) ({ showWindowPicker = true }) else null,
+                        sourceSelectionTick = sourceSelectionTick,
                         pcName = device.name,
                         core = core,
                         isFullScreen = screenFullScreen,
                         onFullScreenChange = { screenFullScreen = it },
                         touchpadSensitivity = sensitivity,
                         onStatus = onStatus,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        resolution = streamResolution,
+                        frameRate = streamFrameRate,
+                        onStreamQuality = { showStreamQuality = true },
+                        modifier = Modifier.weight(1f, fill = false).align(Alignment.CenterHorizontally),
                     )
                     // The touchpad under the screen: watch the PC and move its pointer together.
                     // While typing, the room goes to the screen and the field.
-                    if (!screenFullScreen && !WindowInsets.isImeVisible) {
+                    val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
+                    if (!screenFullScreen && sharedWindowId == null && failedPc != device.id &&
+                        !WindowInsets.isImeVisible
+                    ) {
                         TouchpadSurface(
                             pcId = device.id,
                             core = core,
@@ -423,6 +495,170 @@ fun RemoteScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PcWindowPicker(
+    pcId: String,
+    core: Core,
+    canShareWindows: Boolean,
+    qualityLabel: String,
+    onStreamQuality: () -> Unit,
+    onDismiss: () -> Unit,
+    onChoose: (app.nectarlink.core.PcWindow?, Int?, String) -> Unit,
+) {
+    var screens by rememberSaveable(pcId, canShareWindows) { mutableStateOf(true) }
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val compactCards = with(LocalDensity.current) { windowHeight.toDp() < 480.dp }
+    var displays by remember(pcId) { mutableStateOf<List<app.nectarlink.core.PcDisplay>?>(null) }
+    var displaysFailed by remember(pcId) { mutableStateOf(false) }
+    var displayRetry by remember(pcId) { mutableIntStateOf(0) }
+    LaunchedEffect(pcId, screens, displayRetry) {
+        if (screens && displays == null && !displaysFailed) {
+            displays = core.pcDisplays(pcId, wantPreviews = true)
+            displaysFailed = displays == null
+        }
+    }
+    var windows by remember(pcId) { mutableStateOf<List<app.nectarlink.core.PcWindow>?>(null) }
+    var failed by remember(pcId) { mutableStateOf(false) }
+    var windowRetry by remember(pcId) { mutableIntStateOf(0) }
+    LaunchedEffect(pcId, screens, canShareWindows, windowRetry) {
+        if (screens || !canShareWindows || windows != null || failed) return@LaunchedEffect
+        windows = core.pcWindows(pcId)
+        failed = windows == null
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pc_mirror_choose_source)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (canShareWindows) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf(R.string.pc_mirror_entire_screen, R.string.pc_mirror_applications).forEachIndexed { i, label ->
+                        SegmentedButton(
+                            selected = screens == (i == 0),
+                            onClick = { screens = i == 0 },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2),
+                        ) { Text(stringResource(label)) }
+                    }
+                }
+                if (screens) {
+                    val available = displays
+                    if (displaysFailed) {
+                        Text(stringResource(R.string.pc_mirror_displays_error))
+                        TextButton(onClick = {
+                            displaysFailed = false
+                            displayRetry++
+                        }) { Text(stringResource(R.string.action_try_again)) }
+                    } else if (available == null) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    } else {
+                        PcSourceGrid(maxOf(1, available.size)) { index ->
+                            val display = available.getOrNull(index)
+                            val label = if (display != null) {
+                                stringResource(R.string.pc_mirror_screen, index + 1)
+                            } else {
+                                stringResource(
+                                    if (canShareWindows) R.string.pc_mirror_primary_screen else R.string.pc_mirror_entire_screen,
+                                )
+                            }
+                            val detail = display?.let { "${it.width} × ${it.height}" }
+                            PcSourceCard(label, detail, compactCards, onClick = { onChoose(null, display?.id?.toInt(), label) }) {
+                                PcSourcePreview(display?.preview)
+                            }
+                        }
+                    }
+                } else {
+                    val available = windows
+                    when {
+                        failed -> {
+                            Text(stringResource(R.string.pc_mirror_windows_error))
+                            TextButton(onClick = {
+                                failed = false
+                                windowRetry++
+                            }) { Text(stringResource(R.string.action_try_again)) }
+                        }
+                        available == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        available.isEmpty() -> Text(stringResource(R.string.pc_mirror_no_windows))
+                        else -> PcSourceGrid(available.size, key = { available[it].id }) { index ->
+                            val window = available[index]
+                            PcSourceCard(window.title, detail = null, compact = compactCards, onClick = { onChoose(window, null, window.title) }) {
+                                PcSourcePreview(window.preview)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onStreamQuality) { Text(qualityLabel) }
+        },
+    )
+}
+
+@Composable
+private fun PcSourceGrid(count: Int, key: ((Int) -> Any)? = null, item: @Composable (Int) -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(112.dp),
+        modifier = Modifier.heightIn(max = 320.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(count, key = key) { item(it) }
+    }
+}
+
+@Composable
+private fun PcSourceCard(
+    title: String,
+    detail: String?,
+    compact: Boolean,
+    onClick: () -> Unit,
+    preview: @Composable () -> Unit,
+) {
+    val previewSize = if (compact) Modifier.height(44.dp) else Modifier.aspectRatio(1.6f)
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        ) {
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer) {
+                Box(Modifier.fillMaxWidth().then(previewSize)) { preview() }
+            }
+            Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+// The PC's preview limits: `mirror::MAX_PREVIEW_BYTES`, and thumbnails fit 192 x 120 (`win/browser.rs`).
+private const val PC_SOURCE_PREVIEW_MAX_BYTES = 48 * 1024
+private const val PC_SOURCE_PREVIEW_MAX_WIDTH = 192
+private const val PC_SOURCE_PREVIEW_MAX_HEIGHT = 120
+
+@Composable
+private fun PcSourcePreview(bytes: ByteArray?) {
+    val image = remember(bytes) {
+        if (bytes == null || bytes.size !in 1..PC_SOURCE_PREVIEW_MAX_BYTES) null
+        else {
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth in 1..PC_SOURCE_PREVIEW_MAX_WIDTH && bounds.outHeight in 1..PC_SOURCE_PREVIEW_MAX_HEIGHT) {
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            } else null
+        }
+    }
+    if (image != null) {
+        Image(image, null, Modifier.fillMaxSize())
+    } else {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(R.drawable.ic_widget_pc),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
