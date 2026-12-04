@@ -509,10 +509,11 @@ Item {
         id: action
         property string iconPath
         property Shortcut keyBinding: null
-        implicitHeight: 25
+        implicitWidth: implicitContentWidth + leftPadding + rightPadding
+        implicitHeight: Math.max(25, implicitContentHeight + 4)
         height: visible ? implicitHeight : 0
-        leftPadding: 20
-        rightPadding: 14
+        leftPadding: 10
+        rightPadding: 10
         topPadding: 0
         bottomPadding: 0
         hoverEnabled: true
@@ -552,9 +553,21 @@ Item {
 
     Controls.Menu {
         id: photoMenu
+        objectName: "photosContextMenu"
         popupType: Controls.Popup.Item
-        padding: 5
-        width: 238
+        leftPadding: 4
+        rightPadding: 4
+        topPadding: 4
+        bottomPadding: 4
+        // Qt styles can reserve shadow space outside the popup. This menu draws its own background.
+        leftInset: 0
+        rightInset: 0
+        topInset: 0
+        bottomInset: 0
+        width: Math.min(page.width, Math.max(168, leftPadding + rightPadding + Math.max(
+            photoOpen.implicitWidth, photoCopy.implicitWidth, photoSave.implicitWidth,
+            photoMove.implicitWidth, photoSaveToFolder.implicitWidth, photoShare.implicitWidth,
+            photoDelete.implicitWidth)))
         background: Rectangle {
             radius: Theme.radiusSm
             color: Theme.menuSurface
@@ -582,8 +595,8 @@ Item {
             onTriggered: Photos.copyItems(photoMenu.ids)
         }
         Controls.MenuSeparator {
-            topPadding: 3
-            bottomPadding: 3
+            topPadding: 2
+            bottomPadding: 2
             contentItem: Rectangle { implicitHeight: 1; color: Theme.outlineVariant }
         }
         PhotoMenuItem {
@@ -615,8 +628,8 @@ Item {
             onTriggered: Photos.shareItems(photoMenu.ids)
         }
         Controls.MenuSeparator {
-            topPadding: 3
-            bottomPadding: 3
+            topPadding: 2
+            bottomPadding: 2
             contentItem: Rectangle { implicitHeight: 1; color: Theme.outlineVariant }
         }
         PhotoMenuItem {

@@ -88,6 +88,28 @@ Item {
             compare(Photos.deleted, ["p1"])
         }
 
+        function test_the_context_menu_fits_its_actions() {
+            page.toggleSelect("p0", 0, false)
+            page.forceActiveFocus()
+            keyClick(Qt.Key_F10, Qt.ShiftModifier)
+            const menu = findChild(page, "photosContextMenu")
+            tryCompare(menu, "opened", true)
+            const width = menu.width
+            const height = menu.height
+            const backgroundWidth = menu.background.width
+            const backgroundHeight = menu.background.height
+            const items = [0, 1, 3, 4, 5, 6, 8].map(index => menu.itemAt(index))
+            keyClick(Qt.Key_Escape)
+            tryCompare(menu, "opened", false)
+            compare(backgroundWidth, width)
+            compare(backgroundHeight, height)
+            verify(width < 238, "menu width " + width)
+            verify(height < 215, "menu height " + height)
+            for (const action of items) {
+                verify(action.width >= action.implicitWidth, action.text + " fits")
+            }
+        }
+
         function test_moving_on_forgets_the_question() {
             page.openViewer(0)
             page.deleteViewed()
