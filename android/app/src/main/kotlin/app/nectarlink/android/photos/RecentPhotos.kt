@@ -163,9 +163,13 @@ internal class RecentPhotos(
         private val IMAGES_URI: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         private val VIDEOS_URI: Uri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
 
-        /** The gallery's order: when taken, or else when last written (as [dateOf]). */
+        /**
+         * The gallery's order: when taken, or else when last written (as [dateOf]). A missing,
+         * zero or negative taken time counts as unknown.
+         */
         private val DATE_KEY =
-            "COALESCE(NULLIF(${MediaStore.MediaColumns.DATE_TAKEN}, 0), ${MediaStore.MediaColumns.DATE_MODIFIED} * 1000)"
+            "CASE WHEN ${MediaStore.MediaColumns.DATE_TAKEN} > 0 THEN ${MediaStore.MediaColumns.DATE_TAKEN} " +
+                "ELSE ${MediaStore.MediaColumns.DATE_MODIFIED} * 1000 END"
 
         /** Full access to images is needed to see new screenshots automatically. */
         val imagePermissions: Array<String> = when {
