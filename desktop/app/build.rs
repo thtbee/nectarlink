@@ -49,8 +49,12 @@ const QML: &[&str] = &[
     "qml/components/WhatsNewPanel.qml",
     "qml/components/HistoryItem.qml",
     "qml/components/Icon.qml",
+    "qml/components/PathIcon.qml",
+    "qml/components/StrokeIcon.qml",
+    "qml/components/SettingsIcon.qml",
     "qml/components/IconButton.qml",
     "qml/components/ListRow.qml",
+    "qml/components/MediaTrayRows.qml",
     "qml/components/LockChip.qml",
     "qml/components/NavItem.qml",
     "qml/components/NewPill.qml",
@@ -127,11 +131,19 @@ const QML: &[&str] = &[
 ];
 
 /// QML singletons.
-const QML_SINGLETONS: &[&str] = &["qml/Tokens.qml", "qml/Theme.qml", "qml/Icons.qml", "qml/Links.qml"];
+const QML_SINGLETONS: &[&str] =
+    &["qml/Tokens.qml", "qml/Theme.qml", "qml/Icons.qml", "qml/StrokeIcons.qml", "qml/Links.qml"];
 
-/// Bundled fonts (in `assets/fonts`), compiled in under `:/fonts/`.
-const FONTS: &[&str] =
-    &["Figtree.ttf", "InstrumentSerif-Regular.ttf", "SpaceMono-Regular.ttf", "SpaceMono-Bold.ttf"];
+/// Bundled fonts (under `assets`), compiled in under `:/fonts/`: the text
+/// faces, and the icon font `cargo xtask icons` cuts from Material Symbols.
+const FONTS: &[&str] = &[
+    "fonts/Figtree.ttf",
+    "fonts/InstrumentSerif-Regular.ttf",
+    "fonts/SpaceMono-Regular.ttf",
+    "fonts/SpaceMono-Bold.ttf",
+    ICON_FONT,
+];
+const ICON_FONT: &str = "icons/MaterialSymbolsRounded-NL.ttf";
 
 fn write_if_changed(path: &Path, content: impl AsRef<[u8]>) {
     let bytes = content.as_ref();
@@ -143,14 +155,20 @@ fn write_if_changed(path: &Path, content: impl AsRef<[u8]>) {
 /// Writes a resource file listing the fonts (they live outside this crate,
 /// so each needs an alias) and returns its path.
 fn fonts_qrc() -> PathBuf {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
     let mut qrc = String::from("<RCC>\n  <qresource prefix=\"/fonts\">\n");
     for font in FONTS {
-        let path = dir.join(font).canonicalize().unwrap_or_else(|e| panic!("missing font {font}: {e}"));
+        let path = dir.join(font).canonicalize().unwrap_or_else(|e| {
+            if *font == ICON_FONT {
+                panic!("missing the icon font assets/{font} ({e}): run `cargo xtask icons`")
+            }
+            panic!("missing font {font}: {e}")
+        });
         println!("cargo::rerun-if-changed={}", path.display());
         // rcc takes forward slashes; strip the verbatim prefix canonicalize adds.
         let path = path.display().to_string().trim_start_matches(r"\\?\").replace('\\', "/");
-        qrc.push_str(&format!("    <file alias=\"{font}\">{path}</file>\n"));
+        let alias = font.rsplit('/').next().unwrap_or(font);
+        qrc.push_str(&format!("    <file alias=\"{alias}\">{path}</file>\n"));
     }
     qrc.push_str("  </qresource>\n</RCC>\n");
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR")).join("fonts.qrc");
@@ -158,16 +176,21 @@ fn fonts_qrc() -> PathBuf {
     out
 }
 
-/// Icon sizes in the .exe: what Explorer, the taskbar and Start ask for at
-/// 100–200% scale.
-const ICON_SIZES: &[u32] = &[16, 20, 24, 32, 40, 48, 64, 256];
+/// Icon sizes in the .exe: every size Explorer, the taskbar, Start and
+/// Alt+Tab ask for at 100 to 200% scale. Windows takes an exact match, or
+/// scales down the next size up, so each missing one comes out soft.
+const ICON_SIZES: &[u32] = &[16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
 
-/// An .ico file with the mark at every size, as 32-bit bitmaps (alpha used,
-/// AND mask empty).
+/// An .ico file with the mark at every size: 32-bit bitmaps (alpha used,
+/// AND mask empty), and the 256 px frame as a PNG, which Windows reads since
+/// Vista and which keeps the file small.
 fn icon_file() -> Vec<u8> {
     let images: Vec<Vec<u8>> = ICON_SIZES
         .iter()
         .map(|&size| {
+            if size >= 256 {
+                return mark::render_png(size as usize);
+            }
             let rgba = mark::render(size as usize);
             let mask_row = size.div_ceil(32) * 4;
             let mut image = Vec::new();

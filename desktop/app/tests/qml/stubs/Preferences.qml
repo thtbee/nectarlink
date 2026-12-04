@@ -54,6 +54,8 @@ QtObject {
     property string trayMiddleDoubleClick: "none"
     property string trayWheel: "none"
     property string trayHover: "off"
+    property bool mediaTray: false
+    property bool mediaTrayKeep: false
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }

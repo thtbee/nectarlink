@@ -23,8 +23,9 @@ Window {
         anchors.fill: parent
         opacity: AppController.laserActive ? 1.0 : 0.0
         Behavior on opacity {
+            enabled: !Theme.reduceMotion
             NumberAnimation {
-                duration: Theme.reduceMotion ? 0 : 160
+                duration: 160
                 easing.type: Easing.OutCubic
             }
         }

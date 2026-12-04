@@ -165,6 +165,19 @@ Control what plays on your phone or this PC without opening the main window.
    - **Tray hover** (Windows): off (default) or Now playing after a short pause. It takes the place of the icon's tooltip.
    - **Tray mouse wheel** (Windows): nothing (default) or the volume of what's playing, the phone first when both play.
 
+### 10. A Tray Icon Just for What's Playing
+
+On Windows and Linux, a second tray icon can sit beside NectarLink's own, just for media. It's off until you turn it on.
+
+1. In PC **Settings › General**, turn on **Media tray icon**.
+2. The icon shows the Pause sign while something plays and the Play sign while it's paused. Rest the pointer on it for the title, the artist, the app and where it plays: on your phone (by its name) or on this PC.
+3. Click it to play or pause. Middle-click it for the next track.
+4. Right-click it for **Previous**, **Play** or **Pause**, **Next** and **Open Now playing**. Items the player can't do are grayed out.
+5. It acts on the same player as the main tray icon's middle-click and wheel: something playing on the phone first, then on this PC, then whatever is paused.
+6. When nothing plays, it goes away and comes back with the next song. Turn on **Keep it when nothing plays** to keep it, faint, in the tray; its menu still opens **Now playing**.
+7. On Windows 11, a new tray icon may start with the hidden icons. Drag it onto the taskbar, or turn it on under **Windows Settings › Personalization › Taskbar › Other system tray icons**. It turns white or black to match the taskbar.
+8. On Linux it's a second tray icon next to NectarLink's (a StatusNotifierItem on most desktops). Desktops that recolor tray icons, such as KDE Plasma, show it in the panel's colors.
+
 ## What the Options Do
 
 - **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**): Enables the top-of-screen activity pill and selects which triggers (`Calls`, `Transfers`, `Media`, `Alerts`) expand it.
@@ -172,6 +185,7 @@ Control what plays on your phone or this PC without opening the main window.
 - **Trigger-action rules** (`Settings › Shortcuts and rules` on PC): Manages "When X, Do Y" automation rules.
 - **Cross-device timeline** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
 - **Tray left-click / double-click / middle-click / middle double-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Open NectarLink**, **Nothing**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.
+- **Media tray icon** and **Keep it when nothing plays** (`Settings › General` on PC, Windows and Linux, default: **Off** for both): A second tray icon for what's playing, and whether it stays when nothing plays.
 - **Local automation API** (`Settings › Connection` on PC, default: **Off**, port `53320`): Starts or stops the localhost HTTP server and configures its TCP port (`1024` to `65535`).
 
 ## Data and Privacy
@@ -184,3 +198,4 @@ Control what plays on your phone or this PC without opening the main window.
 - **Global Hotkey Conflicts**: If another Windows application has already registered `Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, or `Ctrl+Alt+D` as a system-wide hotkey, you can assign any non-conflicting `Ctrl`/`Alt`/`Shift`/`Win` key combination in **Settings › Shortcuts and rules**.
 - **No Windows Widgets board widget yet**: NectarLink doesn't offer a widget in the Windows 11 `Win+W` Widgets board. The taskbar **Jump List** works on all installs, and on Android the **PC at a glance**, **Now playing**, **Quick actions** and **From your PC** home-screen widgets work on all devices.
 - **Tray hover and mouse wheel are Windows only**: On Linux the tray icon reports clicks but not hover or scrolling, so those two settings aren't shown. The tray settings aren't on macOS yet.
+- **The media tray icon has no wheel or double-click actions yet**: Click plays or pauses and middle-click skips ahead; previous is in its right-click menu. It isn't on macOS, where the menu bar icon is changing.

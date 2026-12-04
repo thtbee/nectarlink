@@ -17,7 +17,7 @@ change things that need a step from you, and its notes say so.
   ([#968](https://github.com/thtbee/nectarlink/pull/968)).
 - **Mark all as read in Messages.** The check mark next to **Refresh** marks every conversation
   read on the PC, or only the ones the filter shows (SMS or one app), and clears the badges. With
-  **Mark texts read on the phone** on, the phone marks those texts read too. Thanks to
+  **Sync read state with the phone** on, the phone marks those texts read too. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for building it and to
   [@Del235](https://github.com/Del235) for asking
   ([#986](https://github.com/thtbee/nectarlink/issues/986)).
@@ -54,6 +54,13 @@ change things that need a step from you, and its notes say so.
   off under **Settings › Permissions › Control from your PC › Hide the phone's keyboard while
   typing from your PC** on the phone. Thanks to [@Marigo001](https://github.com/Marigo001) for
   asking ([#921](https://github.com/thtbee/nectarlink/issues/921)).
+- **A tray icon just for what's playing, on Windows and Linux.** Turn on **Media tray icon** in
+  **Settings › General** for a second tray icon beside NectarLink's own. Its tooltip says what's
+  playing and where, on the phone or this PC, and the icon shows Play or Pause. Click it to play
+  or pause, middle-click for the next track, or right-click for **Previous**, **Play** or
+  **Pause**, **Next** and **Open Now playing**. It goes away when nothing plays, unless you turn
+  on **Keep it when nothing plays**. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#911](https://github.com/thtbee/nectarlink/issues/911)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to
@@ -253,6 +260,16 @@ change things that need a step from you, and its notes say so.
   [@Nillkerson](https://github.com/Nillkerson) for the idea
   ([#720](https://github.com/thtbee/nectarlink/issues/720),
   [#974](https://github.com/thtbee/nectarlink/pull/974)).
+- **Mark unread and delete on the phone too.** With the `Elevated` helper running, Messages can
+  change the phone's own messages. **Mark as unread** marks the conversation's latest text, or the
+  messages you chose, unread on the phone when **Sync read state with the phone** is on (the
+  setting that was **Mark texts read on the phone**, still off by default). Deleting asks every
+  time: **Delete here and on the phone**, which can't be undone, or **Remove from this PC only**.
+  A conversation is deleted on the phone only up to the newest text the PC showed, so one that
+  just arrived stays. In the list, the badge now counts new texts, and a conversation that is
+  only unread is shown bold. Some messaging apps keep their own read state and may not follow.
+  Thanks to [@farfromrefug](https://github.com/farfromrefug)
+  ([#751](https://github.com/thtbee/nectarlink/pull/751)).
 - **Post-quantum encryption for connections.** The link between your devices and LocalSend
   transfers now agree their keys with X25519MLKEM768, which pairs the usual X25519 with the
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one
@@ -279,9 +296,36 @@ change things that need a step from you, and its notes say so.
   and [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the window, palette and
   page actions and the middle double-click
   ([#914](https://github.com/thtbee/nectarlink/issues/914), [#992](https://github.com/thtbee/nectarlink/pull/992)).
+- **Sharper icons on the PC.** The app's icons now come from one set, Material Symbols, drawn by
+  the system's own font renderer at the exact size your display needs, so they stay crisp at
+  125%, 150% or any other scale instead of turning soft or thin. Each size has its own place on
+  one scale, the selected page in the side rail and switched-on controls show a filled icon
+  instead of growing, play and skip are filled everywhere, Deck has an icon of its own, and the
+  buttons on Nectar Island and in the tray's Now playing are bigger targets. The tray icon is
+  drawn for the taskbar's own display scale and follows high contrast themes, and the .exe has
+  an icon for every size Windows asks for. On Linux, the packages bring the icon at every size
+  and put the one-color tray icon where panels look for it. Photos, Deck, Refresh, Scan document,
+  the Features guide and Shortcuts and rules have the same icons in Settings as everywhere else,
+  and Scan document shows a scanner icon on Home, in Photos and in the command palette.
+  Settings › Appearance has its own lighter, larger outlined icons; the rest of Settings keeps
+  the icons it has today.
 
 ### Fixed
 
+- **The phone stays quiet while its sound plays on the PC, even if its volume was already at 0.**
+  Turning the phone's volume up afterwards made it play aloud beside the PC, and the volume buttons
+  didn't come back to the PC. Now they do, and the phone goes quiet again
+  ([#1043](https://github.com/thtbee/nectarlink/issues/1043)).
+- **What you change for an AI agent while it waits for your OK counts.** Pausing it, giving it a
+  new key, taking a permission away or turning on read-only while its approval window is open
+  now stops the action, even if you then approve it. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Nectar Island and other windows keep updating after closing the main window on Windows.**
+  After the PC was locked, asleep or switched displays, closing the main window to the tray could
+  leave the Island, phone windows, the Shelf or the tray flyout stuck on their last frame, so the
+  Island showed an empty dark pill when hovered. The Island also crossfades between its small and
+  large views without a blank frame, and switches at once when animations are off in Windows.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the fix.
 - **A crash report says which part of the PC app crashed when Qt called into it.** Those reports
   only said "panic in ffi function" and hid the rest, which is the name of the function in
   NectarLink's code. They keep that name now. Thanks to whoever sent the report
@@ -326,6 +370,16 @@ change things that need a step from you, and its notes say so.
 - **Proximity notices when the last Bluetooth reading goes stale.** A phone already away now
   shows "not heard" (or "can't tell" when the PC can't send its beacon) once its last weak
   reading is too old, instead of keeping the old reason. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Calling apps with long account ids show up in the PC's SIM choice.** A phone account id over
+  64 bytes made the phone's whole SIM list fail on the PC; such ids now get a short stable id
+  instead. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Long call numbers arrive whole.** SIP addresses and other numbers over 64 bytes were cut short
+  in the PC's call window. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Contacts show all their numbers.** The phone sent at most 8 numbers per contact; it now sends
+  up to 16, as many as the PC takes. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Photos without a taken date sort by when they were saved.** Some phones store an unknown
+  taken date as zero, which put those photos at January 1970 in the PC's gallery. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird).
 - **The buttons on the PC's screen stop covering its bottom edge on the phone.** Tapping the
   picture no longer brings them back; a small handle at the top edge does, and more phones get
   them beside the picture. The keys row in full screen is slimmer and closes with the phone's

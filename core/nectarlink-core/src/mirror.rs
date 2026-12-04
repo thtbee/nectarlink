@@ -453,7 +453,12 @@ pub(crate) async fn displays(
     if !shared.offers(&session.peer, mirror::DISPLAYS)? {
         return Ok(Vec::new());
     }
-    let env = Envelope::new(types::MIRROR_DISPLAYS, &MirrorDisplays { want_previews, ..Default::default() })?;
+    // An empty body asks for the list without previews (#1024).
+    let env = if want_previews {
+        Envelope::new(types::MIRROR_DISPLAYS, &MirrorDisplays { want_previews, ..Default::default() })?
+    } else {
+        Envelope::empty(types::MIRROR_DISPLAYS)
+    };
     let answer: MirrorDisplays =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::MIRROR_DISPLAYS)?;
     if !answer.is_valid() {

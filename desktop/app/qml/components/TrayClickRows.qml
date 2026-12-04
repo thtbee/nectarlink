@@ -115,7 +115,7 @@ Column {
     ClickRow {
         id: leftRow
         click: "left"
-        iconPath: Icons.settingsPointer
+        iconPath: StrokeIcons.settingsPointer
         newKey: "tray-media"
         title: qsTr("Tray left-click")
         description: clicks.menuOffered

@@ -353,6 +353,48 @@ QtObject {
         : (hive ? Tokens.data.themes.hive.label
             : (fluent ? Tokens.data.themes.fluent.label : Tokens.data.themes.bloom.label))
 
+    // ---- Icons (tokens.json "icons"; drawn by Icon and PathIcon) ----
+    readonly property var iconTokens: Tokens.data.icons
+    // The size ramp, logical px. Nothing else: Icon snaps to it.
+    readonly property int icon2xs: iconTokens.sizes["2xs"]
+    readonly property int iconXs: iconTokens.sizes.xs
+    readonly property int iconSm: iconTokens.sizes.sm
+    readonly property int iconMd: iconTokens.sizes.md
+    readonly property int iconLg: iconTokens.sizes.lg
+    readonly property int iconXl: iconTokens.sizes.xl
+    readonly property int icon2xl: iconTokens.sizes["2xl"]
+    readonly property var iconRamp: [icon2xs, iconXs, iconSm, iconMd, iconLg, iconXl, icon2xl]
+    readonly property int iconWeight: iconTokens.weight
+    // Settings › Appearance's lighter, larger glyphs: their weight and the
+    // optical size they're drawn at, whatever their size.
+    readonly property int iconLightWeight: iconTokens.light.weight
+    readonly property int iconLightOpticalSize: iconTokens.light.opticalSize
+    // Grade: lighter strokes for light ink on a dark surface, which looks heavier.
+    readonly property int iconGradeLight: iconTokens.grade.light
+    readonly property int iconGradeDark: iconTokens.grade.dark
+    readonly property int iconGrade: dark ? iconGradeDark : iconGradeLight
+    // The ramp step nearest `px`; halfway goes to the larger step.
+    function iconSize(px) {
+        const ramp = iconRamp
+        let best = ramp[0]
+        for (let i = 1; i < ramp.length; i++) {
+            if (Math.abs(ramp[i] - px) <= Math.abs(best - px))
+                best = ramp[i]
+        }
+        return best
+    }
+    // The font's optical size for an icon of `px`: it thickens strokes at small sizes.
+    function iconOpticalSize(px) {
+        return Math.max(iconTokens.opticalSize.min, Math.min(iconTokens.opticalSize.max, px))
+    }
+    // The mark's honey, whatever the theme's seed (tokens.json "brand").
+    readonly property color brandMark: dark ? Tokens.data.brand.markDark : Tokens.data.brand.markLight
+    // Answer and end call: the one telephony exception to "no green".
+    readonly property color callAccept: Tokens.data.call.accept
+    readonly property color callAcceptContent: Tokens.data.call.onAccept
+    readonly property color callEnd: Tokens.data.call.end
+    readonly property color callEndContent: Tokens.data.call.onEnd
+
     // ---- Layout and spacing ----
     readonly property var layout: Tokens.data.layout.desktop
     readonly property int railWidth: layout.railWidth

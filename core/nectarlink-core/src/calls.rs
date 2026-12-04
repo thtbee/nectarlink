@@ -259,7 +259,7 @@ pub(crate) async fn sims(shared: &Shared, session: &Session) -> Result<CallSims>
     if !peer_offers(shared, session, calls::SIMS) {
         return Ok(CallSims::default());
     }
-    let env = Envelope::new(types::CALL_SIMS, &CallSims::default())?;
+    let env = Envelope::empty(types::CALL_SIMS);
     let sims: CallSims =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::CALL_SIMS)?;
     if !sims.is_valid() {
