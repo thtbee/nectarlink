@@ -1142,6 +1142,26 @@ pub(crate) fn open_dialer(device: Option<DeviceId>, number: &str) {
     }
 }
 
+/// Starts a text from a clicked `sms:` link (#1057) in Messages, on the phone
+/// [`crate::messages::link_phone`] picks. With none that can text from here,
+/// the window comes up and says so.
+pub(crate) fn open_text_link(to: Vec<String>, body: Option<String>) {
+    let Some(qt) = controller() else { return };
+    let _ = qt.queue(move |mut object| match crate::messages::link_phone(*object.current_device()) {
+        Some((idx, device)) => {
+            object.as_mut().set_current_device(idx as i32);
+            crate::messages::start_from_link(device, to, body);
+            object.as_mut().set_current_page(QString::from("messages"));
+            object.activate_requested();
+        }
+        None => {
+            object.as_mut().activate_requested();
+            set_last_toast_action(None);
+            object.toast(QString::from(&tr!("Messages", "No phone can send texts from this PC right now.")));
+        }
+    });
+}
+
 /// The first online device, when the one at `current` isn't online.
 fn online_instead_of(current: i32) -> Option<usize> {
     core_host::host().hub.read(|s| {

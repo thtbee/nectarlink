@@ -442,6 +442,22 @@ Item {
             composing = false
             composeRecipients = []
         }
+        takeComposeBody()
+    }
+
+    // Text a clicked link starts the message with (#1057), into the box of
+    // the conversation it's for once that shows. What's typed there stays.
+    function takeComposeBody() {
+        if (!active || Messages.composeBody.length === 0 || Messages.device !== deviceId
+                || draftKey !== deviceId + "|" + Messages.thread
+                || (Messages.thread.length === 0 && !composing))
+            return
+        const body = Messages.takeComposeBody()
+        if (input.text.trim().length === 0) {
+            input.text = body
+            input.cursorPosition = input.length
+        }
+        Qt.callLater(() => composer.focusText())
     }
 
     // The message a clicked notification is about, ringed for a moment.
@@ -455,6 +471,7 @@ Item {
     Connections {
         target: Messages
         function onComposeToChanged() { page.applyComposeTarget() }
+        function onComposeBodyChanged() { page.takeComposeBody() }
         function onThreadChanged() {
             page.switchDraft()
             page.dropPending(false)
@@ -465,6 +482,7 @@ Item {
                 page.composeRecipients = []
                 Qt.callLater(() => composer.focusText())
             }
+            page.takeComposeBody()
         }
         function onFocusMessageChanged() {
             page.focusId = Messages.focusMessage
@@ -500,6 +518,7 @@ Item {
         messageModel.sync(messageRows)
         load()
         switchDraft()
+        takeComposeBody()
         Messages.setOnScreen(onScreen)
     }
     // What's typed stays for when you come back, even from another page.

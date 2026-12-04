@@ -410,6 +410,8 @@ struct Options {
     task: Option<String>,
     /// Windows call picker invocation: --tel <uri>.
     tel: Option<Result<String, ()>>,
+    /// A text link (`sms:`, `smsto:`) clicked in another app (Linux, #1057).
+    sms: Option<Result<launch::TextLink, ()>>,
     /// Ask the running app to quit (the installer, before an update).
     quit: bool,
     /// Quit the running app and undo what it set up in Windows (the
@@ -618,14 +620,28 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
         let tel = launch::telephone_number(uri).ok_or(());
         return Options { tel: Some(tel), data_dir: options.data_dir, ..Options::default() };
     }
-    // Text links (sms:, mms:) from an older registration: never sent on to a
-    // phone as what's copied, which a web page could pick.
+    // A text link clicked in another app starts a text in Messages (#1057),
+    // instead of going to the phone as a link.
     #[cfg(target_os = "linux")]
     if options.send_to.is_none()
         && share_targets.is_empty()
         && let [uri] = paths.as_slice()
         && let Some(uri) = uri.to_str()
-        && ["sms:", "smsto:", "mms:", "mmsto:"]
+        && ["sms:", "smsto:"]
+            .iter()
+            .any(|scheme| uri.get(..scheme.len()).is_some_and(|start| start.eq_ignore_ascii_case(scheme)))
+    {
+        let sms = launch::text_link(uri).ok_or(());
+        return Options { sms: Some(sms), data_dir: options.data_dir, ..Options::default() };
+    }
+    // Picture message links (mms:) from an older registration: never sent on
+    // to a phone as what's copied, which a web page could pick.
+    #[cfg(target_os = "linux")]
+    if options.send_to.is_none()
+        && share_targets.is_empty()
+        && let [uri] = paths.as_slice()
+        && let Some(uri) = uri.to_str()
+        && ["mms:", "mmsto:"]
             .iter()
             .any(|scheme| uri.get(..scheme.len()).is_some_and(|start| start.eq_ignore_ascii_case(scheme)))
     {
@@ -777,7 +793,7 @@ fn main() -> ExitCode {
         return code;
     }
     let options = parse_options();
-    if matches!(options.tel, Some(Err(()))) {
+    if matches!(options.tel, Some(Err(()))) || matches!(options.sms, Some(Err(()))) {
         return ExitCode::FAILURE;
     }
     if options.version {
@@ -903,6 +919,8 @@ fn main() -> ExitCode {
         Request::Send { device, paths }
     } else if let Some(Ok(number)) = options.tel {
         Request::OpenDialer { number }
+    } else if let Some(Ok(launch::TextLink { to, body })) = options.sms {
+        Request::OpenMessages { to, body }
     } else if let Some(shared) = share_payload {
         Request::Share { files: shared.files, url: shared.url, text: shared.text }
     } else if let Some(action) = options.task.clone() {
@@ -1163,13 +1181,18 @@ fn main() -> ExitCode {
                 | Request::TaskNotify { .. }
                 | Request::Task { .. }
                 | Request::OpenDialer { .. }
+                | Request::OpenMessages { .. }
         ) {
             send_to::handle(waiting);
         }
     }
     if matches!(
         request,
-        Request::Send { .. } | Request::Share { .. } | Request::Task { .. } | Request::OpenDialer { .. }
+        Request::Send { .. }
+            | Request::Share { .. }
+            | Request::Task { .. }
+            | Request::OpenDialer { .. }
+            | Request::OpenMessages { .. }
     ) {
         send_to::handle(request);
     }
@@ -1407,7 +1430,30 @@ mod tests {
             // Other links still go to the phone.
             let geo = parse_options_from(["geo:1,2"].into_iter().map(OsString::from));
             assert_eq!(geo.tel, None);
+            assert_eq!(geo.sms, None);
             assert!(geo.share.is_some());
+            // A clicked text link starts a text in Messages (#1057).
+            let sms = parse_options_from(
+                ["--data-dir", "preview", "sms:+15105550101?body=hi"].into_iter().map(OsString::from),
+            );
+            assert_eq!(
+                sms.sms,
+                Some(Ok(launch::TextLink { to: vec!["+15105550101".into()], body: Some("hi".into()) }))
+            );
+            assert_eq!(sms.data_dir, Some(PathBuf::from("preview")));
+            assert_eq!(sms.share, None);
+            let smsto = parse_options_from(["SMSTO:5550100:hi"].into_iter().map(OsString::from));
+            assert_eq!(
+                smsto.sms,
+                Some(Ok(launch::TextLink { to: vec!["5550100".into()], body: Some("hi".into()) }))
+            );
+            let bad = parse_options_from(["sms:5550100;x=1"].into_iter().map(OsString::from));
+            assert_eq!(bad.sms, Some(Err(())));
+            assert_eq!(bad.share, None);
+            // Picture message links go nowhere.
+            let mms = parse_options_from(["mms:5550100?body=hi"].into_iter().map(OsString::from));
+            assert_eq!(mms.sms, None);
+            assert_eq!(mms.share, None);
         }
     }
 }

@@ -15,6 +15,7 @@ QtObject {
     property bool sending: false
     property string composeTo: ""
     property string composeName: ""
+    property string composeBody: ""
     property string appFilter: ""
     property bool phoneCanDelete: false
     property bool unreadSyncs: false
@@ -68,6 +69,7 @@ QtObject {
     function clearAttachment() {}
     function saveDraft(key, text) {}
     function draft(key) { return "" }
+    function takeComposeBody() { const body = composeBody; composeBody = ""; return body }
     function chooseSim(sim) {}
     function startChat(device, number, name) {}
     function copyImage(url) { ask("copyImage", url) }

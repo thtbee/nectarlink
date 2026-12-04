@@ -446,6 +446,13 @@ change things that need a step from you, and its notes say so.
   ([#1063](https://github.com/thtbee/nectarlink/issues/1063),
   [#1072](https://github.com/thtbee/nectarlink/issues/1072),
   [#1064](https://github.com/thtbee/nectarlink/issues/1064)).
+- **NectarLink as your texting app on Linux.** Pick NectarLink for SMS links in GNOME's
+  **Settings › Apps › Default Apps** (or with `xdg-mime`), and clicking an `sms:` link opens
+  **Messages** with a new text to that number, or your conversation with it if you have one.
+  Text the link carries is in the box, waiting for you to send it. It starts on the phone you
+  have open when that one can text from the PC, and if no phone can, NectarLink says so.
+  Thanks to [@xmha97](https://github.com/xmha97) for asking
+  ([#1057](https://github.com/thtbee/nectarlink/issues/1057)).
 
 ### Fixed
 

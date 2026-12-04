@@ -87,6 +87,17 @@ Click a picture in a conversation to see it whole. **Copy image** puts it on the
 
 To text several people, add each one in **To:**: pick them from the suggestions, or type a number and press **Enter** or a comma. Remove one with the button on its chip, or with **Backspace**. Two or more people get one group text (MMS), up to 20, so everyone sees the replies. Replies in a group conversation go to the whole group the same way. Group texts need NectarLink 0.1.7 or later on the phone; with an older one, **To:** takes one person and group conversations can't be answered from the PC.
 
+### Texting from a Link (Linux)
+
+On Linux, NectarLink can be the app that opens text links. Click an `sms:` link on a web page or in another app and **Messages** opens with a new text to that number, or with your conversation with it if you have one. Text the link carries (`sms:+15105550101?body=See%20you`) is in the box; nothing goes out until you send it, and something you'd already typed there stays as it is. A link to several numbers starts a group text. `smsto:` links work the same way.
+
+To make NectarLink the app for text links:
+
+- **GNOME**: open **Settings › Apps › Default Apps** and pick **NectarLink** for SMS.
+- **Any desktop**: run `xdg-mime default nectarlink.desktop x-scheme-handler/sms` (and the same with `x-scheme-handler/smsto`).
+
+The text starts on the phone you have open in NectarLink when that phone can text from the PC, or else on one that can, a connected one first. If none can, NectarLink opens and says so. A link NectarLink can't read whole, such as one with letters or extra settings in the number, is ignored.
+
 ### One-Time Codes
 
 When an SMS or chat message contains a verification code, NectarLink displays a **Copy code** button right inside the message bubble (and copies it automatically if **Copy one-time codes** is turned on in **Settings › Clipboard**). A code copied automatically comes off the clipboard after 45 seconds unless anything was copied since (**Clear copied codes**). On Windows, the **Type latest code** shortcut types the newest code into the field you're in instead (see [Notifications](notifications.md)).

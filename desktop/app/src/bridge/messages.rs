@@ -37,6 +37,9 @@ pub mod qobject {
         /// A number pre-filled in the new-message box ("" for none).
         #[qproperty(QString, compose_to, cxx_name = "composeTo")]
         #[qproperty(QString, compose_name, cxx_name = "composeName")]
+        /// Text a clicked link starts the message with ("" for none), until
+        /// the page takes it (`takeComposeBody`).
+        #[qproperty(QString, compose_body, cxx_name = "composeBody")]
         /// Active app filter ("" = All, "sms" = SMS only, or package name).
         #[qproperty(QString, app_filter, cxx_name = "appFilter")]
         /// The phone deletes texts when asked: deleting here can delete there too.
@@ -190,6 +193,10 @@ pub mod qobject {
         /// What was kept for `key`, or "".
         #[qinvokable]
         fn draft(self: &Messages, key: &QString) -> QString;
+        /// `composeBody`, handed over once: it's "" after.
+        #[qinvokable]
+        #[cxx_name = "takeComposeBody"]
+        fn take_compose_body(self: &Messages) -> QString;
         /// Texts in the open conversation go out on `sim` (an id from `sims`).
         #[qinvokable]
         #[cxx_name = "chooseSim"]
@@ -209,6 +216,7 @@ pub struct MessagesRust {
     sending: bool,
     compose_to: QString,
     compose_name: QString,
+    compose_body: QString,
     app_filter: QString,
     phone_can_delete: bool,
     unread_syncs: bool,
@@ -274,6 +282,7 @@ impl qobject::Messages {
         self.as_mut().set_sending(view.sending);
         self.as_mut().set_compose_to(QString::from(view.compose_to.as_deref().unwrap_or_default()));
         self.as_mut().set_compose_name(QString::from(view.compose_name.as_deref().unwrap_or_default()));
+        self.as_mut().set_compose_body(QString::from(&view.compose_body));
         self.as_mut().set_app_filter(QString::from(&view.app_filter));
         self.as_mut().set_phone_can_delete(view.phone_can_delete);
         self.as_mut().set_unread_syncs(view.unread_syncs);
@@ -345,6 +354,10 @@ impl qobject::Messages {
 
     pub fn draft(&self, key: &QString) -> QString {
         QString::from(&messages::draft(&String::from(key)))
+    }
+
+    pub fn take_compose_body(&self) -> QString {
+        QString::from(&messages::take_compose_body())
     }
 
     pub fn copy(&self, text: &QString) {
