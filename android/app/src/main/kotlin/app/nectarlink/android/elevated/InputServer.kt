@@ -908,7 +908,7 @@ object InputServer {
      * MediaProjection prompt and streams 10 ms (1920-byte) frames until the
      * socket closes.
      */
-    @android.annotation.SuppressLint("MissingPermission", "PrivateApi", "DiscouragedPrivateApi")
+    @android.annotation.SuppressLint("MissingPermission", "PrivateApi", "DiscouragedPrivateApi", "WrongConstant")
     private fun streamDeviceAudio(out: java.io.OutputStream, injector: Injector) {
         val rate = 48_000
         val channelMask = android.media.AudioFormat.CHANNEL_IN_STEREO
