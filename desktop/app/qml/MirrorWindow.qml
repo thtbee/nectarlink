@@ -118,7 +118,17 @@ Window {
     // times in a row it did so within `quickTurnMs` of the last.
     property real lastTurn: 0
     property int quickTurns: 0
-    property int quickTurnMs: 2000
+    readonly property int quickTurnMs: 2000
+    // Whether the window follows the app's turn at `now` (ms). An app (or
+    // an older phone app) that keeps turning back isn't settling (#1040):
+    // after a turn and a turn back in quick succession, the window keeps its
+    // shape and the picture shows with bars, so no resize goes to the phone
+    // to start another round.
+    function followTurn(now) {
+        quickTurns = now - lastTurn < quickTurnMs ? quickTurns + 1 : 0
+        lastTurn = now
+        return quickTurns < 2
+    }
 
     // An app window whose display follows its size (see Mirror.setFlexible);
     // otherwise the display keeps the phone's resolution and the window its shape.
@@ -377,14 +387,7 @@ Window {
         // the window takes the app's shape, and its usual resize tells the
         // phone the matching size.
         if (sized && info.app && (frame.width > frame.height) !== (picWidth > picHeight)) {
-            // An app (or an older phone app) that keeps turning back isn't
-            // settling (#1040): after a turn and a turn back in quick
-            // succession, the window keeps its shape and the picture shows
-            // with bars, so no resize goes to the phone to start another round.
-            const now = Date.now()
-            quickTurns = now - lastTurn < quickTurnMs ? quickTurns + 1 : 0
-            lastTurn = now
-            if (quickTurns >= 2)
+            if (!followTurn(Date.now()))
                 return
             const turnedW = Math.max(240, Math.min(Math.round(availW * 0.95), picHeight + sideStrip))
             const turnedH = Math.max(240, Math.min(Math.round(availH * 0.95), picWidth + strip))
