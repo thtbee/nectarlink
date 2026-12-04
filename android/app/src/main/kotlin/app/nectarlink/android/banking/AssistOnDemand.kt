@@ -40,6 +40,9 @@ object AssistOnDemand {
     /** True while that one-time offer card is waiting for an answer (#931). */
     private const val BANKING_OFFER_PENDING = "banking_offer_pending"
 
+    /** Its name for [AssistListing.listedFor]'s retry. */
+    private const val LISTING_KEY = "assist_on_demand"
+
     /** How long the service stays on after the last session ends, so switching windows doesn't flap it. */
     private const val OFF_DELAY_MS = 15_000L
 
@@ -183,11 +186,18 @@ object AssistOnDemand {
      * Turns the service on or off for what's going on now. Off waits
      * [OFF_DELAY_MS] unless [now]. Nothing changes while paused for a banking
      * app: Pause turns the service off itself and back to how it found it.
+     * With the switch off, it only gives back a service this turned off and
+     * couldn't give back yet (Android not listing it again yet, #931, or
+     * paused for a banking app then).
      */
     @Synchronized
     fun reconcile(context: Context, now: Boolean = false) {
         appContext = context.applicationContext
-        if (!isEnabled(context) || !BankingPause.canChangeSettings(context)) return
+        if (!BankingPause.canChangeSettings(context)) return
+        if (!isEnabled(context)) {
+            if (!BankingPause.isPaused(context)) giveBack(context)
+            return
+        }
         val action = AssistDecider.decide(
             paused = BankingPause.isPaused(context),
             inUse = streaming || typingPcs.isNotEmpty(),
@@ -209,17 +219,27 @@ object AssistOnDemand {
                 app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
                 // Saved first, so the service comes back even if the app stops right after.
                 prefs(context).edit(commit = true) { putBoolean(OFF_BY_US, true) }
-                set(context, false)
+                takeOff(context)
                 Log.i(TAG, "Assist off until a PC uses the phone")
             }.onFailure { Log.w(TAG, "couldn't turn Assist off", it) }
         }
     }
 
-    /** Turns the service back on if this turned it off. */
+    /**
+     * Turns the service back on if this turned it off. Android takes it only
+     * once it lists the service again (#931): until then nothing is written,
+     * [OFF_BY_US] stays, and [reconcile] runs again once it does, deciding
+     * afresh (the PC may be gone by then).
+     */
     private fun giveBack(context: Context) {
         if (!prefs(context).getBoolean(OFF_BY_US, false)) return
+        val app = context.applicationContext
         runCatching {
-            set(context, true)
+            val written = AssistListing.listedFor(context, LISTING_KEY, retry = { reconcile(app) }) { write(context, true) }
+            if (written == null) {
+                Log.i(TAG, "Assist on for a PC once Android lists it")
+                return
+            }
             prefs(context).edit(commit = true) { remove(OFF_BY_US) }
             Log.i(TAG, "Assist on for a PC")
         }.onFailure { Log.w(TAG, "couldn't turn Assist back on", it) }
@@ -232,17 +252,10 @@ object AssistOnDemand {
         component(context),
     )
 
-    /**
-     * Android only turns on a service it lists, and other apps see a listed
-     * one (#931): listed just before it goes on, hidden once it's off.
-     */
-    private fun set(context: Context, on: Boolean) {
-        if (on) {
-            AssistListing.listedFor(context) { write(context, true) }
-        } else {
-            write(context, false)
-            AssistListing.reconcile(context)
-        }
+    /** Takes the service out of the enabled ones, and hides it from other apps (#931). */
+    private fun takeOff(context: Context) {
+        write(context, false)
+        AssistListing.reconcile(context)
     }
 
     private fun write(context: Context, on: Boolean) {

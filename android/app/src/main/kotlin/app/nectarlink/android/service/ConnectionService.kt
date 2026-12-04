@@ -174,7 +174,9 @@ class ConnectionService : LifecycleService() {
                 when (decider.decide(pkg, BankingPause.apps(context), BankingPause.isPaused(context), System.currentTimeMillis())) {
                     PauseDecider.Action.PAUSE -> BankingPause.pause(context, bank = pkg)
                     PauseDecider.Action.RESUME -> BankingPause.resume(context)
-                    null -> {}
+                    null -> if (pkg != null && BankingPause.isPaused(context) && pkg in BankingPause.apps(context)) {
+                        BankingPause.bankingAppInFront(context)
+                    }
                 }
                 val wait = bankingPollWaitMs(
                     screenInteractive = power?.isInteractive != false,

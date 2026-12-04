@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.mirror
 
+import app.nectarlink.android.mirror.AssistListingDecider.LIST_WAIT_MS
 import app.nectarlink.android.mirror.AssistListingDecider.Listing
 import app.nectarlink.android.mirror.AssistListingDecider.SETUP_WINDOW_MS
+import app.nectarlink.android.mirror.AssistListingDecider.Wait
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AssistListingDeciderTest {
-    private fun decide(turnedOn: Boolean? = false, settingUp: Boolean = false, neverRuns: Boolean = false) =
-        AssistListingDecider.decide(turnedOn, settingUp, neverRuns)
+    private fun decide(
+        turnedOn: Boolean? = false,
+        settingUp: Boolean = false,
+        waiting: Boolean = false,
+        neverRuns: Boolean = false,
+    ) = AssistListingDecider.decide(turnedOn, settingUp, waiting, neverRuns)
 
     @Test
     fun hiddenWhileAssistIsOff() {
@@ -63,5 +69,40 @@ class AssistListingDeciderTest {
         assertEquals(Listing.SHOW, decide(turnedOn = false, settingUp = during))
         val after = AssistListingDecider.settingUp(start, start + SETUP_WINDOW_MS + 1)
         assertEquals(Listing.HIDE, decide(turnedOn = false, settingUp = after))
+    }
+
+    @Test
+    fun staysListedWhileWaitingToPutItBackOn() {
+        // Assist on demand or Pause listed it to put it back on: the enabled
+        // services don't have it yet, and hiding it now would undo that.
+        assertEquals(Listing.SHOW, decide(turnedOn = false, waiting = true))
+    }
+
+    @Test
+    fun writesOnlyOnceAndroidListsTheEnabledComponent() {
+        assertTrue(AssistListingDecider.readyToWrite(componentEnabled = true, androidLists = true))
+        // Just enabled again: Android's accessibility manager hasn't caught up
+        // and would drop it from the enabled services.
+        assertFalse(AssistListingDecider.readyToWrite(componentEnabled = true, androidLists = false))
+        // Just hidden: the manager may still list it from before.
+        assertFalse(AssistListingDecider.readyToWrite(componentEnabled = false, androidLists = true))
+        assertFalse(AssistListingDecider.readyToWrite(componentEnabled = true, androidLists = null))
+    }
+
+    @Test
+    fun waitsForAndroidThenGivesUp() {
+        val start = 5_000L
+        val deadline = start + LIST_WAIT_MS
+        assertEquals(Wait.KEEP_WAITING, AssistListingDecider.waitStep(ready = false, nowMs = start, deadlineMs = deadline))
+        assertEquals(Wait.WRITE, AssistListingDecider.waitStep(ready = true, nowMs = start + 300, deadlineMs = deadline))
+        assertEquals(Wait.GIVE_UP, AssistListingDecider.waitStep(ready = false, nowMs = deadline, deadlineMs = deadline))
+        // Listed on the last look still counts.
+        assertEquals(Wait.WRITE, AssistListingDecider.waitStep(ready = true, nowMs = deadline + 50, deadlineMs = deadline))
+    }
+
+    @Test
+    fun hiddenAgainAfterGivingUpUnlessOn() {
+        assertEquals(Listing.HIDE, decide(turnedOn = false, waiting = false))
+        assertEquals(Listing.SHOW, decide(turnedOn = true, waiting = false))
     }
 }

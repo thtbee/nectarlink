@@ -58,6 +58,9 @@ object BankingPause {
     private const val USB_DEBUGGING = Settings.Global.ADB_ENABLED
     private const val WIRELESS_DEBUGGING = "adb_wifi_enabled"
 
+    /** Its name for [AssistListing.listedFor]'s retry. */
+    private const val LISTING_KEY = "banking_pause"
+
     private const val CHANNEL = "banking_pause"
     private const val NOTIFICATION_ID = 41
     private const val ACTION_RESUME = "app.nectarlink.action.BANKING_RESUME"
@@ -318,16 +321,24 @@ object BankingPause {
     }
 
     /**
-     * Whether Android took the change. The service is listed with Android
-     * just before it goes back on, and hidden from the banking app once it's
-     * off (#931).
+     * Whether Android took the change. Off, the service is hidden from the
+     * banking app too (#931). On, Android takes it only once it lists the
+     * service again: until then this writes nothing and says no, so [resume]
+     * keeps it saved and stays paused, and [resume] runs again once Android
+     * lists it (unless a banking app is in front again by then,
+     * [bankingAppInFront]).
      */
-    private fun setAccessibility(context: Context, on: Boolean): Boolean =
-        if (on) {
-            AssistListing.listedFor(context) { writeAccessibility(context, true) }
-        } else {
-            writeAccessibility(context, false).also { AssistListing.reconcile(context) }
-        }
+    private fun setAccessibility(context: Context, on: Boolean): Boolean {
+        if (!on) return writeAccessibility(context, false).also { AssistListing.reconcile(context) }
+        val app = context.applicationContext
+        return AssistListing.listedFor(context, LISTING_KEY, retry = { resume(app) }) { writeAccessibility(context, true) }
+            ?: false.also { Log.i(TAG, "accessibility back on once Android lists it") }
+    }
+
+    /** A chosen banking app is in front while paused: Assist waiting to come back stays off. */
+    fun bankingAppInFront(context: Context) {
+        AssistListing.cancel(context, LISTING_KEY)
+    }
 
     private fun writeAccessibility(context: Context, on: Boolean): Boolean {
         val resolver = context.contentResolver

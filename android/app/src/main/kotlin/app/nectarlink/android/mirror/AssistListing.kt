@@ -6,13 +6,17 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import android.view.accessibility.AccessibilityManager
 import androidx.core.content.edit
 import app.nectarlink.android.banking.AccessibilityServices
 import app.nectarlink.android.core.HarmonyOs
 import app.nectarlink.android.mirror.AssistListingDecider.Listing
+import app.nectarlink.android.mirror.AssistListingDecider.Wait
 
 /**
  * Keeps Assist's accessibility service hidden from other apps while it's off
@@ -20,10 +24,16 @@ import app.nectarlink.android.mirror.AssistListingDecider.Listing
  * other app, turned on or not, and some banking apps refuse to run while an
  * app from outside the Play Store has one that can tap and read the screen.
  * So [InputService] stays disabled as a component unless it's in Android's
- * enabled accessibility services, and is enabled again just before NectarLink
- * puts it there or sends the user to Android's settings to turn it on (which
- * only show a listed service). Disabling it kills nothing: it isn't bound
- * while it's off anyway.
+ * enabled accessibility services, and is enabled again before NectarLink puts
+ * it there or sends the user to Android's settings to turn it on (which only
+ * show a listed service). Disabling it kills nothing: it isn't bound while
+ * it's off anyway.
+ *
+ * Android's accessibility manager drops a service from the enabled ones if it
+ * doesn't list it yet, and it catches up with a component enabled again only
+ * once the package change reaches it, a moment later. So putting the service
+ * back on ([listedFor]) waits until the manager lists it, off the main thread,
+ * and the caller tries again then.
  *
  * The manifest still declares it enabled, so an update never takes away a
  * service the user had on; it's hidden the first time NectarLink starts, if
@@ -39,8 +49,15 @@ object AssistListing {
     private const val RESUME_GRACE_MS = 2_000L
 
     private val main = Handler(Looper.getMainLooper())
+    private val worker: Handler by lazy { Handler(HandlerThread("assist-listing").apply { start() }.looper) }
     @Volatile private var appContext: Context? = null
     private val recheck = Runnable { appContext?.let { reconcile(it) } }
+    private val poll = Runnable { pollListing() }
+
+    /** While waiting for Android to list the service: when to give up ([SystemClock.elapsedRealtime]); 0 when not waiting. */
+    private var waitUntil = 0L
+    /** Who tries putting the service back on again once Android lists it, by name, so asking twice runs once. */
+    private val onListed = LinkedHashMap<String, () -> Unit>()
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -90,19 +107,44 @@ object AssistListing {
     }
 
     /**
-     * Lists the service, then runs [write], which puts it in the enabled
-     * services (Assist on demand, Pause for banking apps turning it back on).
-     * Android only turns on a listed service. Hidden again if [write] didn't
-     * leave it on.
+     * Runs [write], which puts the service in the enabled services (Assist on
+     * demand, Pause for banking apps turning it back on), if Android lists it
+     * now, and returns what it returned; hidden again after unless it's on.
+     *
+     * Otherwise lists it, writes nothing and returns null: once Android lists
+     * it, [retry] runs (on a background thread, outside this lock) to try
+     * again, under [key] so asking twice runs it once. If Android hasn't
+     * listed it within [AssistListingDecider.LIST_WAIT_MS], [retry] doesn't
+     * run and it's hidden again unless it's on.
      */
     @Synchronized
-    fun <T> listedFor(context: Context, write: () -> T): T {
-        setListed(context, true)
-        return try {
-            write()
-        } finally {
-            reconcile(context)
+    fun <T> listedFor(context: Context, key: String, retry: () -> Unit, write: () -> T): T? {
+        val app = context.applicationContext
+        appContext = app
+        if (AssistListingDecider.readyToWrite(componentEnabled(app), androidLists(app))) {
+            return try {
+                write()
+            } finally {
+                reconcile(app)
+            }
         }
+        setListed(app, true)
+        onListed[key] = retry
+        if (waitUntil == 0L) {
+            waitUntil = SystemClock.elapsedRealtime() + AssistListingDecider.LIST_WAIT_MS
+            worker.post(poll)
+            Log.i(TAG, "waiting for Android to list Assist")
+        }
+        return null
+    }
+
+    /** [key] no longer wants the service back (a banking app is in front again). */
+    @Synchronized
+    fun cancel(context: Context, key: String) {
+        if (onListed.remove(key) == null || onListed.isNotEmpty()) return
+        waitUntil = 0L
+        worker.removeCallbacks(poll)
+        reconcile(context)
     }
 
     /** Hides or lists the service for what the user chose now. Call after taking it out of the enabled services. */
@@ -120,6 +162,7 @@ object AssistListing {
         val listing = AssistListingDecider.decide(
             turnedOn = turnedOn,
             settingUp = AssistListingDecider.settingUp(setupAt, System.currentTimeMillis()),
+            waiting = waitUntil != 0L,
             neverRuns = HarmonyOs.isNext,
         )
         when (listing) {
@@ -130,10 +173,35 @@ object AssistListing {
     }
 
     /** Whether NectarLink hid the service from Android, so Android not listing it says nothing about the system. */
-    fun hidden(context: Context): Boolean = runCatching {
-        context.packageManager.getComponentEnabledSetting(component(context)) ==
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-    }.getOrDefault(false)
+    fun hidden(context: Context): Boolean = !componentEnabled(context)
+
+    /** One look while waiting (worker thread): runs the retries once Android lists the service. */
+    private fun pollListing() {
+        val context = appContext ?: return
+        // Read outside the lock: it asks the system.
+        val ready = AssistListingDecider.readyToWrite(componentEnabled(context), androidLists(context))
+        val retries = synchronized(this) {
+            if (waitUntil == 0L) return
+            val step = AssistListingDecider.waitStep(ready, SystemClock.elapsedRealtime(), waitUntil)
+            if (step == Wait.KEEP_WAITING) {
+                worker.postDelayed(poll, AssistListingDecider.LIST_POLL_MS)
+                return
+            }
+            val run = if (step == Wait.WRITE) {
+                Log.i(TAG, "Android lists Assist again")
+                onListed.values.toList()
+            } else {
+                Log.w(TAG, "Android didn't list Assist in time; it stays off")
+                emptyList<() -> Unit>()
+            }
+            waitUntil = 0L
+            onListed.clear()
+            run
+        }
+        // Outside this lock: they take Assist on demand's and Pause's locks, which call in here holding theirs.
+        retries.forEach { retry -> runCatching(retry).onFailure { Log.w(TAG, "couldn't put Assist back on", it) } }
+        reconcile(context)
+    }
 
     private fun scheduleRecheck(context: Context) {
         val setupAt = prefs(context).getLong(SETUP_AT, 0L)
@@ -143,14 +211,27 @@ object AssistListing {
         main.postDelayed(recheck, left.coerceIn(0L, AssistListingDecider.SETUP_WINDOW_MS) + 1_000L)
     }
 
+    /** Whether the component is enabled; DEFAULT is the manifest's enabled. */
+    private fun componentEnabled(context: Context): Boolean = runCatching {
+        context.packageManager.getComponentEnabledSetting(component(context)) !=
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+    }.getOrDefault(true)
+
+    /** Whether Android's accessibility manager lists the service as installed; null when it can't be asked. */
+    private fun androidLists(context: Context): Boolean? = runCatching {
+        val manager = context.getSystemService(AccessibilityManager::class.java) ?: return null
+        val me = component(context)
+        manager.installedAccessibilityServiceList.any { info ->
+            val service = info.resolveInfo?.serviceInfo
+            service != null && service.packageName == me.packageName && service.name == me.className
+        }
+    }.getOrNull()
+
     private fun setListed(context: Context, listed: Boolean) {
         val packages = context.packageManager
         val me = component(context)
         runCatching {
-            val now = packages.getComponentEnabledSetting(me)
-            // DEFAULT is the manifest's enabled.
-            val isListed = now != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            if (isListed == listed) return
+            if (componentEnabled(context) == listed) return
             packages.setComponentEnabledSetting(
                 me,
                 if (listed) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
