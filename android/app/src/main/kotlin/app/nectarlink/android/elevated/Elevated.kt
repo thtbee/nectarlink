@@ -1022,6 +1022,12 @@ object Elevated {
         Thread {
             runCatching {
                 local.inputStream.bufferedReader().lineSequence().forEach { line ->
+                    if (line.startsWith("SW ")) {
+                        // `SW <seq> ok|fail`: how a messages change or a clipboard write went.
+                        val (seq, result) = line.removePrefix("SW ").split(' ').takeIf { it.size == 2 } ?: return@forEach
+                        seq.toLongOrNull()?.let { ackedWrites.remove(it) }?.complete(result == "ok")
+                        return@forEach
+                    }
                     if (line.startsWith("FI ") || line.startsWith("FP ")) {
                         pointerReplies.offer(line)
                         return@forEach
@@ -1297,7 +1303,8 @@ object Elevated {
                 event.text.length == 1 && event.text[0].code in 32..126 -> send(writer, "${to}T ${event.text}")
                 // Through the clipboard of the display the text is for: an app window's
                 // display is on a virtual device with a clipboard of its own (#713).
-                else -> setClipboard(event.text, null, display = display) &&
+                // In order with the paste, without waiting: input doesn't hold up.
+                else -> send(writer, "${to}B ${clipLine(event.text, null, false)}") &&
                     send(writer, "${to}K ${KeyEvent.KEYCODE_PASTE}")
             }
             is MirrorInputEvent.Gamepad ->
@@ -1570,6 +1577,57 @@ object Elevated {
         return send(writer, "R $thread")
     }
 
+    private val ackedWriteSeq = java.util.concurrent.atomic.AtomicLong()
+    private val ackedWrites = java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.CompletableFuture<Boolean>>()
+
+    /**
+     * Sends [line] (with the number of this change first) to the helper and waits up to
+     * [waitMs] for it to say how the change went (`SW <seq> ok|fail`). False when the helper
+     * isn't running, says it didn't change, or doesn't answer. Not on the main thread.
+     */
+    private fun ackedWrite(waitMs: Long, line: (Long) -> String): Boolean {
+        val writer = input ?: return false
+        val seq = ackedWriteSeq.incrementAndGet()
+        val done = java.util.concurrent.CompletableFuture<Boolean>()
+        ackedWrites[seq] = done
+        try {
+            if (!sendNow(writer, line(seq))) return false
+            return runCatching { done.get(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrDefault(false)
+        } finally {
+            ackedWrites.remove(seq)
+        }
+    }
+
+    /** A change to the phone's messages, through [ackedWrite]. */
+    private fun smsWrite(line: (Long) -> String): Boolean = ackedWrite(SMS_WRITE_MS, line)
+
+    /**
+     * Marks one received message of the phone's messages unread through the helper (the shell may
+     * change them once allowed; see [InputServer]). True only when it reads back unread.
+     */
+    fun markSmsUnread(mms: Boolean, id: Long): Boolean {
+        if (id <= 0) return false
+        return smsWrite { "SU $it ${if (mms) "mms" else "sms"} $id" }
+    }
+
+    /**
+     * Deletes a conversation of the phone's messages ([ids] empty) up to [before] (ms), which it
+     * needs, or only those of its messages (`sms:12`, `mms:7`, with no [before]), through the
+     * helper. True only when nothing of it reads back.
+     */
+    fun deleteSms(thread: Long, ids: List<Pair<Boolean, Long>>, before: Long?): Boolean {
+        if (thread <= 0 || ids.any { it.second <= 0 }) return false
+        // A whole conversation always has its date and named messages never do: nothing deletes unbounded.
+        if (ids.isEmpty() == (before == null) || before != null && before <= 0) return false
+        return smsWrite { seq ->
+            if (before != null) {
+                "SD $seq $thread @$before"
+            } else {
+                "SD $seq $thread ${ids.joinToString(",") { (mms, id) -> "${if (mms) "mms" else "sms"}:$id" }}"
+            }
+        }
+    }
+
     /** Runs an allowed shell command through the Elevated helper or system service. */
     fun runCommand(command: String): Boolean {
         val requiredCap = SystemServiceBridge.requiredCapability(command, context.packageName)
@@ -1600,6 +1658,10 @@ object Elevated {
     /**
      * Puts text on the phone's clipboard, or with [display] (an app window's),
      * on the clipboard that display's apps paste from.
+     *
+     * For the phone's own clipboard, true only once the helper says the clip is on it: false
+     * when it isn't running, says it didn't take, doesn't answer within [CLIPBOARD_WRITE_MS],
+     * or on the main thread, which doesn't wait. The app writes it itself then (#1049).
      */
     fun setClipboard(text: String, html: String?, sensitive: Boolean = false, display: Int? = null): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)
@@ -1607,9 +1669,18 @@ object Elevated {
             return client.setClipboard(text, html, sensitive)
         }
         val writer = input ?: return false
+        val clip = clipLine(text, html, sensitive)
+        if (display != null) return send(writer, "@$display B $clip")
+        if (Looper.myLooper() == Looper.getMainLooper()) return false
+        return ackedWrite(CLIPBOARD_WRITE_MS) { seq -> "BW $seq $clip" }.also { took ->
+            if (!took) Log.i(TAG, "the helper didn't put a clip on the clipboard; the app does")
+        }
+    }
+
+    /** What the helper's `B` takes: the text, the HTML (or nothing) and whether it's sensitive. */
+    private fun clipLine(text: String, html: String?, sensitive: Boolean): String {
         val b64 = { value: String -> android.util.Base64.encodeToString(value.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP) }
-        val to = display?.let { "@$it " }.orEmpty()
-        return send(writer, "${to}B ${b64(text)} ${html?.let(b64).orEmpty()} ${if (sensitive) "1" else "0"}")
+        return "${b64(text)} ${html?.let(b64).orEmpty()} ${if (sensitive) "1" else "0"}"
     }
 
     /**
@@ -1839,6 +1910,10 @@ object Elevated {
     private const val SECONDARY_APPS_TIMEOUT_MS = 5_000
     private const val MAX_APP_USER = 100_000
     private const val MAX_SECONDARY_APPS_LINES = 4096
+    /** Changing the phone's messages is a few shell commands, and a long conversation takes a while. */
+    private const val SMS_WRITE_MS = 30_000L
+    /** Setting the clipboard is one call; a helper that takes longer is stuck or gone. */
+    private const val CLIPBOARD_WRITE_MS = 2_000L
 
     private val keys = mapOf(
         "back" to KeyEvent.KEYCODE_BACK,

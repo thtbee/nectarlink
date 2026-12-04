@@ -72,7 +72,8 @@ Item {
         id: kindIcon
         x: 12
         anchors.verticalCenter: parent.verticalCenter
-        path: row.kind === "tablet" || row.kind === "phone" ? Icons.phone : Icons.laptop
+        size: Theme.iconLg
+        name: row.kind === "tablet" || row.kind === "phone" ? Icons.phone : Icons.laptop
         color: row.selected ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
     }
     Column {

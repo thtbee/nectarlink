@@ -549,6 +549,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Links", "Copy a web link (https://…), geo: URI, or street address, then choose this again."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Copy a web link, video URL, or street address, then choose this again to open it on your phone."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Couldn't send it"), // desktop/app/src/links.rs
+    QT_TRANSLATE_NOOP("Links", "It opened in the browser there."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "No phone to open it on"), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Pair a phone first, or enable opening links on your phone."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Sent to %1"), // desktop/app/src/links.rs
@@ -558,7 +559,22 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Media", "Media is turned off for that device."), // desktop/app/src/media.rs
     QT_TRANSLATE_NOOP("Media", "That player can't do that."), // desktop/app/src/media.rs
     QT_TRANSLATE_NOOP("Media", "That player isn't playing anymore."), // desktop/app/src/media.rs
+    QT_TRANSLATE_NOOP("MediaTray", "%1 on %2"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "%1 on this PC"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "%1 on your phone"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "A player"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Next"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Nothing playing"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Open Now playing"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Pause"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Paused"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Play"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "Previous"), // desktop/app/src/media_tray.rs
     QT_TRANSLATE_NOOP("Messages", "Attachment is %1 (MMS supports up to 900 KB)"), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: it doesn't delete texts for this PC. It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: it isn't connected. It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: its messages refused the change (some phones don't allow it). It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: messages are turned off for this PC there. It was removed from this PC only."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Couldn't send that reply. The notification may have been dismissed on your phone."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Messages are turned off for this phone."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Notifications are turned off for this phone."), // desktop/app/src/messages.rs
@@ -735,6 +751,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("SendTo", "%1 is out of space."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 of %2"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Cancel"), // desktop/app/src/send_to.rs
+    QT_TRANSLATE_NOOP("SendTo", "Copied to the clipboard there."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Copied to your phone's clipboard."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Couldn't reach %1."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Couldn't send"), // desktop/app/src/send_to.rs

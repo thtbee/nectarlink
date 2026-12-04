@@ -186,6 +186,14 @@ pub fn sane_mirror_fps(fps: u32) -> u32 {
     if matches!(fps, 30 | 60 | 90 | 120) { fps } else { 60 }
 }
 
+pub fn sane_pc_screen_resolution(resolution: i32) -> i32 {
+    if matches!(resolution, 480 | 720 | 1080) { resolution } else { 0 }
+}
+
+pub fn sane_pc_screen_fps(fps: i32) -> i32 {
+    if matches!(fps, 15 | 30 | 60) { fps } else { 0 }
+}
+
 fn default_island_edge() -> String {
     "top".into()
 }
@@ -494,6 +502,32 @@ pub fn set_tray_hover(action: &str) {
     crate::win::tray::set_hover_flyout(on);
 }
 
+/// The media tray icon (#911) is on, and it stays when nothing plays.
+static MEDIA_TRAY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static MEDIA_TRAY_KEEP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the media tray icon is on.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn media_tray() -> bool {
+    MEDIA_TRAY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Whether the media tray icon stays when nothing plays.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn media_tray_keep() -> bool {
+    MEDIA_TRAY_KEEP.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Turns the media tray icon on or off, and whether it stays when nothing
+/// plays; the icon follows at once.
+pub fn set_media_tray(on: bool, keep: bool) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let was = (MEDIA_TRAY.swap(on, Relaxed), MEDIA_TRAY_KEEP.swap(keep, Relaxed));
+    if was != (on, keep) {
+        crate::bridge::app::media_tray_settings_changed();
+    }
+}
+
 fn default_webcam_camera() -> String {
     "back".to_owned()
 }
@@ -544,6 +578,7 @@ static AWAY_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool:
 static FLOW_FOLLOW_CLIPBOARD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static MIRROR_QUALITY: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 static MIRROR_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(60);
+static PC_SCREEN_QUALITY: std::sync::Mutex<(i32, i32)> = std::sync::Mutex::new((0, 0));
 static SYNC_PASSWORDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static KEEP_POPUPS_PAUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Held while settings are written, and while they're read for a change.
@@ -585,6 +620,17 @@ pub fn mirror_fps() -> u32 {
 
 pub fn set_mirror_fps(fps: u32) {
     MIRROR_FPS.store(sane_mirror_fps(fps), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The PC's outgoing screen quality overrides, zero to follow the phone.
+#[cfg(any(windows, target_os = "linux"))]
+pub fn pc_screen_quality() -> (i32, i32) {
+    *PC_SCREEN_QUALITY.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub fn set_pc_screen_quality(resolution: i32, fps: i32) {
+    *PC_SCREEN_QUALITY.lock().unwrap_or_else(|e| e.into_inner()) =
+        (sane_pc_screen_resolution(resolution), sane_pc_screen_fps(fps));
 }
 
 pub fn set_mirror_quality(quality: &str) {
@@ -665,6 +711,7 @@ pub fn received_folder() -> Option<PathBuf> {
 
 pub fn set_received_folder(folder: Option<PathBuf>) {
     *RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()) = folder.filter(|p| !p.as_os_str().is_empty());
+    crate::core_host::wake_received_folder();
 }
 
 /// Whether files can be saved in `dir`: it's a folder that's there, and a
@@ -1136,6 +1183,7 @@ pub fn set_folder_sync_rules(rules: Vec<crate::folder_sync::FolderSyncRule>) {
         .get_or_init(|| std::sync::Mutex::new(Vec::new()))
         .lock()
         .unwrap_or_else(|e| e.into_inner()) = rules;
+    crate::folder_sync::wake_poller();
 }
 
 pub fn automation_rules() -> Vec<crate::automations::AutomationRule> {
@@ -1250,6 +1298,12 @@ pub struct Settings {
     /// What hovering over the tray icon does: "off" (default) or "flyout".
     #[serde(default = "default_tray_hover", alias = "tray_hover")]
     pub tray_hover: String,
+    /// A second tray icon for what's playing (#911), on Windows and Linux. Off by default.
+    #[serde(alias = "media_tray")]
+    pub media_tray: bool,
+    /// The media tray icon stays when nothing plays, instead of going away.
+    #[serde(alias = "media_tray_keep")]
+    pub media_tray_keep: bool,
     /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
     #[serde(default, alias = "detailed_log")]
     pub detailed_log: bool,
@@ -1311,6 +1365,9 @@ pub struct Settings {
     /// Play on phone: mute this PC's speakers while a phone watches its
     /// playback (the phone still gets the sound).
     pub mute_while_watched: bool,
+    /// Outgoing PC screen share, with zero following the phone.
+    pub pc_screen_resolution: i32,
+    pub pc_screen_fps: i32,
     /// This PC's name on other devices, or "" for its hostname (#648).
     pub own_name: String,
     /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
@@ -1744,6 +1801,8 @@ impl Default for Settings {
             tray_middle_double_click: default_tray_middle_double_click(),
             tray_wheel: default_tray_wheel(),
             tray_hover: default_tray_hover(),
+            media_tray: false,
+            media_tray_keep: false,
             detailed_log: false,
             local_contacts_system: false,
             auto_clipboard: true,
@@ -1756,6 +1815,8 @@ impl Default for Settings {
             pause_media_on_call: true,
             exclusive_playback: false,
             mute_while_watched: true,
+            pc_screen_resolution: 0,
+            pc_screen_fps: 0,
             own_name: String::new(),
             language: String::new(),
             media_time: "remaining".into(),
@@ -1887,6 +1948,8 @@ impl Settings {
     }
 
     pub fn sanitized(mut self) -> Self {
+        self.pc_screen_resolution = sane_pc_screen_resolution(self.pc_screen_resolution);
+        self.pc_screen_fps = sane_pc_screen_fps(self.pc_screen_fps);
         if !UI_SCALES.contains(&self.ui_scale) {
             self.ui_scale = default_ui_scale();
         }
@@ -1955,6 +2018,7 @@ impl Settings {
         set_tray_middle_double_click(&self.tray_middle_double_click);
         set_tray_wheel(&self.tray_wheel);
         set_tray_hover(&self.tray_hover);
+        set_media_tray(self.media_tray, self.media_tray_keep);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
         set_received_folder(self.received_folder.clone());
@@ -1967,6 +2031,7 @@ impl Settings {
         crate::state::set_history_days(self.notification_history_days);
         set_mirror_quality(&self.mirror_quality);
         set_mirror_fps(self.mirror_fps);
+        set_pc_screen_quality(self.pc_screen_resolution, self.pc_screen_fps);
         set_flow_follow_clipboard(self.flow_follow_clipboard);
         set_phone_beside(&self.phone_beside, &self.phone_beside_side);
         set_folder_sync_rules(self.folder_sync_rules.clone());
@@ -2138,6 +2203,18 @@ mod tests {
     }
 
     #[test]
+    fn saved_pc_screen_quality_falls_back_to_follow_phone() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        fs::write(&path, r#"{ "pcScreenResolution": 999, "pcScreenFps": 999 }"#).unwrap();
+        let settings = Settings::load(dir.path());
+        assert_eq!((settings.pc_screen_resolution, settings.pc_screen_fps), (0, 0));
+        fs::write(&path, r#"{ "pcScreenResolution": 1080, "pcScreenFps": 60 }"#).unwrap();
+        let settings = Settings::load(dir.path());
+        assert_eq!((settings.pc_screen_resolution, settings.pc_screen_fps), (1080, 60));
+    }
+
+    #[test]
     fn every_theme_keeps_its_name() {
         for theme in [Theme::Bloom, Theme::Hive, Theme::Glass, Theme::Graphite, Theme::Fluent] {
             assert_eq!(Theme::parse(theme.name()), theme);
@@ -2248,6 +2325,8 @@ mod tests {
             tray_middle_double_click: "page:messages".into(),
             tray_wheel: "volume".into(),
             tray_hover: "flyout".into(),
+            media_tray: true,
+            media_tray_keep: true,
             detailed_log: true,
             local_contacts_system: true,
             auto_clipboard: false,
@@ -2260,6 +2339,8 @@ mod tests {
             pause_media_on_call: false,
             exclusive_playback: true,
             mute_while_watched: false,
+            pc_screen_resolution: 1080,
+            pc_screen_fps: 60,
             own_name: "Study PC".into(),
             language: "zh_CN".into(),
             media_time: "both".into(),
@@ -2421,6 +2502,23 @@ mod tests {
         settings.save(dir.path()).unwrap();
         let loaded = Settings::load(dir.path());
         assert!(loaded.clear_photo_thumbnails_on_disconnect);
+    }
+
+    #[test]
+    fn the_media_tray_icon_is_off_by_default_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().media_tray);
+        assert!(!Settings::default().media_tray_keep);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        let old = Settings::load(dir.path());
+        assert!(!old.media_tray && !old.media_tray_keep, "a file without the fields");
+
+        let settings = Settings { media_tray: true, media_tray_keep: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(text.contains("\"mediaTray\": true") && text.contains("\"mediaTrayKeep\": true"), "{text}");
+        let loaded = Settings::load(dir.path());
+        assert!(loaded.media_tray && loaded.media_tray_keep);
     }
 
     #[test]

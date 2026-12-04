@@ -269,10 +269,9 @@ Window {
             }
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 28
-                height: 28
+                size: 32
                 visible: !win.running
-                path: Icons.video
+                name: Icons.video
                 color: Qt.rgba(1, 1, 1, 0.7)
             }
             Txt {

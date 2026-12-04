@@ -305,12 +305,12 @@ Item {
                             glowColor: Theme.dark ? Qt.rgba(1.0, 0.62, 0.18, 0.70) : Qt.rgba(1.0, 0.72, 0.37, 0.75)
                             origin: Qt.point(width / 2, height / 2)
                         }
-                        Icon {
+                        PathIcon {
                             anchors.centerIn: parent
-                            width: 22; height: 22
+                            size: 22
                             path: Icons.mark
-                            stroke: 2.2
-                            color: Theme.dark ? "#FFB95F" : "#8A5100"
+                            largePath: Icons.markLarge
+                            color: Theme.brandMark
                         }
                     }
                     Column {
@@ -538,9 +538,8 @@ Item {
             spacing: 8
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 40; height: 40
-                stroke: 1.6
-                path: Icons.send
+                size: 40
+                name: Icons.send
                 color: Theme.primaryContainerContent
             }
             Txt {
@@ -764,11 +763,12 @@ Item {
                             spacing: 8
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                path: Icons.video
+                                size: Theme.iconLg
+                                name: Icons.video
                                 color: Theme.primary
                             }
                             Column {
-                                width: parent.width - 28
+                                width: parent.width - 32
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 1
                                 Txt {
@@ -942,8 +942,8 @@ Item {
                                         border.color: Theme.outlineVariant
                                         Icon {
                                             anchors.centerIn: parent
-                                            width: 18; height: 18
-                                            path: queueRow.model.icon === "folder" ? Icons.folder
+                                            size: 20
+                                            name: queueRow.model.icon === "folder" ? Icons.folder
                                                 : queueRow.model.icon === "clipboard" ? Icons.clipboard
                                                 : queueRow.model.icon === "link" ? Icons.globe
                                                 : queueRow.model.icon === "task" ? Icons.bolt
@@ -1080,8 +1080,8 @@ Item {
                             color: Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.12)
                             Icon {
                                 anchors.centerIn: parent
-                                width: 20; height: 20
-                                path: Icons.phone
+                                size: 24
+                                name: Icons.phone
                                 color: Theme.heroContent
                             }
                         }
@@ -1195,7 +1195,7 @@ Item {
                                     id: editNicknameBtn
                                     anchors.verticalCenter: nameTxt.verticalCenter
                                     iconPath: Icons.edit
-                                    iconSize: 14
+                                    iconSize: Theme.iconXs
                                     label: home.hasNickname ? qsTr("Change nickname") : qsTr("Set nickname")
                                     onClicked: nicknameSheet.openFor(home.deviceId, home.name, home.rawName)
                                 }
@@ -1526,8 +1526,8 @@ Item {
                                 spacing: 6
                                 Icon {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 15; height: 15
-                                    path: phoneSoundVolume.level === 0 ? Icons.soundOff : Icons.speaker
+                                    size: 18
+                                    name: phoneSoundVolume.level === 0 ? Icons.soundOff : Icons.speaker
                                     color: Theme.surfaceContent
                                 }
                                 Txt {
@@ -1726,8 +1726,8 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     Icon {
                                         anchors.centerIn: parent
-                                        width: 18; height: 18
-                                        path: Icons.music
+                                        size: 20
+                                        name: Icons.music
                                         color: Theme.secondaryContainerContent
                                     }
                                 }
@@ -2249,10 +2249,10 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 24
                             spacing: 12
-                            Icon { anchors.verticalCenter: parent.verticalCenter; path: Icons.location; color: Theme.surfaceContentVariant }
+                            Icon { anchors.verticalCenter: parent.verticalCenter; size: Theme.iconLg; name: Icons.location; color: Theme.surfaceContentVariant }
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 32
+                                width: parent.width - 36
                                 spacing: 2
                                 Txt {
                                     width: parent.width
@@ -2361,10 +2361,10 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 24
                             spacing: 12
-                            Icon { anchors.verticalCenter: parent.verticalCenter; path: Icons.bell; color: Theme.surfaceContentVariant }
+                            Icon { anchors.verticalCenter: parent.verticalCenter; size: Theme.iconLg; name: Icons.bell; color: Theme.surfaceContentVariant }
                             Txt {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 32 - (turnOn.visible ? turnOn.width + 24 : 0)
+                                width: parent.width - 36 - (turnOn.visible ? turnOn.width + 24 : 0)
                                 role: "bodySmall"
                                 wrapMode: Text.WordWrap
                                 text: Qt.platform.os === "windows"
@@ -2454,9 +2454,9 @@ Item {
                                 id: chatPreviewIcon
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 16; height: 16
+                                size: 18
                                 // A file, photo or recording: what was sent.
-                                path: chatPreview.modelData && chatPreview.modelData.kind !== "note" ? Icons.attach : Icons.messages
+                                name: chatPreview.modelData && chatPreview.modelData.kind !== "note" ? Icons.attach : Icons.messages
                                 color: Theme.primary
                             }
                             Column {
@@ -2566,8 +2566,8 @@ Item {
                                 id: previewIcon
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 16; height: 16
-                                path: modelData.kind === "file" ? Icons.folder
+                                size: 18
+                                name: modelData.kind === "file" ? Icons.folder
                                     : modelData.kind === "clip" ? Icons.clipboard
                                     : modelData.kind === "link" ? Icons.globe
                                     : modelData.kind === "photo" ? Icons.photo
@@ -2635,8 +2635,8 @@ Item {
                 spacing: 8
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 28; height: 28
-                    path: Icons.dashboard
+                    size: 32
+                    name: Icons.deck
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
@@ -2798,8 +2798,8 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18
-                    path: Icons.search
+                    size: 20
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -2929,8 +2929,8 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18
-                    path: Icons.search
+                    size: 20
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -3003,8 +3003,8 @@ Item {
                                 width: 28; height: 28
                                 Icon {
                                     anchors.centerIn: parent
-                                    width: 18; height: 18
-                                    path: clipRow.modelData.pinned
+                                    size: 20
+                                    name: clipRow.modelData.pinned
                                           ? Icons.pin
                                           : (clipRow.modelData.incoming ? Icons.phone : Icons.laptop)
                                     color: clipRow.modelData.pinned ? Theme.primary : Theme.surfaceContentVariant
@@ -3074,7 +3074,7 @@ Item {
                                     label: qsTr("Open on phone")
                                     onClicked: {
                                         clipboardSheet.close()
-                                        AppController.openLinkOnPhone(page.currentDeviceId, clipRow.modelData.text)
+                                        AppController.openLinkOn(page.currentDeviceId, clipRow.modelData.text)
                                     }
                                 }
                                 IconButton {
@@ -3129,7 +3129,10 @@ Item {
             || (kind === "unknown" && (os === "windows" || os === "macos" || os === "linux"))
     }
 
-    // Another PC (#432): its status, and sending it files and the clipboard, or ringing it.
+    // A link to open on another PC, from its page (#731).
+    OpenLinkSheet { id: pcLinkSheet }
+
+    // Another PC (#432): its status, and sending it files, the clipboard and links, or ringing it.
     component PcHome: Column {
         id: pcHome
         required property string deviceId
@@ -3177,9 +3180,8 @@ Item {
                     color: Theme.primaryContainer
                     Icon {
                         anchors.centerIn: parent
-                        path: pcHome.kind === "laptop" ? Icons.laptop : Icons.desktop
-                        width: 28
-                        height: 28
+                        name: pcHome.kind === "laptop" ? Icons.laptop : Icons.desktop
+                        size: 32
                         color: Theme.primaryContainerContent
                     }
                 }
@@ -3245,6 +3247,16 @@ Item {
                 iconPath: Icons.clipboard
                 feature: pcHome.feature("pc.clipboard")
                 onClicked: AppController.sendClipboard(pcHome.deviceId)
+            }
+            ActionTile {
+                width: pcActions.tileWidth
+                deviceOnline: pcHome.online
+                queueableWhenOffline: true
+                title: qsTr("Open a link")
+                subtitle: ""
+                iconPath: Icons.openExternal
+                feature: pcHome.feature("pc.links")
+                onClicked: pcLinkSheet.openFor(pcHome.deviceId, pcHome.name)
             }
             ActionTile {
                 width: pcActions.tileWidth
@@ -3414,8 +3426,10 @@ Item {
                 opacity: tile.available ? 1 : 0.55
                 Icon {
                     anchors.centerIn: parent
-                    width: 17; height: 17
-                    path: tile.iconPath
+                    size: Theme.iconMd
+                    name: tile.iconPath
+                    // On (mirroring, sharing): the filled glyph.
+                    filled: tile.active
                     color: tile.active
                         ? Theme.primaryContent
                         : (tile.accented && !Theme.graphite ? Theme.primaryContainerContent : Theme.secondaryContainerContent)
@@ -3439,10 +3453,13 @@ Item {
         }
         HoverHandler { id: hover; cursorShape: tile.available ? Qt.PointingHandCursor : Qt.ArrowCursor }
         TapHandler { id: tap; enabled: tile.available; onTapped: tile.clicked() }
+        // On the tile's padding, level with the icon box, and never larger
+        // than the tile's own icon.
         IconButton {
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: 6
+            anchors.margins: 12
+            compact: true
             visible: tile.sideIcon.length > 0 && (tile.available || tile.sideAlwaysAvailable)
             iconPath: tile.sideIcon
             label: tile.sideLabel
@@ -3519,8 +3536,9 @@ Item {
                 spacing: 3
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 17; height: 17
-                    path: qbtn.iconPath
+                    size: Theme.iconMd
+                    name: qbtn.iconPath
+                    filled: qbtn.active
                     color: qbtn.contentColor
                 }
                 Txt {
@@ -3540,8 +3558,8 @@ Item {
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 4
-                width: 10; height: 10
-                path: Icons.lock
+                size: 12
+                name: Icons.lock
                 color: qbtn.contentColor
                 opacity: 0.7
             }
@@ -3587,8 +3605,8 @@ Item {
                 spacing: 6
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 15; height: 15
-                    path: slider.iconPath
+                    size: 18
+                    name: slider.iconPath
                     color: slider.available ? Theme.surfaceContent : Theme.surfaceContentVariant
                 }
                 Txt {
@@ -3807,8 +3825,8 @@ Item {
                         border.color: Theme.outlineVariant
                         Icon {
                             anchors.centerIn: parent
-                            width: 18; height: 18
-                            path: peerRow.modelData.deviceType === "mobile" || peerRow.modelData.deviceType === "tablet"
+                            size: 20
+                            name: peerRow.modelData.deviceType === "mobile" || peerRow.modelData.deviceType === "tablet"
                                 ? Icons.phone : Icons.laptop
                             color: Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainerContent
                         }

@@ -21,15 +21,19 @@ use windows::{
         Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
         Graphics::Gdi::{
             BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateBitmap, CreateDIBSection, DIB_RGB_COLORS,
-            DeleteObject, GetMonitorInfoW, HBITMAP, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
+            DeleteObject, GetMonitorInfoW, HBITMAP, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY,
+            MONITORINFO, MonitorFromPoint, MonitorFromWindow,
         },
         System::{
             LibraryLoader::GetModuleHandleW,
+            RemoteDesktop::{
+                NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification, WTSUnRegisterSessionNotification,
+            },
             Threading::{AttachThreadInput, GetCurrentProcessId, GetCurrentThreadId},
         },
         UI::{
             Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
-            HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
+            HiDpi::{GetDpiForMonitor, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI},
             Input::KeyboardAndMouse::{
                 GetDoubleClickTime, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE, MOD_ALT, MOD_CONTROL,
                 MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT, RegisterHotKey, SendInput,
@@ -44,7 +48,7 @@ use windows::{
             WindowsAndMessaging::{
                 AppendMenuW, BringWindowToTop, CreateIconIndirect, CreatePopupMenu, CreateWindowExW,
                 DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow, EVENT_SYSTEM_FOREGROUND,
-                GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetForegroundWindow, GetSystemMetrics,
+                FindWindowW, GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetForegroundWindow,
                 GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
                 GetWindowThreadProcessId, HICON, HMENU, HWND_TOPMOST, ICONINFO, IsIconic, IsWindow,
                 IsWindowVisible, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
@@ -52,9 +56,10 @@ use windows::{
                 SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow, SetTimer, SetWindowLongW,
                 SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx,
                 WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU,
-                WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL,
-                WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE,
-                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+                WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP,
+                WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_TIMER, WM_WTSSESSION_CHANGE,
+                WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WTS_SESSION_LOCK,
+                WTS_SESSION_UNLOCK,
             },
         },
     },
@@ -157,6 +162,8 @@ const SPI_SETDESKWALLPAPER: usize = 0x014;
 type Handler = Box<dyn Fn(TrayEvent)>;
 
 static TRAY_HWND: AtomicIsize = AtomicIsize::new(0);
+/// The tray's window is told when the session is locked or unlocked.
+static SESSION_NOTIFY_REGISTERED: AtomicBool = AtomicBool::new(false);
 static HOVER_FLYOUT: AtomicBool = AtomicBool::new(false);
 static WHEEL_ENABLED: AtomicBool = AtomicBool::new(false);
 static LAST_EXTERNAL_FOREGROUND: Mutex<Option<(isize, String)>> = Mutex::new(None);
@@ -171,6 +178,9 @@ thread_local! {
     static CAN_FIND_PHONE: Cell<bool> = const { Cell::new(false) };
     static TOOLTIP: RefCell<String> = const { RefCell::new(String::new()) };
     static ICON: Cell<HICON> = Cell::new(HICON::default());
+    /// What the icon in `ICON` was drawn for, so a redraw that would draw
+    /// the same pixels is skipped.
+    static ICON_LOOK: Cell<Option<IconLook>> = const { Cell::new(None) };
     static FG_HOOK: Cell<HWINEVENTHOOK> = Cell::new(HWINEVENTHOOK::default());
     static WATCH_WHEEL: Cell<bool> = const { Cell::new(false) };
     static WATCH_FLYOUT_OUTSIDE: Cell<bool> = const { Cell::new(false) };
@@ -180,6 +190,12 @@ thread_local! {
     static LAST_ANCHOR_PT: Cell<Option<POINT>> = const { Cell::new(None) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
     static CLICKS: RefCell<tray_clicks::Dispatcher> = RefCell::new(tray_clicks::Dispatcher::default());
+}
+
+/// Whether Windows tells the tray's window when the session is locked or
+/// unlocked (the lock watch then rarely needs to look by itself).
+pub fn has_session_notifications() -> bool {
+    SESSION_NOTIFY_REGISTERED.load(Ordering::Acquire)
 }
 
 fn window_title(hwnd: HWND) -> String {
@@ -448,6 +464,12 @@ pub fn tray_anchor() -> Option<TrayAnchor> {
     let raw = TRAY_HWND.load(Ordering::Acquire);
     let hwnd = HWND(raw as *mut _);
     let rect = if raw != 0 { refresh_icon_rect(hwnd, None)? } else { return None };
+    anchor_for_rect(rect)
+}
+
+/// A tray icon's anchor from its screen rectangle: the monitor it's on, that
+/// monitor's work area and scale factor. Also for the media tray icon (#911).
+pub(super) fn anchor_for_rect(rect: RECT) -> Option<TrayAnchor> {
     let center = POINT { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
     // SAFETY: Standard Win32 monitor and DPI queries.
     unsafe {
@@ -748,6 +770,8 @@ impl Tray {
                 None,
             )?;
             TRAY_HWND.store(hwnd.0 as isize, Ordering::Release);
+            let session_ok = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION).is_ok();
+            SESSION_NOTIFY_REGISTERED.store(session_ok, Ordering::Release);
             let hook = SetWinEventHook(
                 EVENT_SYSTEM_FOREGROUND,
                 EVENT_SYSTEM_FOREGROUND,
@@ -763,7 +787,7 @@ impl Tray {
             apply_hotkeys_on_window(hwnd);
             hwnd
         };
-        ICON.with(|i| i.set(create_icon().unwrap_or_default()));
+        ICON.with(|i| i.set(create_icon(IconLook::current()).unwrap_or_default()));
         add_icon(hwnd);
         Ok(Tray { hwnd })
     }
@@ -790,6 +814,7 @@ impl Tray {
 impl Drop for Tray {
     fn drop(&mut self) {
         TRAY_HWND.store(0, Ordering::Release);
+        let had_session = SESSION_NOTIFY_REGISTERED.swap(false, Ordering::AcqRel);
         WATCH_WHEEL.with(|w| w.set(false));
         WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
         WHEEL_ACCUM.with(|a| a.set(0));
@@ -798,6 +823,9 @@ impl Drop for Tray {
         let data = icon_data(self.hwnd);
         // SAFETY: removing our own icon, hotkeys, event hook, timer, and destroying our own window/icon.
         unsafe {
+            if had_session {
+                let _ = WTSUnRegisterSessionNotification(self.hwnd);
+            }
             let _ = KillTimer(Some(self.hwnd), TIMER_CLICK);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PHOTO_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SCAN_ID);
@@ -863,14 +891,59 @@ pub fn set_one_colour(on: bool) {
     refresh_icon();
 }
 
-/// Redraws the icon (its style changed, or the taskbar went light or dark).
+/// What the tray icon looks like: its size in pixels, and the ink of the
+/// one-colour glyph (`None`: the coloured tile).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct IconLook {
+    size: usize,
+    ink: Option<[u8; 3]>,
+}
+
+impl IconLook {
+    /// The look for the taskbar as it is now. A high contrast theme gets the
+    /// glyph in the theme's text colour, whichever style is picked.
+    fn current() -> Self {
+        let ink = super::high_contrast_ink().or_else(|| ONE_COLOUR.load(Ordering::Acquire).then(taskbar_ink));
+        IconLook { size: tray_icon_size(), ink }
+    }
+}
+
+/// The small icon size at the scale of the monitor the taskbar is on. The
+/// notification area draws icons at that monitor's scale, which isn't the
+/// system scale the app started with once the user changes it or the
+/// taskbar sits on another monitor; a bitmap of the wrong size is stretched
+/// and comes out soft.
+fn tray_icon_size() -> usize {
+    // SAFETY: these only read window and monitor state; without a taskbar
+    // window the primary monitor is used, and without its DPI, 96 (100%).
+    let size = unsafe {
+        let taskbar = FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()).unwrap_or_default();
+        let monitor = MonitorFromWindow(taskbar, MONITOR_DEFAULTTOPRIMARY);
+        let (mut dpi_x, mut dpi_y) = (0u32, 0u32);
+        let dpi = if GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y).is_ok() && dpi_x > 0
+        {
+            dpi_x
+        } else {
+            96
+        };
+        GetSystemMetricsForDpi(SM_CXSMICON, dpi)
+    };
+    size.clamp(16, 64) as usize
+}
+
+/// Redraws the icon if it would look different now: its style changed, the
+/// taskbar went light or dark or into high contrast, or the scale changed.
 fn refresh_icon() {
     let raw = TRAY_HWND.load(Ordering::Acquire);
     if raw == 0 {
         return;
     }
+    let look = IconLook::current();
+    if ICON_LOOK.with(Cell::get) == Some(look) && !ICON.with(Cell::get).is_invalid() {
+        return;
+    }
     let hwnd = HWND(raw as *mut _);
-    let old = ICON.with(|i| i.replace(create_icon().unwrap_or_default()));
+    let old = ICON.with(|i| i.replace(create_icon(look).unwrap_or_default()));
     let mut data = icon_data(hwnd);
     data.uFlags = NIF_ICON;
     // SAFETY: data is fully initialized for this window's icon; the old icon
@@ -883,17 +956,32 @@ fn refresh_icon() {
     }
 }
 
-/// Builds an HICON from the mark rendered at the small-icon size.
-fn create_icon() -> windows::core::Result<HICON> {
-    // SAFETY: GetSystemMetrics has no preconditions.
-    let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.clamp(16, 64) as usize;
-    let rgba = if ONE_COLOUR.load(Ordering::Acquire) {
-        // Black on a light taskbar, white on a dark one.
-        let ink = if super::taskbar_light() { [0x1c, 0x1b, 0x1f] } else { [0xff, 0xff, 0xff] };
-        crate::mark::render_glyph(size, ink)
-    } else {
-        crate::mark::render(size)
+/// Builds an HICON from the mark rendered for `look`, and remembers the look.
+fn create_icon(look: IconLook) -> windows::core::Result<HICON> {
+    let size = look.size;
+    let rgba = match look.ink {
+        Some(ink) => crate::mark::render_glyph(size, ink),
+        None => crate::mark::render(size),
     };
+    ICON_LOOK.with(|l| l.set(Some(look)));
+    icon_from_rgba(&rgba, size)
+}
+
+/// The tray's icon size in pixels (16 to 64), at the scale of the monitor the
+/// taskbar is on.
+pub(super) fn small_icon_size() -> usize {
+    tray_icon_size()
+}
+
+/// The ink for a one-colour tray icon: black on a light taskbar, white on a dark one.
+pub(super) fn taskbar_ink() -> [u8; 3] {
+    if super::taskbar_light() { [0x1c, 0x1b, 0x1f] } else { [0xff, 0xff, 0xff] }
+}
+
+/// An HICON from straight-alpha RGBA, `size`×`size`, row by row. The caller
+/// destroys it.
+pub(super) fn icon_from_rgba(rgba: &[u8], size: usize) -> windows::core::Result<HICON> {
+    debug_assert_eq!(rgba.len(), size * size * 4);
     // SAFETY: a top-down 32-bit DIB of `size`×`size`; we write exactly
     // size*size*4 bytes into its pixel buffer, then hand both bitmaps to
     // CreateIconIndirect, which copies them, and delete ours.
@@ -936,8 +1024,8 @@ fn emit(event: TrayEvent) {
     });
 }
 
-/// The system's double-click time.
-fn double_click_time() -> Duration {
+/// The system's double-click time. Also for the media tray icon (#911).
+pub(super) fn double_click_time() -> Duration {
     // SAFETY: GetDoubleClickTime has no preconditions.
     Duration::from_millis(u64::from(unsafe { GetDoubleClickTime() }).max(1))
 }
@@ -1271,6 +1359,12 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             }
             LRESULT(0)
         }
+        WM_WTSSESSION_CHANGE => {
+            if matches!(wparam.0 as u32, WTS_SESSION_LOCK | WTS_SESSION_UNLOCK) {
+                crate::notifications::session_lock_changed();
+            }
+            LRESULT(0)
+        }
         WM_POWERBROADCAST => {
             if wparam.0 == PBT_APMRESUMEAUTOMATIC {
                 emit(TrayEvent::Resumed);
@@ -1278,6 +1372,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             // Plugged in or out, or battery saver turned on or off.
             if wparam.0 == PBT_APMPOWERSTATUSCHANGE {
                 emit(TrayEvent::AppearanceChanged);
+                crate::pc_battery::wake();
             }
             LRESULT(1)
         }
@@ -1292,14 +1387,22 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             {
                 emit(TrayEvent::AppearanceChanged);
             }
-            // The taskbar may have gone light or dark.
-            if area.as_deref() == Some("ImmersiveColorSet") && ONE_COLOUR.load(Ordering::Acquire) {
-                refresh_icon();
-            }
+            // The taskbar may have gone light or dark, high contrast on or
+            // off, or the scale may have changed; nothing is redrawn if the
+            // icon would look the same.
+            refresh_icon();
             LRESULT(0)
         }
-        // Explorer restarted: the tray is new and our icon must be re-added.
+        // A scale or display change: the taskbar may want another size. This
+        // window is never shown, so it takes no suggested size.
+        WM_DPICHANGED | WM_DISPLAYCHANGE => {
+            refresh_icon();
+            LRESULT(0)
+        }
+        // Explorer restarted: the tray is new and our icon must be re-added,
+        // at the size the new taskbar asks for.
         m if m != 0 && m == TASKBAR_CREATED.with(Cell::get) => {
+            refresh_icon();
             add_icon(hwnd);
             LRESULT(0)
         }
@@ -1312,7 +1415,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
 /// Windows only draws them dark for an app that asks, through uxtheme's
 /// unnamed `SetPreferredAppMode` (ordinal 135 since Windows 10 1903, which
 /// File Explorer and Notepad use too); `FlushMenuThemes` (136) applies it.
-fn menus_follow_dark_mode() {
+pub(super) fn menus_follow_dark_mode() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         // Ordinal 135 meant something else before build 18362.

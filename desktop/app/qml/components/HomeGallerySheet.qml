@@ -37,7 +37,7 @@ Sheet {
         case "timeline": return Icons.history
         case "localSend": return Icons.send
         }
-        return Icons.dashboard
+        return Icons.deck
     }
     function sizesText(id) {
         const sizes = controller ? controller.spec(id).sizes : []
@@ -109,8 +109,8 @@ Sheet {
                     border.color: Theme.outlineVariant
                     Icon {
                         anchors.centerIn: parent
-                        width: 20; height: 20
-                        path: gallery.iconOf(offRow.modelData.id)
+                        size: 24
+                        name: gallery.iconOf(offRow.modelData.id)
                         color: Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainerContent
                     }
                 }
@@ -208,8 +208,8 @@ Sheet {
                     anchors.left: parent.left
                     anchors.leftMargin: 4
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18
-                    path: gallery.iconOf(onRow.modelData.id)
+                    size: 20
+                    name: gallery.iconOf(onRow.modelData.id)
                     color: Theme.surfaceContentVariant
                 }
                 Column {

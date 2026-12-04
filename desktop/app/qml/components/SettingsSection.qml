@@ -11,6 +11,8 @@ Column {
     // Read by the page's search and deep links.
     property string settingsSection
     property string iconPath
+    // The header icon in Appearance's lighter set (FoldHeader.lightIcon).
+    property bool lightIcon: false
     property string title
     property string subtitle
     // The group label above the section on one page ("Your devices"), or "".
@@ -50,6 +52,7 @@ Column {
         visible: section.onePage
         width: parent.width
         iconPath: section.iconPath
+        lightIcon: section.lightIcon
         title: section.title
         subtitle: section.subtitle
         open: section.shown

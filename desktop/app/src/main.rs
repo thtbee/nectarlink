@@ -46,6 +46,8 @@ mod logging;
 mod mark;
 mod media;
 mod media_file;
+#[cfg(any(windows, target_os = "linux"))]
+mod media_tray;
 mod messages;
 mod messages_local;
 mod mirror;
@@ -129,10 +131,11 @@ use crate::{
     win::single_instance::{self, Instance},
 };
 
-/// How many fonts `build.rs` compiles in.
-const BUNDLED_FONTS: i32 = 4;
-/// The window icon's sizes, in pixels.
-const APP_ICON_SIZES: [i32; 8] = [16, 20, 24, 32, 40, 48, 64, 256];
+/// How many fonts `build.rs` compiles in: four text faces and the icon font.
+const BUNDLED_FONTS: i32 = 5;
+/// The window icon's sizes, in pixels: the same as the .exe icon's
+/// (`build.rs`), so title bars and Alt+Tab get an exact size at any scale.
+const APP_ICON_SIZES: [i32; 15] = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
 
 /// The mark at every window icon size, as straight-alpha RGBA.
 fn app_icons() -> Vec<(i32, Vec<u8>)> {
@@ -214,14 +217,24 @@ impl Platform for DesktopPlatform {
         Ok(())
     }
     #[cfg(windows)]
-    fn mirror_displays(&self) -> Vec<nectarlink_core::MirrorDisplay> {
+    fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
+        win::browser::shareable_windows(previews)
+    }
+
+    #[cfg(windows)]
+    fn mirror_displays(&self, want_previews: bool) -> Vec<nectarlink_core::MirrorDisplay> {
+        static SNAPSHOTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let capture = want_previews.then(|| SNAPSHOTS.try_lock().ok()).flatten();
+        win::browser::use_physical_pixels();
         win::displays::list()
             .into_iter()
+            .take(nectarlink_protocol::messages::mirror::MAX_DISPLAYS)
             .map(|d| nectarlink_core::MirrorDisplay {
-                id: d.id,
+                id: d.id(),
                 width: d.width(),
                 height: d.height(),
                 primary: d.primary,
+                preview: if capture.is_some() { pc_mirror::display_thumbnail(d) } else { Vec::new() },
             })
             .collect()
     }

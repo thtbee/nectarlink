@@ -117,6 +117,21 @@ Window {
     readonly property size frame: video.frameSize
     property bool sized: false
     property bool readyForResize: false
+    // When the app last turned the window to its shape (#126), and how many
+    // times in a row it did so within `quickTurnMs` of the last.
+    property real lastTurn: 0
+    property int quickTurns: 0
+    readonly property int quickTurnMs: 2000
+    // Whether the window follows the app's turn at `now` (ms). An app (or
+    // an older phone app) that keeps turning back isn't settling (#1040):
+    // after a turn and a turn back in quick succession, the window keeps its
+    // shape and the picture shows with bars, so no resize goes to the phone
+    // to start another round.
+    function followTurn(now) {
+        quickTurns = now - lastTurn < quickTurnMs ? quickTurns + 1 : 0
+        lastTurn = now
+        return quickTurns < 2
+    }
 
     // An app window whose display follows its size (see Mirror.setFlexible);
     // otherwise the display keeps the phone's resolution and the window its shape.
@@ -375,6 +390,8 @@ Window {
         // the window takes the app's shape, and its usual resize tells the
         // phone the matching size.
         if (sized && info.app && (frame.width > frame.height) !== (picWidth > picHeight)) {
+            if (!followTurn(Date.now()))
+                return
             const turnedW = Math.max(240, Math.min(Math.round(availW * 0.95), picHeight + sideStrip))
             const turnedH = Math.max(240, Math.min(Math.round(availH * 0.95), picWidth + strip))
             width = turnedW
@@ -937,10 +954,9 @@ Window {
             Accessible.name: qsTr("Drag to move the toolbar to another corner")
             Icon {
                 anchors.centerIn: parent
-                width: 14
-                height: 14
+                size: 16
                 rotation: win.sideToolbar ? 90 : 0
-                path: Icons.grip
+                name: Icons.grip
                 color: Qt.rgba(1, 1, 1, gripHover.hovered || gripDrag.active ? 0.95 : 0.6)
             }
             HoverHandler {
@@ -1268,10 +1284,9 @@ Window {
             id: rowIcon
             x: 10
             anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
+            size: 18
             visible: row.iconPath.length > 0
-            path: row.iconPath
+            name: row.iconPath
             color: row.checked ? Theme.primary : Qt.rgba(1, 1, 1, 0.87)
         }
         Txt {
@@ -1290,9 +1305,8 @@ Window {
             anchors.right: parent.right
             anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-            path: Icons.check
+            size: 18
+            name: Icons.check
             color: Theme.primary
             opacity: row.checked ? 1 : 0
         }
@@ -1373,7 +1387,7 @@ Window {
             height: Math.min(menuColumn.height + 12, room)
             opacity: toolbarMenu.opened ? 1 : 0
             scale: toolbarMenu.opened || Theme.reduceMotion ? 1 : 0.96
-            Behavior on opacity { NumberAnimation { id: menuFade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+            Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { id: menuFade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
             Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
             Accessible.role: Accessible.PopupMenu
             Accessible.name: toolbarMenu.withActions ? qsTr("More") : qsTr("Toolbar layout")
@@ -1526,7 +1540,7 @@ Window {
             anchors.centerIn: parent
             width: 28
             height: 28
-            iconSize: 14
+            iconSize: Theme.iconXs
             iconPath: Icons.soundOff
             iconColor: "white"
             label: qsTr("Play the phone's sound here")
@@ -1702,8 +1716,8 @@ Window {
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: win.phase === "ended" && !(win.info.app === true && (win.info.icon || "").length > 0)
-                width: 32; height: 32
-                path: Icons.mirror
+                size: Theme.icon2xl
+                name: Icons.mirror
                 color: Theme.surfaceContentVariant
             }
             Txt {

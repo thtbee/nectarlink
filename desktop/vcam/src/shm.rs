@@ -69,6 +69,7 @@ pub struct SharedHeader {
 
 /// Reader-local storage; never part of the shared-memory layout.
 struct CachedLiveFrame {
+    seq: u64,
     width: u32,
     height: u32,
     timestamp_us: u64,
@@ -562,6 +563,12 @@ impl SharedFrameMapping {
         (false, 0)
     }
 
+    /// Drops the copy of the last live frame (and its buffer): the stream
+    /// stopped, and whatever plays next must come from the writer.
+    pub fn forget_last_frame(&self) {
+        *self.last_read.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+
     /// Returns a live frame's timestamp, including the last complete frame on
     /// writer contention. On `None`, the caller supplies its own idle frame
     /// and must not use the contents of `out_bgrx`.
@@ -585,6 +592,19 @@ impl SharedFrameMapping {
                 if h.active.load(Ordering::Acquire) != 1 {
                     break;
                 }
+                // The same frame as last time: copied from the cache, not converted
+                // again. Its timestamp too, so a restarted writer whose count
+                // happens to land on the cached one isn't taken for the old frame.
+                if let Some(cached) = last_read.as_ref()
+                    && cached.seq == seq1
+                    && cached.width == out_width
+                    && cached.height == out_height
+                    && cached.timestamp_us == h.timestamp_us.load(Ordering::Relaxed)
+                    && h.seq.load(Ordering::Acquire) == seq1
+                {
+                    out_bgrx[..needed].copy_from_slice(&cached.bgrx);
+                    return Some(cached.timestamp_us);
+                }
                 let src_w = h.width.load(Ordering::Relaxed);
                 let src_h = h.height.load(Ordering::Relaxed);
                 let ts = h.timestamp_us.load(Ordering::Relaxed);
@@ -601,11 +621,13 @@ impl SharedFrameMapping {
                     let seq2 = h.seq.load(Ordering::Acquire);
                     if seq1 == seq2 {
                         let cached = last_read.get_or_insert_with(|| CachedLiveFrame {
+                            seq: seq1,
                             width: out_width,
                             height: out_height,
                             timestamp_us: ts,
                             bgrx: Vec::new(),
                         });
+                        cached.seq = seq1;
                         cached.width = out_width;
                         cached.height = out_height;
                         cached.timestamp_us = ts;
@@ -1169,6 +1191,31 @@ mod tests {
         mapping.header().seq.store(seq + 1, Ordering::Release);
         assert_eq!(mapping.read_bgrx(160, 120, &mut output), (false, 0));
         assert_ne!(output, second, "an idle transition must clear the cached live frame");
+    }
+
+    #[test]
+    fn a_restarted_writer_is_never_shown_the_old_cached_frame() {
+        let name = format!(r"Local\NectarlinkVcamReadCache_{}_restart", std::process::id());
+        let mapping = SharedFrameMapping::open_or_create(&name).unwrap();
+        let old = vec![42u8; 160 * 120 * 4];
+        let new = vec![99u8; 160 * 120 * 4];
+        let mut output = vec![0u8; old.len()];
+        mapping.write_frame("Pixel", 160, 120, 100, &old, false);
+        let seq = mapping.header().seq.load(Ordering::Acquire);
+        assert_eq!(mapping.read_bgrx(160, 120, &mut output), (true, 100));
+
+        // A new writer whose frame count lands where the old one was, with no idle
+        // moment in between for the reader to see.
+        mapping.write_frame("Pixel", 160, 120, 200, &new, false);
+        mapping.header().seq.store(seq, Ordering::Release);
+        assert_eq!(mapping.read_bgrx(160, 120, &mut output), (true, 200));
+        assert_eq!(output, new);
+
+        // A stopped stream forgets the frame: a busy writer then shows the idle card.
+        mapping.forget_last_frame();
+        mapping.header().seq.store(seq + 1, Ordering::Release);
+        assert_eq!(mapping.read_bgrx(160, 120, &mut output), (false, 0));
+        assert_ne!(output, new);
     }
 
     #[test]

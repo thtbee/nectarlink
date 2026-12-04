@@ -98,7 +98,10 @@ Item {
     readonly property var messages: { try { return JSON.parse(Messages.messages) } catch (e) { return [] } }
     readonly property var contacts: { try { return JSON.parse(PhoneCall.contacts) } catch (e) { return [] } }
     readonly property var availableApps: { try { return JSON.parse(Messages.availableApps) } catch (e) { return [] } }
-    readonly property bool hasUnreadThreads: threads.some(t => t.unread > 0)
+    // Something Mark all as read would change: a badge, a conversation marked unread here, or,
+    // when read state is synced, one the phone calls unread (otherwise that stays bold).
+    readonly property bool hasUnreadThreads: threads.some(t => (t.fresh === undefined ? t.unread : t.fresh) > 0
+        || t.markedUnread === true || (Preferences.markReadOnPhone && t.unread > 0))
     readonly property string activeAppLabel: {
         if (Messages.appFilter === "sms") return qsTr("SMS")
         for (let i = 0; i < availableApps.length; i++) {
@@ -249,10 +252,11 @@ Item {
         Messages.markThreadsUnread(deviceId, JSON.stringify(ids))
         threadSel.clear()
     }
-    // Marks the open conversation unread, all of it, and leaves it.
-    function markOpenUnread() {
+    // Marks the messages unread (all of the conversation, on this PC) and leaves it; on the
+    // phone, when it can, each of them.
+    function markMessagesUnread(ids) {
         msgSel.clear()
-        Messages.markOpenUnread(deviceId, Messages.thread)
+        Messages.markMessagesUnread(deviceId, Messages.thread, JSON.stringify(ids))
     }
     // The text of the selected messages, oldest first.
     function textOf(ids) {
@@ -265,18 +269,21 @@ Item {
         pendingDelete = { kind: kind, ids: ids, device: deviceId, thread: Messages.thread }
         deleteSheet.open()
     }
-    function confirmDelete() {
+    // `onPhone`: also delete on the phone, which the user chose for this once; never by default.
+    function confirmDelete(onPhone) {
         deleteSheet.close()
+        // Read before the question is cleared: it says whether the phone can delete these.
+        const phone = onPhone === true && deleteSheet.phoneToo
         const pending = pendingDelete
         pendingDelete = { kind: "threads", ids: [], device: "", thread: "" }
         if (pending.device !== deviceId || pending.ids.length === 0)
             return
         const ids = JSON.stringify(pending.ids)
         if (pending.kind === "threads") {
-            Messages.deleteThreads(pending.device, ids)
+            Messages.deleteThreads(pending.device, ids, phone)
             threadSel.clear()
         } else {
-            Messages.deleteMessages(pending.device, pending.thread, ids)
+            Messages.deleteMessages(pending.device, pending.thread, ids, phone)
             msgSel.clear()
         }
     }
@@ -319,7 +326,7 @@ Item {
             out.push({ key: "select", label: qsTr("Select"), icon: Icons.checkSquare })
         if (textOf(ids).length > 0)
             out.push({ key: "copy", label: n > 1 ? qsTr("Copy text of %n messages", "", n) : qsTr("Copy text"), icon: Icons.copy })
-        out.push({ key: "unread", icon: Icons.mail, label: qsTr("Mark conversation as unread") })
+        out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n messages as unread", "", n) : qsTr("Mark as unread") })
         out.push({
             key: "delete", icon: Icons.trash, danger: true,
             label: n > 1 ? qsTr("Delete %n messages", "", n) : qsTr("Delete message")
@@ -353,7 +360,7 @@ Item {
         } else if (menuKind === "message") {
             if (key === "select") msgSel.toggle(ids[0])
             else if (key === "copy") Messages.copy(textOf(ids))
-            else if (key === "unread") markOpenUnread()
+            else if (key === "unread") markMessagesUnread(ids)
             else if (key === "delete") askDelete("messages", ids)
         } else if (menuKind === "conversation") {
             if (key === "select") msgSel.start()
@@ -597,9 +604,8 @@ Item {
         visible: !list.visible && (page.deviceId.length === 0 || Messages.status !== "loading")
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 40; height: 40
-            stroke: 1.5
-            path: Icons.messages
+            size: 40
+            name: Icons.messages
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -767,8 +773,8 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16; height: 16
-                path: Icons.search
+                size: 18
+                name: Icons.search
                 color: Theme.surfaceContentVariant
             }
             TextInput {
@@ -923,8 +929,8 @@ Item {
                 spacing: 8
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 32; height: 32
-                    path: Icons.photo
+                    size: 32
+                    name: Icons.photo
                     color: Theme.primaryContainerContent
                 }
                 Txt {
@@ -1079,8 +1085,8 @@ Item {
                     objectName: "unreadSelectedMessages"
                     enabled: msgSel.count > 0
                     iconPath: Icons.mail
-                    label: qsTr("Mark conversation as unread")
-                    onClicked: page.markOpenUnread()
+                    label: msgSel.count > 1 ? qsTr("Mark %n messages as unread", "", msgSel.count) : qsTr("Mark as unread")
+                    onClicked: page.markMessagesUnread(msgSel.inOrder(page.messageOrder))
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
@@ -1161,8 +1167,8 @@ Item {
                                 Accessible.onPressAction: page.removeRecipient(rcChip.index)
                                 Icon {
                                     anchors.centerIn: parent
-                                    width: 11; height: 11
-                                    path: Icons.close
+                                    size: 16
+                                    name: Icons.close
                                     color: rcRemoveMouse.containsMouse
                                         ? Theme.secondaryContainerContent
                                         : Theme.surfaceContentVariant
@@ -1695,6 +1701,9 @@ Item {
         // Only the phone's own SMS app can mark texts read, so the one being
         // read here would otherwise keep its unread look.
         readonly property int unread: selected ? 0 : thread.unread
+        // The new ones, which the phone has a notification for: the badge counts those, and
+        // the others (left or marked unread) are only bold.
+        readonly property int fresh: selected ? 0 : thread.fresh === undefined ? thread.unread : thread.fresh
         height: 72
         activeFocusOnTab: true
         Accessible.role: Accessible.ListItem
@@ -1787,9 +1796,9 @@ Item {
             border.color: row.picked ? Theme.primary : Theme.outline
             Icon {
                 anchors.centerIn: parent
-                width: 12; height: 12
+                size: 16
                 visible: row.picked
-                path: Icons.check
+                name: Icons.check
                 color: Theme.primaryContent
             }
         }
@@ -1809,7 +1818,7 @@ Item {
                     width: Math.min(implicitWidth, parent.width - when.width - (appTag.visible ? appTag.width + 12 : 8))
                     text: row.thread.title
                     role: "body"
-                    weight: row.unread > 0 ? 650 : 500
+                    weight: row.unread > 0 ? 700 : 500
                     elide: Text.ElideRight
                 }
                 Rectangle {
@@ -1857,6 +1866,7 @@ Item {
                     }
                     role: "bodySmall"
                     muted: row.unread === 0
+                    weight: row.unread > 0 ? 650 : 400
                     maximumLineCount: 1
                     elide: Text.ElideRight
                 }
@@ -1864,7 +1874,7 @@ Item {
                     id: badge
                     anchors.right: parent.right
                     anchors.verticalCenter: snippet.verticalCenter
-                    visible: row.unread > 0
+                    visible: row.fresh > 0
                     width: Math.max(20, count.implicitWidth + 10)
                     height: 20
                     radius: 10
@@ -1872,7 +1882,7 @@ Item {
                     Txt {
                         id: count
                         anchors.centerIn: parent
-                        text: row.unread
+                        text: row.fresh
                         role: "label"
                         size: 11
                         color: Theme.primaryContent
@@ -2046,8 +2056,8 @@ Item {
                                 color: bubble.mine ? Theme.primary : Theme.secondaryContainer
                                 Icon {
                                     anchors.centerIn: parent
-                                    width: 14; height: 14
-                                    path: Icons.speaker
+                                    size: 16
+                                    name: Icons.speaker
                                     color: bubble.mine ? Theme.primaryContent : Theme.secondaryContainerContent
                                 }
                             }
@@ -2115,9 +2125,9 @@ Item {
             border.color: bubble.picked ? Theme.primary : Theme.outline
             Icon {
                 anchors.centerIn: parent
-                width: 10; height: 10
+                size: 12
                 visible: bubble.picked
-                path: Icons.check
+                name: Icons.check
                 color: Theme.primaryContent
             }
         }
@@ -2401,8 +2411,8 @@ Item {
                             spacing: 10
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 16; height: 16
-                                path: attachItem.modelData.icon
+                                size: 18
+                                name: attachItem.modelData.icon
                                 color: Theme.surfaceContentVariant
                             }
                             Txt {
@@ -2419,13 +2429,17 @@ Item {
         }
     }
 
-    // Deleting asks first, and says what it does: it is only on this PC.
+    // Deleting asks first, and says what it does: on this PC only, or (asked each time, when the
+    // phone can) on the phone too, which can't be undone.
     Sheet {
         id: deleteSheet
         objectName: "deleteSheet"
         cardWidth: 420
         readonly property int count: page.pendingDelete.ids.length
         readonly property bool threads: page.pendingDelete.kind === "threads"
+        // Chats read from notifications aren't on the phone's messages.
+        readonly property bool phoneToo: Messages.phoneCanDelete
+            && (threads ? page.pendingDelete.ids.some(id => id.indexOf("chat:") !== 0) : !Messages.currentIsChat)
         Column {
             width: parent.width
             spacing: 14
@@ -2441,22 +2455,61 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: deleteSheet.count > 1 ? qsTr("Removes them from this PC. They stay on your phone.")
+                text: deleteSheet.phoneToo ? qsTr("Choose where to delete. Deleting on the phone can't be undone.")
+                    : deleteSheet.count > 1 ? qsTr("Removes them from this PC. They stay on your phone.")
                     : qsTr("Removes it from this PC. It stays on your phone.")
+            }
+            // The phone can delete too: two clear choices.
+            Column {
+                visible: deleteSheet.phoneToo
+                width: parent.width
+                spacing: 6
+                Button {
+                    objectName: "confirmDeleteOnPhone"
+                    width: parent.width
+                    variant: "danger"
+                    text: qsTr("Delete here and on the phone")
+                    iconPath: Icons.trash
+                    onClicked: page.confirmDelete(true)
+                }
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    muted: true
+                    text: qsTr("Also deletes it from your phone's messages. This can't be undone.")
+                }
+                Item { width: 1; height: 6 }
+                Button {
+                    objectName: "confirmDeleteHere"
+                    width: parent.width
+                    variant: "tonal"
+                    text: qsTr("Remove from this PC only")
+                    onClicked: page.confirmDelete(false)
+                }
+                Txt {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    muted: true
+                    text: qsTr("It stays on your phone.")
+                }
             }
             Row {
                 anchors.right: parent.right
                 spacing: 8
                 Button {
+                    objectName: "cancelDelete"
                     variant: "text"
                     text: qsTr("Cancel")
                     onClicked: deleteSheet.close()
                 }
                 Button {
                     objectName: "confirmDelete"
+                    visible: !deleteSheet.phoneToo
                     text: qsTr("Delete")
                     iconPath: Icons.trash
-                    onClicked: page.confirmDelete()
+                    onClicked: page.confirmDelete(false)
                 }
             }
         }

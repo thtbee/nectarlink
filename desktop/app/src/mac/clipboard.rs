@@ -65,7 +65,12 @@ pub fn start(on_copy: impl Fn(Clip) + Send + Sync + 'static) {
         .name("mac-clipboard-watcher".into())
         .spawn(|| {
             loop {
-                std::thread::sleep(std::time::Duration::from_millis(500));
+                let poll = if crate::core_host::has_online_device() {
+                    std::time::Duration::from_millis(500)
+                } else {
+                    std::time::Duration::from_millis(2000)
+                };
+                std::thread::sleep(poll);
                 let count = crate::bridge::native::ffi::mac_clipboard_change_count();
                 let last = LAST_COUNT.load(Ordering::Relaxed);
                 if count != last {
