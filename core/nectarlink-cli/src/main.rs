@@ -6549,7 +6549,7 @@ mod tests {
         test.skipped = Some(nectarlink_core::ThroughputSkipped::Relay);
         assert_eq!(
             link_test_line(&test),
-            "relay, round trip 1.2 ms (p95 1.9 ms), 1 of 10 pings lost;              speed not tested through a relay (add --over-relay)"
+            "relay, round trip 1.2 ms (p95 1.9 ms), 1 of 10 pings lost; speed not tested through a relay (add --over-relay)"
         );
     }
 
