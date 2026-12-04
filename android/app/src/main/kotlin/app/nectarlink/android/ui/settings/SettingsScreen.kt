@@ -1289,14 +1289,14 @@ fun SettingsScreen(
                                 color = if (pcMediaNotification) {
                                     MaterialTheme.colorScheme.onSurface
                                 } else {
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                                 },
                             )
                             Text(
                                 stringResource(R.string.settings_volume_keys_control_pc_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                    alpha = if (pcMediaNotification) 1f else 0.5f,
+                                    alpha = if (pcMediaNotification) 1f else 0.38f,
                                 ),
                             )
                         }
