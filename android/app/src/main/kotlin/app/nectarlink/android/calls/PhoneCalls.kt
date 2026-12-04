@@ -555,8 +555,9 @@ internal class PhoneCalls(
             resolver.query(CallLog.Calls.CONTENT_URI, columns, selection, args, "${CallLog.Calls.DATE} DESC")?.use { c ->
                 buildList {
                     while (size < max && c.moveToNext()) {
+                        // Withheld numbers come through empty, and the protocol carries them
+                        // that way: they're still calls in the log.
                         val number = c.getString(1)?.trim().orEmpty()
-                        if (number.isEmpty()) continue
                         val direction = when (c.getInt(3)) {
                             CallLog.Calls.OUTGOING_TYPE -> "outgoing"
                             CallLog.Calls.MISSED_TYPE -> "missed"
