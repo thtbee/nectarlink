@@ -687,7 +687,7 @@ internal class PhoneCalls(
         internal const val MAX_ID_BYTES = 64
         /** SIMs and calling apps a PC takes in `call.sims`, at most (protocol `calls::MAX_SIMS`). */
         internal const val MAX_SIMS = 8
-        internal const val MAX_NUMBER_BYTES = 64
+        internal const val MAX_NUMBER_BYTES = 256
         internal const val MAX_TEXT_BYTES = 256
 
         @Volatile private var instance: PhoneCalls? = null
