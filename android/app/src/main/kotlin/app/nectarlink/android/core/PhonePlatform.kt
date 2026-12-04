@@ -14,6 +14,8 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.camera.ContinuityCameraRequests
 import app.nectarlink.android.clipboard.PhoneClipboard
@@ -150,7 +152,17 @@ internal class PhonePlatform(
     override fun photoList(album: String?, before: Long?, beforeId: String, limit: UInt): List<PhotoItem> =
         RecentPhotos.list(context, album, before, beforeId, limit.toInt())
 
-    override fun photoDelete(ids: List<String>): UInt = RecentPhotos.moveToTrash(context, ids).toUInt()
+    override fun photoDelete(ids: List<String>): UInt {
+        // The Play build has no All files access: Android's own "Move to trash?" asks on
+        // the phone, and the PC's list follows once the user says yes (none gone yet).
+        if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !PhoneStorage.hasAllFilesAccess(context)) {
+            // Which PC asked doesn't come with it: "Your PC" (a sentence starts with it).
+            val pc = context.getString(R.string.your_pc).replaceFirstChar { it.titlecase() }
+            PhoneConfirm.trash(context, pc, RecentPhotos.contentUris(ids))
+            return 0u
+        }
+        return RecentPhotos.moveToTrash(context, ids).toUInt()
+    }
 
     override fun photoThumbs(ids: List<String>): List<PhotoThumb> = RecentPhotos.thumbs(context, ids)
 
@@ -178,6 +190,7 @@ internal class PhonePlatform(
      * helper runs the command on its own).
      */
     override fun appUninstallRequested(pcId: String, pkg: String): Boolean {
+        if (BuildConfig.PLAY) return uninstallWithDialog(pcId, pkg)
         if (!app.nectarlink.services.client.NectarlinkServiceContract.isAllowedUninstallPackage(pkg, context.packageName) ||
             !Elevated.hasCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)
         ) {
@@ -189,6 +202,31 @@ internal class PhonePlatform(
             if (!installed) return true
             Thread.sleep(250)
         }
+        return false
+    }
+
+    /**
+     * The Google Play build's uninstall: Android's own dialog on the phone, with or
+     * without Elevated (never `pm uninstall`). True once the user said yes and the app
+     * is gone, within the time the PC waits for an answer.
+     */
+    private fun uninstallWithDialog(pcId: String, pkg: String): Boolean {
+        if (!app.nectarlink.services.client.NectarlinkServiceContract.isAllowedUninstallPackage(pkg, context.packageName)) return false
+        val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
+        val label = runCatching { context.packageManager.getApplicationLabel(info).toString() }.getOrDefault(pkg)
+        val pc = nameOf(pcId).ifEmpty { context.getString(R.string.your_pc).replaceFirstChar { it.titlecase() } }
+        // The PC waits 20 s for the answer (node.rs uninstall_phone_app); the ask lasts as long.
+        PhoneConfirm.uninstall(context, pc, pkg, label, waitMs = UNINSTALL_WAITS * 250L)
+        repeat(UNINSTALL_WAITS) {
+            Thread.sleep(250)
+            val installed = runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+            if (!installed) {
+                PhoneConfirm.uninstalled(context, pkg)
+                return true
+            }
+        }
+        // The PC is told it wasn't uninstalled: the phone no longer offers it.
+        PhoneConfirm.gaveUp(context, pkg)
         return false
     }
 
@@ -452,7 +490,9 @@ internal class PhonePlatform(
         mainHandler.post { ContinuityCameraRequests.cancelFromPc(context, pcId, requestId) }
     }
 
-    override fun phoneApps(withOff: Boolean): List<PhoneApp> = AppWindows.list(context, withOff)
+    /** The apps a PC may show: on Play, only once the user allowed it (its disclosure). */
+    override fun phoneApps(withOff: Boolean): List<PhoneApp> =
+        if (app.nectarlink.android.ui.Disclosures.appsShared(context)) AppWindows.list(context, withOff) else emptyList()
 
     override fun smsThreads(limit: UInt): List<SmsThread> = sms().threads(limit.toInt())
 
@@ -599,6 +639,9 @@ internal class PhonePlatform(
         @Volatile var lastMirrorInput: Pair<String, UInt>? = null
 
         private const val TAG = "PhonePlatform"
+
+        /** Quarter seconds the Play build waits for the user's answer to Android's uninstall dialog: 18 s, under the PC's 20. */
+        private const val UNINSTALL_WAITS = 72
 
         /** Android's own kind for a "Mark as read" button (API 28). */
         private const val MARK_AS_READ = 2

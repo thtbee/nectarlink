@@ -8,6 +8,19 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **The phone app for Google Play and F-Droid.** Next to the app on GitHub, which stays as it is,
+  the phone app now builds for Google Play and for F-Droid. The F-Droid build is the GitHub app
+  without its own updater, since F-Droid updates it, and its anonymous daily count is off until
+  you turn it on. The Google Play build leaves out what Play doesn't allow: it doesn't update
+  itself or install apps sent from a PC, and phone storage on the PC uses the folders you pick.
+  It says what it shares before Android asks for texts, calls, contacts, photos, notifications or
+  your list of apps. With Elevated it never starts the camera or microphone without a tap on the
+  phone, leaves one-time codes Android hides alone, turns Wireless debugging back on only if you
+  ask it to, and doesn't let a PC stop, clear or turn off other apps. Uninstalling an app or
+  deleting photos from the PC asks on the phone, and the PC says to confirm there.
+  Neither build is in a store yet. Thanks to [@aihehye](https://github.com/aihehye) for the
+  F-Droid build ([#630](https://github.com/thtbee/nectarlink/pull/630),
+  [#344](https://github.com/thtbee/nectarlink/issues/344)).
 - **Share one app from your Windows PC, and pick the stream's quality.** In **Control PC ›
   Screen**, **Choose what to share** shows each of the PC's screens with a preview, and its
   **Applications** tab lists the open app windows: pick one and the phone shows only that app,

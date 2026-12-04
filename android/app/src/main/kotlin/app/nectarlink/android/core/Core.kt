@@ -2841,6 +2841,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (notificationAccess && NotificationListener.canReadSensitive(context)) listOf("notify.sensitive") else emptyList()) +
             (if (_state.value.photoAccess) PHOTO_CAPABILITIES else emptyList()) +
             (if (_state.value.photoAccess && RecentPhotos.canTrash()) listOf("photos.trash") else emptyList()) +
+            // The Play build moves photos a PC deletes to the trash only after Android asks on
+            // the phone: the PC says to look there instead of "needs All files access".
+            (if (_state.value.photoAccess && BuildConfig.PLAY) listOf("photos.delete.ask") else emptyList()) +
             (if (PhoneCalls.canFollow(context)) listOf("call.state") else emptyList()) +
             (if (PhoneCalls.canControl(context)) listOf("call.control") else emptyList()) +
             (if (PhoneCalls.canControl(context) && CallCompanion.allowed(context)) listOf("call.incall") else emptyList()) +
@@ -2866,10 +2869,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (PhoneSms.canSendGroup(context)) listOf("sms.group") else emptyList()) +
             // Marking texts read goes through the messaging app's own notification button (notification access), and the Elevated helper
             // also writes the phone's messages: Android lets only the default SMS app (or the shell) change them, and the app keeps its own state.
-            (if (PhoneSms.canRead(context) && (Elevated.helperRunning || NotificationListener.hasAccess(context))) listOf("sms.mark_read") else emptyList()) +
+            // The Play build marks texts read only through the messaging app's own button.
+            (if (PhoneSms.canRead(context) && ((Elevated.helperRunning && !BuildConfig.PLAY) || NotificationListener.hasAccess(context))) listOf("sms.mark_read") else emptyList()) +
             // Marking texts unread and deleting them only the Elevated helper can do, in the phone's messages: Android lets only the
             // default SMS app (or the shell) change them. Deleting asks the PC's user each time.
-            (if (PhoneSms.canRead(context) && Elevated.helperRunning) listOf("sms.mark_unread", "sms.delete") else emptyList()) +
+            // Not in the Play build, which doesn't write the phone's messages as the shell.
+            (if (PhoneSms.canRead(context) && Elevated.helperRunning && !BuildConfig.PLAY) listOf("sms.mark_unread", "sms.delete") else emptyList()) +
             PhoneStorage.capabilities(context) +
             // Unlock a Windows or Linux PC with a strong biometric.
             (if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {
@@ -2914,9 +2919,16 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
-            // A PC can uninstall an app through Elevated (D349).
-            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)) {
-                listOf("mirror.apps.uninstall")
+            // A PC can uninstall an app through Elevated (D349); in the Play build, through
+            // Android's own dialog on the phone, once its apps may go to PCs at all.
+            (if (if (BuildConfig.PLAY) {
+                    app.nectarlink.android.ui.Disclosures.appsShared(context)
+                } else {
+                    Elevated.hasCapability(NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)
+                }
+            ) {
+                // The Play build also says the phone asks first, so a PC says to look there.
+                if (BuildConfig.PLAY) listOf("mirror.apps.uninstall", "mirror.apps.uninstall.ask") else listOf("mirror.apps.uninstall")
             } else {
                 emptyList()
             }) +

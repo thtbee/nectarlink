@@ -35,6 +35,9 @@ Linux install takes its own kind of package.
    change the `version` of the path dependencies in
    `[workspace.dependencies]`, and add a `<release>` line for it to
    `desktop/packaging/linux/org.nectarlink.desktop.metainfo.xml`.
+   `.github/scripts/set-version.sh <version>` does the Cargo.toml part and also
+   writes `android/app/version.properties`, the copy F-Droid's update checker
+   reads; the Android build stops if a release's two don't match.
 2. **Changelog.** Give the version's heading in CHANGELOG.md its date, a
    summary paragraph before the first `###`, and a `### Downloads` table
    like the last release's.
@@ -119,10 +122,10 @@ update signed with the same key as the installed app, so:
 - Keep an offline backup of the keystore and its password. If the key is
   lost, no existing install can ever be updated again; everyone would have to
   uninstall and reinstall.
-- Builds signed with the debug key (local `assembleRelease` without
+- Builds signed with the debug key (local `assembleGithubRelease` without
   `NECTARLINK_KEYSTORE`) can't update to or from official releases.
 - To sign locally: set `NECTARLINK_KEYSTORE` to the `.jks` path and
-  `NECTARLINK_KEYSTORE_PASSWORD`, then `./gradlew assembleRelease`.
+  `NECTARLINK_KEYSTORE_PASSWORD`, then `./gradlew assembleGithubRelease`.
 
 **Windows.** The installer and the app aren't Authenticode-signed yet, so
 SmartScreen warns on first download until the files build reputation. Options

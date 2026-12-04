@@ -486,6 +486,11 @@ impl qobject::Mirror {
             return;
         };
         let (pkg, label) = (String::from(pkg), String::from(label));
+        // A phone from Google Play asks first, in Android's own dialog (mirror.apps.uninstall.ask).
+        let asks = node.peer_offers(device, nectarlink_protocol::messages::mirror::APP_UNINSTALL_ASKS);
+        if asks {
+            crate::bridge::app::show_message(tr!("Apps", "Confirm on your phone to uninstall %1.", label));
+        }
         crate::core_host::spawn(async move {
             match node.uninstall_phone_app(device, pkg).await {
                 Ok(()) => {
@@ -494,7 +499,11 @@ impl qobject::Mirror {
                 }
                 Err(error) => {
                     tracing::info!(%error, "a phone app wasn't uninstalled");
-                    crate::bridge::app::show_message(tr!("Apps", "Couldn't uninstall %1.", label));
+                    crate::bridge::app::show_message(if asks {
+                        tr!("Apps", "Not uninstalled yet. If you confirm on the phone, %1 goes.", label)
+                    } else {
+                        tr!("Apps", "Couldn't uninstall %1.", label)
+                    });
                 }
             }
         });

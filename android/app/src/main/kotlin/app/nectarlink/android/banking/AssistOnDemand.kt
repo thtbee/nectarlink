@@ -8,6 +8,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.edit
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.mirror.InputService
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,17 +73,19 @@ object AssistOnDemand {
     fun init(context: Context) {
         appContext = context.applicationContext
         val saved = prefs(context)
-        val on = saved.getBoolean(ENABLED, false)
+        val on = isEnabled(context)
         _enabled.value = on
-        _bankingOfferPending.value = !on && saved.getBoolean(BANKING_OFFER_PENDING, false)
+        _bankingOfferPending.value = BuildConfig.BANKING_PAUSE && !on && saved.getBoolean(BANKING_OFFER_PENDING, false)
         reconcile(context)
     }
 
-    fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(ENABLED, false)
+    /** The user's switch; always off in a build without it (`BuildConfig.BANKING_PAUSE`). */
+    fun isEnabled(context: Context): Boolean = BuildConfig.BANKING_PAUSE && prefs(context).getBoolean(ENABLED, false)
 
     /** The user's switch. Turning it off gives the service back if this had turned it off. */
     @Synchronized
     fun setEnabled(context: Context, on: Boolean) {
+        if (on && !BuildConfig.BANKING_PAUSE) return
         appContext = context.applicationContext
         prefs(context).edit(commit = true) {
             putBoolean(ENABLED, on)
@@ -94,6 +97,10 @@ object AssistOnDemand {
             cancelOff()
             giveBack(context)
         } else {
+            // The Play build's Elevated gives itself the secure settings only for what uses
+            // them, so it looks again once they're granted.
+            val later = context.applicationContext
+            Elevated.grantSecureSettings { reconcile(later) }
             reconcile(context)
         }
     }
@@ -124,7 +131,7 @@ object AssistOnDemand {
             alreadyOffered = saved.getBoolean(BANKING_OFFERED, false),
             assistOnDemandEnabled = isEnabled(context),
             elevatedSetUp = Elevated.isSetUp(),
-            canChangeSettings = BankingPause.canChangeSettings(context),
+            canChangeSettings = AssistOffer.settingsReachable(BankingPause.canChangeSettings(context), BuildConfig.PLAY),
             hideElevated = hideElevated,
         )
         if (!shouldOffer) return

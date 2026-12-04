@@ -74,10 +74,9 @@
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation" />
-    <!-- Installing its own updates from GitHub releases (the user allows it once). -->
+    <!-- Installing its own updates from GitHub releases (the user allows it once),
+         and an app sent from a PC's Apps page when it's tapped. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Updates of NectarLink itself without a prompt (Android 12+), when turned on in Settings. -->
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Calls, shown on paired PCs, with the caller's number and contact
          (asked for in the app). The call itself stays on the phone. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
@@ -122,10 +121,6 @@
          phone's speech recognizer for voice typing: Android hides other apps
          unless they're declared here. -->
     <queries>
-        <package android:name="sn.nectarlink.services" />
-        <intent>
-            <action android:name="sn.nectarlink.services.ACTION_BIND" />
-        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -231,11 +226,6 @@
 
         <receiver
             android:name=".notifications.PcNotificationPoster$DismissReceiver"
-            android:exported="false" />
-
-        <!-- Android's answers while installing an update. -->
-        <receiver
-            android:name=".update.AppUpdater$InstallResult"
             android:exported="false" />
 
         <!-- Reconnects after the phone restarts or NectarLink updates. -->

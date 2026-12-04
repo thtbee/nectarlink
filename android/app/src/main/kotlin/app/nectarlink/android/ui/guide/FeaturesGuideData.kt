@@ -3,6 +3,7 @@ package app.nectarlink.android.ui.guide
 
 import android.content.Context
 import androidx.annotation.StringRes
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.services.client.NectarlinkServiceContract
@@ -483,27 +484,28 @@ object FeaturesGuideCatalog {
             keywords = listOf("storage in file explorer", "storage", "file explorer", "mount", "folders", "saf", "browse"),
             whereTextRes = R.string.guide_storage_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_PHOTOS_STORAGE,
-            needsSummaryRes = R.string.guide_storage_needs,
+            // The Play build has picked folders only, no All files access (its *_play strings).
+            needsSummaryRes = if (BuildConfig.PLAY) R.string.guide_storage_needs_play else R.string.guide_storage_needs,
             whatYouNeedResIds = listOf(
-                R.string.guide_storage_need_1,
+                if (BuildConfig.PLAY) R.string.guide_storage_need_1_play else R.string.guide_storage_need_1,
                 R.string.guide_storage_need_2,
             ),
             stepByStepPhoneResIds = listOf(
-                R.string.guide_storage_phone_1,
+                if (BuildConfig.PLAY) R.string.guide_storage_phone_1_play else R.string.guide_storage_phone_1,
                 R.string.guide_storage_phone_2,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_storage_pc_1,
             ),
             optionsExplainedResIds = listOf(
-                R.string.guide_storage_opt_1,
+                if (BuildConfig.PLAY) R.string.guide_storage_opt_1_play else R.string.guide_storage_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_storage_privacy,
             limitsRes = R.string.guide_storage_limits,
             evaluateBadge = { state ->
                 val hasStoragePerm = state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty()
                 if (!hasStoragePerm) {
-                    FeatureLiveBadge.NeedsPermission(R.string.guide_req_storage)
+                    FeatureLiveBadge.NeedsPermission(if (BuildConfig.PLAY) R.string.guide_req_storage_play else R.string.guide_req_storage)
                 } else if (state.devices.none { it.online }) {
                     FeatureLiveBadge.ConnectPcToCheck
                 } else {
@@ -884,7 +886,8 @@ object FeaturesGuideCatalog {
                 R.string.guide_assist_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_assist_privacy,
-            limitsRes = R.string.guide_assist_limits,
+            // Play installs aren't held back like a downloaded APK's (restricted settings).
+            limitsRes = if (BuildConfig.PLAY) R.string.guide_assist_limits_play else R.string.guide_assist_limits,
             evaluateBadge = { state ->
                 if (!state.inputAccess && !state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION)) {
                     FeatureLiveBadge.NeedsPowerLevel(R.string.guide_req_assist_or_elevated)

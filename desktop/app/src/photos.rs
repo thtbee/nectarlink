@@ -2238,6 +2238,8 @@ pub fn delete_items(ids: Vec<String>) {
     let asked = ids.len();
     let Some(device) = gallery_state(|s| s.device) else { return };
     let Some(node) = core_host::node() else { return };
+    // A phone from Google Play asks before anything goes (photos.delete.ask).
+    let asks = node.peer_offers(device, nectarlink_protocol::messages::photos::DELETE_ASKS);
     core_host::spawn(async move {
         match node.photos_delete(device, ids.clone()).await {
             Ok(count) if count as usize >= asked => {
@@ -2245,6 +2247,7 @@ pub fn delete_items(ids: Vec<String>) {
                 // loaded: what was deleted from those leaves the list here.
                 remove_trashed_from_gallery(device, &ids);
             }
+            Ok(0) if asks => show_message(tr!("Photos", "Confirm on your phone to move them to the trash.")),
             Ok(0) => show_message(tr!(
                 "Photos",
                 "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."
@@ -2276,8 +2279,11 @@ pub fn save_items(ids: Vec<String>, folder: Option<PathBuf>) {
 
 pub fn move_items(ids: Vec<String>, phone: DeviceId) -> bool {
     let Some(node) = core_host::node() else { return false };
+    // A phone from Google Play asks before it moves them to the trash (photos.delete.ask):
+    // the copies are saved first, then the phone asks.
+    let asks = node.peer_offers(phone, nectarlink_protocol::messages::photos::DELETE_ASKS);
     if node.peer_offers(phone, "photos.trash-check") {
-        if !node.peer_offers(phone, "photos.trash") {
+        if !node.peer_offers(phone, "photos.trash") && !asks {
             show_message(tr!(
                 "Photos",
                 "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."
@@ -2412,11 +2418,18 @@ fn finish_gallery_download(message: String) {
 fn trash_after_save(phone: DeviceId, ids: Vec<String>, folder: String) {
     core_host::spawn(async move {
         let asked = ids.len();
+        let asks = core_host::node()
+            .is_some_and(|node| node.peer_offers(phone, nectarlink_protocol::messages::photos::DELETE_ASKS));
         let result = match core_host::node() {
             Some(node) => node.photos_delete(phone, ids.clone()).await,
             None => Err(Error::Offline),
         };
         let message = match result {
+            Ok(0) if asks => tr!(
+                "Photos",
+                "Saved to %1. Confirm on your phone to move the originals to the trash.",
+                folder
+            ),
             Ok(count) if count as usize == asked => {
                 remove_trashed_from_gallery(phone, &ids);
                 if count == 1 {

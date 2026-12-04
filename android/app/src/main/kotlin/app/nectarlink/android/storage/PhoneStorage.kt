@@ -18,6 +18,7 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.core.FileToSend
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageFailure
@@ -634,7 +635,11 @@ class PhoneStorage(
 
         /** Whether full shared-storage access (`MANAGE_EXTERNAL_STORAGE` on Android 11+) is granted. */
         fun hasAllFilesAccess(context: Context): Boolean =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // The Play build never has it on Android 11 and later, even with an app-op left
+            // over from the GitHub build it was installed over.
+            if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                false
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Environment.isExternalStorageManager()
             } else {
                 ContextCompat.checkSelfPermission(
@@ -655,8 +660,17 @@ class PhoneStorage(
         fun capabilities(context: Context): List<String> =
             if (hasAnyAccess(context)) listOf("storage.read", "storage.write") else emptyList()
 
-        /** Intent to open Android's "All files access" settings screen for NectarLink. */
+        /**
+         * Intent to open Android's "All files access" settings screen for NectarLink. The
+         * Play build can't have All files access (Play keeps it for file managers), so
+         * there it opens the folder picker instead (src/play: `PickFolderActivity`).
+         */
         fun allFilesAccessIntent(context: Context): Intent {
+            if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                // The Play build's own activity (src/play), which only it declares.
+                return Intent().setClassName(context, "app.nectarlink.android.storage.PickFolderActivity")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val perApp = Intent(
                     Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,

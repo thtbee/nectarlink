@@ -47,12 +47,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.banking.AssistOffer
 import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.banking.OpenWithPauseActivity
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -116,7 +118,10 @@ internal fun BankingPauseAccess(hideElevated: Boolean = false) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedButton(onClick = { picking = true }) { Text(stringResource(R.string.banking_choose)) }
+            // Play: what seeing the app in front means, before anything asks for usage access.
+            OutlinedButton(onClick = { Disclosures.before(context, Disclosures.Kind.UsageAccess) { picking = true } }) {
+                Text(stringResource(R.string.banking_choose))
+            }
         }
 
         if (chosen.isNotEmpty()) {
@@ -125,9 +130,11 @@ internal fun BankingPauseAccess(hideElevated: Boolean = false) {
                 !usage -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Note(stringResource(R.string.banking_needs_usage), Modifier.weight(1f).padding(end = 12.dp))
                     Button(onClick = {
-                        // Through Elevated when it's running, else Android's own page.
-                        if (!Elevated.grantUsageAccess()) openUsageAccessSettings(context)
-                        refreshUsageAccess()
+                        Disclosures.before(context, Disclosures.Kind.UsageAccess) {
+                            // Through Elevated when it's running, else Android's own page.
+                            if (!Elevated.grantUsageAccess()) openUsageAccessSettings(context)
+                            refreshUsageAccess()
+                        }
                     }) { Text(stringResource(R.string.action_allow)) }
                 }
                 paused -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -150,7 +157,8 @@ internal fun BankingPauseAccess(hideElevated: Boolean = false) {
                     hasAppsNow = chosen.isNotEmpty(),
                     assistOnDemandEnabled = assistOnDemandEnabled,
                     elevatedSetUp = elevatedSetUp,
-                    canChangeSettings = canChange,
+                    // The Play build grants the permission once it's on (AssistOffer.settingsReachable).
+                    canChangeSettings = AssistOffer.settingsReachable(canChange, BuildConfig.PLAY),
                     hideElevated = hideElevated,
                 )
             ) {
@@ -199,6 +207,11 @@ internal fun BankingPauseAccess(hideElevated: Boolean = false) {
                 if (picked.isNotEmpty() && !BankingPause.hasUsageAccess(context)) {
                     Elevated.grantUsageAccess()
                     refreshUsageAccess()
+                }
+                // The Play build's Elevated gives itself the secure settings only for what uses
+                // them; the card follows once they're granted.
+                if (picked.isNotEmpty()) {
+                    Elevated.grantSecureSettings { canChange = BankingPause.canChangeSettings(context) }
                 }
             },
             onCancel = { picking = false },

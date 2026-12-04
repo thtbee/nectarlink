@@ -404,7 +404,10 @@ internal class RecentPhotos(
         }
 
         fun canTrash(): Boolean =
-            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+            // The Play build asks on the phone instead (photos.delete.ask), even with an
+            // All files app-op left over from the GitHub build it was installed over.
+            !app.nectarlink.android.BuildConfig.PLAY &&
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
                 android.os.Environment.isExternalStorageManager()
 
         /**
@@ -423,6 +426,11 @@ internal class RecentPhotos(
                     ) > 0
                 }.getOrDefault(false)
             }
+        }
+
+        /** The content URIs of the photos and videos [ids] names (a PC's batch at most), for Android's own trash request. */
+        fun contentUris(ids: List<String>): List<Uri> = ids.take(MAX_BATCH).mapNotNull { rawId ->
+            parseId(rawId)?.let { (collection, mediaId, _) -> ContentUris.withAppendedId(collection, mediaId) }
         }
 
         /**

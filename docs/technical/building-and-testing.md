@@ -115,15 +115,21 @@ cargo xtask notices
 ```powershell
 Push-Location android
 # Debug APK (builds arm64-v8a + x86_64 JNI libs and regenerates UniFFI Kotlin bindings):
-.\gradlew.bat assembleDebug
+.\gradlew.bat assembleGithubDebug
 
 # Fast single-ABI build for an attached arm64 phone:
-.\gradlew.bat assembleDebug -Pabi=arm64-v8a
+.\gradlew.bat assembleGithubDebug -Pnectarlink.abis=arm64-v8a
 
-# Release APK:
-.\gradlew.bat assembleRelease
+# Release APK (the GitHub build):
+.\gradlew.bat assembleGithubRelease
+
+# The Google Play bundle and the F-Droid APK, unsigned (see app-stores.md):
+.\gradlew.bat bundlePlayRelease assembleFdroidRelease -Pnectarlink.abis=arm64-v8a,armeabi-v7a,x86_64
 Pop-Location
 ```
+
+The app comes in three builds (`github`, `play`, `fdroid`); [app-stores.md](app-stores.md)
+says what each leaves out and how CI checks them.
 
 ### 6. Full Release Packaging (`scripts/package.ps1`)
 
@@ -153,7 +159,7 @@ The canonical one-command verification script runs `cargo fmt --all -- --check`,
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 
-# Also verify Android NDK cross-compilation and Gradle assembleDebug:
+# Also verify Android NDK cross-compilation and Gradle assembleGithubDebug:
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -Android -Arm64
 ```
 
@@ -183,6 +189,6 @@ cargo test -p nectarlink-desktop -p nectarlink-vcam
 
 ```powershell
 Push-Location android
-.\gradlew.bat compileDebugKotlin testDebugUnitTest
+.\gradlew.bat compileGithubDebugKotlin testGithubDebugUnitTest
 Pop-Location
 ```

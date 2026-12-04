@@ -60,6 +60,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Apps", "Added %1 to your app menu."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Added %1 to your desktop."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Cleared %1's storage."), // desktop/app/src/bridge/mirror.rs
+    QT_TRANSLATE_NOOP("Apps", "Confirm on your phone to uninstall %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Couldn't add a shortcut for %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Couldn't clear %1's storage."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Couldn't open %1's info."), // desktop/app/src/bridge/mirror.rs
@@ -68,6 +69,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Apps", "Couldn't turn off %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Couldn't turn on %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Couldn't uninstall %1."), // desktop/app/src/bridge/mirror.rs
+    QT_TRANSLATE_NOOP("Apps", "Not uninstalled yet. If you confirm on the phone, %1 goes."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Only .apk files install on a phone."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Opened %1's info on %2."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Removed %1 from your app menu."), // desktop/app/src/bridge/mirror.rs
@@ -787,6 +789,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PhotoBackup", "Waiting for %1"), // desktop/app/src/bridge/photo_backup.rs
     QT_TRANSLATE_NOOP("PhotoBackup", "Waiting for Wi-Fi"), // desktop/app/src/bridge/photo_backup.rs
     QT_TRANSLATE_NOOP("Photos", "%1 saved · %2 failed to save · %3 not fetched"), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Confirm on your phone to move them to the trash."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Copied to clipboard."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Copy"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Couldn't download all selected items. The phone originals were kept."), // desktop/app/src/photos.rs
@@ -806,6 +809,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Photos", "Saved %1 items to %2."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Saved 1 item to %1."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Saved to %1. Check the phone's trash to confirm which originals were moved."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Saved to %1. Confirm on your phone to move the originals to the trash."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Saved to %1. Moved %2 of %3 originals to the phone's trash."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Select at most %1 items at once."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Select at most %1 items to share at once."), // desktop/app/src/photos.rs

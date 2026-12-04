@@ -47,6 +47,11 @@ class PullRequests(unittest.TestCase):
         self.assertEqual(result["core_os"], ["ubuntu-latest"])
         self.assertEqual(result["linux_arch"], [])
 
+    def test_the_store_recipes_build_the_android_app(self):
+        # The F-Droid recipe and the store texts go with the app's store builds.
+        self.assertEqual(ran(pr("metadata/app.nectarlink.yml")), {"code", "android", "fast_profile"})
+        self.assertEqual(ran(pr("fastlane/metadata/android/en-US/full_description.txt")), {"code", "android", "fast_profile"})
+
     def test_desktop_only(self):
         result = pr("desktop/app/qml/Home.qml")
         self.assertEqual(ran(result), {"code", "desktop", "fast_profile"})

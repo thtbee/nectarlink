@@ -50,7 +50,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.BuildConfig
 import androidx.compose.runtime.rememberCoroutineScope
+import app.nectarlink.android.service.PcAutoStart
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.nectarlink.android.ui.AppLanguage
+import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import androidx.compose.material3.RadioButton
@@ -78,7 +81,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import android.app.Activity
-import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.companion.PcCompanion
@@ -103,6 +105,7 @@ import app.nectarlink.android.core.Device
 import androidx.compose.ui.draw.drawBehind
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
+import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.remote.PcMirrorFrameRateChoices
 import app.nectarlink.android.ui.remote.PcMirrorResolutionChoices
@@ -779,7 +782,8 @@ fun SettingsScreen(
                                         promptsDirectly = Settings.canDrawOverlays(context)
                                         onPauseOrDispose { }
                                     }
-                                    if (device.unlockEnabled && !promptsDirectly) {
+                                    // Not on Play, which doesn't let it show over other apps.
+                                    if (device.unlockEnabled && !promptsDirectly && !BuildConfig.PLAY) {
                                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                             Text(
                                                 stringResource(R.string.unlock_prompt_directly_hint),
@@ -801,7 +805,8 @@ fun SettingsScreen(
                                     }
                                 }
                                 val autoStartTitle = stringResource(R.string.start_without_asking_toggle)
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                // Not in the Play build: the camera and microphone wait for a tap on the phone there.
+                                if (PcAutoStart.available) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                                         Text(autoStartTitle, style = MaterialTheme.typography.bodyMedium)
                                         Text(
@@ -836,9 +841,10 @@ fun SettingsScreen(
                                     )
                                 }
                                 // Clearing and turning apps off from this PC (#762): off until the user says.
+                                // Not in the Play build, where a PC doesn't look after other apps.
                                 val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsStateWithLifecycle()
                                 val manageAppsTitle = stringResource(R.string.manage_apps_toggle)
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                if (!BuildConfig.PLAY) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                                         Text(manageAppsTitle, style = MaterialTheme.typography.bodyMedium)
                                         Text(
@@ -1038,12 +1044,20 @@ fun SettingsScreen(
                         SettingRowDivider()
                         ElevatedAccess(state.harmonyNext)
                     }
-                    AssistOnDemandAccess(
-                        state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
-                        state.hideElevated,
-                    )
-                    SettingRowDivider()
-                    BankingPauseAccess(hideElevated = state.hideElevated)
+                    // Google Play build: whether paired PCs get the installed apps list (asked first).
+                    if (BuildConfig.PLAY) {
+                        SettingRowDivider()
+                        AppsListAccess(onAccessChanged)
+                    }
+                    // Not in the Play build made without them (BuildConfig.BANKING_PAUSE).
+                    if (BuildConfig.BANKING_PAUSE) {
+                        AssistOnDemandAccess(
+                            state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
+                            state.hideElevated,
+                        )
+                        SettingRowDivider()
+                        BankingPauseAccess(hideElevated = state.hideElevated)
+                    }
                     SettingRowDivider()
                     DndAccess(state.dndAccess)
                     SettingRowDivider()
@@ -1542,6 +1556,16 @@ fun SettingsScreen(
                     CheckForUpdates(updater)
                     SettingRowDivider()
                     DailyCountRow()
+                    // The website's privacy page: the Google Play build links it (Play asks for it in the app).
+                    if (app.nectarlink.android.ui.Link.PRIVACY.url.isNotEmpty()) {
+                        val context = LocalContext.current
+                        SettingRowDivider()
+                        CommunityRow(
+                            title = stringResource(R.string.disclosure_privacy_policy),
+                            body = stringResource(R.string.settings_privacy_body),
+                            action = stringResource(R.string.clip_action_open),
+                        ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.PRIVACY) }
+                    }
                 }
             }
             // Community: Discord, news, the code and support, side by side.
@@ -1550,7 +1574,8 @@ fun SettingsScreen(
                 Section(stringResource(R.string.community_title)) {
                     CommunityRow(
                         title = stringResource(R.string.community_discord_title),
-                        body = stringResource(R.string.community_discord_body),
+                        // The Play build's doesn't promise early builds (they're GitHub's).
+                        body = stringResource(if (BuildConfig.PLAY) R.string.community_discord_body_play else R.string.community_discord_body),
                         action = stringResource(R.string.clip_action_open),
                     ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.DISCORD) }
                     SettingRowDivider()
@@ -1559,18 +1584,21 @@ fun SettingsScreen(
                         body = stringResource(R.string.community_x_body),
                         action = stringResource(R.string.clip_action_open),
                     ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.X) }
-                    SettingRowDivider()
-                    CommunityRow(
-                        title = stringResource(R.string.community_github_title),
-                        body = stringResource(R.string.community_github_body),
-                        action = stringResource(R.string.clip_action_open),
-                    ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.REPO) }
-                    SettingRowDivider()
-                    CommunityRow(
-                        title = stringResource(R.string.support_title),
-                        body = stringResource(R.string.support_body),
-                        action = stringResource(R.string.support_action),
-                    ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.DONATE) }
+                    // The code (with its APKs) and donations aren't linked from the Play build.
+                    if (!BuildConfig.PLAY) {
+                        SettingRowDivider()
+                        CommunityRow(
+                            title = stringResource(R.string.community_github_title),
+                            body = stringResource(R.string.community_github_body),
+                            action = stringResource(R.string.clip_action_open),
+                        ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.REPO) }
+                        SettingRowDivider()
+                        CommunityRow(
+                            title = stringResource(R.string.support_title),
+                            body = stringResource(R.string.support_body),
+                            action = stringResource(R.string.support_action),
+                        ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.DONATE) }
+                    }
                     SettingRowDivider()
                     CommunityRow(
                         title = stringResource(R.string.report_title),
@@ -1721,7 +1749,7 @@ private fun NotificationAccess(granted: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val open = { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }.let {} }
+        val open = { Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } } }
         if (granted) {
             OutlinedButton(onClick = open) { Text(stringResource(R.string.action_manage)) }
         } else {
@@ -1914,7 +1942,7 @@ private fun ControlAccess(on: Boolean, blocked: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val open = { InputService.openSettings(context) }
+        val open = { Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) } }
         when {
             unavailable -> Unit
             on -> OutlinedButton(onClick = open) { Text(stringResource(R.string.action_manage)) }
@@ -2067,7 +2095,9 @@ private fun ElevatedSetup(state: Elevated.State) {
                 )
             }
             when (state) {
-                Elevated.State.NotSetUp, is Elevated.State.Failed -> Button(onClick = { setUp() }) {
+                Elevated.State.NotSetUp, is Elevated.State.Failed -> Button(onClick = {
+                    Disclosures.before(context, Disclosures.Kind.Elevated) { setUp() }
+                }) {
                     Text(stringResource(R.string.elevated_set_up))
                 }
                 Elevated.State.Waiting -> Button(onClick = {
@@ -2185,7 +2215,8 @@ private fun ElevatedSetup(state: Elevated.State) {
         AlertDialog(
             onDismissRequest = { steps = false },
             title = { Text(stringResource(R.string.elevated_steps_title)) },
-            text = { Text(stringResource(R.string.elevated_steps)) },
+            // The Play build leaves Android's hidden one-time codes alone: its steps don't promise them.
+            text = { Text(stringResource(if (BuildConfig.PLAY) R.string.elevated_steps_play else R.string.elevated_steps)) },
             confirmButton = {
                 TextButton(onClick = {
                     steps = false
@@ -2230,7 +2261,7 @@ private fun RuntimePermissionAccess(
                 Text(stringResource(R.string.action_manage))
             }
         } else {
-            Button(onClick = { ask.launch(permissions) }) { Text(stringResource(R.string.action_allow)) }
+            Button(onClick = { ask.launchDisclosed(context, permissions) }) { Text(stringResource(R.string.action_allow)) }
         }
     }
 }
@@ -2264,13 +2295,13 @@ private fun PhotosAccess(
             )
         }
         when {
-            partial -> OutlinedButton(onClick = { ask.launch(RecentPhotos.permissions) }) {
+            partial -> OutlinedButton(onClick = { ask.launchDisclosed(context, RecentPhotos.permissions) }) {
                 Text(stringResource(R.string.action_select_photos))
             }
             granted -> OutlinedButton(onClick = { openAppInfoSettings(context) }) {
                 Text(stringResource(R.string.action_manage))
             }
-            else -> Button(onClick = { ask.launch(RecentPhotos.permissions) }) {
+            else -> Button(onClick = { ask.launchDisclosed(context, RecentPhotos.permissions) }) {
                 Text(stringResource(R.string.action_allow))
             }
         }
@@ -2288,7 +2319,9 @@ private fun StorageAccess(
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) onAddSafFolder(uri)
     }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+    // The Play build has no All files access on Android 11 and later: only picked folders.
+    val allFilesOffered = !BuildConfig.PLAY || Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+    if (allFilesOffered) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(stringResource(R.string.storage_all_files_title), style = MaterialTheme.typography.titleSmall)
             Text(
@@ -2609,7 +2642,7 @@ private fun ScreenshotClipboardSetting(onAccessChanged: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (enabled && !hasAccess) {
-                TextButton(onClick = { ask.launch(RecentPhotos.imagePermissions) }) {
+                TextButton(onClick = { ask.launchDisclosed(context, RecentPhotos.imagePermissions) }) {
                     Text(stringResource(R.string.action_allow))
                 }
             }
@@ -2619,7 +2652,7 @@ private fun ScreenshotClipboardSetting(onAccessChanged: () -> Unit) {
             onCheckedChange = {
                 enabled = it
                 PhoneClipboard.setScreenshotSync(context, it)
-                if (it && !hasAccess) ask.launch(RecentPhotos.imagePermissions)
+                if (it && !hasAccess) ask.launchDisclosed(context, RecentPhotos.imagePermissions)
             },
             colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
             modifier = Modifier.semantics { contentDescription = title },
@@ -2717,7 +2750,38 @@ internal fun Choice(options: List<Pair<String, String>>, selected: String, onSel
 }
 
 
-/** The anonymous daily count, on by default; off sends nothing (#534). */
+/**
+ * The Google Play build's switch for the installed apps list going to paired PCs:
+ * Allow shows its disclosure first; Turn off stops it until allowed again.
+ */
+@Composable
+private fun AppsListAccess(onAccessChanged: () -> Unit) {
+    val context = LocalContext.current
+    val remembered by Disclosures.rememberedKinds(context).collectAsStateWithLifecycle()
+    val shared = remembered?.contains(Disclosures.Kind.Apps) == true
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.disclosure_apps_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(if (shared) R.string.apps_share_on else R.string.apps_share_off),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (shared) {
+            OutlinedButton(onClick = {
+                Disclosures.stopSharingApps(context)
+                onAccessChanged()
+            }) { Text(stringResource(R.string.action_stop_service)) }
+        } else {
+            Button(onClick = { Disclosures.shareApps(context) { onAccessChanged() } }) {
+                Text(stringResource(R.string.action_allow))
+            }
+        }
+    }
+}
+
+/** The anonymous daily count, on by default (off in the F-Droid build); off sends nothing (#534). */
 @Composable
 private fun DailyCountRow() {
     val context = LocalContext.current

@@ -121,14 +121,25 @@ object InputServer {
         "hotspot off",
         "cmd wifi start-softap",
         "cmd wifi stop-softap",
-        // Pause for banking apps: seeing which app is in front.
-        "appops set $PKG GET_USAGE_STATS allow",
         // Fast starts right after an install or update.
         COMPILE_APP_COMMAND,
+    ) + if (app.nectarlink.android.BuildConfig.BANKING_PAUSE) {
+        // Pause for banking apps: seeing which app is in front (not in the build without it).
+        setOf("appops set $PKG GET_USAGE_STATS allow")
+    } else {
+        emptySet()
+    } + if (app.nectarlink.android.BuildConfig.PLAY) {
+        // The Play build's Elevated gives itself the secure settings only when the user turns
+        // on what writes them (Wireless debugging back on, Assist on demand, banking pause);
+        // and the camera or microphone always waits for a tap on the phone there.
+        setOf(SECURE_SETTINGS_GRANT)
+    } else {
         // Start without asking: the camera or microphone a chosen PC asked for.
-        app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND,
-    )
+        setOf(app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND)
+    }
 
+    /** NectarLink granting itself WRITE_SECURE_SETTINGS through the helper (the Play build). */
+    internal const val SECURE_SETTINGS_GRANT = "pm grant $PKG android.permission.WRITE_SECURE_SETTINGS"
 
     /**
      * The commands that turn location on or off, newest Android's first: the
@@ -163,7 +174,8 @@ object InputServer {
         if (cmd.startsWith(ROTATION_PREFIX)) {
             return cmd.removePrefix(ROTATION_PREFIX) in setOf("0", "1", "2", "3")
         }
-        if (cmd.startsWith(UNINSTALL_PREFIX)) {
+        // The Play build uninstalls through Android's own dialog on the phone, never the shell.
+        if (cmd.startsWith(UNINSTALL_PREFIX) && !app.nectarlink.android.BuildConfig.PLAY) {
             val pkg = cmd.removePrefix(UNINSTALL_PREFIX)
             return app.nectarlink.services.client.NectarlinkServiceContract.isAllowedUninstallPackage(pkg)
         }
@@ -176,7 +188,13 @@ object InputServer {
      * is one it may run), run through [run], which gives its exit code and
      * output, or null when it didn't finish.
      */
-    internal fun manageAnswer(request: String, run: (List<String>) -> Pair<Int, String>?): String {
+    internal fun manageAnswer(
+        request: String,
+        play: Boolean = app.nectarlink.android.BuildConfig.PLAY,
+        run: (List<String>) -> Pair<Int, String>?,
+    ): String {
+        // Not in the Play build: a PC doesn't stop, clear or turn off other apps there.
+        if (play) return MANAGE_REFUSED
         val parts = request.split(' ')
         if (parts.size != 3 || parts[0] != "MANAGE") return MANAGE_REFUSED
         val action = parts[1]
@@ -449,20 +467,38 @@ object InputServer {
         }
     }
 
-    private fun grantAppOps() {
-        val commands = buildList {
-            add(arrayOf("pm", "grant", PKG, "android.permission.WRITE_SECURE_SETTINGS"))
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                add(arrayOf("appops", "set", PKG, "MANAGE_ONGOING_CALLS", "allow"))
-            }
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                add(arrayOf("appops", "set", PKG, "RECEIVE_SENSITIVE_NOTIFICATIONS", "allow"))
-            }
-            add(arrayOf("cmd", "notification", "allow_dnd", PKG))
-            add(arrayOf("appops", "set", PKG, "WRITE_SETTINGS", "allow"))
-            add(arrayOf("appops", "set", PKG, "READ_CLIPBOARD_IN_BACKGROUND", "allow"))
-            add(arrayOf("appops", "set", PKG, "PROJECT_MEDIA", "allow"))
+    /**
+     * Android 15's sensitive-notification access, which the Play build never grants:
+     * null there, so its code carries no trace of it (android/scripts/check-store-build.py).
+     */
+    private fun sensitiveGrant(): Array<String>? =
+        if (app.nectarlink.android.BuildConfig.PLAY) null else arrayOf("appops", "set", PKG, "RECEIVE_SENSITIVE_NOTIFICATIONS", "allow")
+
+    /** The grants [grantAppOps] runs, for the [play] build or not, on Android [sdk]. */
+    internal fun startGrants(play: Boolean, sdk: Int): List<Array<String>> = buildList {
+        if (!play) add(arrayOf("pm", "grant", PKG, "android.permission.WRITE_SECURE_SETTINGS"))
+        if (sdk >= android.os.Build.VERSION_CODES.S) {
+            add(arrayOf("appops", "set", PKG, "MANAGE_ONGOING_CALLS", "allow"))
         }
+        if (!play && sdk >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            sensitiveGrant()?.let { add(it) }
+        }
+        add(arrayOf("cmd", "notification", "allow_dnd", PKG))
+        add(arrayOf("appops", "set", PKG, "WRITE_SETTINGS", "allow"))
+        add(arrayOf("appops", "set", PKG, "READ_CLIPBOARD_IN_BACKGROUND", "allow"))
+        add(arrayOf("appops", "set", PKG, "PROJECT_MEDIA", "allow"))
+    }
+
+    /**
+     * What the helper grants NectarLink as it starts. The Play build leaves out
+     * what Play would read as working around Android's own protections: the
+     * sensitive-notification access Android 15 keeps for itself (one-time codes
+     * in texts still reach PCs through Messages), and WRITE_SECURE_SETTINGS, which
+     * the app grants itself only for what the user turned on that needs it
+     * (`Elevated.grants`, `Elevated.grantSecureSettings`).
+     */
+    private fun grantAppOps() {
+        val commands = startGrants(app.nectarlink.android.BuildConfig.PLAY, android.os.Build.VERSION.SDK_INT)
         for (cmd in commands) {
             runCatching { Runtime.getRuntime().exec(cmd).waitFor() }
         }
@@ -835,7 +871,7 @@ object InputServer {
             }
             // Its own connection, so a slow `pm` never holds up input.
             if (first != null && first.startsWith("MANAGE ")) {
-                val answer = manageAnswer(first, ::runForResult)
+                val answer = manageAnswer(first, run = ::runForResult)
                 client.getOutputStream().apply {
                     write("$answer\n".toByteArray(Charsets.UTF_8))
                     flush()
@@ -1613,11 +1649,19 @@ object InputServer {
                         else -> Runtime.getRuntime().exec(rest.split(' ').toTypedArray()).waitFor()
                     }
                 }
-                "R" -> if (display < 0) rest.trim().toLongOrNull()?.takeIf { it > 0 }?.let { markSmsRead(it) }
+                // The Play build doesn't write the phone's messages as the shell: not read,
+                // unread or deleted.
+                "R" -> if (display < 0 && !app.nectarlink.android.BuildConfig.PLAY) {
+                    rest.trim().toLongOrNull()?.takeIf { it > 0 }?.let { markSmsRead(it) }
+                }
                 // `SU <seq> sms|mms <id>`: mark a received message unread.
-                "SU" -> if (display < 0) parseSmsUnreadRequest(rest)?.let { markSmsUnread(it.seq, it.mms, it.id) }
+                "SU" -> if (display < 0 && !app.nectarlink.android.BuildConfig.PLAY) {
+                    parseSmsUnreadRequest(rest)?.let { markSmsUnread(it.seq, it.mms, it.id) }
+                }
                 // `SD <seq> <thread> @<ms>|<sms:1,mms:2...>`: delete a conversation up to a date, or some of its messages.
-                "SD" -> if (display < 0) parseSmsDeleteRequest(rest)?.let { deleteSms(it.seq, it.thread, it.target) }
+                "SD" -> if (display < 0 && !app.nectarlink.android.BuildConfig.PLAY) {
+                    parseSmsDeleteRequest(rest)?.let { deleteSms(it.seq, it.thread, it.target) }
+                }
                 "P" -> if (display < 0) setDisplayPower(rest.trim() != "0")
                 "B" -> if (display < 0) {
                     setClipboard(rest)
