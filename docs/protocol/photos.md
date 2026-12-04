@@ -132,6 +132,9 @@ restored. `ids` holds up to 24 items, so a PC sends a larger selection in batche
 `count`, how many went. Items it couldn't move stay and aren't counted. Moving
 without a prompt needs Android 11 or newer and All files access, so otherwise
 `count` is 0.
+A phone that can offers `photos.trash`; one from 0.1.7 on offers `photos.trash-check`
+too, so a PC can tell "can't" from "too old to say" and, for Move (save, then
+trash), says why before saving anything.
 
 Errors: `DENIED` when photos are off for the PC, `INTERNAL` when the phone couldn't delete them.
 
