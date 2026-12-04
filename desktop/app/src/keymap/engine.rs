@@ -127,7 +127,8 @@ impl Engine {
         self.sticks.iter().any(|s| s.moving)
     }
 
-    /// Fingers down now.
+    /// Fingers down now (for the tests).
+    #[cfg(test)]
     pub fn fingers_down(&self) -> usize {
         self.taps.iter().filter(|t| t.finger.is_some()).count()
             + self.sticks.iter().filter(|s| s.finger.is_some()).count()
