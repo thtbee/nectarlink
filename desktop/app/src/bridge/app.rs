@@ -2767,7 +2767,7 @@ impl qobject::AppController {
         }
         if name_str == "media" && !on && crate::pc_audio_stream::is_enabled() {
             let streaming_to = crate::pc_audio_stream::target();
-            if streaming_to.map_or(true, |phone| phone == id) {
+            if streaming_to.is_none_or(|phone| phone == id) {
                 crate::deck::play_on_phone(None);
             }
         }
