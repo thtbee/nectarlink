@@ -396,6 +396,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Crash reports from the phone say how its memory looked when it ran out.** When the app ran
+  out of memory, the report said only that, so there was nothing to go on. It now notes how much
+  memory the app had and used and how many threads and system connections it held, and, when it
+  ran out while doing something for the PC, what that was
+  ([#1054](https://github.com/thtbee/nectarlink/issues/1054)).
 - **The laser pointer no longer opens a stray window on Linux with Wayland.** Wayland doesn't let
   an app put a window at a given spot, so the dot opened wherever the desktop placed it (tiled, on
   Hyprland) and never followed the phone. It stays off on Wayland for now; starting NectarLink with

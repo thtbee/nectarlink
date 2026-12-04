@@ -73,6 +73,7 @@ fn newest_crash(xml: &str, exe: &str, started: u64, version: &str) -> Option<Cra
             frames: None,
             cause: None,
             build: None,
+            memory: None,
         });
     }
     None

@@ -140,6 +140,7 @@ fn from_wire(part: DiagPart) -> report::DevicePart {
                 frames: c.frames.map(clean),
                 cause: c.cause.map(clean),
                 build: c.build,
+                memory: c.memory.map(clean),
             })
             .collect(),
         log: Vec::new(),
@@ -257,6 +258,7 @@ fn own_part(facts: Option<(report::DeviceFacts, Vec<(String, String)>)>) -> Diag
                 frames: c.frames,
                 cause: c.cause,
                 build: c.build,
+                memory: c.memory,
             })
             .collect(),
         log: DiagLogState::NotAsked,
@@ -308,6 +310,7 @@ mod tests {
                 frames: Some("app.nectarlink.android.X.y:12 at /storage/emulated/0/Secret/x.jpg".into()),
                 cause: Some("android.widget.Toast.<init>:3".into()),
                 build: Some(10_700),
+                memory: Some("max 256 MB, free 0 MB at /storage/emulated/0/Secret/x.jpg".into()),
                 ..DiagCrash::default()
             }],
             ..DiagPart::default()
@@ -323,5 +326,8 @@ mod tests {
         assert!(!frames.contains("Secret"), "{frames}");
         assert_eq!(crash.cause.as_deref(), Some("android.widget.Toast.<init>:3"));
         assert_eq!(crash.build, Some(10_700));
+        let memory = crash.memory.as_deref().unwrap();
+        assert!(memory.starts_with("max 256 MB, free 0 MB"), "{memory}");
+        assert!(!memory.contains("Secret"), "{memory}");
     }
 }
