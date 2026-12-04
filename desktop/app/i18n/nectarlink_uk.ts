@@ -8416,72 +8416,92 @@ What it needs
         <translation type="vanished">Групові повідомлення поки не можна надсилати з ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="563"/>
+        <location filename="rust_strings.h" line="567"/>
         <source>Only image or voice-note audio files can be attached.</source>
         <translation>Можна вкладати лише зображення або голосові нотатки.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="571"/>
+        <location filename="rust_strings.h" line="575"/>
         <source>The text wasn&apos;t sent: this conversation isn&apos;t loaded yet. Try again in a moment.</source>
         <translation>Повідомлення не надіслано: ця розмова ще не завантажилася. Спробуйте за мить.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="564"/>
+        <location filename="rust_strings.h" line="568"/>
         <source>Picture saved.</source>
         <translation>Зображення збережено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="569"/>
+        <location filename="rust_strings.h" line="573"/>
         <source>The picture couldn&apos;t be saved.</source>
         <translation>Не вдалося зберегти зображення.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="570"/>
+        <location filename="rust_strings.h" line="574"/>
         <source>The share sheet couldn&apos;t be opened.</source>
         <translation>Не вдалося відкрити меню «Поділитися».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="560"/>
+        <location filename="rust_strings.h" line="564"/>
         <source>Couldn&apos;t send that reply. The notification may have been dismissed on your phone.</source>
         <translation>Не вдалося надіслати відповідь. Можливо, сповіщення на телефоні вже закрили.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="560"/>
+        <source>Couldn&apos;t delete on the phone: it doesn&apos;t delete texts for this PC. It was removed from this PC only.</source>
+        <translation>Не вдалося видалити на телефоні: він не видаляє повідомлення для цього ПК. Видалено лише з цього ПК.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="561"/>
+        <source>Couldn&apos;t delete on the phone: it isn&apos;t connected. It was removed from this PC only.</source>
+        <translation>Не вдалося видалити на телефоні: він не підключений. Видалено лише з цього ПК.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="562"/>
+        <source>Couldn&apos;t delete on the phone: its messages refused the change (some phones don&apos;t allow it). It was removed from this PC only.</source>
+        <translation>Не вдалося видалити на телефоні: його повідомлення відхилили зміну (деякі телефони цього не дозволяють). Видалено лише з цього ПК.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="563"/>
+        <source>Couldn&apos;t delete on the phone: messages are turned off for this PC there. It was removed from this PC only.</source>
+        <translation>Не вдалося видалити на телефоні: повідомлення там вимкнено для цього ПК. Видалено лише з цього ПК.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="565"/>
         <source>Messages are turned off for this phone.</source>
         <translation>Повідомлення для цього телефона вимкнено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="562"/>
+        <location filename="rust_strings.h" line="566"/>
         <source>Notifications are turned off for this phone.</source>
         <translation>Сповіщення для цього телефона вимкнено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="565"/>
+        <location filename="rust_strings.h" line="569"/>
         <source>That attachment or message is too large (MMS supports up to 900 KB).</source>
         <translation>Вкладення або повідомлення завелике (MMS — до 900 КБ).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="566"/>
+        <location filename="rust_strings.h" line="570"/>
         <source>The phone couldn&apos;t send it.</source>
         <translation>Телефону не вдалося це надіслати.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="567"/>
+        <location filename="rust_strings.h" line="571"/>
         <source>The phone doesn&apos;t send texts for this PC. Allow it in the NectarLink app on the phone.</source>
         <translation>Телефон не надсилає SMS для цього ПК. Дозвольте це в застосунку NectarLink на телефоні.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="568"/>
+        <location filename="rust_strings.h" line="572"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не підключено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="572"/>
+        <location filename="rust_strings.h" line="576"/>
         <source>To reply to a group, update NectarLink on the phone.</source>
         <translation>Щоб відповісти групі, оновіть NectarLink на телефоні.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="573"/>
+        <location filename="rust_strings.h" line="577"/>
         <source>To text a group, update NectarLink on the phone.</source>
         <translation>Щоб написати групі, оновіть NectarLink на телефоні.</translation>
     </message>
@@ -8508,150 +8528,160 @@ What it needs
         <source>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>Аудіо (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="326"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1086"/>
+        <source>Mark %n messages as unread</source>
+        <translation>
+            <numerusform>Позначити %n повідомлення непрочитаним</numerusform>
+            <numerusform>Позначити %n повідомлення непрочитаними</numerusform>
+            <numerusform>Позначити %n повідомлень непрочитаними</numerusform>
+        </translation>
+    </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="378"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="382"/>
         <source>Today</source>
         <translation>Сьогодні</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="379"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="586"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="383"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="590"/>
         <source>Yesterday</source>
         <translation>Учора</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="609"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="613"/>
         <source>Text from your PC</source>
         <translation>Пишіть із ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="610"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="614"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 не підключено</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="611"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="615"/>
         <source>Messages are off for %1</source>
         <translation>Повідомлення вимкнено для %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="612"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="616"/>
         <source>Allow texting on %1</source>
         <translation>Дозвольте SMS на %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="613"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="617"/>
         <source>Couldn&apos;t load messages</source>
         <translation>Не вдалося завантажити повідомлення</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="621"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="625"/>
         <source>Pair your phone to read and send texts.</source>
         <translation>Спарте телефон, щоб читати й надсилати SMS.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="622"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="626"/>
         <source>Connect %1 to view messages.</source>
         <translation>Підключіть %1, щоб бачити повідомлення.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="623"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="627"/>
         <source>Enable Messages in Settings.</source>
         <translation>Увімкніть «Повідомлення» в налаштуваннях.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="624"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="628"/>
         <source>Grant SMS permission on %1.</source>
         <translation>Надайте дозвіл на SMS на %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="625"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="629"/>
         <source>Unable to load messages.</source>
         <translation>Не вдалося завантажити повідомлення.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="631"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="635"/>
         <source>Try again</source>
         <translation>Спробувати ще раз</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="660"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="664"/>
         <source>Conversations</source>
         <translation>Розмови</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="670"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="674"/>
         <source>New message (Ctrl+N)</source>
         <translation>Нове повідомлення (Ctrl+N)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="681"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="685"/>
         <source>Refresh</source>
         <translation>Оновити</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="692"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="694"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="696"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="698"/>
         <source>Mark all as read</source>
         <translation>Позначити все як прочитане</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="693"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="697"/>
         <source>Mark all %1 conversations as read</source>
         <translation>Позначити всі розмови з %1 як прочитані</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="788"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="792"/>
         <source>Search conversations</source>
         <translation>Пошук розмов</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="798"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="802"/>
         <source>Search</source>
         <translation>Пошук</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="809"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="813"/>
         <source>Clear search</source>
         <translation>Очистити пошук</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="883"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="887"/>
         <source>No conversations match.</source>
         <translation>Немає відповідних розмов.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="883"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="887"/>
         <source>No conversations yet.</source>
         <translation>Розмов ще немає.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="934"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="938"/>
         <source>Drop image to attach (MMS)</source>
         <translation>Відпустіть зображення, щоб вкласти (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="940"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="944"/>
         <source>PNG, JPEG, WebP, GIF, or BMP up to 900 KB</source>
         <translation>PNG, JPEG, WebP, GIF або BMP до 900 КБ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="950"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="954"/>
         <source>Select a conversation</source>
         <translation>Виберіть розмову</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="965"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="969"/>
         <source>Back to conversations (Esc)</source>
         <translation>Назад до розмов (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1031"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1035"/>
         <source>Call %1</source>
         <translation>Подзвонити %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1031"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1035"/>
         <source>Call</source>
         <translation>Подзвонити</translation>
     </message>
@@ -8660,68 +8690,68 @@ What it needs
         <translation type="vanished">Вилучити розмову з ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1109"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1113"/>
         <source>To</source>
         <translation>Кому</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1233"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1237"/>
         <source>Name or phone number</source>
         <translation>Ім&apos;я або номер телефона</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1237"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1241"/>
         <source>Up to %1 people in a group text</source>
         <translation>До %1 осіб у груповому повідомленні</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1431"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1435"/>
         <source>No mirrored messages yet</source>
         <translation>Дубльованих повідомлень ще немає</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1432"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1436"/>
         <source>No messages</source>
         <translation>Немає повідомлень</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1482"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1486"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · Надіслано як MMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1492"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1496"/>
         <source>Remove attachment</source>
         <translation>Вилучити вкладення</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1556"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1560"/>
         <source>Attach image (MMS)</source>
         <translation>Вкласти зображення (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1582"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1586"/>
         <source>Sending from %1. Switch SIM</source>
         <translation>Надсилання з %1. Змінити SIM</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1613"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1617"/>
         <source>Reply in %1</source>
         <translation>Відповісти в %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1614"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1652"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1618"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1656"/>
         <source>Text message</source>
         <translation>SMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1643"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
         <source>Replies are available while the notification is active on your phone</source>
         <translation>Відповідати можна, поки сповіщення активне на телефоні</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1645"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1649"/>
         <source>Reply in %1…</source>
         <translation>Відповісти в %1…</translation>
     </message>
@@ -8730,17 +8760,17 @@ What it needs
         <translation type="vanished">Групові повідомлення поки не можна надсилати з ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1649"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1653"/>
         <source>Add a caption (optional)…</source>
         <translation>Додайте підпис (необов&apos;язково)…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1664"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1668"/>
         <source>Send</source>
         <translation>Надіслати</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="1682"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1686"/>
         <source>%1 characters · %n text(s)</source>
         <translation>
             <numerusform>%1 символів · %n SMS</numerusform>
@@ -8749,89 +8779,89 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1989"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1997"/>
         <source>Open image attachment</source>
         <translation>Відкрити вкладене зображення</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2061"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2069"/>
         <source>Voice note</source>
         <translation>Голосова нотатка</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2067"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2075"/>
         <source> · Click to play</source>
         <translation> · Клацніть, щоб відтворити</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2067"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2075"/>
         <source> · Loading…</source>
         <translation> · Завантаження…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2090"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2098"/>
         <source>Attachment (open it on the phone)</source>
         <translation>Вкладення (відкрийте його на телефоні)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2183"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2191"/>
         <source>Not sent</source>
         <translation>Не надіслано</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2184"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2192"/>
         <source>Sending…</source>
         <translation>Надсилання…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="321"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1071"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2199"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="325"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1075"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2207"/>
         <source>Copy text</source>
         <translation>Копіювати текст</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2217"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2225"/>
         <source>Copied</source>
         <translation>Скопійовано</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2217"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2225"/>
         <source>Copy code %1</source>
         <translation>Копіювати код %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2250"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2258"/>
         <source>Image attachment</source>
         <translation>Вкладене зображення</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2257"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2265"/>
         <source>Close</source>
         <translation>Закрити</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2293"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2301"/>
         <source>Open externally</source>
         <translation>Відкрити в іншому застосунку</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2287"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2295"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2356"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2364"/>
         <source>Attach from</source>
         <translation>Прикріпити з</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2369"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2377"/>
         <source>From this computer</source>
         <translation>З цього комп&apos;ютера</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2370"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2378"/>
         <source>From the phone</source>
         <translation>З телефона</translation>
     </message>
@@ -8856,13 +8886,13 @@ What it needs
         <translation>Усі файли (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="301"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="319"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="305"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="323"/>
         <source>Select</source>
         <translation>Вибрати</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="302"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="306"/>
         <source>Mark %n as unread</source>
         <translation>
             <numerusform>Позначити %n як непрочитану</numerusform>
@@ -8871,14 +8901,16 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="302"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="343"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="738"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="306"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="326"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="347"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="742"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1086"/>
         <source>Mark as unread</source>
         <translation>Позначити як непрочитану</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="305"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="309"/>
         <source>Delete %n conversation(s)</source>
         <translation>
             <numerusform>Видалити %n розмову</numerusform>
@@ -8887,16 +8919,16 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="305"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="344"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="746"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1090"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2457"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="309"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="348"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="750"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1094"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2508"/>
         <source>Delete</source>
         <translation>Видалити</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="321"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="325"/>
         <source>Copy text of %n messages</source>
         <translation>
             <numerusform>Копіювати текст %n повідомлення</numerusform>
@@ -8905,13 +8937,11 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="322"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1082"/>
         <source>Mark conversation as unread</source>
-        <translation>Позначити розмову як непрочитану</translation>
+        <translation type="vanished">Позначити розмову як непрочитану</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="325"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="329"/>
         <source>Delete %n messages</source>
         <translation>
             <numerusform>Видалити %n повідомлення</numerusform>
@@ -8920,30 +8950,30 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="325"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="329"/>
         <source>Delete message</source>
         <translation>Видалити повідомлення</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="342"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1022"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="346"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1026"/>
         <source>Select messages</source>
         <translation>Вибрати повідомлення</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="705"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="709"/>
         <source>Select conversations (or Ctrl+click)</source>
         <translation>Вибрати розмови (або Ctrl+клік)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="721"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1055"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="725"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1059"/>
         <source>Cancel selection (Esc)</source>
         <translation>Скасувати вибір (Esc)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="731"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1064"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="735"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1068"/>
         <source>%n selected</source>
         <translation>
             <numerusform>Вибрано: %n</numerusform>
@@ -8952,37 +8982,37 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1238"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1242"/>
         <source>Update NectarLink on the phone to text a group</source>
         <translation>Оновіть NectarLink на телефоні, щоб писати групі</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1651"/>
         <source>Update NectarLink on the phone to reply to a group</source>
         <translation>Оновіть NectarLink на телефоні, щоб відповісти групі</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1651"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1655"/>
         <source>Group text (MMS)</source>
         <translation>Групове повідомлення (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2302"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2310"/>
         <source>Share</source>
         <translation>Поділитися</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2309"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2317"/>
         <source>Save as…</source>
         <translation>Зберегти як…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2319"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2327"/>
         <source>Copy image</source>
         <translation>Копіювати зображення</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2436"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2448"/>
         <source>Delete %n conversation(s)?</source>
         <translation>
             <numerusform>Видалити %n розмову?</numerusform>
@@ -8991,7 +9021,7 @@ What it needs
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2437"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2449"/>
         <source>Delete %n message(s)?</source>
         <translation>
             <numerusform>Видалити %n повідомлення?</numerusform>
@@ -9000,37 +9030,62 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2444"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2456"/>
+        <source>Choose where to delete. Deleting on the phone can&apos;t be undone.</source>
+        <translation>Виберіть, де видалити. Видалення на телефоні не можна скасувати.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2457"/>
         <source>Removes them from this PC. They stay on your phone.</source>
         <translation>Їх буде видалено з цього ПК. На телефоні вони залишаться.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2445"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2458"/>
         <source>Removes it from this PC. It stays on your phone.</source>
         <translation>Буде видалено з цього ПК. На телефоні залишиться.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2452"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2469"/>
+        <source>Delete here and on the phone</source>
+        <translation>Видалити тут і на телефоні</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2478"/>
+        <source>Also deletes it from your phone&apos;s messages. This can&apos;t be undone.</source>
+        <translation>Також видаляє з повідомлень на вашому телефоні. Це не можна скасувати.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2485"/>
+        <source>Remove from this PC only</source>
+        <translation>Видалити лише з цього ПК</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2493"/>
+        <source>It stays on your phone.</source>
+        <translation>Залишається на вашому телефоні.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="2502"/>
         <source>Cancel</source>
         <translation>Скасувати</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1038"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1042"/>
         <source>More</source>
         <translation>Більше</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1160"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1164"/>
         <source>Remove %1</source>
         <translation>Вилучити %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1235"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1239"/>
         <source>Add another recipient</source>
         <translation>Додати ще отримувача</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1248"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1252"/>
         <source>Add recipient</source>
         <translation>Додати отримувача</translation>
     </message>
@@ -9038,227 +9093,227 @@ What it needs
 <context>
     <name>Mirror</name>
     <message>
-        <location filename="rust_strings.h" line="578"/>
+        <location filename="rust_strings.h" line="582"/>
         <source>Couldn&apos;t start recording.</source>
         <translation>Не вдалося почати запис.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="580"/>
+        <location filename="rust_strings.h" line="584"/>
         <source>Lowering the picture so this PC keeps up</source>
         <translation>Знижуємо якість зображення, щоб ПК встигав</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="581"/>
+        <location filename="rust_strings.h" line="585"/>
         <source>Mirror recording</source>
         <translation>Запис дзеркала</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="582"/>
+        <location filename="rust_strings.h" line="586"/>
         <source>Mirror screenshot</source>
         <translation>Знімок дзеркала</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="583"/>
+        <location filename="rust_strings.h" line="587"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>Дублювання для цього телефона вимкнено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="590"/>
+        <location filename="rust_strings.h" line="594"/>
         <source>Recording from %1, saved in Downloads/Nectarlink</source>
         <translation>Запис з %1, збережено в Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="591"/>
+        <location filename="rust_strings.h" line="595"/>
         <source>Recording from %1, saved in Downloads\Nectarlink</source>
         <translation>Запис з %1, збережено в Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="593"/>
+        <location filename="rust_strings.h" line="597"/>
         <source>Saved %1</source>
         <translation>Збережено %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="594"/>
+        <location filename="rust_strings.h" line="598"/>
         <source>Saved %1 to Downloads/Nectarlink.</source>
         <translation>%1 збережено в Downloads/Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="595"/>
+        <location filename="rust_strings.h" line="599"/>
         <source>Saved %1 to Downloads\Nectarlink.</source>
         <translation>%1 збережено в Downloads\Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="597"/>
+        <location filename="rust_strings.h" line="601"/>
         <source>Screenshot copied to clipboard.</source>
         <translation>Знімок екрана скопійовано в буфер обміну.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="598"/>
+        <location filename="rust_strings.h" line="602"/>
         <source>Screenshot from %1, saved in Downloads/Nectarlink</source>
         <translation>Знімок екрана з %1, збережено в Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="599"/>
+        <location filename="rust_strings.h" line="603"/>
         <source>Screenshot from %1, saved in Downloads\Nectarlink</source>
         <translation>Знімок екрана з %1, збережено в Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="600"/>
+        <location filename="rust_strings.h" line="604"/>
         <source>Sending %1 files…</source>
         <translation>Надсилання файлів (%1)…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="601"/>
+        <location filename="rust_strings.h" line="605"/>
         <source>Sending %1…</source>
         <translation>Надсилання %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="602"/>
+        <location filename="rust_strings.h" line="606"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>Налаштуйте бездротове налагодження в NectarLink на телефоні, щоб відкривати тут його застосунки.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="603"/>
+        <location filename="rust_strings.h" line="607"/>
         <source>Show in folder</source>
         <translation>Показати в папці</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="605"/>
+        <location filename="rust_strings.h" line="609"/>
         <source>The app didn&apos;t open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging.</source>
         <translation>Застосунок не відкрився на телефоні. Спробуйте ще раз або відкрийте NectarLink на телефоні й перевірте бездротове налагодження.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="607"/>
+        <location filename="rust_strings.h" line="611"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
         <translation>Телефон ігнорує дотики з цього ПК. У параметрах розробника ввімкніть «Налагодження через USB (налаштування безпеки)».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="608"/>
+        <location filename="rust_strings.h" line="612"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не підключено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="609"/>
+        <location filename="rust_strings.h" line="613"/>
         <source>The screenshot couldn&apos;t be copied to the clipboard.</source>
         <translation>Не вдалося скопіювати знімок екрана в буфер обміну.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="610"/>
+        <location filename="rust_strings.h" line="614"/>
         <source>The screenshot couldn&apos;t be saved.</source>
         <translation>Не вдалося зберегти знімок екрана.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="611"/>
+        <location filename="rust_strings.h" line="615"/>
         <source>This PC can&apos;t decode the phone&apos;s video.</source>
         <translation>Цей ПК не може декодувати відео з телефона.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="604"/>
+        <location filename="rust_strings.h" line="608"/>
         <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>Щоб показувати відео з телефона, Windows потрібен пакет Media Feature Pack. Додайте його в Настройки › Система › Додаткові компоненти.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="612"/>
+        <location filename="rust_strings.h" line="616"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>ПК знову встигає: чіткіше зображення</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="614"/>
+        <location filename="rust_strings.h" line="618"/>
         <source>This phone&apos;s app doesn&apos;t share its screen yet. Update NectarLink on the phone.</source>
         <translation>Застосунок на цьому телефоні поки не ділиться екраном. Оновіть NectarLink на телефоні.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="615"/>
+        <location filename="rust_strings.h" line="619"/>
         <source>Turning the phone to landscape</source>
         <translation>Повертаємо телефон в альбомну орієнтацію</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="616"/>
+        <location filename="rust_strings.h" line="620"/>
         <source>Turning the phone to portrait</source>
         <translation>Повертаємо телефон у книжкову орієнтацію</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="618"/>
+        <location filename="rust_strings.h" line="622"/>
         <source>Wait for the screen to appear first.</source>
         <translation>Спершу дочекайтеся появи екрана.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="586"/>
+        <location filename="rust_strings.h" line="590"/>
         <source>Open</source>
         <translation>Відкрити</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="606"/>
+        <location filename="rust_strings.h" line="610"/>
         <source>The phone couldn&apos;t start the app: %1</source>
         <translation>Телефону не вдалося запустити застосунок: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="575"/>
+        <location filename="rust_strings.h" line="579"/>
         <source>Couldn&apos;t copy screenshot</source>
         <translation>Не вдалося скопіювати знімок екрана</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="576"/>
+        <location filename="rust_strings.h" line="580"/>
         <source>Couldn&apos;t save screenshot</source>
         <translation>Не вдалося зберегти знімок екрана</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="577"/>
+        <location filename="rust_strings.h" line="581"/>
         <source>Couldn&apos;t start recording</source>
         <translation>Не вдалося почати запис</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="579"/>
+        <location filename="rust_strings.h" line="583"/>
         <source>Keeping phone awake while mirroring</source>
         <translation>Телефон не засинатиме під час показу</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="585"/>
+        <location filename="rust_strings.h" line="589"/>
         <source>On your phone, tap Allow / turn on Control from your PC in NectarLink</source>
         <translation>На телефоні натисніть «Дозволити» або увімкніть «Керування з ПК» у NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="587"/>
+        <location filename="rust_strings.h" line="591"/>
         <source>Phone screen turned back on</source>
         <translation>Екран телефона знову увімкнено</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="588"/>
+        <location filename="rust_strings.h" line="592"/>
         <source>Phone screen turned off</source>
         <translation>Екран телефона вимкнено</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="589"/>
+        <location filename="rust_strings.h" line="593"/>
         <source>Phone sleep timeout restored</source>
         <translation>Час до сну телефона відновлено</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="592"/>
+        <location filename="rust_strings.h" line="596"/>
         <source>Recording started</source>
         <translation>Запис розпочато</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="596"/>
+        <location filename="rust_strings.h" line="600"/>
         <source>Screenshot copied to clipboard</source>
         <translation>Знімок екрана скопійовано в буфер обміну</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="613"/>
+        <location filename="rust_strings.h" line="617"/>
         <source>This phone can&apos;t mirror at that quality, so it&apos;s using Balanced</source>
         <translation>Цей телефон не може показувати екран у такій якості, тому використовується «Збалансовано»</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="617"/>
+        <location filename="rust_strings.h" line="621"/>
         <source>Wait for the screen to appear first</source>
         <translation>Спершу дочекайтеся появи екрана</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="584"/>
+        <location filename="rust_strings.h" line="588"/>
         <source>Mirroring stopped because %1 moved away.</source>
         <translation>Показ екрана зупинено: %1 віддалився.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="574"/>
+        <location filename="rust_strings.h" line="578"/>
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 далеко від цього ПК. Піднесіть його ближче, щоб показати його екран.</translation>
     </message>
@@ -9552,7 +9607,7 @@ What it needs
 <context>
     <name>Mp4</name>
     <message>
-        <location filename="rust_strings.h" line="619"/>
+        <location filename="rust_strings.h" line="623"/>
         <source>No video frames were recorded yet.</source>
         <translation>Ще не записано жодного кадру.</translation>
     </message>
@@ -9767,67 +9822,67 @@ What it needs
 <context>
     <name>Notifications</name>
     <message>
-        <location filename="rust_strings.h" line="620"/>
+        <location filename="rust_strings.h" line="624"/>
         <source>Code copied</source>
         <translation>Код скопійовано</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="621"/>
+        <location filename="rust_strings.h" line="625"/>
         <source>Copied</source>
         <translation>Скопійовано</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="622"/>
+        <location filename="rust_strings.h" line="626"/>
         <source>Copy code</source>
         <translation>Копіювати код</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="623"/>
+        <location filename="rust_strings.h" line="627"/>
         <source>Dismissed %1 from %2</source>
         <translation>Закрито %1 від %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="624"/>
+        <location filename="rust_strings.h" line="628"/>
         <source>Dismissed %1 notifications</source>
         <translation>Закрито сповіщень: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="625"/>
+        <location filename="rust_strings.h" line="629"/>
         <source>Dismissed from %1</source>
         <translation>Закрито від %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="628"/>
+        <location filename="rust_strings.h" line="632"/>
         <source>Notification dismissed</source>
         <translation>Сповіщення закрито</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="629"/>
+        <location filename="rust_strings.h" line="633"/>
         <source>Open</source>
         <translation>Відкрити</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="630"/>
+        <location filename="rust_strings.h" line="634"/>
         <source>Reply</source>
         <translation>Відповісти</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="632"/>
+        <location filename="rust_strings.h" line="636"/>
         <source>That notification is gone from the phone.</source>
         <translation>Цього сповіщення вже немає на телефоні.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="631"/>
+        <location filename="rust_strings.h" line="635"/>
         <source>Send</source>
         <translation>Надіслати</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="627"/>
+        <location filename="rust_strings.h" line="631"/>
         <source>No code from the last 2 minutes.</source>
         <translation>За останні 2 хвилини кодів не було.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="626"/>
+        <location filename="rust_strings.h" line="630"/>
         <source>Let go of the shortcut&apos;s keys to type the code.</source>
         <translation>Відпустіть клавіші комбінації, щоб ввести код.</translation>
     </message>
@@ -10209,17 +10264,17 @@ What it needs
 <context>
     <name>Obs</name>
     <message>
-        <location filename="rust_strings.h" line="633"/>
+        <location filename="rust_strings.h" line="637"/>
         <source>OBS isn&apos;t reachable on port %1. Turn on its WebSocket server.</source>
         <translation>OBS недоступний на порту %1. Увімкніть у ньому сервер WebSocket.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="634"/>
+        <location filename="rust_strings.h" line="638"/>
         <source>OBS: %1</source>
         <translation>OBS: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="635"/>
+        <location filename="rust_strings.h" line="639"/>
         <source>The service on that port isn&apos;t OBS.</source>
         <translation>Служба на цьому порту — не OBS.</translation>
     </message>
@@ -10400,7 +10455,7 @@ What it needs
 <context>
     <name>PcMirror</name>
     <message>
-        <location filename="rust_strings.h" line="636"/>
+        <location filename="rust_strings.h" line="640"/>
         <source>Can&apos;t find the player&apos;s window. Play the video on this PC again, then turn on Play on phone.</source>
         <translation>Не вдається знайти вікно плеєра. Знову ввімкніть відео на цьому ПК, а потім увімкніть «Відтворити на телефоні».</translation>
     </message>
@@ -10531,102 +10586,102 @@ What it needs
 <context>
     <name>PhoneInstall</name>
     <message>
-        <location filename="rust_strings.h" line="637"/>
+        <location filename="rust_strings.h" line="641"/>
         <source>Android said: %1</source>
         <translation>Android повідомив: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="638"/>
+        <location filename="rust_strings.h" line="642"/>
         <source>Another build of NectarLink is on this phone</source>
         <translation>На цьому телефоні інша збірка NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="639"/>
+        <location filename="rust_strings.h" line="643"/>
         <source>Check this PC&apos;s internet connection and try again. (%1)</source>
         <translation>Перевірте інтернет-з&apos;єднання цього ПК і спробуйте ще раз. (%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="640"/>
+        <location filename="rust_strings.h" line="644"/>
         <source>Couldn&apos;t download the phone app</source>
         <translation>Не вдалося завантажити застосунок для телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="641"/>
+        <location filename="rust_strings.h" line="645"/>
         <source>Free up some storage on the phone, then try again.</source>
         <translation>Звільніть місце на телефоні й спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="642"/>
+        <location filename="rust_strings.h" line="646"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
         <translation>У параметрах розробника ввімкніть «Встановлення через USB» і спробуйте ще раз. На телефонах Xiaomi, Redmi і POCO може знадобитися спершу ввійти в обліковий запис Xiaomi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="643"/>
+        <location filename="rust_strings.h" line="647"/>
         <source>It didn&apos;t match its checksum, so it wasn&apos;t installed. Try again.</source>
         <translation>Контрольна сума не збіглася, тому його не встановлено. Спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="644"/>
+        <location filename="rust_strings.h" line="648"/>
         <source>It was signed differently (a test build, or one from another store), so Android won&apos;t update it. Replacing it removes it with its data, including the PCs it&apos;s paired with, then installs this one.</source>
         <translation>Його підписано інакше (тестова збірка або з іншого магазину), тому Android не оновить його. Заміна видалить його разом з даними, зокрема спареними ПК, і встановить цей.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="645"/>
+        <location filename="rust_strings.h" line="649"/>
         <source>Keep it plugged in and unlocked until the install is done, then try again.</source>
         <translation>Не від&apos;єднуйте й не блокуйте телефон, доки встановлення не завершиться, і спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="646"/>
+        <location filename="rust_strings.h" line="650"/>
         <source>NectarLink needs Android 8.0 or newer.</source>
         <translation>NectarLink потребує Android 8.0 або новішого.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="647"/>
+        <location filename="rust_strings.h" line="651"/>
         <source>The download was damaged</source>
         <translation>Завантаження пошкоджене</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="648"/>
+        <location filename="rust_strings.h" line="652"/>
         <source>The install was stopped on the phone</source>
         <translation>Встановлення зупинено на телефоні</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="649"/>
+        <location filename="rust_strings.h" line="653"/>
         <source>The phone already has a newer version</source>
         <translation>На телефоні вже новіша версія</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="650"/>
+        <location filename="rust_strings.h" line="654"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
         <translation>Телефон запитав дозвіл, і відповідь була «ні», або його зупинив Google Play Захист. Спробуйте ще раз і дозвольте на телефоні. Якщо його зупиняє Play Захист, на час встановлення вимкніть «Перевіряти застосунки через USB» в параметрах розробника.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="651"/>
+        <location filename="rust_strings.h" line="655"/>
         <source>The phone blocks installs over USB</source>
         <translation>Телефон блокує встановлення через USB</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="652"/>
+        <location filename="rust_strings.h" line="656"/>
         <source>The phone didn&apos;t install it</source>
         <translation>Телефон не встановив його</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="653"/>
+        <location filename="rust_strings.h" line="657"/>
         <source>The phone is out of space</source>
         <translation>На телефоні закінчилося місце</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="654"/>
+        <location filename="rust_strings.h" line="658"/>
         <source>The phone stopped answering</source>
         <translation>Телефон перестав відповідати</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="655"/>
+        <location filename="rust_strings.h" line="659"/>
         <source>There&apos;s nothing to install. Open NectarLink on the phone to pair it.</source>
         <translation>Немає чого встановлювати. Відкрийте NectarLink на телефоні, щоб спарити його.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="656"/>
+        <location filename="rust_strings.h" line="660"/>
         <source>This phone&apos;s Android is too old</source>
         <translation>Android на цьому телефоні застарий</translation>
     </message>
@@ -10899,17 +10954,17 @@ What it needs
 <context>
     <name>PhoneMic</name>
     <message>
-        <location filename="rust_strings.h" line="657"/>
+        <location filename="rust_strings.h" line="661"/>
         <source>Tap Start on %1 to use its microphone.</source>
         <translation>Натисніть «Почати» на %1, щоб використовувати його мікрофон.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="658"/>
+        <location filename="rust_strings.h" line="662"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>Мікрофон для цього ПК вимкнено на %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="659"/>
+        <location filename="rust_strings.h" line="663"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>Оновіть NectarLink на %1, щоб використовувати його мікрофон.</translation>
     </message>
@@ -10917,32 +10972,32 @@ What it needs
 <context>
     <name>PhonePicker</name>
     <message>
-        <location filename="rust_strings.h" line="660"/>
+        <location filename="rust_strings.h" line="664"/>
         <source>That file can&apos;t be attached.</source>
         <translation>Цей файл не можна прикріпити.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="661"/>
+        <location filename="rust_strings.h" line="665"/>
         <source>That file is gone from the phone.</source>
         <translation>Цього файлу вже немає на телефоні.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="662"/>
+        <location filename="rust_strings.h" line="666"/>
         <source>That file is too large to attach.</source>
         <translation>Цей файл завеликий, щоб його прикріпити.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="663"/>
+        <location filename="rust_strings.h" line="667"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>Телефону не вдалося надіслати цей файл.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="664"/>
+        <location filename="rust_strings.h" line="668"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in the NectarLink app on the phone.</source>
         <translation>Телефон не відкриває до цього доступ для цього ПК. Дозвольте його в застосунку NectarLink на телефоні.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="665"/>
+        <location filename="rust_strings.h" line="669"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не під&apos;єднано.</translation>
     </message>
@@ -11119,22 +11174,22 @@ What it needs
 <context>
     <name>PhoneSound</name>
     <message>
-        <location filename="rust_strings.h" line="666"/>
+        <location filename="rust_strings.h" line="670"/>
         <source>%1 couldn&apos;t ask to share its sound. Check that NectarLink can show notifications on the phone.</source>
         <translation>%1 не зміг запитати дозвіл на показ звуку. Перевірте, чи NectarLink може показувати сповіщення на телефоні.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="667"/>
+        <location filename="rust_strings.h" line="671"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>Дублювання для цього телефона вимкнено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="668"/>
+        <location filename="rust_strings.h" line="672"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Телефон не підключено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="669"/>
+        <location filename="rust_strings.h" line="673"/>
         <source>Update NectarLink on %1 to play its sound here.</source>
         <translation>Оновіть NectarLink на %1, щоб відтворювати його звук тут.</translation>
     </message>
@@ -11142,62 +11197,62 @@ What it needs
 <context>
     <name>PhotoBackup</name>
     <message>
-        <location filename="rust_strings.h" line="670"/>
+        <location filename="rust_strings.h" line="674"/>
         <source>Can&apos;t write to the backup folder.</source>
         <translation>Немає доступу до запису в папку резервних копій.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="671"/>
+        <location filename="rust_strings.h" line="675"/>
         <source>Copying, %1 left</source>
         <translation>Копіювання, залишилося %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="672"/>
+        <location filename="rust_strings.h" line="676"/>
         <source>Looking for new photos…</source>
         <translation>Шукаємо нові фото…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="673"/>
+        <location filename="rust_strings.h" line="677"/>
         <source>Off</source>
         <translation>Вимкнено</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="674"/>
+        <location filename="rust_strings.h" line="678"/>
         <source>Photos are turned off for this PC on %1.</source>
         <translation>Фото для цього ПК вимкнено на %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="675"/>
+        <location filename="rust_strings.h" line="679"/>
         <source>The backup folder&apos;s drive is full.</source>
         <translation>Диск папки резервних копій заповнений.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="676"/>
+        <location filename="rust_strings.h" line="680"/>
         <source>The backup stopped. It tries again in a few minutes.</source>
         <translation>Резервне копіювання зупинилося. Повторна спроба за кілька хвилин.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="677"/>
+        <location filename="rust_strings.h" line="681"/>
         <source>Up to date</source>
         <translation>Актуально</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="678"/>
+        <location filename="rust_strings.h" line="682"/>
         <source>Up to date, %1 backed up</source>
         <translation>Актуально, збережено копій: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="679"/>
+        <location filename="rust_strings.h" line="683"/>
         <source>Update NectarLink on %1 to back up its photos.</source>
         <translation>Оновіть NectarLink на %1, щоб робити резервні копії його фото.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="680"/>
+        <location filename="rust_strings.h" line="684"/>
         <source>Waiting for %1</source>
         <translation>Чекаємо на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="681"/>
+        <location filename="rust_strings.h" line="685"/>
         <source>Waiting for Wi-Fi</source>
         <translation>Чекаємо на Wi-Fi</translation>
     </message>
@@ -11205,87 +11260,87 @@ What it needs
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="682"/>
+        <location filename="rust_strings.h" line="686"/>
         <source>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</source>
         <translation>Не вдалося перемістити %1 з %2 до %3. Вони в %4.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="683"/>
+        <location filename="rust_strings.h" line="687"/>
         <source>Copied to clipboard.</source>
         <translation>Скопійовано в буфер обміну.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="685"/>
+        <location filename="rust_strings.h" line="689"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>Не вдалося відкрити вікно поширення. Спробуйте «Зберегти».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="687"/>
+        <location filename="rust_strings.h" line="691"/>
         <source>From %1</source>
         <translation>З %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="688"/>
+        <location filename="rust_strings.h" line="692"/>
         <source>New photo</source>
         <translation>Нове фото</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="689"/>
+        <location filename="rust_strings.h" line="693"/>
         <source>New screenshot</source>
         <translation>Новий знімок екрана</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="690"/>
+        <location filename="rust_strings.h" line="694"/>
         <source>No recent photos found on the phone.</source>
         <translation>На телефоні не знайдено нещодавніх фото.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="691"/>
+        <location filename="rust_strings.h" line="695"/>
         <source>Opening latest photo…</source>
         <translation>Відкриваємо останнє фото…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="693"/>
+        <location filename="rust_strings.h" line="697"/>
         <source>Saved %1 items to %2.</source>
         <translation>Збережено елементів у %2: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="694"/>
+        <location filename="rust_strings.h" line="698"/>
         <source>Saved %1 to %2.</source>
         <translation>%1 збережено в %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="698"/>
+        <location filename="rust_strings.h" line="702"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Телефон їх залишив. Для видалення з ПК потрібен доступ до всіх файлів на телефоні (Android 11 або новіший).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="686"/>
+        <location filename="rust_strings.h" line="690"/>
         <source>Deleted %1 of %2.</source>
         <translation>Видалено %1 з %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="695"/>
+        <location filename="rust_strings.h" line="699"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>Цього фото вже немає на телефоні.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="696"/>
+        <location filename="rust_strings.h" line="700"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>Телефон не ділиться фото чи файлами з цим ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="697"/>
+        <location filename="rust_strings.h" line="701"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>Телефон зараз не підключено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="699"/>
+        <location filename="rust_strings.h" line="703"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Не вдалося скопіювати фото в буфер обміну.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="700"/>
+        <location filename="rust_strings.h" line="704"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Не вдалося скопіювати фото. Воно в %1.</translation>
     </message>
@@ -11298,12 +11353,12 @@ What it needs
         <translation type="vanished">Не вдалося скопіювати фото. Воно в Downloads\Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="684"/>
+        <location filename="rust_strings.h" line="688"/>
         <source>Copy</source>
         <translation>Копіювати</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="692"/>
+        <location filename="rust_strings.h" line="696"/>
         <source>Save</source>
         <translation>Зберегти</translation>
     </message>
@@ -11670,32 +11725,32 @@ What it needs
 <context>
     <name>PlayOnPhone</name>
     <message>
-        <location filename="rust_strings.h" line="701"/>
+        <location filename="rust_strings.h" line="705"/>
         <source>Connect your phone to play on it.</source>
         <translation>Підключіть телефон, щоб відтворювати на ньому.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="702"/>
+        <location filename="rust_strings.h" line="706"/>
         <source>Media is turned off for %1.</source>
         <translation>Медіа вимкнено для %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="703"/>
+        <location filename="rust_strings.h" line="707"/>
         <source>Opening in %1 on %2. Tap the notification there.</source>
         <translation>Відкриваємо в %1 на %2. Натисніть там сповіщення.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="704"/>
+        <location filename="rust_strings.h" line="708"/>
         <source>Sent to %1. Tap the notification there.</source>
         <translation>Надіслано на %1. Натисніть там сповіщення.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="705"/>
+        <location filename="rust_strings.h" line="709"/>
         <source>Tap the notification on %1 to watch.</source>
         <translation>Натисніть сповіщення на %1, щоб дивитися.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="706"/>
+        <location filename="rust_strings.h" line="710"/>
         <source>Update NectarLink on %1 to play on it.</source>
         <translation>Оновіть NectarLink на %1, щоб відтворювати на ньому.</translation>
     </message>
@@ -11703,12 +11758,12 @@ What it needs
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="rust_strings.h" line="707"/>
+        <location filename="rust_strings.h" line="711"/>
         <source>Connected to OBS.</source>
         <translation>Підключено до OBS.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="708"/>
+        <location filename="rust_strings.h" line="712"/>
         <source>Files can&apos;t be saved in that folder. Choose another one.</source>
         <translation>У цю папку не можна зберігати файли. Виберіть іншу.</translation>
     </message>
@@ -11900,37 +11955,37 @@ What it needs
 <context>
     <name>Recordings</name>
     <message>
-        <location filename="rust_strings.h" line="714"/>
+        <location filename="rust_strings.h" line="718"/>
         <source>Recording from %1 saved</source>
         <translation>Запис з %1 збережено</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="713"/>
+        <location filename="rust_strings.h" line="717"/>
         <source>Open</source>
         <translation>Відкрити</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="715"/>
+        <location filename="rust_strings.h" line="719"/>
         <source>Show in folder</source>
         <translation>Показати в папці</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="710"/>
+        <location filename="rust_strings.h" line="714"/>
         <source>%1 · %2 markers</source>
         <translation>%1 · міток: %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="711"/>
+        <location filename="rust_strings.h" line="715"/>
         <source>%1 · 1 marker</source>
         <translation>%1 · 1 мітка</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="709"/>
+        <location filename="rust_strings.h" line="713"/>
         <source>%1 markers</source>
         <translation>Позначок: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="712"/>
+        <location filename="rust_strings.h" line="716"/>
         <source>1 marker</source>
         <translation>1 позначка</translation>
     </message>
@@ -12117,17 +12172,17 @@ What it needs
 <context>
     <name>ReportRequests</name>
     <message>
-        <location filename="rust_strings.h" line="716"/>
+        <location filename="rust_strings.h" line="720"/>
         <source>%1 asks for this PC&apos;s log</source>
         <translation>%1 просить журнал цього ПК</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="718"/>
+        <location filename="rust_strings.h" line="722"/>
         <source>Don&apos;t share</source>
         <translation>Не ділитися</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="719"/>
+        <location filename="rust_strings.h" line="723"/>
         <source>For a problem report you&apos;re making. The log has no names, messages, files, numbers or addresses. You see the whole report before it&apos;s sent.</source>
         <translation>Для звіту про проблему, який ви створюєте. У журналі немає імен, повідомлень, файлів, номерів чи адрес. Ви побачите весь звіт перед надсиланням.</translation>
     </message>
@@ -12136,62 +12191,62 @@ What it needs
         <translation type="vanished">Звіт №%1. Відкрийте, щоб прочитати на GitHub.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="722"/>
+        <location filename="rust_strings.h" line="726"/>
         <source>Share</source>
         <translation>Поділитися</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="725"/>
+        <location filename="rust_strings.h" line="729"/>
         <source>There&apos;s a reply to your report</source>
         <translation>На ваш звіт відповіли</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="728"/>
+        <location filename="rust_strings.h" line="732"/>
         <source>Your phone</source>
         <translation>Ваш телефон</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="730"/>
+        <location filename="rust_strings.h" line="734"/>
         <source>Your report was closed</source>
         <translation>Ваш звіт закрито</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="721"/>
+        <location filename="rust_strings.h" line="725"/>
         <source>Report #%1. Open it to read it.</source>
         <translation>Звіт #%1. Відкрийте, щоб прочитати.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="720"/>
+        <location filename="rust_strings.h" line="724"/>
         <source>Reply</source>
         <translation>Відповісти</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="727"/>
+        <location filename="rust_strings.h" line="731"/>
         <source>You</source>
         <translation>Ви</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="723"/>
+        <location filename="rust_strings.h" line="727"/>
         <source>Someone with the same problem</source>
         <translation>Хтось із тією ж проблемою</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="729"/>
+        <location filename="rust_strings.h" line="733"/>
         <source>Your reply wasn&apos;t sent</source>
         <translation>Відповідь не надіслано</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="724"/>
+        <location filename="rust_strings.h" line="728"/>
         <source>That&apos;s the most replies for today. Try again tomorrow.</source>
         <translation>Це межа відповідей на сьогодні. Спробуйте завтра.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="726"/>
+        <location filename="rust_strings.h" line="730"/>
         <source>This report can&apos;t take replies any more.</source>
         <translation>Цей звіт більше не приймає відповіді.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="717"/>
+        <location filename="rust_strings.h" line="721"/>
         <source>Check the connection, then send it again from Your reports.</source>
         <translation>Перевірте з&apos;єднання й надішліть знову з розділу «Ваші звіти».</translation>
     </message>
@@ -12404,132 +12459,132 @@ What it needs
 <context>
     <name>SendTo</name>
     <message>
-        <location filename="rust_strings.h" line="736"/>
+        <location filename="rust_strings.h" line="740"/>
         <source>Copied to your phone&apos;s clipboard.</source>
         <translation>Скопійовано в буфер обміну телефона.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="737"/>
+        <location filename="rust_strings.h" line="741"/>
         <source>Couldn&apos;t reach %1.</source>
         <translation>Не вдалося зв&apos;язатися з %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="739"/>
+        <location filename="rust_strings.h" line="743"/>
         <source>Couldn&apos;t send %1</source>
         <translation>Не вдалося надіслати %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="740"/>
+        <location filename="rust_strings.h" line="744"/>
         <source>Couldn&apos;t send to %1</source>
         <translation>Не вдалося надіслати на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="741"/>
+        <location filename="rust_strings.h" line="745"/>
         <source>Couldn&apos;t share with %1</source>
         <translation>Не вдалося поділитися з %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="742"/>
+        <location filename="rust_strings.h" line="746"/>
         <source>File failed integrity check; partial file kept to resume.</source>
         <translation>Файл не пройшов перевірку цілісності; частковий файл збережено для продовження.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="747"/>
+        <location filename="rust_strings.h" line="751"/>
         <source>Send to %1 with NectarLink</source>
         <translation>Надіслати на %1 через NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="748"/>
+        <location filename="rust_strings.h" line="752"/>
         <source>Send with NectarLink</source>
         <translation>Надіслати через NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="749"/>
+        <location filename="rust_strings.h" line="753"/>
         <source>Sending to %1…</source>
         <translation>Надсилання на %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="750"/>
+        <location filename="rust_strings.h" line="754"/>
         <source>Sent to %1</source>
         <translation>Надіслано на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="753"/>
+        <location filename="rust_strings.h" line="757"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>Передача не вдалася.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="756"/>
+        <location filename="rust_strings.h" line="760"/>
         <source>Waiting for %1…</source>
         <translation>Чекаємо на %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="731"/>
+        <location filename="rust_strings.h" line="735"/>
         <source>%1 doesn&apos;t accept files from this PC.</source>
         <translation>%1 не приймає файли з цього ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="732"/>
+        <location filename="rust_strings.h" line="736"/>
         <source>%1 is offline. Will send when it&apos;s back.</source>
         <translation>%1 не в мережі. Надішлеться, коли повернеться.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="733"/>
+        <location filename="rust_strings.h" line="737"/>
         <source>%1 is out of space.</source>
         <translation>На %1 закінчилося місце.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="735"/>
+        <location filename="rust_strings.h" line="739"/>
         <source>Cancel</source>
         <translation>Скасувати</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="743"/>
+        <location filename="rust_strings.h" line="747"/>
         <source>Files are turned off for this device. Turn them on in NectarLink.</source>
         <translation>Файли для цього пристрою вимкнено. Увімкніть їх у NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="746"/>
+        <location filename="rust_strings.h" line="750"/>
         <source>Paused</source>
         <translation>Призупинено</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="734"/>
+        <location filename="rust_strings.h" line="738"/>
         <source>%1 of %2</source>
         <translation>%1 з %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="738"/>
+        <location filename="rust_strings.h" line="742"/>
         <source>Couldn&apos;t send</source>
         <translation>Не вдалося надіслати</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="744"/>
+        <location filename="rust_strings.h" line="748"/>
         <source>No phone paired</source>
         <translation>Немає спареного телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="745"/>
+        <location filename="rust_strings.h" line="749"/>
         <source>Pair your phone in NectarLink to share with it.</source>
         <translation>Спарте телефон у NectarLink, щоб ділитися з ним.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="751"/>
+        <location filename="rust_strings.h" line="755"/>
         <source>That device isn&apos;t paired with this PC anymore.</source>
         <translation>Цей пристрій більше не спарено з цим ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="752"/>
+        <location filename="rust_strings.h" line="756"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Забагато файлів, щоб надіслати за раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="754"/>
+        <location filename="rust_strings.h" line="758"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Там немає чого надсилати.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="755"/>
+        <location filename="rust_strings.h" line="759"/>
         <source>Those files can&apos;t be read.</source>
         <translation>Ці файли не вдається прочитати.</translation>
     </message>
@@ -13917,15 +13972,12 @@ What it needs
         <translation>З&apos;являється, коли вказівник біля верхнього краю вікна. Якщо вимкнено, Ctrl+Shift+T у вікні знову її покаже.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1441"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1445"/>
         <source>Mark texts read on the phone</source>
-        <translation>Позначати повідомлення прочитаними на телефоні</translation>
+        <translation type="vanished">Позначати повідомлення прочитаними на телефоні</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1443"/>
         <source>Reading a conversation here marks it read on the phone too, in its messaging app.</source>
-        <translation>Розмова, прочитана тут, позначається прочитаною і на телефоні, у його застосунку для повідомлень.</translation>
+        <translation type="vanished">Розмова, прочитана тут, позначається прочитаною і на телефоні, у його застосунку для повідомлень.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1457"/>
@@ -14868,6 +14920,17 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="1195"/>
         <source>Pair</source>
         <translation>Спарити</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1441"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1445"/>
+        <source>Sync read state with the phone</source>
+        <translation>Синхронізувати стан прочитання з телефоном</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1443"/>
+        <source>Reading a conversation here marks it read on the phone, and marking it unread here marks it unread there. Messaging apps such as Google Messages keep their own state too, so their badge may not change.</source>
+        <translation>Розмова, прочитана тут, позначається прочитаною на телефоні, а позначена тут непрочитаною стає непрочитаною і там. Застосунки для повідомлень, як-от Google Повідомлення, зберігають і власний стан, тому їхній лічильник може не змінитися.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1469"/>
@@ -16434,127 +16497,127 @@ What it needs
 <context>
     <name>Setup</name>
     <message>
-        <location filename="rust_strings.h" line="759"/>
+        <location filename="rust_strings.h" line="763"/>
         <source>Choose a folder on a drive inside this PC, not a USB or network drive.</source>
         <translation>Виберіть папку на внутрішньому диску цього ПК, а не на USB чи мережевому диску.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="760"/>
+        <location filename="rust_strings.h" line="764"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>Виберіть папку на одному з дисків цього ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="763"/>
+        <location filename="rust_strings.h" line="767"/>
         <source>Couldn&apos;t start setup: %1</source>
         <translation>Не вдалося запустити встановлення: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="764"/>
+        <location filename="rust_strings.h" line="768"/>
         <source>Couldn&apos;t uninstall NectarLink: %1</source>
         <translation>Не вдалося видалити NectarLink: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="769"/>
+        <location filename="rust_strings.h" line="773"/>
         <source>Setup can&apos;t use that folder. Choose another one.</source>
         <translation>Інсталятор не може використати цю папку. Виберіть іншу.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="770"/>
+        <location filename="rust_strings.h" line="774"/>
         <source>Setup is taking too long. Try again after restarting the PC.</source>
         <translation>Встановлення триває надто довго. Спробуйте ще раз після перезавантаження ПК.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="772"/>
+        <location filename="rust_strings.h" line="776"/>
         <source>Setup stopped with code %1.</source>
         <translation>Встановлення зупинилося з кодом %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="773"/>
+        <location filename="rust_strings.h" line="777"/>
         <source>That drive can&apos;t keep the app&apos;s files safe (it isn&apos;t NTFS). Choose another drive.</source>
         <translation>Цей диск не може надійно зберігати файли застосунку (він не NTFS). Виберіть інший диск.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="774"/>
+        <location filename="rust_strings.h" line="778"/>
         <source>That folder&apos;s path is too long. Choose one closer to the top of a drive.</source>
         <translation>Шлях до цієї папки задовгий. Виберіть ближчу до кореня диска.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="775"/>
+        <location filename="rust_strings.h" line="779"/>
         <source>The uninstaller is missing. Reinstall NectarLink, then uninstall it.</source>
         <translation>Деінсталятора немає. Перевстановіть NectarLink, а потім видаліть його.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="776"/>
+        <location filename="rust_strings.h" line="780"/>
         <source>There&apos;s a file named %1 there. Choose another place.</source>
         <translation>Там є файл з назвою %1. Виберіть інше місце.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="777"/>
+        <location filename="rust_strings.h" line="781"/>
         <source>There&apos;s already a %1 folder there with files in it. Choose another place.</source>
         <translation>Там уже є папка %1 з файлами. Виберіть інше місце.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="778"/>
+        <location filename="rust_strings.h" line="782"/>
         <source>Uninstall stopped with code %1.</source>
         <translation>Видалення зупинилося з кодом %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="780"/>
+        <location filename="rust_strings.h" line="784"/>
         <source>Updates here will ask for your permission each time.</source>
         <translation>Оновлення тут щоразу проситимуть вашого дозволу.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="757"/>
+        <location filename="rust_strings.h" line="761"/>
         <source>Adding shortcuts</source>
         <translation>Додавання ярликів</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="758"/>
+        <location filename="rust_strings.h" line="762"/>
         <source>Allowing through Windows Firewall</source>
         <translation>Дозвіл у брандмауері Windows</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="761"/>
+        <location filename="rust_strings.h" line="765"/>
         <source>Closing NectarLink</source>
         <translation>Закриття NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="762"/>
+        <location filename="rust_strings.h" line="766"/>
         <source>Copying files</source>
         <translation>Копіювання файлів</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="765"/>
+        <location filename="rust_strings.h" line="769"/>
         <source>Not enough space on the disk.</source>
         <translation>Недостатньо місця на диску.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="766"/>
+        <location filename="rust_strings.h" line="770"/>
         <source>Removing files</source>
         <translation>Видалення файлів</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="767"/>
+        <location filename="rust_strings.h" line="771"/>
         <source>Setting up the firewall</source>
         <translation>Налаштування брандмауера</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="768"/>
+        <location filename="rust_strings.h" line="772"/>
         <source>Setting up updates</source>
         <translation>Налаштування оновлень</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="771"/>
+        <location filename="rust_strings.h" line="775"/>
         <source>Setup needs your permission to install. Nothing was changed.</source>
         <translation>Для встановлення потрібен ваш дозвіл. Нічого не змінено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="779"/>
+        <location filename="rust_strings.h" line="783"/>
         <source>Uninstalling needs your permission. Nothing was changed.</source>
         <translation>Для видалення потрібен ваш дозвіл. Нічого не змінено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="781"/>
+        <location filename="rust_strings.h" line="785"/>
         <source>Waiting for permission</source>
         <translation>Очікування дозволу</translation>
     </message>
@@ -16965,22 +17028,22 @@ What it needs
 <context>
     <name>Shortcuts</name>
     <message>
-        <location filename="rust_strings.h" line="782"/>
+        <location filename="rust_strings.h" line="786"/>
         <source>Open Command Palette</source>
         <translation>Відкрити палітру команд</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="783"/>
+        <location filename="rust_strings.h" line="787"/>
         <source>Open File Shelf</source>
         <translation>Відкрити Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="784"/>
+        <location filename="rust_strings.h" line="788"/>
         <source>Scan document with phone</source>
         <translation>Відсканувати документ телефоном</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="785"/>
+        <location filename="rust_strings.h" line="789"/>
         <source>Take photo with phone</source>
         <translation>Сфотографувати телефоном</translation>
     </message>
@@ -17016,22 +17079,22 @@ What it needs
 <context>
     <name>Storage</name>
     <message>
-        <location filename="rust_strings.h" line="786"/>
+        <location filename="rust_strings.h" line="790"/>
         <source>%1&apos;s files aren&apos;t shared with this PC</source>
         <translation>Файли %1 не спільні з цим ПК</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="787"/>
+        <location filename="rust_strings.h" line="791"/>
         <source>On the phone, allow All files access for NectarLink.</source>
         <translation>На телефоні дозвольте NectarLink доступ до всіх файлів.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="788"/>
+        <location filename="rust_strings.h" line="792"/>
         <source>On the phone, turn on Browse this phone&apos;s storage in File Explorer in NectarLink.</source>
         <translation>На телефоні в NectarLink увімкніть «Переглядати сховище цього телефона у Провіднику».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="789"/>
+        <location filename="rust_strings.h" line="793"/>
         <source>Phone storage folder is not available</source>
         <translation>Тека сховища телефона недоступна</translation>
     </message>
@@ -17039,152 +17102,152 @@ What it needs
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="rust_strings.h" line="790"/>
+        <location filename="rust_strings.h" line="794"/>
         <source>App window #%1</source>
         <translation>Вікно застосунку №%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="791"/>
+        <location filename="rust_strings.h" line="795"/>
         <source>Clip (removed from clipboard history)</source>
         <translation>Фрагмент (вилучено з історії буфера обміну)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="792"/>
+        <location filename="rust_strings.h" line="796"/>
         <source>Copied image</source>
         <translation>Скопійоване зображення</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="793"/>
+        <location filename="rust_strings.h" line="797"/>
         <source>Copied link to clipboard.</source>
         <translation>Посилання скопійовано в буфер обміну.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="794"/>
+        <location filename="rust_strings.h" line="798"/>
         <source>Copied to clipboard.</source>
         <translation>Скопійовано в буфер обміну.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="795"/>
+        <location filename="rust_strings.h" line="799"/>
         <source>From %1</source>
         <translation>З %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="796"/>
+        <location filename="rust_strings.h" line="800"/>
         <source>In progress</source>
         <translation>Виконується</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="797"/>
+        <location filename="rust_strings.h" line="801"/>
         <source>No phone is paired yet.</source>
         <translation>Жоден телефон ще не спарено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="798"/>
+        <location filename="rust_strings.h" line="802"/>
         <source>Opened from %1</source>
         <translation>Відкрито з %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="799"/>
+        <location filename="rust_strings.h" line="803"/>
         <source>Opened on %1</source>
         <translation>Відкрито на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="800"/>
+        <location filename="rust_strings.h" line="804"/>
         <source>Phone microphone</source>
         <translation>Мікрофон телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="801"/>
+        <location filename="rust_strings.h" line="805"/>
         <source>Phone webcam</source>
         <translation>Вебкамера телефона</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="802"/>
+        <location filename="rust_strings.h" line="806"/>
         <source>Recorded on %1</source>
         <translation>Записано на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="803"/>
+        <location filename="rust_strings.h" line="807"/>
         <source>Saved from %1</source>
         <translation>Збережено з %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="804"/>
+        <location filename="rust_strings.h" line="808"/>
         <source>Screen mirroring</source>
         <translation>Дублювання екрана</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="805"/>
+        <location filename="rust_strings.h" line="809"/>
         <source>Sending to %1…</source>
         <translation>Надсилання на %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="806"/>
+        <location filename="rust_strings.h" line="810"/>
         <source>Sent clip to %1.</source>
         <translation>Фрагмент надіслано на %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="808"/>
+        <location filename="rust_strings.h" line="812"/>
         <source>Sent to %1</source>
         <translation>Надіслано на %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="809"/>
+        <location filename="rust_strings.h" line="813"/>
         <source>Session</source>
         <translation>Сеанс</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="810"/>
+        <location filename="rust_strings.h" line="814"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>Цього фрагмента вже немає в історії буфера обміну.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="811"/>
+        <location filename="rust_strings.h" line="815"/>
         <source>That entry couldn&apos;t be removed. Try again.</source>
         <translation>Не вдалося вилучити запис. Спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="812"/>
+        <location filename="rust_strings.h" line="816"/>
         <source>That file was moved or deleted.</source>
         <translation>Цей файл переміщено або видалено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="813"/>
+        <location filename="rust_strings.h" line="817"/>
         <source>That isn&apos;t a web link.</source>
         <translation>Це не вебпосилання.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="814"/>
+        <location filename="rust_strings.h" line="818"/>
         <source>That photo was moved or deleted.</source>
         <translation>Це фото переміщено або видалено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="815"/>
+        <location filename="rust_strings.h" line="819"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
         <translation>Не вдалося очистити Timeline. Спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="816"/>
+        <location filename="rust_strings.h" line="820"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Не вдалося скопіювати фото в буфер обміну.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="817"/>
+        <location filename="rust_strings.h" line="821"/>
         <source>Voice recording</source>
         <translation>Голосовий запис</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="818"/>
+        <location filename="rust_strings.h" line="822"/>
         <source>With %1</source>
         <translation>З %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="819"/>
+        <location filename="rust_strings.h" line="823"/>
         <source>device</source>
         <translation>пристрій</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="807"/>
+        <location filename="rust_strings.h" line="811"/>
         <source>Sent note to %1.</source>
         <translation>Нотатку надіслано на %1.</translation>
     </message>
@@ -17515,52 +17578,52 @@ What it needs
 <context>
     <name>Transfers</name>
     <message>
-        <location filename="rust_strings.h" line="824"/>
+        <location filename="rust_strings.h" line="828"/>
         <source>Accept in NectarLink to save to %1</source>
         <translation>Прийміть у NectarLink, щоб зберегти в %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="826"/>
+        <location filename="rust_strings.h" line="830"/>
         <source>Files are turned off for that device.</source>
         <translation>Файли для цього пристрою вимкнено.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="827"/>
+        <location filename="rust_strings.h" line="831"/>
         <source>From %1, opened from %2</source>
         <translation>Від %1, відкрито з %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="828"/>
+        <location filename="rust_strings.h" line="832"/>
         <source>From %1, saved in %2</source>
         <translation>Від %1, збережено в %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="829"/>
+        <location filename="rust_strings.h" line="833"/>
         <source>Nearby device</source>
         <translation>Пристрій поблизу</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="832"/>
+        <location filename="rust_strings.h" line="836"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Забагато файлів, щоб надіслати за раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="834"/>
+        <location filename="rust_strings.h" line="838"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Там немає чого надсилати.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="830"/>
+        <location filename="rust_strings.h" line="834"/>
         <source>Open</source>
         <translation>Відкрити</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="831"/>
+        <location filename="rust_strings.h" line="835"/>
         <source>Show in folder</source>
         <translation>Показати в папці</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="833"/>
+        <location filename="rust_strings.h" line="837"/>
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</source>
         <translation>Папка для отриманих файлів недоступна, тож вони зберігаються в %1. Перевірте Налаштування › Файли й синхронізація.</translation>
     </message>
@@ -17577,27 +17640,27 @@ What it needs
         <translation type="vanished">Від %1, збережено в Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="820"/>
+        <location filename="rust_strings.h" line="824"/>
         <source>%1 files</source>
         <translation>Файлів: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="821"/>
+        <location filename="rust_strings.h" line="825"/>
         <source>%1 items</source>
         <translation>Елементів: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="822"/>
+        <location filename="rust_strings.h" line="826"/>
         <source>%1 wants to send %2</source>
         <translation>%1 хоче надіслати: %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="823"/>
+        <location filename="rust_strings.h" line="827"/>
         <source>Accept</source>
         <translation>Прийняти</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="825"/>
+        <location filename="rust_strings.h" line="829"/>
         <source>Decline</source>
         <translation>Відхилити</translation>
     </message>
@@ -17742,12 +17805,12 @@ What it needs
 <context>
     <name>Unlock</name>
     <message>
-        <location filename="rust_strings.h" line="835"/>
+        <location filename="rust_strings.h" line="839"/>
         <source>Set up unlocking with %1 again</source>
         <translation>Знову налаштуйте розблокування з %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="836"/>
+        <location filename="rust_strings.h" line="840"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
         <translation>Windows не прийняла збережений для цього пароль, тож, мабуть, його змінено. Налаштуйте знову в «Розблоковувати цей ПК телефоном».</translation>
     </message>
@@ -17755,92 +17818,92 @@ What it needs
 <context>
     <name>Updater</name>
     <message>
-        <location filename="rust_strings.h" line="837"/>
+        <location filename="rust_strings.h" line="841"/>
         <source>Couldn&apos;t check for updates. Check your internet connection.</source>
         <translation>Не вдалося перевірити оновлення. Перевірте інтернет-з&apos;єднання.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="838"/>
+        <location filename="rust_strings.h" line="842"/>
         <source>NectarLink %1 is available</source>
         <translation>Доступний NectarLink %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="839"/>
+        <location filename="rust_strings.h" line="843"/>
         <source>NectarLink %1 is available.</source>
         <translation>Доступний NectarLink %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="840"/>
+        <location filename="rust_strings.h" line="844"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>NectarLink досі на попередній версії. Спробуйте ще раз з налаштувань.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="841"/>
+        <location filename="rust_strings.h" line="845"/>
         <source>NectarLink is up to date.</source>
         <translation>NectarLink оновлено до останньої версії.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="842"/>
+        <location filename="rust_strings.h" line="846"/>
         <source>NectarLink is updated to %1</source>
         <translation>NectarLink оновлено до %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="843"/>
+        <location filename="rust_strings.h" line="847"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="844"/>
+        <location filename="rust_strings.h" line="848"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="845"/>
+        <location filename="rust_strings.h" line="849"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>Завантаження пошкоджене, тому його не встановлено. Спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="846"/>
+        <location filename="rust_strings.h" line="850"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>Не вдалося завантажити оновлення. Перевірте інтернет-з&apos;єднання й спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="847"/>
+        <location filename="rust_strings.h" line="851"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>Не вдалося зберегти оновлення. Перевірте, чи є вільне місце, і спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="848"/>
+        <location filename="rust_strings.h" line="852"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>Не вдалося запустити оновлення. Спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="849"/>
+        <location filename="rust_strings.h" line="853"/>
         <source>The update didn&apos;t install</source>
         <translation>Оновлення не встановилося</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="850"/>
+        <location filename="rust_strings.h" line="854"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>Оновлення встановлено. Перезапустіть NectarLink, щоб ним користуватися.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="853"/>
+        <location filename="rust_strings.h" line="857"/>
         <source>Update now, or later from Settings.</source>
         <translation>Оновіть зараз або пізніше в налаштуваннях.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="854"/>
+        <location filename="rust_strings.h" line="858"/>
         <source>Your phone reconnects on its own.</source>
         <translation>Телефон перепідключиться сам.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="852"/>
+        <location filename="rust_strings.h" line="856"/>
         <source>Update</source>
         <translation>Оновить</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="851"/>
+        <location filename="rust_strings.h" line="855"/>
         <source>There&apos;s no update to install.</source>
         <translation>Немає оновлень для встановлення.</translation>
     </message>
@@ -18398,17 +18461,17 @@ What it needs
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="855"/>
+        <location filename="rust_strings.h" line="859"/>
         <source>Starting camera on %1…</source>
         <translation>Запуск камери на %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="856"/>
+        <location filename="rust_strings.h" line="860"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>Трансляція %1 × %2 · %3 кадр/с з %4</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="857"/>
+        <location filename="rust_strings.h" line="861"/>
         <source>This PC can&apos;t decode the phone&apos;s camera video.</source>
         <translation>Цей ПК не може декодувати відео з камери телефона.</translation>
     </message>
