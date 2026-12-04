@@ -91,23 +91,64 @@ const PUBLIC_KEY_VALUE: &str = "UnlockKey";
 pub const REGISTER_ARG: &str = "--register-unlock";
 pub const UNREGISTER_ARG: &str = "--unregister-unlock";
 
-/// Where the elevated step leaves why it failed, for the app to log (#567).
-/// The same user's temp folder, unless another account approved the prompt.
-fn failure_note() -> PathBuf {
-    std::env::temp_dir().join("nectarlink-unlock-setup-error.txt")
+/// Which part of the elevated step failed, for the app to log (#567). The app
+/// learns it from the exit code alone: nothing is written for it to read,
+/// since a file both could reach is one the account that asked could also
+/// put there or replace first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SetupFailure {
+    /// The sign-in DLL isn't next to the app in Program Files.
+    NotInProgramFiles,
+    /// The machine key couldn't be made, opened or protected.
+    MachineKey,
+    /// The registry couldn't be changed.
+    Registry,
 }
 
-/// Elevated side: keeps `reason` for the app that asked.
-pub fn note_failure(reason: &str) {
-    let _ = std::fs::write(failure_note(), reason);
+impl SetupFailure {
+    const ALL: [SetupFailure; 3] =
+        [SetupFailure::NotInProgramFiles, SetupFailure::MachineKey, SetupFailure::Registry];
+
+    /// The elevated step's exit code. Clear of 0 (done) and 1 (any other failure).
+    pub fn exit_code(self) -> u8 {
+        match self {
+            SetupFailure::NotInProgramFiles => 10,
+            SetupFailure::MachineKey => 11,
+            SetupFailure::Registry => 12,
+        }
+    }
+
+    pub fn from_exit_code(code: u32) -> Option<Self> {
+        Self::ALL.into_iter().find(|failure| u32::from(failure.exit_code()) == code)
+    }
+
+    /// For the log.
+    pub fn reason(self) -> &'static str {
+        match self {
+            SetupFailure::NotInProgramFiles => "the sign-in DLL isn't next to the app in Program Files",
+            SetupFailure::MachineKey => "the machine key couldn't be set up",
+            SetupFailure::Registry => "the registry couldn't be changed",
+        }
+    }
 }
 
-/// Why the last elevated step failed, if it said; read once.
-pub fn take_failure() -> Option<String> {
-    let path = failure_note();
-    let reason = std::fs::read_to_string(&path).ok();
-    let _ = std::fs::remove_file(&path);
-    reason.map(|r| r.trim().to_owned()).filter(|r| !r.is_empty())
+/// Why the elevated step failed: which part, and what Windows said.
+#[derive(Debug)]
+pub struct SetupError {
+    pub failure: SetupFailure,
+    pub detail: String,
+}
+
+impl SetupError {
+    fn new(failure: SetupFailure, detail: impl Into<String>) -> Self {
+        SetupError { failure, detail: detail.into() }
+    }
+}
+
+impl std::fmt::Display for SetupError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.failure.reason(), self.detail)
+    }
 }
 
 const CLASSES: &str = r"SOFTWARE\Classes\CLSID";
@@ -498,29 +539,38 @@ fn delete_machine_key() {
 }
 
 /// Registers the credential provider (run elevated, with [`REGISTER_ARG`]).
-pub fn register_hklm() -> Result<(), String> {
-    let dll = dll_path().ok_or("can't find nectarlink_credprov.dll")?;
+pub fn register_hklm() -> Result<(), SetupError> {
+    let dll = dll_path().ok_or_else(|| {
+        SetupError::new(SetupFailure::NotInProgramFiles, "can't find nectarlink_credprov.dll")
+    })?;
     if !protected(&dll) {
-        return Err(format!("{} isn't in Program Files; not registering it", dll.display()));
+        return Err(SetupError::new(
+            SetupFailure::NotInProgramFiles,
+            format!("{} isn't in Program Files; not registering it", dll.display()),
+        ));
     }
     let dll = dll.to_string_lossy();
-    let public = to_hex(&machine_key_public()?);
+    let public = to_hex(&machine_key_public().map_err(|e| SetupError::new(SetupFailure::MachineKey, e))?);
     let class = format!(r"{CLASSES}\{CLSID_TEXT}");
+    let registry = |e: String| SetupError::new(SetupFailure::Registry, e);
     crate::win::vcam::create_and_set(
         HKEY_LOCAL_MACHINE,
         &class,
         &[(None, "NectarLink unlock with phone"), (Some(PUBLIC_KEY_VALUE), &public)],
-    )?;
+    )
+    .map_err(registry)?;
     crate::win::vcam::create_and_set(
         HKEY_LOCAL_MACHINE,
         &format!(r"{class}\InprocServer32"),
         &[(None, dll.as_ref()), (Some("ThreadingModel"), "Apartment")],
-    )?;
+    )
+    .map_err(registry)?;
     crate::win::vcam::create_and_set(
         HKEY_LOCAL_MACHINE,
         &format!(r"{PROVIDERS}\{CLSID_TEXT}"),
         &[(None, "NectarLink")],
     )
+    .map_err(registry)
 }
 
 /// A local, paired phone requested a fresh biometric prompt. No credential is held here.
@@ -585,13 +635,16 @@ fn requested_phone(session: u32, take: bool) -> Option<DeviceId> {
 
 /// Removes the credential provider (run elevated, with [`UNREGISTER_ARG`]; the
 /// uninstaller does it too).
-pub fn unregister_hklm() -> Result<(), String> {
+pub fn unregister_hklm() -> Result<(), SetupError> {
     delete_machine_key();
     for subkey in [format!(r"{PROVIDERS}\{CLSID_TEXT}"), format!(r"{CLASSES}\{CLSID_TEXT}")] {
         // SAFETY: deleting a key by name.
         let status = unsafe { RegDeleteTreeW(HKEY_LOCAL_MACHINE, &HSTRING::from(subkey.as_str())) };
         if status != ERROR_SUCCESS && status != ERROR_FILE_NOT_FOUND && status != ERROR_PATH_NOT_FOUND {
-            return Err(format!("RegDeleteTreeW({subkey}) failed: {}", status.0));
+            return Err(SetupError::new(
+                SetupFailure::Registry,
+                format!("RegDeleteTreeW({subkey}) failed: {}", status.0),
+            ));
         }
     }
     Ok(())
@@ -641,6 +694,36 @@ pub fn current_user_name() -> String {
         .unwrap_or_default()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LogonOutcome {
+    Success,
+    WrongPassword,
+    Unavailable,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PasswordVerdict {
+    Accepted,
+    Rejected,
+    Unknown,
+}
+
+/// What a set of logon attempts says about a password. A Microsoft account's
+/// password can be refused for a network logon yet accepted for an interactive
+/// one, so one `ERROR_LOGON_FAILURE` is not enough to call it wrong.
+fn password_verdict(outcomes: &[LogonOutcome]) -> PasswordVerdict {
+    let mut wrong = false;
+    let mut unavailable = false;
+    for outcome in outcomes {
+        match outcome {
+            LogonOutcome::Success => return PasswordVerdict::Accepted,
+            LogonOutcome::WrongPassword => wrong = true,
+            LogonOutcome::Unavailable => unavailable = true,
+        }
+    }
+    if wrong && !unavailable { PasswordVerdict::Rejected } else { PasswordVerdict::Unknown }
+}
+
 /// Checks `password` with Windows for the signed-in user. `Ok(false)` when
 /// it's wrong; `Err` when Windows couldn't say (the lock screen will).
 pub fn password_ok(password: &str) -> Result<bool, String> {
@@ -649,6 +732,7 @@ pub fn password_ok(password: &str) -> Result<bool, String> {
     let (domain, user) = (HSTRING::from(domain), HSTRING::from(user));
     let mut wide: Vec<u16> = password.encode_utf16().chain(std::iter::once(0)).collect();
     let mut last = String::new();
+    let mut outcomes = Vec::new();
     // A network check first (no session made); Microsoft accounts may only take
     // an interactive one.
     for kind in [LOGON32_LOGON_NETWORK, LOGON32_LOGON_INTERACTIVE] {
@@ -661,18 +745,24 @@ pub fn password_ok(password: &str) -> Result<bool, String> {
             Ok(()) => {
                 // SAFETY: a token LogonUserW returned.
                 let _ = unsafe { CloseHandle(token) };
-                wide.fill(0);
-                return Ok(true);
+                outcomes.push(LogonOutcome::Success);
+                break;
             }
             Err(e) if e.code() == ERROR_LOGON_FAILURE.to_hresult() => {
-                wide.fill(0);
-                return Ok(false);
+                outcomes.push(LogonOutcome::WrongPassword);
             }
-            Err(e) => last = e.message(),
+            Err(e) => {
+                last = e.message();
+                outcomes.push(LogonOutcome::Unavailable);
+            }
         }
     }
     wide.fill(0);
-    Err(last)
+    match password_verdict(&outcomes) {
+        PasswordVerdict::Accepted => Ok(true),
+        PasswordVerdict::Rejected => Ok(false),
+        PasswordVerdict::Unknown => Err(last),
+    }
 }
 
 // ---- The pipe the credential provider asks on ----
@@ -1333,6 +1423,16 @@ mod tests {
     // No test tries a wrong password: each failed check counts toward Windows'
     // account lockout on the PC running the tests.
 
+    #[test]
+    fn a_network_logon_refusal_does_not_end_the_password_check() {
+        use LogonOutcome::{Success, Unavailable, WrongPassword};
+        use PasswordVerdict::{Accepted, Rejected, Unknown};
+        assert_eq!(password_verdict(&[WrongPassword, Success]), Accepted);
+        assert_eq!(password_verdict(&[WrongPassword, WrongPassword]), Rejected);
+        assert_eq!(password_verdict(&[WrongPassword, Unavailable]), Unknown);
+        assert_eq!(password_verdict(&[Unavailable]), Unknown);
+    }
+
     const SID: &str = "S-1-5-21-1004336348-1177238915-682003330-1001";
     const LOGON: i64 = 134_090_000_000_000_000;
 
@@ -1582,5 +1682,20 @@ mod tests {
         assert_eq!(export_fail.steps, ["open", "read_dacl", "apply_dacl", "export", "restore_dacl", "free"]);
         assert_eq!(export_fail.current_dacl, b"old");
         assert_eq!(export_fail.freed, 1);
+    }
+
+    #[test]
+    fn a_failed_setup_says_which_part_by_its_exit_code() {
+        for failure in SetupFailure::ALL {
+            let code = failure.exit_code();
+            // Never "done", nor the code any other failure ends with.
+            assert!(code > 1, "{failure:?}");
+            assert_eq!(SetupFailure::from_exit_code(u32::from(code)), Some(failure));
+        }
+        for other in [0, 1, 2, 259, u32::MAX] {
+            assert_eq!(SetupFailure::from_exit_code(other), None, "{other}");
+        }
+        let error = SetupError::new(SetupFailure::Registry, "RegDeleteTreeW(x) failed: 5");
+        assert_eq!(error.to_string(), "the registry couldn't be changed: RegDeleteTreeW(x) failed: 5");
     }
 }

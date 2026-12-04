@@ -8,8 +8,13 @@ import app.nectarlink
 Item {
     id: page
     property bool active: false
-    onActiveChanged: DeckController.setPageActive(active)
-    Component.onCompleted: if (active) DeckController.setPageActive(true)
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+    readonly property bool liveActive: active && windowShown
+    onLiveActiveChanged: DeckController.setPageActive(liveActive)
+    Component.onCompleted: if (liveActive) DeckController.setPageActive(true)
     Component.onDestruction: DeckController.setPageActive(false)
 
     visible: active

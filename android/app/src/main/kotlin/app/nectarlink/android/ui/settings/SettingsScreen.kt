@@ -49,7 +49,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -62,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.nectarlink.android.ui.AppLanguage
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.res.pluralStringResource
@@ -294,7 +295,7 @@ fun SettingsScreen(
                             var expanded by remember { mutableStateOf(false) }
                             Box {
                                 IconButton(onClick = { expanded = true }) {
-                                    Icon(painterResource(R.drawable.ic_more_vertical), contentDescription = stringResource(R.string.app_menu))
+                                    Icon(painterResource(NectarIcons.MoreVertical), contentDescription = stringResource(R.string.app_menu))
                                 }
                                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                                     DropdownMenuItem(
@@ -602,10 +603,11 @@ fun SettingsScreen(
                                             },
                                     ) {
                                         if (isSelected) {
-                                            Text(
-                                                text = "✓",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = if (isBlackSeed) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
+                                            Icon(
+                                                painter = painterResource(NectarIcons.CheckLight),
+                                                contentDescription = null,
+                                                tint = if (isBlackSeed) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
+                                                modifier = Modifier.size(NectarIconSize.Sm),
                                             )
                                         }
                                     }
@@ -813,7 +815,7 @@ fun SettingsScreen(
                                         modifier = Modifier.semantics { contentDescription = autoStartTitle },
                                     )
                                 }
-                                val mirrorAsk by app.nectarlink.android.mirror.MirrorAsk.pcs(context).collectAsState()
+                                val mirrorAsk by app.nectarlink.android.mirror.MirrorAsk.pcs(context).collectAsStateWithLifecycle()
                                 val mirrorAskTitle = stringResource(R.string.mirror_ask_toggle)
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -832,7 +834,7 @@ fun SettingsScreen(
                                     )
                                 }
                                 // Clearing and turning apps off from this PC (#762): off until the user says.
-                                val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsState()
+                                val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsStateWithLifecycle()
                                 val manageAppsTitle = stringResource(R.string.manage_apps_toggle)
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -876,8 +878,8 @@ fun SettingsScreen(
                                     modifier = Modifier.semantics { contentDescription = linksTitle },
                                 )
                             }
-                            val notShared by app.nectarlink.android.clipboard.ClipboardPeers.notShared(context).collectAsState()
-                            val notAccepted by app.nectarlink.android.clipboard.ClipboardPeers.notAccepted(context).collectAsState()
+                            val notShared by app.nectarlink.android.clipboard.ClipboardPeers.notShared(context).collectAsStateWithLifecycle()
+                            val notAccepted by app.nectarlink.android.clipboard.ClipboardPeers.notAccepted(context).collectAsStateWithLifecycle()
                             val clipShareTitle = stringResource(R.string.clip_share_toggle)
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -1028,6 +1030,8 @@ fun SettingsScreen(
                     highlighted = pulsingSectionKey == "control",
                 ) {
                     ControlAccess(state.inputAccess)
+                    SettingRowDivider()
+                    HidePhoneKeyboardSetting()
                     if (!state.hideElevated) {
                         SettingRowDivider()
                         ElevatedAccess()
@@ -1037,7 +1041,7 @@ fun SettingsScreen(
                         state.hideElevated,
                     )
                     SettingRowDivider()
-                    BankingPauseAccess()
+                    BankingPauseAccess(hideElevated = state.hideElevated)
                     SettingRowDivider()
                     DndAccess(state.dndAccess)
                     SettingRowDivider()
@@ -1885,6 +1889,30 @@ private fun ControlAccess(on: Boolean) {
             )
             OutlinedButton(onClick = { openAppInfoSettings(context) }) { Text(stringResource(R.string.action_app_info)) }
         }
+    }
+}
+
+/** Hides the phone's on-screen keyboard while a PC types on this phone (#921). */
+@Composable
+private fun HidePhoneKeyboardSetting() {
+    val context = LocalContext.current
+    val on by app.nectarlink.android.mirror.SoftKeyboardHider.enabled.collectAsStateWithLifecycle()
+    val title = stringResource(R.string.settings_hide_phone_keyboard)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_hide_phone_keyboard_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = { app.nectarlink.android.mirror.SoftKeyboardHider.setEnabled(context, it) },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
+        )
     }
 }
 

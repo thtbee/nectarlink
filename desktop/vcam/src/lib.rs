@@ -20,12 +20,14 @@ use windows::{
     core::{GUID, HRESULT, IUnknown, Interface},
 };
 
+pub mod channel;
 #[cfg(windows)]
 pub mod gpu;
 pub mod shm;
 #[cfg(windows)]
 pub mod source;
 
+pub use channel::CameraChannel;
 pub use shm::{
     DEFAULT_MAPPING_NAME, LOCAL_MAPPING_NAME, MAX_FRAME_BYTES, MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping,
     bgrx_to_nv12, fit_bgrx_aspect, render_placeholder_bgrx,

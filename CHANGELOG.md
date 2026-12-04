@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Set the PC's volume from the phone's sound banner.** While the phone's sound plays on the PC,
+  the banner on Home has a **Volume** slider next to **Stop**, so an app that takes the volume
+  buttons no longer leaves you without a control. It sets the same level as the PC's **Phone
+  sound volume** and Android's cast volume, and the chevron folds it away. Thanks to
+  [@w-rakeeb](https://github.com/w-rakeeb) ([#884](https://github.com/thtbee/nectarlink/pull/884),
+  [#882](https://github.com/thtbee/nectarlink/issues/882)).
 - **Arrange Home on Android.** On the phone, the PC card now splits into **PC**, **Control**,
   **Send**, **Sound** and **System & power** cards alongside **Now playing**, **LocalSend**,
   **Clipboard history** and **Timeline**, with device chips at the top when two or more devices
@@ -22,6 +28,19 @@ change things that need a step from you, and its notes say so.
   ([#476](https://github.com/thtbee/nectarlink/issues/476),
   [#900](https://github.com/thtbee/nectarlink/issues/900),
   [#913](https://github.com/thtbee/nectarlink/issues/913)).
+- **One icon set across the Android app.** Every screen, widget and Quick Settings tile on the phone
+  now uses Material Symbols Rounded with the same metaphors as the PC app (paper-plane send,
+  dashboard Deck, Material gear and USB), filled icons for selected tabs, active toggles and
+  playback controls, and right-to-left mirroring for directional icons. The notification icon and
+  themed monochrome launcher icon now keep a clear gap around the center drop.
+- **Hide the phone's on-screen keyboard while typing from your PC.** While `Assist` is running on
+  the phone (including with **Assist only while a PC uses the phone**), Android keeps its on-screen
+  keyboard out of the way while you type on the phone from your PC, through **Type on phone**,
+  screen mirroring, or the mouse over the screen edge. It comes back as soon as typing stops, the
+  mirror closes, the connection drops, Assist stops, or after 30 seconds without PC keys. Turn it
+  off under **Settings › Permissions › Control from your PC › Hide the phone's keyboard while
+  typing from your PC** on the phone. Thanks to [@Marigo001](https://github.com/Marigo001) for
+  asking ([#921](https://github.com/thtbee/nectarlink/issues/921)).
 - **Nectar Island at the bottom.** Put the Island at the bottom of the screen, just above the
   taskbar, so it stays off browser tabs and title bars. Pick **Bottom** under **Island edge** in
   **Settings › General**; Left, Center and Right work there too. Thanks to
@@ -58,6 +77,13 @@ change things that need a step from you, and its notes say so.
   ([#733](https://github.com/thtbee/nectarlink/issues/733), [#785](https://github.com/thtbee/nectarlink/issues/785)).
 - **Island size.** Nectar Island can be smaller or larger than the rest of the app, under
   **Settings › General**, Nectar Island ([#785](https://github.com/thtbee/nectarlink/issues/785)).
+- **Pin your devices to the sidebar.** With several phones or PCs paired, pin the ones you use
+  most from the device list in the sidebar, or with **Pin to the sidebar** in **Settings ›
+  Devices**. They stay in the sidebar in your order, each showing whether it's connected and
+  what's new on it, and one click switches to it. Drag them to reorder, or use `Ctrl+Shift+Up`
+  and `Ctrl+Shift+Down`. In a shorter window they drop their names to fit, and the rest are under
+  **More**. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#873](https://github.com/thtbee/nectarlink/issues/873)).
 - **Pick Fluent's backdrop.** The Fluent theme can show Mica, Mica Alt (more of your wallpaper's
   color), Acrylic or no backdrop, under Settings, Appearance, as Windows 11 draws them for its own
   apps. Mica stays the default.
@@ -224,13 +250,41 @@ change things that need a step from you, and its notes say so.
   against a key built into them before they trust it. Without that key, nobody can point your
   updates at another build, even someone who got into the project's GitHub releases. A feed
   whose signature doesn't hold shows as a failed check, never as "up to date".
+- **Drop files on the edge of the screen.** On Windows, turn on **Screen-edge file drop** in
+  Settings › Files and pick the left or right edge. Drag files from any window to that edge and
+  a small pill slides out; drop them on it to send them to your phone, or hold Shift to send and
+  open them there. It only comes out while a phone is connected, and never over fullscreen apps.
+  Off by default. Thanks to [@aihehye](https://github.com/aihehye)
+  ([#754](https://github.com/thtbee/nectarlink/pull/754)).
 
 ### Fixed
 
+- **A crash report says which part of the PC app crashed when Qt called into it.** Those reports
+  only said "panic in ffi function" and hid the rest, which is the name of the function in
+  NectarLink's code. They keep that name now. Thanks to whoever sent the report
+  ([#851](https://github.com/thtbee/nectarlink/issues/851)).
+- **A report of the phone app not responding says where it hung.** It said "not responding" and
+  nothing else. It now names the place in NectarLink's code the phone app was stuck in, and what
+  Android was waiting for (a tap, a broadcast, a service). Thanks to whoever sent the report
+  ([#946](https://github.com/thtbee/nectarlink/issues/946)).
+- **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
+  sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
+  Thanks to randoom on Discord for spotting it.
+- **Unlock with phone accepts a Microsoft account's password.** Windows often refuses that
+  password for a network logon but accepts it for an interactive one; setup now tries both before
+  saying it is wrong. Thanks to [@MakeTheNewHistory](https://github.com/MakeTheNewHistory) for
+  finding the cause and to [@TheFootlessBird](https://github.com/TheFootlessBird) for the fix
+  ([#887](https://github.com/thtbee/nectarlink/issues/887)).
 - **Photos Delete resets if you don't confirm.** After clicking **Delete** (or pressing `Delete`
   in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
   Escape, and announces the confirmation step to screen readers
   ([#734](https://github.com/thtbee/nectarlink/issues/734)).
+- **Received folders whose cleaned-up names match stay separate.** Two sent folders that only
+  differ in characters the receiving system can't store no longer merge into one folder, at the
+  top level or inside one; the later one gets a numbered name instead. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Proximity notices when the last Bluetooth reading goes stale.** A phone already away now
+  shows "not heard" (or "can't tell" when the PC can't send its beacon) once its last weak
+  reading is too old, instead of keeping the old reason. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird).
 - **The buttons on the PC's screen stop covering its bottom edge on the phone.** Tapping the
   picture no longer brings them back; a small handle at the top edge does, and more phones get
   them beside the picture. The keys row in full screen is slimmer and closes with the phone's
@@ -408,6 +462,12 @@ change things that need a step from you, and its notes say so.
   from outside the Play Store. Since many banking apps check as they start, before NectarLink
   can see them, the card and the pause notification point to the app's shortcut, which pauses
   first. Thanks to [@jed84](https://github.com/jed84) ([#931](https://github.com/thtbee/nectarlink/issues/931)).
+- **Pause for banking apps offers Assist only while a PC uses the phone.** The first time you add a
+  banking app to Pause with `Elevated` set up, an inline card offers to turn on **Assist only while
+  a PC uses the phone** (**Turn on** / **Not now**) so the accessibility helper stays off between
+  sessions. It never turns itself on, asks only once per device, and can still be changed later in
+  Settings. Thanks to [@jed84](https://github.com/jed84)
+  ([#931](https://github.com/thtbee/nectarlink/issues/931)).
 - **App windows take clicks again on a locked Xiaomi, Redmi or POCO phone.** HyperOS puts an app
   window to sleep along with the phone, so clicks and scrolls in it did nothing until the phone was
   unlocked, while typing still worked. Now a click or scroll in a window wakes the phone first, its

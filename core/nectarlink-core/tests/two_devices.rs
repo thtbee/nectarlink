@@ -11634,7 +11634,12 @@ async fn the_phone_says_why_it_cant_tell_and_the_pc_says_its_beacon_state() {
     assert_eq!(view.reason, Some(ProximityReason::PcNoBeacon));
     assert_eq!(view.pc_beacon, Some(PcBeacon::CantAdvertise));
     assert!(view.scanning, "it still listens, in case the PC's word is out of date");
-    let seen = pc_hears_proximity(&mut pc, phone_id, "unknown", |v| v.state == ProximityState::Unknown).await;
+    // The first "can't tell" can predate the limit being switched on. Listen
+    // for the one that carries it, the way the phone's own view above does.
+    let seen = pc_hears_proximity(&mut pc, phone_id, "unknown", |v| {
+        v.state == ProximityState::Unknown && v.gates.notify
+    })
+    .await;
     assert_eq!(seen.reason, Some(ProximityReason::PcNoBeacon));
     assert!(seen.notifications_held(), "can't tell counts as away");
 

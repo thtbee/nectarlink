@@ -417,6 +417,8 @@
 <string name="settings_hide_from_recents_hint">NectarLink không hiện trong màn hình ứng dụng gần đây, nên dọn danh sách sẽ không vô tình đóng nó.</string>
 <string name="settings_assist_on_demand">Chỉ bật Assist khi PC đang dùng điện thoại</string>
 <string name="settings_assist_on_demand_hint">Với Elevated, Assist bật khi PC đang hiển thị hoặc gõ trên điện thoại này và tắt ngay sau đó. Dành cho các ứng dụng không mở khi có dịch vụ trợ năng đang bật.</string>
+<string name="settings_hide_phone_keyboard">Ẩn bàn phím điện thoại khi gõ từ PC</string>
+<string name="settings_hide_phone_keyboard_hint">Ẩn bàn phím trên màn hình khi PC đang gõ trên điện thoại này và hiện lại ngay khi bạn dừng. Cần Assist.</string>
 <string name="settings_touchpad_sensitivity">Tốc độ Touchpad</string>
 <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
 <string name="remote_mode_touchpad">Touchpad</string>
@@ -1496,6 +1498,8 @@
 <string name="banking_paused_title">Đã tạm dừng vì ứng dụng ngân hàng</string>
 <string name="banking_paused_text">Tùy chọn nhà phát triển, gỡ lỗi và dịch vụ trợ năng của NectarLink sẽ tắt cho đến khi bạn rời khỏi ứng dụng.</string>
 <string name="banking_turn_back_on">Bật lại</string>
+<string name="banking_assist_offer_title">Giữ Assist tắt cho đến khi PC cần dùng?</string>
+<string name="banking_assist_offer_text">Với tùy chọn “Chỉ bật Assist khi PC đang dùng điện thoại”, dịch vụ trợ năng của NectarLink chỉ bật khi PC đang điều khiển điện thoại này. Một số ứng dụng ngân hàng cần tắt dịch vụ này mới mở được.</string>
 <string name="action_done">Xong</string>
 <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
 <string name="device_name_in_profile">%1$s (%2$s)</string>

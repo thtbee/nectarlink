@@ -85,7 +85,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -93,6 +95,8 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.contacts.PhoneContacts
@@ -107,6 +111,7 @@ import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.transferTitle
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorSession
+import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.recorder.RecorderSession
@@ -490,9 +495,9 @@ fun HomeScreen(
                             modifier = Modifier.size(40.dp),
                         ) {
                             Icon(
-                                imageVector = EditPencilIcon,
+                                painter = painterResource(NectarIcons.Edit),
                                 contentDescription = stringResource(R.string.home_edit),
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(NectarIconSize.Md),
                             )
                         }
                     }
@@ -514,16 +519,20 @@ fun HomeScreen(
                         modifier = Modifier.size(40.dp),
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_refresh),
+                            painterResource(NectarIcons.Refresh),
                             contentDescription = stringResource(R.string.action_refresh),
-                            modifier = Modifier.graphicsLayer { rotationZ = spin.value },
+                            modifier = Modifier.size(NectarIconSize.Lg).graphicsLayer { rotationZ = spin.value },
                         )
                     }
                     FilledTonalIconButton(
                         onClick = onPairNew,
                         modifier = Modifier.size(40.dp),
                     ) {
-                        Icon(painterResource(R.drawable.ic_qr), contentDescription = stringResource(R.string.action_pair_new))
+                        Icon(
+                            painterResource(NectarIcons.QrScanner),
+                            contentDescription = stringResource(R.string.action_pair_new),
+                            modifier = Modifier.size(NectarIconSize.Lg),
+                        )
                     }
                 }
             }
@@ -708,9 +717,9 @@ fun HomeScreen(
                             )
                             IconButton(onClick = onRefreshLocalSend, modifier = Modifier.size(32.dp)) {
                                 Icon(
-                                    painterResource(R.drawable.ic_refresh),
+                                    painterResource(NectarIcons.Refresh),
                                     contentDescription = stringResource(R.string.action_refresh),
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(NectarIconSize.Md),
                                 )
                             }
                         }
@@ -893,9 +902,10 @@ internal fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painterResource(R.drawable.ic_chat),
+                painterResource(NectarIcons.Chat),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(NectarIconSize.Lg),
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1059,14 +1069,31 @@ internal fun LiveStreamingBanner(
     onPrimaryAction: () -> Unit,
     secondaryActionLabel: String? = null,
     onSecondaryAction: (() -> Unit)? = null,
+    soundLevel: PcSoundVolume.Level? = null,
 ) {
+    var volumeExpanded by rememberSaveable(soundLevel?.pcId) { mutableStateOf(true) }
+    val foldedLevel = soundLevel?.takeUnless { volumeExpanded }
+    val stopButton: @Composable () -> Unit = {
+        Button(
+            onClick = onPrimaryAction,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.tertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiary,
+            ),
+        ) {
+            Text(primaryActionLabel)
+        }
+    }
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(
+                horizontal = if (foldedLevel == null) 20.dp else 14.dp,
+                vertical = if (foldedLevel == null) 20.dp else 6.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val dotColor = MaterialTheme.colorScheme.tertiary
@@ -1079,45 +1106,109 @@ internal fun LiveStreamingBanner(
                         .size(10.dp)
                         .drawBehind { drawCircle(dotColor) },
                 )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),
-                    )
+                if (foldedLevel != null) {
+                    val level = stringResource(R.string.deck_volume_percent, foldedLevel.percent)
+                    val volumeLabel = stringResource(R.string.pc_audio_volume)
+                    Row(
+                        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
+                            contentDescription = "$title, $volumeLabel $level"
+                        },
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.pc_audio_volume),
+                            Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Text(level, style = MaterialTheme.typography.labelLarge)
+                    }
+                    stopButton()
+                } else {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),
+                        )
+                    }
+                }
+                if (soundLevel != null) {
+                    IconButton(
+                        onClick = { volumeExpanded = !volumeExpanded },
+                        // TalkBack says expanded or collapsed in its own words.
+                        modifier = Modifier.semantics {
+                            if (volumeExpanded) {
+                                collapse { volumeExpanded = false; true }
+                            } else {
+                                expand { volumeExpanded = true; true }
+                            }
+                        },
+                    ) {
+                        Icon(
+                            painter = painterResource(NectarIcons.ExpandMore),
+                            contentDescription = stringResource(R.string.pc_audio_volume),
+                            modifier = Modifier.size(NectarIconSize.Xs).graphicsLayer {
+                                rotationZ = if (volumeExpanded) 180f else 0f
+                            },
+                        )
+                    }
                 }
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(
-                    onClick = onPrimaryAction,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiary,
-                        contentColor = MaterialTheme.colorScheme.onTertiary,
-                    ),
+            if (foldedLevel == null) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(primaryActionLabel)
-                }
-                if (secondaryActionLabel != null && onSecondaryAction != null) {
-                    OutlinedButton(
-                        onClick = onSecondaryAction,
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.4f),
-                        ),
-                    ) {
-                        Text(secondaryActionLabel)
+                    if (soundLevel != null) {
+                        Column(Modifier.weight(1f)) {
+                            var draggingLevel by remember { mutableStateOf<Float?>(null) }
+                            val shownLevel = draggingLevel ?: soundLevel.percent.toFloat()
+                            val volumeLabel = stringResource(R.string.pc_audio_volume)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(volumeLabel, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    stringResource(R.string.deck_volume_percent, shownLevel.roundToInt()),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                            Slider(
+                                value = shownLevel,
+                                onValueChange = { draggingLevel = it },
+                                onValueChangeFinished = {
+                                    draggingLevel?.let { PcSoundVolume.setLevel(soundLevel.pcId, it.roundToInt()) }
+                                    draggingLevel = null
+                                },
+                                valueRange = 0f..100f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = MaterialTheme.colorScheme.tertiary,
+                                    activeTrackColor = MaterialTheme.colorScheme.tertiary,
+                                    inactiveTrackColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.38f),
+                                ),
+                                modifier = Modifier.fillMaxWidth().semantics { contentDescription = volumeLabel },
+                            )
+                        }
+                    }
+                    stopButton()
+                    if (secondaryActionLabel != null && onSecondaryAction != null) {
+                        OutlinedButton(
+                            onClick = onSecondaryAction,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.4f),
+                            ),
+                        ) {
+                            Text(secondaryActionLabel)
+                        }
                     }
                 }
             }
@@ -1174,11 +1265,11 @@ internal fun PermissionsSetupCard(
                 )
             }
             Icon(
-                imageVector = ChevronDownIcon,
+                painter = painterResource(NectarIcons.ExpandMore),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(NectarIconSize.Md)
                     .graphicsLayer { rotationZ = chevronRotation },
             )
         }
@@ -1407,10 +1498,10 @@ internal fun PcAudioCardSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_speaker),
+                painter = painterResource(NectarIcons.forSpeakerActive(streamingToPhone)),
                 contentDescription = null,
                 tint = ink.copy(alpha = 0.9f),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1453,10 +1544,10 @@ internal fun PcAudioCardSection(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    imageVector = MicIcon,
+                    painter = painterResource(NectarIcons.forMic(active = micOn)),
                     contentDescription = null,
                     tint = ink.copy(alpha = 0.9f),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1492,12 +1583,12 @@ internal fun PcAudioCardSection(
                 modifier = Modifier.size(32.dp),
             ) {
                 Icon(
-                    painter = painterResource(if (deckState.muted) R.drawable.ic_sound_off else R.drawable.ic_speaker),
+                    painter = painterResource(NectarIcons.forMute(deckState.muted)),
                     contentDescription = stringResource(
                         if (deckState.muted) R.string.pc_audio_unmute else R.string.pc_audio_mute,
                     ),
                     tint = ink.copy(alpha = if (deckState.muted) 0.85f else 0.9f),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(NectarIconSize.Md),
                 )
             }
             Slider(
@@ -1978,14 +2069,14 @@ private fun SendQueueRow(
         item.kind == FfiQueueKind.HANDOFF_DOCUMENT ||
         item.kind == FfiQueueKind.RECORDING
     val kindIcon = when (item.kind) {
-        FfiQueueKind.CLIPBOARD, FfiQueueKind.CLIPBOARD_IMAGE -> ClipboardIcon
-        FfiQueueKind.LINK -> LinkChainIcon
+        FfiQueueKind.CLIPBOARD, FfiQueueKind.CLIPBOARD_IMAGE -> NectarIcons.Clipboard
+        FfiQueueKind.LINK -> NectarIcons.Link
         FfiQueueKind.FILES,
         FfiQueueKind.FOLDER,
         FfiQueueKind.HANDOFF_DOCUMENT,
         FfiQueueKind.RECORDING,
         FfiQueueKind.TASK_NOTIFY,
-        FfiQueueKind.CAMERA_REQUEST -> SendArrowIcon
+        FfiQueueKind.CAMERA_REQUEST -> NectarIcons.Send
     }
     val status = item.status
     val targetId = item.activeTransferId ?: item.id
@@ -2038,10 +2129,10 @@ private fun SendQueueRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                imageVector = kindIcon,
+                painter = painterResource(kindIcon),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -2087,10 +2178,10 @@ private fun SendQueueRow(
                         modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
-                            imageVector = CloseQueueIcon,
+                            painter = painterResource(NectarIcons.Close),
                             contentDescription = stringResource(R.string.action_cancel),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(NectarIconSize.Sm),
                         )
                     }
                 }
@@ -2808,8 +2899,9 @@ private fun PcFilesSheet(
                 }
                 IconButton(onClick = { refreshTick++ }) {
                     Icon(
-                        painterResource(R.drawable.ic_refresh),
+                        painterResource(NectarIcons.Refresh),
                         contentDescription = stringResource(R.string.action_refresh),
+                        modifier = Modifier.size(NectarIconSize.Lg),
                     )
                 }
             }
@@ -2883,10 +2975,11 @@ private fun PcFilesSheet(
                                         style = MaterialTheme.typography.titleSmall,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    Text(
-                                        "›",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    Icon(
+                                        painter = painterResource(NectarIcons.ChevronRight),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(NectarIconSize.Sm),
                                     )
                                 }
                             }
@@ -2986,10 +3079,11 @@ private fun PcFilesSheet(
                                         }
                                     }
                                     if (isDir) {
-                                        Text(
-                                            "›",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        Icon(
+                                            painter = painterResource(NectarIcons.ChevronRight),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(NectarIconSize.Sm),
                                         )
                                     }
                                 }

@@ -409,6 +409,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink 不出现在最近任务中，清理最近任务时不会被误关。</string>
     <string name="settings_assist_on_demand">仅在电脑使用手机时开启 Assist</string>
     <string name="settings_assist_on_demand_hint">开启 Elevated 后，Assist 只在电脑显示此手机或在手机上输入时开启，结束后不久关闭。适用于开启无障碍服务时无法打开的应用。</string>
+    <string name="settings_hide_phone_keyboard">从电脑输入时隐藏手机键盘</string>
+    <string name="settings_hide_phone_keyboard_hint">当电脑在此手机上输入时保持屏幕键盘隐藏，停止输入后立即恢复。需要 Assist。</string>
     <string name="settings_touchpad_sensitivity">触控板速度</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="remote_mode_touchpad">触控板</string>
@@ -1430,6 +1432,8 @@
     <string name="banking_paused_title">已为银行应用暂停</string>
     <string name="banking_paused_text">在你离开该应用之前，开发者选项、调试和NectarLink的无障碍服务将保持关闭。</string>
     <string name="banking_turn_back_on">重新开启</string>
+    <string name="banking_assist_offer_title">在电脑需要使用前保持 Assist 关闭？</string>
+    <string name="banking_assist_offer_text">开启“仅在电脑使用手机时开启 Assist”后，NectarLink 的无障碍服务只会在电脑控制这台手机时开启。部分银行应用需要关闭无障碍服务才能打开。</string>
     <string name="action_done">完成</string>
     <string name="device_name_in_profile">%1$s（%2$s）</string>
     <string name="profile_work">工作</string>

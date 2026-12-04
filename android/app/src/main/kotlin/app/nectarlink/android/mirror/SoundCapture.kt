@@ -26,7 +26,8 @@ import app.nectarlink.services.client.NectarlinkServiceContract
  * The phone's sound while its screen is shared: what apps play (media, games,
  * and apps that don't say), captured via Android 10+
  * [AudioPlaybackCaptureConfiguration] or via the Elevated `shell` helper's
- * internal submix (`"A"` stream) as 48 kHz stereo PCM in 10 ms packets.
+ * internal submix (`"A"` stream) as 48 kHz stereo PCM in 10 ms packets,
+ * none while it's silent ([SilenceGate]).
  */
 class SoundCapture(
     private val projection: MediaProjection?,
@@ -107,6 +108,7 @@ class SoundCapture(
             if (stream.send(VideoPacketKind.CONFIG, 0u, mirrorAudioConfig(RATE.toUInt(), CHANNELS.toUByte())) == MirrorSendResult.CLOSED) return
             val started = SystemClock.elapsedRealtimeNanos()
             val packet = ByteArray(PACKET_BYTES)
+            val gate = SilenceGate()
             while (running) {
                 var filled = 0
                 while (filled < packet.size && running) {
@@ -115,6 +117,8 @@ class SoundCapture(
                     filled += read
                 }
                 if (!running) return
+                // Nothing goes out while the phone is silent (see SilenceGate).
+                if (!gate.shouldSend(packet)) continue
                 val time = ((SystemClock.elapsedRealtimeNanos() - started) / 1000).toULong()
                 if (stream.send(VideoPacketKind.FRAME, time, packet.copyOf()) == MirrorSendResult.CLOSED) return
             }
@@ -141,6 +145,7 @@ class SoundCapture(
         try {
             val input = sock.inputStream
             val packet = ByteArray(PACKET_BYTES)
+            val gate = SilenceGate()
             var configSent = false
             var started = 0L
             while (running) {
@@ -157,6 +162,8 @@ class SoundCapture(
                     started = SystemClock.elapsedRealtimeNanos()
                     if (stream.send(VideoPacketKind.CONFIG, 0u, mirrorAudioConfig(RATE.toUInt(), CHANNELS.toUByte())) == MirrorSendResult.CLOSED) return
                 }
+                // Nothing goes out while the phone is silent (see SilenceGate).
+                if (!gate.shouldSend(packet)) continue
                 val time = ((SystemClock.elapsedRealtimeNanos() - started) / 1000).toULong()
                 if (stream.send(VideoPacketKind.FRAME, time, packet.copyOf()) == MirrorSendResult.CLOSED) return
             }

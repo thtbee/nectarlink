@@ -26,7 +26,7 @@ Preferences are stored atomically in `%LOCALAPPDATA%\Nectarlink\desktop-settings
 
 ### 1. Devices
 
-Every paired device in its own card, with its connection, **Unpair**, and for a phone **Join this phone's hotspot** (the saved Wi-Fi network this PC joins when Instant Hotspot turns it on). When a phone allows mirroring and control only while it's near this PC, its card says so, with **Ask on phone** to change it there (see [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc)). Below them: **Pair a new device** and **This PC's name**, how this PC shows on your phones and other PCs (empty uses the computer's name). With nothing paired, the card offers **Pair a device** and **Install on a phone**.
+Every paired device in its own card, with its connection, **Unpair**, **Pin to the sidebar** (keeps it in the sidebar, in the order you choose, for switching in one click; see [Several Devices](getting-started.md#several-devices)), and for a phone **Join this phone's hotspot** (the saved Wi-Fi network this PC joins when Instant Hotspot turns it on). When a phone allows mirroring and control only while it's near this PC, its card says so, with **Ask on phone** to change it there (see [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc)). Below them: **Pair a new device** and **This PC's name**, how this PC shows on your phones and other PCs (empty uses the computer's name). With nothing paired, the card offers **Pair a device** and **Install on a phone**.
 
 ---
 
@@ -140,6 +140,8 @@ Per paired device:
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
 | **File Explorer Send to** | **On** (default) | Adds your paired phones to the right-click **Send to** menu in Windows File Explorer. |
+| **Screen-edge file drop** | **Off** (default) | Windows only. Drag files to the edge of the screen and a pill slides out there; drop them on it to send them to your phone, or hold `Shift` to send and open them on the phone. Only while a phone is connected, and not over fullscreen apps. |
+| **Drop edge** | **Right** (default), **Left** | Which edge of the screen the pill comes out from. Shows while **Screen-edge file drop** is on. |
 | **Save received files in** | `Downloads\Nectarlink` (default); **Choose folder** / **Reset to default** | The folder files from your devices are saved in. If the folder you chose isn't there or can't take files, they go to `Downloads\Nectarlink` and NectarLink tells you once. Mirror screenshots and recordings stay in `Downloads\Nectarlink`. |
 | **Open files shared from the phone** | **Off** (default) | When you share a single photo or document from the phone, opens it in its default Windows app as soon as it arrives. When off, the file is saved in the folder for received files without opening anything. |
 | **Copy received files** | **On** | Automatically places small incoming files received from your phone onto the Windows clipboard (`CF_HDROP`) so you can press `Ctrl+V` to paste them anywhere. |
@@ -465,6 +467,7 @@ Each permission row shows its live state (**On** / **Allowed** vs **Off**) and a
 | **Notifications › Ring sound** | Picks what plays when a PC rings this phone to find it, from Android's alarm sounds and ringtones (each plays as you tap it). **Default** is your alarm sound. Whatever you pick rings at full volume on the alarm stream, even on silent. If the sound is gone, the alarm sound rings instead. |
 | **Notifications › Show notifications on your PC** | Grants Android Notification Listener access so phone notifications, inline replies, and actions work on your PC. Includes an **App info** helper on Android 13+ if **Allow restricted settings** is needed. |
 | **Control from your PC › Use your PC's mouse and keyboard** | Enables NectarLink's Android Accessibility Service (`Assist` power level) so you can tap, swipe, and type on your phone from your PC during screen mirroring or via **Type on phone**. |
+| **Control from your PC › Hide the phone's keyboard while typing from your PC** | **On** by default. While `Assist` is running, keeps Android's on-screen keyboard out of the way while a PC types on the phone's screen, and brings it back as soon as typing stops, mirroring ends, the connection drops, or after 30 seconds idle. |
 | **Control from your PC › Elevated** | Sets up or manages the `Elevated` power level via Android's built-in Wireless Debugging, Shizuku or root (real-time touch dragging, gamepad, `app window` streaming, background clipboard sync, Android 15+ sensitive OTPs, in-call mute/hold/speaker, and Wi-Fi/Bluetooth toggles). |
 | **Control from your PC › Turn on Wireless debugging by itself** | **On** by default, shown once `Elevated` is set up through Wireless debugging. Elevated needs Wireless debugging, so NectarLink turns it back on when it finds it off, on any Wi-Fi. Turn this off to switch it on yourself in Developer options. |
 | **Control from your PC › Do Not Disturb and silent mode** | Grants Notification Policy Access so your PC can toggle Do Not Disturb and set the ringer to silent. |

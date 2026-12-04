@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,6 +46,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.PHONE_SPEAKER_OUTPUT
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
 import app.nectarlink.core.AudioOutputDevice
@@ -330,10 +331,10 @@ internal fun PlaysOnRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_speaker),
+                painter = painterResource(NectarIcons.Speaker),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
             Text(
                 text = stringResource(R.string.media_plays_on, where),
@@ -344,12 +345,10 @@ internal fun PlaysOnRow(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                imageVector = ChevronDownIcon,
+                painter = painterResource(NectarIcons.ChevronRight),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(16.dp)
-                    .graphicsLayer { rotationZ = -90f },
+                modifier = Modifier.size(NectarIconSize.Sm),
             )
         }
     }
@@ -521,10 +520,10 @@ private fun OtherOutputsRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_speaker),
+                painter = painterResource(NectarIcons.Speaker),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(NectarIconSize.Md),
             )
             Text(
                 text = target.title,
@@ -535,12 +534,10 @@ private fun OtherOutputsRow(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                imageVector = ChevronDownIcon,
+                painter = painterResource(NectarIcons.ChevronRight),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(16.dp)
-                    .graphicsLayer { rotationZ = -90f },
+                modifier = Modifier.size(NectarIconSize.Sm),
             )
         }
     }

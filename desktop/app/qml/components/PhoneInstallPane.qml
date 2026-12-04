@@ -21,7 +21,11 @@ Column {
     readonly property bool phoneReady: readyPhones.length > 0
     readonly property bool installed: job.kind === "done"
         || readyPhones.some(p => p.installed && !p.outdated)
-    readonly property bool motion: !Theme.reduceMotion
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+    readonly property bool motion: !Theme.reduceMotion && pane.windowShown
     // How long it's been waiting for a phone, for the "not showing up?" tips.
     property int waitedSeconds: 0
 
@@ -31,8 +35,8 @@ Column {
     Timer {
         interval: 1000
         repeat: true
-        running: pane.toolsReady && pane.phones.length === 0
-        onRunningChanged: if (!running) pane.waitedSeconds = 0
+        running: pane.toolsReady && pane.phones.length === 0 && pane.visible && pane.windowShown
+        onRunningChanged: if (!pane.toolsReady || pane.phones.length > 0) pane.waitedSeconds = 0
         onTriggered: pane.waitedSeconds++
     }
 

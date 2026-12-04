@@ -79,6 +79,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalHomeCardColors
 import app.nectarlink.android.ui.theme.LocalReducedMotion
@@ -347,10 +349,10 @@ internal fun HomeCardFrame(
                 ) {
                     if (editing) {
                         Icon(
-                            imageVector = GripDotsIcon,
+                            painter = painterResource(NectarIcons.DragIndicator),
                             contentDescription = null,
                             tint = mutedColor,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(NectarIconSize.Sm),
                         )
                     }
                     val showFoldedSummary = !editing && entry.folded && !foldedSummary.isNullOrBlank()
@@ -384,10 +386,10 @@ internal fun HomeCardFrame(
                             modifier = Modifier.size(32.dp),
                         ) {
                             Icon(
-                                imageVector = ArrowUpIcon,
+                                painter = painterResource(NectarIcons.ArrowUp),
                                 contentDescription = moveUpLabel,
                                 tint = if (canMoveUp) inkColor else mutedColor.copy(alpha = 0.35f),
-                                modifier = Modifier.size(17.dp),
+                                modifier = Modifier.size(NectarIconSize.Sm),
                             )
                         }
                         IconButton(
@@ -399,10 +401,10 @@ internal fun HomeCardFrame(
                             modifier = Modifier.size(32.dp),
                         ) {
                             Icon(
-                                imageVector = ArrowDownIcon,
+                                painter = painterResource(NectarIcons.ArrowDown),
                                 contentDescription = moveDownLabel,
                                 tint = if (canMoveDown) inkColor else mutedColor.copy(alpha = 0.35f),
-                                modifier = Modifier.size(17.dp),
+                                modifier = Modifier.size(NectarIconSize.Sm),
                             )
                         }
                         IconButton(
@@ -410,10 +412,10 @@ internal fun HomeCardFrame(
                             modifier = Modifier.size(32.dp),
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_more_vertical),
+                                painter = painterResource(NectarIcons.MoreVertical),
                                 contentDescription = stringResource(R.string.home_more_options),
                                 tint = mutedColor,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(NectarIconSize.Sm),
                             )
                         }
                     } else {
@@ -421,11 +423,11 @@ internal fun HomeCardFrame(
                             headerAction()
                         }
                         Icon(
-                            imageVector = ChevronDownIcon,
+                            painter = painterResource(NectarIcons.ExpandMore),
                             contentDescription = null,
                             tint = mutedColor,
                             modifier = Modifier
-                                .size(16.dp)
+                                .size(NectarIconSize.Xs)
                                 .graphicsLayer { rotationZ = chevronRotation },
                         )
                     }
@@ -506,10 +508,10 @@ internal fun HomeCardFrame(
                             modifier = Modifier.heightIn(min = 32.dp),
                         ) {
                             Icon(
-                                imageVector = SlidersTuneIcon,
+                                painter = painterResource(NectarIcons.Tune),
                                 contentDescription = null,
                                 tint = inkColor,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(NectarIconSize.Xs),
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
@@ -527,10 +529,10 @@ internal fun HomeCardFrame(
                             modifier = Modifier.heightIn(min = 32.dp),
                         ) {
                             Icon(
-                                imageVector = EyeOffIcon,
+                                painter = painterResource(NectarIcons.VisibilityOff),
                                 contentDescription = null,
                                 tint = mutedColor,
-                                modifier = Modifier.size(15.dp),
+                                modifier = Modifier.size(NectarIconSize.Xs),
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
@@ -667,14 +669,14 @@ private fun CardOptionsMenu(
             if (canMoveUp) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.home_move_up)) },
-                    leadingIcon = { Icon(ArrowUpIcon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(painterResource(NectarIcons.ArrowUp), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm)) },
                     onClick = onMoveUp,
                 )
             }
             if (canMoveDown) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.home_move_down)) },
-                    leadingIcon = { Icon(ArrowDownIcon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(painterResource(NectarIcons.ArrowDown), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm)) },
                     onClick = onMoveDown,
                 )
             }
@@ -706,7 +708,7 @@ private fun CardOptionsMenu(
                 text = { Text(stringResource(R.string.home_auto_hide_now_playing)) },
                 leadingIcon = {
                     if (entry.autoHide) {
-                        Icon(CheckMarkIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(painterResource(NectarIcons.Check), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm))
                     } else {
                         Spacer(Modifier.size(18.dp))
                     }
@@ -717,21 +719,21 @@ private fun CardOptionsMenu(
         if (spec.defaultItems.isNotEmpty() && onChooseItems != null) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.home_choose_items)) },
-                leadingIcon = { Icon(SlidersTuneIcon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                leadingIcon = { Icon(painterResource(NectarIcons.Tune), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm)) },
                 onClick = onChooseItems,
             )
         }
         if (onHide != null) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.home_hide_from_home)) },
-                leadingIcon = { Icon(EyeOffIcon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                leadingIcon = { Icon(painterResource(NectarIcons.VisibilityOff), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm)) },
                 onClick = onHide,
             )
         }
         if (!editing) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.home_edit)) },
-                leadingIcon = { Icon(EditPencilIcon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                leadingIcon = { Icon(painterResource(NectarIcons.Edit), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm)) },
                 onClick = onEnterEdit,
             )
         }
