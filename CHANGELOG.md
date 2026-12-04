@@ -312,6 +312,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **What you copy on the PC reaches the phone's clipboard while it's plugged in with Elevated on.**
+  The phone counted those copies as written even when Elevated hadn't put them on its clipboard,
+  which happened often over USB. It now waits for Elevated to say the copy is there, and puts it
+  on the clipboard itself when it isn't. Thanks to [@Masterlovsky](https://github.com/Masterlovsky)
+  for narrowing it down to USB ([#1049](https://github.com/thtbee/nectarlink/issues/1049)).
 - **The phone stays quiet while its sound plays on the PC, even if its volume was already at 0.**
   Turning the phone's volume up afterwards made it play aloud beside the PC, and the volume buttons
   didn't come back to the PC. Now they do, and the phone goes quiet again

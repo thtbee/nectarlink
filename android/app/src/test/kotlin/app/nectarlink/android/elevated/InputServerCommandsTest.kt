@@ -177,6 +177,28 @@ class InputServerCommandsTest {
     }
 
     @Test
+    fun aClipboardWriteTheAppWaitsOnCarriesItsNumber() {
+        // As the app sends it: text, no HTML (two spaces), not sensitive.
+        assertEquals(Pair(7L, "aGk=  0"), InputServer.parseClipboardWrite("7 aGk=  0"))
+        assertEquals(Pair(8L, "aGk= PGI+aGk8L2I+ 1"), InputServer.parseClipboardWrite("8 aGk= PGI+aGk8L2I+ 1"))
+        for (bad in listOf("", "7", "7 ", "x aGk=  0", "-7 aGk=  0", " 7 aGk=  0", "1234567890123456789 aGk=  0")) {
+            assertNull(bad, InputServer.parseClipboardWrite(bad))
+        }
+    }
+
+    @Test
+    fun aClipboardWriteOnlyTookWhenItReadsBack() {
+        assertTrue(InputServer.clipboardTook("hello", "hello"))
+        // Windows line ends read back as they were written, or as Android's.
+        assertTrue(InputServer.clipboardTook("a\r\nb", "a\nb"))
+        // The shell can't read the clipboard: setPrimaryClip took it, nothing says otherwise.
+        assertTrue(InputServer.clipboardTook("hello", null))
+        // The phone kept what was there before, or nothing with text (#1049).
+        assertFalse(InputServer.clipboardTook("hello", "an older copy"))
+        assertFalse(InputServer.clipboardTook("hello", ""))
+    }
+
+    @Test
     fun noRowsAreOnlyCountedFromARealResult() {
         assertEquals(0, InputServer.parseRowCount("No result found.\n"))
         assertEquals(2, InputServer.parseRowCount("Row: 0 _id=5\nRow: 1 _id=6\n"))

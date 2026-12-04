@@ -276,6 +276,23 @@ object InputServer {
     private fun digitsToLong(text: String?): Long? =
         text?.takeIf { it.length in 1..18 && it.all { c -> c in '0'..'9' } }?.toLongOrNull()
 
+    /**
+     * `<seq> <what B takes>`: the number of a clipboard write the app waits on, and the rest as
+     * `B` reads it. Null when it's anything else.
+     */
+    internal fun parseClipboardWrite(rest: String): Pair<Long, String>? {
+        val (seq, clip) = rest.split(' ', limit = 2).takeIf { it.size == 2 && it[1].isNotEmpty() } ?: return null
+        return (digitsToLong(seq) ?: return null) to clip
+    }
+
+    /**
+     * Whether a clipboard write took, from what reads back after it: [readBack] null when the
+     * clipboard can't be read (the write was taken then, as setPrimaryClip didn't refuse it),
+     * empty when what's there has no text. A phone can take the write and drop it without a word.
+     */
+    internal fun clipboardTook(written: String, readBack: String?): Boolean =
+        readBack == null || readBack.replace("\r\n", "\n") == written.replace("\r\n", "\n")
+
     internal class SmsUnreadRequest(val seq: Long, val mms: Boolean, val id: Long)
 
     /** `<seq> sms|mms <id>`, or null when it's anything else. */
@@ -513,10 +530,13 @@ object InputServer {
      * display is on a virtual device with a clipboard of its own, which the
      * app there pastes from (#713). The helper owns that device, so Android
      * lets it set that clipboard.
+     *
+     * True when the clip is on that clipboard: setPrimaryClip took it, and the phone's own
+     * clipboard reads it back (when the shell can read it), as a phone may drop it without a word.
      */
-    private fun setClipboard(rest: String, deviceId: Int = 0) {
-        val (service, set) = clipService ?: return System.err.println("no clipboard to set")
-        runCatching {
+    private fun setClipboard(rest: String, deviceId: Int = 0): Boolean {
+        val (service, set) = clipService ?: return false.also { System.err.println("no clipboard to set") }
+        return runCatching {
             val parts = rest.split(' ')
             val decode = { b64: String -> String(android.util.Base64.decode(b64, android.util.Base64.NO_WRAP), Charsets.UTF_8) }
             val text = decode(parts[0])
@@ -532,7 +552,20 @@ object InputServer {
                 if (parts.getOrNull(2) == "1") putBoolean("android.content.extra.IS_SENSITIVE", true)
             }
             set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, clip, deviceId))
-        }.onFailure { System.err.println("can't set the clipboard: $it") }
+            // Only the phone's own clipboard reads back here; an app window's has its device.
+            val get = clipGet?.takeIf { deviceId == 0 }
+            // No clip at all is a clipboard the shell may not read; one that kept something else isn't.
+            val readBack = get?.let {
+                runCatching {
+                    val now = it.invoke(service, *buildClipboardArgs(it.parameterTypes, null, null))
+                        as? android.content.ClipData
+                    now?.let { c -> if (c.itemCount > 0) c.getItemAt(0).text?.toString().orEmpty() else "" }
+                }.getOrNull()
+            }
+            clipboardTook(text, readBack).also { took ->
+                if (!took) System.err.println("the clipboard didn't keep what was set")
+            }
+        }.onFailure { System.err.println("can't set the clipboard: $it") }.getOrDefault(false)
     }
 
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
@@ -1587,6 +1620,11 @@ object InputServer {
                 } else {
                     // For an app window's paste: the clipboard of the device its display is on.
                     VirtualDevice.deviceIdOf(display)?.let { setClipboard(rest, it) } ?: setClipboard(rest)
+                }
+                // `BW <seq> <what B takes>`: the phone's clipboard, saying how it went (`SW <seq> ok|fail`),
+                // so the app writes it itself when this didn't take (#1049).
+                "BW" -> if (display < 0) parseClipboardWrite(rest)?.let { (seq, clip) ->
+                    reply("SW $seq ${if (setClipboard(clip)) "ok" else "fail"}")
                 }
                 "X" -> if (display < 0) clearClipboard(rest)
                 "W" -> if (display < 0) watchClipboard(rest.trim() != "0")
