@@ -274,8 +274,8 @@ Item {
                     id: searchIcon
                     x: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 16; height: 16
-                    path: Icons.search
+                    size: 18
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -439,12 +439,13 @@ Item {
                 spacing: 12
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    path: Icons.bell
+                    size: Theme.iconLg
+                    name: Icons.bell
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 32 - (turnOnToastsBtn.visible ? turnOnToastsBtn.width + 24 : 0)
+                    width: parent.width - 36 - (turnOnToastsBtn.visible ? turnOnToastsBtn.width + 24 : 0)
                     role: "bodySmall"
                     wrapMode: Text.WordWrap
                     text: Qt.platform.os === "windows"
@@ -488,8 +489,8 @@ Item {
                 border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
                 Icon {
                     anchors.centerIn: parent
-                    width: 22; height: 22
-                    path: Icons.bell
+                    size: 24
+                    name: Icons.bell
                     color: Theme.surfaceContentVariant
                 }
             }

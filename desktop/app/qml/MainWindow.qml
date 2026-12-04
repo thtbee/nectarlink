@@ -755,10 +755,11 @@ NativeWindow {
             width: 38; height: 38
             radius: Theme.radiusSm
             color: Theme.graphite ? Theme.surfaceContent : Theme.primary
-            Icon {
+            PathIcon {
                 anchors.centerIn: parent
+                size: 22
                 path: Icons.mark
-                stroke: 2.4
+                largePath: Icons.markLarge
                 color: Theme.graphite ? Theme.surface : Theme.primaryContent
             }
         }
@@ -940,7 +941,8 @@ NativeWindow {
                         anchors.fill: parent
                         Icon {
                             anchors.centerIn: parent
-                            path: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
+                            size: Theme.iconLg
+                            name: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
                             color: Theme.surfaceContent
                         }
                         StatusDot {
@@ -1173,7 +1175,6 @@ NativeWindow {
                     id: paletteTopBtn
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.search
-                    iconSize: 16
                     text: qsTr("Commands")
                     label: Preferences.commandPaletteHotkey.length > 0
                         ? qsTr("Command palette (%1)").arg(Preferences.commandPaletteHotkey)
@@ -1186,7 +1187,6 @@ NativeWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: (window.page === "home" || window.page === "timeline") && AppController.hasDevices
                     iconPath: Icons.history
-                    iconSize: 16
                     text: qsTr("Timeline")
                     tonal: window.page === "timeline"
                     label: qsTr("Files, clips, links, photos, recordings and sessions")
@@ -1200,15 +1200,16 @@ NativeWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: window.page === "home" && AppController.hasDevices
                     iconPath: Icons.refresh
-                    iconSize: 16
+                    spins: true
                     label: qsTr("Refresh")
                     onClicked: {
                         AppController.syncNow()
                         if (!Theme.reduceMotion) spin.restart()
                     }
-                    RotationAnimation on rotation {
+                    NumberAnimation {
                         id: spin
-                        running: false
+                        target: refresh
+                        property: "iconRotation"
                         from: 0; to: 360
                         duration: 700
                         easing.type: Easing.OutCubic
@@ -1221,7 +1222,6 @@ NativeWindow {
                     id: whatsNewBtn
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.whatsNew
-                    iconSize: 16
                     label: qsTr("What's new")
                     dot: AppController.whatsNewPending
                     tonal: whatsNewLoader.item ? whatsNewLoader.item.opened : false

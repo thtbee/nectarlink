@@ -109,9 +109,8 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: 18
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 18
-                    height: 18
-                    path: Icons.search
+                    size: 20
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
 
@@ -299,9 +298,8 @@ Item {
 
                             Icon {
                                 anchors.centerIn: parent
-                                width: 16
-                                height: 16
-                                path: (row.modelData.icon && Icons[row.modelData.icon])
+                                size: 18
+                                name: (row.modelData.icon && Icons[row.modelData.icon])
                                     ? Icons[row.modelData.icon]
                                     : Icons.terminal
                                 color: row.selected ? Theme.primaryContainerContent : Theme.surfaceContent

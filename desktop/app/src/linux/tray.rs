@@ -1449,6 +1449,8 @@ fn install_one_colour_icon() -> Result<()> {
     let Some(data) = dirs::data_dir().filter(|p| p.is_absolute()) else {
         return Err(std::io::Error::other("no data folder"));
     };
+    // Earlier versions put it with the full-colour icons; one copy is enough.
+    let _ = std::fs::remove_file(old_one_colour_icon_path(&data));
     let path = one_colour_icon_path(&data);
     if std::fs::read_to_string(&path).is_ok_and(|now| now == ONE_COLOUR_SVG) {
         return Ok(());
@@ -1459,7 +1461,14 @@ fn install_one_colour_icon() -> Result<()> {
     std::fs::write(&path, ONE_COLOUR_SVG)
 }
 
+/// Symbolic icons have their own folder in the hicolor theme, where panels
+/// and the GNOME and KDE icon loaders look for `-symbolic` names.
 fn one_colour_icon_path(data_dir: &std::path::Path) -> PathBuf {
+    data_dir.join("icons/hicolor/symbolic/apps").join(format!("{ONE_COLOUR_ICON}.svg"))
+}
+
+/// Where versions up to 0.1.6 put it.
+fn old_one_colour_icon_path(data_dir: &std::path::Path) -> PathBuf {
     data_dir.join("icons/hicolor/scalable/apps").join(format!("{ONE_COLOUR_ICON}.svg"))
 }
 
@@ -1783,6 +1792,10 @@ mod one_colour_tests {
         assert!(!ONE_COLOUR_SVG.contains("#FFFFFF"));
         assert_eq!(
             one_colour_icon_path(std::path::Path::new("/home/a/.local/share")),
+            PathBuf::from("/home/a/.local/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg")
+        );
+        assert_eq!(
+            old_one_colour_icon_path(std::path::Path::new("/home/a/.local/share")),
             PathBuf::from("/home/a/.local/share/icons/hicolor/scalable/apps/nectarlink-symbolic.svg")
         );
     }

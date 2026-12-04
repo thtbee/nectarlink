@@ -279,9 +279,36 @@ change things that need a step from you, and its notes say so.
   and [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the window, palette and
   page actions and the middle double-click
   ([#914](https://github.com/thtbee/nectarlink/issues/914), [#992](https://github.com/thtbee/nectarlink/pull/992)).
+- **Sharper icons on the PC.** The app's icons now come from one set, Material Symbols, drawn by
+  the system's own font renderer at the exact size your display needs, so they stay crisp at
+  125%, 150% or any other scale instead of turning soft or thin. Each size has its own place on
+  one scale, the selected page in the side rail and switched-on controls show a filled icon
+  instead of growing, play and skip are filled everywhere, Deck has an icon of its own, and the
+  buttons on Nectar Island and in the tray's Now playing are bigger targets. The tray icon is
+  drawn for the taskbar's own display scale and follows high contrast themes, and the .exe has
+  an icon for every size Windows asks for. On Linux, the packages bring the icon at every size
+  and put the one-color tray icon where panels look for it. Photos, Deck, Refresh, Scan document,
+  the Features guide and Shortcuts and rules have the same icons in Settings as everywhere else,
+  and Scan document shows a scanner icon on Home, in Photos and in the command palette.
+  Settings › Appearance has its own lighter, larger outlined icons; the rest of Settings keeps
+  the icons it has today.
 
 ### Fixed
 
+- **The phone stays quiet while its sound plays on the PC, even if its volume was already at 0.**
+  Turning the phone's volume up afterwards made it play aloud beside the PC, and the volume buttons
+  didn't come back to the PC. Now they do, and the phone goes quiet again
+  ([#1043](https://github.com/thtbee/nectarlink/issues/1043)).
+- **What you change for an AI agent while it waits for your OK counts.** Pausing it, giving it a
+  new key, taking a permission away or turning on read-only while its approval window is open
+  now stops the action, even if you then approve it. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird).
+- **Nectar Island and other windows keep updating after closing the main window on Windows.**
+  After the PC was locked, asleep or switched displays, closing the main window to the tray could
+  leave the Island, phone windows, the Shelf or the tray flyout stuck on their last frame, so the
+  Island showed an empty dark pill when hovered. The Island also crossfades between its small and
+  large views without a blank frame, and switches at once when animations are off in Windows.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the fix.
 - **A crash report says which part of the PC app crashed when Qt called into it.** Those reports
   only said "panic in ffi function" and hid the rest, which is the name of the function in
   NectarLink's code. They keep that name now. Thanks to whoever sent the report

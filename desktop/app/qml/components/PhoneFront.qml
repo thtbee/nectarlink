@@ -209,6 +209,10 @@ Item {
         readonly property color screenInk: Theme.hive
             ? (Theme.dark ? "#FFDDB3" : "#2C1600")
             : (Theme.graphite && !Theme.dark ? "#1E2025" : "#FFFFFF")
+        // The theme's own accent for "charging" (no green), light on a dark
+        // screen and dark on a light one, as the ink is.
+        readonly property color screenAccent: (Theme.hive || Theme.graphite) && !Theme.dark
+            ? Theme.primary : Theme.primaryOnDark
         readonly property string cutoutSvg: {
             const s = root.screenData
             if (!s) return ""
@@ -379,10 +383,9 @@ Item {
             Icon {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                width: 8.5; height: 8.5
-                stroke: 1.45
+                size: 12
                 visible: root.wifiBars >= 0
-                path: Icons.wifi
+                name: Icons.wifi
                 color: phoneArt.screenInk
                 opacity: 0.92
             }
@@ -403,7 +406,7 @@ Item {
 
             readonly property color ringAccentColor: (root.battery <= 20 && !root.charging)
                 ? Theme.error
-                : (root.charging ? "#4ADE80" : phoneArt.screenInk)
+                : (root.charging ? phoneArt.screenAccent : phoneArt.screenInk)
 
             Txt {
                 visible: !inPhoneBatteryWidget.ringFits
@@ -470,10 +473,10 @@ Item {
                     Icon {
                         visible: root.charging
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: 8.5; height: 8.5
-                        stroke: 1.9
-                        path: Icons.bolt
-                        color: "#4ADE80"
+                        size: Theme.icon2xs
+                        name: Icons.bolt
+                        filled: true
+                        color: phoneArt.screenAccent
                     }
 
                     Txt {
