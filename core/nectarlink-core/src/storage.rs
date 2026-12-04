@@ -579,6 +579,18 @@ impl Drop for Writing {
     }
 }
 
+fn staging_id(id: &str) -> String {
+    let mut out = String::with_capacity(id.len());
+    for b in id.bytes() {
+        if b.is_ascii_alphanumeric() || b == b'-' || b == b'_' {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
 fn staging_file_path(shared: &Shared, peer: &DeviceId, offer: &StorageWriteOffer) -> PathBuf {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -591,7 +603,7 @@ fn staging_file_path(shared: &Shared, peer: &DeviceId, offer: &StorageWriteOffer
         .incoming_dir()
         .join("storage")
         .join(peer.to_string())
-        .join(format!("{}-{path_hash:016x}.part", offer.id))
+        .join(format!("{}-{path_hash:016x}.part", staging_id(&offer.id)))
 }
 
 /// Serves an incoming `storage/write` stream on the phone (`docs/protocol/storage.md` §4.2).
@@ -1429,6 +1441,20 @@ mod tests {
         std::fs::write(root.path().join("file.txt"), "f").unwrap();
         assert!(storage.rename("other", "file.txt", true).is_err());
         assert_eq!(std::fs::read_to_string(root.path().join("file.txt")).unwrap(), "f");
+    }
+
+    #[test]
+    fn staging_ids_are_filename_safe_and_unambiguous() {
+        assert_eq!(staging_id("abcXYZ09-_"), "abcXYZ09-_");
+        for id in ["upload:1", "star*?", "<|>", "a%", "a%3A", "quote\""] {
+            let encoded = staging_id(id);
+            assert!(
+                encoded.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'%')),
+                "{id} became {encoded}"
+            );
+        }
+        assert_eq!(staging_id("upload:1"), "upload%3A1");
+        assert_ne!(staging_id("a:"), staging_id("a%3A"), "escaping must not collide");
     }
 
     #[test]
