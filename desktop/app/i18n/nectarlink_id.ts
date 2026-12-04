@@ -7154,9 +7154,8 @@ Kebutuhannya
         <translation>sampul dan kontrol</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="178"/>
         <source>icon buttons</source>
-        <translation>tombol ikon</translation>
+        <translation type="vanished">tombol ikon</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="178"/>
@@ -7167,6 +7166,11 @@ Kebutuhannya
         <location filename="../qml/components/HomeLayoutController.qml" line="178"/>
         <source>tiles</source>
         <translation>ubin</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="178"/>
+        <source>icons with names</source>
+        <translation>ikon dengan nama</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="180"/>
@@ -7586,13 +7590,13 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="475"/>
-        <location filename="../qml/pages/HomePage.qml" line="3319"/>
+        <location filename="../qml/pages/HomePage.qml" line="3327"/>
         <source>Transfers</source>
         <translation>Transfer</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="484"/>
-        <location filename="../qml/pages/HomePage.qml" line="3336"/>
+        <location filename="../qml/pages/HomePage.qml" line="3344"/>
         <source>Clear finished</source>
         <translation>Bersihkan yang selesai</translation>
     </message>
@@ -7629,13 +7633,13 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="645"/>
-        <location filename="../qml/pages/HomePage.qml" line="3213"/>
+        <location filename="../qml/pages/HomePage.qml" line="3221"/>
         <source>Away · %1 ms</source>
         <translation>Jauh · %1 md</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="645"/>
-        <location filename="../qml/pages/HomePage.qml" line="3213"/>
+        <location filename="../qml/pages/HomePage.qml" line="3221"/>
         <source>Away</source>
         <translation>Jauh</translation>
     </message>
@@ -7676,19 +7680,19 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="657"/>
-        <location filename="../qml/pages/HomePage.qml" line="3215"/>
+        <location filename="../qml/pages/HomePage.qml" line="3223"/>
         <source>Not reconnecting</source>
         <translation>Tidak menyambung ulang</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="658"/>
-        <location filename="../qml/pages/HomePage.qml" line="3216"/>
+        <location filename="../qml/pages/HomePage.qml" line="3224"/>
         <source>Offline · %1</source>
         <translation>Offline · %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="659"/>
-        <location filename="../qml/pages/HomePage.qml" line="3217"/>
+        <location filename="../qml/pages/HomePage.qml" line="3225"/>
         <source>Offline</source>
         <translation>Offline</translation>
     </message>
@@ -7733,39 +7737,39 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1786"/>
-        <location filename="../qml/pages/HomePage.qml" line="1857"/>
+        <location filename="../qml/pages/HomePage.qml" line="1861"/>
         <source>Open an app</source>
         <translation>Buka aplikasi</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1781"/>
-        <location filename="../qml/pages/HomePage.qml" line="3239"/>
-        <location filename="../qml/pages/HomePage.qml" line="3868"/>
+        <location filename="../qml/pages/HomePage.qml" line="3247"/>
+        <location filename="../qml/pages/HomePage.qml" line="3876"/>
         <source>Send files</source>
         <translation>Kirim berkas</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1787"/>
-        <location filename="../qml/pages/HomePage.qml" line="1858"/>
-        <location filename="../qml/pages/HomePage.qml" line="3245"/>
+        <location filename="../qml/pages/HomePage.qml" line="1862"/>
+        <location filename="../qml/pages/HomePage.qml" line="3253"/>
         <source>Send a folder</source>
         <translation>Kirim folder</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1782"/>
-        <location filename="../qml/pages/HomePage.qml" line="3251"/>
+        <location filename="../qml/pages/HomePage.qml" line="3259"/>
         <source>Send clipboard</source>
         <translation>Kirim papan klip</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1859"/>
-        <location filename="../qml/pages/HomePage.qml" line="2904"/>
+        <location filename="../qml/pages/HomePage.qml" line="1863"/>
+        <location filename="../qml/pages/HomePage.qml" line="2912"/>
         <source>Clipboard history</source>
         <translation>Riwayat papan klip</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1783"/>
-        <location filename="../qml/pages/HomePage.qml" line="3270"/>
+        <location filename="../qml/pages/HomePage.qml" line="3278"/>
         <source>Stop ringing</source>
         <translation>Hentikan dering</translation>
     </message>
@@ -7776,7 +7780,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="690"/>
-        <location filename="../qml/pages/HomePage.qml" line="3294"/>
+        <location filename="../qml/pages/HomePage.qml" line="3302"/>
         <source>Send to %1</source>
         <translation>Kirim ke %1</translation>
     </message>
@@ -7787,7 +7791,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="712"/>
-        <location filename="../qml/pages/HomePage.qml" line="3300"/>
+        <location filename="../qml/pages/HomePage.qml" line="3308"/>
         <source>Send a folder to %1</source>
         <translation>Kirim folder ke %1</translation>
     </message>
@@ -7854,48 +7858,48 @@ Kebutuhannya
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1038"/>
         <location filename="../qml/pages/HomePage.qml" line="1599"/>
-        <location filename="../qml/pages/HomePage.qml" line="1860"/>
-        <location filename="../qml/pages/HomePage.qml" line="2746"/>
+        <location filename="../qml/pages/HomePage.qml" line="1864"/>
+        <location filename="../qml/pages/HomePage.qml" line="2754"/>
         <source>Cancel</source>
         <translation>Batal</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3328"/>
+        <location filename="../qml/pages/HomePage.qml" line="3336"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2199"/>
+        <location filename="../qml/pages/HomePage.qml" line="2207"/>
         <source>Notifications · %1</source>
         <translation>Notifikasi · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2199"/>
+        <location filename="../qml/pages/HomePage.qml" line="2207"/>
         <source>Notifications</source>
         <translation>Notifikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2206"/>
+        <location filename="../qml/pages/HomePage.qml" line="2214"/>
         <source>Resume pop-ups</source>
         <translation>Lanjutkan pop-up</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2206"/>
+        <location filename="../qml/pages/HomePage.qml" line="2214"/>
         <source>Pause pop-ups</source>
         <translation>Jeda pop-up</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2214"/>
+        <location filename="../qml/pages/HomePage.qml" line="2222"/>
         <source>History</source>
         <translation>Riwayat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2215"/>
+        <location filename="../qml/pages/HomePage.qml" line="2223"/>
         <source>Notification history (last 24 hours)</source>
         <translation>Riwayat notifikasi (24 jam terakhir)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2228"/>
+        <location filename="../qml/pages/HomePage.qml" line="2236"/>
         <source>Clear all</source>
         <translation>Bersihkan semua</translation>
     </message>
@@ -7905,32 +7909,32 @@ Kebutuhannya
         <translation>Urungkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2346"/>
+        <location filename="../qml/pages/HomePage.qml" line="2354"/>
         <source>No notifications</source>
         <translation>Tidak ada notifikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2348"/>
+        <location filename="../qml/pages/HomePage.qml" line="2356"/>
         <source>Notifications unavailable</source>
         <translation>Notifikasi tidak tersedia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2349"/>
+        <location filename="../qml/pages/HomePage.qml" line="2357"/>
         <source>Connect %1 to view notifications</source>
         <translation>Hubungkan %1 untuk melihat notifikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2376"/>
+        <location filename="../qml/pages/HomePage.qml" line="2384"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>Notifikasi desktop nonaktif. Aktifkan di pengaturan notifikasi sistem Anda.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2375"/>
+        <location filename="../qml/pages/HomePage.qml" line="2383"/>
         <source>Windows notifications are off.</source>
         <translation>Notifikasi Windows nonaktif.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2383"/>
+        <location filename="../qml/pages/HomePage.qml" line="2391"/>
         <source>Turn on</source>
         <translation>Aktifkan</translation>
     </message>
@@ -7946,7 +7950,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="810"/>
-        <location filename="../qml/pages/HomePage.qml" line="2027"/>
+        <location filename="../qml/pages/HomePage.qml" line="2035"/>
         <source>Stop</source>
         <translation>Hentikan</translation>
     </message>
@@ -8117,7 +8121,7 @@ Kebutuhannya
         <translation>Continuity Camera</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1860"/>
+        <location filename="../qml/pages/HomePage.qml" line="1864"/>
         <source>Scan document</source>
         <translation>Pindai dokumen</translation>
     </message>
@@ -8132,60 +8136,60 @@ Kebutuhannya
         <translation>Menyiarkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2083"/>
+        <location filename="../qml/pages/HomePage.qml" line="2091"/>
         <source>Type on phone</source>
         <translation>Ketik di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2052"/>
+        <location filename="../qml/pages/HomePage.qml" line="2060"/>
         <source>Sent: %1</source>
         <translation>Terkirim: %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1462"/>
-        <location filename="../qml/pages/HomePage.qml" line="2054"/>
-        <location filename="../qml/pages/HomePage.qml" line="3453"/>
+        <location filename="../qml/pages/HomePage.qml" line="2062"/>
+        <location filename="../qml/pages/HomePage.qml" line="3461"/>
         <source>When connected</source>
         <translation>Saat terhubung</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2027"/>
+        <location filename="../qml/pages/HomePage.qml" line="2035"/>
         <source>Start</source>
         <translation>Mulai</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2098"/>
-        <location filename="../qml/pages/HomePage.qml" line="2178"/>
+        <location filename="../qml/pages/HomePage.qml" line="2106"/>
+        <location filename="../qml/pages/HomePage.qml" line="2186"/>
         <source>Clipboard</source>
         <translation>Papan klip</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2158"/>
+        <location filename="../qml/pages/HomePage.qml" line="2166"/>
         <source>Type here: keys go to %1</source>
         <translation>Ketik di sini: tombol dikirim ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2159"/>
+        <location filename="../qml/pages/HomePage.qml" line="2167"/>
         <source>Click to focus keyboard</source>
         <translation>Klik untuk memfokuskan keyboard</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2166"/>
+        <location filename="../qml/pages/HomePage.qml" line="2174"/>
         <source>Ctrl+V pastes · Esc stops</source>
         <translation>Ctrl+V menempel · Esc berhenti</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2175"/>
+        <location filename="../qml/pages/HomePage.qml" line="2183"/>
         <source>Paste</source>
         <translation>Tempel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2527"/>
+        <location filename="../qml/pages/HomePage.qml" line="2535"/>
         <source>View all</source>
         <translation>Lihat semua</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2541"/>
+        <location filename="../qml/pages/HomePage.qml" line="2549"/>
         <source>No recent activity</source>
         <translation>Belum ada aktivitas terbaru</translation>
     </message>
@@ -8194,28 +8198,28 @@ Kebutuhannya
         <translation type="vanished">Chat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2422"/>
+        <location filename="../qml/pages/HomePage.qml" line="2430"/>
         <source>Open</source>
         <translation>Buka</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2423"/>
+        <location filename="../qml/pages/HomePage.qml" line="2431"/>
         <source>Chat with %1</source>
         <translation>Chat dengan %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2487"/>
+        <location filename="../qml/pages/HomePage.qml" line="2495"/>
         <source>Write a note to %1</source>
         <translation>Tulis catatan ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2498"/>
+        <location filename="../qml/pages/HomePage.qml" line="2506"/>
         <source>From %1 · %2</source>
         <translation>Dari %1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2485"/>
-        <location filename="../qml/pages/HomePage.qml" line="2499"/>
+        <location filename="../qml/pages/HomePage.qml" line="2493"/>
+        <location filename="../qml/pages/HomePage.qml" line="2507"/>
         <source>You · %1</source>
         <translation>Anda · %1</translation>
     </message>
@@ -8256,7 +8260,7 @@ Kebutuhannya
         <translation type="vanished">Ditampilkan di umpan dan sebagai pop-up desktop.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3287"/>
+        <location filename="../qml/pages/HomePage.qml" line="3295"/>
         <source>Sync clipboard is off in Settings, so copies only go over with Send clipboard.</source>
         <translation>Sinkronkan papan klip nonaktif di Pengaturan, sehingga salinan hanya dikirim lewat Kirim papan klip.</translation>
     </message>
@@ -8265,13 +8269,13 @@ Kebutuhannya
         <translation type="vanished">Ditampilkan di umpan dan sebagai pop-up Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2881"/>
-        <location filename="../qml/pages/HomePage.qml" line="3126"/>
+        <location filename="../qml/pages/HomePage.qml" line="2889"/>
+        <location filename="../qml/pages/HomePage.qml" line="3134"/>
         <source>Done</source>
         <translation>Selesai</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2751"/>
+        <location filename="../qml/pages/HomePage.qml" line="2759"/>
         <source>Save</source>
         <translation>Simpan</translation>
     </message>
@@ -8287,7 +8291,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="800"/>
-        <location filename="../qml/pages/HomePage.qml" line="1861"/>
+        <location filename="../qml/pages/HomePage.qml" line="1865"/>
         <source>Open in a window</source>
         <translation>Buka di jendela</translation>
     </message>
@@ -8332,162 +8336,162 @@ Kebutuhannya
         <translation>Tampil saat ada yang diputar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1967"/>
+        <location filename="../qml/pages/HomePage.qml" line="1975"/>
         <source>Shows while a LocalSend device is near</source>
         <translation>Tampil saat perangkat LocalSend ada di dekat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2055"/>
+        <location filename="../qml/pages/HomePage.qml" line="2063"/>
         <source>Keys you type here go to %1</source>
         <translation>Tombol yang Anda ketik di sini masuk ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2484"/>
+        <location filename="../qml/pages/HomePage.qml" line="2492"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2653"/>
+        <location filename="../qml/pages/HomePage.qml" line="2661"/>
         <source>Nothing on Home yet</source>
         <translation>Belum ada apa pun di Beranda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2661"/>
+        <location filename="../qml/pages/HomePage.qml" line="2669"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>Tambah kartu, atau kembalikan ke tata letak default.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2669"/>
+        <location filename="../qml/pages/HomePage.qml" line="2677"/>
         <source>Reset</source>
         <translation>Kembalikan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2674"/>
+        <location filename="../qml/pages/HomePage.qml" line="2682"/>
         <source>Add cards</source>
         <translation>Tambah kartu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2772"/>
+        <location filename="../qml/pages/HomePage.qml" line="2780"/>
         <source>Notification history</source>
         <translation>Riwayat notifikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2780"/>
-        <location filename="../qml/pages/HomePage.qml" line="2912"/>
+        <location filename="../qml/pages/HomePage.qml" line="2788"/>
+        <location filename="../qml/pages/HomePage.qml" line="2920"/>
         <source>Clear history</source>
         <translation>Bersihkan riwayat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2790"/>
+        <location filename="../qml/pages/HomePage.qml" line="2798"/>
         <source>Dismissed notifications from the last 24 hours.</source>
         <translation>Notifikasi yang ditutup dalam 24 jam terakhir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2791"/>
+        <location filename="../qml/pages/HomePage.qml" line="2799"/>
         <source>No recent notifications.</source>
         <translation>Belum ada notifikasi terbaru.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2834"/>
-        <location filename="../qml/pages/HomePage.qml" line="2840"/>
+        <location filename="../qml/pages/HomePage.qml" line="2842"/>
+        <location filename="../qml/pages/HomePage.qml" line="2848"/>
         <source>Search notification history</source>
         <translation>Cari riwayat notifikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2877"/>
-        <location filename="../qml/pages/HomePage.qml" line="3122"/>
+        <location filename="../qml/pages/HomePage.qml" line="2885"/>
+        <location filename="../qml/pages/HomePage.qml" line="3130"/>
         <source>Nothing matches “%1”.</source>
         <translation>Tidak ada yang cocok dengan “%1”.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2922"/>
+        <location filename="../qml/pages/HomePage.qml" line="2930"/>
         <source>Last 50 shared clips.</source>
         <translation>50 klip bersama terakhir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2923"/>
+        <location filename="../qml/pages/HomePage.qml" line="2931"/>
         <source>No shared clips yet.</source>
         <translation>Belum ada klip yang dibagikan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2964"/>
-        <location filename="../qml/pages/HomePage.qml" line="2970"/>
+        <location filename="../qml/pages/HomePage.qml" line="2972"/>
+        <location filename="../qml/pages/HomePage.qml" line="2978"/>
         <source>Search clipboard history</source>
         <translation>Cari riwayat papan klip</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2990"/>
+        <location filename="../qml/pages/HomePage.qml" line="2998"/>
         <source>From %1</source>
         <translation>Dari %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2990"/>
+        <location filename="../qml/pages/HomePage.qml" line="2998"/>
         <source>From phone</source>
         <translation>Dari ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2991"/>
+        <location filename="../qml/pages/HomePage.qml" line="2999"/>
         <source>Sent to %1</source>
         <translation>Terkirim ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2991"/>
+        <location filename="../qml/pages/HomePage.qml" line="2999"/>
         <source>From this PC</source>
         <translation>Dari PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2997"/>
+        <location filename="../qml/pages/HomePage.qml" line="3005"/>
         <source>Image</source>
         <translation>Gambar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3035"/>
+        <location filename="../qml/pages/HomePage.qml" line="3043"/>
         <source>Pinned</source>
         <translation>Disematkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3080"/>
+        <location filename="../qml/pages/HomePage.qml" line="3088"/>
         <source>Open on phone</source>
         <translation>Buka di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3089"/>
+        <location filename="../qml/pages/HomePage.qml" line="3097"/>
         <source>Send to phone</source>
         <translation>Kirim ke ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3097"/>
+        <location filename="../qml/pages/HomePage.qml" line="3105"/>
         <source>Copy</source>
         <translation>Salin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3103"/>
+        <location filename="../qml/pages/HomePage.qml" line="3111"/>
         <source>Unpin</source>
         <translation>Lepas sematan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3103"/>
+        <location filename="../qml/pages/HomePage.qml" line="3111"/>
         <source>Pin</source>
         <translation>Sematkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3108"/>
+        <location filename="../qml/pages/HomePage.qml" line="3116"/>
         <source>Delete</source>
         <translation>Hapus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3214"/>
+        <location filename="../qml/pages/HomePage.qml" line="3222"/>
         <source>Connected · %1 ms</source>
         <translation>Terhubung · %1 md</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3214"/>
+        <location filename="../qml/pages/HomePage.qml" line="3222"/>
         <source>Connected</source>
         <translation>Terhubung</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="667"/>
-        <location filename="../qml/pages/HomePage.qml" line="3219"/>
+        <location filename="../qml/pages/HomePage.qml" line="3227"/>
         <source>%1% · charging</source>
         <translation>%1% · mengisi daya</translation>
     </message>
@@ -8495,57 +8499,57 @@ Kebutuhannya
         <location filename="../qml/pages/HomePage.qml" line="665"/>
         <location filename="../qml/pages/HomePage.qml" line="1548"/>
         <location filename="../qml/pages/HomePage.qml" line="1556"/>
-        <location filename="../qml/pages/HomePage.qml" line="3220"/>
-        <location filename="../qml/pages/HomePage.qml" line="3630"/>
-        <location filename="../qml/pages/HomePage.qml" line="3641"/>
+        <location filename="../qml/pages/HomePage.qml" line="3228"/>
+        <location filename="../qml/pages/HomePage.qml" line="3638"/>
+        <location filename="../qml/pages/HomePage.qml" line="3649"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3261"/>
+        <location filename="../qml/pages/HomePage.qml" line="3269"/>
         <source>Open a link</source>
         <translation>Buka tautan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3270"/>
+        <location filename="../qml/pages/HomePage.qml" line="3278"/>
         <source>Ring PC</source>
         <translation>Deringkan PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3286"/>
+        <location filename="../qml/pages/HomePage.qml" line="3294"/>
         <source>What you copy here also goes to %1, and what you copy there comes here.</source>
         <translation>Yang Anda salin di sini juga dikirim ke %1, dan yang Anda salin di sana masuk ke sini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1969"/>
-        <location filename="../qml/pages/HomePage.qml" line="3782"/>
+        <location filename="../qml/pages/HomePage.qml" line="1977"/>
+        <location filename="../qml/pages/HomePage.qml" line="3790"/>
         <source>LocalSend nearby · %1</source>
         <translation>LocalSend di sekitar · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1970"/>
-        <location filename="../qml/pages/HomePage.qml" line="3783"/>
+        <location filename="../qml/pages/HomePage.qml" line="1978"/>
+        <location filename="../qml/pages/HomePage.qml" line="3791"/>
         <source>LocalSend nearby</source>
         <translation>LocalSend di sekitar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1976"/>
-        <location filename="../qml/pages/HomePage.qml" line="3792"/>
+        <location filename="../qml/pages/HomePage.qml" line="1984"/>
+        <location filename="../qml/pages/HomePage.qml" line="3800"/>
         <source>Refresh</source>
         <translation>Muat ulang</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3810"/>
+        <location filename="../qml/pages/HomePage.qml" line="3818"/>
         <source>Listening for LocalSend devices on your Wi‑Fi network.</source>
         <translation>Mencari perangkat LocalSend di jaringan Wi‑Fi Anda.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3811"/>
+        <location filename="../qml/pages/HomePage.qml" line="3819"/>
         <source>LocalSend port 53317 is busy on this PC (another LocalSend app may be running).</source>
         <translation>Port LocalSend 53317 sedang dipakai di PC ini (mungkin aplikasi LocalSend lain sedang berjalan).</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3850"/>
+        <location filename="../qml/pages/HomePage.qml" line="3858"/>
         <source>Nearby device</source>
         <translation>Perangkat di sekitar</translation>
     </message>
@@ -8572,17 +8576,17 @@ Kebutuhannya
         <translation>Ubah nama panggilan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2053"/>
+        <location filename="../qml/pages/HomePage.qml" line="2061"/>
         <source>Tap a text box on the phone, then type</source>
         <translation>Ketuk kotak teks di ponsel, lalu ketik</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2711"/>
+        <location filename="../qml/pages/HomePage.qml" line="2719"/>
         <source>Phone nickname</source>
         <translation>Nama panggilan ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2719"/>
+        <location filename="../qml/pages/HomePage.qml" line="2727"/>
         <source>Set a custom name for this phone on your PC. Leave blank to use &quot;%1&quot;.</source>
         <translation>Atur nama kustom untuk ponsel ini di PC Anda. Kosongkan untuk memakai &quot;%1&quot;.</translation>
     </message>
@@ -8592,37 +8596,37 @@ Kebutuhannya
         <translation>Bluetooth: notifikasi, pesan teks, dan panggilan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2334"/>
+        <location filename="../qml/pages/HomePage.qml" line="2342"/>
         <source>See all</source>
         <translation>Lihat semua</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2335"/>
+        <location filename="../qml/pages/HomePage.qml" line="2343"/>
         <source>See all notifications</source>
         <translation>Lihat semua notifikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2265"/>
+        <location filename="../qml/pages/HomePage.qml" line="2273"/>
         <source>Notifications held while %1 is away</source>
         <translation>Notifikasi ditahan selama %1 jauh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2274"/>
+        <location filename="../qml/pages/HomePage.qml" line="2282"/>
         <source>Can&apos;t tell: Bluetooth is off on %1</source>
         <translation>Tidak dapat diketahui: Bluetooth mati di %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2275"/>
+        <location filename="../qml/pages/HomePage.qml" line="2283"/>
         <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
         <translation>Tidak dapat diketahui: %1 tidak diizinkan mencari perangkat sekitar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2276"/>
+        <location filename="../qml/pages/HomePage.qml" line="2284"/>
         <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
         <translation>Tidak dapat diketahui: PC ini tidak mengirim sinyal Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2277"/>
+        <location filename="../qml/pages/HomePage.qml" line="2285"/>
         <source>Can&apos;t tell if %1 is near</source>
         <translation>Tidak dapat diketahui apakah %1 dekat</translation>
     </message>
@@ -14302,6 +14306,14 @@ Kebutuhannya
     </message>
 </context>
 <context>
+    <name>QuickActionTile</name>
+    <message>
+        <location filename="../qml/components/QuickActionTile.qml" line="45"/>
+        <source>When connected</source>
+        <translation>Saat terhubung</translation>
+    </message>
+</context>
+<context>
     <name>QuitFlow</name>
     <message>
         <location filename="../qml/components/QuitFlow.qml" line="19"/>
@@ -15323,85 +15335,85 @@ Kebutuhannya
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6557"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6565"/>
         <source>Copy</source>
         <translation>Salin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5249"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5252"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5257"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5260"/>
         <source>Detailed log</source>
         <translation>Log terperinci</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6514"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6522"/>
         <source>Live</source>
         <translation>Langsung</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6476"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6484"/>
         <source>Log</source>
         <translation>Log</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5250"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5258"/>
         <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
         <translation>Mencatat lebih banyak detail soal kabel USB, koneksi, dan suara panggilan, untuk menemukan penyebab masalah. Nama, nomor, dan pesan tidak pernah dicatat.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6536"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6544"/>
         <source>Nothing logged that matches.</source>
         <translation>Tidak ada catatan log yang cocok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6507"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6515"/>
         <source>Only lines with…</source>
         <translation>Hanya baris dengan…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6551"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6559"/>
         <source>Open folder</source>
         <translation>Buka folder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6500"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6508"/>
         <source>Show only lines with</source>
         <translation>Tampilkan hanya baris dengan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5262"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5270"/>
         <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
         <translation>Bagian akhir log aplikasi ini, secara langsung. Pilih kata untuk hanya menampilkan baris yang memuatnya, misalnya usb.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5261"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5269"/>
         <source>View the log</source>
         <translation>Lihat log</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5266"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5274"/>
         <source>View</source>
         <translation>Lihat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4730"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4733"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4738"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4741"/>
         <source>Hide from screen sharing</source>
         <translation>Sembunyikan dari berbagi layar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4731"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4739"/>
         <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
         <translation>Jauhkan jendela NectarLink, layar mirror, dan pop-up dari berbagi layar serta tangkapan layar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5048"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5051"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5056"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5059"/>
         <source>Clear photo thumbnails when disconnected</source>
         <translation>Hapus gambar mini foto saat terputus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5049"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5057"/>
         <source>Remove cached photo thumbnails from this PC as soon as a phone disconnects.</source>
         <translation>Hapus gambar mini foto yang disimpan sementara dari PC ini segera setelah ponsel terputus.</translation>
     </message>
@@ -15587,7 +15599,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="67"/>
         <location filename="../qml/pages/SettingsPage.qml" line="117"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4038"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4046"/>
         <source>Calls</source>
         <translation>Panggilan</translation>
     </message>
@@ -15729,166 +15741,166 @@ Kebutuhannya
         <translation>Pasangkan perangkat baru</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3226"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3310"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3234"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3318"/>
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3229"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3237"/>
         <source>Hive</source>
         <translation>Hive</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3230"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3238"/>
         <source>Bloom</source>
         <translation>Bloom</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3231"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3239"/>
         <source>Glass</source>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3232"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3240"/>
         <source>Graphite</source>
         <translation>Graphite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3244"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3252"/>
         <source>Mode</source>
         <translation>Mode</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3247"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3311"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3255"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3319"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3828"/>
         <source>System</source>
         <translation>Sistem</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3248"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3256"/>
         <source>Light</source>
         <translation>Terang</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3249"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4179"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3257"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4187"/>
         <source>Dark</source>
         <translation>Gelap</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3356"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3903"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3364"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3911"/>
         <source>Color</source>
         <translation>Warna</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3381"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3389"/>
         <source>Wallpaper</source>
         <translation>Wallpaper</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3457"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3465"/>
         <source>AMOLED</source>
         <translation>AMOLED</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3465"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3672"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3676"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3473"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3680"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3684"/>
         <source>Pure black (AMOLED)</source>
         <translation>Hitam pekat (AMOLED)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3492"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3523"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3500"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3531"/>
         <source>Media artwork</source>
         <translation>Sampul media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3630"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3639"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3638"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3647"/>
         <source>Animated comb</source>
         <translation>Sarang animasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3634"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3642"/>
         <source>Still while animations are off in system settings.</source>
         <translation>Diam saat animasi dimatikan di pengaturan sistem.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3633"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3641"/>
         <source>Still while animations are off in Windows.</source>
         <translation>Diam saat animasi dimatikan di Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3636"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3644"/>
         <source>Still while energy saver is on.</source>
         <translation>Diam saat penghemat energi aktif.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3637"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3645"/>
         <source>The honeycomb breathes and pulses.</source>
         <translation>Sarang lebah bergerak dan berdenyut.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3673"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3681"/>
         <source>Pitch-black #000000 surfaces.</source>
         <translation>Permukaan hitam pekat #000000.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3708"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3714"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3716"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3722"/>
         <source>Mica backdrop</source>
         <translation>Latar Mica</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3710"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3718"/>
         <source>Tint window with desktop wallpaper.</source>
         <translation>Warnai jendela dengan wallpaper desktop.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3711"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3719"/>
         <source>Only on Windows 11.</source>
         <translation>Hanya di Windows 11.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3812"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6253"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6261"/>
         <source>Language</source>
         <translation>Bahasa</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3815"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3823"/>
         <source>NectarLink follows the system unless you pick one.</source>
         <translation>NectarLink mengikuti sistem kecuali Anda memilih bahasa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3814"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3822"/>
         <source>NectarLink follows Windows unless you pick one.</source>
         <translation>NectarLink mengikuti Windows kecuali Anda memilih bahasa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3313"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3823"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3321"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3831"/>
         <source>More</source>
         <translation>Lainnya</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3853"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3856"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3861"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3864"/>
         <source>Start with Windows</source>
         <translation>Jalankan bersama Windows</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3853"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3856"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3861"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3864"/>
         <source>Start at login</source>
         <translation>Jalankan saat masuk</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3854"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3862"/>
         <source>Launch in the tray when you sign in.</source>
         <translation>Buka di baki sistem saat Anda masuk.</translation>
     </message>
@@ -15902,13 +15914,13 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="305"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3983"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3988"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3991"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3996"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3986"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3994"/>
         <source>Top-screen pill for calls, transfers &amp; media.</source>
         <translation>Pil layar atas untuk panggilan, transfer &amp; media.</translation>
     </message>
@@ -15924,27 +15936,27 @@ Kebutuhannya
         <translation type="vanished">Beri tahu saat baterai ponsel lemah atau penuh.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4027"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4035"/>
         <source>Island triggers</source>
         <translation>Pemicu Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4030"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4038"/>
         <source>Choose when the top pill appears.</source>
         <translation>Pilih kapan pil atas muncul.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4039"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4047"/>
         <source>Transfers</source>
         <translation>Transfer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4040"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4048"/>
         <source>Media</source>
         <translation>Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4041"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4049"/>
         <source>Alerts</source>
         <translation>Peringatan</translation>
     </message>
@@ -16017,7 +16029,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1132"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6669"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6677"/>
         <source>Unpair</source>
         <translation>Lepas pasangan</translation>
     </message>
@@ -16048,26 +16060,26 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1819"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4920"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5349"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5447"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5460"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5473"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5509"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5523"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5537"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4928"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5357"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5455"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5468"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5481"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5517"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5531"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5545"/>
         <source>Open</source>
         <translation>Buka</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="305"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2862"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2865"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2852"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2855"/>
         <source>Stream PC audio to phone</source>
         <translation>Siarkan audio PC ke ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2863"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2853"/>
         <source>Listen to PC audio through your phone.</source>
         <translation>Dengarkan audio PC melalui ponsel Anda.</translation>
     </message>
@@ -16083,10 +16095,8 @@ Kebutuhannya
         <translation>Jeda otomatis media PC saat ponsel berdering.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2502"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2505"/>
         <source>Mute this PC while a phone watches</source>
-        <translation>Bisukan PC ini saat ponsel menonton</translation>
+        <translation type="vanished">Bisukan PC ini saat ponsel menonton</translation>
     </message>
     <message>
         <source>With Play on phone, the phone still gets the sound.</source>
@@ -16094,7 +16104,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="169"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2895"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2903"/>
         <source>Phone as microphone</source>
         <translation>Ponsel sebagai mikrofon</translation>
     </message>
@@ -16115,7 +16125,7 @@ Kebutuhannya
         <translation>Agen AI</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5545"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5553"/>
         <source>Support NectarLink</source>
         <translation>Dukung NectarLink</translation>
     </message>
@@ -16139,12 +16149,12 @@ Kebutuhannya
         <translation>Izinkan ponsel ini menelusuri dan mengunduh berkas PC yang dibagikan lewat data seluler.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3233"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3241"/>
         <source>Fluent</source>
         <translation>Lancar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3260"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3268"/>
         <source>App size</source>
         <translation>Ukuran aplikasi</translation>
     </message>
@@ -16193,42 +16203,42 @@ Kebutuhannya
         <translation>Belum tersedia di macOS.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5602"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5605"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5610"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5613"/>
         <source>Keep phone screen off</source>
         <translation>Matikan layar ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5603"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5611"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
         <translation>Mirroring dan jendela aplikasi dimulai dengan layar ponsel ini mati. Memerlukan Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5629"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5637"/>
         <source>Beside this PC</source>
         <translation>Di samping PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5633"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5641"/>
         <source>Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>Gerakkan mouse melewati tepi layar itu untuk memakainya di ponsel ini, dan mengetik di sana. Gerakkan kembali, atau tekan Ctrl+Alt+Esc, untuk kembali. Memerlukan Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3617"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3939"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5636"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3625"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3947"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5644"/>
         <source>Off</source>
         <translation>Nonaktif</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4144"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5637"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4152"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5645"/>
         <source>Left</source>
         <translation>Kiri</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4146"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5638"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4154"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5646"/>
         <source>Right</source>
         <translation>Kanan</translation>
     </message>
@@ -16269,87 +16279,87 @@ Kebutuhannya
         <translation>Lebih mulus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2897"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2905"/>
         <source>Live from %1, playing into %2.</source>
         <translation>Langsung dari %1, diputar ke %2.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2899"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2907"/>
         <source>Tap Start on %1.</source>
         <translation>Ketuk Mulai di %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2901"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2909"/>
         <source>Plays into %1, so apps can pick its other end as a microphone.</source>
         <translation>Diputar ke %1, sehingga aplikasi dapat memilih ujung lainnya sebagai mikrofon.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2902"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2910"/>
         <source>Plays into %1. To use it as a microphone in other apps, install a virtual audio cable such as VB-CABLE.</source>
         <translation>Diputar ke %1. Untuk memakainya sebagai mikrofon di aplikasi lain, instal kabel audio virtual seperti VB-CABLE.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2908"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2916"/>
         <source>Output</source>
         <translation>Output</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2918"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5434"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2926"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5442"/>
         <source>Start</source>
         <translation>Mulai</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2918"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2960"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2926"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2968"/>
         <source>Stop</source>
         <translation>Hentikan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2927"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2935"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2943"/>
         <source>Microphone volume</source>
         <translation>Volume mikrofon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2928"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2936"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2944"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="306"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2586"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2576"/>
         <source>Virtual camera add-on</source>
         <translation>Pengaya kamera virtual</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2588"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2578"/>
         <source>Registered for Zoom, Teams &amp; Meet.</source>
         <translation>Terdaftar untuk Zoom, Teams &amp; Meet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2589"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2579"/>
         <source>One-time setup (admin required) for Zoom, Teams &amp; Meet.</source>
         <translation>Penyiapan satu kali (memerlukan hak admin) untuk Zoom, Teams &amp; Meet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2608"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3191"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2598"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3199"/>
         <source>Ready</source>
         <translation>Siap</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2129"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2616"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4671"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2606"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4679"/>
         <source>Remove</source>
         <translation>Hapus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2564"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2616"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5797"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2554"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2606"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5805"/>
         <source>Set up</source>
         <translation>Siapkan</translation>
     </message>
@@ -16359,7 +16369,7 @@ Kebutuhannya
         <translation>Asisten yang memakai perangkat Anda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5498"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5506"/>
         <source>Community</source>
         <translation>Komunitas</translation>
     </message>
@@ -16369,7 +16379,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="308"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5429"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5437"/>
         <source>Report a problem</source>
         <translation>Laporkan masalah</translation>
     </message>
@@ -16378,8 +16388,8 @@ Kebutuhannya
         <translation type="vanished">Ceritakan apa yang salah</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5681"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5704"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5689"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5712"/>
         <source>Unlock this PC with the phone</source>
         <translation>Buka kunci PC ini dengan ponsel</translation>
     </message>
@@ -16400,27 +16410,27 @@ Kebutuhannya
         <translation>Tidak ada pengaturan yang cocok dengan &quot;%1&quot;.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3895"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3903"/>
         <source>Tray icon</source>
         <translation>Ikon baki</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3897"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3905"/>
         <source>One color turns white or black to match the taskbar.</source>
         <translation>Satu warna berubah menjadi putih atau hitam menyesuaikan bilah tugas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3900"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3908"/>
         <source>One color takes the panel&apos;s colors where the desktop recolors tray icons, as KDE Plasma does.</source>
         <translation>Satu warna mengikuti warna panel jika desktop mewarnai ulang ikon baki, seperti di KDE Plasma.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3904"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3912"/>
         <source>One color</source>
         <translation>Satu warna</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4140"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4148"/>
         <source>Island position</source>
         <translation>Posisi Island</translation>
     </message>
@@ -16429,44 +16439,44 @@ Kebutuhannya
         <translation type="vanished">Letak pil di sepanjang bagian atas layar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4145"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4153"/>
         <source>Center</source>
         <translation>Tengah</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4175"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4183"/>
         <source>Island look</source>
         <translation>Tampilan Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4161"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4164"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4172"/>
         <source>Keep out of the way</source>
         <translation>Jangan menghalangi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4162"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4170"/>
         <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
         <translation>Saat ada jendela di bawahnya, pil mengecil dan klik diteruskan ke jendela itu. Diamkan penunjuk di atasnya untuk memunculkannya kembali. Disembunyikan di balik aplikasi layar penuh, kecuali untuk panggilan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4176"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4184"/>
         <source>Always dark, or light and dark with the app.</source>
         <translation>Selalu gelap, atau terang dan gelap mengikuti aplikasi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4180"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4188"/>
         <source>Like the app</source>
         <translation>Seperti aplikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4214"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4217"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4222"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4225"/>
         <source>This PC&apos;s players too</source>
         <translation>Pemutar PC ini juga</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4215"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4223"/>
         <source>Also show music and videos playing on this PC. With more than one, a button switches between them.</source>
         <translation>Tampilkan juga musik dan video yang diputar di PC ini. Jika lebih dari satu, tombol akan berpindah di antaranya.</translation>
     </message>
@@ -16503,68 +16513,68 @@ Kebutuhannya
         <translation>Muncul saat penunjuk mendekati bagian atas jendela. Jika nonaktif, Ctrl+Shift+T di jendela menampilkannya lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5734"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5742"/>
         <source>Done. On the lock screen, pick Unlock with phone, then confirm on the phone.</source>
         <translation>Selesai. Di layar kunci, pilih Buka dengan ponsel, lalu konfirmasi di ponsel.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5735"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5743"/>
         <source>That isn&apos;t this account&apos;s Windows password.</source>
         <translation>Itu bukan kata sandi Windows akun ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5736"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5744"/>
         <source>Not confirmed on the phone.</source>
         <translation>Tidak dikonfirmasi di ponsel.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5737"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5745"/>
         <source>The phone isn&apos;t connected on this network.</source>
         <translation>Ponsel tidak terhubung di jaringan ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5738"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5746"/>
         <source>Turn on Unlock this PC with your fingerprint for this PC on the phone too.</source>
         <translation>Aktifkan juga Buka kunci PC ini dengan sidik jari Anda untuk PC ini di ponsel.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5739"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5747"/>
         <source>The phone can&apos;t do this: it needs Android 11 or later and a fingerprint that Android counts as strong.</source>
         <translation>Ponsel tidak dapat melakukan ini: memerlukan Android 11 atau lebih baru dan sidik jari yang dianggap kuat oleh Android.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5740"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5748"/>
         <source>Couldn&apos;t set it up. Try again.</source>
         <translation>Tidak dapat menyiapkannya. Coba lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5742"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5750"/>
         <source>Windows didn&apos;t allow it. Turn it off and on to try again.</source>
         <translation>Windows tidak mengizinkannya. Matikan lalu nyalakan lagi untuk mencoba ulang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5755"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5763"/>
         <source>Set up for this Windows account. Type the password again here if you change it.</source>
         <translation>Disiapkan untuk akun Windows ini. Ketik ulang kata sandinya di sini jika Anda menggantinya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5756"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5764"/>
         <source>Type this account&apos;s Windows password once. It&apos;s kept locked with a key only the phone has, and the phone asks for your fingerprint every time.</source>
         <translation>Ketik kata sandi Windows akun ini satu kali. Kata sandi disimpan terkunci dengan kunci yang hanya dimiliki ponsel, dan ponsel meminta sidik jari Anda setiap kali.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5783"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5790"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5791"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5798"/>
         <source>Windows password</source>
         <translation>Kata sandi Windows</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5797"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5805"/>
         <source>Confirm on the phone…</source>
         <translation>Konfirmasi di ponsel…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5797"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5805"/>
         <source>Update</source>
         <translation>Perbarui</translation>
     </message>
@@ -16580,7 +16590,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2360"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2485"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2487"/>
         <source>Frame rate</source>
         <translation>Laju frame</translation>
     </message>
@@ -16595,91 +16605,91 @@ Kebutuhannya
         <translation>Setengah frame: lebih hemat untuk baterai ponsel dan Wi-Fi lemah.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2875"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2883"/>
         <source>Phone sound buffer</source>
         <translation>Buffer suara ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2876"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2884"/>
         <source>If phone sound on this PC skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.</source>
         <translation>Jika suara ponsel di PC ini tersendat di Wi-Fi yang padat, buffer yang lebih besar membuatnya lebih mulus, dengan sedikit tambahan jeda.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2879"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2887"/>
         <source>Low</source>
         <translation>Rendah</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2880"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2888"/>
         <source>Medium</source>
         <translation>Sedang</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2881"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2889"/>
         <source>High</source>
         <translation>Tinggi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2627"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2617"/>
         <source>Phone</source>
         <translation>Ponsel</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="74"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2648"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2638"/>
         <source>Camera</source>
         <translation>Kamera</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2651"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2641"/>
         <source>Back</source>
         <translation>Belakang</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2652"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2642"/>
         <source>Front</source>
         <translation>Depan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2662"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2664"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2652"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2654"/>
         <source>Mirror image</source>
         <translation>Cerminkan gambar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2465"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2673"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2467"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2663"/>
         <source>Resolution</source>
         <translation>Resolusi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2689"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2692"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2679"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2682"/>
         <source>Torch on with the back camera</source>
         <translation>Senter menyala dengan kamera belakang</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2690"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2680"/>
         <source>Turns the phone&apos;s torch on when the webcam starts with the back camera.</source>
         <translation>Menyalakan senter ponsel saat webcam dimulai dengan kamera belakang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2718"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2708"/>
         <source>Preview · %1</source>
         <translation>Pratinjau · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2719"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2709"/>
         <source>Pair a phone to use its camera as a webcam</source>
         <translation>Pasangkan ponsel untuk memakai kameranya sebagai webcam</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2730"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2720"/>
         <source>Stop webcam</source>
         <translation>Hentikan webcam</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2731"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2721"/>
         <source>Start webcam</source>
         <translation>Mulai webcam</translation>
     </message>
@@ -16854,11 +16864,11 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2051"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4271"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4347"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4419"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4495"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4562"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4279"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4355"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4427"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4503"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4570"/>
         <source>Reset</source>
         <translation>Kembalikan</translation>
     </message>
@@ -16965,68 +16975,68 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="308"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4262"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4270"/>
         <source>Command palette</source>
         <translation>Palet perintah</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4263"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4271"/>
         <source>Open from any app.</source>
         <translation>Buka dari aplikasi mana saja.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4309"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4317"/>
         <source>Command palette shortcut</source>
         <translation>Pintasan palet perintah</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="308"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4338"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4346"/>
         <source>File shelf</source>
         <translation>Rak berkas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4339"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4347"/>
         <source>Toggle screen-edge shelf.</source>
         <translation>Buka/tutup rak di tepi layar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4385"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4393"/>
         <source>Shelf shortcut</source>
         <translation>Pintasan Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4410"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4418"/>
         <source>Take photo</source>
         <translation>Ambil foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4411"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4419"/>
         <source>Capture &amp; paste photo.</source>
         <translation>Ambil &amp; tempel foto.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4457"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4465"/>
         <source>Take photo shortcut</source>
         <translation>Pintasan ambil foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4486"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4494"/>
         <source>Scan document</source>
         <translation>Pindai dokumen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4487"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4495"/>
         <source>Scan &amp; paste document.</source>
         <translation>Pindai &amp; tempel dokumen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4533"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4541"/>
         <source>Scan document shortcut</source>
         <translation>Pintasan pindai dokumen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4623"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4631"/>
         <source>Trigger-action rules</source>
         <translation>Aturan pemicu-tindakan</translation>
     </message>
@@ -17035,68 +17045,68 @@ Kebutuhannya
         <translation type="vanished">Jalankan tindakan saat ponsel Anda terhubung, terputus, atau berdering.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4631"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4639"/>
         <source>Lock PC on disconnect</source>
         <translation>Kunci PC saat terputus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4645"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4653"/>
         <source>Pause media on ring</source>
         <translation>Jeda media saat berdering</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3030"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3038"/>
         <source>OBS Studio</source>
         <translation>OBS Studio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3031"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3039"/>
         <source>For Deck tiles that run obs: commands. Turn on OBS&apos;s WebSocket server in Tools › WebSocket Server Settings.</source>
         <translation>Untuk ubin Deck yang menjalankan perintah obs:. Aktifkan server WebSocket OBS di Tools › WebSocket Server Settings.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3039"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3047"/>
         <source>Port</source>
         <translation>Port</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3064"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3072"/>
         <source>OBS WebSocket port</source>
         <translation>Port WebSocket OBS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3071"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3079"/>
         <source>Password</source>
         <translation>Kata sandi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3095"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3103"/>
         <source>OBS WebSocket password</source>
         <translation>Kata sandi WebSocket OBS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3101"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3109"/>
         <source>Saved</source>
         <translation>Tersimpan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3101"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3109"/>
         <source>None</source>
         <translation>Tidak ada</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3110"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6101"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3118"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6109"/>
         <source>Save</source>
         <translation>Simpan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3121"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3129"/>
         <source>Test connection</source>
         <translation>Uji koneksi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3128"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3136"/>
         <source>Remove password</source>
         <translation>Hapus kata sandi</translation>
     </message>
@@ -17553,647 +17563,663 @@ Kebutuhannya
         <translation>Layar ponsel di PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2459"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2461"/>
         <source>This PC&apos;s screen on your phones</source>
         <translation>Layar PC ini di ponsel Anda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2466"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2468"/>
         <source>Use the phone&apos;s settings or set the quality here for the next stream.</source>
         <translation>Gunakan setelan ponsel atau atur kualitas untuk streaming berikutnya di sini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2470"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2489"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2472"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2491"/>
         <source>Follow phone</source>
         <translation>Ikuti ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2556"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2546"/>
         <source>Apps see the webcam once the virtual camera add-on is set up.</source>
         <translation>Aplikasi melihat webcam setelah add-on kamera virtual disiapkan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2758"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2748"/>
         <source>Take photo and Scan document shortcuts are in</source>
         <translation>Pintasan Ambil foto dan Pindai dokumen ada di</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3261"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2868"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2873"/>
+        <source>Mute this PC while a phone plays its sound</source>
+        <translation>Bisukan PC ini saat ponsel memutar suaranya</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2870"/>
+        <source>With Stream PC audio to phone, Play on phone or Sound on phone. The phone still gets the sound, and this PC&apos;s speakers come back when it stops.</source>
+        <translation>Dengan Siarkan audio PC ke ponsel, Putar di ponsel, atau Suara di ponsel. Ponsel tetap menerima suaranya, dan speaker PC ini kembali menyala saat selesai.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2871"/>
+        <source>With Play on phone or Sound on phone. The phone still gets the sound, and this PC&apos;s speakers come back when it stops.</source>
+        <translation>Dengan Putar di ponsel atau Suara di ponsel. Ponsel tetap menerima suaranya, dan speaker PC ini kembali menyala saat selesai.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3269"/>
         <source>Makes everything bigger, text included. Applies when you restart NectarLink.</source>
         <translation>Memperbesar semuanya, termasuk teks. Berlaku setelah NectarLink dimulai ulang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3279"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3287"/>
         <source>Text size</source>
         <translation>Ukuran teks</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3281"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3289"/>
         <source>Makes text bigger without changing the rest.</source>
         <translation>Memperbesar teks tanpa mengubah yang lain.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3284"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3292"/>
         <source>Default</source>
         <translation>Bawaan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3285"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4199"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3293"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4207"/>
         <source>Large</source>
         <translation>Besar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3286"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3294"/>
         <source>Larger</source>
         <translation>Lebih besar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3300"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6316"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6383"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3308"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6324"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6391"/>
         <source>Font</source>
         <translation>Fon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3302"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3310"/>
         <source>The theme&apos;s own font, the system&apos;s, or another one on this PC.</source>
         <translation>Fon bawaan tema, fon sistem, atau fon lain di PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3332"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3340"/>
         <source>Text</source>
         <translation>Teks</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3335"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3343"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows.</source>
         <translation>Tajam menyelaraskan huruf dengan piksel layar. Halus mempertahankan bentuk aslinya. Otomatis memakai Tajam untuk bahasa Mandarin dan Jepang di Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3336"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3344"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Smooth.</source>
         <translation>Tajam menyelaraskan huruf dengan piksel layar. Halus mempertahankan bentuk aslinya. Otomatis memakai Halus.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3340"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3348"/>
         <source>Sharp</source>
         <translation>Tajam</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3341"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3349"/>
         <source>Smooth</source>
         <translation>Halus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3604"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3612"/>
         <source>Backdrop</source>
         <translation>Latar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3606"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3614"/>
         <source>More of your wallpaper&apos;s color, as in tabbed apps.</source>
         <translation>Lebih banyak warna wallpaper Anda, seperti di aplikasi bertab.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3608"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3616"/>
         <source>Blurs what&apos;s behind the window.</source>
         <translation>Memburamkan apa yang ada di belakang jendela.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3610"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3618"/>
         <source>Solid colors, no wallpaper tint.</source>
         <translation>Warna solid, tanpa rona wallpaper.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3611"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3619"/>
         <source>Tinted with your wallpaper, as in Windows&apos; own apps.</source>
         <translation>Diberi rona wallpaper Anda, seperti di aplikasi Windows sendiri.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3614"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3622"/>
         <source>Mica</source>
         <translation>Mica</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3615"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3623"/>
         <source>Mica Alt</source>
         <translation>Mica Alt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3616"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3624"/>
         <source>Acrylic</source>
         <translation>Akrilik</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3732"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3740"/>
         <source>Settings layout</source>
         <translation>Tata letak Pengaturan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3735"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3743"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is.</source>
         <translation>Bilah samping menampilkan satu bagian sekaligus. Satu halaman mencantumkan semua bagian, dan masing-masing terbuka di tempatnya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3736"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3744"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is. A narrow window always shows one page.</source>
         <translation>Bilah samping menampilkan satu bagian sekaligus. Satu halaman mencantumkan semua bagian, dan masing-masing terbuka di tempatnya. Jendela sempit selalu menampilkan satu halaman.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3740"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3748"/>
         <source>Sidebar</source>
         <translation>Bilah samping</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3741"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3749"/>
         <source>One page</source>
         <translation>Satu halaman</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3759"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3767"/>
         <source>Home layout</source>
         <translation>Tata letak Beranda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3761"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3769"/>
         <source>Every phone&apos;s Home is back to the default.</source>
         <translation>Beranda setiap ponsel sudah kembali ke default.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3762"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3770"/>
         <source>Each phone&apos;s Home keeps the cards you arranged. Customize it from Home.</source>
         <translation>Beranda setiap ponsel tetap menyimpan kartu yang Anda atur. Sesuaikan dari Beranda.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3769"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3777"/>
         <source>Undo</source>
         <translation>Urungkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3770"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3778"/>
         <source>Undo resetting Home</source>
         <translation>Urungkan pengembalian Beranda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3780"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3788"/>
         <source>Reset Home on all devices</source>
         <translation>Kembalikan Beranda di semua perangkat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3985"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3993"/>
         <source>Live calls, transfers and media in the menu bar, or as a floating pill.</source>
         <translation>Panggilan, transfer, dan media yang sedang berlangsung di bilah menu, atau sebagai pil mengambang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4009"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4017"/>
         <source>Island style</source>
         <translation>Gaya Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4010"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4018"/>
         <source>On the menu bar icon, like the Mac&apos;s own Live Activities, or as a pill floating below the menu bar.</source>
         <translation>Di ikon bilah menu, seperti Aktivitas Langsung milik Mac, atau sebagai pil yang mengambang di bawah bilah menu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4014"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4022"/>
         <source>In the menu bar</source>
         <translation>Di bilah menu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4015"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4023"/>
         <source>Floating</source>
         <translation>Mengambang</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4029"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4037"/>
         <source>Choose what shows in the menu bar. Notifications stay banners.</source>
         <translation>Pilih apa yang tampil di bilah menu. Notifikasi tetap berupa banner.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4116"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4124"/>
         <source>Island edge</source>
         <translation>Tepi Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4119"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4127"/>
         <source>Top of the screen, or the bottom just above the taskbar.</source>
         <translation>Di atas layar, atau di bawah tepat di atas taskbar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4121"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4129"/>
         <source>Top of the screen, or the bottom just above the Dock.</source>
         <translation>Di atas layar, atau di bawah tepat di atas Dock.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4122"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4130"/>
         <source>Top of the screen, or the bottom just above the panel.</source>
         <translation>Di atas layar, atau di bawah tepat di atas panel.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4125"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4133"/>
         <source>Top</source>
         <translation>Atas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4126"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4134"/>
         <source>Bottom</source>
         <translation>Bawah</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4141"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4149"/>
         <source>Where the pill sits along that edge.</source>
         <translation>Letak pil di sepanjang tepi itu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4192"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4200"/>
         <source>Island size</source>
         <translation>Ukuran Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4194"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4202"/>
         <source>How big the Island is, on top of App size.</source>
         <translation>Seberapa besar Island, di atas ukuran aplikasi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4197"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4205"/>
         <source>Small</source>
         <translation>Kecil</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4198"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4206"/>
         <source>Normal</source>
         <translation>Normal</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4746"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4750"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4754"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4758"/>
         <source>Send an anonymous daily count</source>
         <translation>Kirim hitungan harian anonim</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4748"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4756"/>
         <source>Once a day: the app&apos;s version, the platform and model, and how often each feature worked or failed. No ID and nothing personal.</source>
         <translation>Sekali sehari: versi aplikasi, platform dan model, serta seberapa sering tiap fitur berhasil atau gagal. Tanpa ID dan tanpa data pribadi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4773"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4797"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4781"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4805"/>
         <source>Clipboard history</source>
         <translation>Riwayat papan klip</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4777"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4785"/>
         <source>%1 clips · %2 · kept 7 days</source>
         <translation>%1 klip · %2 · disimpan 7 hari</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4786"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4844"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4907"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4967"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4998"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5035"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6714"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4794"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4852"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4915"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4975"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5006"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5043"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6722"/>
         <source>Clear</source>
         <translation>Bersihkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4788"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4796"/>
         <source>Clear clipboard history?</source>
         <translation>Bersihkan riwayat papan klip?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4789"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4797"/>
         <source>Deletes the clips kept on this PC. What&apos;s on the clipboard now stays.</source>
         <translation>Menghapus klip yang disimpan di PC ini. Yang sedang ada di papan klip tetap ada.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4830"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4852"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4838"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4860"/>
         <source>Notification history</source>
         <translation>Riwayat notifikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4846"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4854"/>
         <source>Clear notification history?</source>
         <translation>Bersihkan riwayat notifikasi?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4847"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4855"/>
         <source>Deletes the notifications kept after they went away. Ones still showing stay.</source>
         <translation>Menghapus notifikasi yang disimpan setelah ditutup. Yang masih tampil tetap ada.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4893"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4901"/>
         <source>Cross-device timeline</source>
         <translation>Timeline lintas perangkat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4897"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4905"/>
         <source>1 item stored (max 5,000).</source>
         <translation>1 item tersimpan (maks. 5.000).</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4898"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4906"/>
         <source>%1 items stored (max 5,000).</source>
         <translation>%1 item tersimpan (maks. 5.000).</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4909"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4917"/>
         <source>Clear the Timeline?</source>
         <translation>Bersihkan Timeline?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4910"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4918"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
         <translation>Menghapus entri Timeline di PC ini. Berkas tetap berada di tempat penyimpanannya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4926"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4934"/>
         <source>30d</source>
         <translation>30 hr</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4927"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4935"/>
         <source>90d</source>
         <translation>90 hr</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4928"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4936"/>
         <source>1y</source>
         <translation>1 thn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4929"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4937"/>
         <source>All</source>
         <translation>Semua</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4944"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4952"/>
         <source>Cached messages</source>
         <translation>Pesan tembolok</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4952"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4960"/>
         <source>1 chat</source>
         <translation>1 obrolan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4952"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4960"/>
         <source>%1 chats</source>
         <translation>%1 obrolan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4953"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4961"/>
         <source>1 message</source>
         <translation>1 pesan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4953"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4961"/>
         <source>%1 messages</source>
         <translation>%1 pesan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4954"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4962"/>
         <source>%1 · %2 · %3 · kept 90 days</source>
         <translation>%1 · %2 · %3 · disimpan 90 hari</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4988"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4996"/>
         <source>Photo thumbnails</source>
         <translation>Gambar mini foto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4992"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5000"/>
         <source>%1 cached · %2 · kept 30 days</source>
         <translation>%1 disimpan sementara · %2 · disimpan 30 hari</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5026"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5034"/>
         <source>Transfer history</source>
         <translation>Riwayat transfer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5029"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5037"/>
         <source>%1 records · kept with timeline</source>
         <translation>%1 catatan · disimpan bersama timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5037"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5045"/>
         <source>Clear transfer history?</source>
         <translation>Bersihkan riwayat transfer?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5038"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5046"/>
         <source>Deletes the list of past transfers. The files stay where they were saved.</source>
         <translation>Menghapus daftar transfer sebelumnya. Berkas tetap berada di tempat penyimpanannya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5062"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5070"/>
         <source>Clear all local history &amp; caches</source>
         <translation>Bersihkan semua riwayat lokal &amp; tembolok</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5063"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5071"/>
         <source>Wipes local history and caches; keeps paired devices and settings.</source>
         <translation>Menghapus riwayat lokal dan tembolok; perangkat terpasang dan pengaturan tetap disimpan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5068"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5076"/>
         <source>Clear everything…</source>
         <translation>Bersihkan semua…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5097"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5105"/>
         <source>Connection Doctor</source>
         <translation>Connection Doctor</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5098"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5106"/>
         <source>Diagnose and fix firewall, network, or VPN issues.</source>
         <translation>Diagnosis dan perbaiki masalah firewall, jaringan, atau VPN.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5102"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5110"/>
         <source>Check</source>
         <translation>Periksa</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5110"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5118"/>
         <source>Connect over mobile data</source>
         <translation>Hubungkan lewat data seluler</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5111"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5119"/>
         <source>Stay connected over LTE/5G or relay when away from Wi-Fi.</source>
         <translation>Tetap terhubung lewat LTE/5G atau relay saat jauh dari Wi-Fi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5122"/>
         <location filename="../qml/pages/SettingsPage.qml" line="5130"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5138"/>
         <source>Use USB debugging</source>
         <translation>Gunakan USB debugging</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5125"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5133"/>
         <source>Applies when NectarLink restarts.</source>
         <translation>Berlaku saat NectarLink dimulai ulang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5127"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5135"/>
         <source>Connect, pair, install the app and start Elevated over a USB cable. Your phone asks once to allow USB debugging.</source>
         <translation>Hubungkan, pasangkan, instal aplikasi, dan jalankan Elevated lewat kabel USB. Ponsel Anda bertanya sekali untuk mengizinkan USB debugging.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5128"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5136"/>
         <source>Off: NectarLink never asks a phone on a cable for USB debugging. Wi-Fi works as usual.</source>
         <translation>Nonaktif: NectarLink tidak pernah meminta USB debugging pada ponsel di kabel. Wi-Fi tetap berfungsi seperti biasa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5155"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6132"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5163"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6140"/>
         <source>Network interface</source>
         <translation>Antarmuka jaringan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5156"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5164"/>
         <source>Local connections switch after a restart. Relays switch right away if the app started with an interface selected.</source>
         <translation>Koneksi lokal berpindah setelah mulai ulang. Relay langsung berpindah jika aplikasi dimulai dengan antarmuka yang dipilih.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6765"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6773"/>
         <source>Remove from list</source>
         <translation>Hapus dari daftar</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1387"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5160"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6139"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5168"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6147"/>
         <source>System default</source>
         <translation>Default sistem</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6138"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6146"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · Langsung (tanpa VPN)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6162"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6170"/>
         <source>Could not use this network interface.</source>
         <translation>Tidak dapat memakai antarmuka jaringan ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5172"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5180"/>
         <source>Iroh relay servers</source>
         <translation>Server relay Iroh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4834"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4842"/>
         <source>%1 alerts · %2</source>
         <translation>%1 peringatan · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4869"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4877"/>
         <source>Keep notification history for</source>
         <translation>Simpan riwayat notifikasi selama</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4871"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4879"/>
         <source>Notifications that went away stay in the feed&apos;s history this long.</source>
         <translation>Notifikasi yang sudah hilang tetap berada di riwayat umpan selama ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4874"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4882"/>
         <source>1 day</source>
         <translation>1 hari</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4875"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4883"/>
         <source>3 days</source>
         <translation>3 hari</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4876"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4884"/>
         <source>1 week</source>
         <translation>1 minggu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4877"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4885"/>
         <source>30 days</source>
         <translation>30 hari</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5173"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5181"/>
         <source>View active routes, check latency and manage relay servers.</source>
         <translation>Lihat rute aktif, periksa latensi, dan kelola server relay.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5177"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5185"/>
         <source>Manage</source>
         <translation>Kelola</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="307"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3171"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3179"/>
         <source>Wake from your phone</source>
         <translation>Bangunkan dari ponsel Anda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3176"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3184"/>
         <source>No active network adapter found.</source>
         <translation>Tidak ada adaptor jaringan aktif yang ditemukan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3178"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3186"/>
         <source>%1 · Wake on Magic Packet ready.</source>
         <translation>%1 · Wake on Magic Packet siap.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3179"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3187"/>
         <source>%1 · Enable Wake on Magic Packet in Device Manager.</source>
         <translation>%1 · Aktifkan Wake on Magic Packet di Device Manager.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3193"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3201"/>
         <source>Off in Windows</source>
         <translation>Nonaktif di Windows</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3193"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3201"/>
         <source>Off in the adapter&apos;s settings</source>
         <translation>Nonaktif di pengaturan adaptor</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3194"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3202"/>
         <source>Check settings</source>
         <translation>Periksa pengaturan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3195"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3203"/>
         <source>No adapter</source>
         <translation>Tidak ada adaptor</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5185"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5225"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5193"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5233"/>
         <source>Local automation API</source>
         <translation>API otomasi lokal</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5187"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5195"/>
         <source>Listening on 127.0.0.1:%1 · Token in %2</source>
         <translation>Mendengarkan di 127.0.0.1:%1 · Token di %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5188"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5196"/>
         <source>Local HTTP/SSE server (127.0.0.1:%1) for scripts and tools.</source>
         <translation>Server HTTP/SSE lokal (127.0.0.1:%1) untuk skrip dan alat.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5236"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5240"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5244"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5248"/>
         <source>Notifications and messages</source>
         <translation>Notifikasi dan pesan</translation>
     </message>
@@ -18202,56 +18228,56 @@ Kebutuhannya
         <translation type="vanished">Alat yang memakai API juga dapat membaca notifikasi dan percakapan ponsel Anda. Aplikasi yang Anda sembunyikan tetap tersembunyi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5295"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5481"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5303"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5489"/>
         <source>NectarLink %1</source>
         <translation>NectarLink %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5482"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5490"/>
         <source>This PC: %1</source>
         <translation>PC ini: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5314"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5322"/>
         <source>Update download</source>
         <translation>Unduhan pembaruan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5335"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5343"/>
         <source>Update to %1</source>
         <translation>Perbarui ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5336"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5360"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5365"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5344"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5368"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5373"/>
         <source>Check for updates</source>
         <translation>Periksa pembaruan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5487"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5495"/>
         <source>Open logs</source>
         <translation>Buka log</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5346"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5354"/>
         <source>What&apos;s new</source>
         <translation>Yang baru</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5347"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5355"/>
         <source>What changed since your last update.</source>
         <translation>Yang berubah sejak pembaruan terakhir Anda.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5379"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5387"/>
         <source>It&apos;s the same for everyone who uses NectarLink on this PC.</source>
         <translation>Berlaku sama untuk semua yang memakai NectarLink di PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5396"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5399"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5404"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5407"/>
         <source>Install updates automatically</source>
         <translation>Instal pembaruan otomatis</translation>
     </message>
@@ -18265,285 +18291,285 @@ Kebutuhannya
         <translation type="vanished">Pemeriksaan, kanal &amp; yang baru</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5299"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5307"/>
         <source>This copy doesn&apos;t update itself: it runs from its folder, or it&apos;s the Mac app, which doesn&apos;t yet.</source>
         <translation>Salinan ini tidak memperbarui dirinya sendiri: berjalan dari foldernya, atau ini aplikasi Mac yang belum mendukungnya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5301"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5309"/>
         <source>Last checked %1</source>
         <translation>Terakhir diperiksa %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5302"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5310"/>
         <source>Not checked yet.</source>
         <translation>Belum diperiksa.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5397"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5405"/>
         <source>When nobody is using the PC and nothing is in progress.</source>
         <translation>Saat tidak ada yang memakai PC dan tidak ada yang sedang berjalan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5455"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5463"/>
         <source>Setup walkthrough</source>
         <translation>Panduan penyiapan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5456"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5464"/>
         <source>Re-open the setup guide.</source>
         <translation>Buka kembali panduan penyiapan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5468"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5476"/>
         <source>Features guide</source>
         <translation>Panduan fitur</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5469"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5477"/>
         <source>What each feature needs and where to find it.</source>
         <translation>Kebutuhan setiap fitur dan tempat menemukannya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5503"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5511"/>
         <source>Discord</source>
         <translation>Discord</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5504"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5512"/>
         <source>Our server. Ask questions, share ideas and try new builds with others.</source>
         <translation>Server kami. Ajukan pertanyaan, bagikan ide, dan coba build baru bersama yang lain.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5519"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5527"/>
         <source>Follow me. I post what&apos;s coming to NectarLink and other things I make.</source>
         <translation>Ikuti saya. Saya mengunggah apa yang akan hadir di NectarLink dan hal-hal lain yang saya buat.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5532"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5540"/>
         <source>GitHub</source>
         <translation>GitHub</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5533"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5541"/>
         <source>Source code, issues and releases.</source>
         <translation>Kode sumber, isu, dan rilis.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5546"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5554"/>
         <source>NectarLink is free and open source. If it makes your days a little easier, you can help keep it going. Thank you!</source>
         <translation>NectarLink gratis dan bersumber terbuka. Jika aplikasi ini membantu hari-hari Anda, Anda dapat ikut mendukung pengembangannya. Terima kasih!</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5551"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5559"/>
         <source>Support</source>
         <translation>Dukungan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5430"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5438"/>
         <source>Tell us what went wrong. You see the whole report before it goes anywhere.</source>
         <translation>Ceritakan apa yang salah. Anda melihat seluruh laporan sebelum dikirim ke mana pun.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5238"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5246"/>
         <source>Tools using the API can also read your phones&apos; notifications, conversations, call history and photos. Apps you hide stay hidden.</source>
         <translation>Alat yang memakai API juga dapat membaca notifikasi, percakapan, riwayat panggilan, dan foto ponsel Anda. Aplikasi yang Anda sembunyikan tetap tersembunyi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5685"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5693"/>
         <source>Sent. Finish on %1.</source>
         <translation>Terkirim. Selesaikan di %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5835"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5843"/>
         <source>Try Settings on one page?</source>
         <translation>Coba Pengaturan dalam satu halaman?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5844"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5852"/>
         <source>Every section on one page, each opening where it is. You can switch back any time in Appearance.</source>
         <translation>Semua bagian dalam satu halaman, masing-masing terbuka di tempatnya. Anda bisa kembali kapan saja di Tampilan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5851"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5859"/>
         <source>Not now</source>
         <translation>Nanti saja</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5858"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5866"/>
         <source>Try</source>
         <translation>Coba</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5957"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5965"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>Ponsel meminta izin satu kali untuk mengizinkan PC ini masuk. NectarLink di sana juga memerlukan akses Semua berkas, atau folder ini di bawah Hanya folder terpilih.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5960"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5968"/>
         <source>Folder on the phone</source>
         <translation>Folder di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5993"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6001"/>
         <source>Another folder on the phone</source>
         <translation>Folder lain di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6005"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6013"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>Folder lain, seperti WhatsApp/Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6010"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6018"/>
         <source>Folder on this PC</source>
         <translation>Folder di PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6017"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6025"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>Folder tersendiri untuk masing-masing, di Pictures, Music, Videos, atau Documents</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6027"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6035"/>
         <source>Choose…</source>
         <translation>Pilih…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6034"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6037"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6042"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6045"/>
         <source>Keep each folder&apos;s name</source>
         <translation>Pertahankan nama tiap folder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6035"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6043"/>
         <source>Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.</source>
         <translation>Setiap folder ponsel dimasukkan ke folder dengan namanya sendiri di dalam folder yang Anda pilih, bukan langsung ke dalamnya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6063"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6071"/>
         <source>Phone to PC</source>
         <translation>Ponsel ke PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6064"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6072"/>
         <source>PC to phone</source>
         <translation>PC ke ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6065"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6073"/>
         <source>Both ways</source>
         <translation>Dua arah</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6076"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6084"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
         <translation>Berkas baru dan yang berubah di PC disalin ke ponsel. Tidak ada yang dari ponsel masuk ke PC, dan tidak ada yang dihapus.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6078"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6086"/>
         <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
         <translation>Perubahan di salah satu sisi disalin ke sisi lain. Jika berkas berubah di kedua sisi, kedua versinya tetap disimpan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6079"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6087"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
         <translation>Berkas baru dan yang berubah di ponsel disalin ke PC. Tidak ada yang dari PC dikirim ke ponsel.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6085"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6090"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6093"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6098"/>
         <source>Also remove from the PC</source>
         <translation>Hapus juga dari PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6085"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6090"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6093"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6098"/>
         <source>Also remove deleted files</source>
         <translation>Hapus juga berkas yang terhapus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6087"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6095"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
         <translation>Berkas tersinkron yang Anda hapus di satu sisi akan hilang dari sisi lain. Di PC, berkas masuk ke Recycle Bin. Di ponsel, foto dan video masuk ke tempat sampah jika Android memilikinya, sedangkan berkas lain terhapus permanen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6088"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6096"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin.</source>
         <translation>Berkas tersinkron yang Anda hapus di ponsel masuk ke Recycle Bin PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6102"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6110"/>
         <source>Add %1 folders</source>
         <translation>Tambahkan %1 folder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6103"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6111"/>
         <source>Add</source>
         <translation>Tambah</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6191"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6199"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>Jaringan hotspot ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6199"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6207"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>Jaringan Wi-Fi yang pernah diikuti PC ini sebelumnya. Sistem Anda menyimpan kata sandinya; NectarLink tidak pernah melihatnya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6200"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6208"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>PC ini belum menyimpan jaringan Wi-Fi mana pun. Gabung ke hotspot ponsel sekali dari daftar Wi-Fi sistem Anda terlebih dahulu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6202"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6210"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>Jaringan Wi-Fi yang pernah diikuti PC ini sebelumnya. Windows menyimpan kata sandinya; NectarLink tidak pernah melihatnya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6203"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6211"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>PC ini belum menyimpan jaringan Wi-Fi mana pun. Gabung ke hotspot ponsel sekali dari daftar Wi-Fi Windows terlebih dahulu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6233"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6241"/>
         <source>Don&apos;t join</source>
         <translation>Jangan gabung</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6164"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6242"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6270"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6442"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6560"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6595"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6615"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6643"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6172"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6250"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6278"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6450"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6568"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6603"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6623"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6651"/>
         <source>Close</source>
         <translation>Tutup</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6626"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6634"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>Putar mikrofon ponsel ke</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6656"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6664"/>
         <source>Unpair %1?</source>
         <translation>Lepas pasangan %1?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6662"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6670"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>Kedua perangkat saling melupakan. Anda dapat memasangkannya lagi kapan saja.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6099"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6667"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6711"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6747"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6107"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6675"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6719"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6755"/>
         <source>Cancel</source>
         <translation>Batal</translation>
     </message>
@@ -18558,88 +18584,88 @@ Kebutuhannya
         <translation>Mengirim juga teks yang ditandai pribadi oleh pengelola kata sandi. Teks itu dihapus dari papan klip ponsel setelah semenit jika Android mengizinkannya, dan tidak pernah disimpan di riwayat.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5362"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5370"/>
         <source>Looks for a new build every couple of hours, and tells your phone.</source>
         <translation>Mencari build baru setiap beberapa jam, lalu memberi tahu ponsel Anda.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5363"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5371"/>
         <source>Looks for a new release twice a day, and tells your phone.</source>
         <translation>Mencari rilis baru dua kali sehari, lalu memberi tahu ponsel Anda.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5374"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5382"/>
         <source>Update channel</source>
         <translation>Kanal pembaruan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5376"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5384"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
         <translation>Build terbaru dari setiap beberapa jam, dengan perbaikan dan fitur terbaru, dan kadang bug baru. Jika kembali ke Stable, PC ini mempertahankan build-nya sampai rilis berikutnya lebih baru.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5377"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5385"/>
         <source>Releases, tested and less often.</source>
         <translation>Rilis yang sudah diuji dan lebih jarang.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5383"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5391"/>
         <source>Stable</source>
         <translation>Stable</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5384"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5392"/>
         <source>Nightly</source>
         <translation>Nightly</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5948"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5956"/>
         <source>Edit synced folder</source>
         <translation>Edit folder tersinkron</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5948"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5956"/>
         <source>Sync folders</source>
         <translation>Sinkronkan folder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6348"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6363"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6356"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6371"/>
         <source>Search fonts</source>
         <translation>Cari fon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6431"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6439"/>
         <source>No fonts match.</source>
         <translation>Tidak ada fon yang cocok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6438"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6446"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>Hanya fon dengan huruf untuk %1 yang ditampilkan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6571"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6579"/>
         <source>Talk on calls through</source>
         <translation>Berbicara saat panggilan lewat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6590"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6598"/>
         <source>No microphone found on this PC.</source>
         <translation>Tidak ada mikrofon ditemukan di PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6733"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6741"/>
         <source>Clear all local history &amp; caches?</source>
         <translation>Bersihkan semua riwayat lokal &amp; tembolok?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6742"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6750"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
         <translation>Menghapus riwayat papan klip, Timeline, riwayat notifikasi, pesan tembolok, gambar mini foto, dan riwayat transfer di PC ini. Perangkat terpasang, pengaturan, dan berkas unduhan tetap disimpan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6750"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6758"/>
         <source>Clear everything</source>
         <translation>Bersihkan semua</translation>
     </message>
@@ -18664,28 +18690,28 @@ Kebutuhannya
         <translation>80% (Lindungi baterai)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5442"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5450"/>
         <source>Your reports</source>
         <translation>Laporan Anda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5443"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5451"/>
         <source>The reports you sent, the answers to them, and a place to reply without a GitHub account.</source>
         <translation>Laporan yang Anda kirim, jawabannya, dan tempat membalas tanpa akun GitHub.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5632"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5640"/>
         <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard &amp; Deck for this PC there.</source>
         <translation>Gerakkan mouse melewati tepi layar itu untuk memakainya di PC tersebut, dan mengetik di sana dengan keyboard ini. Gerakkan kembali, atau tekan Ctrl+Alt+Esc, untuk kembali. PC tersebut meminta persetujuan pertama kali, atau aktifkan Mouse, keyboard &amp; Deck jarak jauh untuk PC ini di sana.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5141"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5145"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5149"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5153"/>
         <source>Bluetooth when there&apos;s no network</source>
         <translation>Bluetooth saat tidak ada jaringan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5143"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5151"/>
         <source>A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone&apos;s Settings too.</source>
         <translation>Ponsel yang dipasangkan dengan PC ini di pengaturan Bluetooth tetap terhubung tanpa Wi-Fi atau data, untuk notifikasi, pesan teks, panggilan, dan papan klip. Aktifkan juga di Pengaturan ponsel.</translation>
     </message>
@@ -18696,7 +18722,7 @@ Kebutuhannya
         <translation>Nama PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2797"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2787"/>
         <source>Now playing time</source>
         <translation>Waktu sedang diputar</translation>
     </message>
@@ -18706,22 +18732,22 @@ Kebutuhannya
         <translation>Cara PC ini tampil di ponsel dan PC lain Anda. Kosongkan untuk memakai nama komputer, %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2799"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2789"/>
         <source>What the time on the right of Now playing on Home shows. Clicking it there switches too.</source>
         <translation>Yang ditampilkan waktu di kanan Sedang diputar pada Beranda. Mengekliknya di sana juga mengganti tampilannya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2802"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2792"/>
         <source>Remaining</source>
         <translation>Sisa</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2803"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2793"/>
         <source>Total</source>
         <translation>Total</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2804"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2794"/>
         <source>Both</source>
         <translation>Keduanya</translation>
     </message>
@@ -18745,7 +18771,7 @@ Kebutuhannya
         <translation>Sertakan percakapan dari aplikasi perpesanan seperti Telegram dan WhatsApp bersama SMS. Notifikasi tetap muncul saat dimatikan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3899"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3907"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Satu warna berubah menjadi putih atau hitam menyesuaikan bilah menu.</translation>
     </message>
@@ -18808,7 +18834,7 @@ Kebutuhannya
         <translation type="vanished">Buka NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3940"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3948"/>
         <source>Now playing</source>
         <translation>Sedang diputar</translation>
     </message>
@@ -18821,7 +18847,7 @@ Kebutuhannya
         <translation type="vanished">Mengendalikan yang sedang diputar. Ponsel didahulukan jika keduanya sedang memutar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3958"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3966"/>
         <source>Nothing</source>
         <translation>Tidak ada</translation>
     </message>
@@ -18830,27 +18856,27 @@ Kebutuhannya
         <translation type="vanished">Putar atau jeda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3942"/>
         <source>Tray hover</source>
         <translation>Arahkan ke ikon baki</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3935"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3943"/>
         <source>Rest the pointer on the tray icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
         <translation>Arahkan penunjuk ke ikon baki untuk menampilkan Sedang diputar. Ini menggantikan keterangan ikon.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3953"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3961"/>
         <source>Tray mouse wheel</source>
         <translation>Roda mouse di ikon baki</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3954"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3962"/>
         <source>Scroll over the tray icon to change the volume of what&apos;s playing. The phone comes first when both play.</source>
         <translation>Gulir di atas ikon baki untuk mengubah volume yang sedang diputar. Ponsel didahulukan jika keduanya sedang memutar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3959"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3967"/>
         <source>Volume</source>
         <translation>Volume</translation>
     </message>
@@ -18865,47 +18891,47 @@ Kebutuhannya
         <translation>Suara (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2946"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2954"/>
         <source>Ring sound</source>
         <translation>Suara dering</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2949"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2957"/>
         <source>The default sound plays when a phone rings this PC.</source>
         <translation>Suara default diputar saat ponsel berdering di PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2951"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2959"/>
         <source>Can&apos;t find %1, so the default sound plays.</source>
         <translation>%1 tidak ditemukan, jadi suara default yang diputar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2952"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2960"/>
         <source>Plays %1 when a phone rings this PC.</source>
         <translation>Memutar %1 saat ponsel berdering di PC ini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2960"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2968"/>
         <source>Play</source>
         <translation>Putar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2961"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2969"/>
         <source>Stop the ring sound</source>
         <translation>Hentikan suara dering</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2961"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2969"/>
         <source>Play the ring sound</source>
         <translation>Putar suara dering</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2976"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2984"/>
         <source>Use default</source>
         <translation>Gunakan default</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2986"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2994"/>
         <source>Choose file</source>
         <translation>Pilih berkas</translation>
     </message>
@@ -18936,67 +18962,66 @@ Kebutuhannya
         <translation>Uji</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5687"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5695"/>
         <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
         <translation>Memerlukan NectarLink di folder bawaannya, Program Files. Instal ulang di sana untuk memakai ini; pengaturan dan pasangan Anda tetap ada.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5743"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5751"/>
         <source>Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.</source>
         <translation>Windows hanya memuat ini dari NectarLink di Program Files. Instal ulang di folder bawaannya, lalu matikan dan nyalakan lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2815"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2819"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2805"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2809"/>
         <source>Play one at a time</source>
         <translation>Putar satu per satu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2817"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2807"/>
         <source>Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.</source>
         <translation>Menekan Putar di NectarLink menjeda apa pun yang sedang diputar di PC ini dan ponsel Anda.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2829"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2833"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2819"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2823"/>
         <source>Plain Now playing</source>
         <translation>Sedang diputar polos</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2831"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2821"/>
         <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>Sedang diputar di Beranda dan di panel baki memakai warna aplikasi, bukan warna sampul.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2843"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2833"/>
         <source>Player order</source>
         <translation>Urutan pemutar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2845"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2835"/>
         <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
         <translation>Urutan tombol pemutar PC ini di Sedang diputar. Dengan Kustom, seret tombol di sana untuk memindahkannya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2848"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3339"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2838"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3347"/>
         <source>Automatic</source>
         <translation>Otomatis</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2849"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2839"/>
         <source>A to Z</source>
         <translation>A sampai Z</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2850"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2840"/>
         <source>Custom</source>
         <translation>Kustom</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2503"/>
         <source>With Play on phone or Sound on phone, the phone still gets the sound.</source>
-        <translation>Dengan Putar di ponsel atau Suara di ponsel, ponsel tetap menerima suaranya.</translation>
+        <translation type="vanished">Dengan Putar di ponsel atau Suara di ponsel, ponsel tetap menerima suaranya.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2261"/>
@@ -19015,23 +19040,23 @@ Kebutuhannya
         <translation>Hapus kode yang disalin otomatis dari papan klip setelah 45 detik, kecuali ada yang disalin sejak itu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4549"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4606"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4557"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4614"/>
         <source>Type latest code</source>
         <translation>Ketik kode terbaru</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4551"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4559"/>
         <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
         <translation>Mengetik kode sekali pakai terbaru dari 2 menit terakhir ke kolom yang sedang Anda gunakan. Papan klip tidak dipakai.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4552"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4560"/>
         <source>Typing a code with a shortcut works on Windows for now.</source>
         <translation>Untuk saat ini, mengetik kode dengan pintasan hanya berfungsi di Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4601"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4609"/>
         <source>Type latest code shortcut</source>
         <translation>Pintasan ketik kode terbaru</translation>
     </message>
@@ -19107,12 +19132,12 @@ Kebutuhannya
         <translation>PC ini tidak dapat mengirim sinyal Bluetooth, jadi ponsel hanya dapat memeriksa bahwa ia berada di jaringan yang sama.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4638"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4646"/>
         <source>Lock PC when phone moves away</source>
         <translation>Kunci PC saat ponsel menjauh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4624"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4632"/>
         <source>Run actions when your phone connects, disconnects, moves away, or rings.</source>
         <translation>Jalankan tindakan saat ponsel tersambung, terputus, menjauh, atau berdering.</translation>
     </message>
