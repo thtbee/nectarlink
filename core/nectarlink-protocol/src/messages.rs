@@ -3309,7 +3309,7 @@ impl PhotoNew {
     pub fn is_valid(&self) -> bool {
         is_valid_photo_id(&self.id)
             && is_valid_file_name(&self.name)
-            && self.thumb.len() <= photos::MAX_THUMB_BYTES
+            && (1..=photos::MAX_THUMB_BYTES).contains(&self.thumb.len())
     }
 }
 
@@ -7100,6 +7100,7 @@ name"
         assert!(!PhotoNew { id: "a\\b".into(), ..photo.clone() }.is_valid());
         assert!(!PhotoNew { id: "..".into(), ..photo.clone() }.is_valid());
         assert!(!PhotoNew { name: "../x.png".into(), ..photo.clone() }.is_valid());
+        assert!(!PhotoNew { thumb: Vec::new(), ..photo.clone() }.is_valid());
         assert!(!PhotoNew { thumb: vec![0; photos::MAX_THUMB_BYTES + 1], ..photo }.is_valid());
     }
 
