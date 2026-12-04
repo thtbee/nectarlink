@@ -1569,6 +1569,8 @@
     <string name="banking_paused_title">Für eine Banking-App pausiert</string>
     <string name="banking_paused_text">Entwickleroptionen, Debugging und der Bedienungshilfendienst von NectarLink sind ausgeschaltet, bis du die App verlässt.</string>
     <string name="banking_turn_back_on">Wieder einschalten</string>
+    <string name="banking_assist_offer_title">Assist ausgeschaltet lassen, bis ein PC es braucht?</string>
+    <string name="banking_assist_offer_text">Mit „Assist nur, während ein PC das Smartphone nutzt“ ist die Bedienungshilfe von NectarLink nur aktiv, während dein PC dieses Smartphone steuert. Manche Banking-Apps brauchen das zum Öffnen.</string>
     <string name="action_done">Fertig</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>

@@ -1689,6 +1689,8 @@
     <string name="banking_paused_title">Dijeda untuk aplikasi perbankan</string>
     <string name="banking_paused_text">Opsi pengembang, debugging, dan layanan aksesibilitas NectarLink nonaktif sampai Anda keluar dari aplikasi itu.</string>
     <string name="banking_turn_back_on">Nyalakan kembali</string>
+    <string name="banking_assist_offer_title">Biarkan Assist mati sampai PC membutuhkannya?</string>
+    <string name="banking_assist_offer_text">Dengan Assist hanya saat PC memakai ponsel, layanan aksesibilitas NectarLink hanya aktif saat PC Anda mengontrol ponsel ini. Beberapa aplikasi perbankan membutuhkannya mati agar bisa dibuka.</string>
 
     <!-- Chat -->
     <string name="chat_you">Anda</string>

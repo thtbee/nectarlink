@@ -1560,6 +1560,8 @@
     <string name="banking_paused_title">銀行アプリで一時停止中</string>
     <string name="banking_paused_text">開発者向けオプション、デバッグ、およびNectarLinkのユーザー補助サービスは、銀行アプリを閉じるまでオフになっています。</string>
     <string name="banking_turn_back_on">再度オンにする</string>
+    <string name="banking_assist_offer_title">PCが必要とするまで Assist をオフのままにしますか？</string>
+    <string name="banking_assist_offer_text">「PCでスマートフォンを操作中のみ Assist を有効にする」をオンにすると、PCがこのスマートフォンを操作している間だけ NectarLink のユーザー補助サービスが有効になります。一部の銀行アプリでは、起動するためにオフにする必要があります。</string>
     <string name="action_done">完了</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>

@@ -1494,6 +1494,8 @@
 <string name="banking_paused_title">Đã tạm dừng vì ứng dụng ngân hàng</string>
 <string name="banking_paused_text">Tùy chọn nhà phát triển, gỡ lỗi và dịch vụ trợ năng của NectarLink sẽ tắt cho đến khi bạn rời khỏi ứng dụng.</string>
 <string name="banking_turn_back_on">Bật lại</string>
+<string name="banking_assist_offer_title">Giữ Assist tắt cho đến khi PC cần dùng?</string>
+<string name="banking_assist_offer_text">Với tùy chọn “Chỉ bật Assist khi PC đang dùng điện thoại”, dịch vụ trợ năng của NectarLink chỉ bật khi PC đang điều khiển điện thoại này. Một số ứng dụng ngân hàng cần tắt dịch vụ này mới mở được.</string>
 <string name="action_done">Xong</string>
 <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
 <string name="device_name_in_profile">%1$s (%2$s)</string>

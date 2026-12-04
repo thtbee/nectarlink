@@ -1568,6 +1568,8 @@
     <string name="banking_paused_title">Bir bankacılık uygulaması için duraklatıldı</string>
     <string name="banking_paused_text">Geliştirici seçenekleri, hata ayıklama ve NectarLink\'in erişilebilirlik hizmeti, uygulamadan çıkana kadar kapalı.</string>
     <string name="banking_turn_back_on">Yeniden aç</string>
+    <string name="banking_assist_offer_title">Bir bilgisayar ihtiyaç duyana kadar Assist kapalı kalsın mı?</string>
+    <string name="banking_assist_offer_text">“Assist yalnızca bir bilgisayar telefonu kullanırken” açık olduğunda, NectarLink\'in erişilebilirlik hizmeti yalnızca bilgisayarınız bu telefonu kontrol ederken açık olur. Bazı bankacılık uygulamalarının açılması için bunun kapalı olması gerekir.</string>
     <string name="action_done">Bitti</string>
     <!-- The phone's name as PCs see it when NectarLink runs in another Android profile: "Pixel 9a (Work)". -->
     <string name="device_name_in_profile">%1$s (%2$s)</string>

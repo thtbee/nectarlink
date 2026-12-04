@@ -1443,6 +1443,8 @@
     <string name="banking_paused_title">Пауза для банковского приложения</string>
     <string name="banking_paused_text">Параметры для разработчиков, отладка и сервис специальных возможностей NectarLink выключены, пока вы не выйдете из приложения.</string>
     <string name="banking_turn_back_on">Включить снова</string>
+    <string name="banking_assist_offer_title">Держать Assist выключенным, пока он не нужен ПК?</string>
+    <string name="banking_assist_offer_text">С настройкой «Assist только пока ПК использует телефон» служба специальных возможностей NectarLink работает только пока ваш ПК управляет этим телефоном. Некоторым банковским приложениям нужно, чтобы она была выключена при запуске.</string>
     <string name="action_done">Готово</string>
     <string name="device_name_in_profile">%1$s (%2$s)</string>
     <string name="profile_work">Рабочий</string>
