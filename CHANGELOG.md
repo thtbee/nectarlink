@@ -429,6 +429,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Settings' Color row fits every phone.** With several phones, or a long phone name, their
+  color pills ran past the edge of Appearance. They now wrap onto more lines, and a very long name
+  ends in "…". Thanks to [@jed84](https://github.com/jed84) for reporting it
+  ([#1065](https://github.com/thtbee/nectarlink/issues/1065)).
 - **Banking apps no longer see NectarLink's accessibility helper while Assist is off.** Android
   showed every app the helper as installed even when it was turned off, and some banking apps,
   mBank among them, refuse to log in while an app from outside the Play Store has one. NectarLink
