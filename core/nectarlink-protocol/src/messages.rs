@@ -1775,6 +1775,12 @@ pub struct MirrorStart {
     /// An opaque PC window id from `mirror.windows`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window: Option<String>,
+    /// With [`MirrorStart::sound_only`]: the sound is only nice to have (the
+    /// PC's app windows work without it), so a phone that can't share it
+    /// without asking (Android's screen-capture prompt) goes without it
+    /// instead (#1061). Phones from before it ignore it and may still ask.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_prompt: bool,
 }
 
 impl MirrorStart {
@@ -6567,6 +6573,7 @@ name"
             display: None,
             app_user: None,
             window: None,
+            no_prompt: false,
         };
         assert!(sound.is_valid());
         assert!(!MirrorStart { audio: false, ..sound.clone() }.is_valid(), "the sound is the point");
@@ -6580,6 +6587,57 @@ name"
         let screen =
             crate::Envelope::new(types::MIRROR_START, &MirrorStart { sound_only: false, ..sound }).unwrap();
         assert!(!screen.body::<MirrorStart>().unwrap().sound_only);
+    }
+
+    #[test]
+    fn no_prompt_round_trips_and_older_peers_read_it() {
+        // What a 0.1.6 phone or PC reads and writes: the sound-only request
+        // without `no_prompt` (#1061).
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct Older {
+            max_size: u32,
+            fps: u32,
+            bitrate: u32,
+            #[serde(default)]
+            audio: bool,
+            #[serde(default)]
+            session: u32,
+            #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+            sound_only: bool,
+        }
+        let quiet = MirrorStart {
+            max_size: 0,
+            fps: 0,
+            bitrate: 0,
+            audio: true,
+            session: mirror::SCREEN,
+            app: None,
+            stay_awake: false,
+            screen_off: false,
+            watch: None,
+            sound_only: true,
+            display: None,
+            app_user: None,
+            window: None,
+            no_prompt: true,
+        };
+        assert!(quiet.is_valid());
+        // A newer phone reads it as sent.
+        let env = crate::Envelope::new(types::MIRROR_START, &quiet).unwrap();
+        let read: MirrorStart = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(read, quiet);
+        // An older phone reads the same sound-only request, `no_prompt` left aside.
+        let old: Older = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(old, Older { max_size: 0, fps: 0, bitrate: 0, audio: true, session: 0, sound_only: true });
+        // A newer phone reads an older PC's request: it may still ask.
+        let env = crate::Envelope::new(types::MIRROR_START, &old).unwrap();
+        let read: MirrorStart = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert!(read.sound_only && !read.no_prompt);
+        assert_eq!(read, MirrorStart { no_prompt: false, ..quiet.clone() });
+        // And a request that may ask leaves it off the wire.
+        let asking = MirrorStart { no_prompt: false, ..quiet };
+        let env = crate::Envelope::new(types::MIRROR_START, &asking).unwrap();
+        assert!(!format!("{:?}", env.body_value().unwrap()).contains("no_prompt"));
     }
 
     #[test]
@@ -8207,6 +8265,7 @@ name"
             display: None,
             app_user: None,
             window: None,
+            no_prompt: false,
         };
         assert!(screen.is_valid());
         // Watching is of the PC's screen session only, never with an app.

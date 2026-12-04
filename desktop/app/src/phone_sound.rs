@@ -41,6 +41,17 @@ struct Session {
     device: DeviceId,
     request: u64,
     phase: Phase,
+    /// For app windows (`no_prompt`): the phone doesn't ask its user, so
+    /// while it's asked, nothing waits on anyone (#1061).
+    quiet: bool,
+}
+
+impl Session {
+    /// Asked for app windows and not playing yet: a phone that can't share
+    /// its sound without asking ends it quietly, so there's nothing to show.
+    fn waiting_quietly(self) -> bool {
+        self.quiet && self.phase == Phase::Asking
+    }
 }
 
 /// The one phone whose sound plays here, if any.
@@ -187,7 +198,7 @@ pub fn playing(device: &DeviceId) -> bool {
 }
 
 fn state_for(session: Option<Session>, device: &DeviceId) -> &'static str {
-    match session.filter(|s| s.device == *device) {
+    match session.filter(|s| s.device == *device && !s.waiting_quietly()) {
         None => "off",
         Some(Session { phase: Phase::Asking, .. }) => "asking",
         Some(Session { phase: Phase::Playing, .. }) => "playing",
@@ -199,9 +210,10 @@ pub fn state(device: &DeviceId) -> &'static str {
     state_for(active(), device)
 }
 
-/// The phone whose sound plays here, or that's being asked for it.
+/// The phone whose sound plays here, or that's being asked for it (not
+/// quietly, for app windows: turning it on here asks again).
 pub fn target() -> Option<DeviceId> {
-    active().map(|session| session.device)
+    active().filter(|s| !s.waiting_quietly()).map(|session| session.device)
 }
 
 /// Starts or stops playing the selected phone's sound here.
@@ -242,13 +254,19 @@ fn start(device: DeviceId, name: String, quiet: bool) {
                 return;
             }
             FOR_APPS.store(false, Ordering::Relaxed);
-            if current.device == device {
+            // Asked for quietly for app windows, the phone may have gone
+            // without: turned on here, it's asked again, and may ask its user.
+            if current.device == device && !current.waiting_quietly() {
                 return;
             }
         }
         FOR_APPS.store(quiet, Ordering::Relaxed);
-        let session =
-            Session { device, request: NEXT_REQUEST.fetch_add(1, Ordering::Relaxed), phase: Phase::Asking };
+        let session = Session {
+            device,
+            request: NEXT_REQUEST.fetch_add(1, Ordering::Relaxed),
+            phase: Phase::Asking,
+            quiet,
+        };
         *active = Some(session);
         session
     };
@@ -279,6 +297,8 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             display: None,
             app_user: None,
             window: None,
+            // App windows work without it: no screen-capture prompt for it (#1061).
+            no_prompt: quiet,
         };
         if let Err(e) = node.mirror_start(device, options).await {
             *remote = None;
@@ -436,7 +456,7 @@ mod tests {
 
     #[test]
     fn ended_stream_clears_only_its_own_playing_request() {
-        let request = Session { device: SECOND, request: 1, phase: Phase::Asking };
+        let request = Session { device: SECOND, request: 1, phase: Phase::Asking, quiet: false };
         let playing = Session { phase: Phase::Playing, ..request };
         let mut active = Some(playing);
         assert_eq!(take_current(&mut active, request, None), Some(playing));
@@ -447,7 +467,7 @@ mod tests {
 
     #[test]
     fn timeouts_and_old_streams_cannot_end_playing_or_newer_requests() {
-        let old = Session { device: SECOND, request: 1, phase: Phase::Asking };
+        let old = Session { device: SECOND, request: 1, phase: Phase::Asking, quiet: false };
         let playing = Session { phase: Phase::Playing, ..old };
         let mut active = Some(playing);
         assert_eq!(take_current(&mut active, old, Some(Phase::Asking)), None);
@@ -461,7 +481,7 @@ mod tests {
 
     #[test]
     fn empty_elevated_stream_keeps_waiting_for_phone_consent() {
-        let request = Session { device: SECOND, request: 1, phase: Phase::Asking };
+        let request = Session { device: SECOND, request: 1, phase: Phase::Asking, quiet: false };
         let mut active = Some(request);
         assert_eq!(take_current(&mut active, request, Some(Phase::Playing)), None);
         assert_eq!(active, Some(request));
@@ -534,8 +554,8 @@ mod tests {
     #[test]
     fn each_phone_shows_only_its_own_sound_state() {
         for phase in [Phase::Asking, Phase::Playing] {
-            let first = Session { device: FIRST, request: 0, phase };
-            let second = Session { device: SECOND, request: 1, phase };
+            let first = Session { device: FIRST, request: 0, phase, quiet: false };
+            let second = Session { device: SECOND, request: 1, phase, quiet: false };
             assert_eq!(state_for(Some(first), &SECOND), "off");
             assert_eq!(state_for(Some(second), &FIRST), "off");
             let expected = if phase == Phase::Asking { "asking" } else { "playing" };
@@ -545,9 +565,25 @@ mod tests {
     }
 
     #[test]
+    fn app_windows_quiet_request_shows_nothing_until_the_sound_plays() {
+        // The phone doesn't ask its user for app windows' sound (#1061), so
+        // Home doesn't say to allow it, and turning it on there asks again.
+        let quiet = Session { device: SECOND, request: 1, phase: Phase::Asking, quiet: true };
+        assert!(quiet.waiting_quietly());
+        assert_eq!(state_for(Some(quiet), &SECOND), "off");
+        let playing = Session { phase: Phase::Playing, ..quiet };
+        assert!(!playing.waiting_quietly());
+        assert_eq!(state_for(Some(playing), &SECOND), "playing");
+        // Turned on here, it may ask: that shows.
+        let asked = Session { quiet: false, ..quiet };
+        assert!(!asked.waiting_quietly());
+        assert_eq!(state_for(Some(asked), &SECOND), "asking");
+    }
+
+    #[test]
     fn old_phone_callbacks_and_stop_do_not_clear_the_selected_phone() {
-        let first = Session { device: FIRST, request: 0, phase: Phase::Playing };
-        let second = Session { device: SECOND, request: 1, phase: Phase::Asking };
+        let first = Session { device: FIRST, request: 0, phase: Phase::Playing, quiet: false };
+        let second = Session { device: SECOND, request: 1, phase: Phase::Asking, quiet: false };
         let mut active = Some(second);
         assert!(!replace_current(&mut active, first, None));
         assert!(!replace_current(&mut active, first, Some(first)));
@@ -561,7 +597,7 @@ mod tests {
 
     #[test]
     fn switching_back_does_not_accept_callbacks_from_the_old_request() {
-        let old = Session { device: FIRST, request: 0, phase: Phase::Asking };
+        let old = Session { device: FIRST, request: 0, phase: Phase::Asking, quiet: false };
         let new = Session { request: 2, ..old };
         let mut active = Some(new);
         // A late error, end-of-stream, or timeout from the earlier request.

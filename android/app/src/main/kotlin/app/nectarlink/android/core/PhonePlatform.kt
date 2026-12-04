@@ -31,6 +31,7 @@ import app.nectarlink.android.mirror.MirrorRequest
 import app.nectarlink.android.mirror.MirrorRequests
 import app.nectarlink.android.mirror.MirrorService
 import app.nectarlink.android.mirror.PcSoundVolume
+import app.nectarlink.android.mirror.SoundFallback
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.sms.SmsNotificationMatch
 import app.nectarlink.android.storage.PhoneStorage
@@ -252,13 +253,26 @@ internal class PhonePlatform(
                 options.stayAwake,
                 options.screenOff,
                 options.soundOnly,
+                noPrompt = options.soundOnly && options.noPrompt,
             )
             // Elevated shares at once, unless the user wants this PC to ask each time.
             val ask = app.nectarlink.android.mirror.MirrorAsk.isOn(context, pcId)
-            if (Elevated.running && !ask && MirrorService.startElevated(context, request)) {
-                true
+            val elevated = Elevated.running && !ask
+            // The sound alone, once the helper couldn't record it (#1061).
+            val sound = if (request.soundOnly && elevated) {
+                SoundFallback.start(request.noPrompt, Elevated.helperGeneration)
             } else {
-                onMirror(pcId, request)
+                SoundFallback.Start.Helper
+            }
+            when {
+                sound == SoundFallback.Start.Refuse -> false
+                sound == SoundFallback.Start.Helper && elevated && MirrorService.startElevated(context, request) -> true
+                // App windows go without their sound rather than ask for it.
+                request.noPrompt -> false
+                else -> {
+                    if (sound == SoundFallback.Start.Prompt) SoundFallback.prompted(Elevated.helperGeneration)
+                    onMirror(pcId, request)
+                }
             }
         }
 

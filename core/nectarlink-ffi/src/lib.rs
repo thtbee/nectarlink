@@ -1511,6 +1511,9 @@ pub struct MirrorOptions {
     pub sound_only: bool,
     /// Secondary Android user profile that runs `app` (`None` for the main user `0`).
     pub app_user: Option<u32>,
+    /// With `sound_only`: go without the sound rather than show Android's
+    /// screen-capture prompt for it (the PC's app windows, #1061).
+    pub no_prompt: bool,
 }
 
 /// The phone's screen as the pointer the PC's mouse moves sees it, and how
@@ -3642,6 +3645,7 @@ impl core::Platform for PlatformAdapter {
             screen_off: options.screen_off,
             sound_only: options.sound_only,
             app_user: options.app_user,
+            no_prompt: options.no_prompt,
         };
         if self.0.mirror_requested(peer.to_string(), options) {
             Ok(())
@@ -5626,6 +5630,7 @@ impl NectarlinkNode {
             display,
             app_user: None,
             window,
+            no_prompt: false,
         };
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
     }
