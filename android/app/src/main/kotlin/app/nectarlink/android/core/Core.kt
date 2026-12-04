@@ -699,6 +699,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val initialInputAccess = InputService.running ||
                 Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION) ||
                 initialInputEnabled
+            val initialAssistBlocked = HarmonyOs.assistBlocked(context)
             _state.update {
                 it.copy(
                     companionAssociated = companionAssociated,
@@ -708,6 +709,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     contactsAccess = PhoneContacts.canRead(context),
                     smsAccess = PhoneSms.hasAll(context),
                     inputAccess = initialInputAccess,
+                    assistBlocked = initialAssistBlocked,
+                    harmonyNext = HarmonyOs.isNext,
                     elevated = initialElevated,
                     romServiceAvailable = initialRomService,
                     romServiceCapabilities = initialRomCaps,
@@ -917,6 +920,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     val inputAccess = InputService.running ||
                         Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION) ||
                         inputEnabled
+                    val assistBlocked = HarmonyOs.assistBlocked(context)
                     val dndAccess = PhoneToggles.hasDndAccess(context)
                     val writeSettingsAccess = PhoneToggles.hasWriteSettings(context)
                     val storageAllFilesAccess = PhoneStorage.hasAllFilesAccess(context)
@@ -941,10 +945,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             contactsAccess = contactsAccess,
                             smsAccess = smsAccess,
                             inputAccess = inputAccess,
+                            assistBlocked = assistBlocked,
+                            harmonyNext = HarmonyOs.isNext,
                             elevated = elevated,
                             romServiceAvailable = romServiceAvailable,
                             romServiceCapabilities = romServiceCapabilities,
-                            remoteInputRequested = if (inputAccess) false else it.remoteInputRequested,
+                            remoteInputRequested = if (inputAccess || assistBlocked) false else it.remoteInputRequested,
                             dndAccess = dndAccess,
                             writeSettingsAccess = writeSettingsAccess,
                             storageAllFilesAccess = storageAllFilesAccess,
@@ -2902,7 +2908,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
-            (if (app.nectarlink.android.mirror.ScreenEncoder.supportsHevcDecoder()) listOf("mirror.decode.hevc") else emptyList())
+            (if (app.nectarlink.android.mirror.ScreenEncoder.supportsHevcDecoder()) listOf("mirror.decode.hevc") else emptyList()) +
+            // What the phone runs on, and whether its system refuses Assist (#541):
+            // a PC then shows the screen view-only and says why.
+            HarmonyOs.capabilities(context)
 
     /**
      * The phone was unlocked: redial a paired PC that's offline now instead

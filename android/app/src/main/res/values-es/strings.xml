@@ -87,6 +87,8 @@
     <string name="control_title">Usar el ratón y el teclado del PC</string>
     <string name="control_on">Activado: mientras se muestra la pantalla en tu PC, puedes tocar, deslizar y escribir desde allí.</string>
     <string name="control_off">Toca, desliza y escribe desde tu PC mientras se muestra esta pantalla. Activa NectarLink en Accesibilidad.</string>
+    <string name="control_harmony_blocked">No disponible en HarmonyOS. HarmonyOS no deja que las apps de Android controlen la pantalla.</string>
+    <string name="elevated_harmony_unavailable">Necesita la depuración inalámbrica de Android, que HarmonyOS no ofrece a las apps de Android.</string>
     <string name="dnd_access_title">No molestar y modo silencio</string>
     <string name="dnd_access_on">Activado: tu PC puede activar o desactivar No molestar y silenciar el timbre.</string>
     <string name="dnd_access_off">Permite que tu PC active o desactive No molestar y silencie el timbre.</string>

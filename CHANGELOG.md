@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Mark all as read in Messages.** The check mark next to **Refresh** marks every conversation
+  read on the PC, or only the ones the filter shows (SMS or one app), and clears the badges. With
+  **Mark texts read on the phone** on, the phone marks those texts read too. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for building it and to
+  [@Del235](https://github.com/Del235) for asking
+  ([#986](https://github.com/thtbee/nectarlink/issues/986)).
 - **Set the PC's volume from the phone's sound banner.** While the phone's sound plays on the PC,
   the banner on Home has a **Volume** slider next to **Stop**, so an app that takes the volume
   buttons no longer leaves you without a control. It sets the same level as the PC's **Phone
@@ -256,6 +262,16 @@ change things that need a step from you, and its notes say so.
   open them there. It only comes out while a phone is connected, and never over fullscreen apps.
   Off by default. Thanks to [@aihehye](https://github.com/aihehye)
   ([#754](https://github.com/thtbee/nectarlink/pull/754)).
+- **Choose what each click on the tray icon does.** Left-click, double-click, middle-click and
+  middle double-click can each open NectarLink, show or hide its window, open the Command
+  palette, jump to Messages, Calls, Notifications, Photos, Apps or Deck, show Now playing or the
+  Shelf, play or pause, open Send files, show the phone's screen, or do nothing; on Windows a
+  click can open the tray menu too. Set them in **Settings › General**. A double-click never runs
+  the single click's action as well, or runs it twice, and one click only waits for a second
+  when the two do different things. Thanks to [@jed84](https://github.com/jed84) for the idea
+  and [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the window, palette and
+  page actions and the middle double-click
+  ([#914](https://github.com/thtbee/nectarlink/issues/914), [#992](https://github.com/thtbee/nectarlink/pull/992)).
 
 ### Fixed
 
@@ -267,6 +283,14 @@ change things that need a step from you, and its notes say so.
   nothing else. It now names the place in NectarLink's code the phone app was stuck in, and what
   Android was waiting for (a tap, a broadcast, a service). Thanks to whoever sent the report
   ([#946](https://github.com/thtbee/nectarlink/issues/946)).
+- **The Connection Doctor says when reconnecting is off.** After **Disconnect** or **Stop
+  reconnecting**, on the PC or on the phone, it could blame the router (AP isolation) for a phone
+  that wasn't connecting. It now says which side has reconnecting off and where to turn it back on
+  ([#964](https://github.com/thtbee/nectarlink/issues/964)).
+- **A PC on the phone's hotspot stays connected.** It kept closing the connection every few
+  seconds when it reached the phone at its mobile data address, which on the phone's own hotspot
+  still goes straight to the phone. A phone that is the PC's router now counts as on this network,
+  whichever of its addresses is used ([#945](https://github.com/thtbee/nectarlink/issues/945)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.
@@ -275,6 +299,16 @@ change things that need a step from you, and its notes say so.
   saying it is wrong. Thanks to [@MakeTheNewHistory](https://github.com/MakeTheNewHistory) for
   finding the cause and to [@TheFootlessBird](https://github.com/TheFootlessBird) for the fix
   ([#887](https://github.com/thtbee/nectarlink/issues/887)).
+- **The phone app no longer crashes when Android gives it notification access back in the
+  background.** It could close with an error when Android reconnected notification access after
+  stopping the app, or when a PC woke it over USB after **Quit**. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for the fix
+  ([#980](https://github.com/thtbee/nectarlink/issues/980)).
+- **HarmonyOS phones say why the PC can't control them.** On HarmonyOS 5 and later the mirror
+  window now says HarmonyOS doesn't let NectarLink control the phone, instead of asking you to
+  turn on **Control from your PC**. The phone's Settings say the same, and problem reports note
+  which HarmonyOS the phone runs. Thanks to [@g1331](https://github.com/g1331) for the report
+  ([#541](https://github.com/thtbee/nectarlink/issues/541)).
 - **Photos Delete resets if you don't confirm.** After clicking **Delete** (or pressing `Delete`
   in the photo viewer), the **Move to the phone's trash?** prompt now resets after 5 seconds or on
   Escape, and announces the confirmation step to screen readers

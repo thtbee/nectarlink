@@ -79,6 +79,8 @@ Item {
             Messages.thread = ""
             Messages.messages = "[]"
             Messages.currentIsChat = false
+            Messages.appFilter = ""
+            Messages.availableApps = "[]"
             Messages.threads = JSON.stringify(root.threadRows(10))
             wait(50)
             page.closeChat()
@@ -424,6 +426,37 @@ Item {
                 compare(Messages.lastAsk("shareImage"), "file:///cache/sms-part-1.jpg")
             }
             sheet.close()
+        }
+
+        function test_mark_all_read_button_respects_unread_state_and_filter() {
+            const btn = root.find(page, "markAllReadButton")
+            verify(btn !== null)
+            verify(!btn.enabled, "disabled when no conversation has unread messages")
+
+            const rows = root.threadRows(3)
+            rows[1].unread = 3
+            Messages.threads = JSON.stringify(rows)
+            wait(50)
+            verify(btn.enabled)
+            compare(btn.label, "Mark all as read")
+            click(btn)
+            compare(Messages.lastAsk("markAllRead"), "")
+            compare(Messages.askedDevice, "phone")
+
+            Messages.appFilter = "sms"
+            compare(btn.label, "Mark all SMS conversations as read")
+            click(btn)
+            compare(Messages.lastAsk("markAllRead"), "sms")
+
+            Messages.availableApps = JSON.stringify([
+                { key: "", label: "All" },
+                { key: "sms", label: "SMS" },
+                { key: "com.whatsapp", label: "WhatsApp" }
+            ])
+            Messages.appFilter = "com.whatsapp"
+            compare(btn.label, "Mark all WhatsApp conversations as read")
+            click(btn)
+            compare(Messages.lastAsk("markAllRead"), "com.whatsapp")
         }
     }
 }
