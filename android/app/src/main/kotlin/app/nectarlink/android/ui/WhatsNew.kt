@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
 import app.nectarlink.core.whatsNewJson
@@ -151,7 +153,11 @@ internal fun WhatsNewButton() {
         modifier = Modifier.semantics { contentDescription = if (pending) "$label, $dotLabel" else label },
     ) {
         Box {
-            Icon(painterResource(R.drawable.ic_whats_new), contentDescription = null)
+            Icon(
+                painterResource(NectarIcons.WhatsNew),
+                contentDescription = null,
+                modifier = Modifier.size(NectarIconSize.Lg),
+            )
             if (pending) {
                 Box(
                     Modifier
@@ -252,9 +258,9 @@ private fun WhatsNewSheet(summary: WhatsNew.Summary?, onDismiss: () -> Unit) {
                     modifier = Modifier.padding(top = 8.dp),
                 ) {
                     Icon(
-                        painterResource(R.drawable.ic_open_external),
+                        painterResource(NectarIcons.OpenExternal),
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(NectarIconSize.Sm),
                     )
                     Spacer(Modifier.size(8.dp))
                     Text(stringResource(R.string.whats_new_release_notes))
