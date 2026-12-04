@@ -950,6 +950,9 @@ Item {
             } finally {
                 AppController.reduceMotion = true
                 ring(false)
+                // The part that takes clicks shrinks a moment after the pill;
+                // the next test starts from the closed pill.
+                tryCompare(island, "inputOpen", false, 2000)
             }
         }
 
