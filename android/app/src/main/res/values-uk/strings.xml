@@ -86,6 +86,8 @@
     <string name="control_title">Миша й клавіатура ПК</string>
     <string name="control_on">Увімкнено: поки екран показується на ПК, звідти можна торкатися, гортати й друкувати.</string>
     <string name="control_off">Торкайтеся, гортайте й друкуйте з ПК, поки він показує цей екран. Увімкніть NectarLink у спеціальних можливостях.</string>
+    <string name="control_harmony_blocked">Недоступно в HarmonyOS. HarmonyOS не дає застосункам Android керувати екраном.</string>
+    <string name="elevated_harmony_unavailable">Потрібне бездротове налагодження Android, якого HarmonyOS не надає застосункам Android.</string>
     <string name="dnd_access_title">«Не турбувати» й беззвучний режим</string>
     <string name="dnd_access_on">Увімкнено: ПК може вмикати й вимикати «Не турбувати» та ставити дзвінок на беззвучний.</string>
     <string name="dnd_access_off">Дозвольте ПК вмикати й вимикати «Не турбувати» та ставити дзвінок на беззвучний.</string>

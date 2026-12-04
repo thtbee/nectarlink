@@ -56,6 +56,8 @@ Right-click a conversation (or press and hold on a touch screen) for what you ca
 | **Delete** | Removes the conversation, or the message, from this PC after asking: **Removes it from this PC. It stays on your phone.** |
 | **Copy text** | Copies a message's text (several, oldest first, one per line, when more are selected). |
 
+**Mark all as read** (the check mark next to **Refresh** above the list) marks every conversation the list shows read on the PC: all of them, or only SMS or one app's chats when a filter is picked. It's dimmed while nothing is unread. With **Mark texts read on the phone** on, the phone is asked to mark those texts read too.
+
 **Select** (the check button above the list, and at the top of an open conversation) lets you choose several: **Ctrl+click** (**Cmd+click** on a Mac) toggles one, **Shift+click** selects everything from the last one you clicked, and once something is selected a plain click toggles too. **Ctrl+A** (**Cmd+A**) selects all, and **Esc** lets go. A toolbar shows how many are selected and offers what applies: for conversations **Mark as unread** and **Delete**; for messages **Copy text**, **Mark conversation as unread** and **Delete**. Right-click on one that is part of the selection to act on the whole selection.
 
 **This is on your PC only.** Deleting and marking unread are marks NectarLink keeps on the PC. Your phone, and the other PCs paired with it, still have every conversation and message as they were.
