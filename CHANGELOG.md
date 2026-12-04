@@ -390,6 +390,13 @@ change things that need a step from you, and its notes say so.
   while nothing played, until a moment later. The PC now tells the phone its level first. Thanks
   to [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1002](https://github.com/thtbee/nectarlink/pull/1002)).
+- **Opening or saving a file on the phone from the PC asks "Allow once?" when the phone can't tell
+  if it's near.** With **Mirroring and control only while I'm near** on, only browsing a folder
+  asked; opening a file on the phone's drive on the PC, a synced folder or a save to the phone was
+  refused. Now they ask too. The phone shows one question for that PC at a time, and after **Not
+  now** it asks that PC nothing for two minutes. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1003](https://github.com/thtbee/nectarlink/pull/1003)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.

@@ -30,6 +30,8 @@ use std::{
     time::Duration,
 };
 
+use tokio::sync::watch;
+
 pub use judge::{Inputs, Judge, Level, Path, PcBeacon, Radio, Reason, State, Thresholds, Verdict};
 pub use nectarlink_protocol::messages::ProximityGates as Gates;
 use nectarlink_protocol::{
@@ -348,6 +350,16 @@ struct PcEntry {
     /// "Allow once" was answered yes while it couldn't tell: allowed until
     /// the verdict changes.
     allowed_once: bool,
+    /// The "Allow once?" open on the phone now, if any. Trusted requests
+    /// from this PC while it's open wait for its answer instead of asking
+    /// again, so a burst of them (a folder of photos read at once) puts one
+    /// question on the phone, not one each.
+    asking: Option<Arc<watch::Sender<Option<bool>>>>,
+    /// Unix ms "Allow once?" last went unallowed: no new question for this
+    /// PC until [`tuning::ALLOW_ONCE_QUIET_MS`] later, or the phone is near
+    /// again. Kept when the session ends, so the PC can't clear it by
+    /// reconnecting.
+    refused_at_ms: Option<u64>,
     /// Trusted sessions were ended for this time away.
     stopped: bool,
     /// A session runs with this PC.
@@ -368,6 +380,8 @@ impl PcEntry {
             sent: None,
             not_near_since_ms: None,
             allowed_once: false,
+            asking: None,
+            refused_at_ms: None,
             stopped: false,
             connected: false,
             path: Path::Remote,
@@ -420,7 +434,31 @@ impl PcEntry {
     /// for this time away.
     fn allow_once(&mut self) {
         self.allowed_once = true;
+        self.refused_at_ms = None;
         self.stopped = false;
+    }
+
+    /// Whether "Allow once?" went unallowed for this PC too recently to ask
+    /// again at `now`. A clock that went back counts as long ago.
+    fn quiet_after_refusal(&self, now: u64) -> bool {
+        self.refused_at_ms
+            .and_then(|at| now.checked_sub(at))
+            .is_some_and(|since| since < tuning::ALLOW_ONCE_QUIET_MS)
+    }
+
+    /// The open "Allow once?" ended at `now`: `allowed`, or not (Not now,
+    /// swiped away, no answer). An allow counts only while the phone still
+    /// can't tell; a refusal counts unless the phone is near by now.
+    fn answered(&mut self, allowed: bool, now: u64) {
+        self.asking = None;
+        let state = self.verdict.map(|v| v.state);
+        if allowed {
+            if state == Some(State::Unknown) {
+                self.allow_once();
+            }
+        } else if state != Some(State::Near) {
+            self.refused_at_ms = Some(now);
+        }
     }
 
     /// Judges again; says what to do about it.
@@ -433,6 +471,7 @@ impl PcEntry {
             }
             if verdict.state == State::Near {
                 self.stopped = false;
+                self.refused_at_ms = None;
             }
         }
         self.verdict = Some(verdict);
@@ -484,10 +523,13 @@ impl PcEntry {
         Outcome { hold, send, stop, emit }
     }
 
-    /// The session ended: start over, the override included.
+    /// The session ended: start over, the override included, but not a
+    /// recent refusal of "Allow once?".
     fn disconnected(&mut self, now: u64) -> Option<View> {
         let settings = self.settings;
+        let refused_at_ms = self.refused_at_ms;
         *self = PcEntry::new(settings, now);
+        self.refused_at_ms = refused_at_ms;
         let view = View {
             state: State::Away,
             reason: Some(Reason::Relay),
@@ -772,6 +814,7 @@ impl Shared {
             entry.settings.control
                 && !entry.allowed_once
                 && entry.verdict.is_some_and(|v| v.state == State::Unknown)
+                && (entry.asking.is_some() || !entry.quiet_after_refusal(now_ms()))
         })
     }
 
@@ -792,41 +835,73 @@ impl Shared {
 
 /// Phone side: a trusted request from `session`'s PC. `Ok` when it may go
 /// ahead; otherwise the `PHONE_AWAY` refusal to send. While the phone can't
-/// tell, its owner is asked "Allow once?" on the phone.
+/// tell, its owner is asked "Allow once?" on the phone: one question per PC
+/// at a time, and none for a while after one went unallowed
+/// ([`tuning::ALLOW_ONCE_QUIET_MS`]).
 pub(crate) async fn check(shared: &Arc<Shared>, session: &Session, what: Trusted) -> Result<(), Envelope> {
     let pc = session.peer;
     if shared.proximity_allows_now(&pc) {
         return Ok(());
     }
-    let unknown = shared
-        .proximity
-        .lock()
-        .pcs
-        .get(&pc)
-        .and_then(|e| e.verdict)
-        .is_some_and(|v| v.state == State::Unknown);
-    if unknown {
-        let platform = shared.platform.clone();
-        let name = crate::unlock::shown_name(&shared.peer_name(&pc));
+    let Some(mut answer) = ask_once(shared, pc, what) else {
+        return Err(away());
+    };
+    let allowed = matches!(answer.wait_for(Option::is_some).await.as_deref(), Ok(Some(true)));
+    // The answer was recorded before it was sent; if the verdict changed
+    // while the owner answered, judge by that instead.
+    if allowed && shared.proximity_allows_now(&pc) { Ok(()) } else { Err(away()) }
+}
+
+/// Phone side: the coming answer to "Allow once?" for `pc`, joining the
+/// question already open for it rather than asking again. `None` when
+/// there's nothing to ask: the phone isn't unsure about `pc`, or the owner
+/// didn't allow it a moment ago.
+///
+/// The question shows the first request's `what`; one that joins it is
+/// settled by the same answer, as an allow covers everything from that PC
+/// while the phone can't tell anyway. The asking runs on its own task, so
+/// the answer is recorded even if every request waiting for it gave up.
+fn ask_once(shared: &Arc<Shared>, pc: DeviceId, what: Trusted) -> Option<watch::Receiver<Option<bool>>> {
+    let ask = {
+        let mut st = shared.proximity.lock();
+        let entry = st.pcs.get_mut(&pc)?;
+        if !entry.verdict.is_some_and(|v| v.state == State::Unknown) {
+            return None;
+        }
+        if let Some(open) = &entry.asking {
+            return Some(open.subscribe());
+        }
+        if entry.quiet_after_refusal(now_ms()) {
+            return None;
+        }
+        let ask = Arc::new(watch::Sender::new(None));
+        entry.asking = Some(ask.clone());
+        ask
+    };
+    let answer = ask.subscribe();
+    let platform = shared.platform.clone();
+    let name = crate::unlock::shown_name(&shared.peer_name(&pc));
+    let node = Arc::downgrade(shared);
+    tokio::spawn(async move {
         let asked = tokio::time::timeout(
             Duration::from_millis(tuning::ALLOW_ONCE_TIMEOUT_MS),
             tokio::task::spawn_blocking(move || platform.proximity_allow_once(&pc, &name, what.as_str())),
         )
         .await;
-        if matches!(asked, Ok(Ok(true))) {
+        let allowed = matches!(asked, Ok(Ok(true)));
+        if let Some(shared) = node.upgrade() {
             let mut st = shared.proximity.lock();
+            // Only this question's entry: one that started over since (the
+            // session ended) isn't waiting for it.
             if let Some(entry) = st.pcs.get_mut(&pc)
-                && entry.verdict.is_some_and(|v| v.state == State::Unknown)
+                && entry.asking.as_ref().is_some_and(|open| Arc::ptr_eq(open, &ask))
             {
-                entry.allow_once();
-                return Ok(());
+                entry.answered(allowed, now_ms());
             }
-            // It changed while the owner answered: judge by that instead.
-            drop(st);
-            return if shared.proximity_allows_now(&pc) { Ok(()) } else { Err(away()) };
         }
-    }
-    Err(away())
+        ask.send_replace(Some(allowed));
+    });
+    Some(answer)
 }
 
 /// The refusal for a trusted request while the phone is away.
@@ -1397,6 +1472,68 @@ mod tests {
         assert_eq!(out.emit.map(|v| v.state), Some(State::Away));
         assert!(out.stop);
         assert!(!e.allowed_once);
+    }
+
+    /// Bluetooth off from the start: the phone can't tell from 0.
+    fn unsure(settings: Settings) -> PcEntry {
+        let mut e = entry(settings);
+        assert_eq!(e.evaluate(Radio::Off, 0).emit.map(|v| v.state), Some(State::Unknown));
+        e
+    }
+
+    #[test]
+    fn allow_once_stays_quiet_for_a_while_after_not_now() {
+        let quiet = tuning::ALLOW_ONCE_QUIET_MS;
+        let mut e = unsure(Settings { control: true, ..Settings::default() });
+        assert!(!e.quiet_after_refusal(1000), "nothing refused yet");
+        e.answered(false, 1000);
+        assert!(!e.allowed_once);
+        assert!(e.quiet_after_refusal(1000));
+        assert!(e.quiet_after_refusal(1000 + quiet - 1), "still within the quiet time");
+        assert!(!e.quiet_after_refusal(1000 + quiet), "asks again after it");
+        assert!(!e.quiet_after_refusal(500), "a clock that went back doesn't keep it quiet");
+        // Still unsure after reconnecting: the PC can't clear it that way.
+        e.evaluate(Radio::Off, 2000);
+        e.disconnected(2000);
+        e.connected = true;
+        e.path = Path::Local;
+        e.evaluate(Radio::Off, 2500);
+        assert!(e.quiet_after_refusal(3000), "kept when the session ends");
+        // Allowed later on (by a question asked after the quiet time).
+        e.answered(true, 1000 + quiet);
+        assert!(e.allowed_once && !e.quiet_after_refusal(1000 + quiet));
+    }
+
+    #[test]
+    fn the_phone_coming_near_ends_the_quiet_after_not_now() {
+        let mut e = unsure(Settings { control: true, ..Settings::default() });
+        e.answered(false, 1000);
+        e.judge.heard(-60, 2000);
+        assert_eq!(e.evaluate(Radio::On, 2000).emit.map(|v| v.state), Some(State::Near));
+        assert!(!e.quiet_after_refusal(2000));
+        // Away instead (Bluetooth on, nothing heard) keeps it.
+        let mut e = unsure(Settings { control: true, ..Settings::default() });
+        e.answered(false, 1000);
+        let out = e.evaluate(Radio::On, 40_000);
+        assert_eq!(out.emit.map(|v| v.state), Some(State::Away));
+        assert!(e.quiet_after_refusal(40_000));
+    }
+
+    #[test]
+    fn an_answer_counts_only_for_the_stretch_it_was_asked_in() {
+        // Allowed after the phone went near: nothing to allow once.
+        let mut e = unsure(Settings { control: true, ..Settings::default() });
+        e.judge.heard(-60, 1000);
+        e.evaluate(Radio::On, 1000);
+        e.answered(true, 1500);
+        assert!(!e.allowed_once);
+        // Refused while near: no quiet time for later.
+        e.answered(false, 1500);
+        assert!(!e.quiet_after_refusal(1500));
+        // Either way the question is closed.
+        e.asking = Some(Arc::new(watch::Sender::new(None)));
+        e.answered(false, 2000);
+        assert!(e.asking.is_none());
     }
 
     #[test]
