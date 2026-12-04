@@ -271,6 +271,10 @@ change things that need a step from you, and its notes say so.
   reconnecting**, on the PC or on the phone, it could blame the router (AP isolation) for a phone
   that wasn't connecting. It now says which side has reconnecting off and where to turn it back on
   ([#964](https://github.com/thtbee/nectarlink/issues/964)).
+- **A PC on the phone's hotspot stays connected.** It kept closing the connection every few
+  seconds when it reached the phone at its mobile data address, which on the phone's own hotspot
+  still goes straight to the phone. A phone that is the PC's router now counts as on this network,
+  whichever of its addresses is used ([#945](https://github.com/thtbee/nectarlink/issues/945)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.

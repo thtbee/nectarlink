@@ -182,6 +182,13 @@ pub(crate) type MirrorStop = (DeviceId, u32, &'static str);
 /// itself limits.)
 const NOTIFICATION_HISTORY_MAX: usize = 1000;
 
+/// This device's networks as the OS last reported them (`Shared::own_nets`).
+struct LocalNetworks {
+    at: std::time::Instant,
+    nets: Vec<netdev::ipnet::IpNet>,
+    gateways: Vec<crate::session::Gateway>,
+}
+
 pub(crate) struct Shared {
     pub id: DeviceId,
     secret: iroh::SecretKey,
@@ -248,9 +255,14 @@ pub(crate) struct Shared {
     /// The IPv4 addresses mDNS runs on, as the platform names them
     /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
     mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
-    /// This device's own networks (interface address and prefix), read again
-    /// once they're a few seconds old (`own_networks`).
-    own_nets: Mutex<Option<(std::time::Instant, Vec<netdev::ipnet::IpNet>)>>,
+    /// This device's own networks (interface address and prefix) and the
+    /// routers its default interface goes through, read again once they're a
+    /// few seconds old (`own_networks`, `default_gateways`).
+    own_nets: Mutex<Option<LocalNetworks>>,
+    /// Paired devices seen on a direct path at this device's default gateway,
+    /// with that gateway: this device is on their hotspot, so every packet to
+    /// any of their addresses goes to them first (#945).
+    router_peers: Mutex<HashMap<DeviceId, crate::session::Gateway>>,
     relay_settings: Mutex<RelaySettings>,
     relay_map: RelayMap,
     /// Wakes the task that keeps the relays iroh checks against in line with
@@ -918,24 +930,40 @@ impl Shared {
     /// that's up, from the OS (never the outside address a relay sees). Read
     /// at most every few seconds, since sessions ask on every heartbeat.
     pub(crate) fn own_networks(&self) -> Vec<netdev::ipnet::IpNet> {
+        self.local_networks(|local| local.nets.clone())
+    }
+
+    /// The routers this device's default interface sends through (an IPv4
+    /// and an IPv6 one, usually), from the OS. Empty when the OS doesn't say.
+    pub(crate) fn default_gateways(&self) -> Vec<crate::session::Gateway> {
+        self.local_networks(|local| local.gateways.clone())
+    }
+
+    /// Reads `own_nets`, asking the OS again once it's a few seconds old.
+    fn local_networks<T>(&self, read: impl FnOnce(&LocalNetworks) -> T) -> T {
         const FRESH: Duration = Duration::from_secs(5);
         let mut cached = lock(&self.own_nets);
-        if let Some((at, nets)) = cached.as_ref()
-            && at.elapsed() < FRESH
+        if let Some(local) = cached.as_ref()
+            && local.at.elapsed() < FRESH
         {
-            return nets.clone();
+            return read(local);
         }
-        let nets: Vec<netdev::ipnet::IpNet> = netdev::get_interfaces()
-            .into_iter()
-            .filter(|nic| nic.is_up() && !nic.is_loopback())
-            .flat_map(|nic| {
-                let v4 = nic.ipv4.into_iter().map(netdev::ipnet::IpNet::V4);
-                let v6 = nic.ipv6.into_iter().map(netdev::ipnet::IpNet::V6);
-                v4.chain(v6).collect::<Vec<_>>()
-            })
-            .collect();
-        *cached = Some((std::time::Instant::now(), nets.clone()));
-        nets
+        let mut nets = Vec::new();
+        let mut gateways = Vec::new();
+        for nic in netdev::get_interfaces().into_iter().filter(|nic| nic.is_up() && !nic.is_loopback()) {
+            if nic.default
+                && let Some(gateway) = &nic.gateway
+            {
+                let mac = gateway.mac_addr.octets();
+                let ips = gateway.ipv4.iter().map(|ip| std::net::IpAddr::V4(*ip));
+                let ips = ips.chain(gateway.ipv6.iter().map(|ip| std::net::IpAddr::V6(*ip)));
+                gateways.extend(ips.map(|ip| crate::session::Gateway { ip: ip.to_canonical(), mac }));
+            }
+            nets.extend(nic.ipv4.into_iter().map(netdev::ipnet::IpNet::V4));
+            nets.extend(nic.ipv6.into_iter().map(netdev::ipnet::IpNet::V6));
+        }
+        let local = cached.insert(LocalNetworks { at: std::time::Instant::now(), nets, gateways });
+        read(local)
     }
 
     /// The kinds of path a connection has (relay, usb, v4-private, v6-global
@@ -991,19 +1019,34 @@ impl Shared {
         // Any direct LAN (or USB) path will do: a connection often reports its
         // relay path first while the direct one comes up.
         let peer = crate::device_id(&conn.remote_id());
-        conn.paths().iter().any(|p| {
-            !p.is_relay()
-                && match p.remote_addr() {
-                    iroh::TransportAddr::Ip(addr) => {
-                        if self.is_usb_addr(addr) {
-                            self.is_usb_addr_for(&peer, addr)
-                        } else {
-                            self.is_allowed_peer_ip(&peer, addr.ip())
-                        }
-                    }
-                    _ => false,
-                }
-        })
+        let direct: Vec<SocketAddr> = conn
+            .paths()
+            .iter()
+            .filter(|p| !p.is_relay())
+            .filter_map(|p| match p.remote_addr() {
+                iroh::TransportAddr::Ip(addr) => Some(*addr),
+                _ => None,
+            })
+            .collect();
+        let (usb, ip): (Vec<SocketAddr>, Vec<SocketAddr>) =
+            direct.into_iter().partition(|a| self.is_usb_addr(a));
+        if usb.iter().any(|a| self.is_usb_addr_for(&peer, a)) {
+            return true;
+        }
+        if ip.is_empty() {
+            return false;
+        }
+        // On the peer's hotspot, iroh keeps one direct path and may pick the
+        // peer's mobile address over its hotspot one; that path still goes
+        // straight to the peer, as its router (#945).
+        let gateways = self.default_gateways();
+        if let Some(gateway) = ip.iter().find_map(|a| crate::session::gateway_at(a.ip(), &gateways)) {
+            lock(&self.router_peers).insert(peer, gateway);
+        }
+        ip.iter().any(|a| self.is_allowed_peer_ip(&peer, a.ip()))
+            || lock(&self.router_peers)
+                .get(&peer)
+                .is_some_and(|g| crate::session::is_current_gateway(g, &gateways))
     }
 
     pub(crate) async fn wait_connection_allowed(&self, conn: &Connection) -> bool {
@@ -1706,6 +1749,7 @@ impl Shared {
         lock(&self.lan_seen).remove(peer);
         lock(&self.dial_failures).remove(peer);
         lock(&self.declined_by_peer).remove(peer);
+        lock(&self.router_peers).remove(peer);
         lock(&self.matrices).remove(peer);
         lock(&self.peer_allows).remove(peer);
         lock(&self.remote).remove_peer(peer);
@@ -2473,6 +2517,7 @@ impl Node {
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
             own_nets: Mutex::new(None),
+            router_peers: Mutex::new(HashMap::new()),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
             relay_scope: Arc::new(Notify::new()),
