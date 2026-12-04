@@ -6320,7 +6320,7 @@ name"
         // Without `messages`, a whole conversation with its bound; the empty list isn't on the wire.
         let bounded = SmsDelete { thread: "3".into(), messages: vec![], before: Some(1_700_000_000_000) };
         let env = Envelope::new(types::SMS_DELETE, &bounded).unwrap();
-        let ciborium::Value::Map(fields) = env.b.clone().unwrap() else { panic!("not a map") };
+        let Some(ciborium::Value::Map(fields)) = env.body_value().unwrap() else { panic!("not a map") };
         assert_eq!(fields.len(), 2);
         let back = Envelope::from_cbor(&env.to_cbor()).unwrap();
         assert_eq!(back.expect_body::<SmsDelete>(types::SMS_DELETE).unwrap(), bounded);
