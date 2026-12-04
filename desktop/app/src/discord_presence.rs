@@ -348,10 +348,10 @@ impl Activity {
         }
         let mut timestamps = serde_json::Map::new();
         if let Some(start) = self.start_ms {
-            timestamps.insert("start".into(), json!(start));
+            timestamps.insert("start".into(), json!(start / 1000));
         }
         if let Some(end) = self.end_ms {
-            timestamps.insert("end".into(), json!(end));
+            timestamps.insert("end".into(), json!(end / 1000));
         }
         if !timestamps.is_empty() {
             activity["timestamps"] = Value::Object(timestamps);
@@ -626,8 +626,8 @@ mod tests {
         assert_eq!(json["type"], 2);
         assert_eq!(json["details"], "Song");
         assert_eq!(json["state"], "Artist");
-        assert_eq!(json["timestamps"]["start"], 950_000);
-        assert_eq!(json["timestamps"]["end"], 1_150_000);
+        assert_eq!(json["timestamps"]["start"], 950);
+        assert_eq!(json["timestamps"]["end"], 1_150);
         assert_eq!(json["assets"]["small_text"], "via NectarLink");
         assert_eq!(json["assets"]["small_image"], SMALL_IMAGE);
     }
