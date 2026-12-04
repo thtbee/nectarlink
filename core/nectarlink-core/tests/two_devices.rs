@@ -112,6 +112,8 @@ struct RecordingPlatform {
     phone_toggles: Mutex<Vec<(String, nectarlink_core::PhoneToggleValue)>>,
     proximity_asks: Mutex<Vec<String>>,
     proximity_allow: std::sync::atomic::AtomicBool,
+    /// How long the owner takes to answer "Allow once?", in ms.
+    proximity_answer_ms: std::sync::atomic::AtomicU64,
     deck_presses: Mutex<Vec<String>>,
     pc_audio_changes: Mutex<Vec<(Option<u8>, Option<bool>)>>,
     pc_audio_by_keys: Mutex<Vec<(Option<u8>, Option<bool>)>>,
@@ -910,6 +912,8 @@ impl Platform for RecordingPlatform {
     }
     fn proximity_allow_once(&self, _pc: &nectarlink_core::DeviceId, _pc_name: &str, what: &str) -> bool {
         self.proximity_asks.lock().unwrap().push(what.to_owned());
+        let answer_ms = self.proximity_answer_ms.load(std::sync::atomic::Ordering::SeqCst);
+        std::thread::sleep(std::time::Duration::from_millis(answer_ms));
         self.proximity_allow.load(std::sync::atomic::Ordering::SeqCst)
     }
 
@@ -6906,6 +6910,74 @@ async fn storage_streams_ask_allow_once_when_proximity_is_unknown() {
         phone.platform.proximity_asks.lock().unwrap().as_slice(),
         &["storage".to_owned()],
         "the first approval covers this time away"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn storage_streams_share_one_allow_once_and_stay_quiet_after_not_now() {
+    use std::sync::atomic::Ordering::SeqCst;
+
+    use nectarlink_core::{
+        FolderStorage, ProximityRadio, ProximitySettings, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE,
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let storage_root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(storage_root.path().join("Documents")).unwrap();
+    std::fs::write(storage_root.path().join("Documents/readme.txt"), b"0123456789abcdef").unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(storage_root.path()));
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    phone
+        .node
+        .set_proximity_settings(pc_id, ProximitySettings { control: true, ..Default::default() })
+        .unwrap();
+    phone.node.set_proximity_radio(ProximityRadio::Off);
+    pc_hears_proximity(&mut pc, phone_id, "can't tell", |v| {
+        v.state == nectarlink_core::ProximityState::Unknown && v.gates.control
+    })
+    .await;
+
+    // Reads in a burst while the owner takes a moment to say Not now: one
+    // question on the phone, and its answer settles all of them.
+    phone.platform.proximity_answer_ms.store(1000, SeqCst);
+    let read = || pc.node.storage_read(phone_id, "Documents/readme.txt", 0, None);
+    let (first, second, third) =
+        with_timeout("reads while asking", async { tokio::join!(read(), read(), read()) }).await;
+    for refused in [&first, &second, &third] {
+        assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    }
+    assert_eq!(phone.platform.proximity_asks.lock().unwrap().as_slice(), &["storage".to_owned()]);
+
+    // Right after Not now, the phone asks nothing: not for a read, a write
+    // or a listing, even though the owner would allow it now.
+    phone.platform.proximity_allow.store(true, SeqCst);
+    let refused = with_timeout("read after not now", read()).await;
+    assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    let upload = storage_root.path().join("local.bin");
+    std::fs::write(&upload, b"uploaded").unwrap();
+    let refused = with_timeout(
+        "write after not now",
+        pc.node.storage_write_with_id(
+            phone_id,
+            "Documents/uploaded.bin",
+            &upload,
+            Some("quiet-write".into()),
+            None,
+        ),
+    )
+    .await;
+    assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    assert!(!storage_root.path().join("Documents/uploaded.bin").exists());
+    let refused = with_timeout("listing after not now", pc.node.storage_list(phone_id, "Documents")).await;
+    assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    assert_eq!(
+        phone.platform.proximity_asks.lock().unwrap().len(),
+        1,
+        "no new question within the quiet time"
     );
 }
 
