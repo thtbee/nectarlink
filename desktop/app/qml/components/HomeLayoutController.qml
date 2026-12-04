@@ -175,7 +175,7 @@ QtObject {
         case "nowPlaying":
             return size === "s" ? qsTr("mini player") : size === "l" ? qsTr("large artwork") : qsTr("artwork and controls")
         case "quickActions":
-            return size === "s" ? qsTr("icon buttons") : size === "l" ? qsTr("tiles with extra actions") : qsTr("tiles")
+            return size === "s" ? qsTr("icons with names") : size === "l" ? qsTr("tiles with extra actions") : qsTr("tiles")
         case "phoneControls":
             return size === "s" ? qsTr("toggles only") : size === "l" ? qsTr("with sound and display") : qsTr("toggles and switches")
         case "typeOnPhone":

@@ -453,6 +453,12 @@ change things that need a step from you, and its notes say so.
   have open when that one can text from the PC, and if no phone can, NectarLink says so.
   Thanks to [@xmha97](https://github.com/xmha97) for asking
   ([#1057](https://github.com/thtbee/nectarlink/issues/1057)).
+- **Quick actions with names at the Small size.** On the PC's Home, Small Quick actions show each
+  action as an icon with its name under it, all the same size in one row, like the phone's
+  toggles in Phone controls. What's running, such as mirroring or the webcam, is lit. When the
+  card is too narrow for them all, they fold onto a second row. Thanks to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1084](https://github.com/thtbee/nectarlink/issues/1084)).
 
 ### Fixed
 

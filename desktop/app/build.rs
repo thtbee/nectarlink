@@ -81,6 +81,8 @@ const QML: &[&str] = &[
     "qml/components/PhonePickerSheet.qml",
     "qml/components/MirrorDragTray.qml",
     "qml/components/QrCode.qml",
+    "qml/components/QuickActionStrip.qml",
+    "qml/components/QuickActionTile.qml",
     "qml/components/QuitFlow.qml",
     "qml/components/QuitRow.qml",
     "qml/components/QuitSheet.qml",

@@ -1837,6 +1837,10 @@ Item {
                     }
                     return false
                 }
+                // The ones that show something running, read out as on or off.
+                function tileCheckable(item) {
+                    return item === "mirror" || item === "findPhone" || item === "continuity" || item === "webcam"
+                }
                 function queueable(item) {
                     return item === "sendFiles" || item === "sendFolder" || item === "sendClipboard" || item === "continuity"
                 }
@@ -1938,22 +1942,26 @@ Item {
                         }
                     }
 
-                    // Small: one row of icon buttons.
-                    Flow {
+                    // Small: one row of icons with their names under them,
+                    // like the phone's toggles (#1084); it folds onto a
+                    // second row when the card is too narrow for them all.
+                    QuickActionStrip {
+                        id: quickStrip
                         width: parent.width
                         visible: quickFrame.size === "s"
-                        spacing: 8
-                        Repeater {
-                            model: quickFrame.size === "s" ? quickFrame.shownItems : []
-                            delegate: IconButton {
-                                required property string modelData
-                                iconPath: quickFrame.tileIcon(modelData)
-                                iconSize: 18
-                                label: quickFrame.tileTitle(modelData)
-                                tonal: quickFrame.tileActive(modelData)
-                                enabled: quickFrame.tileAvailable(modelData)
-                                onClicked: quickFrame.run(modelData)
-                            }
+                        model: quickFrame.size === "s" ? quickFrame.shownItems : []
+                        delegate: QuickActionTile {
+                            required property string modelData
+                            width: quickStrip.tileWidth
+                            height: quickStrip.tileHeight
+                            iconPath: quickFrame.tileIcon(modelData)
+                            label: quickFrame.tileTitle(modelData)
+                            subtitle: quickFrame.tileSubtitle(modelData)
+                            active: quickFrame.tileActive(modelData)
+                            checkable: quickFrame.tileCheckable(modelData)
+                            available: quickFrame.tileAvailable(modelData)
+                            feature: quickFrame.tileFeature(modelData)
+                            onClicked: quickFrame.run(modelData)
                         }
                     }
                 }

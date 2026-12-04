@@ -27,6 +27,12 @@ The menu has what that card can do:
 | **Hide from Home** | Every card but the phone's. A message at the bottom of the window offers **Undo**. |
 | **Customize Home…** | Opens the editing mode below. |
 
+## Quick actions at each size
+
+- **Small** shows each action as an icon with its name under it, all the same size in one row, like the toggles in Phone controls. A name that doesn't fit takes a second line, then ends in "…". What's running, such as mirroring, the webcam or ringing the phone, is lit. When the card is too narrow for them all, they fold onto a second row instead of scrolling, so every action stays in sight. `Tab` moves between them and `Space` or `Enter` runs one.
+- **Medium** shows a tile for each action, with its side action (such as **Send a folder**) in the corner.
+- **Large** adds **Open an app** and **Send a folder** as tiles of their own.
+
 ## Customizing
 
 Click **Customize** at the top of Home, press `Ctrl+E`, or run **Customize Home** from the Command Palette. A bar replaces the top of the page with **Undo**, **Redo**, **Reset**, **Add cards** and **Done**. Each card shows its size choices, **Wide** where it has it, and **Hide**. The cards stay as they are but don't react to clicks while you arrange them.
