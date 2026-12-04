@@ -345,6 +345,11 @@ fn stop_ringing(device: DeviceId) {
     }
 }
 
+/// Takes away a ringing call's pop-up when phone Do Not Disturb starts quieting it.
+pub(crate) fn quiet_ring(device: DeviceId) {
+    stop_ringing(device);
+}
+
 /// A call in an app rather than a phone call, by the ID the phone gives it (#434).
 pub fn is_app_call(id: &str) -> bool {
     id.starts_with("app:")
@@ -369,6 +374,9 @@ fn phone_name(device: DeviceId) -> String {
 }
 
 fn show_ringing(device: DeviceId, call: &CallState, silenced: bool) {
+    if crate::notifications::quieted_by_phone_dnd(device) {
+        return;
+    }
     let mut actions = Vec::new();
     if can_control_call(device, call) {
         actions.push((CALL_ANSWER.to_owned(), tr!("Calls", "Answer")));

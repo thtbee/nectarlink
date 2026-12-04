@@ -134,8 +134,19 @@ pub fn set_sync_dnd(on: bool) {
             .read(|s| s.toggles.iter().filter(|(_, t)| t.dnd).map(|(id, _)| *id).collect());
         for device in dnd_devices {
             quiet_device_toasts(device);
+            crate::calls::quiet_ring(device);
         }
     }
+}
+
+/// Whether the user asked phone Do Not Disturb to quiet phone pop-ups here.
+pub(crate) fn syncs_dnd() -> bool {
+    SYNC_DND.load(Ordering::Relaxed)
+}
+
+/// Whether `device`'s phone is in Do Not Disturb and pop-ups follow it.
+pub(crate) fn quieted_by_phone_dnd(device: DeviceId) -> bool {
+    syncs_dnd() && core_host::host().hub.read(|s| s.toggles.get(&device).is_some_and(|t| t.dnd))
 }
 
 fn quiet_device_toasts(device: DeviceId) {
@@ -414,6 +425,7 @@ pub fn update_toasts(event: &NodeEvent) {
         NodeEvent::PhoneToggles { device, toggles } => {
             if SYNC_DND.load(Ordering::Relaxed) && toggles.dnd {
                 quiet_device_toasts(*device);
+                crate::calls::quiet_ring(*device);
             }
         }
         // The phone moved away and holds its notifications (#862): what
