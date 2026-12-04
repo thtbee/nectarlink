@@ -18,8 +18,6 @@
 //! The hook procedures only track buttons and queue events: Windows drops a
 //! low-level hook that's slow to answer. OLE file drops use a separate STA.
 
-mod edge_drop;
-
 use std::path::PathBuf;
 use std::sync::{
     Mutex,
@@ -53,6 +51,7 @@ use windows::Win32::{
     },
 };
 
+use super::edge_drop;
 use crate::pointer_flow::{self, Bounds, EdgeWatch, Held, KeyAction, OnPhone, PcKey, Report, Side, vk};
 
 /// What the hooks saw, and what came back from the phone.
@@ -114,10 +113,17 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn phone_target() -> Option<(DeviceId, Side)> {
+pub(super) fn is_configured() -> bool {
+    lock(&TARGET).is_some()
+}
+
+pub(super) fn phone_drop_target() -> Option<(DeviceId, Side)> {
     let target = (*lock(&TARGET))?;
+    if ON_PHONE.load(Ordering::Acquire) || pc_has_the_mouse().is_some() {
+        return None;
+    }
     use nectarlink_core::DeviceKind;
-    crate::core_host::host()
+    crate::core_host::try_host()?
         .hub
         .read(|s| {
             s.devices
@@ -127,13 +133,16 @@ fn phone_target() -> Option<(DeviceId, Side)> {
         .then_some(target)
 }
 
-fn queue_drop(target: (DeviceId, Side), event: Event) -> bool {
+pub(super) fn queue_file_drop(target: (DeviceId, Side), x: i32, y: i32, paths: Vec<PathBuf>) -> bool {
+    if phone_drop_target() != Some(target) {
+        return false;
+    }
     // Hold TARGET until the event reaches its flow. configure() changes
     // TARGET and EVENTS under the same lock, in that order.
     let current = lock(&TARGET);
     *current == Some(target)
         && !ON_PHONE.load(Ordering::Acquire)
-        && lock(&EVENTS).as_ref().is_some_and(|tx| tx.send(event).is_ok())
+        && lock(&EVENTS).as_ref().is_some_and(|tx| tx.send(Event::FilesDropped { x, y, paths }).is_ok())
 }
 
 /// Sets which phone sits beside the PC, and on which side, or none: starts
@@ -169,6 +178,9 @@ pub fn configure(target: Option<(DeviceId, Side)>) {
             tracing::debug!(phone = %device.short(), ?side, hooks = hooks.is_some(), "watching the mouse for a phone");
         }
     }
+    drop(hooks);
+    drop(current);
+    edge_drop::pointer_target_changed();
 }
 
 /// Starts the hook thread; its ID once the hooks are in.
@@ -191,7 +203,6 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
 }
 
 fn hook_thread(ready: mpsc::SyncSender<Option<u32>>) {
-    let _drop_thread = edge_drop::EdgeDropThread::start();
     // SAFETY: these calls just read the buttons' physical state.
     let held = unsafe {
         [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2]
@@ -326,7 +337,7 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
 }
 
 /// The PC's screens together.
-fn desktop() -> Bounds {
+pub(super) fn desktop() -> Bounds {
     // SAFETY: GetSystemMetrics has no preconditions.
     let (x, y, w, h) = unsafe {
         (
@@ -832,7 +843,7 @@ fn pc_has_the_mouse() -> Option<&'static str> {
 }
 
 /// The cursor's current position, in the calling thread's screen coordinates.
-pub fn cursor() -> Option<(i32, i32)> {
+pub(super) fn cursor() -> Option<(i32, i32)> {
     let mut p = POINT::default();
     // SAFETY: GetCursorPos writes the point.
     unsafe { GetCursorPos(&mut p) }.ok().map(|_| (p.x, p.y))
