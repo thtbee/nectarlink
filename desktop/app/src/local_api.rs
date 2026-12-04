@@ -5,6 +5,11 @@
 //! list paired phones, send files/links/clipboard text, trigger Continuity
 //! Camera, ring a phone, or read recent timeline and clipboard items.
 //!
+//! API level 2 adds what a panel for a phone needs (first written for
+//! @vladikchi's Noctalia plugin, D511): a phone's switches and sessions, typing
+//! on it, and its Messages, Calls, Photos, Apps and the Deck a page at a time,
+//! with the actions on them (`local_api/`).
+//!
 //! Security model:
 //! - Strictly bound to loopback (`127.0.0.1`).
 //! - Every request must carry `Authorization: Bearer <token>` matching the
@@ -12,8 +17,15 @@
 //!   constant time).
 //! - Any request carrying an `Origin` header is rejected with `403 Forbidden`
 //!   so web pages opened in a browser cannot invoke the loopback API.
+//! - A phone's notifications, messages, call history and photos answer only
+//!   while their own switch is on (`localApiPrivate`), and apps hidden on this
+//!   PC stay out.
 
 #![allow(dead_code)]
+
+mod controls;
+mod pages;
+mod privacy;
 
 use std::{
     collections::HashMap,
@@ -23,14 +35,14 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Mutex, OnceLock,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicU64, Ordering},
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use data_encoding::HEXLOWER;
-use nectarlink_core::{DeviceId, LinkState, TaskNotify};
-use serde::{Deserialize, Serialize};
+use nectarlink_core::{DeviceId, FeatureState, LinkState, TaskNotify};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -43,11 +55,22 @@ use crate::settings::{DEFAULT_LOCAL_API_PORT, Settings};
 /// Default loopback TCP port (`127.0.0.1:53320`).
 pub const DEFAULT_PORT: u16 = DEFAULT_LOCAL_API_PORT;
 
+/// What this API offers, in `GET /v1/devices` (`api`): 2 added sessions,
+/// switches, typing and pages (docs/api.md). Routes and fields only ever get
+/// added within `/v1`.
+pub const API_LEVEL: u32 = 2;
+
 /// File name inside `<data_dir>` storing the active port and 256-bit bearer token.
 pub const TOKEN_FILE_NAME: &str = "api-token.json";
 
 const MAX_REQUEST_BYTES: usize = 256 * 1024;
+/// How long a client gets to send its request, and to take the answer.
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a route gets to answer: a page waits up to 20 seconds for a phone.
+const ROUTE_TIMEOUT: Duration = Duration::from_secs(25);
+
+/// An answer: status code, reason phrase and JSON body.
+type Reply = (u16, &'static str, Value);
 
 /// Contents of `<data_dir>/api-token.json`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -189,12 +212,26 @@ pub fn stop() {
     }
 }
 
-/// Whether `GET /v1/notifications` and `GET /v1/messages` answer
-/// (`localApiPrivate`, its own switch, off by default).
-static PRIVATE_ALLOWED: AtomicBool = AtomicBool::new(false);
+/// Whether a phone's notifications, messages, call history and photos answer
+/// (`localApiPrivate`, its own switch, off by default): the low bit. Every
+/// change moves the whole value on, so a read that started before the switch
+/// went off (or off and on again) can tell, and answers nothing.
+static PRIVATE: AtomicU64 = AtomicU64::new(0);
+
+fn set_private(allowed: bool) {
+    let _ = PRIVATE.fetch_update(Ordering::AcqRel, Ordering::Acquire, |now| {
+        (now & 1 != u64::from(allowed)).then(|| now.wrapping_add(1))
+    });
+}
+
+/// While private reads are allowed, which time they've been turned on.
+fn private_epoch() -> Option<u64> {
+    let now = PRIVATE.load(Ordering::Acquire);
+    (now & 1 == 1).then_some(now)
+}
 
 fn apply_settings(data_dir: &Path, settings: &Settings) {
-    PRIVATE_ALLOWED.store(settings.local_api_enabled && settings.local_api_private, Ordering::Release);
+    set_private(settings.local_api_enabled && settings.local_api_private);
     let port = if settings.local_api_port == 0 { DEFAULT_PORT } else { settings.local_api_port };
     if !settings.local_api_enabled {
         stop();
@@ -248,11 +285,7 @@ pub async fn start_on_port(port: u16, token: String) -> std::io::Result<(SocketA
                     let Ok((stream, _peer)) = accepted else { continue };
                     let expected_token = token.clone();
                     tokio::spawn(async move {
-                        let _ = tokio::time::timeout(
-                            IO_TIMEOUT,
-                            handle_connection(stream, &expected_token),
-                        )
-                        .await;
+                        let _ = handle_connection(stream, &expected_token).await;
                     });
                 }
             }
@@ -397,35 +430,34 @@ pub(crate) async fn write_json_response(
 }
 
 async fn handle_connection(mut stream: TcpStream, expected_token: &str) -> std::io::Result<()> {
-    let Some(req) = read_http_request(&mut stream).await? else {
+    let Ok(read) = tokio::time::timeout(IO_TIMEOUT, read_http_request(&mut stream)).await else {
         return Ok(());
     };
+    let Some(req) = read? else {
+        return Ok(());
+    };
+    let (status, reason, payload) = answer(req, expected_token).await;
+    tokio::time::timeout(IO_TIMEOUT, write_json_response(&mut stream, status, reason, &payload))
+        .await
+        .unwrap_or(Ok(()))
+}
 
+/// The answer to an authenticated request, or why there's none.
+async fn answer(req: HttpRequest, expected_token: &str) -> Reply {
     // 1. Reject browser cross-origin requests carrying an `Origin` header.
     if req.headers.contains_key("origin") {
-        return write_json_response(
-            &mut stream,
-            403,
-            "Forbidden",
-            &json!({ "ok": false, "error": "forbidden" }),
-        )
-        .await;
+        return (403, "Forbidden", json!({ "ok": false, "error": "forbidden" }));
     }
 
     // 2. Verify `Authorization: Bearer <token>` in constant time.
     let provided = req.headers.get("authorization").map(String::as_str).and_then(bearer_token).unwrap_or("");
     if provided.is_empty() || !constant_time_eq(provided, expected_token) {
-        return write_json_response(
-            &mut stream,
-            401,
-            "Unauthorized",
-            &json!({ "ok": false, "error": "unauthorized" }),
-        )
-        .await;
+        return (401, "Unauthorized", json!({ "ok": false, "error": "unauthorized" }));
     }
 
-    let (status, reason, payload) = route_request(req).await;
-    write_json_response(&mut stream, status, reason, &payload).await
+    tokio::time::timeout(ROUTE_TIMEOUT, route_request(req))
+        .await
+        .unwrap_or_else(|_| (504, "Gateway Timeout", json!({ "ok": false, "error": "timeout" })))
 }
 
 #[cfg(not(test))]
@@ -477,32 +509,88 @@ pub(crate) fn write_pc_clipboard(text: &str) -> Result<(), String> {
     }
 }
 
-fn resolve_target_device(requested: Option<&str>) -> Option<DeviceId> {
-    let query = requested.map(str::trim).filter(|s| !s.is_empty());
-    if let Some(q) = query
-        && let Ok(id) = q.parse::<DeviceId>()
-    {
-        return Some(id);
+/// The paired device `query` names: its full ID, the start of one, its name,
+/// or part of its name. `None` when it names no paired device, or more than
+/// one: a request never goes to a phone it didn't name.
+fn match_device<'a>(query: &str, devices: impl IntoIterator<Item = (DeviceId, &'a str)>) -> Option<DeviceId> {
+    let query = query.trim();
+    if query.is_empty() {
+        return None;
     }
-    with_state(|s| {
-        if let Some(q) = query {
-            let lower = q.to_ascii_lowercase();
-            if let Some(found) = s.devices.iter().find(|d| {
-                d.id.to_string().starts_with(&lower) || d.info.name.to_ascii_lowercase().contains(&lower)
-            }) {
-                return Some(found.id);
-            }
-        }
-        s.devices
-            .iter()
-            .find(|d| matches!(d.link, LinkState::Online { .. }))
-            .or_else(|| s.devices.first())
-            .map(|d| d.id)
-    })
-    .flatten()
+    let devices = devices.into_iter().collect::<Vec<_>>();
+    if let Ok(id) = query.parse::<DeviceId>() {
+        return devices.iter().find(|(d, _)| *d == id).map(|(d, _)| *d);
+    }
+    let lower = query.to_lowercase();
+    let named = devices.iter().filter(|(_, name)| name.to_lowercase() == lower).collect::<Vec<_>>();
+    if let [(id, _)] = named.as_slice() {
+        return Some(*id);
+    }
+    let mut found = devices
+        .iter()
+        .filter(|(id, name)| id.to_string().starts_with(&lower) || name.to_lowercase().contains(&lower))
+        .map(|(id, _)| *id);
+    let first = found.next()?;
+    found.next().is_none().then_some(first)
 }
 
-async fn route_request(req: HttpRequest) -> (u16, &'static str, Value) {
+/// A named device that isn't paired (or names more than one).
+#[derive(Debug, PartialEq, Eq)]
+struct NoSuchDevice;
+
+/// The phone a request goes to: the one it names, or without a name, the
+/// first online phone, else the first paired one (`None` with none paired).
+fn target_device(requested: Option<&str>) -> Result<Option<DeviceId>, NoSuchDevice> {
+    match requested.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(query) => {
+            with_state(|s| match_device(query, s.devices.iter().map(|d| (d.id, d.info.name.as_str()))))
+                .flatten()
+                .map(Some)
+                .ok_or(NoSuchDevice)
+        }
+        None => Ok(with_state(|s| {
+            s.devices
+                .iter()
+                .find(|d| matches!(d.link, LinkState::Online { .. }))
+                .or_else(|| s.devices.first())
+                .map(|d| d.id)
+        })
+        .flatten()),
+    }
+}
+
+fn no_device() -> Reply {
+    (409, "Conflict", json!({ "ok": false, "error": "no_device" }))
+}
+
+/// A device ID as `GET /v1/devices` writes it. Core messages carry the 32
+/// raw bytes instead; that form isn't accepted here.
+fn device_id<'de, D: Deserializer<'de>>(deserializer: D) -> Result<DeviceId, D::Error> {
+    String::deserialize(deserializer)?.trim().parse().map_err(serde::de::Error::custom)
+}
+
+/// Whether `device` is paired and connected.
+fn online(s: &crate::state::AppState, device: DeviceId) -> bool {
+    s.device(&device).is_some_and(|d| matches!(d.link, LinkState::Online { .. }))
+}
+
+/// How `feature` stands on `device`; `None` while it isn't online, or hasn't
+/// said what it can do.
+fn feature_state(s: &crate::state::AppState, device: DeviceId, feature: &str) -> Option<FeatureState> {
+    if !online(s, device) {
+        return None;
+    }
+    s.matrices.get(&device)?.state(feature)
+}
+
+/// Whether `feature` works on `device` (fully or with a limit); `None` as
+/// for [`feature_state`].
+fn feature_access(s: &crate::state::AppState, device: DeviceId, feature: &str) -> Option<bool> {
+    feature_state(s, device, feature)
+        .map(|state| matches!(state, FeatureState::Available | FeatureState::Partial { .. }))
+}
+
+async fn route_request(req: HttpRequest) -> Reply {
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/v1/devices") => handle_get_devices(),
         ("POST", "/v1/send") => handle_post_send(&req.body).await,
@@ -515,13 +603,30 @@ async fn route_request(req: HttpRequest) -> (u16, &'static str, Value) {
         ("GET", "/v1/timeline") => handle_get_timeline(&req.query),
         ("GET", "/v1/notifications") => handle_get_notifications(&req.query),
         ("GET", "/v1/messages") => handle_get_messages(&req.query).await,
+        ("GET", "/v1/sessions") => controls::sessions(),
+        ("POST", "/v1/session") => controls::set_session(&req.body).await,
+        ("POST", "/v1/type") => controls::type_text(&req.body),
+        ("POST", "/v1/phone-toggle") => controls::set_toggle(&req.body).await,
+        ("POST", "/v1/page") => pages::read(&req.body).await,
+        ("POST", "/v1/page-action") => pages::act(&req.body).await,
         _ => (404, "Not Found", json!({ "ok": false, "error": "not_found" })),
     }
 }
 
-fn handle_get_devices() -> (u16, &'static str, Value) {
-    let devices = with_state(|s| {
-        s.devices
+fn battery_json(battery: &nectarlink_core::Battery) -> Value {
+    json!({
+        "level": battery.level,
+        "charging": battery.charging,
+        // Minutes to full, while charging and the phone can tell.
+        "fullInMinutes": battery.full_in.filter(|&minutes| battery.charging && minutes > 0),
+    })
+}
+
+fn handle_get_devices() -> Reply {
+    let epoch = private_epoch();
+    let (ready, devices, policy) = with_state(|s| {
+        let devices = s
+            .devices
             .iter()
             .map(|d| {
                 let (online, link_kind) = match &d.link {
@@ -537,26 +642,41 @@ fn handle_get_devices() -> (u16, &'static str, Value) {
                     LinkState::Connecting => (false, "connecting"),
                     LinkState::Offline { .. } => (false, "offline"),
                 };
-                let battery = d.battery.as_ref().map(|b| {
-                    json!({
-                        "level": b.level,
-                        "charging": b.charging,
-                    })
-                });
                 json!({
                     "id": d.id.to_string(),
                     "name": d.info.name,
                     "platform": d.info.os,
                     "online": online,
                     "link": link_kind,
-                    "battery": battery,
+                    "battery": d.battery.as_ref().map(battery_json),
+                    "ringing": s.ringing_devices.contains(&d.id),
+                    "smsAllowed": feature_access(s, d.id, "messages.sms"),
+                    "appWindowsAllowed": feature_access(s, d.id, "mirroring.app_windows"),
+                    "controls": controls::controls_json(s, d.id),
                 })
             })
-            .collect::<Vec<_>>()
+            .collect::<Vec<_>>();
+        let ready = matches!(s.status, Some(crate::state::CoreStatus::Ready { .. }));
+        (ready, devices, epoch.and_then(|_| privacy::policy(s)))
     })
     .unwrap_or_default();
-
-    (200, "OK", json!({ "ok": true, "devices": devices }))
+    // Turned off while this was read: say so, with nothing private.
+    let epoch = epoch.filter(|&e| private_epoch() == Some(e));
+    (
+        200,
+        "OK",
+        json!({
+            "ok": true,
+            "api": API_LEVEL,
+            "devices": devices,
+            "devicesReady": ready,
+            "privateMessages": epoch.is_some(),
+            "privateReadEpoch": epoch.map(|e| e.to_string()),
+            "notificationPolicy": epoch.and(policy),
+            "localMessageThreads": true,
+            "pageCacheV2": true,
+        }),
+    )
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -583,7 +703,7 @@ async fn handle_post_send(body: &[u8]) -> (u16, &'static str, Value) {
         return (400, "Bad Request", json!({ "ok": false, "error": "empty_send_payload" }));
     }
 
-    let target = resolve_target_device(payload.device.as_deref());
+    let Ok(target) = target_device(payload.device.as_deref()) else { return no_device() };
     if let (Some(device), Some(node)) = (target, try_node()) {
         if !payload.paths.is_empty() {
             let paths: Vec<PathBuf> = payload.paths.iter().map(PathBuf::from).collect();
@@ -646,10 +766,12 @@ async fn handle_post_clipboard(body: &[u8]) -> (u16, &'static str, Value) {
         Ok(p) => p,
         Err(_) => return (400, "Bad Request", json!({ "ok": false, "error": "invalid_json" })),
     };
+    // A phone that isn't paired leaves the PC's clipboard alone too.
+    let Ok(target) = target_device(payload.device.as_deref()) else { return no_device() };
     if let Err(e) = write_pc_clipboard(&payload.text) {
         return (500, "Internal Server Error", json!({ "ok": false, "error": e }));
     }
-    if let (Some(device), Some(node)) = (resolve_target_device(payload.device.as_deref()), try_node()) {
+    if let (Some(device), Some(node)) = (target, try_node()) {
         let _ = node.send_clipboard(device, payload.text).await;
     }
     (200, "OK", json!({ "ok": true }))
@@ -683,20 +805,33 @@ async fn handle_post_notify(body: &[u8]) -> (u16, &'static str, Value) {
         elapsed_ms: 0,
         exit_code: Some(0),
     };
+    let Ok(target) = target_device(payload.device.as_deref()) else { return no_device() };
     if let Some(node) = try_node() {
-        let target = resolve_target_device(payload.device.as_deref());
         let _ = node.task_notify(target, task).await;
     }
     (200, "OK", json!({ "ok": true }))
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Deserialize)]
 struct RingPayload {
     #[serde(default)]
     device: Option<String>,
+    /// `false` stops the ringing.
+    #[serde(default = "ring_on")]
+    on: bool,
 }
 
-async fn handle_post_ring(body: &[u8]) -> (u16, &'static str, Value) {
+fn ring_on() -> bool {
+    true
+}
+
+impl Default for RingPayload {
+    fn default() -> Self {
+        Self { device: None, on: ring_on() }
+    }
+}
+
+async fn handle_post_ring(body: &[u8]) -> Reply {
     let payload: RingPayload = if body.is_empty() {
         RingPayload::default()
     } else {
@@ -705,10 +840,13 @@ async fn handle_post_ring(body: &[u8]) -> (u16, &'static str, Value) {
             Err(_) => return (400, "Bad Request", json!({ "ok": false, "error": "invalid_json" })),
         }
     };
-    if let (Some(device), Some(node)) = (resolve_target_device(payload.device.as_deref()), try_node()) {
-        let _ = node.ring(device, true).await;
+    let (Ok(Some(device)), Some(node)) = (target_device(payload.device.as_deref()), try_node()) else {
+        return no_device();
+    };
+    if node.ring(device, payload.on).await.is_err() {
+        return (502, "Bad Gateway", json!({ "ok": false, "error": "ring_failed" }));
     }
-    (200, "OK", json!({ "ok": true }))
+    (200, "OK", json!({ "ok": true, "on": payload.on }))
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -765,16 +903,10 @@ fn handle_post_camera(body: &[u8]) -> (u16, &'static str, Value) {
         Some("photo") | None | Some("") => "photo",
         Some(_) => return (400, "Bad Request", json!({ "ok": false, "error": "invalid_mode" })),
     };
-    #[cfg(not(test))]
-    {
-        let target = resolve_target_device(payload.device.as_deref());
-        let index = target
-            .and_then(|id| with_state(|s| s.devices.iter().position(|d| d.id == id)).flatten())
-            .unwrap_or(0);
-        crate::continuity_camera::start_for_index(index, mode);
+    let Ok(Some(device)) = target_device(payload.device.as_deref()) else { return no_device() };
+    if !crate::continuity_camera::start_for_device(device, mode) {
+        return (409, "Conflict", json!({ "ok": false, "error": "camera_unavailable" }));
     }
-    #[cfg(test)]
-    let _ = &payload.device;
     (200, "OK", json!({ "ok": true, "mode": mode }))
 }
 
@@ -834,23 +966,12 @@ fn not_allowed() -> (u16, &'static str, Value) {
 
 /// The paired device `?device=` names (an ID, an ID's start, or part of its
 /// name); `Err` when it names none. No `?device=` is `Ok(None)`: all devices.
-fn device_filter(query: &HashMap<String, String>) -> Result<Option<DeviceId>, ()> {
+fn device_filter(query: &HashMap<String, String>) -> Result<Option<DeviceId>, NoSuchDevice> {
     let Some(q) = query.get("device").map(|s| s.trim()).filter(|s| !s.is_empty()) else { return Ok(None) };
-    if let Ok(id) = q.parse::<DeviceId>() {
-        return Ok(Some(id));
-    }
-    let lower = q.to_ascii_lowercase();
-    with_state(|s| {
-        s.devices
-            .iter()
-            .find(|d| {
-                d.id.to_string().starts_with(&lower) || d.info.name.to_ascii_lowercase().contains(&lower)
-            })
-            .map(|d| d.id)
-    })
-    .flatten()
-    .map(Some)
-    .ok_or(())
+    with_state(|s| match_device(q, s.devices.iter().map(|d| (d.id, d.info.name.as_str()))))
+        .flatten()
+        .map(Some)
+        .ok_or(NoSuchDevice)
 }
 
 fn unknown_device() -> (u16, &'static str, Value) {
@@ -860,9 +981,7 @@ fn unknown_device() -> (u16, &'static str, Value) {
 /// `GET /v1/notifications`: the phone notifications on this PC, newest first
 /// (ongoing ones first, as in the feed). Apps hidden on the PC stay out.
 fn handle_get_notifications(query: &HashMap<String, String>) -> (u16, &'static str, Value) {
-    if !PRIVATE_ALLOWED.load(Ordering::Acquire) {
-        return not_allowed();
-    }
+    let Some(epoch) = private_epoch() else { return not_allowed() };
     let Ok(device) = device_filter(query) else { return unknown_device() };
     let limit =
         query.get("limit").and_then(|s| s.parse::<u32>().ok()).unwrap_or(20).clamp(1, MAX_NOTIFICATIONS)
@@ -877,13 +996,16 @@ fn handle_get_notifications(query: &HashMap<String, String>) -> (u16, &'static s
                 let x = &n.notification;
                 json!({
                     "id": x.key,
+                    "key": x.key,
                     "deviceId": n.device.to_string(),
                     "app": x.app,
+                    "appScope": privacy::app_scope(&x.app),
                     "appName": x.app_name,
                     "title": x.title,
                     "text": x.text,
                     "sub": x.sub,
                     "timestamp": x.when / 1000,
+                    "timestampMs": x.when,
                     "silent": x.silent,
                     "ongoing": x.ongoing,
                 })
@@ -891,6 +1013,9 @@ fn handle_get_notifications(query: &HashMap<String, String>) -> (u16, &'static s
             .collect::<Vec<_>>()
     })
     .unwrap_or_default();
+    if private_epoch() != Some(epoch) {
+        return not_allowed();
+    }
     (200, "OK", json!({ "ok": true, "notifications": items }))
 }
 
@@ -898,9 +1023,7 @@ fn handle_get_notifications(query: &HashMap<String, String>) -> (u16, &'static s
 /// and MMS from each connected phone, and chats from notifications (WhatsApp,
 /// Signal...) kept on this PC.
 async fn handle_get_messages(query: &HashMap<String, String>) -> (u16, &'static str, Value) {
-    if !PRIVATE_ALLOWED.load(Ordering::Acquire) {
-        return not_allowed();
-    }
+    let Some(epoch) = private_epoch() else { return not_allowed() };
     let Ok(device) = device_filter(query) else { return unknown_device() };
     let devices = with_state(|s| {
         s.devices
@@ -964,6 +1087,10 @@ async fn handle_get_messages(query: &HashMap<String, String>) -> (u16, &'static 
                 }
             }
         }
+    }
+    // Turned off while the phones answered: nothing goes out.
+    if private_epoch() != Some(epoch) {
+        return not_allowed();
     }
     threads.sort_by_key(|t| std::cmp::Reverse(t.0));
     let threads = threads.into_iter().map(|(_, t)| t).collect::<Vec<_>>();
@@ -1070,6 +1197,9 @@ mod tests {
         assert_eq!(code, 200);
         assert_eq!(body["ok"], true);
         assert!(body["devices"].is_array());
+        assert_eq!(body["api"], API_LEVEL);
+        assert_eq!(body["privateMessages"], false);
+        assert!(body["notificationPolicy"].is_null());
 
         // 5. Valid POST /v1/clipboard and GET /v1/clipboard -> 200 OK.
         let clip_body = r#"{"text":"hello from local api"}"#;
@@ -1105,12 +1235,37 @@ mod tests {
             assert_eq!(code, 403, "{path}");
             assert_eq!(body["error"], "not_allowed", "{path}");
         }
+        // So do the pages with a phone's messages, calls and photos.
+        let post = |path: &str, body: &str| {
+            format!(
+                "POST {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            )
+        };
+        let phone = DeviceId([7; 32]).to_string();
+        let page = |page: &str| json!({ "device": phone, "page": page }).to_string();
+        for private in ["messages", "calls", "photos"] {
+            let (code, body) = raw_http_call(addr, &post("/v1/page", &page(private))).await;
+            assert_eq!(code, 403, "{private}");
+            assert_eq!(body["error"], "not_allowed", "{private}");
+        }
         // With it on, they answer (nothing paired in tests), and a device that
         // isn't paired is an error, not every device.
-        PRIVATE_ALLOWED.store(true, Ordering::Release);
+        let off = private_epoch();
+        set_private(true);
         let get = |path: &str| {
             format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\n\r\n")
         };
+        let (code, body) = raw_http_call(addr, &get("/v1/devices")).await;
+        assert_eq!(code, 200);
+        assert_eq!(body["privateMessages"], true);
+        assert_eq!(body["privateReadEpoch"], json!(private_epoch().unwrap().to_string()));
+        assert_eq!(body["notificationPolicy"]["hidden"], json!([]));
+        for private in ["messages", "calls", "photos"] {
+            let (code, body) = raw_http_call(addr, &post("/v1/page", &page(private))).await;
+            assert_eq!(code, 409, "{private}");
+            assert_eq!(body["error"], "unavailable", "{private}");
+        }
         let (code, body) = raw_http_call(addr, &get("/v1/notifications?limit=5")).await;
         assert_eq!(code, 200);
         assert_eq!(body["notifications"], json!([]));
@@ -1121,29 +1276,71 @@ mod tests {
         let (code, body) = raw_http_call(addr, &get("/v1/messages?device=nobody")).await;
         assert_eq!(code, 404);
         assert_eq!(body["error"], "unknown_device");
-        PRIVATE_ALLOWED.store(false, Ordering::Release);
+        // Off and on again is a new time on: reads from before can tell.
+        let on = private_epoch();
+        set_private(false);
+        assert!(private_epoch().is_none());
+        set_private(true);
+        assert!(private_epoch().is_some());
+        assert_ne!(private_epoch(), on);
+        assert_ne!(private_epoch(), off);
+        set_private(false);
+        assert!(private_epoch().is_none());
 
-        // 7. Valid POST /v1/ring, POST /v1/camera, POST /v1/notify, POST /v1/send, GET /v1/timeline.
-        let (code, _) = raw_http_call(
-            addr,
-            &format!(
-                "POST /v1/ring HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\nContent-Length: 2\r\n\r\n{{}}"
-            ),
-        )
-        .await;
-        assert_eq!(code, 200);
+        // 7. Ringing and the camera need a phone; without one paired they say so.
+        let (code, body) = raw_http_call(addr, &post("/v1/ring", "{}")).await;
+        assert_eq!(code, 409);
+        assert_eq!(body["error"], "no_device");
+        let (code, body) = raw_http_call(addr, &post("/v1/camera", r#"{"mode":"scan"}"#)).await;
+        assert_eq!(code, 409);
+        assert_eq!(body["error"], "no_device");
+        let (code, body) = raw_http_call(addr, &post("/v1/camera", r#"{"mode":"video"}"#)).await;
+        assert_eq!(code, 400);
+        assert_eq!(body["error"], "invalid_mode");
 
-        let cam_body = r#"{"mode":"scan"}"#;
-        let (code, body) = raw_http_call(
-            addr,
-            &format!(
-                "POST /v1/camera HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\nContent-Length: {}\r\n\r\n{cam_body}",
-                cam_body.len()
-            ),
-        )
-        .await;
+        // A phone that isn't paired is never swapped for another, and the
+        // PC's clipboard stays as it was.
+        for (path, payload) in [
+            ("/v1/ring", r#"{"device":"not-a-phone"}"#),
+            ("/v1/camera", r#"{"device":"not-a-phone"}"#),
+            ("/v1/notify", r#"{"device":"not-a-phone","title":"Test"}"#),
+            ("/v1/send", r#"{"device":"not-a-phone","url":"https://nectarlink.dev"}"#),
+            ("/v1/clipboard", r#"{"device":"not-a-phone","text":"changed"}"#),
+        ] {
+            let (code, body) = raw_http_call(addr, &post(path, payload)).await;
+            assert_eq!(code, 409, "{path}");
+            assert_eq!(body["error"], "no_device", "{path}");
+        }
+        let (_, body) = raw_http_call(addr, &get("/v1/clipboard")).await;
+        assert_eq!(body["text"], "hello from local api");
+
+        // The level 2 routes check what they're asked before anything else.
+        for (path, payload, error) in [
+            ("/v1/session", "{", "invalid_json"),
+            ("/v1/type", "{", "invalid_json"),
+            ("/v1/phone-toggle", "{", "invalid_json"),
+            ("/v1/page", "{", "invalid_json"),
+            ("/v1/page-action", "{", "invalid_json"),
+        ] {
+            let (code, body) = raw_http_call(addr, &post(path, payload)).await;
+            assert_eq!(code, 400, "{path}");
+            assert_eq!(body["error"], error, "{path}");
+        }
+        let session = json!({ "device": phone, "kind": "screen", "on": true }).to_string();
+        let (code, body) = raw_http_call(addr, &post("/v1/session", &session)).await;
+        assert_eq!(code, 409);
+        assert_eq!(body["error"], "no_device");
+        let (code, body) = raw_http_call(addr, &get("/v1/sessions")).await;
         assert_eq!(code, 200);
-        assert_eq!(body["mode"], "scan");
+        assert_eq!(body["devices"], json!([]));
+        let unconfirmed =
+            json!({ "device": phone, "action": "dial", "request_id": "http-test-request-0001", "text": "1" });
+        let (code, body) = raw_http_call(addr, &post("/v1/page-action", &unconfirmed.to_string())).await;
+        assert_eq!(code, 400);
+        assert_eq!(body["error"], "invalid_action");
+        let (code, body) = raw_http_call(addr, &post("/v1/page", &page("deck"))).await;
+        assert_eq!(code, 200);
+        assert_eq!(body["complete"], true);
 
         let notify_body = r#"{"title":"Build finished","body":"0 errors"}"#;
         let (code, _) = raw_http_call(
@@ -1179,5 +1376,92 @@ mod tests {
         assert!(body["items"].is_array());
 
         handle.stop();
+    }
+
+    #[test]
+    fn a_named_phone_is_the_only_one_a_request_goes_to() {
+        let work = DeviceId([1; 32]);
+        let home = DeviceId([2; 32]);
+        let pixel = DeviceId([3; 32]);
+        let paired = [(work, "Work Phone"), (home, "Home Phone"), (pixel, "Pixel")];
+        let find = |query: &str| match_device(query, paired);
+        assert_eq!(find(&home.to_string()), Some(home));
+        assert_eq!(find(&format!(" {work} ")), Some(work));
+        assert_eq!(find(&home.to_string()[..6]), Some(home));
+        assert_eq!(find("home"), Some(home));
+        assert_eq!(find("PIXEL"), Some(pixel));
+        // Part of two names is neither.
+        assert_eq!(find("phone"), None);
+        assert_eq!(find("tablet"), None);
+        assert_eq!(find(""), None);
+        // A well-formed ID that isn't paired isn't a phone to send to.
+        assert_eq!(find(&DeviceId([9; 32]).to_string()), None);
+        // A whole name wins over the same words in a longer one.
+        let pixels = [(pixel, "Pixel"), (home, "Pixel 9")];
+        assert_eq!(match_device("pixel", pixels), Some(pixel));
+        assert_eq!(match_device("pixel 9", pixels), Some(home));
+    }
+
+    #[test]
+    fn requests_take_device_ids_as_the_api_writes_them() {
+        #[derive(Debug, Deserialize)]
+        struct Named {
+            #[serde(deserialize_with = "device_id")]
+            device: DeviceId,
+        }
+        let id = DeviceId([7; 32]);
+        let named: Named = serde_json::from_value(json!({ "device": id.to_string() })).unwrap();
+        assert_eq!(named.device, id);
+        assert!(serde_json::from_value::<Named>(json!({ "device": "Pixel" })).is_err());
+        assert!(serde_json::from_value::<Named>(json!({ "device": id })).is_err());
+    }
+
+    #[test]
+    fn ringing_starts_unless_told_to_stop() {
+        assert!(RingPayload::default().on);
+        assert!(serde_json::from_str::<RingPayload>("{}").unwrap().on);
+        let stop: RingPayload = serde_json::from_str(r#"{"device":"Pixel","on":false}"#).unwrap();
+        assert!(!stop.on);
+        assert_eq!(stop.device.as_deref(), Some("Pixel"));
+        assert!(serde_json::from_str::<RingPayload>(r#"{"on":"false"}"#).is_err());
+    }
+
+    #[test]
+    fn a_charge_estimate_shows_only_while_charging() {
+        let mut battery = nectarlink_core::Battery {
+            level: 42,
+            charging: true,
+            full_in: Some(75),
+            plugged: None,
+            cell_bars: None,
+            cell_type: None,
+            wifi_bars: None,
+        };
+        assert_eq!(battery_json(&battery), json!({ "level": 42, "charging": true, "fullInMinutes": 75 }));
+        for (charging, full_in) in [(false, Some(75)), (true, None), (true, Some(0))] {
+            battery.charging = charging;
+            battery.full_in = full_in;
+            assert!(battery_json(&battery)["fullInMinutes"].is_null());
+        }
+    }
+
+    #[tokio::test]
+    async fn only_an_authenticated_request_without_an_origin_reaches_its_route() {
+        let token = generate_token().expect("secure random");
+        let request = |headers: &[(&str, String)]| HttpRequest {
+            method: "GET".into(),
+            path: "/v1/devices".into(),
+            query: HashMap::new(),
+            headers: headers.iter().map(|(k, v)| ((*k).to_owned(), v.clone())).collect(),
+            body: Vec::new(),
+        };
+        let bearer = ("authorization", format!("Bearer {token}"));
+        let (code, _, body) = answer(request(&[bearer.clone()]), &token).await;
+        assert_eq!(code, 200);
+        assert_eq!(body["api"], API_LEVEL);
+        let (code, _, _) = answer(request(&[]), &token).await;
+        assert_eq!(code, 401);
+        let (code, _, _) = answer(request(&[bearer, ("origin", "https://example.com".into())]), &token).await;
+        assert_eq!(code, 403);
     }
 }

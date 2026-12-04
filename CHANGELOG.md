@@ -224,9 +224,26 @@ change things that need a step from you, and its notes say so.
   against a key built into them before they trust it. Without that key, nobody can point your
   updates at another build, even someone who got into the project's GitHub releases. A feed
   whose signature doesn't hold shows as a failed check, never as "up to date".
+- **Your phone in the Noctalia panel, through the local API.** The local API (level 2) now
+  reads a phone's switches and sessions, and its Messages, Calls, Photos and Apps and the Deck a
+  page at a time, and acts on them: send a text or reply, dial, answer a call, fetch a photo, open
+  an app, run a tile, change Do Not Disturb, the ringer or Wi-Fi, stop a ring, start screen
+  mirroring or the webcam, and type on the phone. Call history and photos need **Notifications
+  and messages**, as messages do, and each action runs once, never again by itself. It's what
+  [@vladikchi](https://github.com/vladikchi)'s
+  [NectarLink plugin for Noctalia](https://github.com/vladikchi/nectarlink-plugins) uses, so the
+  plugin no longer needs a modified NectarLink. The guide has a page for Niri and Noctalia.
+  Thanks to [@vladikchi](https://github.com/vladikchi) for the plugin and the write-ups
+  ([D511](https://github.com/thtbee/nectarlink/discussions/511)).
 
 ### Fixed
 
+- **The local API sends only to the phone it's asked to.** A `device` that matched no paired
+  phone used to go to the first online one instead. Now nothing is sent, the PC's clipboard is
+  left alone, and the answer says the phone isn't there. Ringing and the camera say so too when
+  no phone is paired, and the camera opens on the phone named rather than the first one online.
+  Thanks to [@vladikchi](https://github.com/vladikchi)
+  ([D511](https://github.com/thtbee/nectarlink/discussions/511)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.

@@ -5082,7 +5082,7 @@ Item {
                             iconPath: Icons.bell
                             title: qsTr("Notifications and messages")
                             newKey: "api-notifications"
-                            description: qsTr("Tools using the API can also read your phones' notifications and conversations. Apps you hide stay hidden.")
+                            description: qsTr("Tools using the API can also read your phones' notifications, conversations, call history and photos. Apps you hide stay hidden.")
                             Toggle {
                                 label: qsTr("Notifications and messages")
                                 checked: Preferences.localApiPrivate
