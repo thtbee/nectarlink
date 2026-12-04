@@ -22,7 +22,7 @@ Item {
     anchors.bottomMargin: 20
     width: pill.width
     height: pill.height
-    visible: internal.shown > 0
+    visible: internal.phase === "open" || internal.shown > 0
     opacity: internal.shown
     transform: Translate { y: Theme.reduceMotion ? 0 : (1 - internal.shown) * 8 }
 
@@ -51,7 +51,7 @@ Item {
         id: internal
         property string phase: "waiting"
         property real shown: phase === "open" ? 1 : 0
-        Behavior on shown { NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic } }
+        Behavior on shown { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic } }
     }
 
     Timer {

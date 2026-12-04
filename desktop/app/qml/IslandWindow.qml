@@ -76,7 +76,8 @@ Window {
     Timer {
         interval: 1000
         repeat: true
-        running: islandWin.mediaPlaying && islandWin.mediaDuration > 0 && islandWin.mode === "media"
+        running: islandWin.visible && islandWin.expanded
+            && islandWin.mediaPlaying && islandWin.mediaDuration > 0 && islandWin.mode === "media"
         onRunningChanged: if (running) islandWin.mediaNow = Date.now()
         onTriggered: islandWin.mediaNow = Date.now()
     }
@@ -1014,7 +1015,7 @@ Window {
                             id: compactArtImg
                             anchors.fill: parent
                             radius: 8
-                            source: islandWin.mediaArt
+                            source: islandWin.mode === "media" ? islandWin.mediaArt : ""
                             sourceSize: Qt.size(64, 64)
                         }
                     }
@@ -1087,7 +1088,7 @@ Window {
                             anchors.fill: parent
                             radius: 13
                             visible: islandWin.mode === "call" && status === Image.Ready
-                            source: islandWin.mode === "call" ? PhoneCall.callerPhoto : ""
+                            source: islandWin.mode === "call" ? (PhoneCall.callerPhoto || "") : ""
                             sourceSize: Qt.size(96, 96)
                         }
                         RoundedImage {
@@ -1156,7 +1157,8 @@ Window {
                                 color: islandWin.accent
                                 height: islandWin.mediaPlaying ? 8 : 3
                                 SequentialAnimation on height {
-                                    running: islandWin.visible && !islandWin.expanded && islandWin.mediaPlaying && !Theme.reduceMotion
+                                    running: islandWin.visible && islandWin.mode === "media"
+                                        && !islandWin.expanded && islandWin.mediaPlaying && !Theme.reduceMotion
                                     loops: Animation.Infinite
                                     NumberAnimation {
                                         from: 3
@@ -1245,7 +1247,8 @@ Window {
                     Behavior on opacity { NumberAnimation { duration: 120 } }
 
                     readonly property bool shouldMarquee: compactTitleMetrics.width > compactTitleClip.width
-                        && islandWin.visible && !islandWin.expanded && !Theme.reduceMotion
+                        && islandWin.visible && !islandWin.expanded && !islandWin.small
+                        && compactTitleClip.visible && !Theme.reduceMotion
 
                     TextMetrics {
                         id: compactTitleMetrics
@@ -1326,7 +1329,7 @@ Window {
                             id: expArtImg
                             anchors.fill: parent
                             radius: 12
-                            source: islandWin.mediaArt
+                            source: islandWin.mode === "media" ? islandWin.mediaArt : ""
                             sourceSize: Qt.size(112, 112)
                         }
                     }
@@ -1398,7 +1401,7 @@ Window {
                             anchors.fill: parent
                             radius: 24
                             visible: islandWin.mode === "call" && status === Image.Ready
-                            source: islandWin.mode === "call" ? PhoneCall.callerPhoto : ""
+                            source: islandWin.mode === "call" ? (PhoneCall.callerPhoto || "") : ""
                             sourceSize: Qt.size(96, 96)
                         }
                         RoundedImage {

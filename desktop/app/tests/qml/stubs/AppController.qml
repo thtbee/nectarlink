@@ -90,6 +90,15 @@ QtObject {
         mediaFlyoutNoActivate = false
     }
     function phoneToggles(deviceId) { return "" }
+    property bool edgeDropOpen: false
+    property bool edgeDropHovering: false
+    property bool edgeDropSent: false
+    property bool edgeDropOnline: true
+    property bool edgeDropOpenOnDevice: false
+    property int edgeDropFileCount: 0
+    property string edgeDropPhoneName: ""
+    function styleEdgeDropWindow() {}
+    function finishEdgeDropClose() { edgeDropOpen = false }
     function closeCommandPalette() {}
     function noteCommandPaletteShown() {}
     function runCommandPalette(id) {}

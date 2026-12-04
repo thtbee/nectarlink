@@ -86,4 +86,6 @@ QtObject {
     property string mirrorToolbarLayout: "top"
     property bool closeToTray: true
     property bool closeChoiceMade: false
+    property bool screenEdgeDrop: false
+    property string screenEdgeDropSide: "right"
 }

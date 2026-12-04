@@ -592,7 +592,10 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     }
     crate::agents::on_event(event);
     #[cfg(windows)]
-    crate::win::pointer_hooks::on_event(event);
+    {
+        crate::win::pointer_hooks::on_event(event);
+        crate::win::edge_drop::on_event(event);
+    }
     crate::bridge::app::on_home_event(event);
 }
 
