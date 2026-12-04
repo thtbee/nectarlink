@@ -397,6 +397,10 @@ change things that need a step from you, and its notes say so.
   now** it asks that PC nothing for two minutes. Thanks to
   [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1003](https://github.com/thtbee/nectarlink/pull/1003)).
+- **An AI agent can't use your approval after its two minutes are up.** An approval the agent
+  never came back for stayed usable, so it could run the action hours after you said yes. Now it
+  ends with the approval window. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1004](https://github.com/thtbee/nectarlink/pull/1004)).
 - **The phone's sound on the PC no longer uses the network while nothing plays.** It sent raw
   sound all the time, about 1.6 Mbit/s even in silence. Now it sends only while there is sound.
   Thanks to randoom on Discord for spotting it.
