@@ -2906,18 +2906,26 @@ pub struct SmsDelete {
     /// Message ids from `sms.messages`; none: the whole conversation.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub messages: Vec<String>,
-    /// For a whole conversation: the date (ms) of its newest message the PC showed, so a text
-    /// that arrived since isn't deleted unseen. None: no bound.
+    /// For a whole conversation, and required for it: the date (ms) of its newest message the
+    /// PC showed, so a text that arrived since isn't deleted unseen. The phone keeps everything
+    /// dated after the end of that second. Never sent with `messages`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub before: Option<i64>,
 }
 
 impl SmsDelete {
     /// Numbers only, and not a long list: nothing but digits (and `mms:`)
-    /// reaches the phone's shell.
+    /// reaches the phone's shell. A whole conversation always has its
+    /// `before`, so nothing deletes a conversation without a bound; named
+    /// messages never have one.
     pub fn is_valid(&self) -> bool {
+        let bounded = if self.messages.is_empty() {
+            self.before.is_some_and(|before| before > 0)
+        } else {
+            self.before.is_none()
+        };
         SmsMarkRead { thread: self.thread.clone() }.is_valid()
-            && self.before.is_none_or(|before| before > 0)
+            && bounded
             && self.messages.len() <= sms::MAX_DELETE
             && self.messages.iter().all(|id| is_message_id(id))
     }
@@ -6272,22 +6280,34 @@ name"
             messages: messages.iter().map(|m| m.to_string()).collect(),
             before: None,
         };
-        assert!(delete("128", &[]).is_valid());
         assert!(delete("128", &["sms:1", "mms:2"]).is_valid());
-        assert!(!delete("1;2", &[]).is_valid());
+        assert!(!delete("1;2", &["sms:1"]).is_valid());
         assert!(!delete("128", &["sms:1", "mms:2) OR (1=1"]).is_valid());
         assert!(!delete("128", &["1"]).is_valid());
         let many: Vec<String> = (1..=sms::MAX_DELETE + 1).map(|n| format!("sms:{n}")).collect();
-        assert!(delete("128", &[]).messages.is_empty());
         assert!(!SmsDelete { thread: "128".into(), messages: many.clone(), before: None }.is_valid());
         assert!(
             SmsDelete { thread: "128".into(), messages: many[..sms::MAX_DELETE].to_vec(), before: None }
                 .is_valid()
         );
+        // A whole conversation needs its bound: there is no unbounded delete.
         let bounded = |before| SmsDelete { thread: "128".into(), messages: vec![], before };
         assert!(bounded(Some(1_700_000_000_000)).is_valid());
+        assert!(!bounded(None).is_valid());
         assert!(!bounded(Some(0)).is_valid());
         assert!(!bounded(Some(-5)).is_valid());
+        assert!(
+            !SmsDelete { thread: "1;2".into(), messages: vec![], before: Some(1_700_000_000_000) }.is_valid()
+        );
+        // Named messages are exact: a bound with them is a mistake.
+        assert!(
+            !SmsDelete {
+                thread: "128".into(),
+                messages: vec!["sms:1".into()],
+                before: Some(1_700_000_000_000)
+            }
+            .is_valid()
+        );
     }
 
     #[test]
@@ -6297,16 +6317,11 @@ name"
         let env = Envelope::new(types::SMS_MARK_UNREAD, &unread).unwrap().with_id(1);
         let back = Envelope::from_cbor(&env.to_cbor()).unwrap();
         assert_eq!(back.expect_body::<SmsMarkUnread>(types::SMS_MARK_UNREAD).unwrap(), unread);
-        // Without `messages`, a whole conversation; the field may be missing on the wire.
-        let whole = Envelope::new(
-            types::SMS_DELETE,
-            &SmsDelete { thread: "3".into(), messages: vec![], before: None },
-        )
-        .unwrap();
-        let ciborium::Value::Map(fields) = whole.b.clone().unwrap() else { panic!("not a map") };
-        assert_eq!(fields.len(), 1);
+        // Without `messages`, a whole conversation with its bound; the empty list isn't on the wire.
         let bounded = SmsDelete { thread: "3".into(), messages: vec![], before: Some(1_700_000_000_000) };
         let env = Envelope::new(types::SMS_DELETE, &bounded).unwrap();
+        let ciborium::Value::Map(fields) = env.b.clone().unwrap() else { panic!("not a map") };
+        assert_eq!(fields.len(), 2);
         let back = Envelope::from_cbor(&env.to_cbor()).unwrap();
         assert_eq!(back.expect_body::<SmsDelete>(types::SMS_DELETE).unwrap(), bounded);
         let some =

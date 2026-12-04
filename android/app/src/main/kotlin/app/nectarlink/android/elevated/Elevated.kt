@@ -1607,20 +1607,19 @@ object Elevated {
     }
 
     /**
-     * Deletes a conversation of the phone's messages ([ids] empty), or only those of its messages
-     * (`sms:12`, `mms:7`), through the helper. A whole conversation goes only up to [before] (ms)
-     * when it's given. True only when nothing of it reads back.
+     * Deletes a conversation of the phone's messages ([ids] empty) up to [before] (ms), which it
+     * needs, or only those of its messages (`sms:12`, `mms:7`, with no [before]), through the
+     * helper. True only when nothing of it reads back.
      */
-    fun deleteSms(thread: Long, ids: List<Pair<Boolean, Long>>, before: Long? = null): Boolean {
-        if (thread <= 0 || ids.any { it.second <= 0 } || before != null && (before <= 0 || ids.isNotEmpty())) {
-            return false
-        }
+    fun deleteSms(thread: Long, ids: List<Pair<Boolean, Long>>, before: Long?): Boolean {
+        if (thread <= 0 || ids.any { it.second <= 0 }) return false
+        // A whole conversation always has its date and named messages never do: nothing deletes unbounded.
+        if (ids.isEmpty() == (before == null) || before != null && before <= 0) return false
         return smsWrite { seq ->
-            val list = ids.joinToString(",") { (mms, id) -> "${if (mms) "mms" else "sms"}:$id" }
-            when {
-                list.isNotEmpty() -> "SD $seq $thread $list"
-                before != null -> "SD $seq $thread @$before"
-                else -> "SD $seq $thread"
+            if (before != null) {
+                "SD $seq $thread @$before"
+            } else {
+                "SD $seq $thread ${ids.joinToString(",") { (mms, id) -> "${if (mms) "mms" else "sms"}:$id" }}"
             }
         }
     }

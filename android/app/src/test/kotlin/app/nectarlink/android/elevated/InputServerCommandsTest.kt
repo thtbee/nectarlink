@@ -96,55 +96,44 @@ class InputServerCommandsTest {
     }
 
     @Test
-    fun deletingAConversationIsScopedToItsNumberInBothStores() {
-        val commands = InputServer.smsDeleteCommands(42, null, "ignore").map { it.toList() }
+    fun deletingAConversationIsScopedToItsNumberInBothStoresAndToTheDateThePcShowed() {
+        val upto = InputServer.SmsDeleteTarget.Upto(1_700_000_123_456)
+        // The texts' dates keep their milliseconds while the conversation's is rounded down to
+        // the second, so the bound is the end of that second; the picture messages' are in seconds.
         assertEquals(
             listOf(
                 listOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow"),
-                listOf("content", "delete", "--uri", "content://sms", "--where", "thread_id=42"),
-                listOf("content", "delete", "--uri", "content://mms", "--where", "thread_id=42"),
+                listOf("content", "delete", "--uri", "content://sms", "--where", "thread_id=42 AND date<=1700000123999"),
+                listOf("content", "delete", "--uri", "content://mms", "--where", "thread_id=42 AND date<=1700000123"),
                 listOf("appops", "set", "com.android.shell", "WRITE_SMS", "ignore"),
             ),
-            commands,
+            InputServer.smsDeleteCommands(42, upto, "ignore").map { it.toList() },
         )
         assertEquals(
             listOf(
-                listOf("content", "query", "--uri", "content://sms", "--projection", "_id", "--where", "thread_id=42"),
-                listOf("content", "query", "--uri", "content://mms", "--projection", "_id", "--where", "thread_id=42"),
+                listOf("content", "query", "--uri", "content://sms", "--projection", "_id", "--where", "thread_id=42 AND date<=1700000123999"),
+                listOf("content", "query", "--uri", "content://mms", "--projection", "_id", "--where", "thread_id=42 AND date<=1700000123"),
             ),
-            InputServer.smsDeleteChecks(42, null).map { it.toList() },
+            InputServer.smsDeleteChecks(42, upto).map { it.toList() },
         )
     }
 
     @Test
-    fun deletingAConversationOnlyGoesUpToWhatThePcShowed() {
-        // The texts' dates are in milliseconds, the picture messages' in seconds.
-        val commands = InputServer.smsDeleteCommands(42, null, "ignore", 1_700_000_123_456).map { it.toList() }
-        assertEquals(
-            listOf(
-                listOf("content", "delete", "--uri", "content://sms", "--where", "thread_id=42 AND date<=1700000123456"),
-                listOf("content", "delete", "--uri", "content://mms", "--where", "thread_id=42 AND date<=1700000123"),
-            ),
-            commands.drop(1).dropLast(1),
-        )
-        assertEquals(
-            listOf(
-                listOf("content", "query", "--uri", "content://sms", "--projection", "_id", "--where", "thread_id=42 AND date<=1700000123456"),
-                listOf("content", "query", "--uri", "content://mms", "--projection", "_id", "--where", "thread_id=42 AND date<=1700000123"),
-            ),
-            InputServer.smsDeleteChecks(42, null, 1_700_000_123_456).map { it.toList() },
-        )
-        // Messages named by number are exact: no date is added.
-        val ids = InputServer.parseSmsIds("sms:5")!!
-        assertEquals(
-            listOf(listOf("content", "delete", "--uri", "content://sms", "--where", "thread_id=42 AND _id IN (5)")),
-            InputServer.smsDeleteCommands(42, ids, "default", 1_700_000_123_456).map { it.toList() }.drop(1).dropLast(1),
-        )
+    fun theNewestTextIsInsideTheBoundEvenWhenTheConversationsDateIsRoundedDown() {
+        // The conversation list says 12:00:00.000; its newest text is dated 12:00:00.734.
+        val listed = 1_700_000_000_000L
+        val newest = listed + 734
+        assertTrue(newest <= InputServer.smsDateBound("sms", listed))
+        // A text a second later, which the PC never showed, stays.
+        assertTrue(listed + 1_000 > InputServer.smsDateBound("sms", listed))
+        // A bound already in milliseconds (the newest message the open conversation showed) keeps its second.
+        assertEquals(1_700_000_000_999L, InputServer.smsDateBound("sms", newest))
+        assertEquals(1_700_000_000L, InputServer.smsDateBound("mms", newest))
     }
 
     @Test
     fun deletingMessagesNamesOnlyThoseNumbersAndOnlyTheStoresTheyAreIn() {
-        val ids = InputServer.parseSmsIds("sms:5,sms:6,mms:7")!!
+        val ids = InputServer.SmsDeleteTarget.Only(InputServer.parseSmsIds("sms:5,sms:6,mms:7")!!)
         assertEquals(
             listOf(
                 listOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow"),
@@ -154,7 +143,7 @@ class InputServerCommandsTest {
             ),
             InputServer.smsDeleteCommands(42, ids, "default").map { it.toList() },
         )
-        val onlyPictures = InputServer.parseSmsIds("mms:7")!!
+        val onlyPictures = InputServer.SmsDeleteTarget.Only(InputServer.parseSmsIds("mms:7")!!)
         assertEquals(
             listOf(listOf("content", "delete", "--uri", "content://mms", "--where", "thread_id=42 AND _id IN (7)")),
             InputServer.smsDeleteCommands(42, onlyPictures, "default").map { it.toList() }.drop(1).dropLast(1),
@@ -175,18 +164,14 @@ class InputServerCommandsTest {
         for (bad in listOf("", "3 mms", "3 sms 9 9", "x sms 9", "3 wap 9", "3 sms 0", "3 sms 9;reboot", "3 sms -9")) {
             assertNull(bad, InputServer.parseSmsUnreadRequest(bad))
         }
-        val whole = InputServer.parseSmsDeleteRequest("4 42")!!
-        assertEquals(Pair(4L, 42L), Pair(whole.seq, whole.thread))
-        assertNull(whole.ids)
-        assertNull(whole.before)
         val bounded = InputServer.parseSmsDeleteRequest("4 42 @1700000123456")!!
-        assertEquals(Triple(4L, 42L, 1_700_000_123_456L), Triple(bounded.seq, bounded.thread, bounded.before))
-        assertNull(bounded.ids)
-        val some = InputServer.parseSmsDeleteRequest("4 42 sms:5,mms:6")!!
-        assertEquals(listOf(5L), some.ids!!.sms)
-        assertEquals(listOf(6L), some.ids!!.mms)
-        // A list that doesn't parse deletes nothing, not the conversation.
-        for (bad in listOf("", "4", "4 0", "4 x", "4 42 sms:5;reboot", "4 42 5", "4 42 sms:5 sms:6", "4 42 @", "4 42 @0", "4 42 @-5", "4 42 @x", "4 42 @5;reboot")) {
+        assertEquals(Pair(4L, 42L), Pair(bounded.seq, bounded.thread))
+        assertEquals(1_700_000_123_456L, (bounded.target as InputServer.SmsDeleteTarget.Upto).before)
+        val some = InputServer.parseSmsDeleteRequest("4 42 sms:5,mms:6")!!.target as InputServer.SmsDeleteTarget.Only
+        assertEquals(listOf(5L), some.ids.sms)
+        assertEquals(listOf(6L), some.ids.mms)
+        // A conversation without its date, or a list that doesn't parse, deletes nothing.
+        for (bad in listOf("", "4", "4 42", "4 0 @5", "4 x @5", "4 42 sms:5;reboot", "4 42 5", "4 42 sms:5 sms:6", "4 42 @", "4 42 @0", "4 42 @-5", "4 42 @x", "4 42 @5;reboot", "4 42 @5 sms:1")) {
             assertNull(bad, InputServer.parseSmsDeleteRequest(bad))
         }
     }

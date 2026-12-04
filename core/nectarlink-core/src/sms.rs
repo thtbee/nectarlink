@@ -137,9 +137,9 @@ pub(crate) async fn mark_unread(
 }
 
 /// Asks a phone to delete a conversation (`messages` empty) or those of its
-/// messages from its own messages. Not undoable. `before` (ms) keeps a whole
-/// conversation's newer texts: only what the PC showed is deleted. `Unsupported` from a phone
-/// that doesn't offer it.
+/// messages from its own messages. Not undoable. `before` (ms), required for a whole
+/// conversation and refused with `messages`, keeps its newer texts: only what the PC showed is
+/// deleted. `Unsupported` from a phone that doesn't offer it.
 pub(crate) async fn delete(
     shared: &Shared,
     session: &Session,

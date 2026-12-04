@@ -51,7 +51,7 @@ t = "ok"            re = n
 t = "sms.mark_unread" id = n b = { thread: text, ? message: text }
 t = "ok"            re = n
 
-t = "sms.delete"    id = n   b = { thread: text, ? messages: [ text ], ? before: int }   // at most 100 messages; before in ms
+t = "sms.delete"    id = n   b = { thread: text, ? messages: [ text ], ? before: int }   // at most 100 messages; before (ms) with no messages, and only then
 t = "ok"            re = n
 
 t = "sms.changed"            b = { ? thread: text }                       // phone → PC
@@ -183,13 +183,17 @@ nothing but numbers in the shell's commands: a conversation is
 and messages by their numbers and the `thread_id`, so a number of another
 conversation deletes nothing.
 
-A whole conversation carries `before`, the date (ms) of its newest message the
-PC showed, and the phone deletes only what is dated up to then (`date<=before`;
-the picture messages' dates are in seconds there, so `before / 1000`): a text
-that arrived after the PC last loaded the list stays, because the user never
-saw it. A PC sends it with every whole-conversation delete; without it the phone
-deletes the whole conversation. `before` is a positive number, and is not used
-with `messages`, which name exactly what goes.
+A whole conversation must carry `before`, the date (ms) of its newest message
+the PC showed (the conversation's date from `sms.threads`, or the newest message
+of it the PC has open, whichever is later). The phone deletes only what is dated
+up to the end of that second: the conversation list keeps its date to the
+second, rounded down, while a text keeps its own milliseconds, so the newest
+text shown is usually a little after the date the list gave. Texts go up to
+`before / 1000 * 1000 + 999`, picture messages (dated in seconds) up to
+`before / 1000`. A text that arrived later stays, because the user never saw it.
+`before` is a positive number; a whole conversation without it, or `before` with
+`messages` (which name exactly what goes), is `BAD_MESSAGE`, so there is no
+delete without a bound.
 
 The phone reads back and answers `ok` only when
 nothing it was asked to delete remains; the phone's messages drop an emptied
