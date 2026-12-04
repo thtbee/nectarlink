@@ -76,6 +76,7 @@ import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.HarmonyOs
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.PairingState
+import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.mirror.MirrorService
 import app.nectarlink.android.recorder.RecorderService
 import app.nectarlink.android.service.ConnectionService
@@ -282,6 +283,8 @@ class MainActivity : ComponentActivity() {
         // Back from Settings, maybe with notification access changed, or
         // (HarmonyOS, #541) from the accessibility settings with Assist still off.
         HarmonyOs.noteResumed(this)
+        // Back from turning Assist on, or not: hidden again if it's still off (#931).
+        AssistListing.onAppResumed(this)
         val app = application as NectarlinkApplication
         if (app.core.state.value.status is CoreStatus.Ready) {
             app.core.refreshNotificationAccess()

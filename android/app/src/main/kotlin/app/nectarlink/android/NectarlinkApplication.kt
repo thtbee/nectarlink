@@ -75,6 +75,9 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         app.nectarlink.android.mirror.SoftKeyboardHider.init(this)
         // Assist only while a PC uses the phone, if the user chose that (#400).
         app.nectarlink.android.banking.AssistOnDemand.init(this)
+        // Assist's service hidden from other apps while it's off (#931); after
+        // the two above, which may turn it back on.
+        app.nectarlink.android.mirror.AssistListing.init(this)
         // What the phone offers PCs follows Elevated starting and stopping.
         Elevated.onChange = {
             core.refreshNotificationAccess()

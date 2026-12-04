@@ -322,7 +322,9 @@
             android:exported="false" />
 
         <!-- The PC's mouse and keyboard on the mirrored screen (Assist); the
-             user turns it on in Android's accessibility settings. -->
+             user turns it on in Android's accessibility settings. Enabled here
+             so an update keeps it on for those who had it; while it's off,
+             mirror.AssistListing disables it so other apps don't see it (#931). -->
         <service
             android:name=".mirror.InputService"
             android:exported="true"

@@ -171,7 +171,7 @@ Android groups app capabilities into tiers of system access. NectarLink is desig
 
 | Feature or Capability | `Standard` (Default) | `Assist` (Accessibility) | `Elevated` (Wireless Debugging / ADB) |
 | :--- | :--- | :--- | :--- |
-| **Setup required** | Ordinary Android permissions | Turn on NectarLink in Android Accessibility | One-time Wireless Debugging pairing on phone (or USB `adb`) |
+| **Setup required** | Ordinary Android permissions | Turn on from NectarLink, which opens Android Accessibility | One-time Wireless Debugging pairing on phone (or USB `adb`) |
 | **Notifications, inline reply, actions, dismiss sync** | Yes | Yes | Yes |
 | **Sensitive notification text & OTPs on Android 15+** | Hidden by Android OS | Hidden by Android OS | **Enabled** (`RECEIVE_SENSITIVE_NOTIFICATIONS`) |
 | **SMS, MMS, Unified Conversations, Calls, Contacts, Photos** | Yes | Yes | Yes |
@@ -188,7 +188,7 @@ Android groups app capabilities into tiers of system access. NectarLink is desig
 ### Trade-Offs to Know
 
 - **`Standard`** requires the least setup and grants NectarLink zero input-injection or shell capabilities. Its only limits come from Android OS rules: background apps cannot read the clipboard automatically, Android shows a confirmation dialog each time screen mirroring starts, and mirroring is view-only.
-- **`Assist`** takes about 30 seconds to turn on in **Android Settings › Accessibility › NectarLink: control from your PC**. It lets your PC mouse and keyboard tap, swipe, and type on the mirrored screen. Because Android's Accessibility gesture API dispatches completed strokes rather than live pointer streams, dragging (such as long-press drag-and-drop) is discrete rather than continuous.
+- **`Assist`** takes about 30 seconds to turn on: tap **Allow** on **Use your PC's mouse and keyboard** in NectarLink's **Settings › Permissions › Control from your PC**, then turn on **NectarLink: control from your PC** in the Accessibility settings that open. Start from NectarLink: while `Assist` is off, NectarLink hides it from Android so other apps (banking apps, for one) don't see it, and Android's Accessibility settings list it only after NectarLink opens them. It lets your PC mouse and keyboard tap, swipe, and type on the mirrored screen. Because Android's Accessibility gesture API dispatches completed strokes rather than live pointer streams, dragging (such as long-press drag-and-drop) is discrete rather than continuous.
 - **`Elevated`** runs a small, open-source companion process (`app.nectarlink.android.elevated.InputServer`) inside Android's `shell` user (`UID 2000`) via Android's built-in Wireless Debugging. It gives NectarLink the same capabilities as desktop `scrcpy`, plus background clipboard sync and `app window` streaming, without needing a PC cable or root. Only NectarLink's own app process (presenting the one-time 192-bit session token over loopback) can talk to the helper.
 
 ### How to Enable `Elevated` on Your Phone (Wireless Debugging)

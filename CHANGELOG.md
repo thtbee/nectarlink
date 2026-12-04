@@ -416,6 +416,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Banking apps no longer see NectarLink's accessibility helper while Assist is off.** Android
+  showed every app the helper as installed even when it was turned off, and some banking apps,
+  mBank among them, refuse to log in while an app from outside the Play Store has one. NectarLink
+  now hides it from Android whenever Assist is off, including while Pause or **Assist only while a
+  PC uses the phone** keeps it off, and lists it again just before it's needed. To turn Assist on,
+  start from NectarLink: Android's Accessibility settings show it after NectarLink opens them.
+  Thanks to [@jed84](https://github.com/jed84) ([#931](https://github.com/thtbee/nectarlink/issues/931)).
 - **A file coming in no longer gets stuck on screen with buttons that do nothing.** When the sender
   paused and then went away, or the connection dropped part way, Resume and Cancel on the receiving
   device could stop working and the transfer stayed there for good. Cancel now always clears it and

@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
+import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.mirror.InputService
 
 /**
@@ -160,8 +161,12 @@ object HarmonyOs {
 
     private fun failedVisits(context: Context): Int = prefs(context).getInt(KEY_FAILED_VISITS, 0)
 
-    /** Whether Android lists NectarLink's accessibility service; true when it can't tell. */
+    /**
+     * Whether Android lists NectarLink's accessibility service; true when it
+     * can't tell, as while NectarLink hides it itself because it's off (#931).
+     */
     private fun serviceListed(context: Context): Boolean {
+        if (AssistListing.hidden(context)) return true
         val manager = context.getSystemService(AccessibilityManager::class.java) ?: return true
         val me = ComponentName(context, InputService::class.java)
         return runCatching {

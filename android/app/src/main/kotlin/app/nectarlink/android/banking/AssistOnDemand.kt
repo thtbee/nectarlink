@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.core.content.edit
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.mirror.InputService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -231,7 +232,20 @@ object AssistOnDemand {
         component(context),
     )
 
+    /**
+     * Android only turns on a service it lists, and other apps see a listed
+     * one (#931): listed just before it goes on, hidden once it's off.
+     */
     private fun set(context: Context, on: Boolean) {
+        if (on) {
+            AssistListing.listedFor(context) { write(context, true) }
+        } else {
+            write(context, false)
+            AssistListing.reconcile(context)
+        }
+    }
+
+    private fun write(context: Context, on: Boolean) {
         val resolver = context.contentResolver
         val ours = component(context)
         val others = AccessibilityServices.without(

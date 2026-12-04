@@ -24,6 +24,7 @@ import androidx.core.content.edit
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.mirror.InputService
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -316,8 +317,19 @@ object BankingPause {
         return AccessibilityServices.contains(enabled, accessibilityComponent(context))
     }
 
-    /** Whether Android took the change. */
-    private fun setAccessibility(context: Context, on: Boolean): Boolean {
+    /**
+     * Whether Android took the change. The service is listed with Android
+     * just before it goes back on, and hidden from the banking app once it's
+     * off (#931).
+     */
+    private fun setAccessibility(context: Context, on: Boolean): Boolean =
+        if (on) {
+            AssistListing.listedFor(context) { writeAccessibility(context, true) }
+        } else {
+            writeAccessibility(context, false).also { AssistListing.reconcile(context) }
+        }
+
+    private fun writeAccessibility(context: Context, on: Boolean): Boolean {
         val resolver = context.contentResolver
         val ours = accessibilityComponent(context)
         val others = AccessibilityServices.without(
