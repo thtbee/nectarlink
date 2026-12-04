@@ -1063,7 +1063,8 @@ NativeWindow {
                     : window.page === "chat" ? qsTr("Chat with %1").arg(window.currentDeviceName)
                     : window.page === "messages" ? qsTr("Messages")
                     : window.page === "calls" ? qsTr("Calls")
-                    : window.page === "photos" ? qsTr("Photos")
+                    : window.page === "photos"
+                        ? (pageLoader.item && pageLoader.item.showingFiles === true ? qsTr("Files") : qsTr("Photos"))
                     : window.page === "apps" ? qsTr("Apps")
                     : window.page === "deck" ? qsTr("Deck")
                     : window.page === "guide" ? qsTr("Features guide")
@@ -1192,6 +1193,21 @@ NativeWindow {
                     label: qsTr("Files, clips, links, photos, recordings and sessions")
                     onClicked: window.page = window.page === "timeline" ? "home" : "timeline"
                     Component.onCompleted: window.addCaptionHole(timelineTopBtn)
+                }
+                // Arrange the cards on Home (#476); Ctrl+E too. While Home is
+                // arranged, its own bar has Done.
+                IconButton {
+                    id: customizeTopBtn
+                    objectName: "customizeHome"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: window.page === "home" && AppController.hasDevices && pageLoader.item !== null
+                             && pageLoader.item.canCustomize === true && pageLoader.item.editing !== true
+                    iconPath: Icons.edit
+                    iconSize: 16
+                    text: qsTr("Customize")
+                    label: qsTr("Customize Home (Ctrl+E)")
+                    onClicked: pageLoader.item.startCustomize()
+                    Component.onCompleted: window.addCaptionHole(customizeTopBtn)
                 }
                 // Reconnects and syncs with the phones (the title bar lets
                 // clicks through here).
@@ -1864,6 +1880,14 @@ NativeWindow {
         target: AppController
         function onToast(message) { toast.show(message) }
         function onToastWithAction(message, actionLabel) { toast.showWithAction(message, actionLabel) }
+        // "Customize Home" in the command palette: Home has loaded by the time this runs.
+        function onCustomizeHomeRequested() {
+            window.page = "home"
+            Qt.callLater(() => {
+                if (pageLoader.item && typeof pageLoader.item.startCustomize === "function")
+                    pageLoader.item.startCustomize()
+            })
+        }
         function onPendingDialChanged() {
             if (AppController.pendingDial.length > 0 && window.page !== "calls")
                 window.page = "calls"

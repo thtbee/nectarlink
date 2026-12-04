@@ -12,7 +12,7 @@ use std::{
     cell::Cell,
     ffi::OsString,
     os::windows::ffi::OsStringExt,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicI32, AtomicIsize, AtomicU8, AtomicU32, Ordering},
@@ -946,7 +946,7 @@ fn pill_capture_rect(
     (x, y, w, h)
 }
 
-fn has_cf_hdrop(pdataobj: Ref<'_, IDataObject>) -> bool {
+fn has_cf_hdrop(pdataobj: &Ref<'_, IDataObject>) -> bool {
     let Some(obj) = pdataobj.as_ref() else {
         return false;
     };
@@ -961,7 +961,7 @@ fn has_cf_hdrop(pdataobj: Ref<'_, IDataObject>) -> bool {
     unsafe { obj.QueryGetData(&fmt) == S_OK }
 }
 
-fn extract_dropped_paths(pdataobj: Ref<'_, IDataObject>) -> Vec<PathBuf> {
+fn extract_dropped_paths(pdataobj: &Ref<'_, IDataObject>) -> Vec<PathBuf> {
     let Some(obj) = pdataobj.as_ref() else {
         return Vec::new();
     };
@@ -1011,6 +1011,22 @@ fn extract_dropped_paths(pdataobj: Ref<'_, IDataObject>) -> Vec<PathBuf> {
     paths
 }
 
+/// The dropped files the pill sends: not the ones a mirror window offers to
+/// drag out (D845), staged for the drag or just shared by the phone, which
+/// would only go back to the phone they came from.
+fn sendable(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    keep_sendable(paths, crate::mirror_drag::is_offered)
+}
+
+fn keep_sendable(paths: Vec<PathBuf>, staged: impl Fn(&Path) -> bool) -> Vec<PathBuf> {
+    paths.into_iter().filter(|p| !staged(p)).collect()
+}
+
+/// Whether the drag carries files the pill would send.
+fn has_sendable_files(pdataobj: &Ref<'_, IDataObject>) -> bool {
+    has_cf_hdrop(pdataobj) && !sendable(extract_dropped_paths(pdataobj)).is_empty()
+}
+
 fn shift_held(grfkeystate: MODIFIERKEYS_FLAGS) -> bool {
     if (grfkeystate.0 & MK_SHIFT.0) != 0 {
         return true;
@@ -1042,7 +1058,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
             && should_accept_drag_enter(
                 ENABLED_IN_SETTINGS.load(Ordering::Relaxed),
                 has_online_phone(),
-                has_cf_hdrop(pdataobj),
+                has_sendable_files(&pdataobj),
             );
         self.has_files.set(ok);
         if ok {
@@ -1119,7 +1135,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
             return Ok(());
         }
 
-        let paths = extract_dropped_paths(pdataobj);
+        let paths = sendable(extract_dropped_paths(&pdataobj));
         if !pdweffect.is_null() {
             let eff = if paths.is_empty() { DROPEFFECT_NONE } else { DROPEFFECT_COPY };
             // SAFETY: caller passes a valid writable `pdweffect`.
@@ -1379,6 +1395,18 @@ mod tests {
         assert!(!should_accept_drag_enter(true, false, true));
         assert!(!should_accept_drag_enter(true, true, false));
         assert!(should_accept_drag_enter(true, true, true));
+    }
+
+    #[test]
+    fn files_dragged_out_of_a_mirror_window_are_not_sent_back() {
+        let staged = |p: &Path| p.starts_with(r"C:\data\cache\mirror-drag");
+        let mixed = vec![
+            PathBuf::from(r"C:\data\cache\mirror-drag\1\2\IMG_1.jpg"),
+            PathBuf::from(r"C:\Users\Me\Desktop\notes.txt"),
+        ];
+        assert_eq!(keep_sendable(mixed, staged), vec![PathBuf::from(r"C:\Users\Me\Desktop\notes.txt")]);
+        let only_staged = vec![PathBuf::from(r"C:\data\cache\mirror-drag\1\2\IMG_1.jpg")];
+        assert!(keep_sendable(only_staged, staged).is_empty());
     }
 
     #[test]

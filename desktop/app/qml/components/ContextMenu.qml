@@ -4,24 +4,43 @@ import app.nectarlink
 
 // A small menu over its parent (declare it last, filling the page), opened at
 // a point with `openAt(source, x, y, entries)`. Entries are
-// `{ key, label, icon, danger }`; picking one closes the menu and sends `chosen(key)`.
-// Escape, a click outside or picking one closes it.
+// `{ key, label, icon, danger }`, and optionally `checked` (a check mark),
+// `enabled: false` (shown, not picked), `hint` (a shortcut on the right), or
+// `{ separator: true }` for a line between groups. Picking one closes the
+// menu and sends `chosen(key)`. Escape, a click outside or picking one
+// closes it. Opened from the keyboard (`fromKeyboard`), the first entry has
+// focus; Up and Down move between entries.
 Item {
     id: menu
     property var entries: []
     property bool opened: false
     // Where it was opened, in this item's own coordinates.
     property point origin: Qt.point(0, 0)
+    // Where focus goes back to when it closes without a pick.
+    property Item returnFocus: null
     signal chosen(string key)
 
-    function openAt(source, x, y, list) {
+    function openAt(source, x, y, list, fromKeyboard) {
         entries = list
         origin = source.mapToItem(menu, x, y)
+        returnFocus = fromKeyboard ? source : null
         opened = true
         card.forceActiveFocus(Qt.PopupFocusReason)
+        if (fromKeyboard)
+            Qt.callLater(() => menu.focusEntry(0, 1))
     }
     function close() {
         opened = false
+    }
+    // Focus the first pickable entry from `from`, going `step` (1 or -1).
+    function focusEntry(from, step) {
+        for (let i = from; i >= 0 && i < entryRepeater.count; i += step) {
+            const item = entryRepeater.itemAt(i)
+            if (item && item.pickable) {
+                item.forceActiveFocus(Qt.TabFocusReason)
+                return
+            }
+        }
     }
 
     anchors.fill: parent
@@ -31,7 +50,11 @@ Item {
     Shortcut {
         sequence: "Esc"
         enabled: menu.opened
-        onActivated: menu.close()
+        onActivated: {
+            menu.close()
+            if (menu.returnFocus)
+                menu.returnFocus.forceActiveFocus(Qt.TabFocusReason)
+        }
     }
     MouseArea {
         anchors.fill: parent
@@ -52,7 +75,7 @@ Item {
         // Below and right of the point, moved back inside the page where there's no room.
         x: Math.max(8, Math.min(menu.origin.x, menu.width - width - 8))
         y: Math.max(8, Math.min(menu.origin.y, menu.height - height - 8))
-        width: 260
+        width: 280
         height: column.height + 10
         radius: Theme.radiusMd
         color: Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest
@@ -70,49 +93,89 @@ Item {
             width: parent.width - 10
             spacing: 2
             Repeater {
+                id: entryRepeater
                 model: menu.entries
                 delegate: Rectangle {
                     id: entry
                     required property var modelData
+                    required property int index
+                    readonly property bool separator: modelData.separator === true
+                    readonly property bool pickable: !separator && modelData.enabled !== false
+                    readonly property bool hasCheck: modelData.checked !== undefined
                     function choose() {
+                        if (!entry.pickable)
+                            return
                         menu.close()
                         menu.chosen(modelData.key)
                     }
                     width: column.width
-                    height: 34
+                    height: separator ? 9 : 34
                     radius: Theme.radiusSm
-                    activeFocusOnTab: true
-                    color: hover.hovered ? Theme.surfaceContainerHigh : "transparent"
+                    activeFocusOnTab: pickable
+                    color: pickable && hover.hovered ? Theme.surfaceContainerHigh : "transparent"
                     border.width: Theme.focusVisible(entry) ? 2 : 0
                     border.color: Theme.primary
-                    Accessible.role: Accessible.MenuItem
-                    Accessible.name: modelData.label
+                    Accessible.role: separator ? Accessible.Separator : (hasCheck ? Accessible.CheckBox : Accessible.MenuItem)
+                    Accessible.name: separator ? "" : modelData.label
+                    Accessible.checkable: hasCheck
+                    Accessible.checked: modelData.checked === true
+                    Accessible.description: modelData.hint || ""
                     Accessible.onPressAction: entry.choose()
                     Keys.onPressed: (event) => {
                         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
                             entry.choose()
                             event.accepted = true
+                        } else if (event.key === Qt.Key_Down) {
+                            menu.focusEntry(entry.index + 1, 1)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Up) {
+                            menu.focusEntry(entry.index - 1, -1)
+                            event.accepted = true
                         }
                     }
+                    Rectangle {
+                        visible: entry.separator
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: 6
+                        width: parent.width - 12
+                        height: 1
+                        color: Theme.outlineVariant
+                    }
                     Row {
+                        visible: !entry.separator
                         x: 10
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 10
+                        opacity: entry.pickable ? 1 : 0.45
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             size: 18
-                            name: entry.modelData.icon || ""
-                            color: entry.modelData.danger ? Theme.error : Theme.surfaceContentVariant
+                            name: entry.modelData.checked === true ? Icons.check : (entry.modelData.icon || "")
+                            color: entry.modelData.danger ? Theme.error
+                                : entry.modelData.checked === true ? Theme.primary : Theme.surfaceContentVariant
                         }
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, column.width - 46 - hintText.width)
                             role: "bodySmall"
+                            elide: Text.ElideRight
                             color: entry.modelData.danger ? Theme.error : Theme.surfaceContent
-                            text: entry.modelData.label
+                            text: entry.separator ? "" : entry.modelData.label
                         }
                     }
-                    HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: entry.choose() }
+                    Txt {
+                        id: hintText
+                        visible: !entry.separator && text.length > 0
+                        anchors.right: parent.right
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "caption"
+                        muted: true
+                        opacity: entry.pickable ? 1 : 0.45
+                        text: entry.separator ? "" : (entry.modelData.hint || "")
+                    }
+                    HoverHandler { id: hover; enabled: entry.pickable; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { enabled: entry.pickable; onTapped: entry.choose() }
                 }
             }
         }

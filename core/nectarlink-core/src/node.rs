@@ -106,6 +106,7 @@ const BASE_CAPABILITIES: &[&str] = &[
     nectarlink_protocol::messages::UPDATE_HINT,
     nectarlink_protocol::messages::mirror::PACE,
     nectarlink_protocol::messages::diag::REPORT,
+    nectarlink_protocol::messages::diag::LINK_TEST,
     crate::notifications::HIDE,
     nectarlink_protocol::messages::chat::CAP,
 ];
@@ -182,13 +183,6 @@ pub(crate) type MirrorStop = (DeviceId, u32, &'static str);
 /// itself limits.)
 const NOTIFICATION_HISTORY_MAX: usize = 1000;
 
-/// This device's networks as the OS last reported them (`Shared::own_nets`).
-struct LocalNetworks {
-    at: std::time::Instant,
-    nets: Arc<[netdev::ipnet::IpNet]>,
-    gateways: Vec<crate::session::Gateway>,
-}
-
 pub(crate) struct Shared {
     pub id: DeviceId,
     secret: iroh::SecretKey,
@@ -238,6 +232,10 @@ pub(crate) struct Shared {
     /// Peers whose last answer to a dial was "reconnect off": the user
     /// turned reconnecting to this device off on that one.
     declined_by_peer: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Session connections per peer whose handshake is under way, from just before
+    /// this device greets the other until the session is registered (or isn't).
+    /// Turning reconnecting off closes them ([`Shared::begin_handshake`]).
+    handshakes: Mutex<HashMap<DeviceId, Vec<Connection>>>,
     /// The last capability matrix emitted per device, to emit only changes.
     matrices: Mutex<HashMap<DeviceId, CapabilityMatrix>>,
     /// The toggles each peer has on for this device, as it last announced
@@ -255,11 +253,12 @@ pub(crate) struct Shared {
     /// The IPv4 addresses mDNS runs on, as the platform names them
     /// ([`Node::set_lan_addresses`]). Empty: the one the OS picks.
     mdns_addresses: Arc<std::sync::RwLock<std::collections::BTreeSet<std::net::Ipv4Addr>>>,
-    /// This device's own networks (interface address and prefix) and the
-    /// routers its default interface goes through, read again once they're
-    /// half a minute old or the network changed (`own_networks`,
-    /// `default_gateways`).
-    own_nets: Mutex<Option<LocalNetworks>>,
+    /// This device's own networks (interface address and prefix, and whether
+    /// it's a USB network) and the routers its default interface goes
+    /// through: one cache, read again when a caller needs it fresher than it
+    /// is or the network changed (`own_networks`, `default_gateways`,
+    /// [`crate::session::Session::path`], [`crate::usb_net::LocalNetworks`]).
+    pub(crate) local_nets: Arc<crate::usb_net::LocalNetworks>,
     /// Paired devices seen on a direct path at this device's default gateway,
     /// with that gateway: this device is on their hotspot, so every packet to
     /// any of their addresses goes to them first (#945).
@@ -312,6 +311,9 @@ pub(crate) struct Shared {
     pub(crate) call_audio_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Tests of a call's sound under way (no call), by peer, with their stop signals.
     pub(crate) call_audio_tests: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
+    /// Peers whose link test stream this device is answering now: one at a
+    /// time each (`crate::link_test`).
+    pub(crate) link_tests: Mutex<std::collections::HashSet<DeviceId>>,
     /// Per-peer rate limiters and prompt state for remote input.
     pub(crate) remote: Mutex<crate::remote::RemoteState>,
     /// This PC's unlock requests to phones and its record of failures (ADR 0009).
@@ -931,8 +933,7 @@ impl Shared {
     /// that's up, from the OS (never the outside address a relay sees). Sessions
     /// ask on every heartbeat, so the list is shared rather than copied.
     pub(crate) fn own_networks(&self) -> Arc<[netdev::ipnet::IpNet]> {
-        // Longer than the 7 s a session's heartbeat evidence covers.
-        self.local_networks(Duration::from_secs(30), |local| Arc::clone(&local.nets))
+        Arc::clone(&self.local_nets.get(crate::usb_net::NETS_FRESH).ips)
     }
 
     /// The routers this device's default interface sends through (an IPv4
@@ -940,42 +941,14 @@ impl Shared {
     pub(crate) fn default_gateways(&self) -> Vec<crate::session::Gateway> {
         // Fresher: the hotspot check (`is_current_gateway`) admits a peer at
         // this router, and on a Mac nothing reports joining a new network.
-        self.local_networks(Duration::from_secs(5), |local| local.gateways.clone())
+        self.local_nets.get(crate::usb_net::LIVE_FRESH).gateways.clone()
     }
 
-    /// Reads `own_nets`, asking the OS again once it's older than `fresh`. It's
-    /// dropped at once when the platform reports a network change
-    /// ([`Node::network_changed`]).
-    fn local_networks<T>(&self, fresh: Duration, read: impl FnOnce(&LocalNetworks) -> T) -> T {
-        let mut cached = lock(&self.own_nets);
-        if let Some(local) = cached.as_ref()
-            && local.at.elapsed() < fresh
-        {
-            return read(local);
-        }
-        let mut nets = Vec::new();
-        let mut gateways = Vec::new();
-        for nic in netdev::get_interfaces().into_iter().filter(|nic| nic.is_up() && !nic.is_loopback()) {
-            if nic.default
-                && let Some(gateway) = &nic.gateway
-            {
-                let mac = gateway.mac_addr.octets();
-                let ips = gateway.ipv4.iter().map(|ip| std::net::IpAddr::V4(*ip));
-                let ips = ips.chain(gateway.ipv6.iter().map(|ip| std::net::IpAddr::V6(*ip)));
-                gateways.extend(ips.map(|ip| crate::session::Gateway { ip: ip.to_canonical(), mac }));
-            }
-            nets.extend(nic.ipv4.into_iter().map(netdev::ipnet::IpNet::V4));
-            nets.extend(nic.ipv6.into_iter().map(netdev::ipnet::IpNet::V6));
-        }
-        let local =
-            cached.insert(LocalNetworks { at: std::time::Instant::now(), nets: nets.into(), gateways });
-        read(local)
-    }
-
-    /// Forgets the cached [`own_networks`](Self::own_networks), so the next
-    /// caller reads them from the OS.
+    /// Forgets the cached [`own_networks`](Self::own_networks) (and the
+    /// gateways and USB networks read with them), so the next caller reads
+    /// them from the OS.
     pub(crate) fn forget_own_networks(&self) {
-        *lock(&self.own_nets) = None;
+        self.local_nets.forget();
     }
 
     /// The kinds of path a connection has (relay, usb, v4-private, v6-global
@@ -1831,12 +1804,21 @@ impl Shared {
         let is_usb = self.is_usb_connection(&conn);
         let mut sessions = lock(&self.sessions);
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
-            let keep_existing = if is_usb && existing.path() != ConnectionPath::Usb {
-                false
-            } else if !is_usb && existing.path() == ConnectionPath::Usb {
-                true
-            } else {
-                existing.dialer != dialer && existing.dialer < dialer
+            let tie_break = existing.dialer != dialer && existing.dialer < dialer;
+            let keep_existing = match (is_usb, existing.path()) {
+                (true, ConnectionPath::Usb) => tie_break,
+                // Already on the cable through the phone's USB tethering (#726):
+                // one through adb's tunnel would only replace it with another way
+                // over the same cable, and drop the session for nothing.
+                (true, ConnectionPath::UsbNetwork) => true,
+                // The cable beats any other way.
+                (true, _) => false,
+                (false, ConnectionPath::Usb) => true,
+                // Two dials over the phone's USB tethering at once are both
+                // "not adb" here, and each side may have registered the other's
+                // first: only the dialer tie-break makes both keep the same one.
+                // QUIC still picks the tethering path for whichever stays.
+                (false, _) => tie_break,
             };
             if keep_existing {
                 drop(sessions);
@@ -2065,6 +2047,12 @@ impl Shared {
             }
             return Err(Error::Offline);
         }
+        // Reconnecting was turned off while this dialed: no hello, so the other
+        // device doesn't register a session this one would close at once.
+        let Some(_handshake) = self.begin_handshake(peer, conn_ref) else {
+            tracing::debug!(peer = %peer.short(), "not greeting: reconnecting is off for this device");
+            return Err(Error::Declined);
+        };
         let hello = session::local_hello(self);
         let (send, recv, remote) = match session::handshake_dialer(conn_ref, &hello).await {
             Ok(parts) => parts,
@@ -2096,6 +2084,32 @@ impl Shared {
     fn note_dial_refusal(&self, peer: DeviceId, conn: &Connection) {
         if closed_as_reconnect_off(conn) {
             lock(&self.declined_by_peer).insert(peer);
+        }
+    }
+
+    /// Starts a session handshake with `peer` over `conn`, unless reconnecting to
+    /// it is off: then `conn` is closed as turned away, and `None`. The switch is
+    /// read and the handshake recorded under one lock, and turning it off closes
+    /// what's recorded afterwards ([`Self::close_handshakes`]), so a handshake that
+    /// saw it on is closed: it can't greet the other device (which would register
+    /// the session and show this one online) or register here after the switch.
+    fn begin_handshake(&self, peer: DeviceId, conn: &Connection) -> Option<Handshake<'_>> {
+        let mut handshakes = lock(&self.handshakes);
+        if !self.reconnects(&peer) {
+            drop(handshakes);
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
+            return None;
+        }
+        handshakes.entry(peer).or_default().push(conn.clone());
+        Some(Handshake { shared: self, peer, id: conn.stable_id() })
+    }
+
+    /// Closes the session handshakes under way with `peer`: reconnecting to it was
+    /// just turned off.
+    fn close_handshakes(&self, peer: &DeviceId) {
+        let running = lock(&self.handshakes).remove(peer).unwrap_or_default();
+        for conn in running {
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
         }
     }
 
@@ -2325,6 +2339,26 @@ fn closed_as_reconnect_off(conn: &Connection) -> bool {
 /// The reason a device gives when it turns away one it isn't reconnecting to.
 const RECONNECT_OFF: &[u8] = b"reconnect off";
 
+/// A session handshake under way with a peer ([`Shared::begin_handshake`]);
+/// dropped once the session is registered or the handshake failed.
+struct Handshake<'a> {
+    shared: &'a Shared,
+    peer: DeviceId,
+    id: usize,
+}
+
+impl Drop for Handshake<'_> {
+    fn drop(&mut self) {
+        let mut handshakes = lock(&self.shared.handshakes);
+        if let Some(running) = handshakes.get_mut(&self.peer) {
+            running.retain(|conn| conn.stable_id() != self.id);
+            if running.is_empty() {
+                handshakes.remove(&self.peer);
+            }
+        }
+    }
+}
+
 /// Accepts `nectarlink/0` sessions from paired devices.
 #[derive(Debug, Clone)]
 struct SessionProtocol(Weak<Shared>);
@@ -2345,13 +2379,12 @@ impl ProtocolHandler for SessionProtocol {
         }
         // "Stop reconnecting": refused before the handshake, so the device
         // dialing never registers the session and shows this one online for a
-        // moment on each try. (`register_session` checks again, for a switch
-        // turned off while a handshake runs.)
-        if !shared.reconnects(&peer) {
+        // moment on each try. A switch turned off while the handshake runs closes
+        // it (`Shared::begin_handshake`).
+        let Some(_handshake) = shared.begin_handshake(peer, &conn) else {
             tracing::debug!(peer = %peer.short(), "refusing incoming session: reconnecting is off for this device");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
             return Err(AcceptError::from_err(Error::Declined));
-        }
+        };
         if !shared.wait_connection_allowed(&conn).await {
             tracing::debug!(peer = %peer.short(), "refusing incoming session on non-LAN path while away_mode is off");
             conn.close(VarInt::from_u32(CLOSE_NORMAL), b"away mode disabled");
@@ -2522,13 +2555,14 @@ impl Node {
             incoming_turns: Mutex::new(HashMap::new()),
             dial_failures: Mutex::new(HashMap::new()),
             declined_by_peer: Mutex::new(std::collections::HashSet::new()),
+            handshakes: Mutex::new(HashMap::new()),
             matrices: Mutex::new(HashMap::new()),
             peer_allows: Mutex::new(HashMap::new()),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
             usb_only: std::sync::atomic::AtomicBool::new(config.usb_only),
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
-            own_nets: Mutex::new(None),
+            local_nets: Default::default(),
             router_peers: Mutex::new(HashMap::new()),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
@@ -2556,6 +2590,7 @@ impl Node {
             diag_asks: crate::diag_ask::State::default(),
             call_audio_stops: Mutex::new(HashMap::new()),
             call_audio_tests: Mutex::new(HashMap::new()),
+            link_tests: Mutex::new(std::collections::HashSet::new()),
             remote: Mutex::new(Default::default()),
             unlock_requests: Mutex::new(crate::unlock::Requests::new()),
             unlock_prompts: Mutex::new(HashMap::new()),
@@ -3233,6 +3268,15 @@ impl Node {
         self.shared.capability_matrix(&peer)
     }
 
+    /// Measures the connection to a connected paired device on the path it
+    /// uses now (#726): about a second of pings for the round trip, then a
+    /// couple of seconds each way for throughput, capped in bytes. Throughput
+    /// is left out over Bluetooth, with a device too old to answer, and
+    /// through a relay unless `over_relay` (one side may be on mobile data).
+    pub async fn link_test(&self, peer: DeviceId, over_relay: bool) -> Result<crate::LinkTest> {
+        crate::link_test::run(&self.shared, peer, over_relay).await
+    }
+
     /// What a paired device allows this one, for a Permissions screen:
     /// its power level, the Android permissions its features use and
     /// whether it has them (read from what it announces), the toggles it has
@@ -3296,8 +3340,11 @@ impl Node {
         if on {
             lock(&self.shared.dial_failures).remove(&peer);
             self.shared.wake_supervisor(&peer);
-        } else if let Some(session) = self.shared.session(&peer) {
-            session.close(CLOSE_NORMAL, RECONNECT_OFF);
+        } else {
+            self.shared.close_handshakes(&peer);
+            if let Some(session) = self.shared.session(&peer) {
+                session.close(CLOSE_NORMAL, RECONNECT_OFF);
+            }
         }
         self.shared.emit(NodeEvent::ReconnectChanged { device: peer, on });
         self.shared.relay_scope.notify_one();
@@ -5123,6 +5170,16 @@ impl Node {
         crate::linux_unlock::enroll(&self.shared, &session, uid, user_name).await
     }
 
+    /// Why this PC refuses a Linux phone unlock with `phone` right now: its
+    /// switch for the phone is off, or the connection isn't direct. `None`
+    /// when this PC's own checks pass, so an [`Error::Denied`] came from the
+    /// phone. For explaining a denial after the fact; the checks themselves
+    /// run on every request.
+    pub fn linux_unlock_refusal(&self, phone: DeviceId) -> Result<Option<crate::linux_unlock::Refusal>> {
+        let session = self.connected(&phone)?;
+        Ok(crate::linux_unlock::refusal(&self.shared, &session))
+    }
+
     /// Asks the enrolled phone to sign one challenge. PAM independently verifies the signature.
     pub async fn linux_unlock_sign(
         &self,
@@ -6159,7 +6216,15 @@ async fn bind_endpoint(
 fn all_local(paths: &[Option<ConnectionPath>]) -> bool {
     !paths.is_empty()
         && paths.iter().all(|path| {
-            matches!(path, Some(ConnectionPath::Lan | ConnectionPath::Usb | ConnectionPath::Bluetooth))
+            matches!(
+                path,
+                Some(
+                    ConnectionPath::Lan
+                        | ConnectionPath::Usb
+                        | ConnectionPath::UsbNetwork
+                        | ConnectionPath::Bluetooth
+                )
+            )
         })
 }
 
@@ -6897,6 +6962,7 @@ mod away_tests {
         use ConnectionPath::*;
         assert!(all_local(&[Some(Lan)]));
         assert!(all_local(&[Some(Lan), Some(Usb), Some(Bluetooth)]));
+        assert!(all_local(&[Some(UsbNetwork)]), "a phone on the cable through its USB tethering");
         assert!(!all_local(&[]), "nothing connected to keep");
         assert!(!all_local(&[Some(Lan), None]), "a device still to reach");
         assert!(!all_local(&[Some(Relay)]), "a device reached through a relay");

@@ -36,6 +36,8 @@
     <string name="link_online_rtt">接続済み · %1$d ms</string>
     <string name="link_usb">USB接続時</string>
     <string name="link_usb_rtt">USB接続時 · %1$d ms</string>
+    <string name="link_usb_network">USBネットワーク接続時</string>
+    <string name="link_usb_network_rtt">USBネットワーク接続時 · %1$d ms</string>
     <string name="link_bluetooth">Bluetooth で接続</string>
     <string name="link_away">外出先で接続済み</string>
     <string name="link_connecting">接続中…</string>
@@ -401,6 +403,8 @@
     <string name="action_remote_pc">PCの操作</string>
     <string name="action_back">戻る</string>
     <string name="settings_remote">PCを操作する</string>
+    <string name="settings_pc_media_notification">PCのメディアを通知に表示</string>
+    <string name="settings_pc_media_notification_hint">PCで再生中のメディアをスマートフォンの通知やメディアコントロールに表示します。オフにしてもアプリ内の「再生中」やウィジェットは引き続き使えます。</string>
     <string name="settings_volume_keys_control_pc">音量ボタンでPCを操作</string>
     <string name="settings_volume_keys_control_pc_hint">PCで音楽や動画を再生している間、スマートフォンの音量ボタンでPCの音量を変更できます。</string>
     <string name="settings_pc_sound_buffer">PCのサウンドのバッファー</string>

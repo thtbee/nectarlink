@@ -120,3 +120,31 @@ cargo test -p nectarlink-core --release --test scale_tests -- --ignored --nocapt
    - Insert: **`442 ms`** (timeline), **`105 ms`** (chats). Page query: **`0.89 ms`**; search: **`4.60 ms`**; thread list: **`0.37 ms`**; messages: **`0.06 ms`**. Limits: `50 ms` per query, `100 ms` for search.
 4. **50 clipboard items of 64 KiB, encrypted (`scale_50_large_clips_encrypted_history`)**
    - Writing all 50 with DPAPI encryption: **`3.06 s`**. Reopening, decrypting, listing and searching: **`182 ms`**. Limit: `250 ms` in release builds.
+
+---
+
+## 4. USB: adb, USB tethering and Wi-Fi compared (#726)
+
+A phone on a cable connects through adb's tunnel (`On USB`), or through Android's USB tethering when it's on (`USB network`), which is one more network to the PC. Which one is faster depends on the phone and the PC, so it's measured rather than assumed. Results go in the table below as they come in; none are recorded yet.
+
+### How to measure
+
+The link test measures the path the connection uses at that moment: the round trip (up to 50 pings, one at a time, at least 20 ms apart, for at most 3 s) and the speed each way (2 s each, at most 128 MiB each way). Run it from **Connection Doctor › Test the connection** on the PC, or with the CLI:
+
+```powershell
+nectarlink link-test <device>
+```
+
+On the same phone and PC, three runs of each:
+
+1. **adb:** USB debugging on, Wi-Fi off on the phone, USB tethering off. Home says **USB**.
+2. **USB tethering:** USB debugging off, Wi-Fi off, USB tethering on. Home says **USB network**.
+3. **Wi-Fi:** no cable, both on the same Wi-Fi 5 or 6 network.
+
+For each, record the link test line, the time to send a 2 GiB file, and the mirror's glass-to-glass latency (a 240 fps camera filming a stopwatch on the phone and the mirror window side by side). Note the phone, whether its tethering is RNDIS or NCM (Windows shows "Remote NDIS" or "UsbNcm" in the adapter's name; on Linux the driver is `rndis_host` or `cdc_ncm`), the USB port and cable, and the PC's OS.
+
+| Phone (tethering) | PC | Path | Round trip p50 / p95 | Up / down | 2 GiB file | Mirror glass to glass |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| | | adb | | | | |
+| | | USB tethering | | | | |
+| | | Wi-Fi | | | | |

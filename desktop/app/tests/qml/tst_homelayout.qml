@@ -1,0 +1,398 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// Home you can arrange (#476): the cards sit in columns in list order, the
+// "…" menu and the keys change the layout through Preferences (one undo step
+// each), a picked-up card moves with the arrows and Escape puts it back,
+// hiding offers Undo, and Add cards and Choose what it shows work without
+// dragging.
+Item {
+    id: root
+    width: 1000
+    height: 1000
+
+    property bool nothingPlays: false
+
+    HomeLayoutController {
+        id: ctl
+        deviceId: "phone1"
+        deviceName: "Pixel 9"
+    }
+
+    Column {
+        width: 960
+        spacing: 16
+
+        HomeEditBar {
+            id: bar
+            width: parent.width
+            visible: ctl.editing
+            controller: ctl
+            otherPhones: ["phone2"]
+        }
+
+        HomeGrid {
+            id: grid
+            width: parent.width
+            height: implicitHeight
+            controller: ctl
+            // Cards jump to their places, so positions read right away.
+            allowMotion: false
+
+            HomeCardFrame {
+                id: deviceCard
+                cardId: "device"
+                controller: ctl
+                hero: true
+                Rectangle { width: parent.width; height: 120; color: "transparent" }
+            }
+            HomeCardFrame {
+                id: chatCard
+                cardId: "chat"
+                controller: ctl
+                Rectangle { width: parent.width; height: 60; color: "transparent" }
+            }
+            HomeCardFrame {
+                id: playerCard
+                cardId: "nowPlaying"
+                controller: ctl
+                idle: root.nothingPlays
+                restingNote: "Shows when something plays"
+                Rectangle { width: parent.width; height: 80; color: "transparent" }
+            }
+            HomeCardFrame {
+                id: quickCard
+                cardId: "quickActions"
+                controller: ctl
+                Rectangle { width: parent.width; height: 90; color: "transparent" }
+            }
+            HomeCardFrame {
+                id: typeCard
+                cardId: "typeOnPhone"
+                controller: ctl
+                Rectangle { width: parent.width; height: 40; color: "transparent" }
+            }
+            HomeCardFrame {
+                id: feedCard
+                cardId: "notifications"
+                controller: ctl
+                Rectangle { width: parent.width; height: 200; color: "transparent" }
+            }
+        }
+    }
+
+    HomeGallerySheet {
+        id: gallery
+    }
+    HomeChooseSheet {
+        id: chooser
+    }
+
+    SignalSpy { id: toastSpy; target: ctl; signalName: "toast" }
+    SignalSpy { id: menuSpy; target: ctl; signalName: "menuRequested" }
+    SignalSpy { id: chooseSpy; target: ctl; signalName: "chooseRequested" }
+
+    TestCase {
+        name: "HomeLayout"
+        when: windowShown
+
+        function lastOp() {
+            return Preferences.homeOps.length > 0 ? Preferences.homeOps[Preferences.homeOps.length - 1] : null
+        }
+        function ids() {
+            return ctl.layout.cards.map(c => c.id)
+        }
+        function keys(cardId) {
+            return ctl.menuEntries(cardId).filter(e => !e.separator).map(e => e.key)
+        }
+        function entry(cardId, key) {
+            return ctl.menuEntries(cardId).find(e => e.key === key)
+        }
+        // Lets the window lay out and draw what changed (columns, rows and
+        // the cards put back in reading order) before a click aims at it.
+        function settle() {
+            waitForRendering(root, 1000)
+            wait(30)
+        }
+
+        function init() {
+            gallery.close()
+            chooser.close()
+            ctl.cancelPick()
+            if (ctl.editing)
+                ctl.finishEditing()
+            root.nothingPlays = false
+            Preferences.resetHomeStub()
+            toastSpy.clear()
+            menuSpy.clear()
+            chooseSpy.clear()
+            tryCompare(grid, "order", ids().join(","))
+            settle()
+        }
+
+        function test_cards_sit_in_columns_in_list_order() {
+            compare(grid.lanes, 2)
+            compare(ctl.lanes, 2)
+            compare(deviceCard.x, 0)
+            compare(chatCard.y, 0)
+            verify(chatCard.x >= deviceCard.width + grid.gutter)
+            // The left column stacks in list order, the gutter between cards.
+            compare(playerCard.y, deviceCard.y + deviceCard.height + grid.gutter)
+            compare(quickCard.y, playerCard.y + playerCard.height + grid.gutter)
+            compare(typeCard.y, chatCard.y + chatCard.height + grid.gutter)
+            compare(grid.implicitHeight, feedCard.y + feedCard.height)
+            // Tab and screen readers read the cards in list order.
+            tryCompare(grid, "order", ids().join(","))
+            compare(grid.frames.map(f => f.cardId).join(), ids().join())
+        }
+
+        function test_the_menu_offers_only_what_the_card_can_do() {
+            compare(keys("chat").join(), "up,down,lane:0,size:s,size:m,size:l,hide,customize")
+            verify(!entry("chat", "up").enabled, "chat is first in its column")
+            verify(entry("chat", "down").enabled)
+            verify(entry("chat", "size:m").checked)
+            verify(!entry("chat", "size:l").checked)
+            verify(keys("notifications").indexOf("wide") >= 0)
+            verify(entry("nowPlaying", "autoHide").checked)
+            verify(keys("quickActions").indexOf("choose") >= 0)
+            verify(keys("device").indexOf("hide") < 0, "the phone card can't be hidden")
+            compare(keys("typeOnPhone").filter(k => k.startsWith("size:")).join(), "size:s,size:m")
+            ctl.startEditing()
+            verify(keys("chat").indexOf("customize") < 0, "already customizing")
+        }
+
+        function test_menu_actions_change_the_layout() {
+            ctl.runMenu("chat", "size:l")
+            compare(lastOp().op, "setSize")
+            compare(lastOp().size, "l")
+            compare(ctl.card("chat").size, "l")
+
+            ctl.runMenu("chat", "down")
+            compare(lastOp().op, "move")
+            compare(lastOp().dir, "down")
+            verify(ids().indexOf("chat") > ids().indexOf("typeOnPhone"))
+            tryCompare(grid, "order", ids().join(","))
+
+            ctl.runMenu("chat", "lane:0")
+            compare(lastOp().op, "set")
+            compare(ctl.card("chat").lane, 0)
+            compare(chatCard.x, 0)
+
+            ctl.runMenu("notifications", "wide")
+            verify(ctl.card("notifications").wide)
+            ctl.runMenu("nowPlaying", "autoHide")
+            verify(!ctl.card("nowPlaying").autoHide)
+            ctl.runMenu("quickActions", "choose")
+            compare(chooseSpy.count, 1)
+            compare(chooseSpy.signalArguments[0][0], "quickActions")
+        }
+
+        function test_hiding_takes_no_space_and_offers_undo() {
+            const typeY = typeCard.y
+            ctl.runMenu("chat", "hide")
+            verify(!chatCard.visible)
+            compare(typeCard.y, 0, "the card under it moves up")
+            compare(toastSpy.count, 1)
+            compare(toastSpy.signalArguments[0][1], "step")
+            ctl.undoToast("step")
+            verify(chatCard.visible)
+            compare(typeCard.y, typeY)
+        }
+
+        function test_undo_and_redo_from_the_edit_bar() {
+            ctl.startEditing()
+            verify(bar.visible)
+            const undo = findChild(bar, "homeUndo")
+            const redo = findChild(bar, "homeRedo")
+            verify(!undo.enabled)
+            ctl.setSize("notifications", "l")
+            verify(undo.enabled)
+            settle()
+            mouseClick(undo)
+            compare(ctl.card("notifications").size, "m")
+            verify(redo.enabled)
+            settle()
+            mouseClick(redo)
+            compare(ctl.card("notifications").size, "l")
+            // Done saves (it already has) and offers to put the whole session back.
+            settle()
+            mouseClick(findChild(bar, "homeDone"))
+            verify(!ctl.editing)
+            compare(toastSpy.count, 1)
+            compare(toastSpy.signalArguments[0][1], "session")
+            ctl.undoToast("session")
+            compare(ctl.card("notifications").size, "m")
+        }
+
+        function test_use_for_all_phones_names_the_others() {
+            ctl.startEditing()
+            const button = findChild(bar, "homeUseForAll")
+            verify(button.visible)
+            settle()
+            mouseClick(button)
+            compare(Preferences.homeUsedForAll.device, "phone1")
+            compare(Preferences.homeUsedForAll.others.join(), "phone2")
+        }
+
+        function test_space_picks_up_arrows_move_space_drops() {
+            ctl.startEditing()
+            chatCard.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            compare(ctl.picked, "chat")
+            keyClick(Qt.Key_Left)
+            compare(ctl.card("chat").lane, 0, "the picked-up card shows where it would go")
+            compare(chatCard.x, 0)
+            compare(Preferences.homeOps.length, 0, "nothing is saved until it's dropped")
+            keyClick(Qt.Key_Space)
+            compare(ctl.picked, "")
+            compare(Preferences.homeOps.length, 1)
+            compare(lastOp().op, "set")
+            compare(ctl.card("chat").lane, 0)
+            verify(Preferences.homeCanUndo, "one drop is one undo step")
+        }
+
+        function test_escape_puts_a_picked_up_card_back() {
+            ctl.startEditing()
+            chatCard.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            keyClick(Qt.Key_Left)
+            keyClick(Qt.Key_Escape)
+            compare(ctl.picked, "")
+            compare(ctl.card("chat").lane, 1)
+            compare(Preferences.homeOps.length, 0)
+            verify(ctl.editing, "Escape cancelled the move, not edit mode")
+        }
+
+        function test_keys_move_resize_widen_and_hide() {
+            ctl.startEditing()
+            chatCard.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Down, Qt.AltModifier)
+            compare(lastOp().op, "move")
+            compare(lastOp().dir, "down")
+            compare(lastOp().lanes, 2)
+            verify(ids().indexOf("chat") > ids().indexOf("typeOnPhone"))
+
+            feedCard.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_BracketRight)
+            compare(lastOp().op, "stepSize")
+            compare(lastOp().by, 1)
+            compare(ctl.card("notifications").size, "l")
+            keyClick(Qt.Key_BracketLeft)
+            compare(ctl.card("notifications").size, "m")
+            keyClick(Qt.Key_W)
+            compare(lastOp().op, "setWide")
+            verify(ctl.card("notifications").wide)
+            keyClick(Qt.Key_Delete)
+            compare(lastOp().op, "hide")
+            verify(!feedCard.visible)
+            compare(toastSpy.count, 1)
+        }
+
+        function test_tab_goes_card_to_card_in_reading_order() {
+            ctl.startEditing()
+            deviceCard.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Tab)
+            verify(chatCard.activeFocus)
+            keyClick(Qt.Key_Tab)
+            verify(playerCard.activeFocus)
+            keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
+            verify(chatCard.activeFocus)
+        }
+
+        function test_the_menu_key_and_the_dots_open_the_card_menu() {
+            chatCard.forceActiveFocus()
+            keyClick(Qt.Key_Menu)
+            compare(menuSpy.count, 1)
+            compare(menuSpy.signalArguments[0][0], "chat")
+            verify(menuSpy.signalArguments[0][4], "from the keyboard")
+            keyClick(Qt.Key_F10, Qt.ShiftModifier)
+            compare(menuSpy.count, 2)
+            settle()
+            mouseClick(findChild(chatCard, "cardMenuButton"))
+            compare(menuSpy.count, 3)
+            verify(!menuSpy.signalArguments[2][4])
+        }
+
+        function test_now_playing_hides_when_nothing_plays_and_shows_as_a_ghost_while_arranging() {
+            root.nothingPlays = true
+            verify(!playerCard.visible)
+            compare(quickCard.y, deviceCard.y + deviceCard.height + grid.gutter, "it takes no space")
+            ctl.startEditing()
+            verify(playerCard.visible)
+            verify(playerCard.resting)
+            ctl.finishEditing()
+            ctl.setAutoHide("nowPlaying", false)
+            verify(playerCard.visible, "with Hide when nothing plays off, it stays")
+        }
+
+        function test_add_cards_lists_hidden_cards_and_adds_one_to_the_shortest_column() {
+            ctl.hide("chat")
+            gallery.openFor(ctl, grid)
+            settle()
+            compare(gallery.offHome.map(c => c.id).join(), "chat")
+            const lane = grid.shortestLane()
+            const add = findChild(gallery, "galleryAdd_chat")
+            verify(add)
+            mouseClick(add)
+            compare(lastOp().op, "show")
+            compare(lastOp().lane, lane)
+            verify(chatCard.visible)
+            compare(gallery.offHome.length, 0)
+            // The cards on Home are listed with Hide; the phone card isn't hideable.
+            settle()
+            verify(!findChild(gallery, "galleryHide_device").visible)
+            mouseClick(findChild(gallery, "galleryHide_notifications"))
+            verify(!feedCard.visible)
+        }
+
+        function test_choose_saves_the_order_and_keeps_one_item_on() {
+            chooser.openFor(ctl, "quickActions")
+            settle()
+            compare(chooser.order.join(), "mirror,sendFiles,sendClipboard,findPhone")
+            mouseClick(findChild(chooser, "chooseCheck_findPhone"))
+            compare(lastOp().op, "setItems")
+            compare(ctl.itemsOf("quickActions").join(), "mirror,sendFiles,sendClipboard,findPhone")
+            settle()
+            mouseClick(findChild(chooser, "chooseDown_mirror"))
+            compare(ctl.itemsOf("quickActions").join(), "sendFiles,mirror,sendClipboard,findPhone")
+            settle()
+            mouseClick(findChild(chooser, "chooseCheck_mirror"))
+            settle()
+            mouseClick(findChild(chooser, "chooseCheck_sendClipboard"))
+            settle()
+            mouseClick(findChild(chooser, "chooseCheck_findPhone"))
+            compare(ctl.itemsOf("quickActions").join(), "sendFiles")
+            const before = Preferences.homeOps.length
+            settle()
+            mouseClick(findChild(chooser, "chooseCheck_sendFiles"))
+            compare(Preferences.homeOps.length, before, "the last item stays on")
+            compare(ctl.itemsOf("quickActions").join(), "sendFiles")
+        }
+
+        function test_reset_offers_undo() {
+            ctl.setSize("chat", "l")
+            ctl.reset()
+            compare(ctl.card("chat").size, "m")
+            compare(toastSpy.count, 1)
+            compare(toastSpy.signalArguments[0][0], "Home reset")
+            ctl.undoToast(toastSpy.signalArguments[0][1])
+            compare(ctl.card("chat").size, "l")
+        }
+
+        function test_size_chips_in_edit_mode() {
+            ctl.startEditing()
+            const sizes = findChild(chatCard, "cardSizes")
+            verify(sizes.visible)
+            compare(sizes.value, "m")
+            sizes.picked("s")
+            compare(ctl.card("chat").size, "s")
+            verify(!findChild(chatCard, "cardWide").visible, "chat can't be wide")
+            settle()
+            mouseClick(findChild(feedCard, "cardWide"))
+            verify(ctl.card("notifications").wide)
+            verify(!findChild(deviceCard, "cardHide").visible)
+        }
+    }
+}

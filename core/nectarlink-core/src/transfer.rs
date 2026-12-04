@@ -1653,6 +1653,15 @@ pub(crate) async fn accept_stream(
         {
             crate::storage::serve_write(shared, session.peer, send, recv).await;
         }
+        Some(h)
+            if h.svc == nectarlink_protocol::messages::diag::SERVICE
+                && h.v == nectarlink_protocol::messages::diag::VERSION
+                && (h.op == nectarlink_protocol::messages::diag::OP_SINK
+                    || h.op == nectarlink_protocol::messages::diag::OP_SOURCE) =>
+        {
+            let sink = h.op == nectarlink_protocol::messages::diag::OP_SINK;
+            crate::link_test::receive(shared, session.peer, sink, send, recv).await;
+        }
         _ => {
             let reply = Envelope::error(ErrorCode::Unsupported, "unknown stream");
             let _ = write_frame(&mut send, &reply.to_cbor()).await;
@@ -2457,7 +2466,7 @@ fn quarantine_value(unix_secs: u64) -> String {
 /// View. Best effort: a volume without alternate data streams or extended
 /// attributes (FAT32, say) takes no mark.
 #[cfg_attr(target_os = "macos", allow(unsafe_code))]
-pub(crate) fn mark_from_elsewhere(path: &Path) {
+pub fn mark_from_elsewhere(path: &Path) {
     #[cfg(windows)]
     {
         let mut stream = path.as_os_str().to_owned();

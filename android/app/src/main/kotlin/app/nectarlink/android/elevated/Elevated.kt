@@ -1342,7 +1342,9 @@ object Elevated {
                     TouchPhase.MOVE -> "M"
                     TouchPhase.UP -> "U"
                 }
-                "$action ${event.x * w} ${event.y * h}"
+                // Another finger held with the first (#739): `MT`, as `P` is the screen's power.
+                val finger = event.pointer.toInt()
+                if (finger == 0) "$action ${event.x * w} ${event.y * h}" else "MT $finger $action ${event.x * w} ${event.y * h}"
             }
             is MirrorInputEvent.Scroll -> "S ${event.x * w} ${event.y * h} ${event.dx} ${event.dy}"
             is MirrorInputEvent.Key -> keys[event.key]?.let { "K $it" } ?: when {
@@ -1382,6 +1384,8 @@ object Elevated {
         val targetDisplay = display ?: -1
         return when (event) {
             is MirrorInputEvent.Touch -> {
+                // The system service holds one finger; this phone doesn't offer more (#739).
+                if (event.pointer.toInt() != 0) return true
                 val action = when (event.action) {
                     TouchPhase.DOWN -> NectarlinkServiceContract.TOUCH_DOWN
                     TouchPhase.MOVE -> NectarlinkServiceContract.TOUCH_MOVE
@@ -1787,6 +1791,24 @@ object Elevated {
         }
         val writer = input ?: return false.also { Log.i(TAG, "screen ${if (off) "off" else "on"} asked, Elevated isn't running") }
         return send(writer, "P ${if (off) 0 else 1}")
+    }
+
+    /**
+     * True when the PC may hold several fingers down at once (#739): the
+     * shell helper injects them as one gesture. The system service takes one
+     * finger at a time, so not while it injects input.
+     */
+    val supportsMultiTouch: Boolean
+        get() = input != null && activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION) == null
+
+    /**
+     * Lifts the PC's fingers still down on [display] (null: the phone's own
+     * screen), once that mirroring ends (#739): a key held on the PC when the
+     * link dropped never sends its own lift.
+     */
+    fun liftFingers(display: Int?) {
+        val writer = input ?: return
+        send(writer, display?.let { "@$it MX" } ?: "MX")
     }
 
     /** True when the shell helper is running and can list/open owned secondary app profiles. */

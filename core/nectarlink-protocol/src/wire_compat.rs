@@ -524,7 +524,19 @@ fn generated<T: DeserializeOwned>(rng: &mut Rng) -> Result<Vec<T>, String> {
 fn mirror_inputs(rng: &mut Rng) -> Result<Vec<MirrorInput>, String> {
     let mut out = Vec::new();
     for _ in 0..3 {
-        out.push(MirrorInput::Touch { action: arb::<TouchAction>(rng)?, x: rng.f32(), y: rng.f32() });
+        // `pointer` 0 is left off the wire (#739); any other finger is written.
+        out.push(MirrorInput::Touch {
+            action: arb::<TouchAction>(rng)?,
+            x: rng.f32(),
+            y: rng.f32(),
+            pointer: 0,
+        });
+        out.push(MirrorInput::Touch {
+            action: arb::<TouchAction>(rng)?,
+            x: rng.f32(),
+            y: rng.f32(),
+            pointer: rng.unsigned(u8::MAX.into()) as u8,
+        });
         out.push(MirrorInput::Scroll { x: rng.f32(), y: rng.f32(), dx: rng.f32(), dy: rng.f32() });
         out.push(MirrorInput::Key { key: rng.text() });
         out.push(MirrorInput::Text { text: rng.text() });
@@ -694,7 +706,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         StorageRename, StorageDelete, StorageChanged, DiagAsk, DiagFacts, DiagDay, DiagCrash, DiagLogState,
         DiagPart, DiagLog, UnlockEnroll, UnlockWrapped, UnlockRequest, UnlockRelease, UnlockForget,
         LinuxUnlockEnroll, LinuxUnlockEnrolled, LinuxUnlockChallenge, LinuxUnlockSigned, LinuxUnlockForget,
-        ProximityGates, ProximityState, ProximityWatch, PcBeaconState,
+        ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone,
     ]
 }
 

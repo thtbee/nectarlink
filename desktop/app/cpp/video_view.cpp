@@ -13,6 +13,7 @@
 #include <QtGui/QImage>
 #include <QtGui/QInputMethod>
 #include <QtGui/QInputMethodEvent>
+#include <QtGui/QKeyEvent>
 #include <QtGui/QPainter>
 #include <QtGui/QPixmap>
 #include <QtQuick/QQuickWindow>
@@ -595,7 +596,8 @@ bool VideoView::nativeEventFilter(const QByteArray &eventType, void *message, qi
     const int frameW = (outer.right - outer.left) - client.right;
     const int frameH = (outer.bottom - outer.top) - client.bottom;
     RECT *r = reinterpret_cast<RECT *>(msg->lParam);
-    const double ratio = double(m_frameSize.width()) / m_frameSize.height();
+    const double ratio = m_shapeTurned ? double(m_frameSize.height()) / m_frameSize.width()
+                                       : double(m_frameSize.width()) / m_frameSize.height();
     const int w = qMax(1, int(r->right - r->left) - frameW);
     const int h = qMax(1, int(r->bottom - r->top) - frameH);
     switch (msg->wParam) {
@@ -677,6 +679,13 @@ void clearTaskbarProperties(QWindow *win)
 void VideoView::itemChange(ItemChange change, const ItemChangeData &value)
 {
     QQuickItem::itemChange(change, value);
+    if (change == ItemSceneChange) {
+        if (m_keyWindow)
+            m_keyWindow->removeEventFilter(this);
+        m_keyWindow = value.window;
+        if (m_keyWindow)
+            m_keyWindow->installEventFilter(this);
+    }
     if (change == ItemSceneChange && value.window) {
         connect(value.window, &QWindow::visibleChanged, this, [this](bool) { applyWindowChrome(); });
 #ifdef _WIN32
@@ -689,6 +698,23 @@ void VideoView::itemChange(ItemChange change, const ItemChangeData &value)
 #endif
         applyWindowChrome();
     }
+}
+
+bool VideoView::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_keyWindow && (event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease)) {
+        const auto *key = static_cast<QKeyEvent *>(event);
+        if (!event->spontaneous()) {
+            m_nativeKey = -1;
+        } else {
+#ifdef Q_OS_MACOS
+            m_nativeKey = static_cast<int>(key->nativeVirtualKey());
+#else
+            m_nativeKey = static_cast<int>(key->nativeScanCode());
+#endif
+        }
+    }
+    return QQuickItem::eventFilter(watched, event);
 }
 
 void VideoView::applyWindowChrome()

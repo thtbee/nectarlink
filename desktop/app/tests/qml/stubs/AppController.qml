@@ -24,6 +24,8 @@ QtObject {
     property string continuityCameraStatus: ""
     property bool doctorBusy: false
     property var doctorChecks: []
+    property string linkTestResults: ""
+    property bool linkTestBusy: false
     property var commandPaletteResults: []
     property double commandPaletteOpenMs: 0
     property bool mediaFlyoutOpen: true
@@ -109,6 +111,7 @@ QtObject {
     function checkForUpdates() {}
     function runDoctor() {}
     function doctorFix(id) {}
+    function testConnection() {}
     // Quitting (#814): what's live, as quit.rs gathers it, and what was asked.
     property string liveWorkJson: "[]"
     property bool trayAvailable: true
@@ -147,4 +150,12 @@ QtObject {
     function askPeer(device, what) { asks = asks.concat([device + "|" + what]) }
     function openPhoneStorage(device) {}
     function unlockNeedsProgramFiles() { return false }
+
+    // Open a link on another PC (#731): what's copied, and "<device>|<link>"
+    // for each link sent. Web and geo: links count as links here.
+    property string copiedLinkForTest: ""
+    property var linksOpened: []
+    function copiedLink() { return copiedLinkForTest }
+    function isHandoffText(text) { return /^(https?:\/\/\S+|geo:\S+)$/i.test(String(text).trim()) }
+    function openLinkOn(device, text) { linksOpened = linksOpened.concat([device + "|" + text]) }
 }

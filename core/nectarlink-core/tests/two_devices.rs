@@ -1421,6 +1421,41 @@ async fn ring_and_battery_flow_between_devices() {
     let _ = pc_id;
 }
 
+/// The link test (#726) measures the round trip and both directions on the
+/// path in use, moves no more than its cap, and either side can run it again
+/// once the first is done; an unpaired or offline device can't be tested.
+#[tokio::test(flavor = "multi_thread")]
+async fn link_test_measures_round_trip_and_both_directions() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    let test = tokio::time::timeout(Duration::from_secs(30), pc.node.link_test(phone_id, false))
+        .await
+        .expect("a link test takes seconds")
+        .expect("link test runs");
+    assert_eq!(test.path, nectarlink_core::ConnectionPath::Lan);
+    assert!(test.samples > 0 && test.samples + test.lost <= 50, "{test:?}");
+    assert!(test.rtt_p50_ms > 0.0 && test.rtt_p50_ms <= test.rtt_p95_ms, "{test:?}");
+    assert_eq!(test.skipped, None, "{test:?}");
+    assert!(test.up_mbps.is_some_and(|m| m > 0.0), "{test:?}");
+    assert!(test.down_mbps.is_some_and(|m| m > 0.0), "{test:?}");
+
+    // The answering side is free again: the phone tests the PC too.
+    let back = tokio::time::timeout(Duration::from_secs(30), phone.node.link_test(pc_id, false))
+        .await
+        .expect("a link test takes seconds")
+        .expect("link test runs the other way");
+    assert_eq!(back.skipped, None, "{back:?}");
+
+    // Still connected afterwards: the test filled the link for a moment, nothing more.
+    with_timeout("ring", pc.node.ring(phone_id, true)).await.expect("ring after the test");
+
+    let stranger = nectarlink_core::DeviceId([7; 32]);
+    assert!(matches!(pc.node.link_test(stranger, false).await, Err(Error::Offline)));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn wrong_pairing_secret_is_rejected() {
     let pc = device("Desktop", DeviceKind::Desktop).await;
@@ -1807,9 +1842,6 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
     .await;
     assert!(!phone.node.paired_devices().unwrap()[0].reconnect);
     assert!(pc.node.paired_devices().unwrap()[0].reconnect, "only the phone stopped");
-    // The PC dials again with its backoff (1 s, then 2 s); the phone refuses.
-    tokio::time::sleep(Duration::from_secs(5)).await;
-    assert!(offline(&pc) && offline(&phone), "still disconnected while the PC keeps dialing");
     // The phone refuses before the handshake, so the PC never shows it online
     // for a moment on each try (and nothing waiting for "online" is fooled).
     let never_online = |dev: &mut TestDevice, peer: nectarlink_core::DeviceId| {
@@ -1819,6 +1851,20 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
             }
         }
     };
+    // The PC dials again with its backoff (1 s, then 2 s), and the first dial
+    // turned away tells it why. What it saw before that is the session closing
+    // and any connection already under way when the switch went off (the two
+    // devices dial each other just after pairing): one the phone had greeted
+    // can still reach the PC.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.peer_diagnostics(&phone_id).declined_by_peer {
+        assert!(tokio::time::Instant::now() < deadline, "the PC never heard the phone turn it away");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    while pc.events.try_recv().is_ok() {}
+    // The phone refuses each dial from then on.
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert!(offline(&pc) && offline(&phone), "still disconnected while the PC keeps dialing");
     never_online(&mut pc, phone_id);
     // The PC reached the phone each time: its Connection Doctor learns the
     // phone turned it away, and doesn't count the dials as unreachable
@@ -3022,6 +3068,54 @@ async fn phones_lock_pcs_and_links_open_on_either_side() {
     assert_eq!(pc.platform.links.lock().unwrap().len(), 2);
 }
 
+/// Two PCs open links on each other (#731): `pc.links` follows what the
+/// other PC offers, and each PC's own `links` switch for the other decides
+/// what opens there.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_pcs_open_links_on_each_other() {
+    let mut desktop = device("Desktop", DeviceKind::Desktop).await;
+    let mut laptop = device("Laptop", DeviceKind::Laptop).await;
+    pair_qr(&mut desktop, &mut laptop).await;
+    let (desktop_id, laptop_id) = (desktop.node.device_id(), laptop.node.device_id());
+
+    for (node, peer) in [(&desktop.node, laptop_id), (&laptop.node, desktop_id)] {
+        let matrix = node.capabilities(peer).unwrap();
+        assert_eq!(matrix.state("pc.links"), Some(FeatureState::Available));
+        // The phone's own links feature doesn't apply between PCs.
+        assert!(matches!(matrix.state("device.links_to_phone"), Some(FeatureState::Unsupported { .. })));
+    }
+
+    with_timeout("to laptop", desktop.node.open_link(laptop_id, "https://example.com/a".into()))
+        .await
+        .expect("opened");
+    with_timeout("to desktop", laptop.node.open_link(desktop_id, "geo:51.5072,-0.1276".into()))
+        .await
+        .expect("opened");
+    assert_eq!(*laptop.platform.links.lock().unwrap(), ["https://example.com/a"]);
+    assert_eq!(*desktop.platform.links.lock().unwrap(), ["geo:51.5072,-0.1276"]);
+    let script = desktop.node.open_link(laptop_id, "javascript:alert(1)".into()).await;
+    assert!(script.is_err());
+    assert_eq!(laptop.platform.links.lock().unwrap().len(), 1);
+
+    // The laptop's user turned links off for the desktop: nothing opens
+    // there, and the desktop hears why. The laptop still sends its own.
+    laptop.node.set_device_toggle(desktop_id, "links", false).unwrap();
+    let refused =
+        with_timeout("refused", desktop.node.open_link(laptop_id, "https://example.com/b".into())).await;
+    assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+    assert_eq!(laptop.platform.links.lock().unwrap().len(), 1);
+    with_timeout("to desktop", laptop.node.open_link(desktop_id, "https://example.org/c".into()))
+        .await
+        .expect("opened");
+    assert_eq!(desktop.platform.links.lock().unwrap().len(), 2);
+
+    laptop.node.set_device_toggle(desktop_id, "links", true).unwrap();
+    with_timeout("on again", desktop.node.open_link(laptop_id, "https://example.com/d".into()))
+        .await
+        .expect("opened");
+    assert_eq!(*laptop.platform.links.lock().unwrap(), ["https://example.com/a", "https://example.com/d"]);
+}
+
 /// Deterministic, incompressible-looking test data.
 fn data(len: usize, seed: u64) -> Vec<u8> {
     let mut x = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
@@ -3382,12 +3476,23 @@ async fn the_phone_screen_streams_to_the_pc() {
     // The PC's mouse on the phone's screen; nonsense never leaves the PC.
     use nectarlink_core::{MirrorInput, TouchAction};
     pc.node
-        .mirror_input(phone_id, 0, MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.25 })
+        .mirror_input(
+            phone_id,
+            0,
+            MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.25, pointer: 0 },
+        )
         .await
         .unwrap();
     pc.node.mirror_input(phone_id, 0, MirrorInput::Key { key: "back".into() }).await.unwrap();
     pc.node.mirror_input(phone_id, 0, MirrorInput::Key { key: "lock".into() }).await.unwrap();
     assert!(pc.node.mirror_input(phone_id, 0, MirrorInput::Key { key: "power".into() }).await.is_err());
+    // A second finger goes only to a phone that holds several at once (#739);
+    // this one doesn't say it does, so it never hears of one.
+    let second = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5, pointer: 1 };
+    assert!(matches!(
+        pc.node.mirror_input(phone_id, 0, second).await,
+        Err(nectarlink_core::Error::Unsupported)
+    ));
     // The PC stops watching: the phone hears it, and its stream closes.
     pc.node.mirror_stop(phone_id, 0).await;
     wait_for(&mut pc, "stopped", |e| matches!(e, NodeEvent::Mirroring { on: false, .. }).then_some(())).await;
@@ -4993,8 +5098,19 @@ async fn linux_unlock_round_trip_binds_the_paired_devices_and_account() {
     let enroll = || pc.node.linux_unlock_enroll(phone_id, challenge.uid, "bee");
     assert!(matches!(enroll().await, Err(Error::Denied)));
     assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)));
+    // The PC's own switch refused, and it can say so (#808).
+    assert_eq!(
+        pc.node.linux_unlock_refusal(phone_id).unwrap(),
+        Some(nectarlink_core::linux_unlock::Refusal::Off)
+    );
     pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
     assert!(matches!(enroll().await, Err(Error::Denied)));
+    // Now the PC's checks pass: the phone refused (its switch is still off).
+    assert_eq!(pc.node.linux_unlock_refusal(phone_id).unwrap(), None);
+    assert_eq!(
+        phone.node.linux_unlock_refusal(pc_id).unwrap(),
+        Some(nectarlink_core::linux_unlock::Refusal::Off)
+    );
     assert!(phone.platform.linux_unlock_asks.lock().unwrap().is_empty());
     phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
     assert!(pc.node.linux_unlock_enroll(phone_id, 0, "root").await.is_err());
@@ -9520,7 +9636,7 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
 
     // (c) `remote_input` is the PC's to decide: the phone has no such switch of its
     // own, so with it off on the PC the input is refused there and the PC asks.
-    let touch = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5 };
+    let touch = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5, pointer: 0 };
     phone.node.mirror_input(pc_id, MIRROR_SCREEN, touch.clone()).await.unwrap();
     wait_for(&mut pc, "pc remote input prompt event", |e| match e {
         NodeEvent::RemoteInputRequested { device } if *device == phone_id => Some(()),

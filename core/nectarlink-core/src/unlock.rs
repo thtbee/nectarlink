@@ -27,7 +27,7 @@ use ring::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{ConnectionPath, Error, Result, node::Shared, session::Session};
+use crate::{Error, Result, node::Shared, session::Session};
 
 /// Bytes in `K`.
 pub const KEY_LEN: usize = 32;
@@ -35,6 +35,9 @@ pub const KEY_LEN: usize = 32;
 pub const REQUEST_TTL: Duration = Duration::from_secs(30);
 /// How long the phone's owner has to agree to enrolling.
 pub const ENROLL_TTL: Duration = Duration::from_secs(90);
+/// How long a check of the connection's path waits for iroh to select one when
+/// none is selected ([`Session::wait_for_selected_path`]).
+const PATH_SETTLE: Duration = Duration::from_secs(2);
 /// Capability a phone offers when it can hold a key behind a biometric.
 pub const KEY: &str = unlock::CAP_KEY;
 /// Capability a PC offers when it can unlock its locked session with a phone.
@@ -455,11 +458,12 @@ fn not_allowed(shared: &Shared, session: &Session) -> Envelope {
     }
 }
 
-/// Whether `session` runs over the USB cable or a direct path to an address on this
-/// network (`Shared::is_unlock_local_ip`). Never a relay, a tailnet or an internet
+/// Whether `session` runs over the USB cable (adb's tunnel or the phone's USB
+/// tethering) or a direct path to an address on this network
+/// (`Shared::is_unlock_local_ip`). Never a relay, a tailnet or an internet
 /// address, even with away mode on, and not while no path is selected.
 pub(crate) fn on_local_network(shared: &Shared, session: &Session) -> bool {
-    if session.path() == ConnectionPath::Usb {
+    if session.path().is_cable() {
         return true;
     }
     session.selected_direct_addr().is_some_and(|addr| shared.is_unlock_local_ip(&session.peer, addr.ip()))
@@ -485,6 +489,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         // Phone side: wrap a key for this PC.
         types::UNLOCK_ENROLL => match env.body::<UnlockEnroll>() {
             Ok(enroll) if enroll.is_valid() => {
+                session.wait_for_selected_path(PATH_SETTLE).await;
                 // Unsupported, not Denied: the PC then says to turn it on here,
                 // rather than that the phone's owner said no (#579).
                 if !shared.toggle_on(&session.peer, TOGGLE) {
@@ -530,6 +535,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 let prompts_locked = lock(&shared.unlock_prompts)
                     .get(&session.peer)
                     .is_some_and(|p| p.locked_out(now).is_some());
+                session.wait_for_selected_path(PATH_SETTLE).await;
                 if !allowed(shared, session) {
                     not_allowed(shared, session)
                 } else if prompts_locked {
@@ -548,6 +554,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         tokio::task::spawn_blocking(move || platform.unlock_unwrap(&pc, &ask, &wrapped)),
                     )
                     .await;
+                    session.wait_for_selected_path(PATH_SETTLE).await;
                     let mut prompts = lock(&shared.unlock_prompts);
                     let counted = prompts.entry(session.peer).or_default();
                     match key {
@@ -581,6 +588,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else {
                 // Still DENIED, so phones before 0.1.7 show what they always did;
                 // the message says which check failed.
+                session.wait_for_selected_path(PATH_SETTLE).await;
                 let started = match not_allowed_because(shared, session) {
                     Some(refusal) => Err(refusal),
                     None => shared.platform.unlock_from_phone(session.peer).map_err(PcUnlockRefusal::from),
@@ -626,6 +634,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 /// or on a PC from 0.1.7, says why ([`Error::PcUnlockRefused`]); an older PC's
 /// refusal is [`Error::Denied`].
 pub(crate) async fn request_from_phone(shared: &Shared, session: &Session) -> Result<()> {
+    session.wait_for_selected_path(PATH_SETTLE).await;
     if let Some(refusal) = not_allowed_because(shared, session) {
         return Err(Error::PcUnlockRefused(refusal));
     }
@@ -653,6 +662,7 @@ pub(crate) async fn enroll(
     if !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Denied);
     }
+    session.wait_for_selected_path(PATH_SETTLE).await;
     if !on_local_network(shared, session) {
         return Err(Error::Offline);
     }
@@ -701,6 +711,7 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
     if !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Unsupported);
     }
+    session.wait_for_selected_path(PATH_SETTLE).await;
     if !on_local_network(shared, session) {
         return Err(Error::Offline);
     }
@@ -739,6 +750,7 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
         .store
         .unlock_entry(&session.peer, user)?
         .is_some_and(|now| now.enrolled_at == entry.enrolled_at && now.wrapped == entry.wrapped);
+    session.wait_for_selected_path(PATH_SETTLE).await;
     // Not counted, and not a decline either: say what changed.
     let changed = if !still_enrolled {
         Some(Error::NotFound)

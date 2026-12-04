@@ -162,6 +162,8 @@ pub mod types {
     pub const DIAG_ASK: &str = "diag.ask";
     pub const DIAG_PART: &str = "diag.part";
     pub const DIAG_LOG: &str = "diag.log";
+    pub const DIAG_LINK_ASK: &str = "diag.link.ask";
+    pub const DIAG_LINK_DONE: &str = "diag.link.done";
     pub const WEBCAM_START: &str = "webcam.start";
     pub const WEBCAM_STOP: &str = "webcam.stop";
     pub const WEBCAM_KEYFRAME: &str = "webcam.keyframe";
@@ -1595,6 +1597,12 @@ pub mod mirror {
     /// #762): `mirror.apps.manage`, and turned-off apps in `mirror.apps`
     /// when a PC asks for them (`AppsQuery::off`).
     pub const APP_MANAGE: &str = "mirror.apps.manage";
+    /// Offered by phones that hold several of the PC's fingers down at once
+    /// (`pointer` on a `mirror.input` touch, #739): only with the Elevated
+    /// shell helper, which injects them as one multi-touch gesture.
+    pub const TOUCH_MULTI: &str = "mirror.touch.multi";
+    /// The highest finger a `mirror.input` touch may name (ten in all).
+    pub const MAX_POINTER: u8 = 9;
     /// The session of the phone's own screen; app windows have others.
     pub const SCREEN: u32 = 0;
     /// Apps in a `mirror.apps` answer, at most.
@@ -2085,8 +2093,16 @@ pub struct PhoneApps {
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum MirrorInput {
     /// A finger: down, moved, up (the phone turns these into taps, long
-    /// presses and swipes).
-    Touch { action: TouchAction, x: f32, y: f32 },
+    /// presses and swipes). `pointer` says which finger, for several at once
+    /// (#739): 0, the one there always was, unless the phone offers
+    /// [`mirror::TOUCH_MULTI`]. Phones before it read every touch as finger 0.
+    Touch {
+        action: TouchAction,
+        x: f32,
+        y: f32,
+        #[serde(default, skip_serializing_if = "is_first_finger")]
+        pointer: u8,
+    },
     /// The mouse wheel at a point, in notches (positive: down / right).
     Scroll { x: f32, y: f32, dx: f32, dy: f32 },
     /// A key with no text: one of [`mirror_keys`].
@@ -2095,6 +2111,10 @@ pub enum MirrorInput {
     Text { text: String },
     /// Gamepad controller state (XInput-style buttons bitmask, stick axes, and triggers).
     Gamepad { buttons: u16, lx: i16, ly: i16, rx: i16, ry: i16, lt: u8, rt: u8 },
+}
+
+fn is_first_finger(pointer: &u8) -> bool {
+    *pointer == 0
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -2171,7 +2191,8 @@ pub fn mirror_input_envelope(
 impl std::fmt::Debug for MirrorInput {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            MirrorInput::Touch { action, .. } => write!(f, "Touch({action:?})"),
+            MirrorInput::Touch { action, pointer: 0, .. } => write!(f, "Touch({action:?})"),
+            MirrorInput::Touch { action, pointer, .. } => write!(f, "Touch({action:?}, {pointer})"),
             MirrorInput::Scroll { .. } => f.write_str("Scroll"),
             MirrorInput::Key { key } => write!(f, "Key({key})"),
             MirrorInput::Text { text } => write!(f, "Text({} bytes)", text.len()),
@@ -2184,7 +2205,9 @@ impl MirrorInput {
     pub fn is_valid(&self) -> bool {
         let on_screen = |v: f32| v.is_finite() && (0.0..=1.0).contains(&v);
         match self {
-            MirrorInput::Touch { x, y, .. } => on_screen(*x) && on_screen(*y),
+            MirrorInput::Touch { x, y, pointer, .. } => {
+                on_screen(*x) && on_screen(*y) && *pointer <= mirror::MAX_POINTER
+            }
             MirrorInput::Scroll { x, y, dx, dy } => {
                 on_screen(*x)
                     && on_screen(*y)
@@ -5580,6 +5603,47 @@ pub mod diag {
     pub const MAX_CRASHES: usize = 5;
     /// Longest single text value in a part.
     pub const MAX_TEXT: usize = 200;
+    /// Offered by devices that answer link test streams (`sink` and
+    /// `source`, docs/protocol/diag.md §4).
+    pub const LINK_TEST: &str = "diag.link";
+    /// Stream service of the link test.
+    pub const SERVICE: &str = "diag";
+    /// The opener sends, the receiver reads and drops what arrives, then
+    /// says how much did (`diag.link.done`).
+    pub const OP_SINK: &str = "sink";
+    /// The receiver sends, the opener reads and drops it.
+    pub const OP_SOURCE: &str = "source";
+    pub const VERSION: u32 = 1;
+    /// Longest a link test stream sends for.
+    pub const LINK_TEST_MAX_MS: u32 = 5_000;
+    /// Most bytes a link test stream carries, so a fast link is only
+    /// filled for a moment.
+    pub const LINK_TEST_MAX_BYTES: u64 = 128 * 1024 * 1024;
+    /// Stream reset code: a side stopped reading a link test stream (its time
+    /// was up, or the sender went past the byte cap).
+    pub const LINK_TEST_STOPPED: u32 = 15;
+}
+
+/// Body of `diag.link.ask`, the first frame after a link test stream's
+/// header: how long the sending side sends for, in milliseconds (at most
+/// [`diag::LINK_TEST_MAX_MS`]). The receiver answers `ok` before any data
+/// flows, or an error (`BUSY` while a test with that device runs).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinkTestAsk {
+    pub ms: u32,
+}
+
+impl LinkTestAsk {
+    pub fn is_valid(&self) -> bool {
+        self.ms > 0 && self.ms <= diag::LINK_TEST_MAX_MS
+    }
+}
+
+/// Body of `diag.link.done`, the last frame of a `sink` stream: how many
+/// bytes arrived.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LinkTestDone {
+    pub bytes: u64,
 }
 
 /// Body of `diag.ask`: a paired device is making a problem report and asks
@@ -7126,13 +7190,58 @@ name"
     }
 
     #[test]
+    fn a_touch_names_its_finger_only_when_it_isnt_the_first() {
+        // Finger 0 goes out as it always did, so a 0.1.6 phone reads it the same.
+        let first = MirrorInput::Touch { action: TouchAction::Down, x: 0.25, y: 0.75, pointer: 0 };
+        let env = Envelope::new(types::MIRROR_INPUT, &first).unwrap();
+        let Some(ciborium::Value::Map(fields)) = env.body_value().unwrap() else {
+            panic!("a touch is a map")
+        };
+        assert!(!fields.iter().any(|(k, _)| k.as_text() == Some("pointer")));
+        assert_eq!(env.body::<MirrorInput>().unwrap(), first);
+
+        // A body from a PC before #739 has no `pointer`: the first finger.
+        let old = ciborium::Value::Map(vec![
+            (ciborium::Value::Text("type".into()), ciborium::Value::Text("touch".into())),
+            (ciborium::Value::Text("action".into()), ciborium::Value::Text("move".into())),
+            (ciborium::Value::Text("x".into()), ciborium::Value::Float(0.5)),
+            (ciborium::Value::Text("y".into()), ciborium::Value::Float(0.5)),
+        ]);
+        let old = Envelope::from_cbor(&Envelope::new(types::MIRROR_INPUT, &old).unwrap().to_cbor()).unwrap();
+        assert_eq!(
+            old.body::<MirrorInput>().unwrap(),
+            MirrorInput::Touch { action: TouchAction::Move, x: 0.5, y: 0.5, pointer: 0 }
+        );
+
+        // Another finger says which, and round-trips.
+        let third = MirrorInput::Touch { action: TouchAction::Up, x: 0.1, y: 0.9, pointer: 3 };
+        let env = Envelope::new(types::MIRROR_INPUT, &third).unwrap();
+        let Some(ciborium::Value::Map(fields)) = env.body_value().unwrap() else {
+            panic!("a touch is a map")
+        };
+        assert!(
+            fields.iter().any(|(k, v)| k.as_text() == Some("pointer") && v.as_integer() == Some(3.into()))
+        );
+        assert_eq!(env.body::<MirrorInput>().unwrap(), third);
+        assert!(third.is_valid());
+        assert_eq!(format!("{third:?}"), "Touch(Up, 3)");
+        assert_eq!(format!("{first:?}"), "Touch(Down)");
+
+        // Ten fingers at most.
+        let last =
+            MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5, pointer: mirror::MAX_POINTER };
+        assert!(last.is_valid());
+        assert!(!MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5, pointer: 10 }.is_valid());
+    }
+
+    #[test]
     fn mirror_input_is_checked() {
-        let touch = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 1.0 };
+        let touch = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 1.0, pointer: 0 };
         assert!(touch.is_valid());
         let env = Envelope::new(types::MIRROR_INPUT, &touch).unwrap();
         assert_eq!(env.body::<MirrorInput>().unwrap(), touch);
-        assert!(!MirrorInput::Touch { action: TouchAction::Up, x: 1.5, y: 0.0 }.is_valid());
-        assert!(!MirrorInput::Touch { action: TouchAction::Up, x: f32::NAN, y: 0.0 }.is_valid());
+        assert!(!MirrorInput::Touch { action: TouchAction::Up, x: 1.5, y: 0.0, pointer: 0 }.is_valid());
+        assert!(!MirrorInput::Touch { action: TouchAction::Up, x: f32::NAN, y: 0.0, pointer: 0 }.is_valid());
         assert!(MirrorInput::Key { key: "back".into() }.is_valid());
         assert!(!MirrorInput::Key { key: "power".into() }.is_valid());
         for key in [
@@ -8912,5 +9021,28 @@ name"
         let log = DiagLog { ask: 3, declined: true, lines: vec![] };
         let back: DiagLog = crate::Envelope::new(types::DIAG_LOG, &log).unwrap().body().unwrap();
         assert_eq!(back, log);
+    }
+
+    #[test]
+    fn link_test_messages_are_bounded_and_round_trip() {
+        assert!(LinkTestAsk { ms: 2_000 }.is_valid());
+        assert!(LinkTestAsk { ms: diag::LINK_TEST_MAX_MS }.is_valid());
+        assert!(!LinkTestAsk { ms: 0 }.is_valid());
+        assert!(!LinkTestAsk { ms: diag::LINK_TEST_MAX_MS + 1 }.is_valid());
+        let ask = LinkTestAsk { ms: 1_500 };
+        let back: LinkTestAsk = crate::Envelope::new(types::DIAG_LINK_ASK, &ask)
+            .unwrap()
+            .expect_body(types::DIAG_LINK_ASK)
+            .unwrap();
+        assert_eq!(back, ask);
+        let done = LinkTestDone { bytes: 42 << 20 };
+        let back: LinkTestDone = crate::Envelope::new(types::DIAG_LINK_DONE, &done)
+            .unwrap()
+            .expect_body(types::DIAG_LINK_DONE)
+            .unwrap();
+        assert_eq!(back, done);
+        let header = StreamHeader { svc: diag::SERVICE.into(), op: diag::OP_SINK.into(), v: diag::VERSION };
+        assert_ne!(header.op, diag::OP_SOURCE);
+        assert!(diag::LINK_TEST.starts_with("diag."));
     }
 }

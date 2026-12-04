@@ -146,9 +146,11 @@ this one (`Here`) rather than a role. Every other pair has them
 Unsupported, as two Android devices have the PC features.
 
 Two PCs get `DESKTOP_PAIR_FEATURES` the same way (#432): `pc.battery` and
-`pc.ring` (the other PC's battery, and ringing it), and `pc.clipboard`
-(it offers `clip.write`, toggle `clipboard`) and `pc.files` (it offers
-`files.transfer`, toggle `files`). Every PC offers `clip.write`; what one
+`pc.ring` (the other PC's battery, and ringing it), `pc.clipboard`
+(it offers `clip.write`, toggle `clipboard`), `pc.files` (it offers
+`files.transfer`, toggle `files`) and `pc.links` (it offers `link.open`;
+its own `links` toggle for this PC is checked when a link arrives, #731).
+Every PC offers `clip.write`; what one
 copies goes to the other while Sync clipboard is on, and a PC ignores
 clipboard changes it made itself, so nothing bounces back.
 
@@ -179,6 +181,7 @@ Available. Everything else in the matrix is identical on both devices.
 | `mirroring.control` | phone `mirror.capture`, `mirror.input` (Assist) | None | Locked → Assist · ~1 min |
 | `mirroring.app_windows` | phone `mirror.virtual_display` (Elevated), Elevated, Android ≥ 11 | None | Locked → Elevated |
 | `mirroring.app_manage` | phone `mirror.apps.manage` (Elevated), toggle `mirroring` | None | Locked → Elevated |
+| `mirroring.key_mapping` | phone `mirror.capture`, `mirror.touch.multi` (Elevated), desktop `mirror.view`, toggle `mirroring` | None | Locked → Elevated |
 | `camera.webcam` | phone `camera.stream` (camera permission), desktop `camera.virtual`, desktop `addon.vcam`, Windows build ≥ 22000, toggle `webcam` | None | Locked → install virtual camera · ~1 min |
 | `media.play_on_phone` | desktop `media.stream`, phone `media.watch`, toggle `media` | None | Available |
 | `media.phone_mic` | phone `mic.stream`, desktop `mic.listen`, toggle `mic` | None | Available |

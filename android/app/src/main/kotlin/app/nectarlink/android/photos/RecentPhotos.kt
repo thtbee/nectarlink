@@ -403,14 +403,20 @@ internal class RecentPhotos(
             }
         }
 
+        fun canTrash(): Boolean =
+            // The Play build asks on the phone instead (photos.delete.ask), even with an
+            // All files app-op left over from the GitHub build it was installed over.
+            !app.nectarlink.android.BuildConfig.PLAY &&
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+                android.os.Environment.isExternalStorageManager()
+
         /**
          * Moves photos and videos a PC asked to delete to the trash, where they can
          * still be restored. Without All files access, Android would ask on the
          * phone for each batch: those stay. Returns how many went.
          */
         fun moveToTrash(context: Context, ids: List<String>): Int {
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return 0
-            if (!android.os.Environment.isExternalStorageManager()) return 0
+            if (!canTrash()) return 0
             val trashed = android.content.ContentValues().apply { put(MediaStore.MediaColumns.IS_TRASHED, 1) }
             return ids.take(MAX_BATCH).count { rawId ->
                 val (collection, mediaId, _) = parseId(rawId) ?: return@count false

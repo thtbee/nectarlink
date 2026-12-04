@@ -347,6 +347,7 @@ fn role_value(device: &Row, role: &str) -> QVariant {
             LinkState::Online { path: ConnectionPath::Usb, .. } => "usb",
             LinkState::Online { path: ConnectionPath::Relay, .. } => "relay",
             LinkState::Online { path: ConnectionPath::Bluetooth, .. } => "bluetooth",
+            LinkState::Online { path: ConnectionPath::UsbNetwork, .. } => "usbnet",
             LinkState::Connecting => "connecting",
             LinkState::Offline { .. } => "offline",
         }),
@@ -591,6 +592,22 @@ mod tests {
     }
 
     #[test]
+    fn path_role_names_each_way_of_connecting() {
+        let path = |link| {
+            let mut d = device(1, "Pixel");
+            d.link = link;
+            role_value(&Row::from_device(d), "path").value::<QString>().map(String::from).unwrap_or_default()
+        };
+        let online = |path| LinkState::Online { path, rtt_ms: 1 };
+        assert_eq!(path(online(ConnectionPath::Lan)), "lan");
+        assert_eq!(path(online(ConnectionPath::Usb)), "usb");
+        assert_eq!(path(online(ConnectionPath::UsbNetwork)), "usbnet");
+        assert_eq!(path(online(ConnectionPath::Relay)), "relay");
+        assert_eq!(path(online(ConnectionPath::Bluetooth)), "bluetooth");
+        assert_eq!(path(LinkState::Connecting), "connecting");
+    }
+
+    #[test]
     fn changed_roles_reports_only_modified_metrics() {
         let mut a = device(5, "Pixel");
         a.link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 7 };
@@ -638,6 +655,12 @@ mod tests {
                 "path",
                 Box::new(|d: &mut DeviceView| {
                     d.link = LinkState::Online { path: ConnectionPath::Relay, rtt_ms: 7 }
+                }),
+            ),
+            (
+                "usb network",
+                Box::new(|d: &mut DeviceView| {
+                    d.link = LinkState::Online { path: ConnectionPath::UsbNetwork, rtt_ms: 7 }
                 }),
             ),
             ("connecting", Box::new(|d: &mut DeviceView| d.link = LinkState::Connecting)),

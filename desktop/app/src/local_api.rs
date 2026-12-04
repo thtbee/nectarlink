@@ -637,6 +637,7 @@ fn handle_get_devices() -> Reply {
                             nectarlink_core::ConnectionPath::Usb => "usb",
                             nectarlink_core::ConnectionPath::Relay => "relay",
                             nectarlink_core::ConnectionPath::Bluetooth => "bluetooth",
+                            nectarlink_core::ConnectionPath::UsbNetwork => "usbnet",
                         },
                     ),
                     LinkState::Connecting => (false, "connecting"),

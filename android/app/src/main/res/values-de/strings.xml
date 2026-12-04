@@ -36,6 +36,8 @@
     <string name="link_online_rtt">Verbunden · %1$d ms</string>
     <string name="link_usb">Über USB</string>
     <string name="link_usb_rtt">Über USB · %1$d ms</string>
+    <string name="link_usb_network">Über USB-Netzwerk</string>
+    <string name="link_usb_network_rtt">Über USB-Netzwerk · %1$d ms</string>
     <string name="link_bluetooth">Über Bluetooth</string>
     <string name="link_away">Unterwegs verbunden</string>
     <string name="link_connecting">Wird verbunden…</string>
@@ -406,6 +408,8 @@
     <string name="action_remote_pc">PC steuern</string>
     <string name="action_back">Zurück</string>
     <string name="settings_remote">Deinen PC steuern</string>
+    <string name="settings_pc_media_notification">PC-Medien in Benachrichtigungen anzeigen</string>
+    <string name="settings_pc_media_notification_hint">Zeigt in den Benachrichtigungen und der Mediensteuerung deines Smartphones an, was auf deinem PC läuft. „Läuft gerade“ in der App und Widgets funktionieren auch deaktiviert weiter.</string>
     <string name="settings_volume_keys_control_pc">Lautstärketasten steuern den PC</string>
     <string name="settings_volume_keys_control_pc_hint">Während auf dem PC Musik oder ein Video läuft, ändern die Lautstärketasten des Smartphones die Lautstärke des PCs.</string>
     <string name="settings_pc_sound_buffer">PC-Ton-Puffer</string>

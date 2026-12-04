@@ -82,6 +82,11 @@ pub mod qobject {
         #[qproperty(QString, doctor_checks)]
         /// Checking, or fixing.
         #[qproperty(bool, doctor_busy)]
+        /// The Doctor's link test results, as JSON: [{ title, detail, ok }],
+        /// one per connected device; "" before a test.
+        #[qproperty(QString, link_test_results)]
+        /// A link test is running.
+        #[qproperty(bool, link_test_busy)]
         #[qproperty(QString, relay_probes)]
         #[qproperty(bool, relay_check_busy)]
         /// This copy updates itself (it's installed).
@@ -457,9 +462,16 @@ pub mod qobject {
         /// Runs the suggested action for the most recently received clipboard item.
         #[qinvokable]
         fn run_clip_suggestion(self: &AppController);
-        /// Hands off a web link, video URL (with timestamp), `geo:` URI, or street address to a phone.
+        /// Hands off a web link, video URL (with timestamp), `geo:` URI, or
+        /// street address to a paired phone or PC, which opens it.
         #[qinvokable]
-        fn open_link_on_phone(self: &AppController, device: &QString, text: &QString);
+        #[cxx_name = "openLinkOn"]
+        fn open_link_on(self: &AppController, device: &QString, text: &QString);
+        /// What's on the clipboard, if it's a link or address that can be
+        /// handed off (trimmed), or "" (#731).
+        #[qinvokable]
+        #[cxx_name = "copiedLink"]
+        fn copied_link(self: &AppController) -> QString;
         /// Whether `text` is a web link, video URL, `geo:` URI, or street address that can be handed off.
         #[qinvokable]
         fn is_handoff_text(self: &AppController, text: &QString) -> bool;
@@ -506,6 +518,10 @@ pub mod qobject {
         /// "reconnect"), then checks again.
         #[qinvokable]
         fn doctor_fix(self: Pin<&mut AppController>, fix: &QString);
+        /// Measures the round trip and speed to each connected device (#726);
+        /// the results land in `link_test_results`.
+        #[qinvokable]
+        fn test_connection(self: Pin<&mut AppController>);
 
         /// Checks for an update now and says what it found.
         #[qinvokable]
@@ -634,6 +650,10 @@ pub mod qobject {
         /// Open the Handoff document picker on the Home page.
         #[qsignal]
         fn handoff_file_picker_requested(self: Pin<&mut AppController>);
+        /// Start arranging the cards on Home (#476).
+        #[qsignal]
+        #[cxx_name = "customizeHomeRequested"]
+        fn customize_home_requested(self: Pin<&mut AppController>);
         /// Pointer left the tray icon while the flyout was opened on hover.
         #[qsignal]
         #[cxx_name = "mediaFlyoutHoverLeft"]
@@ -668,6 +688,8 @@ pub struct AppControllerRust {
     version: QString,
     doctor_checks: QString,
     doctor_busy: bool,
+    link_test_results: QString,
+    link_test_busy: bool,
     can_update: bool,
     can_install_unattended: bool,
     update_version: QString,
@@ -2166,10 +2188,14 @@ impl qobject::AppController {
         }
     }
 
-    pub fn open_link_on_phone(&self, device: &QString, text: &QString) {
+    pub fn open_link_on(&self, device: &QString, text: &QString) {
         if let Some(id) = super::parse_device(device) {
             crate::links::send_to(id, String::from(text));
         }
+    }
+
+    pub fn copied_link(&self) -> QString {
+        QString::from(&crate::links::copied_handoff_text().unwrap_or_default())
     }
 
     pub fn is_handoff_text(&self, text: &QString) -> bool {
@@ -2256,6 +2282,11 @@ impl qobject::AppController {
             }
             PaletteUiAction::OpenDoctor => {
                 self.run_doctor();
+            }
+            PaletteUiAction::CustomizeHome => {
+                self.as_mut().set_current_page(QString::from("home"));
+                self.as_mut().activate_requested();
+                self.customize_home_requested();
             }
             PaletteUiAction::OpenPairing | PaletteUiAction::OpenWalkthrough => {
                 self.as_mut().set_current_page(QString::from("home"));
@@ -2422,8 +2453,9 @@ impl qobject::AppController {
     pub fn unpair(self: Pin<&mut Self>, device: &QString) {
         let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
         core_host::spawn(async move {
-            if let Err(e) = node.unpair(id).await {
-                show_message(describe(&e));
+            match node.unpair(id).await {
+                Ok(()) => forget_home_layout(&id.to_string()),
+                Err(e) => show_message(describe(&e)),
             }
         });
     }
@@ -2725,11 +2757,46 @@ impl qobject::AppController {
 
     pub fn run_doctor(mut self: Pin<&mut Self>) {
         self.as_mut().doctor_requested();
+        // A test from an earlier visit says nothing about now.
+        if !*self.link_test_busy() {
+            self.as_mut().set_link_test_results(QString::default());
+        }
         diagnose_in_background(self, None);
     }
 
     pub fn doctor_fix(self: Pin<&mut Self>, fix: &QString) {
         diagnose_in_background(self, Some(String::from(fix)));
+    }
+
+    pub fn test_connection(mut self: Pin<&mut Self>) {
+        if *self.link_test_busy() {
+            return;
+        }
+        let Some(node) = core_host::node() else { return };
+        let devices: Vec<(DeviceId, String)> = core_host::host().hub.read(|s| {
+            s.devices
+                .iter()
+                .filter(|d| matches!(d.link, LinkState::Online { .. }))
+                .map(|d| (d.id, d.info.name.clone()))
+                .collect()
+        });
+        self.as_mut().set_link_test_busy(true);
+        let qt = self.qt_thread();
+        core_host::spawn(async move {
+            let mut rows = Vec::with_capacity(devices.len().max(1));
+            // One device at a time: each test fills the link for a moment.
+            for (id, name) in &devices {
+                rows.push(crate::doctor::link_test_row(name, &node.link_test(*id, false).await));
+            }
+            if rows.is_empty() {
+                rows.push(crate::doctor::no_device_to_test());
+            }
+            let json = serde_json::to_string(&rows).unwrap_or_else(|_| "[]".into());
+            let _ = qt.queue(move |mut object| {
+                object.as_mut().set_link_test_results(QString::from(&json));
+                object.set_link_test_busy(false);
+            });
+        });
     }
 
     pub fn read_log(&self, filter: &QString) -> QString {
@@ -3917,6 +3984,9 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
     use nectarlink_core::{ClipboardItemKind, Direction, TimelineKind, TimelineQuery, TransferState};
 
     let (device_opt, device_name, online) = resolve_shelf_device(current_device_idx);
+    // Another PC takes what's dropped as well (#731); the Shelf names it then.
+    let device_is_pc =
+        device_opt.is_some_and(|d| core_host::host().hub.read(|s| s.device(&d).is_some_and(|v| v.is_pc())));
     let node = core_host::node();
 
     let mut latest_photo: Option<serde_json::Value> = None;
@@ -4162,6 +4232,7 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         "hasDevice": device_opt.is_some(),
         "deviceId": device_opt.map(|d| d.to_string()).unwrap_or_default(),
         "deviceName": device_name,
+        "deviceIsPc": device_is_pc,
         "online": online,
         "latestPhoto": latest_photo.unwrap_or(serde_json::Value::Null),
         "latestScreenshot": latest_screenshot.unwrap_or(serde_json::Value::Null),
@@ -4261,6 +4332,18 @@ fn release_home_summary() {
         s.watched = None;
         s.devices.clear();
     });
+}
+
+/// An unpaired phone's Home layout (#476) goes with it, here and on disk.
+fn forget_home_layout(device: &str) {
+    if crate::settings::with_home_layouts(|all| all.forget(device)) {
+        let forgotten = crate::settings::Settings::update(&core_host::host().data_dir, |s| {
+            s.home_layouts.forget(device);
+        });
+        if let Err(e) = forgotten {
+            tracing::warn!(error = %e, "can't forget an unpaired phone's Home layout");
+        }
+    }
 }
 
 fn home_summary_json(device: DeviceId) -> String {

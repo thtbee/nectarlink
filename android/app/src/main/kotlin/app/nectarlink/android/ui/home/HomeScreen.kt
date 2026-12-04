@@ -2371,6 +2371,11 @@ internal fun linkText(link: Link): String = when (link) {
         link.relayed -> stringResource(R.string.link_away)
         link.bluetooth -> stringResource(R.string.link_bluetooth)
         link.usb -> if (link.rttMs >= 1u) stringResource(R.string.link_usb_rtt, link.rttMs.toInt()) else stringResource(R.string.link_usb)
+        link.usbNetwork -> if (link.rttMs >= 1u) {
+            stringResource(R.string.link_usb_network_rtt, link.rttMs.toInt())
+        } else {
+            stringResource(R.string.link_usb_network)
+        }
         link.rttMs >= 1u -> stringResource(R.string.link_online_rtt, link.rttMs.toInt())
         else -> stringResource(R.string.link_online)
     }

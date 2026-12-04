@@ -315,6 +315,8 @@ pub(crate) struct Session {
     usb_bridge_ports: Arc<Mutex<HashMap<u16, DeviceId>>>,
     usb_peers: Arc<Mutex<HashMap<DeviceId, (std::net::SocketAddr, CancellationToken)>>>,
     bt_bridge_ports: Arc<Mutex<HashSet<u16>>>,
+    /// This device's networks, to tell a USB network path ([`Session::path`]).
+    local_nets: Arc<crate::usb_net::LocalNetworks>,
     /// Apps whose notification icon this peer already got.
     sent_icons: crate::notifications::SentIcons,
     /// Serializes media snapshots and remembers the artwork queued for this device.
@@ -403,6 +405,7 @@ impl Session {
             usb_bridge_ports: shared.usb_bridge_ports.clone(),
             usb_peers: shared.usb_peers.clone(),
             bt_bridge_ports: shared.bt_bridge_ports.clone(),
+            local_nets: shared.local_nets.clone(),
             sent_icons: Default::default(),
             sent_art: Default::default(),
             notifications_held: Default::default(),
@@ -530,12 +533,35 @@ impl Session {
     /// Whether the connection runs over Bluetooth now: only light messages,
     /// no streams and no datagrams.
     pub fn on_bluetooth(&self) -> bool {
-        self.path() == ConnectionPath::Bluetooth
+        // Asked for every stream and datagram: no need to tell a USB network from the LAN.
+        self.classify(false) == ConnectionPath::Bluetooth
     }
 
-    /// The path the connection currently uses.
+    /// The path the connection currently uses. With the USB tunnel up it's
+    /// USB, unless QUIC picked the phone's USB tethering over it (#726).
     pub fn path(&self) -> ConnectionPath {
+        self.classify(true)
+    }
+
+    /// Whether `addr`, a path's remote address, is reached over one of this
+    /// device's USB network adapters (the phone's USB tethering).
+    fn on_usb_network(&self, addr: &iroh::TransportAddr) -> bool {
+        matches!(addr, iroh::TransportAddr::Ip(addr) if self.local_nets.on_usb_network(*addr))
+    }
+
+    /// [`Session::path`]; `usb_network` false reads a USB network as the LAN.
+    fn classify(&self, usb_network: bool) -> ConnectionPath {
         if self.has_usb_tunnel() {
+            if usb_network
+                && self
+                    .conn
+                    .paths()
+                    .iter()
+                    .find(|p| p.is_selected())
+                    .is_some_and(|p| self.on_usb_network(p.remote_addr()))
+            {
+                return ConnectionPath::UsbNetwork;
+            }
             return ConnectionPath::Usb;
         }
         let paths = self.conn.paths();
@@ -559,6 +585,8 @@ impl Session {
                     )
                 {
                     ConnectionPath::Bluetooth
+                } else if usb_network && selected.is_some_and(|p| self.on_usb_network(p.remote_addr())) {
+                    ConnectionPath::UsbNetwork
                 } else {
                     ConnectionPath::Lan
                 }
@@ -570,6 +598,26 @@ impl Session {
     /// (not a relay, not the USB tunnel). `None` while no path is selected.
     pub(crate) fn selected_direct_addr(&self) -> Option<std::net::SocketAddr> {
         self.selected_ip_path().filter(|(_, usb)| !usb).map(|(addr, _)| addr)
+    }
+
+    /// Waits, up to `max`, until iroh has selected a path for the connection. For a
+    /// moment after it opens, and after the path in use is dropped, none is, and a
+    /// check of the path in use ([`crate::unlock::on_local_network`]) would take that
+    /// moment for "not on this network".
+    pub(crate) async fn wait_for_selected_path(&self, max: Duration) {
+        use n0_future::StreamExt;
+        if self.has_usb_tunnel() {
+            return;
+        }
+        let mut snapshots = self.conn.paths_stream();
+        let _ = tokio::time::timeout(max, async {
+            while let Some(paths) = snapshots.next().await {
+                if paths.iter().any(|p| p.is_selected()) {
+                    return;
+                }
+            }
+        })
+        .await;
     }
 
     /// The selected direct address and whether it belongs to this peer's USB bridge.

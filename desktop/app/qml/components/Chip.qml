@@ -8,6 +8,8 @@ Rectangle {
     id: chip
     property string text
     property string iconPath
+    // Said by screen readers after the text, when the text alone is too short.
+    property string description
     property bool selected: false
     property bool interactive: false
     signal clicked()
@@ -33,6 +35,7 @@ Rectangle {
     activeFocusOnTab: interactive && visible && enabled
     Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
     Accessible.name: chip.text
+    Accessible.description: chip.description
     Accessible.onPressAction: if (chip.interactive) chip.clicked()
     Keys.onPressed: (event) => {
         if (chip.interactive && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {

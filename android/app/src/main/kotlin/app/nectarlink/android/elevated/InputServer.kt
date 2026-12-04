@@ -891,6 +891,8 @@ object InputServer {
                     line = runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull()
                 }
             } finally {
+                // No finger stays down on the phone once the app can't lift it (#739).
+                runCatching { injector.liftFingers(null) }
                 if (controlOut === writer) {
                     controlOut = null
                     if (displayTurnedOff) runCatching { setDisplayPower(true) }
@@ -1583,7 +1585,8 @@ object InputServer {
     private class Injector {
         private val manager: Any
         private val inject: Method
-        private var downTime = 0L
+        /** The PC's fingers down on each display (#739). */
+        private val fingers = MultiTouch()
         private var lastGamepadButtons = 0
         /**The display the line being handled is for (-1: the screen's own). */
         private var display = -1
@@ -1610,10 +1613,11 @@ object InputServer {
             val parts = line.split(' ', limit = 2)
             val rest = parts.getOrElse(1) { "" }
             when (parts[0]) {
-                "D", "M", "U" -> {
-                    val (x, y) = rest.split(' ').map { it.toFloat() }
-                    touch(parts[0], x, y)
-                }
+                // The first finger, as ever; `MT` names another (#739).
+                "D", "M", "U" -> MultiTouch.parseFirst(parts[0], rest)?.let { finger(it) }
+                "MT" -> MultiTouch.parse(rest)?.let { finger(it) }
+                // The mirroring on this line's display ended: its fingers lift.
+                "MX" -> liftFingers(display)
                 "S" -> {
                     val (x, y, dx, dy) = rest.split(' ').map { it.toFloat() }
                     scroll(x, y, dx, dy)
@@ -1702,34 +1706,49 @@ object InputServer {
             }
         }
 
-        private fun touch(action: String, x: Float, y: Float) {
+        private fun finger(line: MultiTouch.Line) {
             val now = SystemClock.uptimeMillis()
-            val kind = when (action) {
-                "D" -> { downTime = now; MotionEvent.ACTION_DOWN }
-                "M" -> MotionEvent.ACTION_MOVE
-                else -> MotionEvent.ACTION_UP
+            fingers.handle(display, line, now).forEach { inject(it, now) }
+        }
+
+        /** Lifts the PC's fingers on [on] (-1: the screen), or on every display when null. */
+        fun liftFingers(on: Int?) {
+            val now = SystemClock.uptimeMillis()
+            for ((d, step) in fingers.liftAll(on)) {
+                display = d
+                inject(step, now)
             }
-            // A finger, as a real touch is: a launcher's double tap, say, can look for one.
-            val properties = arrayOf(
+        }
+
+        private fun inject(step: MultiTouch.Step, now: Long) {
+            val lifting = when (step.actionMasked) {
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> step.actionIndex
+                else -> -1
+            }
+            // Fingers, as a real touch has: a launcher's double tap, say, can look for one.
+            val properties = Array(step.fingers.size) { i ->
                 MotionEvent.PointerProperties().apply {
-                    id = 0
+                    id = step.fingers[i].id
                     toolType = MotionEvent.TOOL_TYPE_FINGER
-                },
-            )
-            val coords = arrayOf(
+                }
+            }
+            val coords = Array(step.fingers.size) { i ->
                 MotionEvent.PointerCoords().apply {
-                    this.x = x
-                    this.y = y
-                    pressure = if (kind == MotionEvent.ACTION_UP) 0f else 1f
+                    x = step.fingers[i].x
+                    y = step.fingers[i].y
+                    pressure = if (i == lifting) 0f else 1f
                     size = 1f
-                },
-            )
+                }
+            }
             val event = MotionEvent.obtain(
-                downTime, now, kind, 1, properties, coords, 0, 0, 1f, 1f, 0, 0,
+                step.downTime, now, step.action, step.fingers.size, properties, coords, 0, 0, 1f, 1f, 0, 0,
                 InputDevice.SOURCE_TOUCHSCREEN, 0,
             )
-            send(event)
-            event.recycle()
+            try {
+                send(event)
+            } finally {
+                event.recycle()
+            }
         }
 
         private fun scroll(x: Float, y: Float, dx: Float, dy: Float) {

@@ -1032,6 +1032,7 @@ private fun App(
                     val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
                     val suggestClipboardActions by preferences.suggestClipboardActions.collectAsStateWithLifecycle()
                     val showNowPlaying by preferences.showNowPlaying.collectAsStateWithLifecycle()
+                    val pcMediaNotification by preferences.pcMediaNotification.collectAsStateWithLifecycle()
                     val volumeKeysControlPc by preferences.volumeKeysControlPc.collectAsStateWithLifecycle()
                     val pcSoundBufferMs by preferences.pcSoundBufferMs.collectAsStateWithLifecycle()
                     val quietWhileUsingPc by preferences.quietWhileUsingPc.collectAsStateWithLifecycle()
@@ -1327,6 +1328,8 @@ private fun App(
                                             )
                                         }
                                     },
+                                    pcMediaNotification = pcMediaNotification,
+                                    onSetPcMediaNotification = preferences::updatePcMediaNotification,
                                     volumeKeysControlPc = volumeKeysControlPc,
                                     onSetVolumeKeysControlPc = preferences::updateVolumeKeysControlPc,
                                     pcSoundBufferMs = pcSoundBufferMs,

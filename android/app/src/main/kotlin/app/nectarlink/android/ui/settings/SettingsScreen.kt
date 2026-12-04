@@ -148,6 +148,8 @@ fun SettingsScreen(
     showNowPlaying: Boolean,
     onShowNowPlaying: (Boolean) -> Unit,
     onResetHomeAll: () -> Unit = {},
+    pcMediaNotification: Boolean = true,
+    onSetPcMediaNotification: (Boolean) -> Unit = {},
     volumeKeysControlPc: Boolean = true,
     onSetVolumeKeysControlPc: (Boolean) -> Unit = {},
     pcSoundBufferMs: Int = 40,
@@ -1274,18 +1276,47 @@ fun SettingsScreen(
                         modifier = Modifier.semantics { contentDescription = sensitivityTitle },
                     )
                     SettingRowDivider()
-                    val volumeKeysTitle = stringResource(R.string.settings_volume_keys_control_pc)
+                    val pcMediaNotificationTitle = stringResource(R.string.settings_pc_media_notification)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(volumeKeysTitle, style = MaterialTheme.typography.titleSmall)
+                            Text(pcMediaNotificationTitle, style = MaterialTheme.typography.titleSmall)
                             Text(
-                                stringResource(R.string.settings_volume_keys_control_pc_hint),
+                                stringResource(R.string.settings_pc_media_notification_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Switch(
-                            checked = volumeKeysControlPc,
+                            checked = pcMediaNotification,
+                            onCheckedChange = onSetPcMediaNotification,
+                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                            modifier = Modifier.semantics { contentDescription = pcMediaNotificationTitle },
+                        )
+                    }
+                    SettingRowDivider()
+                    val volumeKeysTitle = stringResource(R.string.settings_volume_keys_control_pc)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                volumeKeysTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (pcMediaNotification) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                },
+                            )
+                            Text(
+                                stringResource(R.string.settings_volume_keys_control_pc_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                    alpha = if (pcMediaNotification) 1f else 0.38f,
+                                ),
+                            )
+                        }
+                        Switch(
+                            checked = volumeKeysControlPc && pcMediaNotification,
+                            enabled = pcMediaNotification,
                             onCheckedChange = onSetVolumeKeysControlPc,
                             colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
                             modifier = Modifier.semantics { contentDescription = volumeKeysTitle },

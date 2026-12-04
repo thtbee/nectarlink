@@ -131,10 +131,14 @@ PC to phone: move these items to the phone's trash, where they can still be
 restored. `ids` holds up to 24 items, so a PC sends a larger selection in batches. The phone answers `photos.deleted` with
 `count`, how many went. Items it couldn't move stay and aren't counted. Moving
 without a prompt needs Android 11 or newer and All files access, so otherwise
-`count` is 0. A phone that offers `photos.delete.ask` (the Google Play build, which
-has no All files access) opens Android's own "Move to trash?" on the phone instead
-and answers 0 at once; once the user confirms, the items go and `photos.changed`
-follows. The PC then says to confirm on the phone.
+`count` is 0.
+A phone that can offers `photos.trash`; one from 0.1.7 on offers `photos.trash-check`
+too, so a PC can tell "can't" from "too old to say" and, for Move (save, then
+trash), says why before saving anything. A phone that offers `photos.delete.ask` (the
+Google Play build, which has no All files access) opens Android's own "Move to trash?"
+on the phone instead and answers 0 at once; once the user confirms, the items go and
+`photos.changed` follows. The PC then says to confirm on the phone, and Move saves the
+copies before the phone asks.
 
 Errors: `DENIED` when photos are off for the PC, `INTERNAL` when the phone couldn't delete them.
 

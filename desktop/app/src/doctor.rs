@@ -7,7 +7,7 @@
 //! and come back as a list for the UI.
 
 use crate::i18n::tr;
-use nectarlink_core::{ConnectionPath, LinkState};
+use nectarlink_core::{ConnectionPath, LinkState, LinkTest, ThroughputSkipped};
 use serde::Serialize;
 
 use crate::{core_host, win::doctor as windows_checks};
@@ -441,8 +441,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         // A network numbered outside the private ranges (#131): NectarLink
         // before 0.1.5 refused it without Connect over mobile data, which
         // looks the same from here as a router keeping devices apart.
-        let direct =
-            matches!(d.link, LinkState::Online { path: ConnectionPath::Lan | ConnectionPath::Usb, .. });
+        let direct = matches!(d.link, LinkState::Online { path, .. } if path == ConnectionPath::Lan || path.is_cable());
         let outside_private = !direct
             && !reconnect_off
             && !phone_declined
@@ -493,21 +492,13 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
 
         let id = format!("device{i}");
         let finding = match &d.link {
-            LinkState::Online { path, rtt_ms } => {
-                let how = match path {
-                    ConnectionPath::Lan => tr!("Doctor", "On this network"),
-                    ConnectionPath::Usb => tr!("Doctor", "On USB"),
-                    ConnectionPath::Relay => tr!("Doctor", "While away"),
-                    ConnectionPath::Bluetooth => tr!("Doctor", "Over Bluetooth"),
-                };
-                check(
-                    &id,
-                    Outcome::Ok,
-                    tr!("Doctor", "%1 is connected", name),
-                    tr!("Doctor", "%1 · %2 ms", how, rtt_ms),
-                    None,
-                )
-            }
+            LinkState::Online { path, rtt_ms } => check(
+                &id,
+                Outcome::Ok,
+                tr!("Doctor", "%1 is connected", name),
+                tr!("Doctor", "%1 · %2 ms", path_label(*path), rtt_ms),
+                None,
+            ),
             LinkState::Connecting => check(
                 &id,
                 Outcome::Warn,
@@ -557,6 +548,86 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         Outcome::Ok => 2,
     });
     checks
+}
+
+/// How a device is connected, as the Doctor says it.
+fn path_label(path: ConnectionPath) -> String {
+    match path {
+        ConnectionPath::Lan => tr!("Doctor", "On this network"),
+        ConnectionPath::Usb => tr!("Doctor", "On USB"),
+        ConnectionPath::Relay => tr!("Doctor", "While away"),
+        ConnectionPath::Bluetooth => tr!("Doctor", "Over Bluetooth"),
+        ConnectionPath::UsbNetwork => tr!("Doctor", "On a USB network"),
+    }
+}
+
+/// One device's link test, as the Doctor shows it under **Test the connection**.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct LinkTestRow {
+    pub title: String,
+    pub detail: String,
+    /// Measured in full, nothing lost.
+    pub ok: bool,
+}
+
+/// What a link test with the device called `name` came to (#726).
+pub fn link_test_row(name: &str, result: &nectarlink_core::Result<LinkTest>) -> LinkTestRow {
+    let test = match result {
+        Ok(test) => test,
+        Err(e) => {
+            let detail = match e {
+                nectarlink_core::Error::Offline => tr!("Doctor", "Not connected right now."),
+                nectarlink_core::Error::Timeout => {
+                    tr!("Doctor", "No answer. The connection may have just dropped.")
+                }
+                _ => tr!("Doctor", "The test couldn't run. Try again."),
+            };
+            return LinkTestRow { title: name.to_owned(), detail, ok: false };
+        }
+    };
+    let mut parts =
+        vec![tr!("Doctor", "%1 · round trip %2 ms", path_label(test.path), short_number(test.rtt_p50_ms))];
+    match (test.up_mbps, test.down_mbps, test.skipped) {
+        (Some(up), Some(down), None) => {
+            parts.push(tr!("Doctor", "%1 Mbit/s up, %2 Mbit/s down", short_number(up), short_number(down)))
+        }
+        (_, _, Some(ThroughputSkipped::Relay)) => parts.push(tr!(
+            "Doctor",
+            "Speed not tested: the connection goes through a relay, which can use mobile data"
+        )),
+        (_, _, Some(ThroughputSkipped::Bluetooth)) => {
+            parts.push(tr!("Doctor", "Speed not tested over Bluetooth"))
+        }
+        (_, _, Some(ThroughputSkipped::Unsupported)) => {
+            parts.push(tr!("Doctor", "Testing the speed needs a newer NectarLink on %1", name))
+        }
+        (_, _, Some(ThroughputSkipped::Busy)) => {
+            parts.push(tr!("Doctor", "Speed not tested: a test is already running"))
+        }
+        (_, _, Some(ThroughputSkipped::Failed) | None) => {
+            parts.push(tr!("Doctor", "The speed test broke off. Try again."))
+        }
+    }
+    if test.lost > 0 {
+        parts.push(tr!("Doctor", "%1 of %2 pings lost", test.lost, test.lost + test.samples));
+    }
+    let ok =
+        test.lost == 0 && !matches!(test.skipped, Some(ThroughputSkipped::Failed | ThroughputSkipped::Busy));
+    LinkTestRow { title: name.to_owned(), detail: parts.join(" · "), ok }
+}
+
+/// The row when no paired device is connected to test.
+pub fn no_device_to_test() -> LinkTestRow {
+    LinkTestRow {
+        title: tr!("Doctor", "No phone is connected"),
+        detail: tr!("Doctor", "Connect your phone, then test again."),
+        ok: false,
+    }
+}
+
+/// `1.2` under ten, `48` from ten up: as precise as the number needs.
+fn short_number(value: f64) -> String {
+    if value < 10.0 { format!("{value:.1}") } else { format!("{value:.0}") }
 }
 
 fn ago(seconds: i64) -> String {
@@ -876,6 +947,64 @@ mod tests {
         assert_eq!(checks[0].title, "This network is set as a public network");
         let network = checks.iter().find(|c| c.id == "network").unwrap();
         assert_eq!(network.title, "Connected to a network");
+    }
+
+    fn link_test(path: ConnectionPath) -> LinkTest {
+        LinkTest {
+            path,
+            samples: 50,
+            lost: 0,
+            rtt_p50_ms: 1.24,
+            rtt_p95_ms: 2.0,
+            up_mbps: Some(310.4),
+            down_mbps: Some(8.24),
+            skipped: None,
+        }
+    }
+
+    #[test]
+    fn link_test_rows_say_the_path_round_trip_and_speed() {
+        let row = link_test_row("Pixel", &Ok(link_test(ConnectionPath::UsbNetwork)));
+        assert_eq!(row.title, "Pixel");
+        assert_eq!(row.detail, "On a USB network · round trip 1.2 ms · 310 Mbit/s up, 8.2 Mbit/s down");
+        assert!(row.ok);
+
+        let mut away = link_test(ConnectionPath::Relay);
+        away.rtt_p50_ms = 48.6;
+        (away.up_mbps, away.down_mbps, away.skipped) = (None, None, Some(ThroughputSkipped::Relay));
+        let row = link_test_row("Pixel", &Ok(away));
+        assert!(row.detail.starts_with("While away · round trip 49 ms · Speed not tested"), "{}", row.detail);
+        assert!(row.detail.contains("mobile data"), "it says why: {}", row.detail);
+        assert!(row.ok, "nothing went wrong");
+
+        let mut old = link_test(ConnectionPath::Lan);
+        (old.up_mbps, old.down_mbps, old.skipped) = (None, None, Some(ThroughputSkipped::Unsupported));
+        old.lost = 2;
+        old.samples = 48;
+        let row = link_test_row("Pixel", &Ok(old));
+        assert_eq!(
+            row.detail,
+            "On this network · round trip 1.2 ms · Testing the speed needs a newer NectarLink on Pixel · \
+             2 of 50 pings lost"
+        );
+        assert!(!row.ok, "pings were lost");
+
+        let mut broke = link_test(ConnectionPath::Usb);
+        broke.skipped = Some(ThroughputSkipped::Failed);
+        assert!(link_test_row("Pixel", &Ok(broke)).detail.ends_with("The speed test broke off. Try again."));
+        assert!(!link_test_row("Pixel", &Err(nectarlink_core::Error::Timeout)).ok);
+        assert_eq!(
+            link_test_row("Pixel", &Err(nectarlink_core::Error::Offline)).detail,
+            "Not connected right now."
+        );
+    }
+
+    #[test]
+    fn numbers_are_as_precise_as_they_need() {
+        assert_eq!(short_number(0.84), "0.8");
+        assert_eq!(short_number(9.94), "9.9");
+        assert_eq!(short_number(10.0), "10");
+        assert_eq!(short_number(941.6), "942");
     }
 
     #[test]

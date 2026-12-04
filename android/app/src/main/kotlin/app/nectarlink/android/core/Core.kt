@@ -40,6 +40,7 @@ import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.mic.MicService
 import app.nectarlink.android.mirror.MirrorService
+import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
@@ -123,6 +124,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     val phoneMedia = PhoneMedia(this.context) { players ->
         // The phone's own playback keeps its volume buttons (#643).
         pcMedia.phonePlaying(players.any { it.playing })
+        // While the phone's sound plays on a PC, a player starting takes the keys back (#1043).
+        PcSoundVolume.phonePlaying(players.filter { it.playing }.map { it.id }.toSet())
         syncActiveMediaColor()
         enqueueNotificationOp { it.mediaChanged(players) }
     }
@@ -244,7 +247,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         setPcAudio = { pc, volume, muted, keys -> setPcAudio(pc, volume, muted, byKeys = keys) },
     ) { pc, player, action, position ->
         command { it.mediaCommand(pc, player, action, position) }
-    }.also { it.volumeKeys(app.nectarlink.android.ui.Preferences.isVolumeKeysControlPcEnabled(this.context)) }
+    }.also {
+        it.volumeKeys(app.nectarlink.android.ui.Preferences.isVolumeKeysControlPcEnabled(this.context))
+        it.showNotification(app.nectarlink.android.ui.Preferences.isPcMediaNotificationEnabled(this.context))
+    }
 
     private fun syncActiveMediaColor() {
         val nextColor = phoneMedia.activeSeedColor ?: pcMedia.activeSeedColor
@@ -2070,7 +2076,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** A PC came online directly: the network the phone is on now is one where PCs are found. */
     private fun learnNetwork(link: Link) {
-        if (link is Link.Online && !link.relayed && !link.usb) {
+        // Not over the cable, through adb or USB tethering: that says nothing about the Wi-Fi.
+        if (link is Link.Online && !link.relayed && !link.usb && !link.usbNetwork) {
             reconnect.learn(reconnect.currentNetwork())
         }
     }
@@ -2819,6 +2826,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (notificationAccess) NOTIFICATION_CAPABILITIES + MEDIA_CAPABILITIES else emptyList()) +
             (if (notificationAccess && NotificationListener.canReadSensitive(context)) listOf("notify.sensitive") else emptyList()) +
             (if (_state.value.photoAccess) PHOTO_CAPABILITIES else emptyList()) +
+            (if (_state.value.photoAccess && RecentPhotos.canTrash()) listOf("photos.trash") else emptyList()) +
             // The Play build moves photos a PC deletes to the trash only after Android asks on
             // the phone: the PC says to look there instead of "needs All files access".
             (if (_state.value.photoAccess && BuildConfig.PLAY) listOf("photos.delete.ask") else emptyList()) +
@@ -2913,6 +2921,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // ...and look after its apps through the shell helper (#762); the
             // system service has no calls for it.
             (if (Elevated.supportsAppManage) listOf("mirror.apps.manage") else emptyList()) +
+            // Several of the PC's fingers at once, for key mapping in games (#739).
+            (if (Elevated.supportsMultiTouch) listOf("mirror.touch.multi") else emptyList()) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) listOf("mirror.pointer") else emptyList()) +
             // Asked for when a PC wants the sound, or streamed via Elevated helper.
@@ -3956,7 +3966,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
         val CLIPBOARD_CAPABILITIES = listOf("clip.write", "clip.share", "mirror.capture", "mirror.view")
         /** With access to the phone's photos. */
-        val PHOTO_CAPABILITIES = listOf("photos.read")
+        val PHOTO_CAPABILITIES = listOf("photos.read", "photos.trash-check")
     }
 }
 

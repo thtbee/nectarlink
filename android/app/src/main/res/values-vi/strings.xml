@@ -34,6 +34,8 @@
 <string name="link_online_rtt">Đã kết nối · %1$d ms</string>
 <string name="link_usb">Qua USB</string>
 <string name="link_usb_rtt">Qua USB · %1$d ms</string>
+<string name="link_usb_network">Qua mạng USB</string>
+<string name="link_usb_network_rtt">Qua mạng USB · %1$d ms</string>
     <string name="link_bluetooth">Qua Bluetooth</string>
 <string name="link_away">Đã kết nối từ xa</string>
 <string name="link_connecting">Đang kết nối…</string>
@@ -400,6 +402,8 @@
 <string name="action_remote_pc">Điều khiển PC</string>
 <string name="action_back">Quay lại</string>
 <string name="settings_remote">Điều khiển PC của bạn</string>
+    <string name="settings_pc_media_notification">Hiện phương tiện trên PC trong thông báo</string>
+    <string name="settings_pc_media_notification_hint">Hiện nội dung đang phát trên PC trong thông báo và trình điều khiển phương tiện của điện thoại. “Đang phát” trong ứng dụng và tiện ích vẫn hoạt động khi tắt.</string>
 <string name="settings_volume_keys_control_pc">Nút âm lượng điều khiển PC</string>
 <string name="settings_volume_keys_control_pc_hint">Khi PC đang phát nhạc hoặc video, nút âm lượng của điện thoại sẽ thay đổi âm lượng của PC.</string>
     <string name="settings_pc_sound_buffer">Bộ đệm âm thanh PC</string>

@@ -43,6 +43,26 @@ Item {
             page.confirmDelete = false
             page.viewerIndex = -1
             page.confirmViewerDelete = false
+            PhoneFiles.section = "photos"
+        }
+
+        function test_the_files_view_takes_over_and_gives_back() {
+            AppController.featureStates = { "files.browse_phone": { state: "available" } }
+            AppController.capsRevision++
+            verify(page.filesOffered)
+            page.openViewer(0)
+            page.showSection("files")
+            verify(page.showingFiles)
+            verify(!page.photosActive, "the photo shortcuts rest")
+            compare(page.viewerIndex, -1, "the viewer closes")
+            verify(find(page, "photosFiles").visible)
+            page.showSection("photos")
+            verify(!page.showingFiles)
+            verify(page.photosActive)
+            verify(!find(page, "photosFiles").visible)
+            AppController.featureStates = ({})
+            AppController.capsRevision++
+            verify(!page.filesOffered, "a phone that doesn't offer files shows no switch")
         }
 
         function test_the_button_asks_then_deletes_and_shows_the_next() {
@@ -86,6 +106,28 @@ Item {
             verify(page.confirmViewerDelete)
             keyClick(Qt.Key_Delete)
             compare(Photos.deleted, ["p1"])
+        }
+
+        function test_the_context_menu_fits_its_actions() {
+            page.toggleSelect("p0", 0, false)
+            page.forceActiveFocus()
+            keyClick(Qt.Key_F10, Qt.ShiftModifier)
+            const menu = findChild(page, "photosContextMenu")
+            tryCompare(menu, "opened", true)
+            const width = menu.width
+            const height = menu.height
+            const backgroundWidth = menu.background.width
+            const backgroundHeight = menu.background.height
+            const items = [0, 1, 3, 4, 5, 6, 8].map(index => menu.itemAt(index))
+            keyClick(Qt.Key_Escape)
+            tryCompare(menu, "opened", false)
+            compare(backgroundWidth, width)
+            compare(backgroundHeight, height)
+            verify(width < 238, "menu width " + width)
+            verify(height < 215, "menu height " + height)
+            for (const action of items) {
+                verify(action.width >= action.implicitWidth, action.text + " fits")
+            }
         }
 
         function test_moving_on_forgets_the_question() {
@@ -211,6 +253,14 @@ Item {
             button.clicked()
             compare(Photos.deleted, ["p0"])
             compare(page.viewerId, "p1")
+        }
+
+        function test_select_loaded_respects_the_gallery_limit() {
+            Photos.fill(520)
+            page.selectAllLoaded()
+            compare(page.selectedCount, Photos.selectionLimit())
+            verify(page.selectedIds.indexOf("p499") >= 0)
+            verify(page.selectedIds.indexOf("p500") < 0)
         }
     }
 }

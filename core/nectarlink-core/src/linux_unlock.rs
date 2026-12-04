@@ -158,6 +158,32 @@ async fn local_path_lost(shared: &Shared, session: &Session, mut events: PathEve
     }
 }
 
+/// Which of this device's own checks refuses a Linux phone unlock with the
+/// other device. Both reach the other device as the same `DENIED`, so the
+/// protocol is unchanged; this is for logs and for explaining
+/// [`Error::Denied`] (#808).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum Refusal {
+    /// The unlock switch for the other device is off here.
+    #[error("the unlock switch for this device is off here")]
+    Off,
+    /// The connection isn't direct: not the same local network, nor a USB cable.
+    #[error("the connection isn't direct (same network or USB cable)")]
+    NotDirect,
+}
+
+/// Why this device would refuse a Linux phone unlock over `session` right
+/// now, if it would.
+pub(crate) fn refusal(shared: &Shared, session: &Session) -> Option<Refusal> {
+    if !shared.toggle_on(&session.peer, unlock::TOGGLE) {
+        Some(Refusal::Off)
+    } else if !has_local_path(shared, session) {
+        Some(Refusal::NotDirect)
+    } else {
+        None
+    }
+}
+
 fn check(shared: &Shared, session: &Session, local_cap: &str, peer_cap: &str) -> Result<()> {
     if !session.is_alive() {
         return Err(Error::Offline);
@@ -168,7 +194,8 @@ fn check(shared: &Shared, session: &Session, local_cap: &str, peer_cap: &str) ->
     if !shared.we_offer(local_cap) || !shared.offers(&session.peer, peer_cap)? {
         return Err(Error::Unsupported);
     }
-    if !shared.toggle_on(&session.peer, unlock::TOGGLE) || !has_local_path(shared, session) {
+    if let Some(refusal) = refusal(shared, session) {
+        tracing::info!(peer = %session.peer.short(), %refusal, "Linux phone unlock refused");
         return Err(Error::Denied);
     }
     Ok(())

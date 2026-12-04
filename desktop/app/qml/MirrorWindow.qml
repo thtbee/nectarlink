@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import QtQuick.Dialogs
 import QtQuick.Window
 import app.nectarlink
 
@@ -26,6 +27,81 @@ Window {
     // later, #541): view-only, said plainly, and nothing asks the phone.
     readonly property bool inputBlocked: info.inputBlocked === true && !canControl
 
+    // Key mapping for games (#739): keys and mouse buttons as fingers on the
+    // phone, from a profile made on the picture. Only for phones that hold
+    // several fingers at once (Elevated).
+    readonly property bool keymapAvailable: canControl && info.keyMapping === true
+    readonly property var keymap: {
+        Keymap.revision
+        try {
+            return JSON.parse(Keymap.state(mirrorKey))
+        } catch (e) {
+            return ({})
+        }
+    }
+    readonly property bool mappingOn: keymapAvailable && keymap.on === true
+    readonly property bool hasKeymap: (keymap.file || "").length > 0
+    // The app an app window shows, whose profile it picks.
+    readonly property string keymapApp: info.app === true ? (info.pkg || "") : ""
+    onKeymapAppChanged: Keymap.open(mirrorKey, keymapApp)
+    property bool editingKeys: false
+    // Faint key labels on the picture while mapping is on.
+    property bool showKeys: true
+    property bool keymapWarningOpen: false
+    readonly property bool landscape: frame.width > frame.height
+
+    function keymapNotice(text) {
+        localNotice = text
+        localNoticeTimer.restart()
+    }
+    // The switch key, or Use key mapping in the Keys menu.
+    function toggleMapping() {
+        if (mappingOn) {
+            Keymap.setOn(mirrorKey, false, 1)
+            keymapNotice(qsTr("Key mapping off"))
+            return
+        }
+        if (!keymapAvailable)
+            return
+        if (!hasKeymap) {
+            keymapNotice(qsTr("Make a profile first: New profile, in the key mapping menu."))
+            return
+        }
+        if ((keymap.orientation === "landscape") !== landscape) {
+            keymapNotice(keymap.orientation === "landscape" ? qsTr("This mapping is for landscape")
+                                                            : qsTr("This mapping is for portrait"))
+            return
+        }
+        if (keymap.warned !== true) {
+            keymapWarningOpen = true
+            return
+        }
+        turnMappingOn()
+    }
+    function turnMappingOn() {
+        if (Keymap.setOn(mirrorKey, true, frame.width / Math.max(1, frame.height)))
+            keymapNotice(qsTr("Key mapping on: %1").arg(keymap.name || ""))
+    }
+    function newKeymap() {
+        const name = info.app === true ? (info.title || "") : qsTr("Game")
+        if (Keymap.create(mirrorKey, name.length > 0 ? name : qsTr("Game"), landscape).length > 0)
+            startEditingKeys()
+    }
+    function startEditingKeys() {
+        if (!hasKeymap)
+            return
+        if (mappingOn)
+            Keymap.setOn(mirrorKey, false, 1)
+        // Shown first: a hidden editor can't take the keyboard.
+        editingKeys = true
+        keymapEditor.begin(keymap)
+    }
+    function stopEditingKeys() {
+        editingKeys = false
+        if (phase === "showing")
+            video.forceActiveFocus()
+    }
+
     visible: true
     // Recording and a dark phone screen show in the title, where they cover
     // nothing of the app (#340).
@@ -46,6 +122,9 @@ Window {
     onVisibilityChanged: {
         if (win.visibility === Window.Windowed || win.visibility === Window.Maximized)
             lastWindowedVisibility = win.visibility
+        // Out of sight, no key of the game stays held (#739).
+        if (win.visibility === Window.Minimized || win.visibility === Window.Hidden)
+            Keymap.lift(win.mirrorKey)
     }
 
     function toggleFullscreen() {
@@ -91,7 +170,7 @@ Window {
     }
     Shortcut {
         sequence: "Escape"
-        enabled: win.fullscreen && !toolbarMenu.opened
+        enabled: win.fullscreen && !toolbarMenu.opened && !dragTray.opened && !win.editingKeys && !win.keymapWarningOpen
         autoRepeat: false
         onActivated: win.toggleFullscreen()
     }
@@ -117,6 +196,21 @@ Window {
     readonly property size frame: video.frameSize
     property bool sized: false
     property bool readyForResize: false
+    // When the app last turned the window to its shape (#126), and how many
+    // times in a row it did so within `quickTurnMs` of the last.
+    property real lastTurn: 0
+    property int quickTurns: 0
+    readonly property int quickTurnMs: 2000
+    // Whether the window follows the app's turn at `now` (ms). An app (or
+    // an older phone app) that keeps turning back isn't settling (#1040):
+    // after a turn and a turn back in quick succession, the window keeps its
+    // shape and the picture shows with bars, so no resize goes to the phone
+    // to start another round.
+    function followTurn(now) {
+        quickTurns = now - lastTurn < quickTurnMs ? quickTurns + 1 : 0
+        lastTurn = now
+        return quickTurns < 2
+    }
 
     // An app window whose display follows its size (see Mirror.setFlexible);
     // otherwise the display keeps the phone's resolution and the window its shape.
@@ -322,6 +416,14 @@ Window {
         // Typing goes to the picture again, not to the hidden Try again button.
         if (phase === "showing")
             video.forceActiveFocus()
+        else
+            dragTray.close()
+        // The picture went: key mapping stops, its fingers lifted (#739).
+        if (phase !== "showing") {
+            editingKeys = false
+            if (keymap.on === true)
+                Keymap.setOn(mirrorKey, false, 1)
+        }
     }
     WindowPlacement {
         id: windowPlacement
@@ -332,12 +434,29 @@ Window {
         y = spot.y
     }
 
-    onActiveChanged: if (win.active) Mirror.syncClipboardOnFocus(win.mirrorKey)
+    onActiveChanged: {
+        if (win.active)
+            Mirror.syncClipboardOnFocus(win.mirrorKey)
+        else
+            // Keys let go in another window never come back here (#739).
+            Keymap.lift(win.mirrorKey)
+    }
 
     onFrameChanged: {
         if (frame.width <= 0) {
             zoomApplied = false
             return
+        }
+        // The phone turned: a mapping for the other way stops; the same way,
+        // it follows the picture's new shape.
+        if (mappingOn) {
+            if ((keymap.orientation === "landscape") !== (frame.width > frame.height)) {
+                Keymap.setOn(mirrorKey, false, 1)
+                keymapNotice(keymap.orientation === "landscape" ? qsTr("This mapping is for landscape")
+                                                                : qsTr("This mapping is for portrait"))
+            } else {
+                Keymap.setOn(mirrorKey, true, frame.width / Math.max(1, frame.height))
+            }
         }
         if (info.app && !flexible && !zoomApplied) {
             zoomApplied = true
@@ -375,6 +494,8 @@ Window {
         // the window takes the app's shape, and its usual resize tells the
         // phone the matching size.
         if (sized && info.app && (frame.width > frame.height) !== (picWidth > picHeight)) {
+            if (!followTurn(Date.now()))
+                return
             const turnedW = Math.max(240, Math.min(Math.round(availW * 0.95), picHeight + sideStrip))
             const turnedH = Math.max(240, Math.min(Math.round(availH * 0.95), picWidth + strip))
             width = turnedW
@@ -454,6 +575,7 @@ Window {
     Component.onCompleted: {
         lastStrip = strip
         lastSideStrip = sideStrip
+        Keymap.open(mirrorKey, keymapApp)
     }
     onStripChanged: {
         const grew = strip - lastStrip
@@ -479,6 +601,7 @@ Window {
     onClosing: {
         if (info.app && sized && !fullscreenGeometry)
             Mirror.saveGeometry(mirrorKey, x, y, width, height)
+        Keymap.close(mirrorKey)
         Mirror.stop(mirrorKey)
     }
 
@@ -511,7 +634,10 @@ Window {
             return JSON.stringify(r)
         }
         focus: true
-        acceptsText: win.phase === "showing" && win.canControl
+        // Keys let go while something else has the keyboard never come back here (#739).
+        onActiveFocusChanged: if (!activeFocus && win.mappingOn) Keymap.lift(win.mirrorKey)
+        // Not while key mapping is on: keys reach it as keys, not through an input method.
+        acceptsText: win.phase === "showing" && win.canControl && !win.mappingOn
         // The emoji panel (Win+.) and input methods give finished text here
         // instead of as key presses.
         onTextCommitted: (text) => Mirror.text(win.mirrorKey, text)
@@ -542,11 +668,13 @@ Window {
             id: pointer
             anchors.fill: parent
             // Not `enabled`: the wheel still zooms under the frost.
-            enabled: win.phase === "showing" && !win.resizing
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            enabled: win.phase === "showing" && !win.resizing && !win.editingKeys
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton | Qt.BackButton | Qt.ForwardButton
             cursorShape: win.canControl ? Qt.PointingHandCursor : Qt.ArrowCursor
             property bool down: false
             property double lastMove: 0
+            // Buttons key mapping holds as fingers (#739), until they're let go.
+            property int mappedButtons: 0
 
             // A finger held still past Android's long-press time (about half a
             // second), then lifted: the phone sees both in order, a beat apart.
@@ -577,6 +705,13 @@ Window {
                         Mirror.requestControl(win.mirrorKey)
                     return
                 }
+                if (win.mappingOn && Keymap.keyDown(win.mirrorKey, Keymap.buttonName(mouse.button), false)) {
+                    mappedButtons |= mouse.button
+                    return
+                }
+                // The side buttons do nothing on the phone without key mapping.
+                if (mouse.button === Qt.BackButton || mouse.button === Qt.ForwardButton)
+                    return
                 if (mouse.button === Qt.RightButton && !Preferences.rightClickLongPress) {
                     Mirror.press(win.mirrorKey, "back")
                     return
@@ -607,6 +742,11 @@ Window {
                 Mirror.touch(win.mirrorKey, "move", p.x, p.y)
             }
             onReleased: (mouse) => {
+                if (mappedButtons & mouse.button) {
+                    mappedButtons &= ~mouse.button
+                    Keymap.keyUp(win.mirrorKey, Keymap.buttonName(mouse.button), false)
+                    return
+                }
                 if (!down) return
                 down = false
                 if (!win.canControl) return
@@ -640,6 +780,23 @@ Window {
         Keys.onPressed: (event) => {
             if (win.phase !== "showing")
                 return
+            // Key mapping first (#739): its switch key, then the keys it holds as fingers.
+            if (win.keymapAvailable) {
+                const physical = Keymap.keyName(video.nativeKey())
+                const plain = !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+                if (physical.length > 0 && physical === win.keymap.switchKey && plain && win.hasKeymap) {
+                    if (!event.isAutoRepeat) {
+                        Keymap.learnKeyCap(physical, event.text)
+                        win.toggleMapping()
+                    }
+                    event.accepted = true
+                    return
+                }
+                if (win.mappingOn && physical.length > 0 && Keymap.keyDown(win.mirrorKey, physical, event.isAutoRepeat)) {
+                    event.accepted = true
+                    return
+                }
+            }
             if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_C) {
                 Mirror.screenshotClipboard(win.mirrorKey)
                 event.accepted = true
@@ -713,6 +870,66 @@ Window {
                 event.accepted = true
             }
         }
+        Keys.onReleased: (event) => {
+            if (!win.mappingOn)
+                return
+            const physical = Keymap.keyName(video.nativeKey())
+            if (physical.length > 0 && Keymap.keyUp(win.mirrorKey, physical, event.isAutoRepeat))
+                event.accepted = true
+        }
+    }
+
+    // The keys on the picture while key mapping is on (#739).
+    KeymapOverlay {
+        anchors.fill: video
+        visible: win.mappingOn && win.showKeys && !win.editingKeys
+        picture: {
+            video.width
+            video.height
+            video.frameSize
+            return video.pictureRect()
+        }
+        items: win.keymap.items || []
+    }
+    // A joystick slides in steps; nothing runs while none does.
+    Timer {
+        interval: 10
+        repeat: true
+        running: Keymap.moving && win.mappingOn
+        onTriggered: Keymap.tick(win.mirrorKey)
+    }
+    KeymapEditor {
+        id: keymapEditor
+        anchors.fill: video
+        visible: win.editingKeys
+        enabled: visible
+        picture: {
+            video.width
+            video.height
+            video.frameSize
+            return video.pictureRect()
+        }
+        nativeKey: () => video.nativeKey()
+        onSaved: (json) => {
+            if (Keymap.save(win.mirrorKey, json))
+                win.stopEditingKeys()
+        }
+        onCancelled: win.stopEditingKeys()
+    }
+    FileDialog {
+        id: keymapImport
+        title: qsTr("Import a key mapping")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("Key mappings (*.json)")]
+        onAccepted: Keymap.importFile(win.mirrorKey, selectedFile.toString())
+    }
+    FileDialog {
+        id: keymapExport
+        title: qsTr("Export the key mapping")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "json"
+        nameFilters: [qsTr("Key mappings (*.json)")]
+        onAccepted: Keymap.exportFile(win.mirrorKey, selectedFile.toString())
     }
 
     property int recordingElapsedSecs: 0
@@ -883,14 +1100,14 @@ Window {
             : Math.max(gripHandle.visible ? gripHandle.height : 0, toolbarScroll.height) + 6
         radius: 20
         color: Qt.rgba(0, 0, 0, 0.68)
-        visible: win.phase === "showing" && video.frameSize.width > 0
+        visible: win.phase === "showing" && video.frameSize.width > 0 && !win.editingKeys
             && (win.fullscreen ? win.fullscreenToolbarHovered || fullscreenToolbarTimer.running
                               : !Preferences.hideMirrorToolbar)
         onVisibleChanged: if (!visible) toolbarMenu.close(false)
         readonly property bool toolbarHasFocus: flexibleBtn.activeFocus || lockBtn.activeFocus || copyShotBtn.activeFocus || saveShotBtn.activeFocus
             || recordBtn.activeFocus || stayAwakeBtn.activeFocus || screenOffBtn.activeFocus || rotateBtn.activeFocus || soundBtn.activeFocus
             || backBtn.activeFocus || homeBtn.activeFocus || recentsBtn.activeFocus || hideToolbarBtn.activeFocus
-            || fullscreenBtn.activeFocus || darkBtn.activeFocus || pinBtn.activeFocus || moreBtn.activeFocus
+            || fullscreenBtn.activeFocus || darkBtn.activeFocus || pinBtn.activeFocus || moreBtn.activeFocus || keysBtn.activeFocus
         // Only while it's wanted: it sits over the app's own top bar (#340).
         // Recording and a dark phone screen show in the window's title instead.
         opacity: win.fullscreen || win.strip > 0 || win.sideStrip > 0 || topZoneHover.hovered || toolbarHover.hovered
@@ -1038,6 +1255,17 @@ Window {
                     label: qsTr("Save screenshot (Ctrl+S)")
                     onClicked: Mirror.screenshotFile(win.mirrorKey)
                 }
+                // The phone's files to drag onto the PC (D845).
+                IconButton {
+                    id: dragOutBtn
+                    readonly property bool shown: win.phase === "showing" && win.info.online === true
+                    readonly property bool on: dragTray.opened
+                    visible: shown && !win.compactToolbar
+                    iconPath: Icons.download
+                    iconColor: dragTray.opened ? Theme.primary : "white"
+                    label: qsTr("Drag files to your PC")
+                    onClicked: dragTray.toggle()
+                }
                 IconButton {
                     id: recordBtn
                     iconPath: win.info.recording === true ? Icons.stopSquare : Icons.record
@@ -1060,6 +1288,16 @@ Window {
                     size: win.sideToolbar ? 11 : 12
                     color: "white"
                     text: win.formatDuration(win.recordingElapsedSecs)
+                }
+                // Key mapping for games (#739): on in every layout, as it's played with.
+                IconButton {
+                    id: keysBtn
+                    visible: win.keymapAvailable
+                    iconPath: Icons.gamepad
+                    iconColor: win.mappingOn || (toolbarMenu.opened && toolbarMenu.keysMenu) ? Theme.primary : "white"
+                    label: qsTr("Key mapping")
+                    Accessible.role: Accessible.ButtonMenu
+                    onClicked: toolbarMenu.open(false, keysBtn, Theme.focusVisible(keysBtn), true)
                 }
                 IconButton {
                     id: darkBtn
@@ -1305,6 +1543,8 @@ Window {
         property bool opened: false
         // More: the left-out buttons above the layouts.
         property bool withActions: false
+        // Keys: key mapping's choices instead (#739).
+        property bool keysMenu: false
         // What opened it, to put the keyboard back on when it closes.
         property Item opener: null
         // The opener's place in the window: the card sits beside it.
@@ -1315,8 +1555,10 @@ Window {
         z: 50
 
         // `keyboard`: opened from the keyboard, so the focused row shows it.
-        function open(actions, from, keyboard) {
+        // `keys`: key mapping's menu.
+        function open(actions, from, keyboard, keys) {
             withActions = actions
+            keysMenu = keys === true
             opener = from
             at = from ? from.mapToItem(toolbarMenu, 0, 0, from.width, from.height) : Qt.rect(0, 0, 0, 0)
             opened = true
@@ -1373,7 +1615,8 @@ Window {
             Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { id: menuFade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
             Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
             Accessible.role: Accessible.PopupMenu
-            Accessible.name: toolbarMenu.withActions ? qsTr("More") : qsTr("Toolbar layout")
+            Accessible.name: toolbarMenu.keysMenu ? qsTr("Key mapping")
+                : toolbarMenu.withActions ? qsTr("More") : qsTr("Toolbar layout")
 
             // The rows the arrow keys move between, in order.
             function rows() {
@@ -1446,7 +1689,7 @@ Window {
 
                     Repeater {
                         model: toolbarMenu.withActions
-                            ? [saveShotBtn, darkBtn, flexibleBtn, stayAwakeBtn, screenOffBtn, rotateBtn, lockBtn, pinBtn, hideToolbarBtn]
+                            ? [saveShotBtn, dragOutBtn, darkBtn, flexibleBtn, stayAwakeBtn, screenOffBtn, rotateBtn, lockBtn, pinBtn, hideToolbarBtn]
                             : []
                         delegate: ToolbarMenuRow {
                             required property var modelData
@@ -1465,14 +1708,95 @@ Window {
                         height: visible ? 1 : 0
                         color: Qt.rgba(1, 1, 1, 0.12)
                     }
-                    Item {
-                        width: parent.width
-                        height: toolbarMenu.withActions ? 14 : 4
+                    // Key mapping (#739): on or off, which profile, and what to do with it.
+                    ToolbarMenuRow {
+                        visible: toolbarMenu.keysMenu
+                        iconPath: Icons.gamepad
+                        text: qsTr("Use key mapping (%1)").arg(win.keymap.switchLabel || "`")
+                        checkable: true
+                        checked: win.mappingOn
+                        onTriggered: toolbarMenu.pick(() => win.toggleMapping())
+                    }
+                    ToolbarMenuRow {
+                        visible: toolbarMenu.keysMenu
+                        text: qsTr("Show keys on the picture")
+                        checkable: true
+                        checked: win.showKeys
+                        onTriggered: toolbarMenu.pick(() => { win.showKeys = !win.showKeys })
                     }
                     Txt {
+                        visible: toolbarMenu.keysMenu && (win.keymap.profiles || []).length > 0
                         x: 10
                         width: parent.width - 20
-                        height: implicitHeight + 6
+                        height: visible ? implicitHeight + 10 : 0
+                        verticalAlignment: Text.AlignBottom
+                        role: "caption"
+                        color: Qt.rgba(1, 1, 1, 0.6)
+                        elide: Text.ElideRight
+                        text: qsTr("Profiles")
+                        Accessible.role: Accessible.Heading
+                        Accessible.name: text
+                    }
+                    Repeater {
+                        model: toolbarMenu.keysMenu ? (win.keymap.profiles || []) : []
+                        delegate: ToolbarMenuRow {
+                            required property var modelData
+                            text: modelData.name
+                            exclusive: true
+                            checked: win.keymap.file === modelData.file
+                            onTriggered: toolbarMenu.pick(() => Keymap.select(win.mirrorKey, modelData.file))
+                        }
+                    }
+                    Rectangle {
+                        visible: toolbarMenu.keysMenu
+                        x: 4
+                        width: parent.width - 8
+                        height: visible ? 1 : 0
+                        color: Qt.rgba(1, 1, 1, 0.12)
+                    }
+                    ToolbarMenuRow {
+                        visible: toolbarMenu.keysMenu
+                        iconPath: Icons.plus
+                        text: qsTr("New profile")
+                        onTriggered: toolbarMenu.pick(() => win.newKeymap())
+                    }
+                    ToolbarMenuRow {
+                        visible: toolbarMenu.keysMenu && win.hasKeymap
+                        iconPath: Icons.edit
+                        text: qsTr("Edit")
+                        onTriggered: toolbarMenu.pick(() => win.startEditingKeys())
+                    }
+                    ToolbarMenuRow {
+                        visible: toolbarMenu.keysMenu
+                        text: qsTr("Import…")
+                        onTriggered: toolbarMenu.pick(() => keymapImport.open())
+                    }
+                    ToolbarMenuRow {
+                        visible: toolbarMenu.keysMenu && win.hasKeymap
+                        iconPath: Icons.download
+                        text: qsTr("Export…")
+                        onTriggered: toolbarMenu.pick(() => keymapExport.open())
+                    }
+                    ToolbarMenuRow {
+                        visible: toolbarMenu.keysMenu && win.hasKeymap
+                        iconPath: Icons.trash
+                        text: qsTr("Delete %1").arg(win.keymap.name || "")
+                        onTriggered: toolbarMenu.pick(() => {
+                            const name = win.keymap.name || ""
+                            if (Keymap.remove(win.mirrorKey))
+                                win.keymapNotice(qsTr("Deleted %1.").arg(name))
+                        })
+                    }
+                    Item {
+                        visible: !toolbarMenu.keysMenu
+                        width: parent.width
+                        height: visible ? (toolbarMenu.withActions ? 14 : 4) : 0
+                    }
+                    Txt {
+                        visible: !toolbarMenu.keysMenu
+                        x: 10
+                        width: parent.width - 20
+                        height: visible ? implicitHeight + 6 : 0
                         role: "caption"
                         color: Qt.rgba(1, 1, 1, 0.6)
                         elide: Text.ElideRight
@@ -1481,7 +1805,7 @@ Window {
                         Accessible.name: text
                     }
                     Repeater {
-                        model: [
+                        model: toolbarMenu.keysMenu ? [] : [
                             { value: "top", label: qsTr("Top bar") },
                             { value: "side", label: qsTr("Side bar") },
                             { value: "compact", label: qsTr("Compact") }
@@ -1495,7 +1819,7 @@ Window {
                         }
                     }
                     ToolbarMenuRow {
-                        visible: !win.fullscreen
+                        visible: !win.fullscreen && !toolbarMenu.keysMenu
                         text: qsTr("Toolbar beside the picture")
                         checkable: true
                         checked: Preferences.mirrorToolbarOutside
@@ -1534,7 +1858,9 @@ Window {
     DropArea {
         id: mirrorDropArea
         anchors.fill: parent
-        enabled: win.phase === "showing" && win.info.online === true
+        // Not while a file from this window's tray is being dragged out: it
+        // would go straight back to the phone.
+        enabled: win.phase === "showing" && win.info.online === true && !dragTray.dragging
 
         function localUrls(drag) {
             return drag.hasUrls && (drag.supportedActions & Qt.CopyAction)
@@ -1595,6 +1921,23 @@ Window {
             color: "white"
             text: noticePill.pillText
         }
+    }
+
+    // The phone's files to drag onto the PC, and the chip for one it just
+    // shared (D845). Over the picture, under the toolbar's menu.
+    MirrorDragTray {
+        id: dragTray
+        anchors.fill: parent
+        z: 40
+        mirrorKey: win.mirrorKey
+        deviceId: win.info.device || ""
+        deviceName: win.deviceName
+        // Above a toolbar laid over the picture's bottom edge.
+        readonly property real toolbarRoom: win.toolbarBottom && win.strip === 0 && !win.sideToolbar
+            ? toolbar.height + 12 : 0
+        area: Qt.rect(video.x, video.y, video.width, video.height - toolbarRoom)
+        // Closed: typing goes to the phone again.
+        onOpenedChanged: if (!opened && win.phase === "showing") video.forceActiveFocus()
     }
 
     // How to control it, until the phone allows it.
@@ -1671,6 +2014,63 @@ Window {
             iconColor: "white"
             label: qsTr("Hide")
             onClicked: closed = true
+        }
+    }
+
+    // Once, the first time key mapping turns on (#739): games may not allow it.
+    Rectangle {
+        id: keymapWarning
+        anchors.fill: parent
+        visible: win.keymapWarningOpen
+        z: 60
+        color: Qt.rgba(0, 0, 0, 0.5)
+        onVisibleChanged: if (visible) warningOk.forceActiveFocus()
+        // Clicks around the card are its own.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onWheel: (wheel) => wheel.accepted = true
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 32, 360)
+            height: warningColumn.implicitHeight + 32
+            radius: Theme.radiusLg
+            color: Qt.rgba(0.1, 0.1, 0.1, 0.96)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.12)
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: warningText.text
+            Column {
+                id: warningColumn
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 16
+                Txt {
+                    id: warningText
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "body"
+                    color: "white"
+                    text: qsTr("Some online games don't allow key mapping and may treat it as cheating. Check the game's rules before using it there.")
+                }
+                Button {
+                    id: warningOk
+                    anchors.right: parent.right
+                    size: "sm"
+                    text: qsTr("OK")
+                    onClicked: {
+                        win.keymapWarningOpen = false
+                        Keymap.setWarned()
+                        win.turnMappingOn()
+                        video.forceActiveFocus()
+                    }
+                    Keys.onEscapePressed: {
+                        win.keymapWarningOpen = false
+                        video.forceActiveFocus()
+                    }
+                }
+            }
         }
     }
 
