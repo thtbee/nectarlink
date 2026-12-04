@@ -3356,15 +3356,14 @@ Item {
                             title: qsTr("Color")
                             Column {
                                 id: colorControl
-                                width: Math.max(
-                                    swatchesRow.implicitWidth,
-                                    phonePillsRow.implicitWidth
-                                )
+                                // Wraps within the row: several phones, or long phone
+                                // names, ran past its edge (#1065).
+                                width: colorRow.trailingRoom
                                 spacing: 8
 
-                                Row {
+                                Flow {
                                     id: swatchesRow
-                                    anchors.right: colorRow.stackTrailing ? undefined : parent.right
+                                    width: parent.width
                                     spacing: 8
 
                                     // Wallpaper swatch
@@ -3471,9 +3470,9 @@ Item {
                                 }
 
                                 // Dynamic pills row: Playing media artwork + paired phone color pills
-                                Row {
+                                Flow {
                                     id: phonePillsRow
-                                    anchors.right: colorRow.stackTrailing ? undefined : parent.right
+                                    width: parent.width
                                     spacing: 8
 
                                     // Media artwork dynamic sync pill
@@ -3577,6 +3576,8 @@ Item {
                                                 }
                                                 Txt {
                                                     anchors.verticalCenter: parent.verticalCenter
+                                                    // A long name ends in "…" rather than running past the row.
+                                                    width: Math.min(implicitWidth, Math.max(60, phonePillsRow.width - 46))
                                                     role: "label"
                                                     size: 12
                                                     text: phoneSwatch.modelData.label
