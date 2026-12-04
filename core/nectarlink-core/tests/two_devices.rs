@@ -1807,9 +1807,6 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
     .await;
     assert!(!phone.node.paired_devices().unwrap()[0].reconnect);
     assert!(pc.node.paired_devices().unwrap()[0].reconnect, "only the phone stopped");
-    // The PC dials again with its backoff (1 s, then 2 s); the phone refuses.
-    tokio::time::sleep(Duration::from_secs(5)).await;
-    assert!(offline(&pc) && offline(&phone), "still disconnected while the PC keeps dialing");
     // The phone refuses before the handshake, so the PC never shows it online
     // for a moment on each try (and nothing waiting for "online" is fooled).
     let never_online = |dev: &mut TestDevice, peer: nectarlink_core::DeviceId| {
@@ -1819,6 +1816,20 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
             }
         }
     };
+    // The PC dials again with its backoff (1 s, then 2 s), and the first dial
+    // turned away tells it why. What it saw before that is the session closing
+    // and any connection already under way when the switch went off (the two
+    // devices dial each other just after pairing): one the phone had greeted
+    // can still reach the PC.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.peer_diagnostics(&phone_id).declined_by_peer {
+        assert!(tokio::time::Instant::now() < deadline, "the PC never heard the phone turn it away");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    while pc.events.try_recv().is_ok() {}
+    // The phone refuses each dial from then on.
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert!(offline(&pc) && offline(&phone), "still disconnected while the PC keeps dialing");
     never_online(&mut pc, phone_id);
     // The PC reached the phone each time: its Connection Doctor learns the
     // phone turned it away, and doesn't count the dials as unreachable
@@ -3430,12 +3441,23 @@ async fn the_phone_screen_streams_to_the_pc() {
     // The PC's mouse on the phone's screen; nonsense never leaves the PC.
     use nectarlink_core::{MirrorInput, TouchAction};
     pc.node
-        .mirror_input(phone_id, 0, MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.25 })
+        .mirror_input(
+            phone_id,
+            0,
+            MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.25, pointer: 0 },
+        )
         .await
         .unwrap();
     pc.node.mirror_input(phone_id, 0, MirrorInput::Key { key: "back".into() }).await.unwrap();
     pc.node.mirror_input(phone_id, 0, MirrorInput::Key { key: "lock".into() }).await.unwrap();
     assert!(pc.node.mirror_input(phone_id, 0, MirrorInput::Key { key: "power".into() }).await.is_err());
+    // A second finger goes only to a phone that holds several at once (#739);
+    // this one doesn't say it does, so it never hears of one.
+    let second = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5, pointer: 1 };
+    assert!(matches!(
+        pc.node.mirror_input(phone_id, 0, second).await,
+        Err(nectarlink_core::Error::Unsupported)
+    ));
     // The PC stops watching: the phone hears it, and its stream closes.
     pc.node.mirror_stop(phone_id, 0).await;
     wait_for(&mut pc, "stopped", |e| matches!(e, NodeEvent::Mirroring { on: false, .. }).then_some(())).await;
@@ -9568,7 +9590,7 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
 
     // (c) `remote_input` is the PC's to decide: the phone has no such switch of its
     // own, so with it off on the PC the input is refused there and the PC asks.
-    let touch = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5 };
+    let touch = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5, pointer: 0 };
     phone.node.mirror_input(pc_id, MIRROR_SCREEN, touch.clone()).await.unwrap();
     wait_for(&mut pc, "pc remote input prompt event", |e| match e {
         NodeEvent::RemoteInputRequested { device } if *device == phone_id => Some(()),

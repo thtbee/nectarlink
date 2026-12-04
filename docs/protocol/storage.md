@@ -5,9 +5,15 @@
 > License: CC BY 4.0.
 
 Lets a PC browse and mount a phone's shared storage in File Explorer (Windows
-Cloud Files API) or inspect it from the CLI: folders list on demand, files
-hydrate when opened via ranged reads, files dropped in upload with resume, and
-renames, folder creation and deletions round-trip to the phone.
+Cloud Files API), browse it in the PC app's Files view, or inspect it from the
+CLI: folders list on demand, files hydrate when opened via ranged reads, files
+dropped in upload with resume, and renames, folder creation and deletions
+round-trip to the phone.
+
+The Files view sends nothing beyond these messages. To delete, it sends
+`storage.delete` without `confirmed` first, so a photo, video or song goes to
+the phone's trash, and sends it again with `confirmed = true` only when the user
+was asked to delete for good.
 
 ## 1. Capabilities
 

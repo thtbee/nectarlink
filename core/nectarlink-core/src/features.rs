@@ -1180,6 +1180,19 @@ pub const FEATURES: &[FeatureDef] = &[
         requires: &[phone("mirror.apps.manage", ELEVATED), DeviceToggle("mirroring")],
         partial: None,
     },
+    // Keys and mouse buttons as fingers on a mirrored game (#739): several at
+    // once, which only the Elevated shell helper can hold down.
+    FeatureDef {
+        id: "mirroring.key_mapping",
+        group: FeatureGroup::Mirroring,
+        requires: &[
+            phone("mirror.capture", UPDATE),
+            phone("mirror.touch.multi", ELEVATED),
+            desktop("mirror.view", UPDATE),
+            DeviceToggle("mirroring"),
+        ],
+        partial: None,
+    },
     // Started from the phone (#398).
     FeatureDef {
         id: "mirroring.sound_from_phone",
@@ -1572,6 +1585,25 @@ mod tests {
         // system service) gets nothing new.
         let older = facts(DeviceKind::Phone, "android", "16", PowerLevel::Elevated, BASIC_PHONE);
         assert_ne!(matrix(&older).state("mirroring.app_manage"), Some(FeatureState::Available));
+    }
+
+    #[test]
+    fn key_mapping_needs_several_fingers_from_the_phone() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("mirror.touch.multi");
+        let phone = facts(DeviceKind::Phone, "android", "14", PowerLevel::Elevated, &caps);
+        assert_eq!(matrix(&phone).state("mirroring.key_mapping"), Some(FeatureState::Available));
+
+        let off = HashMap::from([("mirroring".to_owned(), false)]);
+        assert_eq!(
+            matrix_with(&phone, &pc(), &off).state("mirroring.key_mapping"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("mirroring"), Effort::Instant))
+        );
+
+        // Elevated through the system service, Assist, or a phone before 0.1.7:
+        // no extra fingers, so no key mapping.
+        let older = facts(DeviceKind::Phone, "android", "14", PowerLevel::Elevated, BASIC_PHONE);
+        assert_ne!(matrix(&older).state("mirroring.key_mapping"), Some(FeatureState::Available));
     }
 
     #[test]

@@ -143,9 +143,11 @@ pub use nectarlink_protocol::{
             CAPTURE_SOUND as MIRROR_CAPTURE_SOUND, DISPLAYS as MIRROR_DISPLAYS, H264 as MIRROR_H264,
             H265 as MIRROR_H265, HEVC as MIRROR_HEVC, INPUT as MIRROR_INPUT, LISTEN as MIRROR_LISTEN,
             LISTEN_ASK as MIRROR_LISTEN_ASK, MAX_APP_USER as MIRROR_MAX_APP_USER,
-            MAX_TEXT_BYTES as MIRROR_MAX_TEXT_BYTES, NOTICE_INPUT_BLOCKED as MIRROR_NOTICE_INPUT_BLOCKED,
+            MAX_POINTER as MIRROR_MAX_POINTER, MAX_TEXT_BYTES as MIRROR_MAX_TEXT_BYTES,
+            NOTICE_INPUT_BLOCKED as MIRROR_NOTICE_INPUT_BLOCKED,
             NOTICE_PC_CAPTURE_FAILED as MIRROR_NOTICE_PC_CAPTURE_FAILED, PCM as MIRROR_PCM,
-            POINTER as MIRROR_POINTER, SCREEN as MIRROR_SCREEN, SOUND as MIRROR_SOUND, VIEW as MIRROR_VIEW,
+            POINTER as MIRROR_POINTER, SCREEN as MIRROR_SCREEN, SOUND as MIRROR_SOUND,
+            TOUCH_MULTI as MIRROR_TOUCH_MULTI, VIEW as MIRROR_VIEW,
             VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
         },
         mirror_keys, notify_limits, parse_app_key, parse_mac,
@@ -214,7 +216,7 @@ pub use timeline::{
 };
 pub use transfer::{
     Direction, FileSource, OutgoingFile, RECORDER, RecordingMarker, Transfer, TransferFailure, TransferState,
-    outgoing_paths, safe_file_name, save_received, storable_name,
+    mark_from_elsewhere, outgoing_paths, safe_file_name, save_received, storable_name,
 };
 pub use usb::{DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, USB_PORT_COUNT};
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};

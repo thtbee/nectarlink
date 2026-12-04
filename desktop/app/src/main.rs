@@ -19,6 +19,7 @@ mod bridge;
 mod call_audio;
 mod call_audio_test;
 mod calls;
+mod camera_window;
 mod chat;
 mod clipboard;
 mod command_palette;
@@ -31,10 +32,12 @@ mod doctor;
 mod feed;
 mod folder_sync;
 mod gamepad;
+mod home_layout;
 mod hotspot;
 mod i18n;
 mod icons;
 mod input_share;
+mod keymap;
 mod launch;
 mod link_change;
 mod links;
@@ -49,6 +52,7 @@ mod media_tray;
 mod messages;
 mod messages_local;
 mod mirror;
+mod mirror_drag;
 mod new_settings;
 mod notification_store;
 mod notifications;
@@ -60,6 +64,7 @@ mod pc_battery;
 mod pc_mirror;
 mod pc_notifications;
 mod pc_storage;
+mod phone_files;
 mod phone_install;
 mod phone_mic;
 mod phone_picker;
@@ -942,6 +947,8 @@ fn main() -> ExitCode {
     if startup_settings.clear_photo_thumbnails_on_disconnect {
         photos::clear_cache_at(&data_dir);
     }
+    // Files staged to drag out of a mirror window last time (D845).
+    mirror_drag::clean_up_at(&data_dir);
     if let Err(e) = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform)) {
         tracing::error!(error = %e, "can't start the core runtime");
         return ExitCode::FAILURE;
@@ -1011,6 +1018,7 @@ fn main() -> ExitCode {
     folder_sync::start_poller();
     photo_backup::start();
     webcam::init(&settings);
+    camera_window::init();
     phone_mic::init(&settings);
     call_audio::init(&settings);
     local_api::init(&settings);
@@ -1216,6 +1224,8 @@ fn main() -> ExitCode {
     win::clipboard::clear_photo_copy();
     photos::clear_shared_files();
     phone_picker::clean_up();
+    phone_files::clean_up();
+    mirror_drag::clean_up();
     quit.at(Step::LocalApi);
     local_api::stop();
     quit.at(Step::Agents);

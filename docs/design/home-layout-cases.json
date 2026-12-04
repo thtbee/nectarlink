@@ -1,0 +1,454 @@
+{
+  "about": [
+    "Shared cases for the Home layout rules (#476): desktop/app/src/home_layout.rs runs them all. Android (HomeLayoutSharedCasesTest.kt) runs 'normalize' (comparing the shown cards; it keeps a hidden card where it was) and 'effectiveLane'; it counts columns in dp and its ops use its own card catalogue, so it skips the rest.",
+    "The catalog below is made up for the tests, so the rules are checked apart from either app's own cards.",
+    "A card in 'layout' and 'expect' is written 'id lane size [wide] [hidden] [autoHide] [new]', flags in that order. Cards with items take the default's items unless 'expectItems' says otherwise.",
+    "Without 'layout', a case starts from the catalog's default. 'expect': null means the op or load is refused: the layout stays as it was (or, for a load, the default is used and the text is kept).",
+    "Ops are the JSON the desktop Home page sends: {op: move|moveTo|setSize|stepSize|setWide|hide|show|setAutoHide|setItems, card, ...}.",
+    "'place' gives each shown card's [x, y, width] in pixels for the given heights, page width and shown column count; 'gone' cards (nothing to show right now) take no space. Column widths round half up.",
+    "'bestSlot' is where a dragged card lands when its top-left corner is at 'want'."
+  ],
+  "catalog": {
+    "cards": [
+      { "id": "device", "sizes": ["s", "m", "l"], "wide": true, "hideable": false },
+      { "id": "player", "sizes": ["s", "m", "l"], "wide": true, "autoHide": true },
+      { "id": "actions", "sizes": ["s", "m", "l"], "wide": true, "items": ["a1", "a2", "a3", "a4"] },
+      { "id": "toggles", "sizes": ["s", "m", "l"], "wide": false, "items": ["t1", "t2", "t3"] },
+      { "id": "keys", "sizes": ["s", "m"] },
+      { "id": "feed", "sizes": ["s", "m", "l"], "wide": true },
+      { "id": "notes", "sizes": ["s", "m", "l"] },
+      { "id": "nearby", "sizes": ["m"] },
+      { "id": "photos", "sizes": ["s", "m", "l"], "wide": true }
+    ],
+    "default": {
+      "v": 1,
+      "columns": 2,
+      "weights": { "2": [3, 2], "3": [2, 1, 1] },
+      "cards": [
+        { "id": "device", "lane": 0, "size": "m" },
+        { "id": "toggles", "lane": 1, "size": "m", "items": ["t1", "t2", "t3"] },
+        { "id": "player", "lane": 0, "size": "m", "autoHide": true },
+        { "id": "actions", "lane": 0, "size": "m", "items": ["a1", "a2", "a3"] },
+        { "id": "nearby", "lane": 0, "size": "m" },
+        { "id": "keys", "lane": 1, "size": "s" },
+        { "id": "feed", "lane": 0, "size": "m" },
+        { "id": "notes", "lane": 1, "size": "m" },
+        { "id": "photos", "lane": 0, "size": "m", "hidden": true }
+      ]
+    }
+  },
+  "normalize": [
+    {
+      "name": "a wide card mid-list moves to the bottom band",
+      "cards": ["device 0 m", "feed 0 m wide", "toggles 1 m", "notes 1 m"],
+      "expect": ["device", "toggles", "notes", "feed"]
+    },
+    {
+      "name": "wide cards before the first lane card stay on top",
+      "cards": ["player 0 m wide", "feed 0 m wide", "device 0 m", "notes 1 m"],
+      "expect": ["player", "feed", "device", "notes"]
+    },
+    {
+      "name": "a hidden card doesn't start the lanes",
+      "cards": ["notes 1 m hidden", "player 0 m wide", "device 0 m"],
+      "expect": ["player", "notes", "device"]
+    },
+    {
+      "name": "a hidden wide card stays where it is",
+      "cards": ["device 0 m", "feed 0 m wide hidden", "notes 1 m"],
+      "expect": ["device", "feed", "notes"]
+    }
+  ],
+  "lanes": [
+    { "width": 880, "columns": 2, "expect": 2 },
+    { "width": 600, "columns": 2, "expect": 1 },
+    { "width": 1300, "columns": 3, "expect": 3 },
+    { "width": 1300, "columns": 2, "expect": 2 },
+    { "width": 931, "columns": 3, "expect": 2 },
+    { "width": 932, "columns": 3, "expect": 3 },
+    { "width": 100, "columns": 1, "expect": 1 },
+    { "width": 2000, "columns": 5, "expect": 3 }
+  ],
+  "effectiveLane": [
+    { "lane": 2, "lanes": 2, "expect": 1 },
+    { "lane": 2, "lanes": 3, "expect": 2 },
+    { "lane": 1, "lanes": 1, "expect": 0 },
+    { "lane": 0, "lanes": 3, "expect": 0 }
+  ],
+  "load": [
+    {
+      "name": "unknown cards are dropped and a repeated card keeps its first place",
+      "input": {
+        "v": 1,
+        "columns": 2,
+        "cards": [
+          { "id": "device", "lane": 0, "size": "m" },
+          { "id": "ghost", "lane": 1, "size": "m" },
+          { "id": "toggles", "lane": 1, "size": "l" },
+          { "id": "toggles", "lane": 0, "size": "s" },
+          { "id": "player", "lane": 0, "size": "m", "autoHide": true },
+          { "id": "actions", "lane": 0, "size": "m" },
+          { "id": "nearby", "lane": 0, "size": "m" },
+          { "id": "keys", "lane": 1, "size": "s" },
+          { "id": "feed", "lane": 0, "size": "m" },
+          { "id": "notes", "lane": 1, "size": "m" },
+          { "id": "photos", "lane": 0, "size": "m", "hidden": true }
+        ]
+      },
+      "expect": ["device 0 m", "toggles 1 l", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "feed 0 m", "notes 1 m", "photos 0 m hidden"],
+      "expectItems": { "toggles": ["t1", "t2", "t3"], "actions": ["a1", "a2", "a3"] }
+    },
+    {
+      "name": "cards an update added come in after their default neighbor, hidden if the default hides them, with a New pill",
+      "input": {
+        "v": 1,
+        "columns": 2,
+        "cards": [
+          { "id": "device", "lane": 0, "size": "m" },
+          { "id": "toggles", "lane": 1, "size": "m" },
+          { "id": "actions", "lane": 0, "size": "m" },
+          { "id": "keys", "lane": 1, "size": "s" },
+          { "id": "feed", "lane": 0, "size": "m" },
+          { "id": "notes", "lane": 1, "size": "m" }
+        ]
+      },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide new", "actions 0 m", "nearby 0 m new", "keys 1 s", "feed 0 m", "notes 1 m", "photos 0 m hidden new"]
+    },
+    {
+      "name": "sizes clamp to the card's own, lanes to 0..2, Wide only on cards that can be wide",
+      "input": {
+        "cards": [
+          { "id": "device", "lane": 0, "size": "xl" },
+          { "id": "toggles", "lane": 1, "size": "m", "wide": true },
+          { "id": "player", "lane": 0, "size": "m", "autoHide": true },
+          { "id": "actions", "lane": 0, "size": "m" },
+          { "id": "nearby", "lane": 0, "size": "s" },
+          { "id": "keys", "lane": 1, "size": "l" },
+          { "id": "feed", "lane": -1, "size": "m" },
+          { "id": "notes", "lane": 7, "size": "m" },
+          { "id": "photos", "lane": 0, "size": "m", "hidden": true }
+        ]
+      },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 m", "feed 0 m", "notes 2 m", "photos 0 m hidden"]
+    },
+    {
+      "name": "a card that can't be hidden isn't, and Choose what it shows keeps known items or its defaults",
+      "input": {
+        "v": 1,
+        "cards": [
+          { "id": "device", "lane": 0, "size": "m", "hidden": true },
+          { "id": "toggles", "lane": 1, "size": "m", "items": ["t3", "zz", "t1", "t3"] },
+          { "id": "player", "lane": 0, "size": "m", "autoHide": true },
+          { "id": "actions", "lane": 0, "size": "m", "items": [] },
+          { "id": "nearby", "lane": 0, "size": "m" },
+          { "id": "keys", "lane": 1, "size": "s" },
+          { "id": "feed", "lane": 0, "size": "m" },
+          { "id": "notes", "lane": 1, "size": "m" },
+          { "id": "photos", "lane": 0, "size": "m", "hidden": true }
+        ]
+      },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "feed 0 m", "notes 1 m", "photos 0 m hidden"],
+      "expectItems": { "toggles": ["t3", "t1"], "actions": ["a1", "a2", "a3"] }
+    },
+    {
+      "name": "columns clamp to 1..3 and only valid weights are kept",
+      "input": {
+        "columns": 9,
+        "weights": { "2": [1, 0], "3": [1, 2, 1], "4": [1, 1, 1, 1] },
+        "cards": [
+          { "id": "device", "lane": 0, "size": "m" },
+          { "id": "toggles", "lane": 1, "size": "m" },
+          { "id": "player", "lane": 0, "size": "m", "autoHide": true },
+          { "id": "actions", "lane": 0, "size": "m" },
+          { "id": "nearby", "lane": 0, "size": "m" },
+          { "id": "keys", "lane": 1, "size": "s" },
+          { "id": "feed", "lane": 0, "size": "m" },
+          { "id": "notes", "lane": 1, "size": "m" },
+          { "id": "photos", "lane": 0, "size": "m", "hidden": true }
+        ]
+      },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "feed 0 m", "notes 1 m", "photos 0 m hidden"],
+      "expectColumns": 3,
+      "expectWeights": { "2": [3, 2], "3": [1, 2, 1] }
+    },
+    {
+      "name": "a saved wide card mid-list loads into the bottom band",
+      "input": {
+        "cards": [
+          { "id": "device", "lane": 0, "size": "m" },
+          { "id": "toggles", "lane": 1, "size": "m" },
+          { "id": "player", "lane": 0, "size": "m", "autoHide": true },
+          { "id": "actions", "lane": 0, "size": "m" },
+          { "id": "nearby", "lane": 0, "size": "m" },
+          { "id": "keys", "lane": 1, "size": "s" },
+          { "id": "feed", "lane": 0, "size": "m", "wide": true },
+          { "id": "notes", "lane": 1, "size": "m" },
+          { "id": "photos", "lane": 0, "size": "m", "hidden": true }
+        ]
+      },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "notes 1 m", "photos 0 m hidden", "feed 0 m wide"]
+    },
+    { "name": "a list isn't a layout", "input": [1, 2], "expect": null },
+    { "name": "cards that aren't a list", "input": { "cards": "x" }, "expect": null },
+    { "name": "no cards at all", "input": { "columns": 2 }, "expect": null },
+    { "name": "a newer format this version can't read", "input": { "v": 2, "cards": [] }, "expect": null },
+    { "name": "text isn't a layout", "input": "layout", "expect": null }
+  ],
+  "ops": [
+    {
+      "name": "move up within a column",
+      "op": { "op": "move", "card": "actions", "dir": "up", "lanes": 2 },
+      "expect": ["device 0 m", "toggles 1 m", "actions 0 m", "player 0 m autoHide", "nearby 0 m", "keys 1 s", "feed 0 m", "notes 1 m", "photos 0 m hidden"]
+    },
+    { "name": "the first card in a column can't move up", "op": { "op": "move", "card": "device", "dir": "up", "lanes": 2 }, "expect": null },
+    {
+      "name": "move down within a column, past cards in the other column",
+      "op": { "op": "move", "card": "keys", "dir": "down", "lanes": 2 },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "feed 0 m", "notes 1 m", "keys 1 s", "photos 0 m hidden"]
+    },
+    { "name": "the last shown card in a column can't move down", "op": { "op": "move", "card": "notes", "dir": "down", "lanes": 2 }, "expect": null },
+    { "name": "no column to the right of the last", "op": { "op": "move", "card": "keys", "dir": "right", "lanes": 2 }, "expect": null },
+    {
+      "name": "move left keeps the card's position in the column",
+      "op": { "op": "move", "card": "keys", "dir": "left", "lanes": 2 },
+      "expect": ["device 0 m", "toggles 1 m", "keys 0 s", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "feed 0 m", "notes 1 m", "photos 0 m hidden"]
+    },
+    {
+      "name": "move right to a shorter column goes to its end",
+      "op": { "op": "move", "card": "feed", "dir": "right", "lanes": 3 },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "notes 1 m", "feed 1 m", "photos 0 m hidden"]
+    },
+    {
+      "name": "move into an empty column",
+      "op": { "op": "move", "card": "notes", "dir": "right", "lanes": 3 },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "feed 0 m", "notes 2 m", "photos 0 m hidden"]
+    },
+    {
+      "name": "a card saved in column 3 moves within column 2 when two show, and keeps column 3",
+      "layout": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "feed 0 m", "notes 2 m", "photos 0 m hidden"],
+      "op": { "op": "move", "card": "notes", "dir": "up", "lanes": 2 },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "notes 2 m", "keys 1 s", "feed 0 m", "photos 0 m hidden"]
+    },
+    {
+      "name": "up from the top of the bottom band goes to the end of the top band",
+      "layout": ["player 0 m wide autoHide", "device 0 m", "toggles 1 m", "feed 0 m wide"],
+      "op": { "op": "move", "card": "feed", "dir": "up", "lanes": 2 },
+      "expect": ["player 0 m wide autoHide", "feed 0 m wide", "device 0 m", "toggles 1 m"]
+    },
+    {
+      "name": "down from the end of the top band goes to the start of the bottom band",
+      "layout": ["player 0 m wide autoHide", "device 0 m", "toggles 1 m", "feed 0 m wide"],
+      "op": { "op": "move", "card": "player", "dir": "down", "lanes": 2 },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m wide autoHide", "feed 0 m wide"]
+    },
+    {
+      "name": "the first card in the top band can't move up",
+      "layout": ["player 0 m wide autoHide", "device 0 m", "toggles 1 m", "feed 0 m wide"],
+      "op": { "op": "move", "card": "player", "dir": "up", "lanes": 2 },
+      "expect": null
+    },
+    {
+      "name": "a wide card doesn't change column",
+      "layout": ["player 0 m wide autoHide", "device 0 m", "toggles 1 m", "feed 0 m wide"],
+      "op": { "op": "move", "card": "player", "dir": "left", "lanes": 2 },
+      "expect": null
+    },
+    {
+      "name": "up within the bottom band",
+      "layout": ["device 0 m", "feed 0 m wide", "photos 0 m wide"],
+      "op": { "op": "move", "card": "photos", "dir": "up", "lanes": 1 },
+      "expect": ["device 0 m", "photos 0 m wide", "feed 0 m wide"]
+    },
+    {
+      "name": "moving the only lane card never pushes a wide card into the other band",
+      "layout": ["player 0 m wide", "device 0 m", "feed 0 m wide"],
+      "op": { "op": "move", "card": "device", "dir": "right", "lanes": 2 },
+      "expect": ["player 0 m wide", "device 1 m", "feed 0 m wide"]
+    },
+    { "name": "a hidden card doesn't move", "op": { "op": "move", "card": "photos", "dir": "up", "lanes": 2 }, "expect": null },
+    {
+      "name": "move to a place in the list and a column",
+      "op": { "op": "moveTo", "card": "keys", "index": 0, "lane": 0 },
+      "expect": ["keys 0 s", "device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "feed 0 m", "notes 1 m", "photos 0 m hidden"]
+    },
+    { "name": "a size the card doesn't have", "op": { "op": "setSize", "card": "keys", "size": "l" }, "expect": null },
+    {
+      "name": "set a size",
+      "op": { "op": "setSize", "card": "feed", "size": "l" },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "feed 0 l", "notes 1 m", "photos 0 m hidden"]
+    },
+    { "name": "the size it already has", "op": { "op": "setSize", "card": "device", "size": "m" }, "expect": null },
+    {
+      "name": "one size larger",
+      "op": { "op": "stepSize", "card": "keys", "by": 1 },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 m", "feed 0 m", "notes 1 m", "photos 0 m hidden"]
+    },
+    { "name": "nothing smaller than the smallest", "op": { "op": "stepSize", "card": "keys", "by": -1 }, "expect": null },
+    { "name": "a card with one size doesn't step", "op": { "op": "stepSize", "card": "nearby", "by": 1 }, "expect": null },
+    {
+      "name": "Wide on a card in the columns moves it to the bottom band",
+      "op": { "op": "setWide", "card": "feed", "on": true },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "notes 1 m", "photos 0 m hidden", "feed 0 m wide"]
+    },
+    {
+      "name": "Wide on the first card keeps it on top",
+      "op": { "op": "setWide", "card": "device", "on": true },
+      "expect": ["device 0 m wide", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "feed 0 m", "notes 1 m", "photos 0 m hidden"]
+    },
+    { "name": "a card that can't be wide", "op": { "op": "setWide", "card": "toggles", "on": true }, "expect": null },
+    {
+      "name": "hide keeps the card's place",
+      "op": { "op": "hide", "card": "feed" },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "feed 0 m hidden", "notes 1 m", "photos 0 m hidden"]
+    },
+    { "name": "the device card can't be hidden", "op": { "op": "hide", "card": "device" }, "expect": null },
+    { "name": "a hidden card is already hidden", "op": { "op": "hide", "card": "photos" }, "expect": null },
+    {
+      "name": "show puts a card back at the end of the column asked for",
+      "op": { "op": "show", "card": "photos", "lane": 1 },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "feed 0 m", "notes 1 m", "photos 1 m"]
+    },
+    { "name": "a shown card is already shown", "op": { "op": "show", "card": "feed", "lane": 0 }, "expect": null },
+    {
+      "name": "Hide when nothing plays off",
+      "op": { "op": "setAutoHide", "card": "player", "on": false },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m", "actions 0 m", "nearby 0 m", "keys 1 s", "feed 0 m", "notes 1 m", "photos 0 m hidden"]
+    },
+    { "name": "a card without Hide when nothing plays", "op": { "op": "setAutoHide", "card": "feed", "on": true }, "expect": null },
+    {
+      "name": "Choose what it shows keeps known items, each once, in order",
+      "op": { "op": "setItems", "card": "actions", "items": ["a4", "a1", "zz", "a1"] },
+      "expect": ["device 0 m", "toggles 1 m", "player 0 m autoHide", "actions 0 m", "nearby 0 m", "keys 1 s", "feed 0 m", "notes 1 m", "photos 0 m hidden"],
+      "expectItems": { "actions": ["a4", "a1"] }
+    },
+    { "name": "at least one item stays", "op": { "op": "setItems", "card": "actions", "items": [] }, "expect": null },
+    { "name": "the items it already shows", "op": { "op": "setItems", "card": "actions", "items": ["a1", "a2", "a3"] }, "expect": null },
+    { "name": "a card without a choice", "op": { "op": "setItems", "card": "feed", "items": ["a1"] }, "expect": null }
+  ],
+  "place": [
+    {
+      "name": "two columns at 3:2, hidden cards take no space",
+      "heights": { "device": 200, "toggles": 150, "player": 100, "actions": 120, "nearby": 80, "keys": 60, "feed": 300, "notes": 90, "photos": 999 },
+      "width": 1000,
+      "lanes": 2,
+      "gone": [],
+      "expect": {
+        "device": [0, 0, 590],
+        "toggles": [606, 0, 394],
+        "player": [0, 216, 590],
+        "actions": [0, 332, 590],
+        "nearby": [0, 468, 590],
+        "keys": [606, 166, 394],
+        "feed": [0, 564, 590],
+        "notes": [606, 242, 394]
+      },
+      "height": 864
+    },
+    {
+      "name": "the bottom band sits under the tallest column, and a card with nothing to show takes no space",
+      "layout": ["player 0 m wide autoHide", "device 0 m", "toggles 1 m", "feed 0 m wide"],
+      "heights": { "player": 100, "device": 200, "toggles": 150, "feed": 50 },
+      "width": 1000,
+      "lanes": 2,
+      "gone": ["player"],
+      "expect": { "device": [0, 0, 590], "toggles": [606, 0, 394], "feed": [0, 216, 1000] },
+      "height": 266
+    },
+    {
+      "name": "top band, columns, bottom band",
+      "layout": ["player 0 m wide autoHide", "device 0 m", "toggles 1 m", "feed 0 m wide"],
+      "heights": { "player": 100, "device": 200, "toggles": 150, "feed": 50 },
+      "width": 1000,
+      "lanes": 2,
+      "gone": [],
+      "expect": { "player": [0, 0, 1000], "device": [0, 116, 590], "toggles": [606, 116, 394], "feed": [0, 332, 1000] },
+      "height": 382
+    },
+    {
+      "name": "a card saved in column 3 shows in column 2 when two show",
+      "layout": ["device 0 m", "notes 2 m", "keys 1 s"],
+      "heights": { "device": 100, "notes": 50, "keys": 40 },
+      "width": 700,
+      "lanes": 2,
+      "gone": [],
+      "expect": { "device": [0, 0, 410], "notes": [426, 0, 274], "keys": [426, 66, 274] },
+      "height": 106
+    },
+    {
+      "name": "one column keeps list order",
+      "layout": ["device 0 m", "notes 2 m", "keys 1 s"],
+      "heights": { "device": 100, "notes": 50, "keys": 40 },
+      "width": 400,
+      "lanes": 1,
+      "gone": [],
+      "expect": { "device": [0, 0, 400], "notes": [0, 116, 400], "keys": [0, 182, 400] },
+      "height": 222
+    },
+    {
+      "name": "three columns at 2:1:1",
+      "layout": ["device 0 m", "toggles 1 m", "notes 2 m"],
+      "heights": { "device": 100, "toggles": 100, "notes": 100 },
+      "width": 1000,
+      "lanes": 3,
+      "gone": [],
+      "expect": { "device": [0, 0, 484], "toggles": [500, 0, 242], "notes": [758, 0, 242] },
+      "height": 100
+    },
+    {
+      "name": "nothing shows",
+      "layout": ["device 0 m"],
+      "heights": { "device": 100 },
+      "width": 1000,
+      "lanes": 2,
+      "gone": ["device"],
+      "expect": {},
+      "height": 0
+    }
+  ],
+  "bestSlot": [
+    {
+      "name": "dragged over another card's place in the other column",
+      "layout": ["device 0 m", "feed 0 m", "toggles 1 m", "notes 1 m"],
+      "card": "notes",
+      "want": [0, 116],
+      "heights": { "device": 100, "feed": 100, "toggles": 100, "notes": 100 },
+      "width": 1000,
+      "lanes": 2,
+      "gone": [],
+      "expect": ["device 0 m", "notes 0 m", "feed 0 m", "toggles 1 m"]
+    },
+    {
+      "name": "dropped where it started, nothing changes",
+      "layout": ["device 0 m", "feed 0 m", "toggles 1 m", "notes 1 m"],
+      "card": "notes",
+      "want": [606, 116],
+      "heights": { "device": 100, "feed": 100, "toggles": 100, "notes": 100 },
+      "width": 1000,
+      "lanes": 2,
+      "gone": [],
+      "expect": ["device 0 m", "feed 0 m", "toggles 1 m", "notes 1 m"]
+    },
+    {
+      "name": "a wide card dragged above the columns goes to the top band",
+      "layout": ["device 0 m", "toggles 1 m", "feed 0 m wide"],
+      "card": "feed",
+      "want": [0, -60],
+      "heights": { "device": 100, "toggles": 100, "feed": 50 },
+      "width": 1000,
+      "lanes": 2,
+      "gone": [],
+      "expect": ["feed 0 m wide", "device 0 m", "toggles 1 m"]
+    },
+    {
+      "name": "a place that would push a wide card into the other band isn't offered",
+      "layout": ["player 0 m wide", "device 0 m", "feed 0 m wide"],
+      "card": "device",
+      "want": [606, 0],
+      "heights": { "player": 100, "device": 100, "feed": 50 },
+      "width": 1000,
+      "lanes": 2,
+      "gone": [],
+      "expect": ["player 0 m wide", "device 1 m", "feed 0 m wide"]
+    }
+  ]
+}

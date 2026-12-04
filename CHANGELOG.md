@@ -19,6 +19,11 @@ change things that need a step from you, and its notes say so.
   narrow strip at their right edge: drag it up or down to scroll the PC with one finger. TalkBack
   gets **Scroll up** and **Scroll down** actions on it. Thanks to
   [@m-uvex](https://github.com/m-uvex) ([#978](https://github.com/thtbee/nectarlink/pull/978)).
+- **Keep PC media out of the phone's notifications.** Turn off **Show PC media in notifications**
+  in the phone's **Settings › Control your PC**. **Now playing** and the widgets still work, and
+  the volume buttons stop controlling the PC while it's off. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1012](https://github.com/thtbee/nectarlink/pull/1012)).
 - **Mark all as read in Messages.** The check mark next to **Refresh** marks every conversation
   read on the PC, or only the ones the filter shows (SMS or one app), and clears the badges. With
   **Sync read state with the phone** on, the phone marks those texts read too. Thanks to
@@ -35,6 +40,11 @@ change things that need a step from you, and its notes say so.
   sound volume** and Android's cast volume, and the chevron folds it away. Thanks to
   [@w-rakeeb](https://github.com/w-rakeeb) ([#884](https://github.com/thtbee/nectarlink/pull/884),
   [#882](https://github.com/thtbee/nectarlink/issues/882)).
+- **Play touch games with the keyboard.** With `Elevated`, the mirror window can map keys to taps
+  and `W` `A` `S` `D` to an on-screen joystick, several at once, set up right on the picture and
+  saved per app. Profiles can be shared as files. Idea from
+  [@BraveMomo](https://github.com/BraveMomo)
+  ([#739](https://github.com/thtbee/nectarlink/issues/739)).
 - **Arrange Home on Android.** On the phone, the PC card now splits into **PC**, **Control**,
   **Send**, **Sound** and **System & power** cards alongside **Now playing**, **LocalSend**,
   **Clipboard history** and **Timeline**, with device chips at the top when two or more devices
@@ -49,6 +59,14 @@ change things that need a step from you, and its notes say so.
   ([#476](https://github.com/thtbee/nectarlink/issues/476),
   [#900](https://github.com/thtbee/nectarlink/issues/900),
   [#913](https://github.com/thtbee/nectarlink/issues/913)).
+- **Arrange Home your way.** Each card on the PC's Home has a **…** menu (or right-click it) to
+  move it up, down or to another column, pick its size, make it wide, hide it, or choose what it
+  shows. **Customize** (or `Ctrl+E`) shows every card's sizes and a bar with Undo, Redo, Reset and
+  **Add cards**, which also lists what's on Home. Each phone keeps its own Home, and **Use for all
+  phones** shares one. Everything works from the keyboard and with a screen reader. Now playing is
+  its own card that steps aside while nothing plays, the camera tiles moved into Quick actions, and
+  calls and transfers stay at the top. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#476](https://github.com/thtbee/nectarlink/issues/476)).
 - **One icon set across the Android app.** Every screen, widget and Quick Settings tile on the phone
   now uses Material Symbols Rounded with the same metaphors as the PC app (paper-plane send,
   dashboard Deck, Material gear and USB), filled icons for selected tabs, active toggles and
@@ -275,6 +293,14 @@ change things that need a step from you, and its notes say so.
   [@Nillkerson](https://github.com/Nillkerson) for the idea
   ([#720](https://github.com/thtbee/nectarlink/issues/720),
   [#974](https://github.com/thtbee/nectarlink/pull/974)).
+- **The phone's camera in its own window.** **Open in a window** on the **Phone as webcam** tile,
+  or on the webcam card on Home, shows the camera in a window you can move, resize and keep on
+  top. It keeps the picture's shape as you resize it, turns it a quarter at a time and switches
+  between the front and back cameras. It shows the same picture the webcam sends, so a video call
+  keeps its camera while the window is open. If the camera wasn't on, the window starts it, and
+  closing the window stops it again. Thanks to [@jamsun](https://github.com/jamsun) for asking
+  ([Discussion #941](https://github.com/thtbee/nectarlink/discussions/941),
+  [#857](https://github.com/thtbee/nectarlink/issues/857)).
 - **Mark unread and delete on the phone too.** With the `Elevated` helper running, Messages can
   change the phone's own messages. **Mark as unread** marks the conversation's latest text, or the
   messages you chose, unread on the phone when **Sync read state with the phone** is on (the
@@ -312,6 +338,27 @@ change things that need a step from you, and its notes say so.
   plugin no longer needs a modified NectarLink. The guide has a page for Niri and Noctalia.
   Thanks to [@vladikchi](https://github.com/vladikchi) for the plugin and the write-ups
   ([D511](https://github.com/thtbee/nectarlink/discussions/511)).
+- **Browse the phone's files in NectarLink.** The Photos page has a **Files** view of the phone's
+  storage: folders and files with their icons, sizes and dates, breadcrumbs, places for the usual
+  folders, sort, and search in the folder. Open a file in the PC's app for it, save files and
+  whole folders to the PC, drag files in (or click **Add files**) to send them to the folder shown,
+  rename, make folders, and delete. Delete asks first and says where things go: photos, videos and
+  music to the phone's trash, other files for good. A file that could run a program doesn't open
+  from the phone, and the copy Open makes is marked as a download. It works with the keyboard and
+  screen readers, and uses the same **Browse this phone's storage** switch on the phone as File
+  Explorer. Thanks to [@mdziczkowski](https://github.com/mdziczkowski) and to the reporter of
+  [#734](https://github.com/thtbee/nectarlink/issues/734) for asking
+  ([#761](https://github.com/thtbee/nectarlink/issues/761),
+  [#734](https://github.com/thtbee/nectarlink/issues/734)).
+- **Drag files out of the mirror onto your PC.** **Drag files to your PC** in a mirroring or
+  app window's toolbar opens a tray with the phone's latest photos and videos, the newest files
+  in its Download folder, and what it just shared with the PC. Drag one onto the desktop, a
+  folder or an app. A file that isn't on the PC yet comes over first, with its progress on the
+  tile, and the drag starts as soon as it's here. Files the phone shares while its window is
+  open also show in a chip you can drag straight out. The screen-edge drop pill leaves all of
+  these alone, so one let go over it isn't sent back to the phone. Dropping files from the PC
+  onto the window still sends them to the phone. Thanks to [@aihehye](https://github.com/aihehye) for
+  the idea ([Discussion #845](https://github.com/thtbee/nectarlink/discussions/845)).
 - **Choose what each click on the tray icon does.** Left-click, double-click, middle-click and
   middle double-click can each open NectarLink, show or hide its window, open the Command
   palette, jump to Messages, Calls, Notifications, Photos, Apps or Deck, show Now playing or the

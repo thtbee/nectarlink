@@ -247,7 +247,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         setPcAudio = { pc, volume, muted, keys -> setPcAudio(pc, volume, muted, byKeys = keys) },
     ) { pc, player, action, position ->
         command { it.mediaCommand(pc, player, action, position) }
-    }.also { it.volumeKeys(app.nectarlink.android.ui.Preferences.isVolumeKeysControlPcEnabled(this.context)) }
+    }.also {
+        it.volumeKeys(app.nectarlink.android.ui.Preferences.isVolumeKeysControlPcEnabled(this.context))
+        it.showNotification(app.nectarlink.android.ui.Preferences.isPcMediaNotificationEnabled(this.context))
+    }
 
     private fun syncActiveMediaColor() {
         val nextColor = phoneMedia.activeSeedColor ?: pcMedia.activeSeedColor
@@ -2905,6 +2908,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // ...and look after its apps through the shell helper (#762); the
             // system service has no calls for it.
             (if (Elevated.supportsAppManage) listOf("mirror.apps.manage") else emptyList()) +
+            // Several of the PC's fingers at once, for key mapping in games (#739).
+            (if (Elevated.supportsMultiTouch) listOf("mirror.touch.multi") else emptyList()) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) listOf("mirror.pointer") else emptyList()) +
             // Asked for when a PC wants the sound, or streamed via Elevated helper.

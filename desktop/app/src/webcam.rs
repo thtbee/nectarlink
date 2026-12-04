@@ -103,6 +103,8 @@ static PREVIEW_ACTIVE: AtomicBool = AtomicBool::new(false);
 struct PreviewRequests(AtomicU32);
 const HOME_PREVIEW: u32 = 1 << 0;
 const SETTINGS_PREVIEW: u32 = 1 << 1;
+/// The camera window (Discussion 941), which outlives the main window.
+const WINDOW_PREVIEW: u32 = 1 << 2;
 impl PreviewRequests {
     fn set(&self, bit: u32, requested: bool) -> bool {
         let mask = if requested {
@@ -112,8 +114,10 @@ impl PreviewRequests {
         };
         mask != 0
     }
-    fn clear(&self) {
-        self.0.store(0, Ordering::Release);
+    /// Drops the main window's pages' requests; returns whether the
+    /// camera window still wants pictures.
+    fn clear_pages(&self) -> bool {
+        self.0.fetch_and(WINDOW_PREVIEW, Ordering::AcqRel) & WINDOW_PREVIEW != 0
     }
 }
 static PREVIEW_DEMAND: PreviewRequests = PreviewRequests(AtomicU32::new(0));
@@ -511,6 +515,7 @@ pub fn set_preview_visible(owner: &str, active: bool) {
     let bit = match owner {
         "home" => HOME_PREVIEW,
         "settings" => SETTINGS_PREVIEW,
+        "window" => WINDOW_PREVIEW,
         _ => return,
     };
     set_preview_demand(bit, active);
@@ -530,10 +535,10 @@ fn set_preview_demand(bit: u32, requested: bool) {
 }
 
 /// Releases the idle preview image and any local-only shared mapping when the
-/// main window closes to the tray.
+/// main window closes to the tray. An open camera window keeps its pictures.
 pub fn release_idle_resources() {
-    PREVIEW_DEMAND.clear();
-    PREVIEW_ACTIVE.store(false, Ordering::Release);
+    let window_wants = PREVIEW_DEMAND.clear_pages();
+    PREVIEW_ACTIVE.store(window_wants, Ordering::Release);
     let is_streaming = state(|s| {
         let streaming = matches!(s.phase, Phase::Streaming { .. });
         if !streaming && !s.mapping_global {
@@ -541,7 +546,7 @@ pub fn release_idle_resources() {
         }
         streaming
     });
-    if !is_streaming {
+    if !is_streaming && !window_wants {
         ffi::video_clear(PREVIEW_STREAM);
     }
 }
@@ -978,8 +983,22 @@ mod tests {
         assert!(requests.set(HOME_PREVIEW, false));
         assert!(!requests.set(SETTINGS_PREVIEW, false));
         assert!(requests.set(HOME_PREVIEW, true));
-        requests.clear();
+        assert!(!requests.clear_pages());
         assert!(!requests.set(SETTINGS_PREVIEW, false));
+    }
+
+    #[test]
+    fn the_camera_window_keeps_its_pictures_when_the_main_window_closes() {
+        let requests = PreviewRequests(AtomicU32::new(0));
+        assert!(requests.set(HOME_PREVIEW, true));
+        assert!(requests.set(WINDOW_PREVIEW, true));
+        assert!(requests.clear_pages());
+        // Home's request went with the main window; the window's stays.
+        assert!(!requests.set(WINDOW_PREVIEW, false));
+        assert!(requests.set(SETTINGS_PREVIEW, true));
+        assert!(requests.set(WINDOW_PREVIEW, true));
+        assert!(requests.set(SETTINGS_PREVIEW, false));
+        assert!(!requests.set(WINDOW_PREVIEW, false));
     }
 
     #[test]

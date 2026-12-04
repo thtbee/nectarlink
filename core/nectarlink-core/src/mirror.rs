@@ -263,6 +263,13 @@ pub(crate) async fn input(
     if !input.is_valid() {
         return Err(Error::Protocol("invalid input".into()));
     }
+    // A phone before #739 reads every finger as the first one, so it never
+    // hears of a second.
+    if let MirrorInput::Touch { pointer: 1.., .. } = input
+        && !shared.offers(&session.peer, mirror::TOUCH_MULTI)?
+    {
+        return Err(Error::Unsupported);
+    }
     session.send(input_envelope(&input, mirroring)?).await
 }
 

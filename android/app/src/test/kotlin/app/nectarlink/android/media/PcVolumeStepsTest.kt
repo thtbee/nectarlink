@@ -49,4 +49,56 @@ class PcVolumeStepsTest {
             assertEquals(step, PcMedia.toSteps(step * 100 / PcMedia.VOLUME_STEPS))
         }
     }
+
+    @Test
+    fun renderActionHidesOnlyNotificationWhenDisabledWithActivePlayer() {
+        assertEquals(PcMedia.RenderAction.HideAll, PcMedia.renderAction(hasPlayer = false, showNotification = true))
+        assertEquals(PcMedia.RenderAction.HideAll, PcMedia.renderAction(hasPlayer = false, showNotification = false))
+        assertEquals(PcMedia.RenderAction.HideNotification, PcMedia.renderAction(hasPlayer = true, showNotification = false))
+        assertEquals(PcMedia.RenderAction.ShowNotification, PcMedia.renderAction(hasPlayer = true, showNotification = true))
+    }
+
+    @Test
+    fun volumeKeysDoNotRouteWhenPcMediaNotificationIsDisabled() {
+        assertTrue(
+            PcMedia.shouldRouteVolumeKeys(
+                showNotification = true,
+                volumeKeys = true,
+                pcPlaying = true,
+                phonePlaying = false,
+            ),
+        )
+        assertFalse(
+            PcMedia.shouldRouteVolumeKeys(
+                showNotification = false,
+                volumeKeys = true,
+                pcPlaying = true,
+                phonePlaying = false,
+            ),
+        )
+        assertFalse(
+            PcMedia.shouldRouteVolumeKeys(
+                showNotification = true,
+                volumeKeys = false,
+                pcPlaying = true,
+                phonePlaying = false,
+            ),
+        )
+        assertFalse(
+            PcMedia.shouldRouteVolumeKeys(
+                showNotification = true,
+                volumeKeys = true,
+                pcPlaying = false,
+                phonePlaying = false,
+            ),
+        )
+        assertFalse(
+            PcMedia.shouldRouteVolumeKeys(
+                showNotification = true,
+                volumeKeys = true,
+                pcPlaying = true,
+                phonePlaying = true,
+            ),
+        )
+    }
 }

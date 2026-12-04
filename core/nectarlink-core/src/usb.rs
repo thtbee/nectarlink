@@ -1247,7 +1247,11 @@ async fn relay_until_silent(
         // datagram written apart made two (and two TCP segments, with Nagle off).
         let mut batch = vec![0u8; RELAY_BATCH_BYTES];
         loop {
-            let (n, mut from) = udp_recv.recv_from(&mut batch[2..FRAME_ROOM]).await?;
+            let (n, mut from) = match udp_recv.recv_from(&mut batch[2..FRAME_ROOM]).await {
+                Ok(got) => got,
+                Err(e) if reports_a_closed_port(&e) => continue,
+                Err(e) => return Err(e),
+            };
             let mut len = 0;
             if n > 0 {
                 batch[..2].copy_from_slice(&(n as u16).to_be_bytes());
@@ -1263,6 +1267,7 @@ async fn relay_until_silent(
                         from = at;
                     }
                     Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
+                    Err(e) if reports_a_closed_port(&e) => {}
                     // Reported after what's gathered goes out, as it would have been.
                     Err(e) => {
                         failed = Some(e);
@@ -1311,6 +1316,17 @@ async fn relay_until_silent(
         _ = tcp_to_udp => {}
         () = watch.silent_for(silence_limit) => tracing::info!("USB tunnel stopped answering; closing it"),
     }
+}
+
+/// Whether a failed receive on a bridge's UDP socket only reports that an earlier
+/// datagram found its port closed: Windows fails the socket's next receive with
+/// `WSAECONNRESET` on the ICMP "port unreachable" for an unconnected socket's send.
+/// A bridge answers whichever local socket sent last, and the PC's tunnel probe
+/// (`Shared::probe_usb_tunnel`) closes its own once it has dialed through, so the
+/// phone's last word to the probe can find it closed. The socket itself is fine,
+/// and the tunnel must stay up for the dial that comes next.
+fn reports_a_closed_port(e: &std::io::Error) -> bool {
+    matches!(e.kind(), std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionRefused)
 }
 
 /// Since when a tunnel's frames have gone out with nothing coming back, and a
@@ -2160,6 +2176,59 @@ mod tests {
             tokio::time::timeout(Duration::from_millis(50), &mut relay).await.is_err(),
             "a tunnel that is being answered must not be closed"
         );
+        relay.abort();
+    }
+
+    /// The PC's tunnel probe dials through the bridge from a socket of its own and closes
+    /// it, and the phone's last word to the probe comes back after that. Windows reports
+    /// the closed port on the bridge's next receive; the tunnel stays up for the dial that
+    /// comes next.
+    #[tokio::test]
+    async fn a_tunnel_outlives_an_answer_to_a_socket_that_closed() {
+        let (near, mut far) = tcp_pair().await;
+        let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let bridge = udp.local_addr().unwrap();
+        let mut relay = tokio::spawn(relay_until_silent(
+            near,
+            udp,
+            SocketAddr::from((Ipv4Addr::LOCALHOST, 9)),
+            CancellationToken::new(),
+            Duration::from_secs(30),
+        ));
+        async fn read_frame(far: &mut TcpStream) -> Vec<u8> {
+            let mut len = [0u8; 2];
+            far.read_exact(&mut len).await.unwrap();
+            let mut body = vec![0u8; u16::from_be_bytes(len) as usize];
+            far.read_exact(&mut body).await.unwrap();
+            body
+        }
+
+        let probe = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        probe.send_to(b"probe", bridge).await.unwrap();
+        assert_eq!(read_frame(&mut far).await, b"probe");
+        drop(probe);
+        // The answer goes to the probe's port, closed by now.
+        far.write_all(&[0, 4]).await.unwrap();
+        far.write_all(b"late").await.unwrap();
+        // Room for the closed port to be reported, if it is.
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(
+            tokio::time::timeout(Duration::from_millis(10), &mut relay).await.is_err(),
+            "the tunnel closed over an answer to a socket that had closed"
+        );
+
+        let dial = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        dial.send_to(b"dial", bridge).await.unwrap();
+        let carried = tokio::time::timeout(Duration::from_secs(5), read_frame(&mut far)).await;
+        assert_eq!(carried.expect("the next dial goes through"), b"dial");
+        far.write_all(&[0, 2]).await.unwrap();
+        far.write_all(b"ok").await.unwrap();
+        let mut buf = [0u8; 16];
+        let (n, _) = tokio::time::timeout(Duration::from_secs(5), dial.recv_from(&mut buf))
+            .await
+            .expect("the answer reaches the dial")
+            .unwrap();
+        assert_eq!(&buf[..n], b"ok");
         relay.abort();
     }
 

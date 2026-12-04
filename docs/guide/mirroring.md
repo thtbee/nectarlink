@@ -41,6 +41,20 @@ Once `Assist` or `Elevated` is enabled on your phone:
 
 On Xiaomi, Redmi and POCO phones, `Elevated` control also needs **USB debugging (Security settings)** turned on in **Developer options**.
 
+### Dragging Files from the Mirror onto Your PC
+
+Files go the other way too: from the phone onto your desktop, into a folder, or into any app on the PC. Click **Drag files to your PC** (the download arrow) in the toolbar of a mirroring or app window. A tray opens over the bottom of the picture:
+
+- **Just shared**: files you sent to this PC from the phone while its window was open. Share from any app on the phone and pick **NectarLink**, and the file shows up here.
+- **Photos**: the phone's 30 latest photos and videos.
+- **Downloads**: the 30 newest files in the phone's `Download` folder.
+
+Press a tile and drag it where you want it. A file that isn't on the PC yet comes over first: the tile shows how far along it is, and the drag starts as soon as it's here, even if you're still holding it. Small files come over when you rest the pointer on them, so they're usually ready before you press. Hover a tile that's coming over and click the **x** to stop it. Closing the tray stops what's still on its way.
+
+When the phone sends a file while its window is open, a chip with its name shows over the picture for a moment. Drag the chip straight onto your PC, or click it to open the tray.
+
+**Photos** needs **Photos** and **Files** turned on for the phone, and photo access allowed on it. **Downloads** needs the phone to let this PC browse its files (the `storage` permission). A section the phone doesn't allow says how to turn it on; one an older phone doesn't offer isn't shown. **Just shared** works with every phone.
+
 ### Mirror Toolbar and Keyboard Shortcuts
 
 The `mirror` window header includes quick controls and keyboard shortcuts:
@@ -53,9 +67,11 @@ The `mirror` window header includes quick controls and keyboard shortcuts:
 | **Keep phone awake** | Toolbar icon | Prevents your phone's screen timeout from locking the device while mirroring is active. |
 | **Turn phone screen off** | Toolbar icon (`Elevated`) | Blanks your phone's physical OLED/LCD display while the `mirror` window continues running on your PC, and turns the physical display back on automatically when mirroring stops. |
 | **Lock phone** | Toolbar icon | Locks the phone, as its power button would. Shows when you can control the phone. |
+| **Drag files to your PC** | Toolbar icon | Opens the tray of the phone's files to drag onto the PC. See [Dragging Files from the Mirror onto Your PC](#dragging-files-from-the-mirror-onto-your-pc). |
 | **Play the sound on the phone / here** | Toolbar icon | Stops sending the phone's sound to the PC so the phone plays it again, or brings it back to the PC. While it's on the phone, new mirroring leaves it there. |
 | **Hide the toolbar** | `Ctrl+Shift+T` | Hides the toolbar in every mirroring and app window, so it no longer covers the top corner of the app. `Ctrl+Shift+T` in a window, or **Settings › Screen › Toolbar in mirroring and app windows**, shows it again. |
 | **Toolbar beside the picture** | **Settings › Screen** | Gives the toolbar a strip of its own beside the phone's picture, so it never covers the app's buttons. The window grows by the strip, and the toolbar stays in view. Drag it by its grip to the top or the bottom, or to the left or the right for the side bar. |
+| **Key mapping** | Controller icon (`Elevated`), `` ` `` | Turns keys and mouse buttons into touches for games. See [Key Mapping for Games](#key-mapping-for-games). |
 | **Toolbar layout** | Right-click the toolbar | Picks how the toolbar lays out its buttons, in every mirroring and app window. Also in **Settings › Screen › Toolbar layout**. See below. |
 
 #### Toolbar layouts
@@ -67,6 +83,50 @@ A narrow, phone-shaped window doesn't have room for every button in one row. Rig
 - **Compact**: one short row with Copy screenshot, Record, Fullscreen, the sound button and **More**. **More** opens a menu with the other buttons, which work as they do in the row.
 
 Back, Home and Recent apps keep their own pill in every layout: beside the toolbar or under it, or at the other end of the side bar's strip. In fullscreen the toolbar still shows when the pointer reaches the top edge, in the layout you picked.
+
+### Key Mapping for Games
+
+With `Elevated` on the phone, the mirror window can turn your keyboard and mouse into touches for games made for touch screens. Several keys work at once, so you can move and use skills together.
+
+1. Click the controller button in the window's toolbar, then **New profile**. The editor opens on the picture.
+2. Right-click the picture and pick **Add tap here** or **Add joystick here**. A tap waits for its key: press it. A joystick starts on `W` `A` `S` `D`.
+3. Drag an item to move it, and drag a joystick's edge to make it bigger or smaller. Click an item, then press a key (or a mouse button, for a tap) to change it; for a joystick, press its keys for up, left, down and right in turn.
+4. Name the profile at the top, and click **Done**.
+5. Turn mapping on with **Use key mapping** in the same menu, or the `` ` `` key (left of `1`). Press it again to type normally.
+
+How each item plays:
+
+- **Tap**: holds a finger on its spot while you hold its key.
+- **Joystick**: puts a finger on its middle with the first of its keys and slides it the way the keys point, diagonals included. Let go and it slides back and lifts.
+
+Keys you didn't map keep doing what they do in the mirror window, and the left mouse button stays your own finger on the picture unless you map it. Mapped mouse buttons count only while mapping is on.
+
+The editor works from the keyboard too: `Tab` picks an item, the arrow keys nudge it (with `Shift`, further), `Enter` waits for its key, `Delete` removes it, `Ctrl+Z` undoes, and the menu key adds a tap or joystick. `F2` goes to the name, and `Ctrl+S` saves like **Done**. `Esc` stops waiting for a key, then clears the selection; with nothing selected, it closes the editor like **Cancel**. Nothing is saved until **Done**, and with unsaved changes, `Esc` and **Cancel** ask first: **Discard** throws them away, **Keep editing** (or `Esc` again) goes back to the editor.
+
+A profile is made for the way the phone was turned when you made it, landscape or portrait, and works only that way up. In an app window, the profile made for that app is picked when it opens; on the whole screen, the one you used last. Mapping always starts off, so typing in a game's chat isn't eaten. Faint labels show the keys on the picture while mapping is on; **Show keys on the picture** hides them.
+
+Profiles are small files you can share. **Export…** saves one; **Import…** adds one someone gave you. A file that isn't a key mapping, or has anything off the screen, is refused with **This isn't a key mapping NectarLink can read.** The format:
+
+```json
+{
+  "format": 1,
+  "name": "My game",
+  "app": "com.example.game",
+  "orientation": "landscape",
+  "switch_key": "Backquote",
+  "items": [
+    { "type": "tap", "key": "KeyE", "x": 0.82, "y": 0.64 },
+    { "type": "joystick", "x": 0.15, "y": 0.72, "r": 0.08,
+      "keys": { "up": "KeyW", "left": "KeyA", "down": "KeyS", "right": "KeyD" } }
+  ]
+}
+```
+
+Positions are fractions of the phone's screen (0 to 1, from the left and the top). A joystick's `r` is how far its finger goes, as a fraction of the screen's width. Keys are named by where they sit on a US keyboard (the web's `KeyboardEvent.code` names, plus `MouseRight`, `MouseMiddle`, `MouseX1` and `MouseX2`), so a profile works on any keyboard layout. `app` is optional.
+
+Some online games don't allow key mapping and may treat it as cheating, so check the game's rules first. NectarLink says so the first time you turn it on.
+
+Key mapping needs `Elevated` started through Wireless debugging, Shizuku or root, which can hold several fingers down at once. It isn't offered with `Assist` or with the custom ROM's NectarLink Services.
 
 ### Opening Phone Apps in Their Own PC Windows (`app window`)
 
@@ -141,12 +201,15 @@ On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for
 ## Data and Privacy
 
 - **Live streaming only**: Video frames and audio samples are encoded in hardware, transmitted directly over your end-to-end encrypted QUIC connection, and decoded into GPU textures in memory. Nothing is recorded to disk unless you explicitly press **Save screenshot** (`Ctrl+S`) or **Record video** (`Ctrl+R`).
+- **Files dragged out of the mirror**: A photo or file brought over for a drag waits in NectarLink's cache folder until it's dropped. Each one goes after an hour, the oldest go first beyond 2 GB, and all of them go when NectarLink quits or starts, or when you unpair the phone. They don't show in **Transfers** or **Timeline**. Files you dropped stay where you dropped them.
+- **Screen-edge file drop**: The pill leaves the files a mirror window offers alone, both the ones brought over for a drag and the ones under **Just shared**, so one let go over it isn't sent back to the phone it came from.
 - **Session log in `Timeline`**: When a mirroring session ends, `Timeline` records a single summary entry noting the device name and session duration (without storing any video or screenshots).
 - **Your phone's app list**: It goes to the PC only when **Apps** asks for it. Turned-off apps are listed only for a PC that can look after them, and the PC never saves them. Neither side logs which apps you have or which one you managed.
 - **Consent and visibility**: Phone-to-PC mirroring shows a persistent **Sharing your screen with `<PC>`** notification on your phone with a **Stop** button (and an **app is open in a window on a PC** notification with **Close all** when using `app window` streaming). PC-to-phone reverse mirroring requires PC consent and shows a persistent **Stop sharing** banner on the PC.
 
 ## Limits
 
+- **Dragging from inside a phone app**: Android doesn't show the PC a drag inside a phone app, so a long press in Google Photos or Files can't be pulled past the window's edge. Share it to NectarLink instead (it shows up under **Just shared**), or pick it in the tray.
 - **`FLAG_SECURE` Protected Content**: Android apps that set the `FLAG_SECURE` window flag (such as banking apps, password managers, and DRM-protected video streaming apps like Netflix) render black inside `Standard` and `Assist` `MediaProjection` streams by Android OS design.
 - **Audio Capture Rules and `REMOTE_SUBMIX`**: Standard Android 10+ `AudioPlaybackCapture` captures apps that allow playback capture (`USAGE_MEDIA`, `USAGE_GAME`). Apps that opt out of playback capture in their manifest cannot be captured at `Standard` or `Assist`. At `Elevated`, NectarLink attempts internal audio capture via `REMOTE_SUBMIX` (`UID 2000`), which works on AOSP/Pixel builds but may be blocked by custom SELinux policies on some OEM ROMs (falling back automatically to standard playback capture).
 - **HarmonyOS 5 and later**: The phone's screen shows on the PC, but HarmonyOS doesn't let Android apps control it, so `Assist` and `Elevated` can't be turned on. The mirror window says so and shows no controls that need them. HarmonyOS 4 and older work like Android.

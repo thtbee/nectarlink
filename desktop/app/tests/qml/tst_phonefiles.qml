@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// The phone's files in the Photos page (#761, #734): the Files view lists
+// a folder, picks rows by click and by keyboard, asks before deleting (to
+// the trash or for good, as the rows say), renames and says what's locked.
+Item {
+    id: root
+    width: 1100
+    height: 720
+
+    PhoneFilesPane {
+        id: pane
+        anchors.fill: parent
+        deviceId: "phone"
+        deviceName: "Pixel"
+        sections: [{ value: "photos", label: "Photos" }, { value: "files", label: "Files" }]
+    }
+
+    function find(item, name) {
+        if (item.objectName === name)
+            return item
+        const kids = item.children
+        for (let i = 0; i < kids.length; i++) {
+            const found = find(kids[i], name)
+            if (found)
+                return found
+        }
+        return null
+    }
+
+    function listDownload() {
+        PhoneFiles.folder = "Download"
+        PhoneFiles.fill("Download", [
+            PhoneFiles.row("Receipts", true, false),
+            PhoneFiles.row("IMG_1.jpg", false, true),
+            PhoneFiles.row("IMG_2.jpg", false, true),
+            PhoneFiles.row("report.pdf", false, false)
+        ])
+    }
+
+    TestCase {
+        name: "PhoneFiles"
+        when: windowShown
+
+        function init() {
+            PhoneFiles.reset()
+            AppController.featureStates = { "files.browse_phone": { state: "available" } }
+            AppController.capsRevision++
+            pane.confirmDeleteTimeoutMs = 5000
+            pane.active = false
+            pane.active = true
+            root.listDownload()
+            pane.clearSelection()
+        }
+
+        function test_it_lists_the_phone_when_shown_and_lets_go_when_hidden() {
+            compare(PhoneFiles.opened[PhoneFiles.opened.length - 1], "phone")
+            compare(pane.rows.length, 4)
+            const list = find(pane, "filesList")
+            verify(list.visible)
+            compare(list.count, 4)
+            const hides = PhoneFiles.hides
+            pane.active = false
+            compare(PhoneFiles.hides, hides + 1)
+        }
+
+        function test_nothing_is_asked_while_the_phone_doesnt_share() {
+            PhoneFiles.reset()
+            AppController.featureStates = { "files.browse_phone": { state: "locked", reason: "phone_allows" } }
+            AppController.capsRevision++
+            pane.active = false
+            pane.active = true
+            compare(PhoneFiles.opened.length, 0, "a locked view doesn't ask the phone")
+            verify(!pane.available)
+            verify(!find(pane, "filesList").visible)
+        }
+
+        function test_clicks_pick_one_ctrl_adds_shift_runs() {
+            pane.selectOnly(1)
+            compare(pane.selectedPaths, ["Download/IMG_1.jpg"])
+            pane.toggleAt(3)
+            compare(pane.selectedCount, 2)
+            pane.toggleAt(3)
+            compare(pane.selectedPaths, ["Download/IMG_1.jpg"], "again takes it out")
+            pane.selectRange(3)
+            compare(pane.selectedCount, 3, "from the last one picked to this one")
+            pane.selectAll()
+            compare(pane.selectedCount, 4)
+        }
+
+        function test_the_keyboard_moves_picks_and_opens() {
+            const list = find(pane, "filesList")
+            list.forceActiveFocus()
+            keyClick(Qt.Key_Down)
+            compare(list.currentIndex, 0)
+            compare(pane.selectedPaths, ["Download/Receipts"])
+            keyClick(Qt.Key_Down, Qt.ShiftModifier)
+            compare(pane.selectedCount, 2, "Shift runs on")
+            keyClick(Qt.Key_Up)
+            keyClick(Qt.Key_Return)
+            compare(PhoneFiles.folders, ["Download/Receipts"], "a folder opens in the list")
+            keyClick(Qt.Key_End)
+            keyClick(Qt.Key_Return)
+            compare(PhoneFiles.files, ["Download/report.pdf"], "a file opens in its app")
+            keyClick(Qt.Key_A, Qt.ControlModifier)
+            compare(pane.selectedCount, 4)
+            keyClick(Qt.Key_Escape)
+            compare(pane.selectedCount, 0)
+            keyClick(Qt.Key_Backspace)
+            compare(PhoneFiles.folders[PhoneFiles.folders.length - 1], "", "up to the phone's storage")
+        }
+
+        function test_photos_go_to_the_trash_after_asking() {
+            pane.selectOnly(1)
+            pane.toggleAt(2)
+            verify(pane.allMedia)
+            const button = find(pane, "filesDelete")
+            verify(button.visible)
+            button.clicked()
+            verify(pane.confirmDelete)
+            compare(PhoneFiles.deleted.length, 0, "the first press only asks")
+            compare(button.text, "Move to the phone's trash?")
+            button.clicked()
+            compare(PhoneFiles.deleted, ["Download/IMG_1.jpg", "Download/IMG_2.jpg"])
+            verify(!PhoneFiles.deletedForGood, "photos only go to the trash")
+            compare(pane.selectedCount, 0)
+        }
+
+        function test_other_files_say_they_go_for_good() {
+            pane.selectOnly(1)
+            pane.toggleAt(3)
+            verify(!pane.allMedia)
+            const button = find(pane, "filesDelete")
+            button.clicked()
+            compare(button.text, "Delete for good?")
+            button.clicked()
+            compare(PhoneFiles.deleted, ["Download/IMG_1.jpg", "Download/report.pdf"])
+            verify(PhoneFiles.deletedForGood)
+        }
+
+        function test_a_delete_that_asked_lets_go() {
+            pane.confirmDeleteTimeoutMs = 50
+            pane.selectOnly(3)
+            pane.deleteSelected()
+            verify(pane.confirmDelete)
+            tryCompare(pane, "confirmDelete", false, 1000)
+            pane.deleteSelected()
+            verify(pane.confirmDelete)
+            pane.selectOnly(2)
+            verify(!pane.confirmDelete, "another pick asks again")
+            compare(PhoneFiles.deleted.length, 0)
+        }
+
+        function test_nothing_changes_while_the_phone_is_away() {
+            PhoneFiles.connected = false
+            verify(!pane.canChange)
+            pane.selectOnly(3)
+            pane.deleteSelected()
+            pane.deleteSelected()
+            compare(PhoneFiles.deleted.length, 0)
+            verify(!find(pane, "filesDelete").enabled)
+            PhoneFiles.connected = true
+            PhoneFiles.canWrite = false
+            verify(!pane.canChange, "a phone that takes no changes")
+            verify(!find(pane, "filesDelete").visible)
+        }
+
+        function test_a_refresh_keeps_whats_still_there_picked() {
+            pane.selectOnly(1)
+            pane.toggleAt(3)
+            PhoneFiles.fill("Download", [PhoneFiles.row("Receipts", true, false), PhoneFiles.row("report.pdf", false, false)])
+            compare(pane.selectedPaths, ["Download/report.pdf"], "what left the folder leaves the selection")
+        }
+
+        function test_rename_says_why_it_cant_and_closes_when_it_can() {
+            pane.selectOnly(3)
+            pane.startRename()
+            const sheet = find(pane, "filesNameSheet")
+            verify(sheet.opened)
+            const field = find(pane, "filesNameField")
+            compare(field.text, "report.pdf")
+            compare(field.selectedText, "report", "the name without its extension is ready to type over")
+            PhoneFiles.nameReply = "There's already something called notes.pdf here."
+            field.text = "notes.pdf"
+            sheet.accept()
+            verify(sheet.opened)
+            compare(sheet.problem, PhoneFiles.nameReply)
+            PhoneFiles.nameReply = ""
+            field.text = "plan.pdf"
+            sheet.accept()
+            verify(!sheet.opened)
+            compare(PhoneFiles.renamed, [{ path: "Download/report.pdf", name: "plan.pdf" }])
+        }
+
+        function test_new_folder_takes_a_free_name() {
+            pane.startNewFolder()
+            const field = find(pane, "filesNameField")
+            compare(field.text, "New folder")
+            find(pane, "filesNameSheet").accept()
+            compare(PhoneFiles.madeFolders, ["New folder"])
+        }
+
+        function test_save_takes_whats_picked() {
+            pane.selectOnly(0)
+            pane.toggleAt(3)
+            find(pane, "filesSave").clicked()
+            compare(PhoneFiles.saved.length, 1)
+            compare(PhoneFiles.saved[0].paths, ["Download/Receipts", "Download/report.pdf"])
+            compare(PhoneFiles.saved[0].folder, "", "to where received files go")
+        }
+
+        function test_an_empty_folder_and_one_of_hidden_files() {
+            PhoneFiles.hidden = 2
+            PhoneFiles.fill("Download", [])
+            compare(pane.rows.length, 0)
+            verify(!find(pane, "filesList").visible)
+            PhoneFiles.revealHidden(true)
+            verify(PhoneFiles.showHidden)
+        }
+
+        function test_the_job_shows_with_stop() {
+            PhoneFiles.job = "save"
+            PhoneFiles.jobFiles = 4
+            PhoneFiles.jobFilesDone = 1
+            const bar = find(pane, "filesJob")
+            verify(bar.stoppable)
+            compare(bar.text, "Saving 1 of 4 files…")
+            verify(!pane.canChange, "one job at a time")
+            PhoneFiles.job = ""
+            verify(pane.canChange)
+        }
+    }
+}

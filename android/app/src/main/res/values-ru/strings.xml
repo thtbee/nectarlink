@@ -403,6 +403,8 @@
     <string name="action_remote_pc">Управление ПК</string>
     <string name="action_back">Назад</string>
     <string name="settings_remote">Управление ПК</string>
+    <string name="settings_pc_media_notification">Показывать медиа ПК в уведомлениях</string>
+    <string name="settings_pc_media_notification_hint">Показывает, что играет на ПК, в уведомлениях и элементах управления медиа на телефоне. «Сейчас играет» в приложении и виджеты продолжат работать при отключении.</string>
     <string name="settings_volume_keys_control_pc">Кнопки громкости управляют ПК</string>
     <string name="settings_volume_keys_control_pc_hint">Пока на ПК играет музыка или видео, кнопки громкости телефона меняют громкость ПК.</string>
     <string name="settings_pc_sound_buffer">Буфер звука с ПК</string>

@@ -40,11 +40,13 @@ import kotlinx.coroutines.launch
  * notification shade and Quick Settings player): a media session that
  * stands for the PC's player, and its notification. What the user presses
  * goes to the PC through [send]; the PC's new state comes back as an update.
+ * When [showNotification] is off, the notification and media session stay
+ * hidden while in-app Now playing, widgets, and artwork color keep updating.
  *
- * While a PC player plays and [volumeKeys] is on, the session's volume is
- * the PC's: Android then sends the phone's volume buttons to it, and
- * [setPcAudio] passes them on, marked as the buttons so a Windows PC shows
- * its volume pop-up (#643). Not while the phone plays something itself
+ * While a PC player plays, [showNotification] is on, and [volumeKeys] is on,
+ * the session's volume is the PC's: Android then sends the phone's volume buttons
+ * to it, and [setPcAudio] passes them on, marked as the buttons so a Windows PC
+ * shows its volume pop-up (#643). Not while the phone plays something itself
  * ([phonePlaying]): the buttons are the phone's then (#643).
  *
  * Applies snapshots in arrival order and decodes artwork off the main thread.
@@ -144,11 +146,19 @@ class PcMedia(
     /** Each PC's master volume, for the PCs whose volume this phone may set. */
     private var levels: Map<String, PcLevel> = emptyMap()
     private var volumeKeys = true
+    private var showNotification = true
     /** The PC the session's volume stands for, while it does. */
     private var remote: PcVolume? = null
 
     /** A PC's master volume (`0..=100`) and mute. */
     data class PcLevel(val volume: Int, val muted: Boolean)
+
+    internal enum class RenderAction {
+        HideAll,
+        HideNotification,
+        ShowNotification,
+    }
+
     private val stalePauseTimeout = Runnable { hide() }
 
     private val callback = object : MediaSession.Callback() {
@@ -237,6 +247,13 @@ class PcMedia(
         session?.let { route(it) }
     }
 
+    /** Whether PC media appears in Android's notifications and media controls (Settings). */
+    fun showNotification(enabled: Boolean) = main.post {
+        if (enabled == showNotification) return@post
+        showNotification = enabled
+        if (enabled) render() else hideNotification(cancelExisting = true)
+    }
+
     /** Asks the PC [pc]'s [player] to [action] (Play on phone's controls). */
     fun command(pc: String, player: String, action: MediaAction) = send(pc, player, action, null)
 
@@ -293,18 +310,20 @@ class PcMedia(
         }
 
         val first = preferred.entries.firstOrNull { it.value.playing } ?: preferred.entries.firstOrNull()
-        if (first == null) return hide()
+        val action = renderAction(hasPlayer = first != null, showNotification = showNotification)
+        if (first == null || action == RenderAction.HideAll) return hide()
         val (pc, player) = first
+        val nextSeed = player.artKey?.let { synchronized(art) { art["$pc/$it"]?.second } }
+        if (activeSeedColor != nextSeed) {
+            activeSeedColor = nextSeed
+            onSeedColorChanged()
+        }
+        if (action == RenderAction.HideNotification) return hideNotification()
         shown = pc to player
         val session = session ?: MediaSession(context, "NectarLink PC media").also {
             it.setCallback(callback, main)
             it.setSessionActivity(openApp())
             session = it
-        }
-        val nextSeed = player.artKey?.let { synchronized(art) { art["$pc/$it"]?.second } }
-        if (activeSeedColor != nextSeed) {
-            activeSeedColor = nextSeed
-            onSeedColorChanged()
         }
         val summary = nextSummaries.getValue(pc)
         val cleanTitle = summary.title
@@ -355,7 +374,14 @@ class PcMedia(
      */
     private fun route(session: MediaSession) {
         val (pc, player) = shown ?: return
-        val level = levels[pc]?.takeIf { volumeKeys && player.playing && !phonePlaying }
+        val level = levels[pc]?.takeIf {
+            shouldRouteVolumeKeys(
+                showNotification = showNotification,
+                volumeKeys = volumeKeys,
+                pcPlaying = player.playing,
+                phonePlaying = phonePlaying,
+            )
+        }
         if (level == null) {
             if (remote != null) {
                 remote = null
@@ -426,20 +452,28 @@ class PcMedia(
         }
     }
 
-    private fun hide() {
+    /** Releases the media session and cancels the notification, keeping in-app state and artwork color. */
+    private fun hideNotification(cancelExisting: Boolean = false) {
         main.removeCallbacks(stalePauseTimeout)
+        val hadActive = session != null || shown != null
         shown = null
         remote = null
-        if (activeSeedColor != null) {
-            activeSeedColor = null
-            onSeedColorChanged()
-        }
         session?.run {
             isActive = false
             release()
         }
         session = null
-        context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_TAG, NOTIFICATION_ID)
+        if (hadActive || cancelExisting) {
+            context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_TAG, NOTIFICATION_ID)
+        }
+    }
+
+    private fun hide() {
+        hideNotification(cancelExisting = true)
+        if (activeSeedColor != null) {
+            activeSeedColor = null
+            onSeedColorChanged()
+        }
     }
 
     private fun notification(
@@ -522,6 +556,21 @@ class PcMedia(
 
         /** Steps a volume may rise in one go without the user just before (#643). */
         internal const val MAX_JUMP = 6
+
+        /** What [render] should do with the media session and notification. */
+        internal fun renderAction(hasPlayer: Boolean, showNotification: Boolean): RenderAction = when {
+            !hasPlayer -> RenderAction.HideAll
+            !showNotification -> RenderAction.HideNotification
+            else -> RenderAction.ShowNotification
+        }
+
+        /** Whether Android's volume buttons should route to the shown PC. */
+        internal fun shouldRouteVolumeKeys(
+            showNotification: Boolean,
+            volumeKeys: Boolean,
+            pcPlaying: Boolean,
+            phonePlaying: Boolean,
+        ): Boolean = showNotification && volumeKeys && pcPlaying && !phonePlaying
 
         /** How recent a volume key or panel drag makes a bigger rise the user's own. */
         internal const val TOUCH_MS = 1_500L

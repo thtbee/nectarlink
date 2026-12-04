@@ -392,6 +392,8 @@
     <string name="action_remote_pc">控制电脑</string>
     <string name="action_back">返回</string>
     <string name="settings_remote">控制你的电脑</string>
+    <string name="settings_pc_media_notification">在通知中显示电脑媒体</string>
+    <string name="settings_pc_media_notification_hint">在手机的通知和媒体控制中显示电脑正在播放的内容。关闭后，应用内的“正在播放”和小组件仍可正常使用。</string>
     <string name="settings_volume_keys_control_pc">音量键控制电脑</string>
     <string name="settings_volume_keys_control_pc_hint">电脑播放音乐或视频时，手机的音量键会调节电脑的音量。</string>
     <string name="settings_pc_sound_buffer">电脑声音缓冲</string>
