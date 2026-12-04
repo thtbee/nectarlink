@@ -3284,6 +3284,7 @@ mod tests {
                 recording: false,
                 markers: Vec::new(),
                 open_on_arrival: false,
+                share_on_arrival: false,
             },
             peer_name: "Phone".into(),
             staging_dir: PathBuf::from("staging"),

@@ -24,8 +24,8 @@ use windows::{
             COLORREF, DRAGDROP_E_INVALIDHWND, HWND, LPARAM, LRESULT, POINT, POINTL, RECT, S_OK, WPARAM,
         },
         Graphics::Gdi::{
-            COLOR_HIGHLIGHT, EnumDisplayMonitors, GetMonitorInfoW, GetSysColorBrush, HDC, HMONITOR,
-            MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
+            EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+            MonitorFromPoint,
         },
         System::{
             Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, STGMEDIUM, TYMED_HGLOBAL},

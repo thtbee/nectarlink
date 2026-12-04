@@ -7090,7 +7090,7 @@ name"
         let before = Envelope::new(files::OFFER, &legacy).unwrap();
         let mut offer = before.body::<FilesOffer>().unwrap();
         assert!(!offer.share_on_arrival);
-        assert_eq!(Envelope::new(files::OFFER, &offer).unwrap().b, before.b);
+        assert_eq!(Envelope::new(files::OFFER, &offer).unwrap().to_cbor(), before.to_cbor());
 
         offer.share_on_arrival = true;
         let after = Envelope::new(files::OFFER, &offer).unwrap();
