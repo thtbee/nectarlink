@@ -77,7 +77,7 @@ Per paired device:
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Mark texts read on the phone** | **Off** | When you read an SMS conversation on your PC it is marked read on the phone too, so the phone's unread count and notification match. NectarLink presses the messaging app's own **Mark as read** button on the conversation's notification (needs notification access), and dismisses the notification if the app has no such button. With `Elevated` it also marks the texts read in the phone's messages directly. Nothing happens when the conversation has no notification on the phone and `Elevated` is off. |
+| **Sync read state with the phone** | **Off** | When you read an SMS conversation on your PC it is marked read on the phone too, so the phone's unread count and notification match. NectarLink presses the messaging app's own **Mark as read** button on the conversation's notification (needs notification access), and dismisses the notification if the app has no such button. With `Elevated` it also marks the texts read in the phone's messages directly. Nothing happens when the conversation has no notification on the phone and `Elevated` is off. Marking a conversation unread here marks it unread on the phone too (with `Elevated`), and only with this on. |
 | **Show chat apps in Messages** | **On** | Includes conversations from messaging apps like Telegram and WhatsApp alongside SMS. Their notifications still show when it's off. |
 
 ---

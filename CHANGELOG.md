@@ -10,7 +10,7 @@ change things that need a step from you, and its notes say so.
 
 - **Mark all as read in Messages.** The check mark next to **Refresh** marks every conversation
   read on the PC, or only the ones the filter shows (SMS or one app), and clears the badges. With
-  **Mark texts read on the phone** on, the phone marks those texts read too. Thanks to
+  **Sync read state with the phone** on, the phone marks those texts read too. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) for building it and to
   [@Del235](https://github.com/Del235) for asking
   ([#986](https://github.com/thtbee/nectarlink/issues/986)).
@@ -253,6 +253,16 @@ change things that need a step from you, and its notes say so.
   [@Nillkerson](https://github.com/Nillkerson) for the idea
   ([#720](https://github.com/thtbee/nectarlink/issues/720),
   [#974](https://github.com/thtbee/nectarlink/pull/974)).
+- **Mark unread and delete on the phone too.** With the `Elevated` helper running, Messages can
+  change the phone's own messages. **Mark as unread** marks the conversation's latest text, or the
+  messages you chose, unread on the phone when **Sync read state with the phone** is on (the
+  setting that was **Mark texts read on the phone**, still off by default). Deleting asks every
+  time: **Delete here and on the phone**, which can't be undone, or **Remove from this PC only**.
+  A conversation is deleted on the phone only up to the newest text the PC showed, so one that
+  just arrived stays. In the list, the badge now counts new texts, and a conversation that is
+  only unread is shown bold. Some messaging apps keep their own read state and may not follow.
+  Thanks to [@farfromrefug](https://github.com/farfromrefug)
+  ([#751](https://github.com/thtbee/nectarlink/pull/751)).
 - **Post-quantum encryption for connections.** The link between your devices and LocalSend
   transfers now agree their keys with X25519MLKEM768, which pairs the usual X25519 with the
   post-quantum ML-KEM, so traffic recorded today stays private even if a quantum computer can one
