@@ -17487,6 +17487,54 @@ Wymagania
     </message>
 </context>
 <context>
+    <name>TrayClickRows</name>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="39"/>
+        <source>Open Apps</source>
+        <translation>Otwórz Aplikacje</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="36"/>
+        <source>Open Calls</source>
+        <translation>Otwórz Połączenia</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="40"/>
+        <source>Open Deck</source>
+        <translation>Otwórz Deck</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="35"/>
+        <source>Open Messages</source>
+        <translation>Otwórz Wiadomości</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="37"/>
+        <source>Open Notifications</source>
+        <translation>Otwórz Powiadomienia</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="38"/>
+        <source>Open Photos</source>
+        <translation>Otwórz Zdjęcia</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="29"/>
+        <source>Show or hide window</source>
+        <translation>Pokaż lub ukryj okno</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="133"/>
+        <source>Tray double-click</source>
+        <translation>Podwójne kliknięcie w zasobniku</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="154"/>
+        <source>Tray middle double-click</source>
+        <translation>Podwójny środkowy klik w zasobniku</translation>
+    </message>
+</context>
+<context>
     <name>Unlock</name>
     <message>
         <location filename="rust_strings.h" line="831"/>

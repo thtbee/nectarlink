@@ -17453,6 +17453,49 @@ What it needs
     </message>
 </context>
 <context>
+    <name>TrayClickRows</name>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="39"/>
+        <source>Open Apps</source>
+        <translation>打开应用</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="36"/>
+        <source>Open Calls</source>
+        <translation>打开通话</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="35"/>
+        <source>Open Messages</source>
+        <translation>打开消息</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="37"/>
+        <source>Open Notifications</source>
+        <translation>打开通知</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="38"/>
+        <source>Open Photos</source>
+        <translation>打开照片</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="29"/>
+        <source>Show or hide window</source>
+        <translation>显示或隐藏窗口</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="133"/>
+        <source>Tray double-click</source>
+        <translation>托盘双击</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="154"/>
+        <source>Tray middle double-click</source>
+        <translation>托盘中键双击</translation>
+    </message>
+</context>
+<context>
     <name>Unlock</name>
     <message>
         <location filename="rust_strings.h" line="831"/>

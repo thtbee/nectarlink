@@ -17424,6 +17424,54 @@ What it needs
     </message>
 </context>
 <context>
+    <name>TrayClickRows</name>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="39"/>
+        <source>Open Apps</source>
+        <translation>Открыть Приложения</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="36"/>
+        <source>Open Calls</source>
+        <translation>Открыть Звонки</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="40"/>
+        <source>Open Deck</source>
+        <translation>Открыть Deck</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="35"/>
+        <source>Open Messages</source>
+        <translation>Открыть Сообщения</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="37"/>
+        <source>Open Notifications</source>
+        <translation>Открыть Уведомления</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="38"/>
+        <source>Open Photos</source>
+        <translation>Открыть Фото</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="29"/>
+        <source>Show or hide window</source>
+        <translation>Показать или скрыть окно</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="133"/>
+        <source>Tray double-click</source>
+        <translation>Двойной клик в трее</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="154"/>
+        <source>Tray middle double-click</source>
+        <translation>Двойной средний клик в трее</translation>
+    </message>
+</context>
+<context>
     <name>Unlock</name>
     <message>
         <location filename="rust_strings.h" line="831"/>

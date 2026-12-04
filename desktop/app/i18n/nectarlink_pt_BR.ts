@@ -17423,6 +17423,54 @@ O que precisa
     </message>
 </context>
 <context>
+    <name>TrayClickRows</name>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="39"/>
+        <source>Open Apps</source>
+        <translation>Abrir Aplicativos</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="36"/>
+        <source>Open Calls</source>
+        <translation>Abrir Chamadas</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="40"/>
+        <source>Open Deck</source>
+        <translation>Abrir Deck</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="35"/>
+        <source>Open Messages</source>
+        <translation>Abrir Mensagens</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="37"/>
+        <source>Open Notifications</source>
+        <translation>Abrir Notificações</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="38"/>
+        <source>Open Photos</source>
+        <translation>Abrir Fotos</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="29"/>
+        <source>Show or hide window</source>
+        <translation>Mostrar ou ocultar janela</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="133"/>
+        <source>Tray double-click</source>
+        <translation>Clique duplo na bandeja</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/TrayClickRows.qml" line="154"/>
+        <source>Tray middle double-click</source>
+        <translation>Clique duplo do meio na bandeja</translation>
+    </message>
+</context>
+<context>
     <name>Unlock</name>
     <message>
         <location filename="rust_strings.h" line="831"/>

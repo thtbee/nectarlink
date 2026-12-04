@@ -1537,7 +1537,8 @@ fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHa
     });
 }
 
-/// A click on the icon, as Qt reported it.
+/// A click on the icon, as Qt reported it. Qt has no middle double-click: the
+/// dispatcher takes two quick middle-clicks as one.
 pub(crate) fn parse_tray_click(line: &str) -> Option<Click> {
     match line.trim() {
         "LEFT_CLICK" => Some(Click::Left),
@@ -1692,6 +1693,10 @@ impl Tray {
                         }
                     };
                     for action in outcome.run {
+                        // As from the menu: the palette acts on the window that was in front.
+                        if action == TrayClickAction::CommandPalette {
+                            record_foreground_window();
+                        }
                         handler_clone.emit(TrayEvent::Click(action));
                     }
                 }

@@ -52,9 +52,9 @@ use windows::{
                 SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow, SetTimer, SetWindowLongW,
                 SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx,
                 WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU,
-                WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST,
-                WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-                WS_POPUP,
+                WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL,
+                WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE,
+                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
             },
         },
     },
@@ -964,6 +964,13 @@ fn on_click(hwnd: HWND, click: Click) {
     finish_click(hwnd, outcome);
 }
 
+/// The icon selected with the keyboard: runs at once, never waits for a second.
+fn on_key(hwnd: HWND) {
+    let action = tray_clicks::Actions::current().keyboard();
+    let outcome = CLICKS.with(|c| c.borrow_mut().key(action, double_click_time(), Instant::now()));
+    finish_click(hwnd, outcome);
+}
+
 fn run_click(hwnd: HWND, action: TrayClickAction) {
     match action {
         TrayClickAction::None => {}
@@ -976,6 +983,11 @@ fn run_click(hwnd: HWND, action: TrayClickAction) {
             if let Some(at) = at {
                 open_menu(hwnd, at);
             }
+        }
+        TrayClickAction::CommandPalette => {
+            // As from the menu or the shortcut: the palette acts on the window that was in front.
+            record_foreground_window();
+            emit(TrayEvent::Click(TrayClickAction::CommandPalette));
         }
         action => emit(TrayEvent::Click(action)),
     }
@@ -1131,7 +1143,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 }
                 NIN_KEYSELECT => {
                     let _ = refresh_icon_rect(hwnd, Some(pt));
-                    run_click(hwnd, tray_clicks::Actions::current().keyboard());
+                    on_key(hwnd);
                 }
                 WM_LBUTTONDBLCLK => {
                     let _ = refresh_icon_rect(hwnd, Some(pt));
@@ -1140,6 +1152,10 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 WM_MBUTTONUP => {
                     let _ = refresh_icon_rect(hwnd, Some(pt));
                     on_click(hwnd, Click::Middle);
+                }
+                WM_MBUTTONDBLCLK => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    on_click(hwnd, Click::MiddleDouble);
                 }
                 NIN_POPUPOPEN => {
                     if HOVER_FLYOUT.load(Ordering::Acquire) {
