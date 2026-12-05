@@ -651,6 +651,10 @@ impl AppState {
                 }
                 self.cleared.remove(&(*device, notification.key.clone()));
                 let alertable = self.is_alertable_notification(notification);
+                let existing_present = self
+                    .notifications
+                    .iter()
+                    .any(|n| n.device == *device && n.notification.key == notification.key);
                 let unchanged = alertable
                     && self.notifications.iter().any(|n| {
                         n.device == *device
@@ -666,7 +670,7 @@ impl AppState {
                     .notifications
                     .iter()
                     .any(|n| n.device == *device && n.notification.key == notification.key);
-                if alertable && !unchanged && kept {
+                if alertable && !unchanged && !(notification.silent && existing_present) && kept {
                     self.notification_alert_revision = self.notification_alert_revision.wrapping_add(1);
                     self.last_alert_notification = Some((*device, notification.key.clone()));
                 } else if !alertable
@@ -2126,6 +2130,15 @@ mod tests {
         assert_eq!(s.notification_alert_revision, rev_before + 1);
 
         // Removing the device clears the tracked last alert.
+        let mut silent_refresh = note("newest-at-cap", 6_000);
+        silent_refresh.silent = true;
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: silent_refresh });
+        assert_eq!(
+            s.notification_alert_revision,
+            rev_before + 1,
+            "silent update of existing key does not re-alert"
+        );
+
         s.apply(&NodeEvent::DeviceRemoved(phone));
         assert_eq!(s.last_alert_notification, None);
     }

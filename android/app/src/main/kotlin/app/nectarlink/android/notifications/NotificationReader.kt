@@ -54,7 +54,7 @@ internal class NotificationReader(private val context: Context) {
         val content = content(n, messaging) ?: return null
         val silent = isSilent(sbn, ranking) ||
             (update && (n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0 || live != null))
-        val whenMs = if (live?.chronometer == true && n.`when` > 0L) n.`when` else sbn.postTime
+        val whenMs = notificationWhenMs(n.`when`, sbn.postTime)
         val conversation = extractConversation(sbn, n, content.title, messaging)
         return Mirrored(
             key = sbn.key,
@@ -606,5 +606,13 @@ internal class NotificationReader(private val context: Context) {
                 countdown = chronometer && countdown,
             )
         }
+
+        /**
+         * Prefers the notification's own timestamp when present: apps like Telegram
+         * re-post unread `FLAG_ONLY_ALERT_ONCE` notifications hours later with a new
+         * `sbn.postTime` while keeping `notification.when` at the original message time (#1124).
+         */
+        internal fun notificationWhenMs(notificationWhen: Long, postTime: Long): Long =
+            if (notificationWhen > 0L) notificationWhen else postTime
     }
 }

@@ -79,6 +79,11 @@ static ISLAND_TAKES_ALERTS: AtomicBool = AtomicBool::new(false);
 /// their banner.
 static POSTED_FOR_ISLAND: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
 
+/// The notification just posted when that `(device, key)` was already in the
+/// feed (including from a reconnect snapshot), so a silent `ONLY_ALERT_ONCE`
+/// refresh updates the feed without popping a fresh banner (#1124).
+static POSTED_EXISTING: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
+
 fn toasted<T>(f: impl FnOnce(&mut HashMap<DeviceId, HashSet<String>>) -> T) -> T {
     f(TOASTED.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new))
 }
@@ -485,13 +490,25 @@ fn save_icons(event: &NodeEvent) -> Vec<(String, std::path::PathBuf)> {
         .collect()
 }
 
+/// Whether a silent notification update should stay quiet instead of popping a
+/// fresh desktop toast (#1124). Live updates keep updating their progress bar.
+fn suppress_silent_update(silent: bool, is_live: bool, seen_before: bool) -> bool {
+    silent && !is_live && seen_before
+}
+
 /// Folds an event into the hub, saving icons first.
 pub fn apply(event: &NodeEvent) {
     let mut island_alerted = None;
+    let mut existed_before = None;
     let icons = save_icons(event);
     let images = save_images(event);
     core_host::host().hub.update(|s| {
         let before = s.notification_alert_revision;
+        if let NodeEvent::NotificationPosted { device, notification } = event
+            && s.notifications.iter().any(|v| v.device == *device && v.notification.key == notification.key)
+        {
+            existed_before = Some((*device, notification.key.clone()));
+        }
         let mut changes = Changes::NONE;
         for (app, path) in icons {
             changes |= s.set_app_icon(&app, path);
@@ -505,6 +522,9 @@ pub fn apply(event: &NodeEvent) {
         }
         changes
     });
+    if matches!(event, NodeEvent::NotificationPosted { .. }) {
+        *POSTED_EXISTING.lock().unwrap_or_else(|e| e.into_inner()) = existed_before;
+    }
     if cfg!(target_os = "macos") && matches!(event, NodeEvent::NotificationPosted { .. }) {
         *POSTED_FOR_ISLAND.lock().unwrap_or_else(|e| e.into_inner()) = island_alerted;
     }
@@ -611,6 +631,11 @@ fn show(device: DeviceId, n: &Notification) {
         return;
     }
     let posted_for_island = POSTED_FOR_ISLAND.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let was_existing = POSTED_EXISTING
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+        .is_some_and(|(d, k)| d == device && k == n.key);
     let takes_alerts = ISLAND_TAKES_ALERTS.load(Ordering::Relaxed) && pill_in_sight();
     if left_to_island(takes_alerts, posted_for_island.as_ref(), device, &n.key) {
         return;
@@ -625,6 +650,14 @@ fn show(device: DeviceId, n: &Notification) {
         }
     } else {
         live_toasts(|l| l.remove(&id));
+    }
+    // Android still reports an ONLY_ALERT_ONCE notification when its app
+    // re-posts it (for instance Telegram cold-starting hours later). That
+    // update is silent on the phone, so it refreshes the feed here without
+    // popping a fresh banner (#1124).
+    let already_toasted = toasted(|t| t.get(&device).is_some_and(|keys| keys.contains(&n.key)));
+    if suppress_silent_update(n.silent, progress.is_some(), already_toasted || was_existing) {
+        return;
     }
     let mut actions: Vec<(String, String)> = Vec::new();
     if otp.is_some() {
@@ -947,6 +980,14 @@ mod tests {
         let posted = (phone, "other".to_owned());
         assert!(!left_to_island(true, Some(&posted), phone, "chat"));
         assert!(!left_to_island(true, Some(&posted), DeviceId([0x24; 32]), "other"));
+    }
+
+    #[test]
+    fn silent_updates_for_seen_notifications_do_not_pop_up_again() {
+        assert!(suppress_silent_update(true, false, true));
+        assert!(!suppress_silent_update(true, false, false), "first arrival still shows");
+        assert!(!suppress_silent_update(false, false, true), "non-silent update still alerts");
+        assert!(!suppress_silent_update(true, true, true), "live updates still update progress");
     }
 
     #[test]

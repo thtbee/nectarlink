@@ -287,4 +287,11 @@ class LiveNotificationsTest {
             ),
         )
     }
+
+    @Test
+    fun `notificationWhenMs prefers notification when over later re-enqueue postTime`() {
+        assertEquals(21_040L, NotificationReader.notificationWhenMs(notificationWhen = 21_040L, postTime = 23_360L))
+        assertEquals(23_360L, NotificationReader.notificationWhenMs(notificationWhen = 0L, postTime = 23_360L))
+        assertEquals(23_360L, NotificationReader.notificationWhenMs(notificationWhen = -1L, postTime = 23_360L))
+    }
 }
