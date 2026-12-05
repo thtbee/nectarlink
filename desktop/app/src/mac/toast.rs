@@ -13,7 +13,10 @@ use std::{
     collections::HashMap,
     ffi::{CStr, CString, c_char},
     path::PathBuf,
-    sync::{Mutex, OnceLock},
+    sync::{
+        Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use serde_json::{Value, json};
@@ -80,6 +83,8 @@ pub struct Progress {
 
 type OnEvent = Box<dyn Fn(ToastEvent) + Send + Sync>;
 static ON_EVENT: OnceLock<OnEvent> = OnceLock::new();
+/// Notifications play a sound (Settings › Notifications, #1102).
+static SOUND: AtomicBool = AtomicBool::new(true);
 
 #[allow(unsafe_code)]
 unsafe extern "C" {
@@ -242,6 +247,11 @@ pub fn enabled() -> bool {
 
 pub fn set_process_id() {}
 
+/// Whether notifications that pop up play a sound. A call rings either way.
+pub fn set_sound(on: bool) {
+    SOUND.store(on, Ordering::Relaxed);
+}
+
 pub fn unregister() {}
 
 #[allow(unsafe_code)]
@@ -328,7 +338,7 @@ fn request_json(toast: &Toast, update: bool, reply_title: &str, send: &str) -> V
     let picture = toast.image.as_ref().or(toast.icon.as_ref());
     let attachment = picture.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
     let subtitle = if toast.attribution == APP_NAME { "" } else { toast.attribution.as_str() };
-    let sound = !toast.silent && !update;
+    let sound = !toast.silent && !update && (toast.call || SOUND.load(Ordering::Relaxed));
     let passive = update || quiet;
     json!({
         "id": identifier(&toast.device, &toast.key),

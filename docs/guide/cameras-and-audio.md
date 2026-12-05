@@ -119,7 +119,7 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 - **Camera** (`Settings › Camera` on PC, default: **Back**): Selects the **Back** or **Front** phone lens.
 - **Mirror image** (`Settings › Camera` on PC, default: **Off**): Flips the webcam video horizontally.
 - **Resolution** (`Settings › Camera` on PC, default: **720p**): Selects **720p**, **1080p**, or **4K** (`2160p`) webcam output.
-- **Voice recordings** (`Settings › Files` on PC, default format: **M4A**): Sets the destination folder (**Choose folder** / **Reset**) and output format (**M4A**, **MP3**, **WAV**, or **FLAC**) for incoming voice recordings.
+- **Voice recordings** (`Settings › Files` on PC, default format: **M4A**): Sets the destination folder (**Choose folder** / **Reset**; a folder that can't take files isn't saved, and NectarLink says why) and output format (**M4A**, **MP3**, **WAV**, or **FLAC**) for incoming voice recordings.
 - **Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC, defaults: `Ctrl+Alt+C` and `Ctrl+Alt+D`): Global Windows hotkeys for Continuity Camera.
 
 ## Data and Privacy

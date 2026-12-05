@@ -539,10 +539,13 @@ Item {
         onAccepted: folderSyncSheet.pcBase = Preferences.localFolder(selectedFolder.toString())
     }
 
+    // Both open in the folder used now, a real folder on a drive, and pass
+    // on where the picker ended up if it names no folder of its own (#1102).
     FolderDialog {
         id: recordingsFolderPicker
         title: qsTr("Save recordings in")
-        onAccepted: Preferences.chooseRecordingsFolder(selectedFolder.toString())
+        currentFolder: Preferences.folderUrl(Preferences.recordingsFolder)
+        onAccepted: Preferences.chooseRecordingsFolder(page.pickedFolder(recordingsFolderPicker))
     }
 
     FileDialog {
@@ -572,7 +575,14 @@ Item {
     FolderDialog {
         id: receivedFolderPicker
         title: qsTr("Save received files in")
-        onAccepted: Preferences.chooseReceivedFolder(selectedFolder.toString())
+        currentFolder: Preferences.folderUrl(Preferences.receivedFolder)
+        onAccepted: Preferences.chooseReceivedFolder(page.pickedFolder(receivedFolderPicker))
+    }
+
+    // The folder a FolderDialog was accepted with, as a URL string.
+    function pickedFolder(dialog) {
+        const picked = dialog.selectedFolder.toString()
+        return picked.length > 0 ? picked : dialog.currentFolder.toString()
     }
 
     // ---- The sidebar: the sections in their groups (wide windows, Sidebar layout) ----
@@ -1555,6 +1565,19 @@ Item {
                                 label: qsTr("Don't receive while this PC is locked")
                                 checked: Preferences.holdWhenLocked
                                 onToggled: (on) => Preferences.holdWhenLocked = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // #1102: Windows' own notification sound, or none.
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.speaker
+                            title: qsTr("Notification sound")
+                            description: qsTr("Play a sound when a notification pops up. Calls still ring.")
+                            Toggle {
+                                label: qsTr("Notification sound")
+                                checked: Preferences.notificationSound
+                                onToggled: (on) => Preferences.notificationSound = on
                             }
                         }
                         // Each phone owns this switch (#862); the PC shows it.

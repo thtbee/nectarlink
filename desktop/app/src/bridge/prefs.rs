@@ -139,6 +139,7 @@ pub mod qobject {
         /// No pop-ups for phone notifications while this PC is locked.
         #[qproperty(bool, quiet_when_locked)]
         #[qproperty(bool, hold_when_locked)]
+        #[qproperty(bool, notification_sound)]
         /// Paired phones in Explorer's "Send to" menu.
         #[qproperty(bool, send_to_menu)]
         /// Start when the user signs in.
@@ -446,6 +447,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "localFolder"]
         fn local_folder(self: &Preferences, url: &QString) -> QString;
+        /// A folder's `file:` URL, for a folder picker to open in; empty for none.
+        #[qinvokable]
+        #[cxx_name = "folderUrl"]
+        fn folder_url(self: &Preferences, path: &QString) -> QString;
         /// Removes a folder sync rule by ID.
         #[qinvokable]
         fn remove_folder_sync_rule(self: Pin<&mut Preferences>, rule_id: &QString);
@@ -701,6 +706,7 @@ pub struct PreferencesRust {
     mirror_toolbar_layout: QString,
     quiet_when_locked: bool,
     hold_when_locked: bool,
+    notification_sound: bool,
     send_to_menu: bool,
     start_with_windows: bool,
     auto_update: bool,
@@ -897,6 +903,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::notifications::set_quiet_when_locked(settings.quiet_when_locked);
         self.as_mut().set_hold_when_locked(settings.hold_when_locked);
         crate::notifications::set_hold_when_locked(settings.hold_when_locked);
+        self.as_mut().set_notification_sound(settings.notification_sound);
         self.as_mut().set_send_to_menu(settings.send_to_menu);
         self.as_mut().set_auto_update(settings.auto_update);
         self.as_mut().set_install_updates(settings.install_updates);
@@ -1209,6 +1216,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_hold_when_locked_changed(|p| {
                 crate::notifications::set_hold_when_locked(p.hold_when_locked);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_notification_sound_changed(|p| {
+                crate::win::toast::set_sound(p.notification_sound);
                 p.save();
             })
             .release();
@@ -2033,7 +2046,7 @@ impl qobject::Preferences {
     }
 
     pub fn choose_recordings_folder(mut self: Pin<&mut Self>, url: &QString) {
-        let Some(path) = folder_from_url(url) else {
+        let Some(path) = picked_folder(url, "recordings") else {
             return;
         };
         self.as_mut().rust_mut().custom_recordings_folder = Some(path.clone());
@@ -2044,16 +2057,9 @@ impl qobject::Preferences {
     }
 
     pub fn choose_received_folder(mut self: Pin<&mut Self>, url: &QString) {
-        let Some(path) = folder_from_url(url) else {
+        let Some(path) = picked_folder(url, "received files") else {
             return;
         };
-        if !crate::settings::folder_is_writable(&path) {
-            crate::bridge::app::show_message(tr!(
-                "Prefs",
-                "Files can't be saved in that folder. Choose another one."
-            ));
-            return;
-        }
         crate::settings::set_received_folder(Some(path));
         core_host::refresh_downloads_dir();
         self.as_mut().show_received_folder();
@@ -2182,6 +2188,13 @@ impl qobject::Preferences {
 
     pub fn local_folder(&self, url: &QString) -> QString {
         QString::from(&folder_from_url(url).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())
+    }
+
+    pub fn folder_url(&self, path: &QString) -> QString {
+        if String::from(path).trim().is_empty() {
+            return QString::default();
+        }
+        QUrl::from_local_file(path).to_qstring()
     }
 
     pub fn update_folder_sync_rule(
@@ -2392,6 +2405,7 @@ impl qobject::Preferences {
             )),
             quiet_when_locked: p.quiet_when_locked,
             hold_when_locked: p.hold_when_locked,
+            notification_sound: p.notification_sound,
             send_to_menu: p.send_to_menu,
             auto_update: p.auto_update,
             install_updates: p.install_updates,
@@ -2573,11 +2587,12 @@ fn new_rule_id<'a>(prefix: &str, taken: impl Iterator<Item = &'a str>) -> String
 /// The folder a picker's `file:` URL (or a plain path) names, with this
 /// system's separators: Qt gives `C:/x`, and a network share keeps its `//`.
 fn folder_from_url(url: &QString) -> Option<PathBuf> {
-    let raw = QUrl::from(url)
-        .to_local_file()
-        .map(|p| String::from(&p))
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| String::from(url));
+    let raw = match QUrl::from(url).to_local_file().map(|p| String::from(&p)).filter(|s| !s.is_empty()) {
+        Some(local) => local,
+        // Not a `file:` URL: a plain path, or a place with no folder on disk
+        // behind it (Windows' Home or Gallery), which isn't one.
+        None => Some(String::from(url)).filter(|text| names_a_path(text))?,
+    };
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return None;
@@ -2587,9 +2602,62 @@ fn folder_from_url(url: &QString) -> Option<PathBuf> {
     Some(PathBuf::from(trimmed))
 }
 
+/// Whether `text` reads as a path rather than a URL: nothing before a colon
+/// that could be a URL's scheme, or a single letter, a Windows drive
+/// (`D:/Phone`).
+fn names_a_path(text: &str) -> bool {
+    let Some((scheme, _)) = text.trim().split_once(':') else {
+        return true;
+    };
+    let is_scheme = scheme.len() > 1
+        && scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+        && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+    !is_scheme
+}
+
+/// The folder a folder picker chose for `what` ("recordings", "received
+/// files"), when files can be saved in it. Otherwise the user hears why
+/// (#1102): a choice that just doesn't stick looks like a picker that's broken.
+fn picked_folder(url: &QString, what: &str) -> Option<PathBuf> {
+    let Some(path) = folder_from_url(url) else {
+        tracing::warn!(what, "the folder picker gave no folder on this PC");
+        crate::bridge::app::show_message(tr!(
+            "Prefs",
+            "That isn't a folder on this PC. Choose a folder on one of its drives."
+        ));
+        return None;
+    };
+    if !crate::settings::folder_is_writable(&path) {
+        tracing::warn!(what, "the folder picked can't take files");
+        crate::bridge::app::show_message(tr!(
+            "Prefs",
+            "Files can't be saved in that folder. Choose another one."
+        ));
+        return None;
+    }
+    tracing::info!(what, "a new folder was picked");
+    Some(path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::new_rule_id;
+
+    #[test]
+    fn only_paths_count_as_folders_without_a_file_url() {
+        use super::names_a_path;
+        assert!(names_a_path(r"D:\Phone"));
+        assert!(names_a_path("D:/plain"));
+        assert!(names_a_path(r"\\server\share"));
+        assert!(names_a_path("/home/me/Music"));
+        assert!(names_a_path("Relative folder"));
+        assert!(names_a_path("/home/me/a:b"), "a colon further on");
+        // Places the Windows picker can show that aren't folders on disk.
+        assert!(!names_a_path("shell:::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}"));
+        assert!(!names_a_path("clsid:{20D04FE0-3AEA-1069-A2D8-08002B30309D}"));
+        assert!(!names_a_path("file:"));
+        assert!(!names_a_path("https://example.com/folder"));
+    }
 
     #[cfg(windows)]
     #[test]

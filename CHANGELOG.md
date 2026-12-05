@@ -495,6 +495,31 @@ change things that need a step from you, and its notes say so.
   the list, and right-click still opens the menu. Thanks to
   [@MedAICodes](https://github.com/MedAICodes) for reporting it
   ([#528](https://github.com/thtbee/nectarlink/issues/528)).
+- **Phone controls keeps its size when you open Sound & display.** At Small, Phone controls
+  showed only the phone's toggles, and **Sound & display** made the card Medium for good, so
+  closing it left **Phone as speaker**, **Play on phone** and **Phone sound on this PC** in sight
+  and Customize showed Medium. Those three now show at every size beside the phone's toggles, and
+  **Sound & display** opens and closes without changing the card's size
+  ([#1093](https://github.com/thtbee/nectarlink/issues/1093)).
+- **The phone app posts its notifications again only when they change.** The connection
+  notification was posted again whenever anything about the connection changed, even when it
+  said the same thing, PC media each time the PC sent an update about what plays, and a
+  transfer's progress up to five times a second. On some phones each post brings the status bar
+  down over a full-screen game. Each is now posted only when what it shows changes, a transfer's
+  progress about once a second, and a PC that drops for a moment and comes back within a few
+  seconds changes nothing. A notification from the PC that keeps updating, such as a download,
+  sounds once. Thanks to [@liqianlong441](https://github.com/liqianlong441)
+  ([#1101](https://github.com/thtbee/nectarlink/issues/1101)).
+- **Choosing a folder for received files or recordings says why when it can't.** A pick that
+  couldn't be used could leave the folder as it was without a word. The picker now opens in the
+  folder used now, a place that isn't a folder on the PC (such as **Home** in Windows' picker)
+  gets a message, and a recordings folder that can't take files is turned down like one for
+  received files. Thanks to [@heiandbaicat](https://github.com/heiandbaicat)
+  ([#1102](https://github.com/thtbee/nectarlink/issues/1102)).
+- **A switch for the notification sound.** Turn off **Notification sound** in **Settings ›
+  Notifications** and notifications on the PC pop up without a sound. Calls still ring. It's on
+  by default. Thanks to [@heiandbaicat](https://github.com/heiandbaicat)
+  ([#1102](https://github.com/thtbee/nectarlink/issues/1102)).
 - **Settings' Color row fits every phone.** With several phones, or a long phone name, their
   color pills ran past the edge of Appearance. They now wrap onto more lines, and a very long name
   ends in "…". Thanks to [@jed84](https://github.com/jed84) for reporting it

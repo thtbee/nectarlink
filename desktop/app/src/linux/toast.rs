@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::fmt;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::Duration;
 
@@ -218,6 +219,8 @@ enum WorkerCommand {
 }
 
 static TOASTER: OnceLock<Mutex<Toaster>> = OnceLock::new();
+/// Notifications ask for the desktop's sound (Settings › Notifications, #1102).
+static SOUND: AtomicBool = AtomicBool::new(true);
 static WORKER_TX: OnceLock<mpsc::Sender<WorkerCommand>> = OnceLock::new();
 static MONITOR_STARTED: OnceLock<()> = OnceLock::new();
 static DBUS_SESSION: OnceLock<Mutex<Option<zbus::blocking::Connection>>> = OnceLock::new();
@@ -380,6 +383,11 @@ fn query_enabled() -> bool {
 }
 
 pub fn set_process_id() {}
+
+/// Whether notifications that pop up play a sound. A call rings either way.
+pub fn set_sound(on: bool) {
+    SOUND.store(on, Ordering::Relaxed);
+}
 
 pub fn start<F>(icon: PathBuf, on_event: F)
 where
@@ -764,7 +772,7 @@ fn build_hints_map(
     } else {
         let urgency: u8 = if silent { 0 } else { 1 };
         hints.insert("urgency", zbus::zvariant::Value::U8(urgency));
-        if silent {
+        if silent || !SOUND.load(Ordering::Relaxed) {
             hints.insert("suppress-sound", zbus::zvariant::Value::Bool(true));
         }
     }

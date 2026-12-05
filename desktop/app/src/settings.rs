@@ -1431,6 +1431,9 @@ pub struct Settings {
     /// Phones send nothing while this PC is locked, instead of keeping quiet.
     #[serde(default, alias = "hold_when_locked")]
     pub hold_when_locked: bool,
+    /// Notifications pop up with a sound (#1102). Calls ring either way.
+    #[serde(default = "default_true", alias = "notification_sound")]
+    pub notification_sound: bool,
     /// Paired phones in Explorer's "Send to" menu.
     #[serde(alias = "send_to_menu")]
     pub send_to_menu: bool,
@@ -1871,6 +1874,7 @@ impl Default for Settings {
             mirror_toolbar_layout: MirrorToolbarLayout::Top,
             quiet_when_locked: false,
             hold_when_locked: false,
+            notification_sound: true,
             send_to_menu: true,
             auto_update: true,
             install_updates: true,
@@ -2060,6 +2064,7 @@ impl Settings {
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
         set_received_folder(self.received_folder.clone());
+        crate::win::toast::set_sound(self.notification_sound);
         set_screen_edge_drop(self.screen_edge_drop, &self.screen_edge_drop_side);
         set_sync_wifi_only(self.sync_wifi_only);
         set_sync_passwords(self.sync_passwords);
@@ -2399,6 +2404,7 @@ mod tests {
             mirror_toolbar_layout: MirrorToolbarLayout::Side,
             quiet_when_locked: true,
             hold_when_locked: true,
+            notification_sound: false,
             send_to_menu: false,
             auto_update: false,
             install_updates: false,
@@ -3384,6 +3390,17 @@ mod tests {
         let custom = Settings { show_chat_apps_in_messages: false, ..Settings::default() };
         custom.save(dir.path()).unwrap();
         assert!(!Settings::load(dir.path()).show_chat_apps_in_messages);
+    }
+
+    #[test]
+    fn notification_sound_defaults_on_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(Settings::load(dir.path()).notification_sound, "on, as before the switch (#1102)");
+
+        let quiet = Settings { notification_sound: false, ..Settings::default() };
+        quiet.save(dir.path()).unwrap();
+        assert!(!Settings::load(dir.path()).notification_sound);
     }
 
     #[test]
