@@ -28,6 +28,7 @@ use nectarlink_protocol::{
     read_frame, write_frame,
 };
 use tokio::io::{AsyncSeekExt, AsyncWriteExt};
+use tokio_util::sync::CancellationToken;
 
 use crate::{
     Error, NodeEvent, Result,
@@ -93,6 +94,15 @@ pub(crate) struct StorageState {
     prompted: HashSet<DeviceId>,
     open_folders: HashMap<DeviceId, HashSet<String>>,
     last_changed: HashMap<(DeviceId, String), Instant>,
+    /// Read/write streams running now, so taking access away stops them too.
+    active: HashMap<DeviceId, HashMap<u64, ActiveStream>>,
+    next_active: u64,
+}
+
+#[derive(Debug)]
+struct ActiveStream {
+    cancel: CancellationToken,
+    relay: bool,
 }
 
 impl StorageState {
@@ -146,11 +156,71 @@ impl StorageState {
         peers
     }
 
+    fn begin_active(&mut self, peer: DeviceId, relay: bool) -> (u64, CancellationToken) {
+        let id = self.next_active;
+        self.next_active += 1;
+        let cancel = CancellationToken::new();
+        self.active.entry(peer).or_default().insert(id, ActiveStream { cancel: cancel.clone(), relay });
+        (id, cancel)
+    }
+
+    fn end_active(&mut self, peer: &DeviceId, id: u64) {
+        if let Some(streams) = self.active.get_mut(peer) {
+            streams.remove(&id);
+            if streams.is_empty() {
+                self.active.remove(peer);
+            }
+        }
+    }
+
+    /// Removes this peer's state and stops every stream it had in progress.
     pub fn remove_peer(&mut self, peer: &DeviceId) {
         self.prompted.remove(peer);
         self.open_folders.remove(peer);
         self.last_changed.retain(|(p, _), _| p != peer);
+        if let Some(streams) = self.active.remove(peer) {
+            for stream in streams.into_values() {
+                stream.cancel.cancel();
+            }
+        }
     }
+
+    /// Stops only streams using away mode, when remote file access is revoked.
+    pub fn remove_remote_peer(&mut self, peer: &DeviceId) {
+        let Some(streams) = self.active.get_mut(peer) else { return };
+        let relay: Vec<u64> = streams.iter().filter_map(|(id, s)| s.relay.then_some(*id)).collect();
+        for id in relay {
+            if let Some(stream) = streams.remove(&id) {
+                stream.cancel.cancel();
+            }
+        }
+        if streams.is_empty() {
+            self.active.remove(peer);
+        }
+    }
+}
+
+/// A storage stream's place in [`StorageState::active`]; dropping it unregisters.
+struct ActiveStorage {
+    shared: Arc<Shared>,
+    peer: DeviceId,
+    id: u64,
+    cancel: CancellationToken,
+}
+
+impl Drop for ActiveStorage {
+    fn drop(&mut self) {
+        self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).end_active(&self.peer, self.id);
+    }
+}
+
+/// Marks a stream active before its permission checks: access removed either
+/// before or just after them cannot slip past both.
+fn begin_active(shared: &Arc<Shared>, session: &Session) -> ActiveStorage {
+    let peer = session.peer;
+    let relay = session.path() == crate::ConnectionPath::Relay;
+    let (id, cancel) = shared.storage.lock().unwrap_or_else(|e| e.into_inner()).begin_active(peer, relay);
+    ActiveStorage { shared: shared.clone(), peer, id, cancel }
 }
 
 fn peer_offers(shared: &Shared, peer: &DeviceId, cap: &str) -> Result<bool> {
@@ -212,7 +282,7 @@ fn check_phone_allowed(
 }
 
 /// Whether this device is a phone or tablet, sharing its own storage.
-fn serves_phone_storage(shared: &Shared) -> bool {
+pub(crate) fn serves_phone_storage(shared: &Shared) -> bool {
     matches!(
         shared.local.read().unwrap_or_else(|e| e.into_inner()).device.kind,
         nectarlink_protocol::messages::DeviceKind::Phone | nectarlink_protocol::messages::DeviceKind::Tablet
@@ -467,6 +537,7 @@ pub(crate) async fn serve_read(
             return;
         }
     };
+    let active = begin_active(&shared, session);
     if serves_phone_storage(&shared)
         && shared.toggle_on(&peer, TOGGLE)
         && let Err(refusal) =
@@ -480,6 +551,9 @@ pub(crate) async fn serve_read(
         let reply = Envelope::error(code, msg).reply_to(env.id);
         let _ = write_frame(&mut send, &reply.to_cbor()).await;
         let _ = send.finish();
+        return;
+    }
+    if active.cancel.is_cancelled() {
         return;
     }
 
@@ -554,7 +628,10 @@ pub(crate) async fn serve_read(
         }
     });
 
-    while let Some(chunk) = rx.recv().await {
+    while let Some(chunk) = tokio::select! {
+        () = active.cancel.cancelled() => return,
+        chunk = rx.recv() => chunk,
+    } {
         match chunk {
             Ok(bytes) => {
                 if send.write_chunk(bytes).await.is_err() {
@@ -642,6 +719,7 @@ pub(crate) async fn serve_write(
             return;
         }
     };
+    let active = begin_active(&shared, session);
     if serves_phone_storage(&shared)
         && shared.toggle_on(&peer, TOGGLE)
         && let Err(refusal) =
@@ -655,6 +733,9 @@ pub(crate) async fn serve_write(
         let reply = Envelope::error(code, msg).reply_to(env.id);
         let _ = write_frame(&mut send, &reply.to_cbor()).await;
         let _ = send.finish();
+        return;
+    }
+    if active.cancel.is_cancelled() {
         return;
     }
 
@@ -719,7 +800,14 @@ pub(crate) async fn serve_write(
 
     let mut received = have;
     while received < offer.size {
-        match tokio::time::timeout(STREAM_TIMEOUT, recv.read_chunk(CHUNK_SIZE)).await {
+        let read = tokio::select! {
+            () = active.cancel.cancelled() => {
+                let _ = file.flush().await;
+                return;
+            }
+            read = tokio::time::timeout(STREAM_TIMEOUT, recv.read_chunk(CHUNK_SIZE)) => read,
+        };
+        match read {
             Ok(Ok(Some(chunk))) => {
                 if chunk.is_empty() {
                     break;
@@ -1534,5 +1622,35 @@ mod tests {
         storage_with_block.blocked_prefixes.push(blocked_sub.clone());
         assert_eq!(storage_with_block.mkdir("Private/Sub/Nested"), Err(StorageError::Denied));
         assert!(!blocked_sub.join("Sub").exists(), "must not create directories inside a blocked prefix");
+    }
+
+    #[test]
+    fn removing_a_device_cancels_its_active_storage_streams() {
+        let peer = DeviceId([1; 32]);
+        let other = DeviceId([2; 32]);
+        let mut state = StorageState::default();
+        let (first_id, first) = state.begin_active(peer, false);
+        let (_, second) = state.begin_active(peer, true);
+        let (_, unrelated) = state.begin_active(other, false);
+
+        state.end_active(&peer, first_id);
+        state.remove_peer(&peer);
+
+        assert!(!first.is_cancelled(), "finished streams are not marked active");
+        assert!(second.is_cancelled());
+        assert!(!unrelated.is_cancelled());
+    }
+
+    #[test]
+    fn removing_remote_access_cancels_only_relay_storage_streams() {
+        let peer = DeviceId([1; 32]);
+        let mut state = StorageState::default();
+        let (_, direct) = state.begin_active(peer, false);
+        let (_, relay) = state.begin_active(peer, true);
+
+        state.remove_remote_peer(&peer);
+
+        assert!(!direct.is_cancelled());
+        assert!(relay.is_cancelled());
     }
 }
