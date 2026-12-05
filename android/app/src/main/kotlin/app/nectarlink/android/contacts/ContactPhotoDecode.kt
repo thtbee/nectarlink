@@ -10,8 +10,8 @@ import android.net.Uri
 internal object ContactPhotoDecode {
     /** The power-of-two sample size that decodes a large image near [edge] pixels. */
     internal fun sampleSize(width: Int, height: Int, edge: Int): Int {
+        if (width <= 0 || height <= 0 || edge <= 0) return 0
         val longest = maxOf(width, height)
-        if (longest <= 0 || edge <= 0) return 0
         var sample = 1
         while (sample < (1 shl 30) && longest / (sample * 2) >= edge) sample *= 2
         return sample
