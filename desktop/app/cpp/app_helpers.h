@@ -15,6 +15,7 @@ std::unique_ptr<QGuiApplication> create_qt_app();
 // Qt setup that must happen before QGuiApplication is created.
 void prepare_qt(rust::Str log_dir);
 void prepare_qt_without_log();
+void register_qt_main_thread();
 void prepare_qt_for_ui_check();
 void set_ui_scale(int32_t percent);
 int32_t qml_problem_count();
