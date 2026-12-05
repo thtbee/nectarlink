@@ -581,30 +581,43 @@ class PhoneStorage(
         if (srcFolder.uri != dstFolder.uri || srcSub.isEmpty() || dstSub.isEmpty()) {
             throw StorageFailure.Unsupported()
         }
-        if (srcSub.dropLast(1) != dstSub.dropLast(1)) {
-            throw StorageFailure.Unsupported()
+        val treeUri = srcFolder.uri
+        val docId = resolveSafDocId(treeUri, srcSub)
+        if (sameSafPath(srcSub, dstSub)) return
+        if (safPathWithin(dstSub, srcSub)) {
+            throw StorageFailure.Invalid("cannot move a folder into itself")
         }
-        val docId = resolveSafDocId(srcFolder.uri, srcSub)
-        val docUri = DocumentsContract.buildDocumentUriUsingTree(srcFolder.uri, docId)
-        // A shared folder can't rename over a file: with [replace], a file at
-        // `to` goes first, never a folder. Names ignore case there, so `to` may
-        // find the file being renamed itself, which stays.
-        if (replace) {
-            val parentId = resolveSafDocId(dstFolder.uri, dstSub.dropLast(1))
-            val existing = findChildSafDoc(dstFolder.uri, parentId, dstSub.last())
-            if (existing != null && existing.docId != docId) {
-                val moving = findChildSafDoc(srcFolder.uri, parentId, srcSub.last())
-                if (existing.isDir || moving == null || moving.isDir) {
-                    throw StorageFailure.Failed("a file or folder with that name already exists")
-                }
-                val existingUri = DocumentsContract.buildDocumentUriUsingTree(dstFolder.uri, existing.docId)
-                if (!DocumentsContract.deleteDocument(context.contentResolver, existingUri)) {
-                    throw StorageFailure.Failed("SAF delete failed")
-                }
+        val moving = querySafDocMeta(treeUri, docId)
+        val srcParentId = resolveSafDocId(treeUri, srcSub.dropLast(1))
+        val dstParentId = ensureSafDir(treeUri, dstSub.dropLast(1))
+        // Anything at `to` refuses the move. With [replace], only a file at
+        // `to` goes first, and only for a file being moved; never a folder.
+        val existing = findChildSafDoc(treeUri, dstParentId, dstSub.last())
+        if (existing != null && existing.docId != docId) {
+            if (!(replace && !existing.isDir && !moving.isDir)) {
+                throw StorageFailure.Failed("a file or folder with that name already exists")
+            }
+            val existingUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, existing.docId)
+            if (!DocumentsContract.deleteDocument(context.contentResolver, existingUri)) {
+                throw StorageFailure.Failed("SAF delete failed")
             }
         }
-        DocumentsContract.renameDocument(context.contentResolver, docUri, dstSub.last())
-            ?: throw StorageFailure.Failed("SAF rename failed")
+
+        var docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+        if (srcParentId != dstParentId) {
+            val srcParentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, srcParentId)
+            val dstParentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, dstParentId)
+            docUri = DocumentsContract.moveDocument(
+                context.contentResolver,
+                docUri,
+                srcParentUri,
+                dstParentUri,
+            ) ?: throw StorageFailure.Failed("SAF move failed")
+        }
+        if (moving.name != dstSub.last()) {
+            DocumentsContract.renameDocument(context.contentResolver, docUri, dstSub.last())
+                ?: throw StorageFailure.Failed("SAF rename failed")
+        }
     }
 
     private fun deleteSaf(folders: List<SafFolder>, path: String) {
@@ -805,6 +818,14 @@ class PhoneStorage(
         /** How shared storage compares names: case and accent encoding aside. */
         internal fun nameKey(name: String): String =
             Normalizer.normalize(name.lowercase(Locale.ROOT), Normalizer.Form.NFC)
+
+        /** Whether two SAF logical paths name the same place, as shared storage compares names. */
+        internal fun sameSafPath(first: List<String>, second: List<String>): Boolean =
+            first.size == second.size && first.zip(second).all { (a, b) -> nameKey(a) == nameKey(b) }
+
+        /** Whether [child] is strictly inside [parent], as shared storage compares names. */
+        internal fun safPathWithin(child: List<String>, parent: List<String>): Boolean =
+            child.size > parent.size && parent.indices.all { nameKey(child[it]) == nameKey(parent[it]) }
 
         internal fun isMediaFile(file: File): Boolean =
             file.extension.lowercase() in MEDIA_EXTENSIONS
