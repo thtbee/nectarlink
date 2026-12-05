@@ -112,7 +112,9 @@ Column {
         id: unlockSetup
         objectName: "unlockSetup"
         readonly property bool switchOn: deviceCard.offered && Boolean(deviceCard.unlockItem.on)
-        property bool done: switchOn && AppController.togglesRevision >= 0 && AppController.unlockSetUp(deviceCard.deviceId)
+        property int resultRevision: 0
+        readonly property bool done: switchOn && AppController.togglesRevision >= 0 && resultRevision >= 0
+            && AppController.unlockSetUp(deviceCard.deviceId)
         property bool busy: false
         property string message: ""
         visible: Qt.platform.os === "windows" && switchOn
@@ -141,7 +143,7 @@ Column {
                     needs_program_files: qsTranslate("SettingsPage", "Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.")
                 }
                 unlockSetup.message = messages[result] !== undefined ? messages[result] : ""
-                unlockSetup.done = AppController.unlockSetUp(deviceCard.deviceId)
+                unlockSetup.resultRevision++
             }
         }
         Txt {
@@ -165,6 +167,7 @@ Column {
                 border.color: unlockPassword.activeFocus ? Theme.primary : Theme.outlineVariant
                 TextInput {
                     id: unlockPassword
+                    objectName: "unlockPassword"
                     anchors.fill: parent
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
@@ -180,7 +183,7 @@ Column {
                     passwordCharacter: "•"
                     enabled: !unlockSetup.busy
                     Accessible.name: qsTranslate("SettingsPage", "Windows password")
-                    onAccepted: unlockSetUpButton.clicked()
+                    onAccepted: if (unlockSetUpButton.enabled) unlockSetUpButton.clicked()
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Theme.hintShown(unlockPassword) && !unlockPassword.activeFocus
@@ -192,6 +195,7 @@ Column {
             }
             Button {
                 id: unlockSetUpButton
+                objectName: "unlockSetUpButton"
                 size: "sm"
                 text: unlockSetup.busy ? qsTranslate("SettingsPage", "Confirm on the phone…") : (unlockSetup.done ? qsTranslate("SettingsPage", "Update") : qsTranslate("SettingsPage", "Set up"))
                 enabled: !unlockSetup.busy && unlockPassword.text.length > 0

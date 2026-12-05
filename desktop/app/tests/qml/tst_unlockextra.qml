@@ -73,6 +73,8 @@ Item {
             DeviceList.clear()
             tryVerify(() => logic.devices.length === 0)
             AppController.unlockUnavailableFor = ({})
+            AppController.unlockSetUpFor = ({})
+            AppController.unlockSetUpCalls = []
         }
 
         function extra() { return findChild(cards, "unlockExtra") }
@@ -147,6 +149,54 @@ Item {
             // The Column lays out again on the next frame.
             tryVerify(() => extra().implicitHeight === line().y + line().height, 1000,
                       "the card ends under the line")
+        }
+
+        function test_enter_on_empty_password_does_not_submit_and_non_empty_does() {
+            if (Qt.platform.os !== "windows")
+                skip("Windows password setup is on Windows only")
+            showPhone([{ name: "pc_actions", on: true }, { name: "unlock", on: true }], "")
+            tryCompare(setup(), "visible", true)
+
+            const field = findChild(cards, "unlockPassword")
+            const button = findChild(cards, "unlockSetUpButton")
+            verify(field !== null && button !== null)
+            verify(!button.enabled)
+
+            field.forceActiveFocus()
+            keyClick(Qt.Key_Return)
+            compare(AppController.unlockSetUpCalls.length, 0, "empty Enter does not submit")
+            verify(!setup().busy)
+
+            field.text = "secret"
+            verify(button.enabled)
+            keyClick(Qt.Key_Return)
+            compare(AppController.unlockSetUpCalls.length, 1)
+            compare(AppController.unlockSetUpCalls[0].password, "secret")
+            verify(setup().busy)
+
+            // Pressing Enter while busy also stays ignored.
+            keyClick(Qt.Key_Return)
+            compare(AppController.unlockSetUpCalls.length, 1)
+        }
+
+        function test_done_binding_stays_reactive_after_unlock_result() {
+            if (Qt.platform.os !== "windows")
+                skip("Windows password setup is on Windows only")
+            showPhone([{ name: "pc_actions", on: true }, { name: "unlock", on: true }], "")
+            tryCompare(setup(), "visible", true)
+            verify(!setup().done)
+
+            AppController.unlockSetUpFor = { p1: true }
+            AppController.unlockResult("p1", "done")
+            verify(setup().done, "done updates when setup finishes")
+
+            // Turning the toggle off unregisters without emitting unlockResult;
+            // turning it back on must still re-read unlockSetUp().
+            AppController.unlockSetUpFor = { p1: false }
+            AppController.setDeviceToggle("p1", "unlock", false)
+            verify(!setup().done)
+            AppController.setDeviceToggle("p1", "unlock", true)
+            verify(!setup().done, "done stays reactive instead of sticking true")
         }
     }
 }

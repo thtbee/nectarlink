@@ -529,6 +529,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Unlock this PC password setup no longer submits on an empty Enter press or keeps a stale
+  status.** Pressing Enter with an empty Windows password field now does nothing instead of sending
+  an empty password check, and toggling Unlock off and back on after setting it up keeps its setup
+  state in sync. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1119](https://github.com/thtbee/nectarlink/pull/1119)).
 - **Nectar Island keeps notifications and finished transfers visible while hovered, and polishes the
   small step-aside pill.** Hovering a notification or finished-transfer banner on Nectar Island now
   holds it open until your pointer leaves instead of dismissing it mid-read, and a second
