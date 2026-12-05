@@ -18,7 +18,7 @@ Layouts stay on this PC. They aren't synced to the phone or to other PCs, and un
 
 ## Changing a card from its menu
 
-Point at a card (or Tab into it) and a **…** button shows at the right of its header. Right-clicking anywhere on the card opens the same menu. On a touch screen, press and hold the card's header. With the keyboard, press `Shift+F10` or the Menu key while a card has focus.
+Right-click anywhere on a card to open its menu; in **Customize**, each card also shows a **…** button at the right of its header. On a touch screen, press and hold the card's header. With the keyboard, press `Shift+F10` or the Menu key while a card has focus.
 
 The menu has what that card can do:
 
