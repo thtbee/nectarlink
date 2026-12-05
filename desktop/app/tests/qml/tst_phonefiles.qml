@@ -346,5 +346,24 @@ Item {
             PhoneFiles.job = ""
             verify(pane.canChange)
         }
+
+        function test_job_filename_does_not_overlap_byte_progress() {
+            root.width = 420
+            PhoneFiles.job = "open"
+            PhoneFiles.jobName = "a-very-long-phone-backup-archive-2026-12-05.tar.gz"
+            PhoneFiles.jobBytes = 50 * 1024 * 1024
+            PhoneFiles.jobBytesDone = 12 * 1024 * 1024
+            waitForRendering(pane)
+
+            const jobText = find(pane, "filesJobText")
+            const jobBytes = find(pane, "filesJobBytes")
+            const track = find(pane, "filesJobTrack")
+            verify(jobText !== null && jobBytes !== null && track !== null)
+            verify(jobBytes.visible)
+            verify(jobText.x + jobText.width <= jobBytes.x - 12,
+                   "filename stops before byte progress: " + (jobText.x + jobText.width) + " vs " + jobBytes.x)
+            verify(track.x + track.width >= jobBytes.x + jobBytes.width - 1,
+                   "progress track still spans under both filename and byte counter")
+        }
     }
 }
