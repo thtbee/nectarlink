@@ -49,7 +49,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -689,12 +688,13 @@ private fun HiddenScreenControls(buttons: List<ViewerButton>) {
 
 /** A button label on one line that shrinks to fit, rather than cut a word off, on narrow phones or with large fonts. */
 @Composable
-private fun FitLabel(text: String) {
+private fun FitLabel(text: String, overflow: TextOverflow = TextOverflow.Clip) {
     val size = LocalTextStyle.current.fontSize.takeIf { it.isSpecified } ?: 14.sp
     Text(
         text,
         maxLines = 1,
         softWrap = false,
+        overflow = overflow,
         autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = size, stepSize = 0.5.sp),
     )
 }
@@ -2703,7 +2703,6 @@ private fun PortraitActions(
     modifier: Modifier,
 ) {
     val gap = 8.dp
-    val iconGap = 4.dp
     val verticalPadding = 10.dp
     val density = LocalDensity.current
     val lineHeight = with(density) { MaterialTheme.typography.labelLarge.lineHeight.toDp() }
@@ -2711,12 +2710,7 @@ private fun PortraitActions(
         val minButtonWidth = with(density) { maxOf(48.dp, 16.dp + 36.sp.toDp()) }
         val capacity = ((maxWidth + gap) / (minButtonWidth + gap)).toInt().coerceIn(1, 5)
         val rowSizes = remember(actions.size, capacity) { screenControlRowSizes(actions.size, capacity) }
-        val contentHeight = if (actions.any { it is ScreenAction.Deck }) {
-            NectarIconSize.Sm + iconGap + lineHeight * 2
-        } else {
-            lineHeight
-        }
-        val minRowHeight = maxOf(48.dp, verticalPadding * 2 + contentHeight)
+        val minRowHeight = maxOf(48.dp, verticalPadding * 2 + lineHeight)
         val available = (maxHeight - 10.dp).coerceAtLeast(0.dp) // Gap to the video.
         val frameHeight = maxWidth / streamAspect
         val videoRoomWithOneRow = (available - minRowHeight).coerceAtLeast(available / 3)
@@ -2730,41 +2724,23 @@ private fun PortraitActions(
             var start = 0
             for (size in rowSizes) {
                 Row(
-                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(gap),
                 ) {
                     for (id in actions.subList(start, start + size)) key(id) {
                         val button = buttons.getValue(id)
-                        val buttonModifier = Modifier.weight(1f).fillMaxHeight().semantics {
+                        val isDeck = id is ScreenAction.Deck
+                        val buttonModifier = Modifier.weight(1f).semantics {
                             contentDescription = button.description
-                            if (id is ScreenAction.Deck) button.selected?.let { selected = it }
+                            if (isDeck) button.selected?.let { selected = it }
                         }
                         val compactLabel = id == Builtin.Monitor || id == Builtin.Quality
-                        val padding = PaddingValues(horizontal = if (compactLabel) 10.dp else 8.dp, vertical = verticalPadding)
+                        val padding = PaddingValues(
+                            horizontal = if (compactLabel) 10.dp else 8.dp,
+                            vertical = verticalPadding,
+                        )
                         val label: @Composable RowScope.() -> Unit = {
-                            if (id is ScreenAction.Deck) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(iconGap),
-                                ) {
-                                    button.icon?.let { icon ->
-                                        Icon(
-                                            painterResource(icon),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(NectarIconSize.Sm),
-                                        )
-                                    }
-                                    Text(
-                                        button.label,
-                                        textAlign = TextAlign.Center,
-                                        minLines = 2,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            } else {
-                                FitLabel(button.label)
-                            }
+                            FitLabel(button.label, overflow = if (isDeck) TextOverflow.Ellipsis else TextOverflow.Clip)
                         }
                         if (id == Builtin.Keyboard || button.selected == true) {
                             FilledTonalButton(
