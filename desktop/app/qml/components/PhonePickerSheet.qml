@@ -231,6 +231,7 @@ Sheet {
                     hint: qsTr("Videos can't be attached to a message.")
                 }
 
+                WheelScroll { flick: grid }
                 GridView {
                     id: grid
                     anchors.fill: parent
@@ -436,6 +437,7 @@ Sheet {
                     hint: ""
                 }
 
+                WheelScroll { flick: fileList }
                 ListView {
                     id: fileList
                     anchors.top: crumbBar.bottom

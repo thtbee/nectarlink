@@ -590,6 +590,7 @@ Item {
     }
 
     // ---- The sidebar: the sections in their groups (wide windows, Sidebar layout) ----
+    WheelScroll { flick: categoryRail }
     Flickable {
         id: categoryRail
         visible: !page.onePage

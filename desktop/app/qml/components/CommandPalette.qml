@@ -238,6 +238,7 @@ Item {
                 width: parent.width
                 height: palette.items.length > 0 ? Math.min(resultsList.contentHeight + 12, 360) : 72
 
+                WheelScroll { flick: resultsList }
                 ListView {
                     id: resultsList
                     anchors.fill: parent

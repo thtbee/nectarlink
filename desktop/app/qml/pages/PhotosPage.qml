@@ -1154,7 +1154,7 @@ Item {
 
             // Virtualized thumbnail grid grouped by day.
             // Drag it to a date: the day at the top shows beside it.
-            ScrollRail { flick: grid; label: grid.stickyDay }
+            ScrollRail { flick: grid; label: grid.stickyDay; wheel: false }
             WheelScroll {
                 flick: grid
                 notch: Math.max(132, grid.cellHeight * 0.85)

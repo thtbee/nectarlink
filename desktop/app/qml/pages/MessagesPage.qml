@@ -884,7 +884,6 @@ Item {
         }
 
         ScrollRail { flick: threadList }
-        WheelScroll { flick: threadList }
         ListView {
             id: threadList
             objectName: "threadList"
@@ -1388,7 +1387,7 @@ Item {
             }
         }
 
-        ScrollRail { flick: messageList }
+        ScrollRail { flick: messageList; wheel: false }
         WheelScroll {
             flick: messageList
             onMoved: page.focusId = ""

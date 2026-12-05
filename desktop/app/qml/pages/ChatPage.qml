@@ -164,7 +164,7 @@ Item {
             }
         }
 
-        ScrollRail { flick: noteList }
+        ScrollRail { flick: noteList; wheel: false }
         WheelScroll {
             id: wheelScroll
             flick: noteList

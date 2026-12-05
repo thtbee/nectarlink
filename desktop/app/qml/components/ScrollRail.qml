@@ -14,6 +14,9 @@ Item {
     // Where the view is, such as the date of the photos at the top: shown
     // beside the thumb while it's held or hovered (#442).
     property string label: ""
+    // Smooth wheel scrolling is attached by default so every rail-backed view
+    // glides consistently. Views that declare their own WheelScroll set false.
+    property bool wheel: true
 
     readonly property real ratio: flick ? Math.min(1, flick.visibleArea.heightRatio) : 1
     readonly property bool hot: area.containsMouse || area.pressed
@@ -25,6 +28,12 @@ Item {
     width: 12
     height: flick ? flick.height : 0
     visible: flick !== null && flick.visible && ratio < 0.999
+
+    WheelScroll {
+        id: wheelScroller
+        flick: rail.flick
+        enabled: rail.wheel
+    }
 
     Timer {
         id: recently
@@ -93,9 +102,11 @@ Item {
         property real grip: 0
 
         function scrollTo(py) {
+            wheelScroller.stop()
             const track = rail.height - thumb.height
             const at = track > 0 ? Math.max(0, Math.min(1, (py - grip) / track)) : 0
             const f = rail.flick
+            f.cancelFlick()
             const minY = f.originY - f.topMargin
             const maxY = Math.max(minY, f.originY + f.contentHeight + f.bottomMargin - f.height)
             f.contentY = minY + at * (maxY - minY)
