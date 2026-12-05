@@ -67,9 +67,16 @@ Item {
                 ? (header.framed ? Qt.tint(Theme.cardColor, Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.05))
                                  : Theme.surfaceContainer)
                 : (header.framed ? Theme.cardColor : "transparent"))
-        border.width: Theme.focusVisible(header) ? 2 : (header.framed ? 1 : 0)
+        border.width: Theme.focusVisible(header) ? 2 : (header.framed && !Theme.glass ? 1 : 0)
         border.color: Theme.focusVisible(header) ? Theme.primary : Theme.cardBorder
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
+
+        GlassRim {
+            visible: Theme.glass && !Theme.focusVisible(header) && width > 0 && height > 0
+            radius: surface.radius
+            strength: mouse.pressed ? 1.35 : (header.hovered ? 1.2 : 0.95)
+            Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+        }
     }
 
     Rectangle {
@@ -79,9 +86,9 @@ Item {
         width: 36
         height: 36
         radius: Theme.graphite ? Theme.radiusSm : 12
-        color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
-        border.width: Theme.graphite ? 1 : 0
-        border.color: Theme.outlineVariant
+        color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
+        border.width: Theme.graphite || Theme.glass ? 1 : 0
+        border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
         SettingsIcon {
             anchors.centerIn: parent
             width: header.iconSize

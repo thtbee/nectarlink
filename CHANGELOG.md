@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Richer optical Glass theme.** Glass now separates the airy frosted sidebar and title bar from
+  an elevated glass content sheet with crisp specular bevels, outer contact keylines and curved
+  overhead reflections across cards, segmented pills, buttons, toggles, sidebar navigation,
+  dialogs and toasts—using only lightweight scene-graph layers and the existing textureless rim
+  shader with no extra blur buffers.
 - **Now playing layouts, bottom active player and optional Open app button.** In **Settings ›
   Sound and media**, **Now playing layout** picks whether Now playing on Home and in the tray
   flyout opens in **Compact**, **Controls** (extra skip buttons and progress bar without the volume

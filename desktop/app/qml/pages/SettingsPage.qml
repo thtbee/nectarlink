@@ -644,7 +644,7 @@ Item {
                             readonly property bool isHovered: railCol.hoveredCategoryId === modelData.id && navMouse.containsMouse
                             readonly property var status: page.statusOf(modelData.id)
                             readonly property bool needs: status.kind === "need"
-                            readonly property color fg: selected && !Theme.fluent
+                            readonly property color fg: selected && !Theme.fluent && !Theme.glass
                                 ? (Theme.graphite ? Theme.surface : Theme.secondaryContainerContent)
                                 : Theme.surfaceContent
                             width: railGroup.width
@@ -655,8 +655,22 @@ Item {
                             color: Theme.fluent
                                 ? (navMouse.pressed ? Theme.subtleFillTertiary : (selected || isHovered ? Theme.subtleFillSecondary : "transparent"))
                                 : selected
-                                ? (Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainer)
-                                : (isHovered ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.06 : 0.04) : "transparent")
+                                ? (Theme.graphite ? Theme.surfaceContent
+                                    : (Theme.glass
+                                        ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.72), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.24 : 0.14))
+                                        : Theme.secondaryContainer))
+                                : (isHovered
+                                    ? (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.08 : 0.36)
+                                        : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.06 : 0.04))
+                                    : "transparent")
+
+                            GlassRim {
+                                visible: Theme.glass && navItem.selected && width > 0 && height > 0
+                                radius: navItem.radius
+                                elevated: false
+                                strength: navItem.isHovered ? 1.25 : 1.0
+                                Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+                            }
 
                             // Fluent: the accent pill of the selected item, as in WinUI's NavigationView.
                             Rectangle {
@@ -881,9 +895,10 @@ Item {
                     width: parent.width - (foldAllButton.visible && !searchRow.stacked ? foldAllButton.width + 8 : 0)
                     height: 40
                     radius: Theme.graphite ? Theme.radiusSm : height / 2
-                    color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
+                    color: Theme.graphite ? "transparent"
+                        : (Theme.glass ? (Theme.dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(1, 1, 1, 0.50)) : Theme.surfaceContainerHighest)
                     border.width: searchInput.activeFocus ? 2 : 1
-                    border.color: searchInput.activeFocus ? Theme.primary : Theme.outlineVariant
+                    border.color: searchInput.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
                     StrokeIcon {
                         id: searchIconSettings
                         anchors.left: parent.left
@@ -1222,9 +1237,11 @@ Item {
                                 width: 200
                                 height: 32
                                 radius: Theme.radiusSm
-                                color: Theme.surfaceContainerHighest
+                                color: Theme.glass
+                                    ? (Theme.dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(1, 1, 1, 0.50))
+                                    : Theme.surfaceContainerHighest
                                 border.width: ownNameInput.activeFocus ? 2 : 1
-                                border.color: ownNameInput.activeFocus ? Theme.primary : Theme.outlineVariant
+                                border.color: ownNameInput.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
                                 TextInput {
                                     id: ownNameInput
                                     anchors.fill: parent

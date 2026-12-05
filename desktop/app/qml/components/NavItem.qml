@@ -68,6 +68,7 @@ FocusScope {
         Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
         Rectangle {
+            id: pillFill
             anchors.centerIn: parent
             height: parent.height
             width: item.selected ? parent.width : (item.activeHover ? 42 : 24)
@@ -75,12 +76,11 @@ FocusScope {
             visible: !Theme.fluent
             color: item.selected
                 ? (Theme.glass
-                    ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.62), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.22))
+                    ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.26 : 0.18))
                     : Theme.indicator)
-                : Theme.surfaceContent
-            opacity: item.selected ? 1.0 : (item.activeHover ? 0.08 : 0.0)
-            border.width: Theme.glass && item.selected ? 1 : 0
-            border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.28 : 0.78)
+                : (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.42) : Theme.surfaceContent)
+            opacity: item.selected ? 1.0 : (item.activeHover ? (Theme.glass ? 0.85 : 0.08) : 0.0)
+            border.width: 0
             Behavior on width {
                 enabled: !Theme.reduceMotion
                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
@@ -92,6 +92,14 @@ FocusScope {
             Behavior on color {
                 enabled: !Theme.reduceMotion
                 ColorAnimation { duration: Theme.fadeFast }
+            }
+
+            GlassRim {
+                visible: Theme.glass && item.selected && width > 0 && height > 0
+                radius: pillFill.radius
+                strength: item.activeHover ? 1.35 : 1.1
+                sheen: 1.05
+                Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
             }
         }
 

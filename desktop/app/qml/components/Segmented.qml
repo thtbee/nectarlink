@@ -46,10 +46,10 @@ Rectangle {
     color: Theme.graphite
         ? "transparent"
         : (Theme.fluent ? Theme.controlAltFill
-            : (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.08 : 0.44) : Theme.surfaceContainerHigh))
+            : (Theme.glass ? (Theme.dark ? Qt.rgba(0, 0, 0, 0.24) : Qt.rgba(0, 0, 0, 0.06)) : Theme.surfaceContainerHigh))
     border.width: Theme.graphite || Theme.glass || Theme.fluent ? 1 : 0
     border.color: Theme.fluent ? Theme.controlStroke : Theme.glass
-        ? Qt.rgba(1, 1, 1, Theme.dark ? 0.18 : 0.65)
+        ? Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.56)
         : Theme.outlineVariant
 
     Accessible.role: Accessible.PageTabList
@@ -67,10 +67,15 @@ Rectangle {
             ? Theme.surfaceContent
             : Theme.fluent ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.084) : "#FFFFFF")
             : (Theme.glass
-                ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.24 : 0.14))
+                ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.18 : 0.88), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.22 : 0.10))
                 : (Theme.hive ? Theme.primaryContainer : Theme.surface))
-        border.width: Theme.glass || Theme.fluent ? 1 : 0
-        border.color: Theme.fluent ? Theme.controlStroke : Qt.rgba(1, 1, 1, Theme.dark ? 0.28 : 0.85)
+        border.width: Theme.fluent ? 1 : 0
+        border.color: Theme.fluent ? Theme.controlStroke : "transparent"
+        GlassRim {
+            radius: slideIndicator.radius
+            strength: 1.15
+            sheen: 1.1
+        }
         // Fluent: an accent pill under the selected label.
         Rectangle {
             visible: Theme.fluent

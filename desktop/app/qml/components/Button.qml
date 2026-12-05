@@ -35,11 +35,13 @@ FocusScope {
         if (variant === "tonal") {
             if (Theme.glass)
                 return Qt.tint(
-                    Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.54),
-                    Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.18 : 0.14)
+                    Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.64),
+                    Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.20 : 0.12)
                 )
             return Theme.secondaryContainer
         }
+        if (variant === "outline" && Theme.glass)
+            return Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.48)
         return "transparent"
     }
     readonly property color foreground: {
@@ -103,15 +105,22 @@ FocusScope {
         color: button.background
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         border.width: Theme.fluent ? (button.variant === "text" ? 0 : 1)
-            : (button.variant === "outline" || (Theme.glass && (button.variant === "tonal" || button.variant === "fill")) ? 1 : 0)
+            : (button.variant === "outline" && !Theme.glass ? 1 : 0)
         border.color: Theme.fluent
             ? (button.variant === "fill" ? Qt.rgba(1, 1, 1, 0.08) : Theme.controlStroke)
-            : button.variant === "outline"
-            ? (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.38)
-                : (Theme.hive ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.42 : 0.38) : Theme.outline))
-            : Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.32)
+            : (Theme.hive ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.42 : 0.38) : Theme.outline)
         scale: mouse.pressed && button.interactive ? Theme.pressScale : 1
         Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+        // Glass: optical specular rim + overhead sheen that catches more light on hover/press.
+        GlassRim {
+            visible: Theme.glass && button.variant !== "text" && width > 0 && height > 0
+            radius: body.radius
+            sheen: button.variant === "outline" ? 0.65 : (button.variant === "fill" || button.variant === "danger" ? 0.85 : 1.05)
+            elevated: true
+            strength: !button.interactive ? 0.6 : (mouse.pressed ? 1.45 : (mouse.containsMouse ? 1.30 : 0.95))
+            Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+        }
 
         // Hive: honey catches the light along the top of a filled button.
         Rectangle {

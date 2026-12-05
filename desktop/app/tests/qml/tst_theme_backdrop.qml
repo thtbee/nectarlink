@@ -62,6 +62,18 @@ Item {
             verify(Theme.cardColor.a < 1.0, "Glass AMOLED cards stay translucent: " + Theme.cardColor.a)
             verify(Theme.heroColor.a < 1.0, "Glass AMOLED hero stays translucent: " + Theme.heroColor.a)
             verify(Theme.railColor.a < 1.0, "Glass AMOLED rail stays translucent: " + Theme.railColor.a)
+            verify(Theme.tileColor.a < 1.0, "Glass AMOLED tiles stay translucent: " + Theme.tileColor.a)
+        }
+
+        function test_glass_light_keeps_luminous_translucent_surfaces() {
+            Preferences.colorMode = "light"
+            Preferences.theme = "glass"
+            Preferences.seed = "honey"
+            Preferences.amoled = false
+
+            verify(Theme.cardColor.a < 1.0 && Theme.cardColor.a >= 0.45, "Glass light card stays luminous and translucent: " + Theme.cardColor.a)
+            verify(Theme.tileColor.a < 1.0 && Theme.tileColor.a >= 0.40, "Glass light tile stays luminous and translucent: " + Theme.tileColor.a)
+            verify(Theme.cardBorder.a >= 0.50, "Glass light specular hairline is crisp: " + Theme.cardBorder.a)
         }
     }
 }

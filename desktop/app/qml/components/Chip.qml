@@ -21,16 +21,22 @@ Rectangle {
         ? (selected ? Theme.surfaceContent : "transparent")
         : (Theme.glass
             ? (selected
-                ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.22)
-                : Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.50))
+                ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.16))
+                : Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.54))
             : (selected ? Theme.secondaryContainer : Theme.surfaceContainerHigh))
     Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
-    border.width: Theme.graphite || Theme.glass ? 1 : 0
-    border.color: Theme.glass
-        ? (selected ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.55) : Qt.rgba(1, 1, 1, Theme.dark ? 0.22 : 0.68))
-        : (selected ? Theme.surfaceContent : Theme.outlineVariant)
+    border.width: Theme.graphite ? 1 : 0
+    border.color: selected ? Theme.surfaceContent : Theme.outlineVariant
     scale: chip.interactive && mouse.pressed && !Theme.reduceMotion ? Theme.pressScale : 1.0
     Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+    GlassRim {
+        radius: chip.radius
+        elevated: chip.selected
+        sheen: chip.selected ? 1.05 : 0.75
+        strength: chip.interactive && mouse.pressed ? 1.4 : (chip.interactive && mouse.containsMouse ? 1.25 : (chip.selected ? 1.1 : 0.85))
+        Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+    }
 
     activeFocusOnTab: interactive && visible && enabled
     Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
@@ -81,7 +87,8 @@ Rectangle {
             text: chip.text
             role: "label"
             color: Theme.graphite ? (chip.selected ? Theme.surface : Theme.surfaceContent)
-                                  : (chip.selected ? Theme.secondaryContainerContent : Theme.surfaceContent)
+                                  : (Theme.glass ? Theme.surfaceContent
+                                      : (chip.selected ? Theme.secondaryContainerContent : Theme.surfaceContent))
         }
     }
 
