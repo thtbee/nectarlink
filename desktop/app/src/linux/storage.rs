@@ -1288,7 +1288,7 @@ fn download_to_spool(device: DeviceId, rel_path: &str) -> Result<Spool, i32> {
 /// Gives an open file its spool, starting from the phone's copy, before the first
 /// change that keeps what's already there.
 fn load_for_writing(state_arc: &Arc<Mutex<FuseState>>, fh: u64) -> Result<(), i32> {
-    let (device, rel_path, size) = {
+    let (device, rel_path) = {
         let state = lock(state_arc);
         let Some(h) = state.handles.get(&fh) else {
             return Err(-libc::EBADF);
@@ -1296,10 +1296,11 @@ fn load_for_writing(state_arc: &Arc<Mutex<FuseState>>, fh: u64) -> Result<(), i3
         if h.spool.is_some() {
             return Ok(());
         }
-        let size = state.meta_by_ino.get(&h.nodeid).map_or(0, |m| m.size);
-        (state.device, h.rel_path.clone(), size)
+        (state.device, h.rel_path.clone())
     };
-    let spool = if size > 0 { download_to_spool(device, &rel_path)? } else { new_spool()? };
+    // Never trust the cached size here: the phone can fill an empty file after
+    // the listing was taken. Starting empty then would save over those bytes.
+    let spool = download_to_spool(device, &rel_path)?;
     let mut state = lock(state_arc);
     let Some(h) = state.handles.get_mut(&fh) else {
         return Err(-libc::EBADF);
