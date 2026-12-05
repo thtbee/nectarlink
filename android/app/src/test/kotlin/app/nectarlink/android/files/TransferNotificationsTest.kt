@@ -2,7 +2,12 @@
 package app.nectarlink.android.files
 
 import app.nectarlink.android.files.TransferNotifications.APK_MIME
+import app.nectarlink.android.files.TransferNotifications.PROGRESS_EVERY_MS
+import app.nectarlink.android.files.TransferNotifications.PROGRESS_IDLE_EVERY_MS
+import app.nectarlink.android.files.TransferNotifications.Posted
+import app.nectarlink.android.files.TransferNotifications.Stage
 import app.nectarlink.android.files.TransferNotifications.Tap
+import app.nectarlink.android.files.TransferNotifications.progressDue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,5 +47,41 @@ class TransferNotificationsTest {
         }
         // Outside Play, an app that came with other files opens like any other file.
         assertEquals(Tap.OPEN_FILE, TransferNotifications.tapFor(play = false, published = 2, firstMime = APK_MIME, allNamed = true))
+    }
+
+    // #1101: progress posts can wake the status bar on some phones, so a
+    // running transfer shows its progress about once a second at most.
+    @Test
+    fun `a new transfer or a new stage shows at once`() {
+        assertTrue(progressDue(null, Stage.RUNNING, 0, nowMs = 10))
+        val running = Posted(atMs = 1_000, stage = Stage.RUNNING, percent = 40)
+        assertTrue(progressDue(running, Stage.PAUSED, 40, nowMs = 1_001))
+        assertTrue(progressDue(Posted(1_000, Stage.PAUSED, 40), Stage.RUNNING, 40, nowMs = 1_001))
+        assertTrue(progressDue(Posted(1_000, Stage.WAITING, 0), Stage.RUNNING, 0, nowMs = 1_001))
+    }
+
+    @Test
+    fun `running progress shows at most once a second`() {
+        val last = Posted(atMs = 1_000, stage = Stage.RUNNING, percent = 40)
+        assertFalse(progressDue(last, Stage.RUNNING, 41, nowMs = 1_250))
+        assertFalse(progressDue(last, Stage.RUNNING, 55, nowMs = 1_000 + PROGRESS_EVERY_MS - 1))
+        assertTrue(progressDue(last, Stage.RUNNING, 41, nowMs = 1_000 + PROGRESS_EVERY_MS))
+    }
+
+    @Test
+    fun `the same percent shows again only after a few seconds`() {
+        val last = Posted(atMs = 1_000, stage = Stage.RUNNING, percent = 40)
+        assertFalse(progressDue(last, Stage.RUNNING, 40, nowMs = 1_000 + PROGRESS_EVERY_MS))
+        assertFalse(progressDue(last, Stage.RUNNING, 40, nowMs = 1_000 + PROGRESS_IDLE_EVERY_MS - 1))
+        assertTrue(progressDue(last, Stage.RUNNING, 40, nowMs = 1_000 + PROGRESS_IDLE_EVERY_MS))
+    }
+
+    @Test
+    fun `waiting or paused shows again only when it changed`() {
+        val paused = Posted(atMs = 1_000, stage = Stage.PAUSED, percent = 40)
+        assertFalse(progressDue(paused, Stage.PAUSED, 40, nowMs = 60_000))
+        assertTrue(progressDue(paused, Stage.PAUSED, 41, nowMs = 1_001))
+        val waiting = Posted(atMs = 1_000, stage = Stage.WAITING, percent = 0)
+        assertFalse(progressDue(waiting, Stage.WAITING, 0, nowMs = 60_000))
     }
 }

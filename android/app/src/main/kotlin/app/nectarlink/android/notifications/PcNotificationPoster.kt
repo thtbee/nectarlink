@@ -81,6 +81,9 @@ class PcNotificationPoster(context: Context) {
             .setSubText(sub.takeIf(String::isNotBlank))
             .setAutoCancel(true)
             .setSilent(n.silent)
+            // A notification the PC updates (a download's progress) sounds once,
+            // not on every update (#1101).
+            .setOnlyAlertOnce(true)
             .setContentIntent(tapIntent)
         // Cleared here: the PC or phone it came from hears of it, so it doesn't
         // send it again when they reconnect (#705).

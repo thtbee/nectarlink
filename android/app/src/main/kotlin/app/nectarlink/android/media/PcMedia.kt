@@ -142,6 +142,8 @@ class PcMedia(
 
     private var session: MediaSession? = null
     private var shown: Pair<String, MediaPlayer>? = null
+    /** What the notification shows now; null while there's none. */
+    private var posted: NotificationLook? = null
 
     /** Each PC's master volume, for the PCs whose volume this phone may set. */
     private var levels: Map<String, PcLevel> = emptyMap()
@@ -361,7 +363,12 @@ class PcMedia(
         )
         route(session)
         session.isActive = true
-        post(notification(session, player, cleanTitle, subtitleLine, picture))
+        // The session above carries the position; the notification is posted
+        // again only when what it shows changes (#1101).
+        val look = NotificationLook.of(pc, player, cleanTitle, subtitleLine, picture != null)
+        if (look != posted && post(notification(session, player, cleanTitle, subtitleLine, picture))) {
+            posted = look
+        }
         if (!player.playing) {
             main.postDelayed(stalePauseTimeout, 600_000L)
         }
@@ -457,6 +464,7 @@ class PcMedia(
         main.removeCallbacks(stalePauseTimeout)
         val hadActive = session != null || shown != null
         shown = null
+        posted = null
         remote = null
         session?.run {
             isActive = false
@@ -527,11 +535,14 @@ class PcMedia(
         PendingIntent.FLAG_IMMUTABLE,
     )
 
-    private fun post(notification: Notification) {
+    /** Posts the notification; false when it can't be. */
+    private fun post(notification: Notification): Boolean {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            return
+            return false
         }
-        context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_TAG, NOTIFICATION_ID, notification)
+        return runCatching {
+            context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_TAG, NOTIFICATION_ID, notification)
+        }.isSuccess
     }
 
     /** The notification's buttons on Android 12 and earlier (later ones use the session), plus widget controls. */
@@ -544,6 +555,35 @@ class PcMedia(
 
     /** A button in the notification or widget. */
     internal fun pressed(action: MediaAction) = main.post { command(action) }
+
+    /**
+     * What the PC media notification shows: the player, its words and
+     * artwork, whether it plays, and its buttons. Not where it is in what it
+     * plays: the media session carries that.
+     */
+    internal data class NotificationLook(
+        val pc: String,
+        val player: String,
+        val title: String,
+        val subtitle: String,
+        val artKey: String?,
+        val hasArt: Boolean,
+        val playing: Boolean,
+        val actions: Set<MediaAction>,
+    ) {
+        companion object {
+            fun of(pc: String, player: MediaPlayer, title: String, subtitle: String, hasArt: Boolean) = NotificationLook(
+                pc = pc,
+                player = player.id,
+                title = title,
+                subtitle = subtitle,
+                artKey = player.artKey,
+                hasArt = hasArt,
+                playing = player.playing,
+                actions = player.actions.toSet(),
+            )
+        }
+    }
 
     companion object {
         private const val CHANNEL = "pc_media"
