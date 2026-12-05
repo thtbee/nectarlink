@@ -167,14 +167,19 @@ pub fn set_mode(mode: &str) {
     // The files are looked for once the data folder is known: the first-run
     // setup window can load Preferences before the core host starts.
     let ready = core_host::try_host().is_some();
-    let (before, first) = with(|s| {
+    let (before, first, had_problem) = with(|s| {
         let first = ready && !s.found;
         if first {
             s.found = true;
         }
-        (s.mode.replace(mode.clone()), first)
+        let had_problem = !s.problem.is_empty();
+        s.problem.clear();
+        (s.mode.replace(mode.clone()), first, had_problem)
     });
     if !first && before.as_deref() == Some(mode.as_str()) {
+        if had_problem {
+            changed();
+        }
         return;
     }
     if first {
@@ -187,6 +192,18 @@ pub fn set_mode(mode: &str) {
         stop_all();
     }
     changed();
+}
+
+/// Clears the last failed custom-image error, if any.
+pub fn clear_problem() {
+    let cleared = with(|s| {
+        let had = !s.problem.is_empty();
+        s.problem.clear();
+        had
+    });
+    if cleared {
+        changed();
+    }
 }
 
 fn mode_is(mode: &str) -> bool {
@@ -616,5 +633,27 @@ mod tests {
         let aspect = f64::from(CUSTOM_WIDTH) / f64::from(CUSTOM_HEIGHT);
         assert!((aspect - 9.0 / 19.5).abs() < 0.01, "{aspect}");
         assert!(file_name(CUSTOM_PREFIX, &jpeg(1)).starts_with("custom-"));
+    }
+
+    #[test]
+    fn changing_mode_or_clearing_problem_clears_stale_custom_error() {
+        with(|s| {
+            s.mode = Some("theme".into());
+            s.problem = "too_big".into();
+        });
+        assert_eq!(pick_state().1, "too_big");
+
+        set_mode(WALLPAPER);
+        assert_eq!(pick_state().1, "");
+
+        with(|s| s.problem = "unreadable".into());
+        clear_problem();
+        assert_eq!(pick_state().1, "");
+
+        with(|s| {
+            s.mode = None;
+            s.problem.clear();
+            s.found = false;
+        });
     }
 }

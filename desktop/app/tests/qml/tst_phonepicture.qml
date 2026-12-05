@@ -227,5 +227,26 @@ Item {
             compare(row.reason(""), "")
             compare(row.reason("from a newer phone"), "")
         }
+
+        function test_choosing_a_mode_clears_a_custom_image_error() {
+            const listRow = findChild(row, "phonePictureRow")
+            verify(listRow !== null)
+
+            PhonePicture.problem = "too_big"
+            verify(listRow.description.indexOf("64 MB") >= 0)
+
+            // Switching to another mode clears the stale error.
+            row.choose("wallpaper")
+            compare(PhonePicture.problem, "")
+            compare(Preferences.phonePicture, "wallpaper")
+            verify(listRow.description.indexOf("64 MB") < 0)
+
+            // Re-choosing the already-selected mode also clears the error.
+            PhonePicture.problem = "unreadable"
+            verify(listRow.description.indexOf("couldn't be read") >= 0)
+            row.choose("wallpaper")
+            compare(PhonePicture.problem, "")
+            verify(listRow.description.indexOf("couldn't be read") < 0)
+        }
     }
 }

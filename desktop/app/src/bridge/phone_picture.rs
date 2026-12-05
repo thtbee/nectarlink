@@ -51,6 +51,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "pickCustom"]
         fn pick_custom(self: &PhonePicture, url: &QString);
+        /// Clears the last failed custom-picture error, if any.
+        #[qinvokable]
+        #[cxx_name = "clearProblem"]
+        fn clear_problem(self: &PhonePicture);
     }
 }
 
@@ -105,5 +109,9 @@ impl qobject::PhonePicture {
         if !raw.is_empty() {
             phone_picture::pick_custom(std::path::PathBuf::from(raw));
         }
+    }
+
+    pub fn clear_problem(&self) {
+        phone_picture::clear_problem();
     }
 }

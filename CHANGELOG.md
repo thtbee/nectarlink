@@ -529,6 +529,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Choosing another Phone picture mode clears a previous custom-image error.** After picking an
+  over-sized or unreadable custom image in **Settings › Appearance › Phone picture**, switching to
+  **Theme** or **Phone's wallpaper** (or clicking the active option again) now clears the error
+  message instead of leaving it stuck for the rest of the session.
 - **Long filenames no longer overlap the byte counter in Phone Files' transfer bar.** During an
   open, save, or upload in Files, the filename now elides cleanly before the `"X of Y"` progress
   label while the progress bar underneath keeps spanning the full row. Thanks to

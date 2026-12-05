@@ -25,4 +25,8 @@ QtObject {
     function pickCustom(url) {
         picked = picked.concat([url])
     }
+
+    function clearProblem() {
+        problem = ""
+    }
 }
