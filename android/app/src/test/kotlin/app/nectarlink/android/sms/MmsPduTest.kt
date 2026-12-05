@@ -16,6 +16,15 @@ import org.junit.Test
 class MmsPduTest {
 
     @Test
+    fun `newMmsSendId is unique for sends in the same millisecond`() {
+        val first = PhoneSms.newMmsSendId(1234)
+        val second = PhoneSms.newMmsSendId(1234)
+        assertTrue(first.startsWith("nl-1234-"))
+        assertTrue(second.startsWith("nl-1234-"))
+        assertTrue(first != second)
+    }
+
+    @Test
     fun `mmsCutoffSeconds keeps same-second MMS messages in the next page`() {
         assertEquals(2L, PhoneSms.mmsCutoffSeconds(1500))
         assertEquals(1L, PhoneSms.mmsCutoffSeconds(1000))
