@@ -529,6 +529,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Nectar Island keeps notifications and finished transfers visible while hovered, and polishes the
+  small step-aside pill.** Hovering a notification or finished-transfer banner on Nectar Island now
+  holds it open until your pointer leaves instead of dismissing it mid-read, and a second
+  notification arriving under Windows' **Keep out of the way** re-peeks instead of staying hidden.
+  In the small pill, the left icon now scales cleanly to stay concentric with the capsule, and a
+  short single-line label shows in the middle when there's room instead of empty space. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1117](https://github.com/thtbee/nectarlink/pull/1117)).
 - **Long filenames no longer overlap the byte counter in Phone Files' transfer bar.** During an
   open, save, or upload in Files, the filename now elides cleanly before the `"X of Y"` progress
   label while the progress bar underneath keeps spanning the full row. Thanks to

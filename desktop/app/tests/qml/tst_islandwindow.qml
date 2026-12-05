@@ -92,6 +92,12 @@ Item {
             island.claimed = false
             island.peeking = false
             island.peekMs = 3000
+            island.notificationToastMs = 4200
+            island.transferDoneMs = 3200
+            island.toastLeaveMs = 400
+            island.notificationToastActive = false
+            island.notificationToastExpired = false
+            island.transferDoneExpired = false
             island.dismissedTransfers = ({})
             island.allTransfersDismissed = false
             island.recomputeTransfer()
@@ -1128,6 +1134,128 @@ Item {
                 compare(island.animating, true, "expanding from small restarts repaint clock")
             } finally {
                 AppController.reduceMotion = true
+            }
+        }
+
+        function test_hovering_a_notification_holds_it_until_the_pointer_leaves() {
+            island.notificationToastMs = 80
+            island.toastLeaveMs = 60
+            NotificationList.latestApp = "WhatsApp"
+            NotificationList.latestTitle = "Alice"
+            NotificationList.count = 1
+            try {
+                compare(island.mode, "notification")
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                mouseMove(pill, 2, 2)
+                mouseMove(pill, pill.width / 2, pill.height / 2)
+                tryCompare(island, "expanded", true, 1500)
+
+                // Wait well past the normal toast timeout while hovering: stays visible.
+                wait(180)
+                compare(island.mode, "notification", "notification stays while hovered")
+                verify(island.notificationToastExpired)
+
+                // Leaving hover dismisses it cleanly after the short leave grace.
+                mouseMove(island.contentItem, 0, 0)
+                tryCompare(island, "mode", "idle", 1500)
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+                NotificationList.count = 0
+            }
+        }
+
+        function test_hovering_a_finished_transfer_holds_it_until_the_pointer_leaves() {
+            island.transferDoneMs = 80
+            island.toastLeaveMs = 60
+            const row = start("t1", "report.pdf")
+            try {
+                setStatus(row, "done")
+                compare(island.mode, "transfer")
+                verify(island.transferJustFinished)
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                mouseMove(pill, 2, 2)
+                mouseMove(pill, pill.width / 2, pill.height / 2)
+                tryCompare(island, "expanded", true, 1500)
+
+                wait(180)
+                compare(island.mode, "transfer", "finished transfer banner stays while hovered")
+                verify(island.transferDoneExpired)
+
+                mouseMove(island.contentItem, 0, 0)
+                tryCompare(island, "mode", "idle", 1500)
+                verify(!island.transferJustFinished)
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+            }
+        }
+
+        function test_a_second_notification_re_peeks_under_step_aside() {
+            AppController.islandAwareForTest = true
+            AppController.islandCoverForTest = 1
+            island.peekMs = 80
+            island.notificationToastMs = 4000
+            NotificationList.latestApp = "WhatsApp"
+            NotificationList.latestTitle = "First"
+            NotificationList.count = 1
+            try {
+                tryCompare(island, "cover", 1)
+                island.peek()
+                compare(island.peeking, true)
+                tryCompare(island, "small", true, 1000)
+
+                // Second notification arrives while the first toast is still active: peeks again.
+                NotificationList.latestTitle = "Second"
+                NotificationList.count = 2
+                compare(island.peeking, true, "second notification peeks again")
+                verify(!island.small)
+            } finally {
+                NotificationList.count = 0
+            }
+        }
+
+        function test_small_pill_uses_a_concentric_icon_and_shows_a_label_when_it_fits() {
+            underAWindow()
+            verify(island.small)
+            waitForRendering(island.contentItem)
+
+            const pill = root.findByObjectName(island.contentItem, "islandPill")
+            const slot = root.findByObjectName(island.contentItem, "compactLeftSlot")
+            const titleClip = root.findByObjectName(island.contentItem, "compactTitleClip")
+            const titleTxt = root.findByObjectName(island.contentItem, "compactTitleTxt")
+            verify(pill !== null && slot !== null && titleClip !== null && titleTxt !== null)
+
+            // 22x22 icon centered with 4 px padding on left/top/bottom inside the 30 px pill.
+            compare(slot.width, 22)
+            compare(slot.height, 22)
+            const slotPos = slot.mapToItem(pill, 0, 0)
+            compare(slotPos.x, 4)
+            compare(slotPos.y, 4)
+
+            // Media shows its short song title calmly in the middle instead of blank space.
+            verify(titleClip.visible && titleClip.width >= 24)
+            compare(titleTxt.text, "Song")
+            verify(!titleClip.shouldMarquee, "no marquee in small pill")
+
+            // Notification shows its title in the small pill too.
+            MediaList.clear()
+            island.recomputeMedia()
+            island.peekMs = 50
+            NotificationList.latestApp = "WhatsApp"
+            NotificationList.latestTitle = "Alice"
+            NotificationList.count = 1
+            try {
+                tryCompare(island, "small", true, 1000)
+                waitForRendering(island.contentItem)
+                verify(titleClip.visible && titleClip.width >= 24)
+                compare(titleTxt.text, "Alice")
+            } finally {
+                NotificationList.count = 0
             }
         }
     }
