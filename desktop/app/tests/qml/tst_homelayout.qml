@@ -142,6 +142,31 @@ Item {
             }
         }
 
+        function test_buttons_that_dont_fit_go_under_the_title() {
+            const header = findChild(feedCard, "cardHeader")
+            const actions = findChild(feedCard, "cardActions")
+            const title = findChild(feedCard, "cardTitle")
+            verify(!header.stacked, "no buttons, one line")
+            const small = Qt.createQmlObject('import QtQuick; Rectangle { width: 60; height: 28 }', actions)
+            settle()
+            verify(!header.stacked, "a button that fits stays beside the title")
+            compare(actions.y, Math.round((header.lineHeight - actions.height) / 2))
+            verify(actions.x >= title.x + title.width, "beside, not over the title")
+            const wide = Qt.createQmlObject('import QtQuick; Rectangle { width: 900; height: 28 }', actions)
+            settle()
+            verify(header.stacked, "too wide: a line of their own")
+            verify(actions.y >= header.lineHeight, "under the title")
+            verify(actions.x >= 0, "inside the card")
+            verify(actions.width <= header.width, "not past the card's edge")
+            verify(title.width > 0, "the title still shows")
+            verify(header.height > header.lineHeight, "the header makes room")
+            wide.destroy()
+            small.destroy()
+            settle()
+            verify(!header.stacked)
+            compare(header.height, header.lineHeight)
+        }
+
         function test_cards_sit_in_columns_in_list_order() {
             compare(grid.lanes, 2)
             compare(ctl.lanes, 2)

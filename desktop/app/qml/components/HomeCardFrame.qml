@@ -183,19 +183,27 @@ FocusScope {
 
         Item {
             id: header
+            objectName: "cardHeader"
             width: parent.width
-            height: 32
+            // The card's own buttons drop to a line under the title when they
+            // don't fit beside it (a narrow window, a long language, Graphite's
+            // capitals), instead of running over the title and off the card.
+            readonly property real lineHeight: 32
+            readonly property bool stacked: actionRow.visible
+                && actionRow.implicitWidth + moreButton.width + 12 + Math.min(cardTitle.implicitWidth, 140) > width
+            height: stacked ? lineHeight + 4 + actionRow.height : lineHeight
 
             Row {
                 id: titleRow
                 anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
+                y: Math.round((header.lineHeight - height) / 2)
                 // The room the title has, not the Row's own width: the Row's
                 // width comes from the title's, so tying the title to it made
                 // a loop that settled at nothing and every title vanished.
-                readonly property real room: Math.max(0, parent.width - actionRow.width - moreButton.width - 12)
+                readonly property real room: Math.max(0, parent.width - (header.stacked ? 0 : actionRow.width) - moreButton.width - 12)
                 spacing: 8
                 Txt {
+                    id: cardTitle
                     objectName: "cardTitle"
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, titleRow.room - (newPill.visible ? newPill.width + titleRow.spacing : 0))
@@ -214,19 +222,23 @@ FocusScope {
             }
             Row {
                 id: actionRow
-                anchors.right: moreButton.left
-                anchors.rightMargin: 4
-                anchors.verticalCenter: parent.verticalCenter
+                objectName: "cardActions"
+                // Placed by x and y, not by anchors that switch: a right
+                // anchor a binding turned off could stay on.
+                x: header.stacked ? 0 : moreButton.x - 4 - width
+                y: header.stacked ? header.lineHeight + 4 : Math.round((header.lineHeight - height) / 2)
                 spacing: 6
                 visible: !frame.editing
-                width: visible ? implicitWidth : 0
+                width: visible ? (header.stacked ? Math.min(implicitWidth, header.width) : implicitWidth) : 0
+                // Only when even a line of their own is too narrow.
+                clip: width < implicitWidth
             }
             IconButton {
                 id: moreButton
                 objectName: "cardMenuButton"
                 anchors.right: parent.right
                 anchors.rightMargin: -6
-                anchors.verticalCenter: parent.verticalCenter
+                y: Math.round((header.lineHeight - height) / 2)
                 iconPath: Icons.more
                 iconColor: frame.hero ? frame.ink : Theme.surfaceContentVariant
                 label: qsTr("%1 options").arg(frame.title)
