@@ -60,6 +60,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Apps", "Added %1 to your app menu."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Added %1 to your desktop."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Cleared %1's storage."), // desktop/app/src/bridge/mirror.rs
+    QT_TRANSLATE_NOOP("Apps", "Confirm on your phone to uninstall %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Couldn't add a shortcut for %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Couldn't clear %1's storage."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Couldn't open %1's info."), // desktop/app/src/bridge/mirror.rs
@@ -68,6 +69,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Apps", "Couldn't turn off %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Couldn't turn on %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Couldn't uninstall %1."), // desktop/app/src/bridge/mirror.rs
+    QT_TRANSLATE_NOOP("Apps", "Not uninstalled yet. If you confirm on the phone, %1 goes."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Only .apk files install on a phone."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Opened %1's info on %2."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Removed %1 from your app menu."), // desktop/app/src/bridge/mirror.rs
@@ -108,7 +110,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Calls", "The phone doesn't place calls for this PC. Allow it in the NectarLink app on the phone."), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "The phone isn't connected."), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "This phone doesn't let NectarLink reach its calls' sound."), // desktop/app/src/call_audio.rs
-    QT_TRANSLATE_NOOP("Calls", "Unknown caller"), // desktop/app/src/bridge/calls.rs
+    QT_TRANSLATE_NOOP("Calls", "Unknown caller"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("Calls", "Unmute"), // desktop/app/src/calls.rs
     QT_TRANSLATE_NOOP("Calls", "Windows keeps NectarLink off the microphone. Turn on Settings › Privacy & security › Microphone › Let desktop apps access your microphone, then try again."), // desktop/app/src/call_audio.rs
     QT_TRANSLATE_NOOP("Calls", "macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy & Security › Microphone › NectarLink, then try again."), // desktop/app/src/call_audio.rs
@@ -158,6 +160,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Copied number"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Copy: %1"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Current phone notifications, inline replies, and actions"), // desktop/app/src/command_palette.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Customize Home"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Device"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Device status, quick toggles, transfers, and notifications"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Diagnose and fix firewall, discovery, or network issues"), // desktop/app/src/command_palette.rs
@@ -195,6 +198,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Mirror Apps"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Mirror phone screen"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Mirror your phone screen or open individual apps"), // desktop/app/src/command_palette.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Move, resize, hide or add the cards on Home"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Mute %1's ringer"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Navigation"), // desktop/app/src/command_palette.rs
     QT_TRANSLATE_NOOP("CommandPalette", "New"), // desktop/app/src/command_palette.rs
@@ -356,6 +360,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Deck", "Turning on"), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Use a single key (a-z, 0-9, f1-f12, enter, tab, space, escape, arrows, etc.)."), // desktop/app/src/deck.rs
     QT_TRANSLATE_NOOP("Deck", "Web address must start with http:// or https://."), // desktop/app/src/deck.rs
+    QT_TRANSLATE_NOOP("DiscordPresence", "via NectarLink"), // desktop/app/src/discord_presence.rs
+    QT_TRANSLATE_NOOP("Doctor", "%1 Mbit/s up, %2 Mbit/s down"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 Open NectarLink on the phone and keep both on the same network. If the phone asks to run in the background, allow it."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 announces itself at %2, which isn't in a private range such as 192.168.x.x. NectarLink connects on such a network once both apps are up to date. Until then, turn on Connect over mobile data on both, or connect with a USB cable."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 days ago"), // desktop/app/src/doctor.rs
@@ -367,12 +373,15 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "%1 is turning this PC away"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 isn't connected"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 minutes ago"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "%1 of %2 pings lost"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "%1 · %2 ms"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "%1 · round trip %2 ms"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "A USB cable needs adb"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "A VPN is on: %1"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "A firewall rule blocks incoming NectarLink connections. Allow it, and your phone can connect."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Calls and alerts can't play sound yet"), // desktop/app/src/linux/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Connect it to the same Wi-Fi or wired network as your phone."), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "Connect your phone, then test again."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Connected to %1"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Connected to a network"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Connecting to %1…"), // desktop/app/src/doctor.rs
@@ -390,6 +399,9 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "NectarLink is in the top bar"), // desktop/app/src/linux/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "NectarLink isn't allowed through Windows Firewall"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "NectarLink isn't allowed through the firewall"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "No answer. The connection may have just dropped."), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "No phone is connected"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "Not connected right now."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Not reconnecting to %1"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "On OnePlus / OxygenOS: open Settings → Apps → App management → NectarLink → Battery usage and turn on Allow background activity and Allow auto-launch."), // desktop/app/src/doctor.rs
@@ -399,6 +411,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "On USB"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "On Vivo / OriginOS / Funtouch: open Settings → Battery → Background power consumption management → NectarLink and choose Unrestricted, and allow Autostart."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "On Xiaomi / HyperOS / MIUI: open Settings → Apps → Manage apps → NectarLink, turn on Autostart, and set Battery saver to No restrictions."), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "On a USB network"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "On public networks Windows keeps other devices from finding this PC. If it's your home or work network, set it to Private."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "On public networks the firewall keeps other devices from finding this PC. If it's your home or work network, open network settings and set its firewall zone to Home or Trusted."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "On this network"), // desktop/app/src/doctor.rs
@@ -413,9 +426,15 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Doctor", "Showing this PC's screen needs one more step"), // desktop/app/src/linux/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Someone chose not to allow it when Windows asked. Allow it, and your phone can connect."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "Sound is ready"), // desktop/app/src/linux/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "Speed not tested over Bluetooth"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "Speed not tested: a test is already running"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "Speed not tested: the connection goes through a relay, which can use mobile data"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "Testing the speed needs a newer NectarLink on %1"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "The firewall blocks NectarLink"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "The firewall is off for this network"), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "The firewall lets your phone connect"), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "The speed test broke off. Try again."), // desktop/app/src/doctor.rs
+    QT_TRANSLATE_NOOP("Doctor", "The test couldn't run. Try again."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "The touchpad and keyboard on your phone need the desktop portal (xdg-desktop-portal) or access to /dev/uinput."), // desktop/app/src/linux/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "This PC can see %1 announce itself on the network, but the router is blocking devices from talking directly to each other (often called AP Isolation, Client Isolation, or Guest Wi-Fi). Move both devices off any Guest Wi-Fi network, turn off AP / Client Isolation in your router's Wi-Fi settings, or connect with a USB cable."), // desktop/app/src/doctor.rs
     QT_TRANSLATE_NOOP("Doctor", "This PC isn't on a network"), // desktop/app/src/doctor.rs
@@ -541,12 +560,50 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("JumpList", "Send what's currently copied on this PC to your phone"), // desktop/app/src/linux/jumplist.rs
     QT_TRANSLATE_NOOP("JumpList", "Take a photo with your phone's camera and paste it here"), // desktop/app/src/win/jumplist.rs
     QT_TRANSLATE_NOOP("JumpList", "Take photo with phone"), // desktop/app/src/linux/jumplist.rs
+    QT_TRANSLATE_NOOP("Keymap", "Back button"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Backspace"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Caps Lock"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Couldn't make a new key mapping."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Couldn't save the key mapping."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Delete"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Down"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "End"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Enter"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Esc"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Forward button"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Home"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Insert"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Key mapping saved."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Alt"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Cmd"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Ctrl"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Shift"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left Win"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Left click"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Middle click"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Num %1"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Num Enter"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Page Down"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Page Up"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Alt"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Cmd"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Ctrl"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Shift"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right Win"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Right click"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Space"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "Tab"), // desktop/app/src/keymap/keys.rs
+    QT_TRANSLATE_NOOP("Keymap", "This isn't a key mapping NectarLink can read."), // desktop/app/src/bridge/keymap.rs
+    QT_TRANSLATE_NOOP("Keymap", "Up"), // desktop/app/src/keymap/keys.rs
     QT_TRANSLATE_NOOP("Links", "%1: tap the notification on your phone to continue watching."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "%1: tap the notification on your phone to open in Maps."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Copy a link or address first"), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Copy a web link (https://…), geo: URI, or street address, then choose this again."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Copy a web link, video URL, or street address, then choose this again to open it on your phone."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Couldn't send it"), // desktop/app/src/links.rs
+    QT_TRANSLATE_NOOP("Links", "It opened in the browser there."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "No phone to open it on"), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Pair a phone first, or enable opening links on your phone."), // desktop/app/src/links.rs
     QT_TRANSLATE_NOOP("Links", "Sent to %1"), // desktop/app/src/links.rs
@@ -568,8 +625,13 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("MediaTray", "Play"), // desktop/app/src/media_tray.rs
     QT_TRANSLATE_NOOP("MediaTray", "Previous"), // desktop/app/src/media_tray.rs
     QT_TRANSLATE_NOOP("Messages", "Attachment is %1 (MMS supports up to 900 KB)"), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: it doesn't delete texts for this PC. It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: it isn't connected. It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: its messages refused the change (some phones don't allow it). It was removed from this PC only."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "Couldn't delete on the phone: messages are turned off for this PC there. It was removed from this PC only."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Couldn't send that reply. The notification may have been dismissed on your phone."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Messages are turned off for this phone."), // desktop/app/src/messages.rs
+    QT_TRANSLATE_NOOP("Messages", "No phone can send texts from this PC right now."), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("Messages", "Notifications are turned off for this phone."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Only image or voice-note audio files can be attached."), // desktop/app/src/messages.rs
     QT_TRANSLATE_NOOP("Messages", "Picture saved."), // desktop/app/src/bridge/messages.rs
@@ -627,6 +689,12 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Turning the phone to portrait"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first"), // desktop/app/src/mirror.rs
     QT_TRANSLATE_NOOP("Mirror", "Wait for the screen to appear first."), // desktop/app/src/mirror.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "That file couldn't be kept on this PC."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "That file is gone from the phone."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone couldn't send that file."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone doesn't share that with this PC. Allow it in NectarLink on the phone."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone is away from this PC."), // desktop/app/src/mirror_drag.rs
+    QT_TRANSLATE_NOOP("MirrorDrag", "The phone isn't connected."), // desktop/app/src/mirror_drag.rs
     QT_TRANSLATE_NOOP("Mp4", "No video frames were recorded yet."), // desktop/app/src/win/mp4.rs
     QT_TRANSLATE_NOOP("Notifications", "Code copied"), // desktop/app/src/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Copied"), // desktop/app/src/notifications.rs
@@ -639,12 +707,49 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Notifications", "Notification dismissed"), // desktop/app/src/bridge/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Open"), // desktop/app/src/linux/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "Reply"), // desktop/app/src/linux/toast.rs
-    QT_TRANSLATE_NOOP("Notifications", "Send"), // desktop/app/src/win/toast.rs
+    QT_TRANSLATE_NOOP("Notifications", "Send"), // desktop/app/src/mac/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "That notification is gone from the phone."), // desktop/app/src/notifications.rs
     QT_TRANSLATE_NOOP("Obs", "OBS isn't reachable on port %1. Turn on its WebSocket server."), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("Obs", "OBS: %1"), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("Obs", "The service on that port isn't OBS."), // desktop/app/src/obs.rs
     QT_TRANSLATE_NOOP("PcMirror", "Can't find the player's window. Play the video on this PC again, then turn on Play on phone."), // desktop/app/src/pc_mirror.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 could run a program on this PC, so it doesn't open from here. Save it to the PC first if you trust it."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be brought over."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be deleted."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be moved."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be sent."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "%1 is too large to open from here. Save it to the PC instead."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "A name can't have / or \\ in it, or be . or .."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Deleted %1 items."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Deleted %1."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Deleted 1 item."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved %1 items to %2."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved %1 items to the phone's trash and deleted %2."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved %1 items to the phone's trash."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved %1 to %2."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved %1 to the phone's trash."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved 1 item to %1."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Moved 1 item to the phone's trash."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "New folder"), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Nothing was saved."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Nothing was sent."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Saved %1 files to %2."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Saved %1 to %2."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Saved 1 file to %1."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Sent %1 files to the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Sent %1 to the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Sent 1 file to the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Some were left out: one Save takes up to %1 files, %2 folders deep."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "That isn't a path on the phone. Try one like /DCIM/Camera."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "That's gone from the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone couldn't do that."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone doesn't let this PC change its files."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone doesn't share its files with this PC."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "The phone isn't connected."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "There's already something called %1 here."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "There's no folder at %1 on the phone."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "This PC couldn't write the file."), // desktop/app/src/phone_files.rs
+    QT_TRANSLATE_NOOP("PhoneFiles", "Type a name."), // desktop/app/src/phone_files.rs
     QT_TRANSLATE_NOOP("PhoneInstall", "Android said: %1"), // desktop/app/src/bridge/phone_install.rs
     QT_TRANSLATE_NOOP("PhoneInstall", "Another build of NectarLink is on this phone"), // desktop/app/src/bridge/phone_install.rs
     QT_TRANSLATE_NOOP("PhoneInstall", "Check this PC's internet connection and try again. (%1)"), // desktop/app/src/bridge/phone_install.rs
@@ -690,25 +795,38 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PhotoBackup", "Update NectarLink on %1 to back up its photos."), // desktop/app/src/photo_backup.rs
     QT_TRANSLATE_NOOP("PhotoBackup", "Waiting for %1"), // desktop/app/src/bridge/photo_backup.rs
     QT_TRANSLATE_NOOP("PhotoBackup", "Waiting for Wi-Fi"), // desktop/app/src/bridge/photo_backup.rs
-    QT_TRANSLATE_NOOP("Photos", "%1 of %2 couldn't be moved to %3. They're in %4."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "%1 saved · %2 failed to save · %3 not fetched"), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Confirm on your phone to move them to the trash."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Copied to clipboard."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Copy"), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Couldn't download all selected items. The phone originals were kept."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Couldn't open the share window. Try Save instead."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Couldn't prepare the clipboard. Downloaded items are in Downloads."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Couldn't set the clipboard. The phone originals were kept."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Deleted %1 of %2."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "From %1"), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Move stopped after saving %1 of %2 items. The phone originals were kept."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Moved %1 items to %2."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Moved 1 item to %1."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "New photo"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "New screenshot"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "No recent photos found on the phone."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Opening latest photo…"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Save"), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "Saved %1 items to %2."), // desktop/app/src/photos.rs
-    QT_TRANSLATE_NOOP("Photos", "Saved %1 to %2."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Saved 1 item to %1."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Saved to %1. Check the phone's trash to confirm which originals were moved."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Saved to %1. Confirm on your phone to move the originals to the trash."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Saved to %1. Moved %2 of %3 originals to the phone's trash."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Select at most %1 items at once."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Select at most %1 items to share at once."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "That photo isn't on the phone anymore."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "The phone doesn't share photos or files with this PC."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "The phone isn't connected right now."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "The photo couldn't be copied to the clipboard."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("Photos", "The photo couldn't be copied. It's in %1."), // desktop/app/src/photos.rs
+    QT_TRANSLATE_NOOP("Photos", "Update NectarLink on the phone to move originals. You can still save a copy."), // desktop/app/src/photos.rs
     QT_TRANSLATE_NOOP("PlayOnPhone", "Connect your phone to play on it."), // desktop/app/src/play_on_phone.rs
     QT_TRANSLATE_NOOP("PlayOnPhone", "Media is turned off for %1."), // desktop/app/src/play_on_phone.rs
     QT_TRANSLATE_NOOP("PlayOnPhone", "Opening in %1 on %2. Tap the notification there."), // desktop/app/src/play_on_phone.rs
@@ -717,6 +835,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PlayOnPhone", "Update NectarLink on %1 to play on it."), // desktop/app/src/play_on_phone.rs
     QT_TRANSLATE_NOOP("Prefs", "Connected to OBS."), // desktop/app/src/bridge/prefs.rs
     QT_TRANSLATE_NOOP("Prefs", "Files can't be saved in that folder. Choose another one."), // desktop/app/src/bridge/prefs.rs
+    QT_TRANSLATE_NOOP("Prefs", "That isn't a folder on this PC. Choose a folder on one of its drives."), // desktop/app/src/bridge/prefs.rs
     QT_TRANSLATE_NOOP("Recordings", "%1 markers"), // desktop/app/src/recordings.rs
     QT_TRANSLATE_NOOP("Recordings", "%1 · %2 markers"), // desktop/app/src/recordings.rs
     QT_TRANSLATE_NOOP("Recordings", "%1 · 1 marker"), // desktop/app/src/recordings.rs
@@ -744,6 +863,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("SendTo", "%1 is out of space."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "%1 of %2"), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Cancel"), // desktop/app/src/send_to.rs
+    QT_TRANSLATE_NOOP("SendTo", "Copied to the clipboard there."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Copied to your phone's clipboard."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Couldn't reach %1."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Couldn't send"), // desktop/app/src/send_to.rs

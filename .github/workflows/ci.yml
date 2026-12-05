@@ -142,6 +142,7 @@ jobs:
         run: |
           cargo xtask tokens --check
           cargo xtask strings --check
+          cargo xtask icons --check
 
   # A skipped job counts as passed, but a skipped matrix job reports once, as
   # "Core (${{ matrix.os }})", so a "Core (<os>)" check main requires would
@@ -181,7 +182,7 @@ jobs:
           arch: win64_msvc2022_64
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
-        run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p s1-qt-rust --all-targets -- -D warnings
+        run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu --all-targets -- -D warnings
       - name: Tests
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu
       - name: QML tests
@@ -393,7 +394,7 @@ jobs:
           arch: ${{ matrix.arch == 'arm64' && 'linux_gcc_arm64' || 'linux_gcc_64' }}
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
-        run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p s1-qt-rust -p nectarlink-pam-unlock --all-targets -- -D warnings
+        run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-pam-unlock --all-targets -- -D warnings
       - name: Tests
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-pam-unlock
       - name: PAM authentication smoke test
@@ -549,13 +550,102 @@ jobs:
           cmdline-tools-version: "16111833"
           packages: "platforms;android-37.1 ndk;30.0.16248370"
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      # The GitHub build, as published (the Play build is android-stores).
       - name: Unit tests and debug build
         working-directory: android
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+        run: ./gradlew --no-daemon testGithubDebugUnitTest lintGithubDebug assembleGithubDebug
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nectarlink-android-debug
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: android/app/build/outputs/apk/github/debug/*.apk
+          retention-days: 14
+
+  # The Google Play build (docs/technical/app-stores.md): its unit tests and lint,
+  # the unsigned bundle (and the one without Assist on demand and Pause for banking
+  # apps, ready in case Play's review objects to them), and the checks that it has
+  # nothing Play doesn't allow and that every 64-bit native library is aligned for
+  # 16 KB pages (android/scripts/check-store-build.py). Pull requests and manual runs
+  # keep the files, with a copy signed with a throwaway debug key to install for a
+  # look. The F-Droid build is paused for now, so CI doesn't build it.
+  android-stores:
+    name: Android store builds
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    env:
+      ABIS: arm64-v8a,armeabi-v7a,x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain and the Android targets
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Install cargo-ndk
+        run: cargo install --locked cargo-ndk --version 4.1.2
+      # As in the Android app job: quicker Rust for a pull request's builds.
+      - name: Quicker Android builds for pull requests
+        if: needs.changes.outputs.fast_profile == 'true'
+        run: |
+          echo "CARGO_PROFILE_ANDROID_LTO=off" >> "$GITHUB_ENV"
+          echo "CARGO_PROFILE_ANDROID_CODEGEN_UNITS=16" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          cmdline-tools-version: "16111833"
+          packages: "platforms;android-37.1 ndk;30.0.16248370 build-tools;37.0.0"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Tools for the checks
+        run: |
+          {
+            echo "READELF=$ANDROID_HOME/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+            echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/37.0.0"
+          } >> "$GITHUB_ENV"
+      - name: Unit tests and lint of the Play build
+        working-directory: android
+        run: ./gradlew --no-daemon testPlayDebugUnitTest lintPlayDebug -Pnectarlink.abis="$ABIS"
+      # First the fallback without Assist on demand and Pause for banking apps, set aside
+      # before the real one is built in the same place.
+      - name: Google Play bundle without banking pause
+        working-directory: android
+        run: ./gradlew --no-daemon bundlePlayRelease -Pnectarlink.abis="$ABIS" -Pnectarlink.play.bankingPause=false
+      - name: Check the Google Play bundle without banking pause
+        run: |
+          mkdir -p out/play-without-banking-pause
+          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab out/play-without-banking-pause/Nectarlink-play-without-banking-pause.aab
+          python3 android/scripts/check-store-build.py play out/play-without-banking-pause/Nectarlink-play-without-banking-pause.aab \
+            --readelf "$READELF" --without-banking-pause
+      - name: Google Play bundle
+        working-directory: android
+        run: ./gradlew --no-daemon bundlePlayRelease assemblePlayRelease -Pnectarlink.abis="$ABIS"
+      - name: Sign copies with a throwaway debug key, to install for a look
+        run: |
+          ks="$HOME/.android/debug.keystore"
+          if [ ! -f "$ks" ]; then
+            mkdir -p "$(dirname "$ks")"
+            keytool -genkeypair -keystore "$ks" -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          mkdir -p out/play
+          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab out/play/Nectarlink-play.aab
+          "$BUILD_TOOLS/apksigner" sign --ks "$ks" --ks-pass pass:android \
+            --out out/play/Nectarlink-play-debugsigned.apk android/app/build/outputs/apk/play/release/app-play-release-unsigned.apk
+      - name: Check the Google Play build
+        run: |
+          python3 android/scripts/check-store-build.py play out/play/Nectarlink-play.aab out/play/Nectarlink-play-debugsigned.apk \
+            --readelf "$READELF" --aapt2 "$BUILD_TOOLS/aapt2"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name != 'push'
+        with:
+          name: nectarlink-android-play
+          path: |
+            out/play/
+            out/play-without-banking-pause/
           retention-days: 14
 
   report-worker:

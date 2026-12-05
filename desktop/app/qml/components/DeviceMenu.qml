@@ -109,6 +109,7 @@ Item {
         // Clicks on the card are its own.
         MouseArea { anchors.fill: parent }
 
+        WheelScroll { flick: scroller }
         Flickable {
             id: scroller
             x: 8; y: 8
@@ -226,7 +227,8 @@ Item {
                         id: plusIcon
                         x: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        path: Icons.plus
+                        size: Theme.iconLg
+                        name: Icons.plus
                         color: Theme.surfaceContentVariant
                     }
                     Txt {

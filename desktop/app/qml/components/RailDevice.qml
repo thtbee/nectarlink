@@ -5,7 +5,8 @@ import app.nectarlink
 // A device in the navigation rail (#873): one pinned there, or `more`, the
 // item that opens the rest. A round icon with the device's status dot, its
 // name under it; `compact` leaves the name out (it's in the tooltip and the
-// accessible name) so more devices fit in a short window.
+// accessible name) so more devices fit in a short window, and `twoLines` lets
+// a long name wrap onto a second line before it's cut short (#1066).
 FocusScope {
     id: item
     property string deviceId
@@ -17,6 +18,8 @@ FocusScope {
     // What's waiting on it (or, for `more`, on the devices it holds).
     property int badge: 0
     property bool compact: false
+    // The name may take two lines; the item grows by one to hold them.
+    property bool twoLines: false
     property bool more: false
     // `more` stands for the device the pages show: it isn't pinned, or it
     // didn't fit.
@@ -31,6 +34,8 @@ FocusScope {
     readonly property bool hovered: mouse.containsMouse
     readonly property bool showingDevice: !more || showsDevice
     readonly property bool dim: showingDevice && !online
+    // How wide the name can be, 4 px in from each side.
+    readonly property real labelWidth: width - 8
 
     signal activated
     // A right click, Shift+F10 or the Menu key, at a point in this item.
@@ -43,7 +48,7 @@ FocusScope {
     signal dragCancelled
 
     implicitWidth: 84
-    implicitHeight: compact ? 38 : 52
+    implicitHeight: compact ? 38 : 52 + (twoLines ? label.lineHeight : 0)
     activeFocusOnTab: true
 
     readonly property string statusLine: online
@@ -135,9 +140,9 @@ FocusScope {
 
         Icon {
             anchors.centerIn: parent
-            width: 18; height: 18
+            size: Theme.iconSm
             opacity: item.dim ? 0.6 : 1
-            path: !item.showingDevice ? Icons.more
+            name: !item.showingDevice ? Icons.more
                 : (item.kind === "tablet" || item.kind === "phone" ? Icons.phone : Icons.laptop)
             color: circle.indicated ? Theme.indicatorContent
                 : (Theme.fluent && item.selected ? Theme.primary
@@ -160,13 +165,18 @@ FocusScope {
         count: item.badge
     }
     Txt {
+        id: label
         objectName: "railDeviceLabel"
         visible: !item.compact
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: circle.bottom
         anchors.topMargin: 3
-        width: item.width - 8
+        width: item.labelWidth
         horizontalAlignment: Text.AlignHCenter
+        // Two lines at most, then cut short; the whole name is in the
+        // tooltip and the accessible name.
+        wrapMode: item.twoLines ? Text.Wrap : Text.NoWrap
+        maximumLineCount: item.twoLines ? 2 : 1
         elide: Text.ElideRight
         opacity: item.dim ? 0.6 : 1
         text: item.showingDevice ? item.name : qsTr("More", "Side rail label; keep it short")

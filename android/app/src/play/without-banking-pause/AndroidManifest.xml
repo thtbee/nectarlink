@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The Google Play build without Assist on demand and Pause for banking apps
+     (-Pnectarlink.play.bankingPause=false), the fallback if Play's review objects
+     to them: src/play/AndroidManifest.xml, plus the removals marked below.
+     Change both together. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Auto-granted only to calling and alarm apps: ringing and the unlock
+         prompt use a high-priority notification instead. -->
+    <uses-permission
+        android:name="android.permission.USE_FULL_SCREEN_INTENT"
+        tools:node="remove" />
+    <!-- The unlock prompt waits for a tap on its notification, or opens
+         directly when the PC is associated as a companion device. -->
+    <uses-permission
+        android:name="android.permission.SYSTEM_ALERT_WINDOW"
+        tools:node="remove" />
+    <!-- Play allows asking for it only to apps whose core function needs it; the
+         battery settings page is linked instead. -->
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:node="remove" />
+    <!-- File managers only: phone storage on the PC uses the folders picked with
+         the system's folder picker. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:node="remove" />
+    <!-- No updates outside Play, and no installing apps sent from a PC: a received
+         APK opens like any other file. -->
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+    <!-- Uninstalling a phone app from the PC opens Android's own uninstall
+         dialog on the phone, with or without Elevated. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Without banking pause: nothing needs to see which app is in front. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:node="remove" />
+
+    <application>
+        <!-- No donation reminder. -->
+        <receiver
+            android:name=".ui.StarNotification$Receiver"
+            tools:node="remove" />
+        <!-- No camera or microphone started from a PC without a tap on the phone. -->
+        <activity
+            android:name=".service.PcStartActivity"
+            tools:node="remove" />
+        <!-- Without banking pause: no "Open with banking pause" shortcuts. -->
+        <activity
+            android:name=".banking.OpenWithPauseActivity"
+            tools:node="remove" />
+        <receiver
+            android:name=".banking.BankingPause$ResumeReceiver"
+            tools:node="remove" />
+
+        <!-- The folder picker, for phone storage on the PC without All files access. -->
+        <activity
+            android:name=".storage.PickFolderActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Android's own uninstall dialog for an app a PC asked to uninstall, while the
+             PC still waits for the answer. -->
+        <activity
+            android:name=".core.UninstallRequestActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Android's own "Move to trash?" for a photo a PC asked to delete. -->
+        <activity
+            android:name=".photos.TrashRequestActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>

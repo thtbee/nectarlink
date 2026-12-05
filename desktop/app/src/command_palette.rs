@@ -37,6 +37,7 @@ pub enum PaletteUiAction {
     OpenDoctor,
     OpenPairing,
     OpenWalkthrough,
+    CustomizeHome,
 }
 
 #[derive(Debug, Clone)]
@@ -230,6 +231,9 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
         let _ = settings.save(data_dir);
         core_host::host().hub.changed(Changes::PREFS);
         return Some(PaletteUiAction::OpenWalkthrough);
+    }
+    if id == "action:customize_home" {
+        return Some(PaletteUiAction::CustomizeHome);
     }
     if id == "action:features_guide" {
         return Some(PaletteUiAction::NavigatePage { page: "guide".to_owned(), device_index: None });
@@ -628,7 +632,7 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         title: tr!("CommandPalette", "Scan document with phone"),
         subtitle: tr!("CommandPalette", "Scan a document on your phone and paste it into the active window"),
         category: tr!("CommandPalette", "Actions"),
-        icon: "clipboardList".into(),
+        icon: "scan".into(),
         badge: tr!("CommandPalette", "Continuity"),
         shortcut: settings.continuity_scan_hotkey.clone(),
         keywords: "scan document with phone continuity camera receipt paper pdf paste".into(),
@@ -890,6 +894,19 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         keywords: "setup walkthrough onboarding welcome guide tour start first run".into(),
         base_boost: 63,
     });
+    if primary.is_some() {
+        out.push(PaletteCandidate {
+            id: "action:customize_home".into(),
+            title: tr!("CommandPalette", "Customize Home"),
+            subtitle: tr!("CommandPalette", "Move, resize, hide or add the cards on Home"),
+            category: tr!("CommandPalette", "Actions"),
+            icon: "edit".into(),
+            badge: String::new(),
+            shortcut: "Ctrl+E".into(),
+            keywords: "customize home arrange layout cards edit move resize hide add dashboard".into(),
+            base_boost: 62,
+        });
+    }
     out.push(quit_candidate());
 
     // 2. Quick Toggles for the primary phone
@@ -1620,7 +1637,7 @@ mod tests {
                 title: "Scan document with phone".into(),
                 subtitle: "Scan a document on your phone and paste it".into(),
                 category: "Actions".into(),
-                icon: "clipboardList".into(),
+                icon: "scan".into(),
                 badge: "Continuity".into(),
                 shortcut: "Ctrl+Alt+D".into(),
                 keywords: "scan document with phone continuity camera receipt".into(),

@@ -93,6 +93,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.contacts.PhoneContacts
@@ -106,6 +107,8 @@ import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
+import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -1048,7 +1051,7 @@ private fun PermissionsStepContent(
     ) {
         onAccessChanged()
         if (!NotificationListener.hasAccess(context)) {
-            runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }
+            Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
         }
     }
 
@@ -1086,10 +1089,10 @@ private fun PermissionsStepContent(
                 ) {
                     notifRuntimeLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
-                    runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }
+                    Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
                 }
             },
-            onManage = { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } },
+            onManage = { Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } } },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
         ),
         WalkthroughPermissionSpec(
@@ -1112,7 +1115,7 @@ private fun PermissionsStepContent(
             optional = false,
             granted = state.callAccess,
             onGrant = {
-                callsLauncher.launch(PhoneCalls.permissions)
+                callsLauncher.launchDisclosed(context, PhoneCalls.permissions)
             },
             onManage = { appInfo() },
         ),
@@ -1124,7 +1127,7 @@ private fun PermissionsStepContent(
             optional = false,
             granted = state.smsAccess && state.contactsAccess,
             onGrant = {
-                smsContactsLauncher.launch(PhoneSms.permissions + PhoneContacts.permissions)
+                smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions + PhoneContacts.permissions)
             },
             onManage = { appInfo() },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM,
@@ -1137,7 +1140,7 @@ private fun PermissionsStepContent(
             optional = false,
             granted = state.photoAccess,
             onGrant = {
-                photosLauncher.launch(RecentPhotos.permissions)
+                photosLauncher.launchDisclosed(context, RecentPhotos.permissions)
             },
             onManage = { appInfo() },
         ),
@@ -1145,7 +1148,8 @@ private fun PermissionsStepContent(
             id = "storage",
             titleRes = R.string.walkthrough_perm_storage_title,
             whatItDoesRes = R.string.walkthrough_perm_storage_does,
-            whatAndroidRequiresRes = R.string.walkthrough_perm_storage_requires,
+            // The Play build has picked folders only, no All files access.
+            whatAndroidRequiresRes = if (BuildConfig.PLAY) R.string.walkthrough_perm_storage_requires_play else R.string.walkthrough_perm_storage_requires,
             optional = true,
             granted = state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty(),
             onGrant = {
@@ -1161,9 +1165,9 @@ private fun PermissionsStepContent(
             optional = true,
             granted = state.inputAccess || state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
             onGrant = {
-                InputService.openSettings(context)
+                Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
             },
-            onManage = { InputService.openSettings(context) },
+            onManage = { Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) } },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
         ),
     ).filterNot { it.id == "accessibility" && state.assistBlocked && !it.granted }
@@ -1804,7 +1808,7 @@ private fun PowerLevelStepContent(
                 onAction = if (state.assistBlocked) {
                     null
                 } else {
-                    { InputService.openSettings(context) }
+                    { Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) } }
                 },
             )
 
@@ -1847,12 +1851,14 @@ private fun PowerLevelStepContent(
                 ) {
                     FilledTonalButton(
                         onClick = {
-                            scope.launch {
-                                PairingNotification.show(context)
-                                if (!Elevated.start()) {
-                                    openDeveloperOptionsFromWalkthrough(context)
+                            Disclosures.before(context, Disclosures.Kind.Elevated) {
+                                scope.launch {
+                                    PairingNotification.show(context)
+                                    if (!Elevated.start()) {
+                                        openDeveloperOptionsFromWalkthrough(context)
+                                    }
+                                    onAccessChanged()
                                 }
-                                onAccessChanged()
                             }
                         },
                         modifier = Modifier.weight(1f),

@@ -202,6 +202,7 @@ pub fn update_flyout() {
 
 /// What the flyout or the keyboard's media keys asked for.
 pub fn on_flyout(device: DeviceId, player: String, action: MediaAction, position: Option<u64>) {
+    choose(device, &player);
     send(device, player, action, position, false);
 }
 
@@ -235,8 +236,46 @@ fn players_to_pause(
         .collect()
 }
 
+/// The player last played, paused or skipped in NectarLink, or picked in Now
+/// playing, or that last started playing on its own (#1083). With nothing
+/// playing, the tray acts on it, so Play resumes what the user paused and not
+/// another paused player.
+static REMEMBERED: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
+
+/// Makes `player` the remembered one; true if that changed it.
+fn remember(device: DeviceId, player: &str) -> bool {
+    let mut remembered = lock(&REMEMBERED);
+    if remembered.as_ref().is_some_and(|(d, p)| *d == device && p == player) {
+        return false;
+    }
+    *remembered = Some((device, player.to_owned()));
+    true
+}
+
+/// The remembered player (#1083), if any; it may have gone since.
+pub fn remembered() -> Option<(DeviceId, String)> {
+    lock(&REMEMBERED).clone()
+}
+
+/// Picked in Now playing (#1083): the tray acts on it too.
+pub fn choose(device: DeviceId, player: &str) {
+    if remember(device, player) {
+        core_host::host().hub.changed(crate::state::Changes::MEDIA);
+    }
+}
+
+/// The first of `players` that plays and wasn't among `was_playing` (the IDs
+/// of those that played before): one that started playing.
+fn started_playing<'a>(
+    was_playing: &[String],
+    players: &'a [nectarlink_core::MediaPlayer],
+) -> Option<&'a str> {
+    players.iter().find(|p| p.playing && !was_playing.contains(&p.id)).map(|p| p.id.as_str())
+}
+
 /// Runs a command on a phone's player (or this PC's local player if `device == LOCAL_DEVICE`); says so if it didn't work.
 pub fn command(device: DeviceId, player: String, action: MediaAction, position: Option<u64>) {
+    choose(device, &player);
     let others = if action == MediaAction::Play && exclusive_playback() {
         let phones = core_host::host().hub.read(|s| s.media.clone());
         players_to_pause((device, &player), &phones, &local_views())
@@ -353,35 +392,35 @@ pub fn open_app(device: DeviceId, player: String, title: String) {
     });
 }
 
-/// Picks the player that tray actions target: a playing phone first, then a
-/// playing PC player, then a paused phone, then a paused PC player.
+/// Picks the player that tray actions target: the remembered one (#1083) if
+/// it plays, then a playing phone, then a playing PC player, then the
+/// remembered one while it's still there, then a paused phone, then a paused
+/// PC player.
 fn pick_current_view<'a>(
     phone_players: &'a [PlayerView],
     local_players: &'a [PlayerView],
+    remembered: Option<(DeviceId, &str)>,
 ) -> Option<&'a PlayerView> {
-    phone_players
-        .iter()
-        .find(|p| p.player.playing)
+    let is_remembered =
+        |p: &PlayerView| remembered.is_some_and(|(device, id)| p.device == device && p.player.id == id);
+    let all = || phone_players.iter().chain(local_players);
+    all()
+        .find(|p| p.player.playing && is_remembered(p))
+        .or_else(|| phone_players.iter().find(|p| p.player.playing))
         .or_else(|| local_players.iter().find(|p| p.player.playing))
+        .or_else(|| all().find(|p| is_remembered(p)))
         .or_else(|| phone_players.first())
         .or_else(|| local_players.first())
 }
 
-/// [`pick_current_view`]'s device, player ID and whether it plays.
-fn pick_current_player(
-    phone_players: &[PlayerView],
-    local_players: &[PlayerView],
-) -> Option<(DeviceId, String, bool)> {
-    pick_current_view(phone_players, local_players).map(|p| (p.device, p.player.id.clone(), p.player.playing))
-}
-
 /// The player tray actions target right now (on a phone or this PC), which
 /// the media tray icon shows (#911).
-#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn current_player() -> Option<PlayerView> {
     let phones = core_host::host().hub.read(|s| s.media.clone());
     let locals = local_views();
-    pick_current_view(&phones, &locals).cloned()
+    let remembered = remembered();
+    pick_current_view(&phones, &locals, remembered.as_ref().map(|(device, id)| (*device, id.as_str())))
+        .cloned()
 }
 
 /// Moves a percentage volume by `steps` notches of `step_size`, clamped to `0..=100`.
@@ -391,13 +430,9 @@ fn step_volume(current: u8, steps: i32, step_size: i32) -> u8 {
 
 /// Toggles play or pause on the current active player (phone or this PC).
 pub fn toggle_play_pause_current() {
-    let phones = core_host::host().hub.read(|s| s.media.clone());
-    let locals = local_views();
-    let Some((device, player_id, playing)) = pick_current_player(&phones, &locals) else {
-        return;
-    };
-    let action = if playing { MediaAction::Pause } else { MediaAction::Play };
-    command(device, player_id, action, None);
+    let Some(current) = current_player() else { return };
+    let action = if current.player.playing { MediaAction::Pause } else { MediaAction::Play };
+    command(current.device, current.player.id, action, None);
 }
 
 /// Sets a player's volume: this PC's speakers, or the phone's media volume.
@@ -426,8 +461,7 @@ pub fn adjust_volume_current(steps: i32) {
     if steps == 0 {
         return;
     }
-    let phones = core_host::host().hub.read(|s| s.media.clone());
-    let Some((device, _, _)) = pick_current_player(&phones, &local_views()) else { return };
+    let Some(device) = current_player().map(|p| p.device) else { return };
     if device != LOCAL_DEVICE {
         let Some(current) = core_host::host().hub.read(|s| s.toggles.get(&device).map(|t| t.volume)) else {
             return;
@@ -545,6 +579,17 @@ pub fn view(device: DeviceId, mut player: nectarlink_core::MediaPlayer, art: Opt
 pub fn on_event(event: &NodeEvent) {
     let changed = match event {
         NodeEvent::MediaChanged { device, players } => {
+            let was_playing: Vec<String> = core_host::host().hub.read(|s| {
+                s.media
+                    .iter()
+                    .filter(|p| p.device == *device && p.player.playing)
+                    .map(|p| p.player.id.clone())
+                    .collect()
+            });
+            // A phone's player that started playing takes over (#1083).
+            if let Some(id) = started_playing(&was_playing, players) {
+                remember(*device, id);
+            }
             let art = save_art(event);
             let views = players.iter().map(|p| view(*device, p.clone(), art.get(&p.id).cloned())).collect();
             core_host::host().hub.update(|s| s.set_media(*device, views));
@@ -603,7 +648,16 @@ pub fn local_playback_position_secs() -> Option<u32> {
 pub fn local_changed(players: Vec<nectarlink_core::MediaPlayer>) {
     let now_sys = std::time::SystemTime::now();
     let now = std::time::Instant::now();
-    *lock(&LOCAL_PLAYERS) = players.iter().cloned().map(|p| (p, now_sys, now)).collect();
+    {
+        let mut local = lock(&LOCAL_PLAYERS);
+        let was_playing: Vec<String> =
+            local.iter().filter(|(p, ..)| p.playing).map(|(p, ..)| p.id.clone()).collect();
+        // One of this PC's players that started playing takes over (#1083).
+        if let Some(id) = started_playing(&was_playing, &players) {
+            remember(LOCAL_DEVICE, id);
+        }
+        *local = players.iter().cloned().map(|p| (p, now_sys, now)).collect();
+    }
     let mut per_player_art = HashMap::new();
     for p in &players {
         if let Some(bytes) = p.art.as_ref() {
@@ -929,47 +983,123 @@ mod tests {
         );
     }
 
+    /// [`pick_current_view`]'s device, player ID and whether it plays.
+    fn pick(
+        phones: &[PlayerView],
+        locals: &[PlayerView],
+        remembered: Option<(DeviceId, &str)>,
+    ) -> Option<(DeviceId, String, bool)> {
+        pick_current_view(phones, locals, remembered)
+            .map(|p| (p.device, p.player.id.clone(), p.player.playing))
+    }
+
     #[test]
     fn tray_media_helpers_pick_active_player_and_clamp_volume() {
-        let phone = DeviceId([7; 32]);
-        let make = |device: DeviceId, id: &str, playing: bool| PlayerView {
-            device,
-            player: nectarlink_core::MediaPlayer {
-                id: id.into(),
-                app: id.into(),
-                title: Some("Track".into()),
-                artist: None,
-                album: None,
-                playing,
-                duration: None,
-                position: None,
-                actions: Vec::new(),
-                art_key: None,
-                art: None,
-            },
-            art: None,
-            at: std::time::UNIX_EPOCH,
-        };
-
         // Playing PC player beats a paused phone player.
         let picked =
-            pick_current_player(&[make(phone, "p1", false)], &[make(LOCAL_DEVICE, "pc1", true)]).unwrap();
-        assert_eq!(picked, (LOCAL_DEVICE, "pc1".into(), true));
+            pick(&[player(PHONE, "p1", false, &[])], &[player(LOCAL_DEVICE, "pc1", true, &[])], None);
+        assert_eq!(picked, Some((LOCAL_DEVICE, "pc1".into(), true)));
 
         // Playing phone player beats a playing PC player.
-        let picked =
-            pick_current_player(&[make(phone, "p1", true)], &[make(LOCAL_DEVICE, "pc1", true)]).unwrap();
-        assert_eq!(picked, (phone, "p1".into(), true));
+        let picked = pick(&[player(PHONE, "p1", true, &[])], &[player(LOCAL_DEVICE, "pc1", true, &[])], None);
+        assert_eq!(picked, Some((PHONE, "p1".into(), true)));
 
         // Paused phone player is picked when nothing is playing.
         let picked =
-            pick_current_player(&[make(phone, "p1", false)], &[make(LOCAL_DEVICE, "pc1", false)]).unwrap();
-        assert_eq!(picked, (phone, "p1".into(), false));
+            pick(&[player(PHONE, "p1", false, &[])], &[player(LOCAL_DEVICE, "pc1", false, &[])], None);
+        assert_eq!(picked, Some((PHONE, "p1".into(), false)));
 
-        assert!(pick_current_player(&[], &[]).is_none());
+        assert!(pick(&[], &[], None).is_none());
 
         assert_eq!(step_volume(50, 1, 5), 55);
         assert_eq!(step_volume(98, 2, 5), 100);
         assert_eq!(step_volume(3, -1, 5), 0);
+    }
+
+    #[test]
+    fn with_nothing_playing_the_tray_acts_on_the_player_last_controlled() {
+        // #1083: YouTube was paused earlier, then Spotify was paused from the tray.
+        let locals =
+            [player(LOCAL_DEVICE, "youtube", false, &[]), player(LOCAL_DEVICE, "spotify", false, &[])];
+        assert_eq!(
+            pick(&[], &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((LOCAL_DEVICE, "spotify".into(), false))
+        );
+        // It beats a paused phone player too, and a phone's can be remembered.
+        let phones = [player(PHONE, "com.music", false, &[]), player(PHONE, "com.podcasts", false, &[])];
+        assert_eq!(
+            pick(&phones, &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((LOCAL_DEVICE, "spotify".into(), false))
+        );
+        assert_eq!(
+            pick(&phones, &locals, Some((PHONE, "com.podcasts"))),
+            Some((PHONE, "com.podcasts".into(), false))
+        );
+    }
+
+    #[test]
+    fn a_playing_player_still_takes_over_from_a_paused_remembered_one() {
+        let phones = [player(PHONE, "com.music", true, &[])];
+        let locals =
+            [player(LOCAL_DEVICE, "youtube", true, &[]), player(LOCAL_DEVICE, "spotify", false, &[])];
+        assert_eq!(
+            pick(&[], &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((LOCAL_DEVICE, "youtube".into(), true))
+        );
+        assert_eq!(
+            pick(&phones, &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((PHONE, "com.music".into(), true))
+        );
+    }
+
+    #[test]
+    fn the_remembered_player_wins_among_those_playing() {
+        let phones = [player(PHONE, "com.music", true, &[])];
+        let locals = [player(LOCAL_DEVICE, "youtube", true, &[]), player(LOCAL_DEVICE, "spotify", true, &[])];
+        assert_eq!(
+            pick(&phones, &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((LOCAL_DEVICE, "spotify".into(), true))
+        );
+    }
+
+    #[test]
+    fn a_remembered_player_that_closed_is_passed_over() {
+        let locals = [player(LOCAL_DEVICE, "youtube", false, &[])];
+        assert_eq!(
+            pick(&[], &locals, Some((LOCAL_DEVICE, "spotify"))),
+            Some((LOCAL_DEVICE, "youtube".into(), false))
+        );
+        // The same player ID on another device is another player.
+        let phones = [player(PHONE, "com.music", false, &[])];
+        let other_phone = DeviceId([8; 32]);
+        assert_eq!(
+            pick(&phones, &locals, Some((other_phone, "com.music"))),
+            Some((PHONE, "com.music".into(), false))
+        );
+    }
+
+    #[test]
+    fn a_player_that_starts_playing_is_found() {
+        let now = |list: &[(&str, bool)]| -> Vec<nectarlink_core::MediaPlayer> {
+            list.iter().map(|(id, playing)| player(LOCAL_DEVICE, id, *playing, &[]).player).collect()
+        };
+        let was = vec!["youtube".to_owned()];
+        assert_eq!(started_playing(&was, &now(&[("youtube", true), ("spotify", true)])), Some("spotify"));
+        assert_eq!(
+            started_playing(&was, &now(&[("youtube", true), ("spotify", false)])),
+            None,
+            "still playing"
+        );
+        assert_eq!(started_playing(&[], &now(&[("spotify", false)])), None, "paused");
+        assert_eq!(started_playing(&[], &now(&[("vlc", true)])), Some("vlc"), "a new player, playing");
+    }
+
+    #[test]
+    fn remembering_says_when_it_changed() {
+        // The one test that touches the shared slot.
+        assert!(remember(PHONE, "com.music"));
+        assert!(!remember(PHONE, "com.music"), "the same player again");
+        assert!(remember(LOCAL_DEVICE, "com.music"), "the same ID on this PC is another player");
+        assert_eq!(remembered(), Some((LOCAL_DEVICE, "com.music".to_owned())));
     }
 }

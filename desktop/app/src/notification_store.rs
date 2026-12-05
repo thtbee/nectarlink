@@ -116,6 +116,16 @@ pub fn load(dir: &Path, state: &mut AppState) {
             state.app_rules.insert(app, entry.rule);
         }
     }
+    // Their icons as an earlier run kept them (#1072). A phone sends an app's
+    // icon only with its notifications, so the per-app list would otherwise
+    // show letters until each app posts again.
+    for app in state.app_names.keys() {
+        if !state.app_icons.contains_key(app)
+            && let Some(path) = crate::icons::existing(dir, app)
+        {
+            state.app_icons.insert(app.clone(), path);
+        }
+    }
     if state.history_enabled {
         state.history = read(&dir.join(HISTORY_FILE));
         state.prune_history(unix_ms(SystemTime::now()));
@@ -300,6 +310,45 @@ mod tests {
         assert_eq!(loaded.app_names.get("com.chat").map(String::as_str), Some("Chat"));
         assert_eq!(loaded.history.len(), 1, "a day old is gone");
         assert_eq!(loaded.history[0].notification.key, "a");
+    }
+
+    #[test]
+    fn apps_get_the_icons_an_earlier_run_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = b"\x89PNG\r\n\x1a\nicon";
+        let kept = crate::icons::save(dir.path(), "com.chat", png).unwrap();
+        crate::icons::save(dir.path(), "com.removed", png).unwrap();
+        let mut state = AppState::default();
+        state.app_names.insert("com.chat".into(), "Chat".into());
+        state.app_names.insert("com.new".into(), "New".into());
+        let (rules, _) = snapshot(&state);
+        write(&dir.path().join(RULES_FILE), &rules).unwrap();
+
+        let mut loaded = AppState::default();
+        load(dir.path(), &mut loaded);
+        assert_eq!(loaded.app_icons.get("com.chat"), Some(&kept));
+        assert!(!loaded.app_icons.contains_key("com.new"), "no icon kept: the letter shows");
+        assert!(!loaded.app_icons.contains_key("com.removed"), "only apps on the list");
+    }
+
+    #[test]
+    fn a_removed_app_is_gone_after_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = AppState::default();
+        state.app_names.insert("com.gone".into(), "Gone".into());
+        state.app_names.insert("com.chat".into(), "Chat".into());
+        state.set_app_rule("com.gone", AppRule::Hidden);
+        state.set_app_expanded("com.gone", true);
+        state.forget_app("com.gone");
+        let (rules, _) = snapshot(&state);
+        write(&dir.path().join(RULES_FILE), &rules).unwrap();
+
+        let mut loaded = AppState::default();
+        load(dir.path(), &mut loaded);
+        assert!(!loaded.app_names.contains_key("com.gone"));
+        assert_eq!(loaded.app_rule("com.gone"), AppRule::Show);
+        assert!(!loaded.is_app_expanded("com.gone"));
+        assert!(loaded.app_names.contains_key("com.chat"));
     }
 
     #[test]

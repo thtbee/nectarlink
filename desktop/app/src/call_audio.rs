@@ -95,6 +95,8 @@ pub fn start(device: DeviceId) {
             });
             return;
         }
+        // The call plays from these speakers now: not at a volume lowered for it (#1090).
+        crate::calls::call_sound_here();
         let uplink = match node.call_audio_open(device, true).await {
             Ok(stream) => Arc::new(stream),
             Err(e) => {

@@ -274,8 +274,8 @@ Item {
                     id: searchIcon
                     x: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 16; height: 16
-                    path: Icons.search
+                    size: 18
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -287,6 +287,7 @@ Item {
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(14)
                     renderType: Theme.textRenderType
                     color: Theme.surfaceContent
@@ -439,12 +440,13 @@ Item {
                 spacing: 12
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    path: Icons.bell
+                    size: Theme.iconLg
+                    name: Icons.bell
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 32 - (turnOnToastsBtn.visible ? turnOnToastsBtn.width + 24 : 0)
+                    width: parent.width - 36 - (turnOnToastsBtn.visible ? turnOnToastsBtn.width + 24 : 0)
                     role: "bodySmall"
                     wrapMode: Text.WordWrap
                     text: Qt.platform.os === "windows"
@@ -457,9 +459,13 @@ Item {
                     variant: "tonal"
                     size: "sm"
                     text: qsTr("Turn on")
-                    Accessible.name: qsTr("Turn on Windows notifications")
-                    visible: Qt.platform.os === "windows"
-                    onClicked: Qt.openUrlExternally("ms-settings:notifications")
+                    Accessible.name: Qt.platform.os === "osx"
+                        ? qsTr("Open the Mac's notification settings")
+                        : qsTr("Turn on Windows notifications")
+                    visible: Qt.platform.os === "windows" || Qt.platform.os === "osx"
+                    onClicked: Qt.openUrlExternally(Qt.platform.os === "osx"
+                        ? "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+                        : "ms-settings:notifications")
                 }
             }
         }
@@ -488,8 +494,8 @@ Item {
                 border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
                 Icon {
                     anchors.centerIn: parent
-                    width: 22; height: 22
-                    path: Icons.bell
+                    size: 24
+                    name: Icons.bell
                     color: Theme.surfaceContentVariant
                 }
             }

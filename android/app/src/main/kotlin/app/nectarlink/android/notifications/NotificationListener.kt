@@ -12,6 +12,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.calls.CallDnd
 import app.nectarlink.android.ui.Preferences
 
 /**
@@ -48,7 +49,7 @@ class NotificationListener : NotificationListenerService() {
             limiter.clear()
             sent.clear()
             val (calls, others) = snapshot.partition { core.appCalls.isAppCall(it) }
-            calls.forEach(::reportCall)
+            calls.forEach { reportCall(it, ranking) }
             val items = others.mapNotNull { reader.read(it, ranking, update = false) }
             sent.addAll(items.map { it.key })
             core.notificationAccessChanged(true, items)
@@ -76,7 +77,7 @@ class NotificationListener : NotificationListenerService() {
         work {
             // A call in another app goes to PCs as a call, not a notification (#434).
             if (core.appCalls.isAppCall(sbn)) {
-                reportCall(sbn)
+                reportCall(sbn, rankingMap)
                 if (sent.remove(key)) core.notificationRemoved(key)
                 return@work
             }
@@ -104,8 +105,15 @@ class NotificationListener : NotificationListenerService() {
         }
     }
 
-    private fun reportCall(sbn: StatusBarNotification) {
-        core.appCalls.posted(sbn, reader.callerName(sbn), { reader.callerPhoto(sbn) }, reader.appName(sbn.packageName))
+    private fun reportCall(sbn: StatusBarNotification, rankingMap: RankingMap?) {
+        // Do Not Disturb's own answer for this notification (#1058).
+        val matches = rankingMap?.let { map ->
+            val ranking = Ranking()
+            ranking.takeIf { map.getRanking(sbn.key, it) }?.matchesInterruptionFilter()
+        }
+        val quiet = CallDnd.quietByRanking(currentInterruptionFilter, matches)
+        val app = reader.appName(sbn.packageName)
+        core.appCalls.posted(sbn, reader.callerName(sbn), { reader.callerPhoto(sbn) }, app, quiet)
     }
 
     override fun onDestroy() {
@@ -213,8 +221,6 @@ class NotificationListener : NotificationListenerService() {
             }.getOrDefault(false)
         }
 
-        /** The app-op's name for `appops set`. */
-        const val OP_SENSITIVE_NAME = "RECEIVE_SENSITIVE_NOTIFICATIONS"
         private const val OP_SENSITIVE = "android:receive_sensitive_notifications"
 
         fun component(context: Context) = ComponentName(context, NotificationListener::class.java)

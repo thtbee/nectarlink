@@ -138,15 +138,33 @@ TestCase {
         compare(label.font.capitalization, Font.AllUppercase, "labels keep Graphite's capitals")
     }
 
-    function test_the_weight_axis_is_set_only_on_variable_fonts() {
+    function test_the_weight_axis_is_set_only_on_the_themes_variable_fonts() {
         verify(Theme.variableFont("Figtree"))
         verify(Theme.variableFont("Segoe UI Variable Text"))
         verify(Theme.variableFont("Segoe UI Variable Display"))
         verify(!Theme.variableFont("Segoe UI"))
         verify(!Theme.variableFont("Microsoft YaHei UI"))
-        Preferences.fontFamily = "system"
-        if (!Theme.variableFont(Theme.systemFont))
-            compare(Object.keys(body.font.variableAxes).length, 0)
+        compare(body.font.variableAxes["wght"], body.weight, "Figtree at its exact weight")
+        compare(Object.keys(Theme.fontAxes("Segoe UI", 400)).length, 0)
+        compare(Object.keys(Theme.fieldAxes).length, 0, "fields keep the theme's font as it is")
+    }
+
+    // A variable font with a slant axis, like Google Sans Flex, could come
+    // out in a slanted instance and put the whole app in italics (#733).
+    function test_a_picked_font_is_drawn_upright() {
+        tryCompare(figtree, "status", FontLoader.Ready)
+        Preferences.fontFamily = figtree.name
+        verify(Theme.fontPicked)
+        for (const text of [body, heading, label]) {
+            verify(!text.font.italic, text.text)
+            compare(text.font.variableAxes["ital"], 0, text.text)
+            compare(text.font.variableAxes["slnt"], 0, text.text)
+            compare(text.font.variableAxes["wght"], text.weight, text.text)
+        }
+        compare(Object.keys(code.font.variableAxes).length, 0, "codes keep the mono as it is")
+        compare(Theme.fieldAxes["ital"], 0)
+        compare(Theme.fieldAxes["slnt"], 0)
+        compare(Theme.fieldAxes["wght"], 400)
     }
 
     function test_text_drawing_follows_the_setting() {

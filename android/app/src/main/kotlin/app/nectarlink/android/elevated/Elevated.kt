@@ -17,6 +17,8 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.core.content.edit
+import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.calls.CallCompanion
 import app.nectarlink.android.core.ReconnectPolicy
@@ -127,7 +129,7 @@ object Elevated {
     private var shell: AdbStream? = null
     private var rootProcess: Process? = null
     @Volatile private var input: Writer? = null
-    private var socket: java.net.Socket? = null
+    @Volatile private var socket: java.net.Socket? = null
     /** Where the helper listens, and the token it wants, while it runs. */
     @Volatile private var helper: Pair<Int, String>? = null
     private val _helperGeneration = java.util.concurrent.atomic.AtomicLong(0)
@@ -149,9 +151,13 @@ object Elevated {
     @Volatile var shizukuActive: Boolean = false
         private set
 
-    /** True when the custom ROM's privileged Nectarlink Services package is available on this device. */
+    /**
+     * True when the custom ROM's privileged Nectarlink Services package is available on this
+     * device. Never in the Play build, which doesn't look for that separate app
+     * (`BuildConfig.SERVICES_ADDON`; its manifest doesn't ask to see it either).
+     */
     fun hasSystemService(context: Context): Boolean =
-        NectarlinkServiceClient.isAvailable(context, requireSystemApp = true)
+        BuildConfig.SERVICES_ADDON && NectarlinkServiceClient.isAvailable(context, requireSystemApp = true)
 
     fun hasSystemService(): Boolean =
         ::context.isInitialized && hasSystemService(context)
@@ -224,6 +230,13 @@ object Elevated {
 
     private fun hasAnyBackendSetUp() = hasSystemService() || isSetUp()
 
+    /**
+     * Not running: waiting to start, or not set up. Set up by a GitHub build
+     * but not past the Play build's disclosure counts as not set up, so the
+     * Play build shows Set up, behind the disclosure.
+     */
+    private fun idleState(): State = if (consented() && isSetUp()) State.Waiting else State.NotSetUp
+
     private fun prefs() = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** The user picked Wireless debugging: root and Shizuku are no longer tried first. */
@@ -241,6 +254,7 @@ object Elevated {
      * still runs as the shell user, with the same permissions either way.
      */
     suspend fun setUpWithRoot(): Boolean = withContext(Dispatchers.IO) {
+        if (!consented()) return@withContext false
         if (!isRootAvailable()) return@withContext false
         setHeld(false)
         val started = lock.withLock {
@@ -267,6 +281,7 @@ object Elevated {
      * Wireless debugging; a Shizuku running as root isn't used.
      */
     suspend fun setUpWithShizuku(): Boolean = withContext(Dispatchers.IO) {
+        if (!consented()) return@withContext false
         ShizukuElevated.requestPermission()?.let { problem ->
             _state.value = State.Failed(reasonFor(problem))
             return@withContext false
@@ -305,7 +320,9 @@ object Elevated {
             }
         }.onFailure { Log.i(TAG, "can't watch for Shizuku", it) }
         scope.launch(Dispatchers.IO) {
-            if (hasAnyBackendSetUp()) {
+            // Not before its disclosure in the Play build: a Play install over
+            // a GitHub one keeps the GitHub one's setup, and shows Set up then.
+            if (consented() && hasAnyBackendSetUp()) {
                 _state.value = State.Waiting
                 if (!held) start()
             }
@@ -358,7 +375,7 @@ object Elevated {
                         serviceStatus = null
                         callAudioSupported = false
                         if (input == null) {
-                            _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                            _state.value = idleState()
                         }
                         notifyChange()
                     }
@@ -368,7 +385,7 @@ object Elevated {
                         serviceStatus = null
                         callAudioSupported = false
                         if (input == null && (wasRunning || !isSetUp())) {
-                            _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                            _state.value = idleState()
                         }
                         notifyChange()
                         if (!held && hasSystemService() && !running) scheduleRetry()
@@ -470,7 +487,7 @@ object Elevated {
 
     /** Tries again later, while it can still work: set up, not running, on Wi-Fi (or through system service, root or Shizuku). */
     private fun scheduleRetry() {
-        if (held || !hasAnyBackendSetUp() || running || (!hasSystemService() && BankingPause.isPaused(context))) return
+        if (held || !consented() || !hasAnyBackendSetUp() || running || (!hasSystemService() && BankingPause.isPaused(context))) return
         val withoutWifi = hasSystemService() || usesRoot() || (usesShizuku() && ShizukuElevated.allowed())
         if (!withoutWifi && !onWifi()) return
         // Off, and not Elevated's to turn on here: retrying can't work. It starts
@@ -562,6 +579,7 @@ object Elevated {
      * pairing code"; the dialog must still be open), then starts.
      */
     suspend fun pair(code: String): Boolean = withContext(Dispatchers.IO) {
+        if (!consented()) return@withContext false
         lock.withLock {
             _state.value = State.Starting
             val paired = if (LoopbackAdb.preferred()) {
@@ -671,6 +689,8 @@ object Elevated {
     /** Connects and starts the input helper (when set up; again after it stopped). */
     suspend fun start(): Boolean = withContext(Dispatchers.IO) {
         if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return@withContext false
+        // The Play build: never before the user accepted Elevated's disclosure (see [consented]).
+        if (!consented()) return@withContext false
         setHeld(false)
         if (hasSystemService()) {
             val client = serviceClient
@@ -812,6 +832,7 @@ object Elevated {
                 runCatching { output.lineSequence().forEach { line -> Log.d(TAG, "root-helper: $line") } }
                 if (rootProcess === proc) {
                     input = null
+                    helper = null
                     rootActive = false
                     runCatching { socket?.close() }
                     if (_state.value == State.Running) _state.value = State.Waiting
@@ -906,13 +927,57 @@ object Elevated {
     /**
      * Whether Elevated turns Wireless debugging back on by itself when it finds it off,
      * on networks where it has worked before ([WirelessDebuggingGuard]). On unless the
-     * user turned it off; then they turn it on themselves in Developer options.
+     * user turned it off; then they turn it on themselves in Developer options. The
+     * Play build starts with it off: turning a debugging interface on unasked is the
+     * user's call there.
      */
     fun turnsOnWirelessDebugging(): Boolean =
-        !::context.isInitialized || prefs().getBoolean(TURN_ON_WIRELESS, true)
+        if (!::context.isInitialized) !BuildConfig.PLAY else prefs().getBoolean(TURN_ON_WIRELESS, !BuildConfig.PLAY)
 
     fun setTurnsOnWirelessDebugging(on: Boolean) {
         prefs().edit { putBoolean(TURN_ON_WIRELESS, on) }
+        if (on) grantSecureSettings()
+    }
+
+    /**
+     * Whether NectarLink needs WRITE_SECURE_SETTINGS: always outside Play; in the Play
+     * build only for what the user turned on that writes them (Wireless debugging back
+     * on, Assist on demand, Pause for banking apps).
+     */
+    private fun needsSecureSettings(): Boolean =
+        !BuildConfig.PLAY || turnsOnWirelessDebugging() ||
+            AssistOnDemand.isEnabled(context) || BankingPause.apps(context).isNotEmpty()
+
+    /**
+     * Gives NectarLink WRITE_SECURE_SETTINGS now, through the running helper, after the
+     * user turned on something that needs it. Only the Play build waits for that (the
+     * others get it when Elevated starts, [grants]); without the helper running it
+     * comes at its next start.
+     */
+    fun grantSecureSettings(onGranted: () -> Unit = {}) {
+        if (!BuildConfig.PLAY || !::context.isInitialized) return
+        val granted = { context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED }
+        if (granted()) return onGranted()
+        if (!running) return
+        runCommand(InputServer.SECURE_SETTINGS_GRANT)
+        // The helper runs `pm grant` after the line goes out: what needs the permission
+        // waits for it, rather than finding it missing straight away.
+        scope.launch {
+            if (SecureSettingsGrant.await(granted)) withContext(Dispatchers.Main) { onGranted() }
+        }
+    }
+
+    /**
+     * The Play build gives WRITE_SECURE_SETTINGS back through the helper once nothing
+     * the user turned on writes secure settings ([SecureSettingsGrant.givesBack]).
+     * Looked at as the helper starts rather than as a feature turns off, when it may
+     * still be putting a setting back (Assist on again); the next start comes soon.
+     */
+    private fun giveBackSecureSettingsIfUnneeded() {
+        val granted = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
+        if (SecureSettingsGrant.givesBack(BuildConfig.PLAY, needsSecureSettings(), granted)) {
+            runCommand(InputServer.SECURE_SETTINGS_REVOKE)
+        }
     }
 
     /** Whether Elevated may turn Wireless debugging on now, on [network] ([WirelessDebuggingGuard]). */
@@ -948,8 +1013,11 @@ object Elevated {
     /** What the shell grants NectarLink once, before the helper starts (however it starts). */
     private fun grants(): List<String> = buildList {
         val pkg = context.packageName
-        // Turning wireless debugging back on later is NectarLink's to do.
-        if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) {
+        // Turning wireless debugging back on later is NectarLink's to do (in the Play build,
+        // only once the user turned on something that writes secure settings).
+        if (needsSecureSettings() &&
+            context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED
+        ) {
             add("pm grant $pkg ${Manifest.permission.WRITE_SECURE_SETTINGS}")
         }
         // Lets Telecom bind the calling companion: mute, speaker, hold and
@@ -960,9 +1028,13 @@ object Elevated {
         // Lets the notification listener read one-time codes in notifications
         // Android 15+ marks sensitive, and refreshes the listener registration
         // so NotificationManagerService updates its trusted-listener UID set.
+        // Not in the Play build, which leaves that protection to Android: codes
+        // sent by text still reach PCs through Messages.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            if (!NotificationListener.canReadSensitive(context)) {
-                add("appops set $pkg ${NotificationListener.OP_SENSITIVE_NAME} allow")
+            if (!BuildConfig.PLAY && !NotificationListener.canReadSensitive(context)) {
+                // Written out here, in a branch the Play build doesn't have, so its code
+                // carries no trace of the grant (android/scripts/check-store-build.py).
+                add("appops set $pkg RECEIVE_SENSITIVE_NOTIFICATIONS allow")
             }
             if (NotificationListener.hasAccess(context)) {
                 add("cmd notification allow_listener $pkg/${NotificationListener::class.java.name}")
@@ -999,8 +1071,9 @@ object Elevated {
             runCatching { output.lineSequence().forEach { line -> Log.d(TAG, "helper: $line") } }
             if (shell === stream) {
                 input = null
+                helper = null
                 runCatching { socket?.close() }
-                if (_state.value == State.Running) _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                if (_state.value == State.Running) _state.value = idleState()
                 notifyChange()
                 scheduleRetry()
             }
@@ -1017,11 +1090,24 @@ object Elevated {
         _state.value = State.Running
         if (screenOffRequested) send(writer, "P 0")
         send(writer, "W ${if (clipboardWatchWanted) 1 else 0}")
+        giveBackSecureSettingsIfUnneeded()
         compileIfUpdated()
         checkCallAudio()
+        helperHeard = android.os.SystemClock.uptimeMillis()
+        scope.launch {
+            delay(HelperLiveness.AFTER_START_MS)
+            if (socket === local) checkHelper()
+        }
         Thread {
             runCatching {
                 local.inputStream.bufferedReader().lineSequence().forEach { line ->
+                    if (line.startsWith("SW ")) {
+                        // `SW <seq> ok|fail`: how a messages change or a clipboard write went.
+                        val (seq, result) = line.removePrefix("SW ").split(' ').takeIf { it.size == 2 } ?: return@forEach
+                        seq.toLongOrNull()?.let { ackedWrites.remove(it) }?.complete(result == "ok")
+                        helperHeard = android.os.SystemClock.uptimeMillis()
+                        return@forEach
+                    }
                     if (line.startsWith("FI ") || line.startsWith("FP ")) {
                         pointerReplies.offer(line)
                         return@forEach
@@ -1049,9 +1135,10 @@ object Elevated {
             }
             if (socket === local) {
                 input = null
+                helper = null
                 shizukuActive = false
                 runCatching { local.close() }
-                if (_state.value == State.Running) _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+                if (_state.value == State.Running) _state.value = idleState()
                 notifyChange()
                 scheduleRetry()
             }
@@ -1104,8 +1191,22 @@ object Elevated {
         if (romServiceHasAllCapabilities() || held || input != null || BankingPause.isPaused(context)) {
             return@withContext running
         }
+        if (!consented()) return@withContext false
         lock.withLock { input != null || startOverUsbLocked() }
     }
+
+    /**
+     * Whether Elevated may start: always outside Play; in the Play build only once the
+     * user accepted its disclosure. Checked by [start], by [startOverUsbLocked]
+     * itself, which every start over USB goes through (a PC on USB would otherwise
+     * start it on a fresh install), by [setUpWithRoot], [setUpWithShizuku] and
+     * [pair], and before [init] waits to start one set up by an earlier build;
+     * pinned by `ElevatedConsentTest`.
+     */
+    private fun consented(): Boolean = ElevatedConsent.mayStart(
+        play = BuildConfig.PLAY,
+        accepted = app.nectarlink.android.ui.Disclosures.accepted(context, app.nectarlink.android.ui.Disclosures.Kind.Elevated),
+    )
 
     /**
      * Asks the PC this phone is plugged into to run the grants and start the
@@ -1113,6 +1214,7 @@ object Elevated {
      * comes out (its socket then closes, see [connectSocketLocked]).
      */
     private suspend fun startOverUsbLocked(): Boolean {
+        if (!consented()) return false
         val app = context.applicationContext as? app.nectarlink.android.NectarlinkApplication ?: return false
         val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val port = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, token, grants()) ?: return false
@@ -1185,7 +1287,7 @@ object Elevated {
         runCatching { adb?.disconnect() }
         shell = null
         rootProcess = null
-        _state.value = if (isSetUp()) State.Waiting else State.NotSetUp
+        _state.value = idleState()
         notifyChange()
     }
 
@@ -1277,7 +1379,9 @@ object Elevated {
                     TouchPhase.MOVE -> "M"
                     TouchPhase.UP -> "U"
                 }
-                "$action ${event.x * w} ${event.y * h}"
+                // Another finger held with the first (#739): `MT`, as `P` is the screen's power.
+                val finger = event.pointer.toInt()
+                if (finger == 0) "$action ${event.x * w} ${event.y * h}" else "MT $finger $action ${event.x * w} ${event.y * h}"
             }
             is MirrorInputEvent.Scroll -> "S ${event.x * w} ${event.y * h} ${event.dx} ${event.dy}"
             is MirrorInputEvent.Key -> keys[event.key]?.let { "K $it" } ?: when {
@@ -1297,7 +1401,8 @@ object Elevated {
                 event.text.length == 1 && event.text[0].code in 32..126 -> send(writer, "${to}T ${event.text}")
                 // Through the clipboard of the display the text is for: an app window's
                 // display is on a virtual device with a clipboard of its own (#713).
-                else -> setClipboard(event.text, null, display = display) &&
+                // In order with the paste, without waiting: input doesn't hold up.
+                else -> send(writer, "${to}B ${clipLine(event.text, null, false)}") &&
                     send(writer, "${to}K ${KeyEvent.KEYCODE_PASTE}")
             }
             is MirrorInputEvent.Gamepad ->
@@ -1316,6 +1421,8 @@ object Elevated {
         val targetDisplay = display ?: -1
         return when (event) {
             is MirrorInputEvent.Touch -> {
+                // The system service holds one finger; this phone doesn't offer more (#739).
+                if (event.pointer.toInt() != 0) return true
                 val action = when (event.action) {
                     TouchPhase.DOWN -> NectarlinkServiceContract.TOUCH_DOWN
                     TouchPhase.MOVE -> NectarlinkServiceContract.TOUCH_MOVE
@@ -1565,9 +1672,106 @@ object Elevated {
      * [InputServer]). False when the helper isn't running.
      */
     fun markSmsRead(thread: Long): Boolean {
-        if (thread <= 0) return false
+        // The Play build doesn't write the phone's messages as the shell: only the
+        // messaging app's own "Mark as read" works there.
+        if (thread <= 0 || BuildConfig.PLAY) return false
         val writer = input ?: return false
         return send(writer, "R $thread")
+    }
+
+    private val ackedWriteSeq = java.util.concurrent.atomic.AtomicLong()
+    private val ackedWrites = java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.CompletableFuture<Boolean>>()
+
+    /**
+     * Sends [line] (with the number of this change first) to the helper and waits up to
+     * [waitMs] for it to say how the change went (`SW <seq> ok|fail`). False when the helper
+     * isn't running, says it didn't change, or doesn't answer. Not on the main thread.
+     */
+    private fun ackedWrite(waitMs: Long, line: (Long) -> String): Boolean {
+        val writer = input ?: return false
+        return ackedWriteTo(writer, waitMs, line)
+    }
+
+    /** [ackedWrite] to the helper on [writer]. */
+    private fun ackedWriteTo(writer: Writer, waitMs: Long, line: (Long) -> String): Boolean {
+        val seq = ackedWriteSeq.incrementAndGet()
+        val done = java.util.concurrent.CompletableFuture<Boolean>()
+        ackedWrites[seq] = done
+        try {
+            if (!sendNow(writer, line(seq))) return false
+            return runCatching { done.get(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrDefault(false)
+        } finally {
+            ackedWrites.remove(seq)
+        }
+    }
+
+    /** When the helper last answered anything (`SW`, uptime), or null before it has. */
+    @Volatile private var helperHeard: Long? = null
+    private val checkingHelper = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Asks the running helper whether it still answers, unless it did a
+     * moment ago, and when it doesn't, closes its connection: Elevated then
+     * stops and starts again as when the helper stops (#528, [HelperLiveness]).
+     * Takes up to a few seconds. Nothing to do through the system service,
+     * whose connection says itself when it ends.
+     */
+    suspend fun checkHelper() = withContext(Dispatchers.IO) {
+        val local = socket ?: return@withContext
+        val writer = input ?: return@withContext
+        val now = android.os.SystemClock.uptimeMillis()
+        if (!HelperLiveness.due(now, helperHeard, awaiting = ackedWrites.isNotEmpty())) return@withContext
+        if (!checkingHelper.compareAndSet(false, true)) return@withContext
+        try {
+            var missed = 0
+            while (socket === local) {
+                val answered = ackedWriteTo(writer, HelperLiveness.ANSWER_MS) { "PING $it" }
+                when (HelperLiveness.afterPing(answered, missed)) {
+                    HelperLiveness.Next.ALIVE -> break
+                    HelperLiveness.Next.ASK_AGAIN -> missed++
+                    HelperLiveness.Next.GONE -> {
+                        Log.w(TAG, "the helper stopped answering: starting it again")
+                        // Its reader ends on this, and does what ends the helper.
+                        if (socket === local) runCatching { local.close() }
+                        break
+                    }
+                }
+            }
+        } finally {
+            checkingHelper.set(false)
+        }
+    }
+
+    /** A change to the phone's messages, through [ackedWrite]. */
+    private fun smsWrite(line: (Long) -> String): Boolean = ackedWrite(SMS_WRITE_MS, line)
+
+    /**
+     * Marks one received message of the phone's messages unread through the helper (the shell may
+     * change them once allowed; see [InputServer]). True only when it reads back unread.
+     */
+    fun markSmsUnread(mms: Boolean, id: Long): Boolean {
+        // Not in the Play build, which doesn't write the phone's messages as the shell.
+        if (id <= 0 || BuildConfig.PLAY) return false
+        return smsWrite { "SU $it ${if (mms) "mms" else "sms"} $id" }
+    }
+
+    /**
+     * Deletes a conversation of the phone's messages ([ids] empty) up to [before] (ms), which it
+     * needs, or only those of its messages (`sms:12`, `mms:7`, with no [before]), through the
+     * helper. True only when nothing of it reads back.
+     */
+    fun deleteSms(thread: Long, ids: List<Pair<Boolean, Long>>, before: Long?): Boolean {
+        // Not in the Play build, which doesn't write the phone's messages as the shell.
+        if (thread <= 0 || ids.any { it.second <= 0 } || BuildConfig.PLAY) return false
+        // A whole conversation always has its date and named messages never do: nothing deletes unbounded.
+        if (ids.isEmpty() == (before == null) || before != null && before <= 0) return false
+        return smsWrite { seq ->
+            if (before != null) {
+                "SD $seq $thread @$before"
+            } else {
+                "SD $seq $thread ${ids.joinToString(",") { (mms, id) -> "${if (mms) "mms" else "sms"}:$id" }}"
+            }
+        }
     }
 
     /** Runs an allowed shell command through the Elevated helper or system service. */
@@ -1600,6 +1804,10 @@ object Elevated {
     /**
      * Puts text on the phone's clipboard, or with [display] (an app window's),
      * on the clipboard that display's apps paste from.
+     *
+     * For the phone's own clipboard, true only once the helper says the clip is on it: false
+     * when it isn't running, says it didn't take, doesn't answer within [CLIPBOARD_WRITE_MS],
+     * or on the main thread, which doesn't wait. The app writes it itself then (#1049).
      */
     fun setClipboard(text: String, html: String?, sensitive: Boolean = false, display: Int? = null): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)
@@ -1607,9 +1815,18 @@ object Elevated {
             return client.setClipboard(text, html, sensitive)
         }
         val writer = input ?: return false
+        val clip = clipLine(text, html, sensitive)
+        if (display != null) return send(writer, "@$display B $clip")
+        if (Looper.myLooper() == Looper.getMainLooper()) return false
+        return ackedWrite(CLIPBOARD_WRITE_MS) { seq -> "BW $seq $clip" }.also { took ->
+            if (!took) Log.i(TAG, "the helper didn't put a clip on the clipboard; the app does")
+        }
+    }
+
+    /** What the helper's `B` takes: the text, the HTML (or nothing) and whether it's sensitive. */
+    private fun clipLine(text: String, html: String?, sensitive: Boolean): String {
         val b64 = { value: String -> android.util.Base64.encodeToString(value.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP) }
-        val to = display?.let { "@$it " }.orEmpty()
-        return send(writer, "${to}B ${b64(text)} ${html?.let(b64).orEmpty()} ${if (sensitive) "1" else "0"}")
+        return "${b64(text)} ${html?.let(b64).orEmpty()} ${if (sensitive) "1" else "0"}"
     }
 
     /**
@@ -1655,17 +1872,47 @@ object Elevated {
         return send(writer, "P ${if (off) 0 else 1}")
     }
 
+    /**
+     * True when the PC may hold several fingers down at once (#739): the
+     * shell helper injects them as one gesture. The system service takes one
+     * finger at a time, so not while it injects input.
+     */
+    val supportsMultiTouch: Boolean
+        get() = input != null && activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION) == null
+
+    /**
+     * Lifts the PC's fingers still down on [display] (null: the phone's own
+     * screen), once that mirroring ends (#739): a key held on the PC when the
+     * link dropped never sends its own lift.
+     */
+    fun liftFingers(display: Int?) {
+        val writer = input ?: return
+        send(writer, display?.let { "@$it MX" } ?: "MX")
+    }
+
     /** True when the shell helper is running and can list/open owned secondary app profiles. */
-    val supportsAppProfiles: Boolean get() = helper != null
+    val supportsAppProfiles: Boolean get() = HelperOffers.appProfiles(helperConnected)
 
     /**
      * True when a PC may look after this phone's apps through the shell
      * helper (#762): it runs, and NectarLink runs for the phone's main user,
      * whose apps the helper's commands act on. The system service has no
-     * such calls.
+     * such calls. Never in the Play build, where a PC doesn't stop, clear or
+     * turn off other apps (not offered, and the helper refuses it too).
      */
     val supportsAppManage: Boolean
-        get() = helper != null && android.os.Process.myUid() / PER_USER_RANGE == 0
+        get() = HelperOffers.appManage(
+            play = BuildConfig.PLAY,
+            connected = helperConnected,
+            mainUser = android.os.Process.myUid() / PER_USER_RANGE == 0,
+        )
+
+    /**
+     * Whether the shell helper runs and the app is connected to it: where it
+     * listens counts only while its line is open too ([HelperOffers]).
+     */
+    private val helperConnected: Boolean
+        get() = HelperOffers.connected(hasPort = helper != null, hasLine = input != null)
 
     /** How a [manageApp] went. */
     enum class ManageReply { DONE, REFUSED, FAILED, UNAVAILABLE }
@@ -1819,17 +2066,23 @@ object Elevated {
         }
     }
 
-    private fun sendNow(writer: Writer, line: String): Boolean = try {
-        require('\r' !in line && '\n' !in line)
-        synchronized(writer) {
-            writer.write(line + "\n")
-            writer.flush()
+    private fun sendNow(writer: Writer, line: String): Boolean {
+        if (!HelperOffers.sendable(line)) {
+            // Refused here, not by the helper: it stays connected (#528).
+            Log.w(TAG, "not sending a line with a line break to the helper")
+            return false
         }
-        true
-    } catch (e: Exception) {
-        Log.i(TAG, "the input helper went away", e)
-        if (input === writer) input = null
-        false
+        return try {
+            synchronized(writer) {
+                writer.write(line + "\n")
+                writer.flush()
+            }
+            true
+        } catch (e: Exception) {
+            Log.i(TAG, "the input helper went away", e)
+            if (input === writer) input = null
+            false
+        }
     }
 
     private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
@@ -1839,6 +2092,10 @@ object Elevated {
     private const val SECONDARY_APPS_TIMEOUT_MS = 5_000
     private const val MAX_APP_USER = 100_000
     private const val MAX_SECONDARY_APPS_LINES = 4096
+    /** Changing the phone's messages is a few shell commands, and a long conversation takes a while. */
+    private const val SMS_WRITE_MS = 30_000L
+    /** Setting the clipboard is one call; a helper that takes longer is stuck or gone. */
+    private const val CLIPBOARD_WRITE_MS = 2_000L
 
     private val keys = mapOf(
         "back" to KeyEvent.KEYCODE_BACK,

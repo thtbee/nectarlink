@@ -21,8 +21,10 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.mirror.InputService
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -55,6 +57,9 @@ object BankingPause {
     private const val DEVELOPER = Settings.Global.DEVELOPMENT_SETTINGS_ENABLED
     private const val USB_DEBUGGING = Settings.Global.ADB_ENABLED
     private const val WIRELESS_DEBUGGING = "adb_wifi_enabled"
+
+    /** Its name for [AssistListing.listedFor]'s retry. */
+    private const val LISTING_KEY = "banking_pause"
 
     private const val CHANNEL = "banking_pause"
     private const val NOTIFICATION_ID = 41
@@ -161,7 +166,9 @@ object BankingPause {
     }
 
     /** The banking apps the user chose, by package. */
-    fun apps(context: Context): Set<String> = prefs(context).getStringSet(APPS, emptySet()).orEmpty().toSet()
+    /** The apps chosen; none in a build without banking pause (`BuildConfig.BANKING_PAUSE`). */
+    fun apps(context: Context): Set<String> =
+        if (!BuildConfig.BANKING_PAUSE) emptySet() else prefs(context).getStringSet(APPS, emptySet()).orEmpty().toSet()
 
     fun setApps(context: Context, apps: Set<String>) {
         prefs(context).edit { putStringSet(APPS, apps.toSet()) }
@@ -313,8 +320,27 @@ object BankingPause {
         return AccessibilityServices.contains(enabled, accessibilityComponent(context))
     }
 
-    /** Whether Android took the change. */
+    /**
+     * Whether Android took the change. Off, the service is hidden from the
+     * banking app too (#931). On, Android takes it only once it lists the
+     * service again: until then this writes nothing and says no, so [resume]
+     * keeps it saved and stays paused, and [resume] runs again once Android
+     * lists it (unless a banking app is in front again by then,
+     * [bankingAppInFront]).
+     */
     private fun setAccessibility(context: Context, on: Boolean): Boolean {
+        if (!on) return writeAccessibility(context, false).also { AssistListing.reconcile(context) }
+        val app = context.applicationContext
+        return AssistListing.listedFor(context, LISTING_KEY, retry = { resume(app) }) { writeAccessibility(context, true) }
+            ?: false.also { Log.i(TAG, "accessibility back on once Android lists it") }
+    }
+
+    /** A chosen banking app is in front while paused: Assist waiting to come back stays off. */
+    fun bankingAppInFront(context: Context) {
+        AssistListing.cancel(context, LISTING_KEY)
+    }
+
+    private fun writeAccessibility(context: Context, on: Boolean): Boolean {
         val resolver = context.contentResolver
         val ours = accessibilityComponent(context)
         val others = AccessibilityServices.without(

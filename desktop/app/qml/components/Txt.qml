@@ -44,7 +44,9 @@ Text {
     font.family: family
     font.pixelSize: drawnSize
     font.weight: weight
-    font.variableAxes: Theme.variableFont(family) ? { "wght": weight } : {}
+    // Explicitly upright: see Theme.fontAxes.
+    font.italic: false
+    font.variableAxes: Theme.fontAxes(family, weight)
     // No tracking for Chinese, Japanese or Korean: the headings' negative
     // tracking crowds their characters, and labels' positive tracking spreads
     // them apart.

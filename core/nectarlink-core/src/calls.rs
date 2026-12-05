@@ -467,6 +467,7 @@ mod tests {
             since: None,
             controls: None,
             app: None,
+            quiet: None,
         };
         current.set(&call);
         assert_eq!(current.get().map(|c| c.id), Some("7".into()));
@@ -488,6 +489,7 @@ mod tests {
             since: None,
             controls: None,
             app: None,
+            quiet: None,
         };
         let start = Instant::now();
         current.set(&ringing);

@@ -340,7 +340,11 @@ pub trait Platform: Send + Sync + 'static {
 
     /// This PC's screens, the main one first, for a phone to pick the one it
     /// views (`mirror.displays`). None where it can only share the main one.
-    fn mirror_displays(&self) -> Vec<crate::MirrorDisplay> {
+    fn mirror_windows(&self, _previews: bool) -> Vec<crate::MirrorWindow> {
+        Vec::new()
+    }
+
+    fn mirror_displays(&self, _want_previews: bool) -> Vec<crate::MirrorDisplay> {
         Vec::new()
     }
 
@@ -525,6 +529,23 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device can't mark texts read".into())
     }
 
+    /// Marks the latest received text of the conversation `thread` (or the
+    /// received text `message` names) unread in the phone's own messages (a PC
+    /// asked; offered as `sms.mark_unread`).
+    fn sms_mark_unread(&self, _thread: &str, _message: Option<&str>) -> Result<(), String> {
+        Err("this device can't mark texts unread".into())
+    }
+
+    /// Deletes the conversation `thread`, or only the messages `messages`
+    /// (ids from `sms_messages`) of it, from the phone's own messages (a PC
+    /// asked, after its user chose to; offered as `sms.delete`). `before` (ms)
+    /// comes with a whole conversation and only then: only what's dated up to
+    /// the end of that second goes, so a text that arrived after the PC last
+    /// looked stays.
+    fn sms_delete(&self, _thread: &str, _messages: &[String], _before: Option<i64>) -> Result<(), String> {
+        Err("this device can't delete texts".into())
+    }
+
     /// A picture in a message: its type and bytes.
     fn sms_part(&self, _id: &str) -> Result<(String, Vec<u8>), String> {
         Err("this device has no messages".into())
@@ -619,6 +640,15 @@ pub trait Platform: Send + Sync + 'static {
         _wait: bool,
     ) -> Result<(), String> {
         Err("this device has no game controller".into())
+    }
+
+    /// This phone's home-screen wallpaper for a PC's Home
+    /// (`docs/protocol/wallpaper.md`): a JPEG of [`crate::wallpaper::MAX_SIDE`]
+    /// pixels and [`crate::wallpaper::MAX_BYTES`] at most, or no picture and
+    /// why (`crate::wallpaper::LIVE` and the rest). Called off the async
+    /// runtime: reading and shrinking the picture may take a moment.
+    fn phone_wallpaper(&self) -> crate::Wallpaper {
+        crate::Wallpaper::without(crate::wallpaper::NONE)
     }
 
     /// Change one of this phone's quick settings (`phone.toggle.set`,

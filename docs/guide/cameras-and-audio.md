@@ -42,6 +42,15 @@ You can preview your phone's camera inside NectarLink's **Settings › Camera** 
    - **Mirror image**: Horizontally flip the video feed in PC **Settings › Camera**.
 3. Open your video conferencing app on Windows and select **NectarLink Webcam** as your camera.
 
+#### The Camera in Its Own Window
+
+To see the camera bigger than the preview on Home, click **Open in a window** (the small window icon) on the **Phone as webcam** tile or on the webcam card on Home. The window shows the same picture apps get from **NectarLink Webcam**, so a video call keeps its camera while the window is open.
+
+- Drag the picture to move the window, and drag its edges to resize it. It keeps the picture's shape.
+- Point at the window to show its buttons: switch between the front and back cameras, turn the picture a quarter (`Ctrl+R`; only the window turns, not what apps see), keep it on top (on by default), minimize it, and close it. On macOS there's no minimize button.
+- If the camera wasn't streaming, opening the window starts it, with the same request on the phone as **Start webcam**, and closing the window stops it. If it was already streaming, closing the window leaves it running. If the camera stops while the window is open, **Start camera** in the window starts it again.
+- The window opens where you left it, at the same size. While it's minimized, the PC doesn't draw it.
+
 ### 2. Continuity Camera: Take a Photo or Scan a Document
 
 When you need to insert a photo of a physical object, whiteboard, or multi-corner receipt straight into a document on your PC:
@@ -68,18 +77,19 @@ If your desktop PC lacks speakers, or you want to walk around the room while lis
 </p>
 
 1. Toggle **Phone as speaker** on from either side:
-   - **On your PC**: Click **Phone as speaker** on the Home screen, or turn on **Stream PC audio to phone** in **Settings › Sound and media**.
+   - **On your PC**: Click **Speaker** in **Phone controls** on the Home screen, or turn on **Stream PC audio to phone** in **Settings › Sound and media**.
    - **On your phone**: Tap **Use phone as speaker** in the **PC audio** card on the Android Home screen.
      The first time a phone asks, the PC asks you first, since everything it plays, calls included, would go to that phone: **Allow** for this time, or **Allow for this device**.
 2. Both switches stay synchronized in real time. Your PC captures system playback via Windows WASAPI loopback and streams it as uncompressed 16-bit PCM in small QUIC datagrams. The phone plays it through a regular media `AudioTrack`, so its own speaker tuning and sound effects still apply, and keeps about 40 ms buffered to absorb Wi-Fi jitter.
    - Audio goes to the phone that turned **Use phone as speaker** on. When you turn it on from the PC, it goes to the first connected phone.
+   - On Windows, your PC's own speakers go quiet while the phone plays its sound, so you don't hear it twice, and come back as they were when it stops, when the phone disconnects or when NectarLink quits. If NectarLink crashes meanwhile, they come back at its next start. Speakers you had muted stay muted. Turn off **Mute this PC while a phone plays its sound** in **Settings › Sound and media** to keep both playing. While NectarLink plays your phone's sound or a call on the PC, the PC's speakers stay on.
 3. From the **PC audio** card on your phone (or in `Deck`), you can also adjust your PC's master volume slider, toggle mute, and switch between your PC's connected audio output devices.
 
 #### The other way: your phone's sound on the PC
 
-To hear what your phone plays (music, videos, app sounds) through your PC's speakers or headphones without opening a mirror window, turn on **Phone sound on this PC** on the PC's Home screen.
+To hear what your phone plays (music, videos, app sounds) through your PC's speakers or headphones without opening a mirror window, turn on **Phone sound** in **Phone controls** on the PC's Home screen.
 
-- If several phones are connected, select the phone’s tab on Home first. The switch shows and controls that phone’s sound. Turning it on for another phone stops the previous phone’s sound.
+- If several phones are connected, select the phone’s tab on Home first. The toggle shows and controls that phone’s sound. Turning it on for another phone stops the previous phone’s sound.
 - With `Elevated` it starts right away. Otherwise your phone asks first, as it does for mirroring: tap the notification, then allow it. Android's prompt talks about sharing your screen, but only the sound goes to the PC.
 - It's the same sound mirroring sends: on Android 10 and newer, apps that allow their audio to be captured (most media and games). Calls aren't included.
 - Your phone goes quiet while its sound plays on the PC. Without `Elevated` it turns its media volume down to 0 and back up when you turn this off (if you turned the volume up yourself meanwhile, yours stays).
@@ -102,13 +112,14 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 ## What the Options Do
 
 - **Stream PC audio to phone** (`Settings › Sound and media` on PC, default: **Off**): Streams real-time Windows system audio to your connected phone.
-- **Pause media during calls** (`Settings › Calls` on PC, default: **On**): Auto-pauses PC media playback when your phone rings or is in a call.
+- **Mute this PC while a phone plays its sound** (`Settings › Sound and media` on PC, Windows and Linux, default: **On**): Mutes the PC's speakers while a phone plays its sound and puts them back afterwards. On Linux it applies to **Play on phone** and **Sound on phone**, not to **Phone as speaker**.
+- **Media during calls** (`Settings › Calls` on PC, default: **Pause**): Pauses PC media, lowers this PC's volume, or does nothing while your phone rings or is in a call, and puts it back when the call ends. **Not for calls my phone keeps quiet** (default: **On**) leaves it alone while a call rings that Do Not Disturb, vibrate or silent keeps quiet on the phone.
 - **Virtual camera add-on** (`Settings › Camera` on PC): Registers or removes the Windows 11 `NectarLink Webcam` Media Foundation virtual camera.
 - **Phone** (`Settings › Camera` on PC, shown when multiple phones are paired): Selects which paired phone is used for the webcam.
 - **Camera** (`Settings › Camera` on PC, default: **Back**): Selects the **Back** or **Front** phone lens.
 - **Mirror image** (`Settings › Camera` on PC, default: **Off**): Flips the webcam video horizontally.
 - **Resolution** (`Settings › Camera` on PC, default: **720p**): Selects **720p**, **1080p**, or **4K** (`2160p`) webcam output.
-- **Voice recordings** (`Settings › Files` on PC, default format: **M4A**): Sets the destination folder (**Choose folder** / **Reset**) and output format (**M4A**, **MP3**, **WAV**, or **FLAC**) for incoming voice recordings.
+- **Voice recordings** (`Settings › Files` on PC, default format: **M4A**): Sets the destination folder (**Choose folder** / **Reset**; a folder that can't take files isn't saved, and NectarLink says why) and output format (**M4A**, **MP3**, **WAV**, or **FLAC**) for incoming voice recordings.
 - **Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC, defaults: `Ctrl+Alt+C` and `Ctrl+Alt+D`): Global Windows hotkeys for Continuity Camera.
 
 ## Data and Privacy

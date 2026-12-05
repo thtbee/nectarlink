@@ -24,10 +24,12 @@ windows of their own (§6).
 | `mirror.sound` | phone | Shares its sound on its own, without the screen (`sound_only`, §5) |
 | `mirror.virtual_display` | phone | Runs apps on displays of their own, shown in windows on the PC (Elevated, Android 11+) |
 | `mirror.apps.manage` | phone | Looks after its apps for a PC: App info, Force stop, Clear storage, Turn off and on (Elevated, the main user only; §6.1) |
+| `mirror.touch.multi` | phone | Holds several of the PC's fingers down at once (`pointer` on `touch`, §4): Elevated through the shell helper, not the system service or Assist |
 | `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
 | `mirror.displays` | PC | Lists its screens and shares the one a phone picks (`display`) |
+| `mirror.windows` | PC | Lists shareable app windows and streams the one a phone picks (`window`) |
 | `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
 | `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows or Linux |
 
@@ -42,7 +44,8 @@ On the control stream.
 t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, ? audio: bool,
                                      ? session: uint, ? app: text, ? app_user: uint,
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
-                                     ? sound_only: bool, ? display: uint }
+                                     ? sound_only: bool, ? display: uint, ? window: text,
+                                     ? no_prompt: bool }
 t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
@@ -53,8 +56,11 @@ t = "mirror.apps"      id = n   b = { ? off: bool }
 t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: bytes, ? user_id: uint, ? profile_kind: text,
                                                 ? off: bool }] }
 t = "mirror.apps.manage" id = n b = { pkg: text, action: text }
-t = "mirror.displays"  id = n   b = { }
-t = "mirror.displays"  re = n   b = { displays: [{ id: uint, width: uint, height: uint, ? primary: bool }] }
+t = "mirror.displays"  id = n   b = { ? want_previews: bool }
+t = "mirror.displays"  re = n   b = { displays: [{ id: uint, width: uint, height: uint,
+                                                  ? primary: bool, ? preview: bytes }] }
+t = "mirror.windows"   id = n   b = { ? want_previews: bool }
+t = "mirror.windows"   re = n   b = { windows: [{ id: text, title: text, ? preview: bytes }] }
 t = "ok"               re = n
 ```
 
@@ -77,6 +83,12 @@ means 0, so PCs and phones that predate sessions work as before.
   stream; the PC plays it without a window. Sent only to a phone that offers
   `mirror.sound`; one that doesn't answers `UNSUPPORTED`, so an older phone
   is never asked for its screen instead. `mirror.stop` (session 0) ends it.
+- `no_prompt` (PC → phone, with `sound_only`): the sound is only nice to
+  have (the PC asks for it with its app windows, §6). A phone that can't
+  share it without asking its user (Android's screen-capture prompt, say
+  when the Elevated helper can't record) goes without it: it answers an
+  error, or ends the sound stream before any sound. A phone from before it
+  ignores it and may still ask.
 - `audio` (phone → PC, viewing the PC's screen: `session` 0, no `watch`):
   Sound on phone. The PC sends its sound too, as Play on phone and Phone
   speaker send it, until the view stops. Sent only to a PC that offers
@@ -122,13 +134,24 @@ means 0, so PCs and phones that predate sessions work as before.
   `input_blocked` when it refuses the PC's taps and keys (Xiaomi, Redmi and
   POCO phones do until **USB debugging (Security settings)** is on). A PC
   sends `pc_capture_failed` for session 0 if it cannot start or continue
-  sharing its screen. Viewers ignore unknown codes and send no reply.
+  sharing its screen, `pc_secure_screen` when Windows switches to its secure
+  desktop (such as a UAC prompt or Ctrl+Alt+Del), `pc_locked` when the lock
+  screen holds the secure desktop, and `pc_desktop_back` once the user's own
+  desktop returns. Viewers ignore unknown codes and send no reply.
 - `mirror.displays` (phone → PC): the PC's screens, its main one first, at
   most 16. Only to a PC offering `mirror.displays` that shares its screen
   with this phone. The phone names one in `mirror.start`'s `display` for a
-  session 0 view of that PC; a PC shows its main screen when `display` is
-  missing or no longer there, and its taps land on the screen shown. A PC
-  from before this ignores `display`.
+  session 0 view of that PC. Windows uses the main screen at stream start
+  when `display` is omitted. If that screen or an explicitly selected screen
+  disappears, the stream ends with `pc_capture_failed`. Older PCs may ignore
+  `display`.
+- `mirror.windows` (phone → PC): at most 64 app windows on a PC that allows
+  screen sharing for that phone. The phone can select a window ID in
+  `mirror.start`'s `window` for a view-only session 0 stream. Closing the
+  window ends the stream. Audio and input are available with entire-screen
+  sharing, while a selected app window sends video only.
+- `want_previews` requests PNG thumbnails up to 48 KiB each. Displays and
+  windows can be listed without thumbnails when capture is unavailable.
 
 ## 3. The video stream
 
@@ -173,7 +196,7 @@ during a stream, the sender sends a new config packet.
 ## 4. Input
 
 ```
-t = "mirror.input"   b = { type: "touch", action: "down" | "move" | "up", x: float, y: float }
+t = "mirror.input"   b = { type: "touch", action: "down" | "move" | "up", x: float, y: float, ? pointer: uint }
                    | { type: "scroll", x: float, y: float, dx: float, dy: float }
                    | { type: "key", key: text }
                    | { type: "text", text: text }
@@ -190,6 +213,18 @@ bottom), so they hold at any size and rotation.
   whole, so the phone turns each down and up into a tap (barely moved), a long
   press (held 450 ms or more) or a swipe along the way it went, when it
   comes up.
+- `pointer` (0 to 9, left out for 0): which finger, for several down at
+  once, as key mapping in games holds them (#739). Each finger has its own
+  down, moves and up. A PC sends fingers other than 0 only to a phone that
+  offers `mirror.touch.multi`; phones from before it would read them all as
+  one finger, and both sides drop a `pointer` above 9. The phone injects one
+  gesture: the first finger down is `ACTION_DOWN`, more are
+  `ACTION_POINTER_DOWN`, every move carries every finger, one of several
+  lifting is `ACTION_POINTER_UP` and the last `ACTION_UP`. A finger held
+  sends nothing until it moves or lifts, so the phone never lifts one for
+  being quiet; it lifts every finger still down when that mirroring ends
+  (`mirror.stop`, or the link dropping) and when its helper's connection
+  closes.
 - `scroll`: the mouse wheel at a point, in notches (positive: down or
   right); the phone swipes the other way.
 - `key`: `back`, `home`, `recents`, `notifications`, `lock`, `enter`, `backspace`,

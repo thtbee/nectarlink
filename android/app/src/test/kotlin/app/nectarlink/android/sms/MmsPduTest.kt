@@ -16,6 +16,14 @@ import org.junit.Test
 class MmsPduTest {
 
     @Test
+    fun `mmsCutoffSeconds keeps same-second MMS messages in the next page`() {
+        assertEquals(2L, PhoneSms.mmsCutoffSeconds(1500))
+        assertEquals(1L, PhoneSms.mmsCutoffSeconds(1000))
+        assertEquals(1L, PhoneSms.mmsCutoffSeconds(1))
+        assertEquals(0L, PhoneSms.mmsCutoffSeconds(0))
+    }
+
+    @Test
     fun `writeUintvar encodes single and multi-byte values per WAP-230-WSP`() {
         fun encode(v: Int): ByteArray = ByteArrayOutputStream().also {
             PhoneSms.writeUintvar(it, v)

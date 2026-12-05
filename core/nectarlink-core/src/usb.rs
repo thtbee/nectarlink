@@ -1233,10 +1233,9 @@ async fn relay_until_silent(
     let udp_send = udp_recv.clone();
     let target = Arc::new(Mutex::new(default_target));
     let target_for_recv = target.clone();
-    // Since when frames have gone out with nothing coming back.
-    let unanswered: Arc<Mutex<Option<Instant>>> = Arc::default();
-    let unanswered_on_send = unanswered.clone();
-    let unanswered_on_recv = unanswered.clone();
+    let watch = Arc::new(SilenceWatch::default());
+    let watch_on_send = watch.clone();
+    let watch_on_recv = watch.clone();
     // A frame on its way out: it can sit forever on a far end that stopped reading,
     // so an answer that arrives meanwhile restarts the wait instead of ending it.
     let writing = Arc::new(AtomicBool::new(false));
@@ -1248,7 +1247,11 @@ async fn relay_until_silent(
         // datagram written apart made two (and two TCP segments, with Nagle off).
         let mut batch = vec![0u8; RELAY_BATCH_BYTES];
         loop {
-            let (n, mut from) = udp_recv.recv_from(&mut batch[2..FRAME_ROOM]).await?;
+            let (n, mut from) = match udp_recv.recv_from(&mut batch[2..FRAME_ROOM]).await {
+                Ok(got) => got,
+                Err(e) if reports_a_closed_port(&e) => continue,
+                Err(e) => return Err(e),
+            };
             let mut len = 0;
             if n > 0 {
                 batch[..2].copy_from_slice(&(n as u16).to_be_bytes());
@@ -1264,6 +1267,7 @@ async fn relay_until_silent(
                         from = at;
                     }
                     Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => break,
+                    Err(e) if reports_a_closed_port(&e) => {}
                     // Reported after what's gathered goes out, as it would have been.
                     Err(e) => {
                         failed = Some(e);
@@ -1274,7 +1278,7 @@ async fn relay_until_silent(
             if len > 0 {
                 *target_for_recv.lock().unwrap_or_else(|e| e.into_inner()) = from;
                 writing.store(true, Ordering::Relaxed);
-                unanswered_on_send.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Instant::now);
+                watch_on_send.sent();
                 tcp_write.write_all(&batch[..len]).await?;
                 writing.store(false, Ordering::Relaxed);
             }
@@ -1293,8 +1297,7 @@ async fn relay_until_silent(
         loop {
             let mut len_buf = [0u8; 2];
             tcp_read.read_exact(&mut len_buf).await?;
-            *unanswered_on_recv.lock().unwrap_or_else(|e| e.into_inner()) =
-                writing_on_recv.load(Ordering::Relaxed).then(Instant::now);
+            watch_on_recv.answered(writing_on_recv.load(Ordering::Relaxed));
             let len = u16::from_be_bytes(len_buf) as usize;
             if len == 0 {
                 continue;
@@ -1307,28 +1310,139 @@ async fn relay_until_silent(
         Ok::<(), std::io::Error>(())
     };
 
-    let silent = async {
-        let check = (silence_limit / 4).clamp(Duration::from_millis(10), Duration::from_secs(5));
-        loop {
-            tokio::time::sleep(check).await;
-            let since = *unanswered.lock().unwrap_or_else(|e| e.into_inner());
-            if since.is_some_and(|t| t.elapsed() >= silence_limit) {
-                break;
-            }
-        }
-    };
-
     tokio::select! {
         _ = cancel.cancelled() => {}
         _ = udp_to_tcp => {}
         _ = tcp_to_udp => {}
-        _ = silent => tracing::info!("USB tunnel stopped answering; closing it"),
+        () = watch.silent_for(silence_limit) => tracing::info!("USB tunnel stopped answering; closing it"),
+    }
+}
+
+/// Whether a failed receive on a bridge's UDP socket only reports that an earlier
+/// datagram found its port closed: Windows fails the socket's next receive with
+/// `WSAECONNRESET` on the ICMP "port unreachable" for an unconnected socket's send.
+/// A bridge answers whichever local socket sent last, and the PC's tunnel probe
+/// (`Shared::probe_usb_tunnel`) closes its own once it has dialed through, so the
+/// phone's last word to the probe can find it closed. The socket itself is fine,
+/// and the tunnel must stay up for the dial that comes next.
+fn reports_a_closed_port(e: &std::io::Error) -> bool {
+    matches!(e.kind(), std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionRefused)
+}
+
+/// Since when a tunnel's frames have gone out with nothing coming back, and a
+/// wake-up for the watchdog when that starts: it sleeps without a timer while
+/// everything sent has been answered, instead of looking every few seconds.
+#[derive(Default)]
+struct SilenceWatch {
+    since: Mutex<Option<Instant>>,
+    started: tokio::sync::Notify,
+}
+
+impl SilenceWatch {
+    fn since(&self) -> std::sync::MutexGuard<'_, Option<Instant>> {
+        self.since.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Frames went out: starts the wait for an answer unless one is running.
+    fn sent(&self) {
+        let mut since = self.since();
+        if since.is_none() {
+            *since = Some(Instant::now());
+            drop(since);
+            // A stored permit if the watchdog isn't waiting yet: it looks again.
+            self.started.notify_one();
+        }
+    }
+
+    /// A frame came back. While a frame is still on its way out the wait
+    /// starts over (the far end is alive but may not be reading); otherwise
+    /// everything sent has been answered.
+    fn answered(&self, still_writing: bool) {
+        let mut since = self.since();
+        let was_waiting = since.is_some();
+        *since = still_writing.then(Instant::now);
+        drop(since);
+        if still_writing && !was_waiting {
+            self.started.notify_one();
+        }
+    }
+
+    /// Returns once frames have gone `limit` without an answer.
+    async fn silent_for(&self, limit: Duration) {
+        loop {
+            let started = self.started.notified();
+            tokio::pin!(started);
+            started.as_mut().enable();
+            let since = *self.since();
+            match since {
+                None => started.await,
+                Some(at) => {
+                    let waited = at.elapsed();
+                    if waited >= limit {
+                        return;
+                    }
+                    // An answer meanwhile moves `since` on; it's read again after this.
+                    tokio::time::sleep(limit - waited).await;
+                }
+            }
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn the_watchdog_sleeps_while_everything_is_answered_and_wakes_for_new_frames() {
+        let watch = Arc::new(SilenceWatch::default());
+        // Nothing sent: no timeout, however long.
+        assert!(
+            tokio::time::timeout(Duration::from_millis(150), watch.silent_for(Duration::from_millis(20)))
+                .await
+                .is_err()
+        );
+
+        // Frames sent while it waits wake it, and it times out after the limit.
+        let w = watch.clone();
+        let started = Instant::now();
+        let watchdog = tokio::spawn(async move { w.silent_for(Duration::from_millis(60)).await });
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        watch.sent();
+        tokio::time::timeout(Duration::from_secs(5), watchdog).await.expect("woken by the frame").unwrap();
+        assert!(started.elapsed() >= Duration::from_millis(80), "it waited the limit after the frame");
+    }
+
+    #[tokio::test]
+    async fn frames_sent_before_the_watchdog_looks_still_time_out() {
+        let watch = SilenceWatch::default();
+        watch.sent();
+        tokio::time::timeout(Duration::from_secs(5), watch.silent_for(Duration::from_millis(30)))
+            .await
+            .expect("a frame sent before the watchdog started is timed too");
+    }
+
+    #[tokio::test]
+    async fn answers_keep_the_tunnel_open_and_an_answered_tunnel_stays_quiet() {
+        let watch = Arc::new(SilenceWatch::default());
+        // A limit far above the 30 ms between answers, so a slow runner can't miss one.
+        let limit = Duration::from_millis(800);
+        let w = watch.clone();
+        let mut watchdog = tokio::spawn(async move { w.silent_for(limit).await });
+        watch.sent();
+        // Answers while a frame is still going out restart the wait each time.
+        for _ in 0..8 {
+            tokio::time::sleep(Duration::from_millis(30)).await;
+            watch.answered(true);
+        }
+        assert!(!watchdog.is_finished(), "answered within the limit every time");
+        // Everything answered: the watchdog has nothing to time.
+        watch.answered(false);
+        assert!(tokio::time::timeout(limit * 3, &mut watchdog).await.is_err());
+        // Sent again and never answered: it ends.
+        watch.sent();
+        tokio::time::timeout(Duration::from_secs(5), watchdog).await.expect("silence ends it").unwrap();
+    }
 
     #[test]
     fn the_log_never_shows_a_phones_serial() {
@@ -2062,6 +2176,59 @@ mod tests {
             tokio::time::timeout(Duration::from_millis(50), &mut relay).await.is_err(),
             "a tunnel that is being answered must not be closed"
         );
+        relay.abort();
+    }
+
+    /// The PC's tunnel probe dials through the bridge from a socket of its own and closes
+    /// it, and the phone's last word to the probe comes back after that. Windows reports
+    /// the closed port on the bridge's next receive; the tunnel stays up for the dial that
+    /// comes next.
+    #[tokio::test]
+    async fn a_tunnel_outlives_an_answer_to_a_socket_that_closed() {
+        let (near, mut far) = tcp_pair().await;
+        let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let bridge = udp.local_addr().unwrap();
+        let mut relay = tokio::spawn(relay_until_silent(
+            near,
+            udp,
+            SocketAddr::from((Ipv4Addr::LOCALHOST, 9)),
+            CancellationToken::new(),
+            Duration::from_secs(30),
+        ));
+        async fn read_frame(far: &mut TcpStream) -> Vec<u8> {
+            let mut len = [0u8; 2];
+            far.read_exact(&mut len).await.unwrap();
+            let mut body = vec![0u8; u16::from_be_bytes(len) as usize];
+            far.read_exact(&mut body).await.unwrap();
+            body
+        }
+
+        let probe = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        probe.send_to(b"probe", bridge).await.unwrap();
+        assert_eq!(read_frame(&mut far).await, b"probe");
+        drop(probe);
+        // The answer goes to the probe's port, closed by now.
+        far.write_all(&[0, 4]).await.unwrap();
+        far.write_all(b"late").await.unwrap();
+        // Room for the closed port to be reported, if it is.
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(
+            tokio::time::timeout(Duration::from_millis(10), &mut relay).await.is_err(),
+            "the tunnel closed over an answer to a socket that had closed"
+        );
+
+        let dial = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        dial.send_to(b"dial", bridge).await.unwrap();
+        let carried = tokio::time::timeout(Duration::from_secs(5), read_frame(&mut far)).await;
+        assert_eq!(carried.expect("the next dial goes through"), b"dial");
+        far.write_all(&[0, 2]).await.unwrap();
+        far.write_all(b"ok").await.unwrap();
+        let mut buf = [0u8; 16];
+        let (n, _) = tokio::time::timeout(Duration::from_secs(5), dial.recv_from(&mut buf))
+            .await
+            .expect("the answer reaches the dial")
+            .unwrap();
+        assert_eq!(&buf[..n], b"ok");
         relay.abort();
     }
 

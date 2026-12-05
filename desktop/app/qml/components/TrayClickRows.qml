@@ -8,13 +8,17 @@ import app.nectarlink
 // trayMiddleDoubleClick (TrayClickAction in settings.rs), from a
 // TrayActionSheet over the page. Right-click keeps the menu. The menu as a
 // click's action is offered on Windows only: on Linux the panel shows the menu
-// itself.
+// itself. With `media` set, the same rows and actions are the media tray
+// icon's (#1100), on mediaTrayLeftClick, mediaTrayDoubleClick,
+// mediaTrayMiddleClick and mediaTrayMiddleDoubleClick.
 Column {
     id: clicks
     // The sheet that picks an action.
     property TrayActionSheet picker: null
     // Whether a click can open the tray menu.
     property bool menuOffered: Qt.platform.os === "windows"
+    // The media tray icon's clicks instead of the main icon's.
+    property bool media: false
     // The rows, for tests.
     readonly property Item leftClickRow: leftRow
     readonly property Item doubleClickRow: doubleRow
@@ -40,6 +44,9 @@ Column {
             { value: "page:deck", label: qsTr("Open Deck"), icon: Icons.deck, group: "pages" },
             { value: "flyout", label: qsTr("Now playing"), icon: Icons.music, group: "do" },
             { value: "play_pause", label: qsTr("Play or pause"), icon: Icons.play, group: "do" },
+            { value: "previous", label: qsTr("Previous track"), icon: Icons.skipPrevious, group: "do" },
+            { value: "next", label: qsTr("Next track"), icon: Icons.skipNext, group: "do" },
+            { value: "player_app", label: qsTr("Open the player's app"), icon: Icons.openExternal, group: "do" },
             { value: "shelf", label: qsTr("Shelf"), icon: Icons.shelf, group: "do" },
             { value: "send_files", label: qsTr("Send files"), icon: Icons.send, group: "do" },
             { value: "mirror", label: qsTr("Mirror screen"), icon: Icons.mirror, group: "do" },
@@ -66,26 +73,39 @@ Column {
     // What "left", "double", "middle" or "middle_double" is set to.
     function valueOf(click) {
         if (click === "left")
-            return Preferences.trayLeftClick
+            return media ? Preferences.mediaTrayLeftClick : Preferences.trayLeftClick
         if (click === "double")
-            return Preferences.trayDoubleClick
+            return media ? Preferences.mediaTrayDoubleClick : Preferences.trayDoubleClick
         if (click === "middle")
-            return Preferences.trayMiddleClick
+            return media ? Preferences.mediaTrayMiddleClick : Preferences.trayMiddleClick
         if (click === "middle_double")
-            return Preferences.trayMiddleDoubleClick
+            return media ? Preferences.mediaTrayMiddleDoubleClick : Preferences.trayMiddleDoubleClick
         return "none"
     }
 
     // Saves `value` for "left", "double", "middle" or "middle_double".
     function choose(click, value) {
-        if (click === "left")
-            Preferences.trayLeftClick = value
-        else if (click === "double")
-            Preferences.trayDoubleClick = value
-        else if (click === "middle")
-            Preferences.trayMiddleClick = value
-        else if (click === "middle_double")
-            Preferences.trayMiddleDoubleClick = value
+        if (click === "left") {
+            if (media)
+                Preferences.mediaTrayLeftClick = value
+            else
+                Preferences.trayLeftClick = value
+        } else if (click === "double") {
+            if (media)
+                Preferences.mediaTrayDoubleClick = value
+            else
+                Preferences.trayDoubleClick = value
+        } else if (click === "middle") {
+            if (media)
+                Preferences.mediaTrayMiddleClick = value
+            else
+                Preferences.trayMiddleClick = value
+        } else if (click === "middle_double") {
+            if (media)
+                Preferences.mediaTrayMiddleDoubleClick = value
+            else
+                Preferences.trayMiddleDoubleClick = value
+        }
     }
 
     // Opens the picker for one click, titled with its row.
@@ -115,9 +135,9 @@ Column {
     ClickRow {
         id: leftRow
         click: "left"
-        iconPath: Icons.settingsPointer
-        newKey: "tray-media"
-        title: qsTr("Tray left-click")
+        iconPath: StrokeIcons.settingsPointer
+        newKey: clicks.media ? "media-tray-clicks" : "tray-media"
+        title: clicks.media ? qsTr("Media icon left-click") : qsTr("Tray left-click")
         description: clicks.menuOffered
             ? qsTr("Right-click still opens the menu.")
             : qsTr("Right-click still opens the menu. Some panels open it on every click instead.")
@@ -129,8 +149,8 @@ Column {
         id: doubleRow
         click: "double"
         iconPath: Icons.mark
-        newKey: "tray-clicks"
-        title: qsTr("Tray double-click")
+        newKey: clicks.media ? "" : "tray-clicks"
+        title: clicks.media ? qsTr("Media icon double-click") : qsTr("Tray double-click")
         description: qsTr("When this is different from the left-click, one click waits a moment to see if a second follows.")
     }
 
@@ -140,7 +160,7 @@ Column {
         id: middleRow
         click: "middle"
         iconPath: Icons.play
-        title: qsTr("Tray middle-click")
+        title: clicks.media ? qsTr("Media icon middle-click") : qsTr("Tray middle-click")
         description: qsTr("Play or pause acts on what's playing. The phone comes first when both play.")
     }
 
@@ -150,8 +170,8 @@ Column {
         id: middleDoubleRow
         click: "middle_double"
         iconPath: Icons.mark
-        newKey: "tray-clicks"
-        title: qsTr("Tray middle double-click")
+        newKey: clicks.media ? "" : "tray-clicks"
+        title: clicks.media ? qsTr("Media icon middle double-click") : qsTr("Tray middle double-click")
         description: qsTr("When this is different from the middle-click, one middle-click waits a moment to see if a second follows.")
     }
 }

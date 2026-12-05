@@ -77,6 +77,101 @@ Item {
             wait(400)
         }
 
+        // Key mapping (#739) is offered only where the phone holds several fingers.
+        function withKeyMapping(state, test) {
+            const windows = Mirror.windows
+            const info = JSON.parse(windows)[0]
+            info.keyMapping = true
+            Mirror.windows = JSON.stringify([info])
+            Keymap.reset()
+            if (state)
+                Keymap.stateJson = JSON.stringify(state)
+            Keymap.revision += 1
+            try {
+                test()
+            } finally {
+                const m = menu()
+                if (m.opened)
+                    m.close(false)
+                mirror.keymapWarningOpen = false
+                Mirror.windows = windows
+                Keymap.reset()
+            }
+        }
+        function gameState(orientation, warned) {
+            return { file: "game.json", name: "Game", app: "", orientation: orientation, on: false,
+                     switchKey: "Backquote", switchLabel: "`", items: [], warned: warned,
+                     profiles: [{ file: "game.json", name: "Game", app: "" }] }
+        }
+
+        function test_keys_button_needs_a_phone_that_holds_several_fingers() {
+            verify(!button("Key mapping").visible)
+            withKeyMapping(null, () => {
+                verify(button("Key mapping").visible)
+                button("Key mapping").clicked()
+                verify(menu().opened)
+                verify(menu().keysMenu)
+                verify(menuRow("Use key mapping (`)").visible)
+                verify(menuRow("New profile").visible)
+                // No profile yet: nothing to edit, export or delete.
+                verify(!menuRow("Edit").visible)
+                verify(!menuRow("Export…").visible)
+                // The layouts aren't in this menu.
+                compare(menuRow("Top bar"), null)
+            })
+            verify(!button("Key mapping").visible)
+        }
+
+        function test_a_profile_shows_in_the_menu_and_can_be_picked() {
+            withKeyMapping(gameState("portrait", true), () => {
+                button("Key mapping").clicked()
+                const row = menuRow("Game")
+                verify(row.visible)
+                verify(row.checked)
+                verify(menuRow("Edit").visible)
+                row.triggered()
+                verify(Keymap.calls.indexOf("select game.json") >= 0)
+            })
+        }
+
+        function test_first_use_warns_once() {
+            withKeyMapping(gameState("portrait", false), () => {
+                mirror.toggleMapping()
+                verify(mirror.keymapWarningOpen)
+                compare(Keymap.calls.indexOf("on"), -1)
+                const ok = find(mirror.contentItem, (i) => i.text === "OK" && i.clicked !== undefined && i.visible)
+                ok.clicked()
+                verify(!mirror.keymapWarningOpen)
+                verify(Keymap.calls.indexOf("warned") >= 0)
+                verify(mirror.mappingOn)
+                compare(mirror.localNotice, "Key mapping on: Game")
+                mirror.toggleMapping()
+                verify(!mirror.mappingOn)
+                compare(mirror.localNotice, "Key mapping off")
+            })
+        }
+
+        function test_a_landscape_mapping_waits_for_landscape() {
+            withKeyMapping(gameState("landscape", true), () => {
+                mirror.toggleMapping()
+                verify(!mirror.mappingOn)
+                compare(mirror.localNotice, "This mapping is for landscape")
+            })
+        }
+
+        function test_editing_hides_the_toolbar_and_cancel_comes_back() {
+            withKeyMapping(gameState("portrait", true), () => {
+                mirror.startEditingKeys()
+                verify(mirror.editingKeys)
+                verify(!toolbar().visible)
+                const editor = find(mirror.contentItem, (i) => typeof i.profileJson === "function")
+                verify(editor.visible)
+                editor.cancelled()
+                verify(!mirror.editingKeys)
+                verify(toolbar().visible)
+            })
+        }
+
         function test_file_drop_requires_an_online_and_showing_mirror() {
             const target = find(mirror.contentItem, i => typeof i.localUrls === "function")
             const windows = Mirror.windows
@@ -151,6 +246,62 @@ Item {
                     [urls[0], urls[2]])
             compare(target.localUrls({ hasUrls: true, supportedActions: Qt.MoveAction, urls: urls }), [])
             compare(target.localUrls({ hasUrls: false, supportedActions: Qt.CopyAction }), [])
+        }
+
+        function test_an_app_that_keeps_turning_back_stops_turning_the_window() {
+            // #1040: the phone flipped an app's picture between portrait and
+            // landscape several times a second, and each flip turned the
+            // window and sent the phone another resize.
+            mirror.lastTurn = 0
+            mirror.quickTurns = 0
+            const t = 1000000
+            verify(mirror.followTurn(t))
+            verify(mirror.followTurn(t + 500))
+            verify(!mirror.followTurn(t + 800))
+            verify(!mirror.followTurn(t + 1100))
+            verify(!mirror.followTurn(t + 3000))
+            // Settled for a while: an app that turns (#126) is followed again.
+            verify(mirror.followTurn(t + 3000 + mirror.quickTurnMs))
+            verify(mirror.followTurn(t + 3000 + 3 * mirror.quickTurnMs))
+            mirror.lastTurn = 0
+            mirror.quickTurns = 0
+        }
+
+        // D845: the toolbar opens the tray of the phone's files to drag out,
+        // and the window takes no drop while one of them is dragged.
+        function test_drag_out_button_opens_the_tray() {
+            MirrorDrag.reset()
+            const drag = button("Drag files to your PC")
+            verify(drag && drag.visible)
+            const tray = find(mirror.contentItem, i => i.mirrorKey === "test" && typeof i.dragOut === "function")
+            verify(tray)
+            drag.clicked()
+            verify(tray.opened)
+            verify(MirrorDrag.calls.indexOf("open:test") >= 0)
+            drag.clicked()
+            verify(!tray.opened)
+            verify(MirrorDrag.calls.indexOf("close:test") >= 0)
+
+            const target = find(mirror.contentItem, i => typeof i.localUrls === "function")
+            verify(target.enabled)
+            tray.dragging = true
+            verify(!target.enabled, "a file dragged out isn't sent back to the phone")
+            tray.dragging = false
+            verify(target.enabled)
+        }
+
+        function test_compact_keeps_drag_out_behind_more() {
+            Preferences.mirrorToolbarLayout = "compact"
+            wait(20)
+            verify(!button("Drag files to your PC").visible)
+            button("More").clicked()
+            const row = menuRow("Drag files to your PC")
+            verify(row && row.visible)
+            row.triggered()
+            verify(!menu().opened)
+            const tray = find(mirror.contentItem, i => i.mirrorKey === "test" && typeof i.dragOut === "function")
+            verify(tray.opened)
+            tray.close()
         }
 
         function test_top_bar_shows_every_button() {

@@ -76,6 +76,7 @@ import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.HarmonyOs
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.PairingState
+import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.mirror.MirrorService
 import app.nectarlink.android.recorder.RecorderService
 import app.nectarlink.android.service.ConnectionService
@@ -240,6 +241,8 @@ class MainActivity : ComponentActivity() {
                         },
                         onActiveRemoteChanged = { activeRemotePcId = it },
                     )
+                    // What's shared, before Android's own prompt for it (Google Play build).
+                    DisclosureHost()
                     pendingPairingLink?.let { link ->
                         val pcName = remember(link) {
                             android.net.Uri.parse(link).getQueryParameter("n")?.trim()?.takeIf { it.isNotEmpty() }
@@ -280,6 +283,8 @@ class MainActivity : ComponentActivity() {
         // Back from Settings, maybe with notification access changed, or
         // (HarmonyOS, #541) from the accessibility settings with Assist still off.
         HarmonyOs.noteResumed(this)
+        // Back from turning Assist on, or not: hidden again if it's still off (#931).
+        AssistListing.onAppResumed(this)
         val app = application as NectarlinkApplication
         if (app.core.state.value.status is CoreStatus.Ready) {
             app.core.refreshNotificationAccess()
@@ -940,6 +945,8 @@ private fun App(
                 val dev = state.device(route.pcId) ?: return@AnimatedContent
                 BackHandler { remotePcId = null }
                 val sensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
+                val screenResolution by preferences.screenResolution.collectAsStateWithLifecycle()
+                val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
                 Scaffold(
                     contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                     snackbarHost = { SnackbarHost(snackbar) },
@@ -949,6 +956,8 @@ private fun App(
                         core = core,
                         sensitivity = sensitivity,
                         initialMode = remoteInitialMode,
+                        defaultResolution = screenResolution,
+                        defaultFrameRate = screenFrameRate,
                         onBack = { remotePcId = null },
                         modifier = Modifier.fillMaxSize().padding(padding),
                     )
@@ -1022,8 +1031,11 @@ private fun App(
                     val recorderInitial = remember { RecorderService.currentSession() }
                     val recorderSession by recorderFlow.collectAsStateWithLifecycle(recorderInitial)
                     val touchpadSensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
+                    val screenResolution by preferences.screenResolution.collectAsStateWithLifecycle()
+                    val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
                     val suggestClipboardActions by preferences.suggestClipboardActions.collectAsStateWithLifecycle()
                     val showNowPlaying by preferences.showNowPlaying.collectAsStateWithLifecycle()
+                    val pcMediaNotification by preferences.pcMediaNotification.collectAsStateWithLifecycle()
                     val volumeKeysControlPc by preferences.volumeKeysControlPc.collectAsStateWithLifecycle()
                     val pcSoundBufferMs by preferences.pcSoundBufferMs.collectAsStateWithLifecycle()
                     val quietWhileUsingPc by preferences.quietWhileUsingPc.collectAsStateWithLifecycle()
@@ -1155,6 +1167,7 @@ private fun App(
                                     onPauseTransfer = core::pauseTransfer,
                                     onResumeTransfer = core::resumeTransfer,
                                     onAcceptTransfer = core::acceptTransfer,
+                                    onClearFinishedTransfers = core::clearFinishedTransfers,
                                     onCancelQueueItem = core::cancelQueueItem,
                                     onCancelAllQueueItems = { core.cancelAllQueueItems(null) },
                                     onRetryQueueItem = core::retryQueueItem,
@@ -1270,6 +1283,10 @@ private fun App(
                                     onAppearance = preferences::update,
                                     touchpadSensitivity = touchpadSensitivity,
                                     onTouchpadSensitivity = preferences::updateTouchpadSensitivity,
+                                    screenResolution = screenResolution,
+                                    onScreenResolution = preferences::updateScreenResolution,
+                                    screenFrameRate = screenFrameRate,
+                                    onScreenFrameRate = preferences::updateScreenFrameRate,
                                     onUnpair = { id ->
                                         app.nectarlink.android.ui.home.HomeLayoutStore.removeDevice(context, id)
                                         core.unpair(id)
@@ -1315,6 +1332,8 @@ private fun App(
                                             )
                                         }
                                     },
+                                    pcMediaNotification = pcMediaNotification,
+                                    onSetPcMediaNotification = preferences::updatePcMediaNotification,
                                     volumeKeysControlPc = volumeKeysControlPc,
                                     onSetVolumeKeysControlPc = preferences::updateVolumeKeysControlPc,
                                     pcSoundBufferMs = pcSoundBufferMs,

@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QtCore/QAbstractNativeEventFilter>
+#include <QtCore/QPointer>
 #include <QtCore/QSize>
 #include <QtCore/QString>
 #ifdef _WIN32
@@ -58,6 +59,9 @@ class VideoView : public QQuickItem, public QAbstractNativeEventFilter
     // While the user drags its edges, the window keeps the picture's shape
     // (on Windows; maximized and full screen are left alone).
     Q_PROPERTY(bool keepShape READ keepShape WRITE setKeepShape NOTIFY keepShapeChanged)
+    // The item is turned a quarter (90 or 270 degrees), so the shape the
+    // window keeps is the picture's on its side.
+    Q_PROPERTY(bool shapeTurned MEMBER m_shapeTurned NOTIFY shapeTurnedChanged)
     // The user holds an edge of the window: on from the moment it's grabbed,
     // before the size changes, off when it's let go. Windows only; elsewhere
     // never on.
@@ -91,9 +95,16 @@ public:
     bool sizing() const { return m_sizing; }
 
     bool nativeEventFilter(const QByteArray &eventType, void *message, qintptr *result) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
     // Where the picture is drawn in the item (letterboxed).
     Q_INVOKABLE QRectF pictureRect() const;
+    // The key event being handled in this window, as the platform numbers
+    // the physical key (#739): Windows' scan code (0x100 for extended keys),
+    // X11 and Wayland's key code, macOS's virtual key. -1 for one the
+    // keyboard didn't send. QML's KeyEvent has only nativeScanCode, which
+    // macOS leaves at 0.
+    Q_INVOKABLE int nativeKey() const { return m_nativeKey; }
     Q_INVOKABLE void setWindowFullscreen(bool enabled);
 
     // Any thread, while the view registry's lock protects this view's lifetime.
@@ -113,6 +124,7 @@ signals:
     void watchChangesChanged();
     void fillsNearShapeChanged();
     void keepShapeChanged();
+    void shapeTurnedChanged();
     void sizingChanged();
     // An input method finished some text (an emoji, a word in Chinese...).
     void textCommitted(const QString &text);
@@ -136,6 +148,9 @@ private:
     QString m_windowAppId;
     QString m_windowRelaunch;
     bool m_acceptsText = false;
+    // The window whose key events `nativeKey` reads, before any item sees them.
+    QPointer<QQuickWindow> m_keyWindow;
+    int m_nativeKey = -1;
     bool m_frosted = false;
     bool m_frozen = false;
     bool m_fillsNearShape = false;
@@ -146,6 +161,7 @@ private:
     bool m_changedSinceFrozen = false;
     bool m_watchChanges = false;
     bool m_keepShape = false;
+    bool m_shapeTurned = false;
     bool m_sizing = false;
     std::atomic_bool m_framePending{false};
 #ifdef _WIN32

@@ -51,5 +51,19 @@ libc = "0.2"
 [dev-dependencies]
 tempfile.workspace = true
 
+[features]
+# The scale and transfer benchmarks (tests/scale_tests.rs, tests/transfer_bench.rs):
+# opt-in, so a plain `cargo test` doesn't compile and link two more test binaries
+# against the whole core for tests that are all `#[ignore]` (#1053).
+perf-tests = []
+
+[[test]]
+name = "scale_tests"
+required-features = ["perf-tests"]
+
+[[test]]
+name = "transfer_bench"
+required-features = ["perf-tests"]
+
 [lints]
 workspace = true

@@ -3,16 +3,30 @@ import QtQuick
 import app.nectarlink
 
 // A round icon button (or compact icon+text pill) with a hover tooltip and accessible name.
+// 36×36 with a 20 px icon; `compact` is 32×32 with 18, for tight spots such
+// as a tile's side action. With text, the icon is 18.
 FocusScope {
     id: button
     property string iconPath
-    property int iconSize: hasText ? 16 : 18
+    property bool compact: false
+    property int iconSize: hasText || compact ? Theme.iconSm : Theme.iconMd
+    // The filled glyph, for a toggle that's on.
+    property bool iconFilled: false
+    // Turns the icon, not the button (its focus ring and hover stay put):
+    // set `spins` on a button whose icon turns, so it's drawn for motion
+    // from the start, and animate iconRotation.
+    property bool spins: false
+    property real iconRotation: 0
+    // Play's optical nudge (px right), passed to the icon.
+    property int iconOpticalX: 0
     property string text: ""
     property string label
     property bool tonal: false
+    property bool filled: false
     // A small dot at the top right: something new behind this button.
     property bool dot: false
-    property color iconColor: tonal ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
+    property color iconColor: filled ? (Theme.graphite ? Theme.surface : Theme.primaryContent)
+        : (tonal ? Theme.secondaryContainerContent : Theme.surfaceContentVariant)
     signal clicked
 
     readonly property bool hasText: text.length > 0
@@ -20,8 +34,8 @@ FocusScope {
     property bool _tipShown: false
     property bool _tipLoaded: false
 
-    implicitWidth: hasText ? contentRow.implicitWidth + 24 : 34
-    implicitHeight: 34
+    implicitWidth: hasText ? contentRow.implicitWidth + 24 : (compact ? 32 : 36)
+    implicitHeight: compact ? 32 : 36
     activeFocusOnTab: true
     opacity: enabled ? 1 : 0.38
     Component.onDestruction: _tipShown = false
@@ -44,8 +58,8 @@ FocusScope {
         id: body
         anchors.fill: parent
         radius: Theme.pill(height)
-        color: button.tonal
-            ? (Theme.glass
+        color: button.filled ? (Theme.graphite ? Theme.surfaceContent : Theme.primary)
+            : button.tonal ? (Theme.glass
                 ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.54), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.18 : 0.14))
                 : Theme.secondaryContainer)
             : "transparent"
@@ -60,7 +74,7 @@ FocusScope {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            color: Theme.surfaceContent
+            color: button.filled ? button.iconColor : Theme.surfaceContent
             opacity: mouse.pressed ? 0.14 : (mouse.containsMouse ? 0.08 : 0)
             Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
         }
@@ -71,8 +85,13 @@ FocusScope {
             Icon {
                 visible: button.iconPath.length > 0
                 anchors.verticalCenter: parent.verticalCenter
-                width: button.iconSize; height: button.iconSize
-                path: button.iconPath
+                size: button.iconSize
+                name: button.iconPath
+                filled: button.iconFilled
+                curveRendered: button.spins
+                rotation: button.iconRotation
+                // The optical nudge is for a lone glyph; beside text it stays put.
+                opticalX: button.hasText ? 0 : button.iconOpticalX
                 color: button.iconColor
             }
             Txt {
@@ -81,7 +100,7 @@ FocusScope {
                 text: button.text
                 role: "label"
                 size: Theme.graphite ? 11 : 13
-                color: button.tonal ? Theme.secondaryContainerContent : Theme.surfaceContent
+                color: button.filled ? button.iconColor : (button.tonal ? Theme.secondaryContainerContent : Theme.surfaceContent)
             }
         }
     }

@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.core.Transfer
@@ -25,7 +26,7 @@ import app.nectarlink.core.TransferStatus
  * runs, and "Received" (tap to open) when files from a PC are saved.
  */
 internal object TransferNotifications {
-    private const val APK_MIME = "application/vnd.android.package-archive"
+    internal const val APK_MIME = "application/vnd.android.package-archive"
 
     private const val CHANNEL_PROGRESS = "transfers"
     private const val PREFS = "transfers"
@@ -66,7 +67,58 @@ internal object TransferNotifications {
     internal fun isHandoffDocument(openOnArrival: Boolean, published: Int, sent: Int, safe: Boolean): Boolean =
         openOnArrival && published == 1 && sent == 1 && safe
 
-    private val lastPosted = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Int>>()
+    /** What tapping a "files received" notification opens. */
+    internal enum class Tap {
+        /** Android's installer: an app sent from the PC's Apps page (#442). */
+        INSTALL,
+
+        /** The first file, in an app the user picks. */
+        OPEN_FILE,
+
+        /** Android's Downloads list. */
+        DOWNLOADS,
+    }
+
+    /**
+     * What a tap opens, for [published] files saved whose first is of [firstMime],
+     * [allNamed] when every file sent has its name in the transfer (no folder came).
+     * The Play build doesn't install apps, and Android's installer would only fail
+     * there, so an app opens the Downloads list, where it was saved.
+     */
+    internal fun tapFor(play: Boolean, published: Int, firstMime: String, allNamed: Boolean): Tap = when {
+        firstMime == APK_MIME && play -> Tap.DOWNLOADS
+        firstMime == APK_MIME && published == 1 -> Tap.INSTALL
+        allNamed -> Tap.OPEN_FILE
+        else -> Tap.DOWNLOADS
+    }
+
+    /** A transfer notification's stage, as far as its look goes. */
+    internal enum class Stage { RUNNING, WAITING, PAUSED }
+
+    /** What a transfer's notification last showed, and when. */
+    internal data class Posted(val atMs: Long, val stage: Stage, val percent: Int)
+
+    /** A running transfer's progress shows again at most this often while its percent moves. */
+    internal const val PROGRESS_EVERY_MS = 1_000L
+
+    /** And this often while its percent doesn't (a large file's size line still moves). */
+    internal const val PROGRESS_IDLE_EVERY_MS = 5_000L
+
+    /**
+     * Whether a transfer's notification is worth posting again (#1101): each
+     * post can wake the status bar on some phones, even silent. A new stage
+     * always shows; a waiting or paused one only when its percent changed; a
+     * running one at most once a second while its percent moves, and every
+     * few seconds while it doesn't.
+     */
+    internal fun progressDue(last: Posted?, stage: Stage, percent: Int, nowMs: Long): Boolean {
+        if (last == null || last.stage != stage) return true
+        if (stage != Stage.RUNNING) return last.percent != percent
+        val since = nowMs - last.atMs
+        return since >= if (percent != last.percent) PROGRESS_EVERY_MS else PROGRESS_IDLE_EVERY_MS
+    }
+
+    private val lastPosted = java.util.concurrent.ConcurrentHashMap<String, Posted>()
 
     private fun idOf(transfer: Transfer) = transfer.id.hashCode()
 
@@ -92,15 +144,13 @@ internal object TransferNotifications {
             (transfer.done.toDouble() / transfer.total.toDouble() * 100).toInt().coerceIn(0, 100)
         }
         val now = android.os.SystemClock.elapsedRealtime()
-        if (status is TransferStatus.Running) {
-            val prev = lastPosted[transfer.id]
-            if (prev != null && (now - prev.first) < 250L && (percent == prev.second || (now - prev.first) < 180L)) {
-                return
-            }
-            lastPosted[transfer.id] = now to percent
-        } else {
-            lastPosted.remove(transfer.id)
+        val stage = when (status) {
+            is TransferStatus.Running -> Stage.RUNNING
+            is TransferStatus.Waiting -> Stage.WAITING
+            else -> Stage.PAUSED
         }
+        if (!progressDue(lastPosted[transfer.id], stage, percent, now)) return
+        lastPosted[transfer.id] = Posted(now, stage, percent)
         val incoming = transfer.direction == TransferDirection.INCOMING
         val sizeProgress = if (transfer.total > 0uL) {
             "${android.text.format.Formatter.formatShortFileSize(context, transfer.done.toLong())} / ${android.text.format.Formatter.formatShortFileSize(context, transfer.total.toLong())}"
@@ -171,17 +221,18 @@ internal object TransferNotifications {
             runCatching { context.startActivity(directView) }
         }
         if (!allowed(context)) return
-        // An app sent from the PC's Apps page (#442): straight to Android's installer.
-        val isApp = files.size == 1 && first.mime == APK_MIME
-        val open = if (isApp) {
-            Intent(Intent.ACTION_VIEW).setDataAndType(first.uri, first.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        } else if (transfer.files.toInt() == transfer.names.size) {
-            Intent.createChooser(
+        // An app sent from the PC's Apps page (#442): straight to Android's installer,
+        // except in the Play build (tapFor).
+        val tapTo = tapFor(BuildConfig.PLAY, files.size, first.mime, allNamed = transfer.files.toInt() == transfer.names.size)
+        val isApp = tapTo == Tap.INSTALL
+        val open = when (tapTo) {
+            Tap.INSTALL ->
+                Intent(Intent.ACTION_VIEW).setDataAndType(first.uri, first.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            Tap.OPEN_FILE -> Intent.createChooser(
                 Intent(Intent.ACTION_VIEW).setDataAndType(first.uri, first.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
                 null,
             )
-        } else {
-            Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
+            Tap.DOWNLOADS -> Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
         }
         val tap = PendingIntent.getActivity(
             context, idOf(transfer), open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

@@ -278,11 +278,19 @@ impl Report {
                         c.version,
                         utc(c.at)
                     );
+                    // Only a native crash's (the PC's, #1099): those names are
+                    // checked for it, a phone's can hold anything a library put there.
+                    if let Some(thread) = c.thread.as_ref().filter(|_| c.kind == "native") {
+                        let _ = writeln!(out, "  - thread: {thread}");
+                    }
                     if let Some(frames) = &c.frames {
                         let _ = writeln!(out, "  - frames: {frames}");
                     }
                     if let Some(cause) = &c.cause {
                         let _ = writeln!(out, "  - cause: {cause}");
+                    }
+                    if let Some(memory) = &c.memory {
+                        let _ = writeln!(out, "  - memory: {memory}");
                     }
                 }
             }
@@ -585,6 +593,7 @@ mod tests {
             cause: frames
                 .map(|_| "androidx.compose.ui.layout.LayoutNodeSubcompositionsState.subcompose:1499".into()),
             build,
+            memory: None,
         };
         r.devices[0].crashes = vec![crash(Some("app.nectarlink.android.X.y:12"), Some(10_700))];
         let text = r.render();
@@ -597,11 +606,71 @@ mod tests {
             ),
             "{text}"
         );
-        // A record without them (a PC's, or a 0.1.6 phone's) reads as before.
-        r.devices[0].crashes = vec![crash(None, None)];
+        // A record without them (a PC's, or a 0.1.6 phone's) reads as before,
+        // and a phone's thread name stays out.
+        r.devices[0].crashes =
+            vec![CrashRecord { thread: Some("OkHttp https://example.com".into()), ..crash(None, None) }];
         let text = r.render();
         assert!(text.contains("(version 0.1.7, 1970-01-01 00:00 UTC)\n"), "{text}");
         assert!(!text.contains("frames:") && !text.contains("cause:"), "{text}");
+        assert!(!text.contains("memory:"), "{text}");
+        assert!(!text.contains("thread:") && !text.contains("OkHttp"), "{text}");
+    }
+
+    #[test]
+    fn a_pc_crash_outside_rust_shows_its_thread_and_stack() {
+        let mut r = report();
+        r.devices[0].crashes = vec![CrashRecord {
+            sig: "fb12b5e6490e".into(),
+            kind: "native".into(),
+            location: "nectarlink-desktop.exe+0xa1b2c".into(),
+            message: "exception c0000005 (read null+0x18)".into(),
+            thread: Some("QQuickPixmapReader".into()),
+            version: "0.1.7".into(),
+            at: 0,
+            frames: Some("nectarlink-desktop.exe+0xa1b2c, Qt6Core.dll+0x2b1c0".into()),
+            cause: None,
+            build: None,
+            memory: None,
+        }];
+        let text = r.render();
+        assert!(
+            text.contains(
+                "- fb12b5e6490e native at nectarlink-desktop.exe+0xa1b2c: exception c0000005 (read null+0x18) \
+                 (version 0.1.7, 1970-01-01 00:00 UTC)\n  \
+                 - thread: QQuickPixmapReader\n  \
+                 - frames: nectarlink-desktop.exe+0xa1b2c, Qt6Core.dll+0x2b1c0\n"
+            ),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_phone_out_of_memory_crash_shows_how_its_memory_looked() {
+        let mut r = report();
+        r.devices[0].crashes = vec![CrashRecord {
+            sig: "0123456789ab".into(),
+            kind: "exception".into(),
+            location: "app.nectarlink.android.X.y".into(),
+            message: "java.lang.OutOfMemoryError".into(),
+            thread: None,
+            version: "0.1.7".into(),
+            at: 0,
+            frames: None,
+            cause: None,
+            build: None,
+            memory: Some(
+                "max 256 MB, total 256 MB, free 0 MB, native 88 MB, binder proxies 6012, threads 143".into(),
+            ),
+        }];
+        let text = r.render();
+        assert!(
+            text.contains(
+                "java.lang.OutOfMemoryError (version 0.1.7, 1970-01-01 00:00 UTC)\n  \
+                 - memory: max 256 MB, total 256 MB, free 0 MB, native 88 MB, binder proxies 6012, threads 143\n"
+            ),
+            "{text}"
+        );
     }
 
     #[test]

@@ -172,13 +172,13 @@ fn photo_rows(items: &[PhotoItem]) -> Value {
 }
 
 /// `folder` and `name` as one path on the phone.
-fn join(folder: &str, name: &str) -> String {
+pub(crate) fn join(folder: &str, name: &str) -> String {
     if folder.is_empty() { name.to_owned() } else { format!("{folder}/{name}") }
 }
 
 /// The folders from the root down to `path`: `[{ name, path }]`, the root's
 /// name empty.
-fn crumbs(path: &str) -> Value {
+pub(crate) fn crumbs(path: &str) -> Value {
     let mut out = vec![json!({ "name": "", "path": "" })];
     let mut at = String::new();
     for name in path.split('/').filter(|n| !n.is_empty()) {

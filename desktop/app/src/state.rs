@@ -18,7 +18,7 @@ use nectarlink_core::{
 
 /// Which parts of the state changed, so listeners refresh only what they show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Changes(u32);
+pub struct Changes(u64);
 
 impl Changes {
     pub const NONE: Changes = Changes(0);
@@ -77,6 +77,11 @@ impl Changes {
     pub const PHOTO_BACKUP: Changes = Changes(1 << 30);
     /// Installing the phone app over USB (kept by crate::phone_install).
     pub const PHONE_INSTALL: Changes = Changes(1 << 31);
+    /// The phone's files in the app (kept by crate::phone_files).
+    pub const PHONE_FILES: Changes = Changes(1 << 32);
+    /// The phone picture on Home: a phone's wallpaper, the custom picture
+    /// (kept by crate::phone_picture).
+    pub const PHONE_PICTURE: Changes = Changes(1 << 33);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
@@ -125,6 +130,17 @@ pub struct DeviceView {
 }
 
 impl DeviceView {
+    /// Whether it's another PC (a desktop or laptop) rather than a phone or
+    /// tablet. A kind this version doesn't know goes by its OS, as on Home.
+    pub fn is_pc(&self) -> bool {
+        use nectarlink_core::DeviceKind;
+        match self.info.kind {
+            DeviceKind::Desktop | DeviceKind::Laptop => true,
+            DeviceKind::Phone | DeviceKind::Tablet => false,
+            DeviceKind::Unknown => matches!(self.info.os.as_str(), "windows" | "macos" | "linux"),
+        }
+    }
+
     /// Whether copies here stop going to this phone by themselves: it limits
     /// clipboard sync to while it's near, and it isn't (#862). Sending a
     /// copy yourself still works.
@@ -313,6 +329,14 @@ pub struct AppState {
     pub ringing_devices: BTreeSet<DeviceId>,
     /// Phone notifications, newest first.
     pub notifications: Vec<NotificationView>,
+    /// Bumped whenever an alertable (non-live, `AppRule::Show`) notification is
+    /// posted with new or changed content and kept in `notifications`, so
+    /// Nectar Island alerts on real arrivals (including same-key updates)
+    /// without reacting to Live Updates, Quiet apps, snapshots or undo.
+    pub notification_alert_revision: u32,
+    /// The `(device, key)` of the most recent notification that bumped
+    /// `notification_alert_revision`, while it is still in `notifications`.
+    pub last_alert_notification: Option<(DeviceId, String)>,
     /// App icon files by package name.
     pub app_icons: HashMap<String, PathBuf>,
     /// Picture files of notifications that have one, by device and key.
@@ -473,6 +497,9 @@ impl AppState {
                 }
                 let notifications = self.notifications.len();
                 self.notifications.retain(|n| n.device != *id);
+                if self.last_alert_notification.as_ref().is_some_and(|(d, _)| d == id) {
+                    self.last_alert_notification = None;
+                }
                 if self.notifications.len() != notifications {
                     changes |= Changes::NOTIFICATIONS;
                 }
@@ -604,6 +631,9 @@ impl AppState {
                     .cloned()
                     .collect();
                 self.notifications.retain(|n| n.device != *device);
+                if self.last_alert_notification.as_ref().is_some_and(|(d, _)| d == device) {
+                    self.last_alert_notification = None;
+                }
                 if before == self.notifications.len() && items.is_empty() {
                     return Changes::NONE;
                 }
@@ -620,7 +650,34 @@ impl AppState {
                     return Changes::NONE;
                 }
                 self.cleared.remove(&(*device, notification.key.clone()));
-                Changes::NOTIFICATIONS | self.upsert_notification(*device, notification.clone())
+                let alertable = self.is_alertable_notification(notification);
+                let unchanged = alertable
+                    && self.notifications.iter().any(|n| {
+                        n.device == *device
+                            && n.notification.key == notification.key
+                            && n.notification.live.is_none()
+                            && n.notification.when == notification.when
+                            && n.notification.title == notification.title
+                            && n.notification.text == notification.text
+                            && n.notification.sub == notification.sub
+                    });
+                let changes = Changes::NOTIFICATIONS | self.upsert_notification(*device, notification.clone());
+                let kept = self
+                    .notifications
+                    .iter()
+                    .any(|n| n.device == *device && n.notification.key == notification.key);
+                if alertable && !unchanged && kept {
+                    self.notification_alert_revision = self.notification_alert_revision.wrapping_add(1);
+                    self.last_alert_notification = Some((*device, notification.key.clone()));
+                } else if !alertable
+                    && self
+                        .last_alert_notification
+                        .as_ref()
+                        .is_some_and(|(d, k)| d == device && k == &notification.key)
+                {
+                    self.last_alert_notification = None;
+                }
+                changes
             }
             NodeEvent::NotificationRemoved { device, key } => {
                 let Some(at) =
@@ -629,6 +686,9 @@ impl AppState {
                     return Changes::NONE;
                 };
                 let gone = self.notifications.remove(at);
+                if self.last_alert_notification.as_ref().is_some_and(|(d, k)| d == device && k == key) {
+                    self.last_alert_notification = None;
+                }
                 Changes::NOTIFICATIONS | self.remember(vec![gone])
             }
             // Feedback (crate::clipboard), notifications (crate::photos,
@@ -667,7 +727,9 @@ impl AppState {
             // Automations act on it; a phone's own word shows by `Proximity`.
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
-            | NodeEvent::ProximityAsked { .. } => Changes::NONE,
+            | NodeEvent::ProximityAsked { .. }
+            // crate::phone_picture keeps it.
+            | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,
             NodeEvent::ClipboardHistoryChanged => Changes::CLIPBOARD | Changes::TIMELINE,
             NodeEvent::TimelineChanged => Changes::TIMELINE,
@@ -875,6 +937,12 @@ impl AppState {
         self.app_rules.get(app).copied().unwrap_or_default()
     }
 
+    /// Whether `notification` can alert on Nectar Island: non-live and from an
+    /// app whose rule allows pop-ups (`AppRule::Show`).
+    pub fn is_alertable_notification(&self, notification: &Notification) -> bool {
+        notification.live.is_none() && self.app_rule(&notification.app) == AppRule::Show
+    }
+
     /// The apps whose notifications are hidden on the PC; their chats stay
     /// out of Messages too (#530).
     pub fn hidden_apps(&self) -> BTreeSet<String> {
@@ -895,6 +963,27 @@ impl AppState {
         } else {
             Changes::NONE
         }
+    }
+
+    /// Takes an app off the Settings list (#1063), with what was kept for it:
+    /// its name, its rule and whether its group was open. Its icon file stays,
+    /// shared with Apps and history. Its next notification brings it back as
+    /// a new app, shown normally.
+    pub fn forget_app(&mut self, app: &str) -> Changes {
+        let named = self.app_names.remove(app).is_some();
+        let rule = self.app_rules.remove(app);
+        let expanded = self.expanded_apps.remove(app);
+        let mut changes = Changes::NONE;
+        if named || rule.is_some() || expanded {
+            changes |= Changes::APPS;
+        }
+        if rule.is_some() {
+            changes |= Changes::NOTIFICATIONS | Changes::HISTORY | Changes::MESSAGES;
+        }
+        if expanded {
+            changes |= Changes::NOTIFICATIONS;
+        }
+        changes
     }
 
     /// Whether an app's notification group is expanded in the PC feed.
@@ -1086,7 +1175,7 @@ impl AppState {
             return Changes::NONE;
         }
         self.app_icons.insert(app.to_owned(), path);
-        Changes::NOTIFICATIONS
+        Changes::NOTIFICATIONS | Changes::APPS
     }
 
     fn update_device(&mut self, id: &DeviceId, f: impl FnOnce(&mut DeviceView)) -> Changes {
@@ -1247,6 +1336,24 @@ mod tests {
             can_wake: false,
             reconnect: true,
         }
+    }
+
+    #[test]
+    fn pcs_are_told_from_phones_by_kind_then_os() {
+        let view = |kind, os: &str| {
+            let mut d = paired(1, 10);
+            d.info.kind = kind;
+            d.info.os = os.into();
+            DeviceView::from(d)
+        };
+        assert!(view(DeviceKind::Desktop, "windows").is_pc());
+        assert!(view(DeviceKind::Laptop, "macos").is_pc());
+        assert!(!view(DeviceKind::Phone, "android").is_pc());
+        assert!(!view(DeviceKind::Tablet, "android").is_pc());
+        // A kind from a newer version: by its OS.
+        assert!(view(DeviceKind::Unknown, "linux").is_pc());
+        assert!(!view(DeviceKind::Unknown, "android").is_pc());
+        assert!(!view(DeviceKind::Unknown, "plan9").is_pc());
     }
 
     #[test]
@@ -1709,6 +1816,45 @@ mod tests {
     }
 
     #[test]
+    fn a_removed_app_comes_back_new_with_its_next_notification() {
+        let phone = DeviceId([1; 32]);
+        let mut s = AppState::default();
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("a", 10) });
+        let app = s.notifications[0].notification.app.clone();
+        s.set_app_rule(&app, AppRule::Hidden);
+        s.set_app_expanded(&app, true);
+
+        let removed = s.forget_app(&app);
+        assert!(removed.intersects(Changes::APPS), "Settings and the saved rules follow");
+        assert!(removed.intersects(Changes::MESSAGES), "a hidden app's chats come back to Messages");
+        assert!(!s.app_names.contains_key(&app));
+        assert_eq!(s.app_rule(&app), AppRule::Show, "its rule went with it");
+        assert!(!s.is_app_expanded(&app));
+        assert!(s.hidden_apps().is_empty(), "the phones are no longer told to keep it");
+        assert_eq!(s.forget_app(&app), Changes::NONE, "nothing left to remove");
+        assert_eq!(s.forget_app("com.never.seen"), Changes::NONE);
+
+        // It posts again: a new entry, shown normally.
+        let back = s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("b", 20) });
+        assert!(back.intersects(Changes::APPS));
+        assert_eq!(s.app_names.get(&app).map(String::as_str), Some("Chat"));
+        assert_eq!(s.app_rule(&app), AppRule::Show);
+
+        // A phone's whole list, when it reconnects, brings it back too.
+        s.forget_app(&app);
+        s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![note("c", 30)] });
+        assert!(s.app_names.contains_key(&app));
+    }
+
+    #[test]
+    fn removing_an_app_with_only_a_name_leaves_the_feed_alone() {
+        let mut s = AppState::default();
+        s.app_names.insert("com.gone".into(), "Gone".into());
+        assert_eq!(s.forget_app("com.gone"), Changes::APPS);
+        assert!(s.app_names.is_empty());
+    }
+
+    #[test]
     fn phone_toggles_follow_events_and_clear_on_offline_or_unpair() {
         let mut s = AppState::default();
         let phone = DeviceId([1; 32]);
@@ -1887,5 +2033,100 @@ mod tests {
         assert_eq!(changes, Changes::TRANSFERS | Changes::QUEUE);
         assert_eq!(s.send_queue[0].bytes_done, 450);
         assert_eq!(s.send_queue[0].bytes_total, 1000);
+    }
+
+    #[test]
+    fn notification_alert_revision_tracks_alertable_posts_and_skips_live_quiet_and_snapshots() {
+        let phone = DeviceId([1; 32]);
+        let mut s = AppState::default();
+
+        // Live updates (new and updated) never bump the Island alert revision.
+        let mut live = note("timer", 100);
+        live.live = Some(nectarlink_core::NotificationLive {
+            v: 1,
+            progress: Some(20),
+            max: Some(100),
+            indeterminate: false,
+            chip: Some("2m".into()),
+            segments: Vec::new(),
+            points: Vec::new(),
+            chronometer: false,
+            countdown: false,
+        });
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: live.clone() });
+        assert_eq!(s.notification_alert_revision, 0);
+        assert_eq!(s.last_alert_notification, None);
+        live.live.as_mut().unwrap().progress = Some(50);
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: live.clone() });
+        assert_eq!(s.notification_alert_revision, 0);
+
+        // Snapshots do not fire alerts.
+        s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![note("old", 10)] });
+        assert_eq!(s.notification_alert_revision, 0);
+
+        // A real incoming regular notification bumps the revision.
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("chat", 200) });
+        assert_eq!(s.notification_alert_revision, 1);
+        assert_eq!(s.last_alert_notification, Some((phone, "chat".into())));
+
+        // An identical no-op re-post does not re-alert.
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("chat", 200) });
+        assert_eq!(s.notification_alert_revision, 1);
+
+        // A same-key chat update with changed text or timestamp does re-alert.
+        let mut updated = note("chat", 250);
+        updated.text = Some("Second message".into());
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: updated });
+        assert_eq!(s.notification_alert_revision, 2);
+        assert_eq!(s.last_alert_notification, Some((phone, "chat".into())));
+
+        // Quiet and Hidden apps never bump the Island alert revision.
+        s.set_app_rule("com.quiet", AppRule::Quiet);
+        s.set_app_rule("com.hidden", AppRule::Hidden);
+        let mut quiet = note("q1", 300);
+        quiet.app = "com.quiet".into();
+        let mut hidden = note("h1", 310);
+        hidden.app = "com.hidden".into();
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: quiet });
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: hidden });
+        assert_eq!(s.notification_alert_revision, 2);
+        assert_eq!(s.last_alert_notification, Some((phone, "chat".into())));
+
+        // Undoing a dismiss restores to the feed without firing a fresh alert.
+        let dismissed = s.notifications.iter().filter(|v| v.notification.key == "chat").cloned().collect();
+        s.apply(&NodeEvent::NotificationRemoved { device: phone, key: "chat".into() });
+        assert_eq!(s.last_alert_notification, None);
+        s.record_dismissed(dismissed, "Dismissed".into());
+        s.undo_dismiss();
+        assert_eq!(s.notification_alert_revision, 2);
+
+        // A Live Update turning into a regular completion notification alerts once.
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: live });
+        assert_eq!(s.notification_alert_revision, 2);
+        let mut done = note("timer", 400);
+        done.title = Some("Download complete".into());
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: done });
+        assert_eq!(s.notification_alert_revision, 3);
+        assert_eq!(s.last_alert_notification, Some((phone, "timer".into())));
+
+        // Even when the feed is full (MAX_NOTIFICATIONS), a newer post still alerts,
+        // while an older post dropped by truncation does not.
+        for i in 0..MAX_NOTIFICATIONS {
+            s.apply(&NodeEvent::NotificationPosted {
+                device: phone,
+                notification: note(&format!("fill-{i}"), 1_000 + i as i64),
+            });
+        }
+        let rev_before = s.notification_alert_revision;
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("newest-at-cap", 5_000) });
+        assert_eq!(s.notification_alert_revision, rev_before + 1);
+        assert_eq!(s.last_alert_notification, Some((phone, "newest-at-cap".into())));
+
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("too-old", 1) });
+        assert_eq!(s.notification_alert_revision, rev_before + 1);
+
+        // Removing the device clears the tracked last alert.
+        s.apply(&NodeEvent::DeviceRemoved(phone));
+        assert_eq!(s.last_alert_notification, None);
     }
 }

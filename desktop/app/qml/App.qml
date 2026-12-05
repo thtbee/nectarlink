@@ -20,8 +20,12 @@ QtObject {
             item.restoreAndBringToFront()
         }
     }
+    // Wayland lets no app place a window at a screen position, so the dot
+    // would open wherever the compositor puts it (tiled, on Hyprland) and
+    // never follow the phone. It stays off there; the X11 backend
+    // (QT_QPA_PLATFORM=xcb) shows it (docs/guide/known-limitations.md).
     readonly property Loader laserLoader: Loader {
-        active: AppController.laserActive
+        active: AppController.laserActive && !Qt.platform.pluginName.startsWith("wayland")
         source: active ? "qrc:/qt/qml/app/nectarlink/qml/LaserOverlay.qml" : ""
     }
     property var islandWindow: null
@@ -29,8 +33,10 @@ QtObject {
         IslandWindow {}
     }
 
+    // The floating pill, or on a Mac the Island in the menu bar, whose card
+    // opens from this window too (IslandWindow.qml).
     function syncIslandWindow() {
-        if (Preferences.nectarIsland) {
+        if (Preferences.nectarIsland || (Qt.platform.os === "osx" && Preferences.menuBarStatus)) {
             if (!app.islandWindow) {
                 const w = islandWindowComponent.createObject(app)
                 if (w) {
@@ -68,7 +74,8 @@ QtObject {
                 app.shelfWindow.destroy()
                 app.shelfWindow = null
             }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen)
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen
+                    && !Webcam.windowOpen)
                 trayTrimTimer.restart()
         }
     }
@@ -97,7 +104,37 @@ QtObject {
                 app.mediaFlyoutWindow.destroy()
                 app.mediaFlyoutWindow = null
             }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.edgeDropOpen)
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.edgeDropOpen
+                    && !Webcam.windowOpen)
+                trayTrimTimer.restart()
+        }
+    }
+
+    // The phone's camera in a window of its own (Discussion 941), while
+    // Webcam.windowOpen says so.
+    property var cameraWindow: null
+    readonly property Component cameraWindowComponent: Component {
+        CameraWindow {}
+    }
+
+    function syncCameraWindow() {
+        if (Webcam.windowOpen) {
+            trayTrimTimer.stop()
+            if (!app.cameraWindow) {
+                const w = cameraWindowComponent.createObject(app)
+                if (w) {
+                    app.cameraWindow = w
+                } else {
+                    console.warn("CameraWindow createObject failed:", cameraWindowComponent.errorString())
+                }
+            }
+        } else {
+            if (app.cameraWindow) {
+                app.cameraWindow.destroy()
+                app.cameraWindow = null
+            }
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen
+                    && !AppController.edgeDropOpen)
                 trayTrimTimer.restart()
         }
     }
@@ -123,7 +160,8 @@ QtObject {
                 app.edgeDropWindow.destroy()
                 app.edgeDropWindow = null
             }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen)
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen
+                    && !Webcam.windowOpen)
                 trayTrimTimer.restart()
         }
     }
@@ -158,7 +196,8 @@ QtObject {
                 }
             }
         }
-        if (!app.mainWindow && Object.keys(current).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen)
+        if (!app.mainWindow && Object.keys(current).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen
+                && !Webcam.windowOpen)
             trayTrimTimer.restart()
     }
     readonly property bool startMinimized: Qt.application.arguments.indexOf("--minimized") >= 0
@@ -167,7 +206,8 @@ QtObject {
     readonly property Timer trayTrimTimer: Timer {
         interval: 350
         onTriggered: {
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen) {
+            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0 && !AppController.shelfOpen && !AppController.mediaFlyoutOpen && !AppController.edgeDropOpen
+                    && !Webcam.windowOpen) {
                 gc()
                 AppController.trimWorkingSet()
             }
@@ -240,9 +280,11 @@ QtObject {
         Mirror.windowsChanged.connect(app.syncMirrorWindows)
         AppController.shelfOpenChanged.connect(app.syncShelfWindow)
         Preferences.nectarIslandChanged.connect(app.syncIslandWindow)
+        Preferences.menuBarStatusChanged.connect(app.syncIslandWindow)
         app.syncMirrorWindows()
         app.syncShelfWindow()
         app.syncMediaFlyoutWindow()
+        app.syncCameraWindow()
         app.syncEdgeDropWindow()
         app.syncIslandWindow()
         if (!startMinimized) {
@@ -293,6 +335,15 @@ QtObject {
         }
         function onEdgeDropOpenChanged() {
             app.syncEdgeDropWindow()
+        }
+    }
+
+    readonly property Connections cameraWindowRequests: Connections {
+        target: Webcam
+        function onWindowOpenChanged() { app.syncCameraWindow() }
+        function onWindowRaiseRequested() {
+            if (app.cameraWindow)
+                app.cameraWindow.bringToFront()
         }
     }
 }

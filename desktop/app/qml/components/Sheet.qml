@@ -59,9 +59,15 @@ Item {
 
     Rectangle {
         id: card
+        objectName: "sheetCard"
+        readonly property real pad: 24
+        // Keep room inside the Flickable's clip around `body` so a button's
+        // Hive halo (4 px), Graphite shadow (3 px) or focus ring (3 px) on
+        // the right or bottom edge isn't sliced off.
+        readonly property real bleed: 8
         anchors.centerIn: parent
         width: Math.min(sheet.cardWidth, parent.width - 48)
-        height: Math.min(body.childrenRect.height + 48, parent.height - 48)
+        height: Math.min(body.childrenRect.height + pad * 2, parent.height - 48)
         radius: Theme.radiusXl
         color: Theme.surface
         border.width: 1
@@ -75,16 +81,20 @@ Item {
         ScrollRail { flick: sheetFlick }
         Flickable {
             id: sheetFlick
+            objectName: "sheetFlick"
             anchors.fill: parent
-            anchors.margins: 24
+            anchors.margins: card.pad - card.bleed
             contentWidth: width
-            contentHeight: body.childrenRect.height
+            contentHeight: body.childrenRect.height + card.bleed * 2
             interactive: contentHeight > height
             boundsBehavior: Flickable.StopAtBounds
             clip: true
             Item {
                 id: body
-                width: parent.width
+                objectName: "sheetBody"
+                x: card.bleed
+                y: card.bleed
+                width: Math.max(0, sheetFlick.width - card.bleed * 2)
                 height: childrenRect.height
             }
         }

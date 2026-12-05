@@ -1839,6 +1839,27 @@ fn handle_fuse_request(
                 send_fuse_reply(fuse_fd, hdr.unique, -libc::ENOTCONN, &[]);
                 return true;
             };
+            if hdr.opcode == FUSE_RMDIR {
+                // rmdir(2) may remove only an empty directory. `storage_delete`
+                // recursively removes a folder and everything in it, so a plain
+                // rmdir of a populated phone folder must stop here, not empty it.
+                let list_node = node.clone();
+                let list_path = child_rel.clone();
+                let listed = core_host::host()
+                    .runtime
+                    .block_on(async move { list_node.storage_list(dev, &list_path).await });
+                match listed {
+                    Ok(entries) if !entries.is_empty() => {
+                        send_fuse_reply(fuse_fd, hdr.unique, -libc::ENOTEMPTY, &[]);
+                        return true;
+                    }
+                    Ok(_) => {}
+                    Err(e) => {
+                        send_fuse_reply(fuse_fd, hdr.unique, storage_errno(&e), &[]);
+                        return true;
+                    }
+                }
+            }
             let child_clone = child_rel.clone();
             let res = core_host::host()
                 .runtime

@@ -137,7 +137,7 @@ Item {
                 width: 28
                 height: 28
                 iconPath: Icons.close
-                iconSize: 14
+                iconSize: Theme.iconXs
                 label: qsTr("Close")
                 onClicked: panel.close()
             }

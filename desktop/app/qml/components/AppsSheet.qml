@@ -80,8 +80,8 @@ Sheet {
                 anchors.left: parent.left
                 anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18; height: 18
-                path: Icons.search
+                size: 20
+                name: Icons.search
                 color: Theme.surfaceContentVariant
             }
             TextInput {
@@ -92,6 +92,7 @@ Sheet {
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.fontUi
+                font.variableAxes: Theme.fieldAxes
                 font.pixelSize: Theme.textPx(14)
                 renderType: Theme.textRenderType
                 color: Theme.surfaceContent
@@ -220,8 +221,8 @@ Sheet {
                                     Accessible.name: qsTr("Clone")
                                     Icon {
                                         anchors.centerIn: parent
-                                        width: 8; height: 8
-                                        path: Icons.copy
+                                        size: 12
+                                        name: Icons.copy
                                         color: Theme.graphite ? Theme.surface : Theme.primaryContent
                                     }
                                 }
@@ -334,8 +335,8 @@ Sheet {
                             Accessible.name: qsTr("Clone")
                             Icon {
                                 anchors.centerIn: parent
-                                width: 9; height: 9
-                                path: Icons.copy
+                                size: 12
+                                name: Icons.copy
                                 color: Theme.graphite ? Theme.surface : Theme.primaryContent
                             }
                         }

@@ -30,6 +30,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.systemDialog
 import app.nectarlink.core.LinuxUnlockAttempt
@@ -189,7 +190,11 @@ object UnlockPrompts {
         // otherwise. Android drops a blocked start silently, so when it may well have worked the
         // notification waits a moment and only comes if the prompt didn't show.
         runCatching { context.startActivity(open) }
-        if (Settings.canDrawOverlays(context)) {
+        // The Play build can't draw over other apps; as the PC's companion app it may still
+        // open the prompt straight away.
+        val mayOpen = Settings.canDrawOverlays(context) ||
+            (BuildConfig.PLAY && app.nectarlink.android.companion.PcCompanion.isAssociated(context))
+        if (mayOpen) {
             Handler(Looper.getMainLooper()).postDelayed({
                 if (pending[id] === request && !request.showing.get()) notify(context, id, request, open)
             }, 1_500L)
@@ -246,9 +251,11 @@ object UnlockPrompts {
             .setContentTitle(title)
             .apply { if (showsAccount) setContentText(context.getString(R.string.unlock_request_text, request.userName)) }
             .setContentIntent(tap)
-            .setFullScreenIntent(tap, true)
+            // Not on Play, which allows full-screen intents only to calling and alarm apps.
+            .apply { if (!BuildConfig.PLAY) setFullScreenIntent(tap, true) }
             .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_CALL)
+            // Not a call: a request the user answers (calls are the only CATEGORY_CALL).
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .build()

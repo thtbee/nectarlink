@@ -12,6 +12,8 @@ import app.nectarlink
 Item {
     id: page
     property bool active: false
+    // "Reset Home on all devices" ran, and its Undo is still offered (#476).
+    property bool homeResetUndo: false
     // The section the sidebar shows, and the one a link or search opened last.
     property string currentSection: "devices"
     signal pairRequested
@@ -31,6 +33,27 @@ Item {
         return onePage ? folds.isOpen(id) : currentSection === id
     }
 
+    // Nectar Island: the floating pill, or on a Mac the Island in the menu
+    // bar, which is on unless the pill is chosen or the Island is turned off.
+    readonly property bool onMac: Qt.platform.os === "osx"
+    readonly property bool islandOn: Preferences.nectarIsland || (onMac && Preferences.menuBarStatus)
+    readonly property bool islandInMenuBar: onMac && !Preferences.nectarIsland && Preferences.menuBarStatus
+    function setIslandOn(on) {
+        if (!onMac) {
+            Preferences.nectarIsland = on
+            return
+        }
+        // Turned on, a Mac's Island goes to the menu bar.
+        Preferences.menuBarStatus = on
+        if (!on)
+            Preferences.nectarIsland = false
+    }
+    // A Mac's style: "menubar", or "floating" for the pill.
+    function setIslandStyle(style) {
+        Preferences.menuBarStatus = true
+        Preferences.nectarIsland = style === "floating"
+    }
+
     readonly property var groups: [
         { id: "devices", title: qsTr("Your devices") },
         { id: "features", title: qsTr("Features") },
@@ -38,28 +61,28 @@ Item {
     ]
 
     readonly property var categories: [
-        { id: "devices", group: "devices", title: qsTr("Devices"), icon: Icons.settingsPhone, subtitle: qsTr("Paired devices, this PC's name and hotspots") },
-        { id: "permissions", group: "devices", title: qsTr("Permissions"), icon: Icons.settingsShield, subtitle: qsTr("What your devices and this PC allow") },
-        { id: "install_phone", group: "devices", title: qsTr("Install on a phone"), icon: Icons.settingsUsb, subtitle: qsTr("The phone app, over a USB cable") },
-        { id: "calls", group: "features", title: qsTr("Calls"), icon: Icons.settingsCall, subtitle: qsTr("Answer and place calls on this PC") },
-        { id: "messages", group: "features", title: qsTr("Messages"), icon: Icons.settingsMessage, subtitle: qsTr("Texts and chats, read and reply") },
-        { id: "notifications", group: "features", title: qsTr("Notifications"), icon: Icons.settingsBell, subtitle: qsTr("Both ways, quiet times and battery alerts") },
-        { id: "photos", group: "features", title: qsTr("Photos"), icon: Icons.settingsPhoto, subtitle: qsTr("Recent photos and backup") },
-        { id: "files", group: "features", title: qsTr("Files"), icon: Icons.settingsFolder, subtitle: qsTr("Both ways, folder sync and sending") },
-        { id: "clipboard", group: "features", title: qsTr("Clipboard"), icon: Icons.settingsClipboard, subtitle: qsTr("Copy on one device, paste on another") },
-        { id: "screen", group: "features", title: qsTr("Screen"), icon: Icons.settingsScreen, subtitle: qsTr("Mirroring, app windows and sharing this PC") },
-        { id: "camera", group: "features", title: qsTr("Camera"), icon: Icons.settingsCamera, subtitle: qsTr("Webcam, photos and scans") },
-        { id: "sound", group: "features", title: qsTr("Sound and media"), icon: Icons.settingsSound, subtitle: qsTr("Media controls, phone sound and the microphone") },
-        { id: "control", group: "features", title: qsTr("Control"), icon: Icons.settingsPointer, subtitle: qsTr("Both ways: mouse, keyboard and Deck") },
-        { id: "lock_wake", group: "features", title: qsTr("Lock, unlock and wake"), icon: Icons.settingsLock, subtitle: qsTr("From your phone, with your fingerprint") },
-        { id: "appearance", group: "app", title: qsTr("Appearance"), icon: Icons.settingsPalette, subtitle: qsTr("Theme, mode, size and layout") },
-        { id: "general", group: "app", title: qsTr("General"), icon: Icons.settingsLaptop, subtitle: qsTr("Language, startup, tray and Nectar Island") },
-        { id: "shortcuts", group: "app", title: qsTr("Shortcuts and rules"), icon: Icons.settingsBolt, subtitle: qsTr("Hotkeys and automations") },
-        { id: "agents", group: "app", title: qsTr("AI agents"), icon: Icons.settingsTerminal, subtitle: qsTr("Assistants that use your devices") },
-        { id: "storage", group: "app", title: qsTr("Storage and privacy"), icon: Icons.settingsList, subtitle: qsTr("History, caches and what leaves this PC") },
-        { id: "connection", group: "app", title: qsTr("Connection"), icon: Icons.settingsWifi, subtitle: qsTr("Doctor, network, API and logs") },
-        { id: "updates", group: "app", title: qsTr("Updates"), icon: Icons.settingsDownload, subtitle: qsTr("Checks, channel and what's new") },
-        { id: "help", group: "app", title: qsTr("Help and about"), icon: Icons.settingsHelp, subtitle: qsTr("Report a problem, guides and community") }
+        { id: "devices", group: "devices", title: qsTr("Devices"), icon: StrokeIcons.settingsPhone, subtitle: qsTr("Paired devices, this PC's name and hotspots") },
+        { id: "permissions", group: "devices", title: qsTr("Permissions"), icon: StrokeIcons.settingsShield, subtitle: qsTr("What your devices and this PC allow") },
+        { id: "install_phone", group: "devices", title: qsTr("Install on a phone"), icon: StrokeIcons.settingsUsb, subtitle: qsTr("The phone app, over a USB cable") },
+        { id: "calls", group: "features", title: qsTr("Calls"), icon: StrokeIcons.settingsCall, subtitle: qsTr("Answer and place calls on this PC") },
+        { id: "messages", group: "features", title: qsTr("Messages"), icon: StrokeIcons.settingsMessage, subtitle: qsTr("Texts and chats, read and reply") },
+        { id: "notifications", group: "features", title: qsTr("Notifications"), icon: StrokeIcons.settingsBell, subtitle: qsTr("Both ways, quiet times and battery alerts") },
+        { id: "photos", group: "features", title: qsTr("Photos"), icon: Icons.photo, subtitle: qsTr("Recent photos and backup") },
+        { id: "files", group: "features", title: qsTr("Files"), icon: StrokeIcons.settingsFolder, subtitle: qsTr("Both ways, folder sync and sending") },
+        { id: "clipboard", group: "features", title: qsTr("Clipboard"), icon: StrokeIcons.settingsClipboard, subtitle: qsTr("Copy on one device, paste on another") },
+        { id: "screen", group: "features", title: qsTr("Screen"), icon: StrokeIcons.settingsScreen, subtitle: qsTr("Mirroring, app windows and sharing this PC") },
+        { id: "camera", group: "features", title: qsTr("Camera"), icon: StrokeIcons.settingsCamera, subtitle: qsTr("Webcam, photos and scans") },
+        { id: "sound", group: "features", title: qsTr("Sound and media"), icon: StrokeIcons.settingsSound, subtitle: qsTr("Media controls, phone sound and the microphone") },
+        { id: "control", group: "features", title: qsTr("Control"), icon: StrokeIcons.settingsPointer, subtitle: qsTr("Both ways: mouse, keyboard and Deck") },
+        { id: "lock_wake", group: "features", title: qsTr("Lock, unlock and wake"), icon: StrokeIcons.settingsLock, subtitle: qsTr("From your phone, with your fingerprint") },
+        { id: "appearance", group: "app", title: qsTr("Appearance"), icon: Icons.palette, light: true, subtitle: qsTr("Theme, mode, size and layout") },
+        { id: "general", group: "app", title: qsTr("General"), icon: StrokeIcons.settingsLaptop, subtitle: qsTr("Language, startup, tray and Nectar Island") },
+        { id: "shortcuts", group: "app", title: qsTr("Shortcuts and rules"), icon: Icons.bolt, subtitle: qsTr("Hotkeys and automations") },
+        { id: "agents", group: "app", title: qsTr("AI agents"), icon: StrokeIcons.settingsTerminal, subtitle: qsTr("Assistants that use your devices") },
+        { id: "storage", group: "app", title: qsTr("Storage and privacy"), icon: StrokeIcons.settingsList, subtitle: qsTr("History, caches and what leaves this PC") },
+        { id: "connection", group: "app", title: qsTr("Connection"), icon: StrokeIcons.settingsWifi, subtitle: qsTr("Doctor, network, API and logs") },
+        { id: "updates", group: "app", title: qsTr("Updates"), icon: StrokeIcons.settingsDownload, subtitle: qsTr("Checks, channel and what's new") },
+        { id: "help", group: "app", title: qsTr("Help and about"), icon: StrokeIcons.settingsHelp, subtitle: qsTr("Report a problem, guides and community") }
     ]
 
     function category(id) {
@@ -90,68 +113,71 @@ Item {
         : Qt.platform.os === "osx" ? qsTr("Show the phone in Finder") : qsTr("Show the phone in the file manager")
     readonly property var featureRows: ({
         calls: [
-            { toggle: "calls", feature: "calls.alerts", icon: Icons.settingsCall, kinds: ["phone", "tablet"],
+            { toggle: "calls", feature: "calls.alerts", icon: StrokeIcons.settingsCall, kinds: ["phone", "tablet"],
               title: qsTr("Calls"), description: qsTr("Ring here and answer from this PC.") },
-            { toggle: "call_audio", feature: "calls.audio", icon: Icons.desktop, kinds: ["phone", "tablet"],
+            { toggle: "call_audio", feature: "calls.audio", icon: StrokeIcons.desktop, kinds: ["phone", "tablet"],
               title: qsTr("Talk through this PC"), description: qsTr("Move a call's sound to this PC: its speakers and microphone.") },
-            { toggle: "contacts", feature: "contacts.read", icon: Icons.person, kinds: ["phone", "tablet"],
+            { toggle: "contacts", feature: "contacts.read", icon: StrokeIcons.person, kinds: ["phone", "tablet"],
               title: qsTr("Contacts"), description: qsTr("Names and photos for calls and messages.") }
         ],
         messages: [
-            { toggle: "messages", feature: "messages.sms", icon: Icons.settingsMessage, kinds: ["phone", "tablet"],
+            { toggle: "messages", feature: "messages.sms", icon: StrokeIcons.settingsMessage, kinds: ["phone", "tablet"],
               title: qsTr("Messages"), description: qsTr("Your texts on this PC, with replies.") }
         ],
         notifications: [
-            { toggle: "notifications", feature: "notifications.mirror", icon: Icons.settingsBell, kinds: ["phone", "tablet"],
+            { toggle: "notifications", feature: "notifications.mirror", icon: StrokeIcons.settingsBell, kinds: ["phone", "tablet"],
               title: qsTr("Notifications"), description: qsTr("Its notifications on this PC, with replies and actions.") }
         ],
         photos: [
-            { toggle: "photos", feature: "files.recent_photos", icon: Icons.settingsPhoto, kinds: ["phone", "tablet"],
+            { toggle: "photos", feature: "files.recent_photos", icon: Icons.photo, kinds: ["phone", "tablet"],
               title: qsTr("Photos"), description: qsTr("Recent photos on this PC.") }
         ],
         files: [
-            { toggle: "files", feature: "files.send", pcFeature: "pc.files", icon: Icons.send, kinds: ["phone", "tablet", "pc"],
+            { toggle: "files", feature: "files.send", pcFeature: "pc.files", icon: StrokeIcons.send, kinds: ["phone", "tablet", "pc"],
               title: qsTr("Files"), description: qsTr("Send files both ways and browse its shared files.") },
-            { toggle: "storage", feature: ["files.storage", "files.browse_phone"], icon: Icons.settingsFolder, kinds: ["phone", "tablet"],
+            { toggle: "storage", feature: ["files.storage", "files.browse_phone"], icon: StrokeIcons.settingsFolder, kinds: ["phone", "tablet"],
               title: page.storageTitle, description: qsTr("Its storage as a drive on this PC.") },
-            { toggle: "recordings", feature: "files.recordings", icon: Icons.mic, kinds: ["phone", "tablet"],
+            { toggle: "recordings", feature: "files.recordings", icon: StrokeIcons.mic, kinds: ["phone", "tablet"],
               title: qsTr("Voice recordings"), description: qsTr("Recordings from the phone land in a folder here.") },
-            { toggle: "links", feature: "device.links_to_pc", icon: Icons.openExternal, kinds: ["phone", "tablet"],
+            { toggle: "links", feature: "device.links_to_pc", icon: StrokeIcons.openExternal, kinds: ["phone", "tablet"],
               title: qsTr("Open links from this phone"), description: qsTr("Links sent from this phone open in your browser.") },
-            { toggle: "remote_files", feature: "remote.pc_files", icon: Icons.globe, kinds: ["phone", "tablet"],
+            // The same switch for another PC (#731); this PC's own Open a link is on that PC's page.
+            { toggle: "links", icon: StrokeIcons.openExternal, kinds: ["pc"],
+              title: qsTr("Open links from this PC"), description: qsTr("Links sent from this PC open in your browser.") },
+            { toggle: "remote_files", feature: "remote.pc_files", icon: StrokeIcons.globe, kinds: ["phone", "tablet"],
               title: qsTr("Remote PC file access"), description: qsTr("Allow this phone to browse and download shared PC files over mobile data.") }
         ],
         clipboard: [
             { toggle: "clipboard", feature: ["clipboard.pc_to_phone", "clipboard.auto_phone_to_pc"], pcFeature: "pc.clipboard",
-              icon: Icons.settingsClipboard, kinds: ["phone", "tablet", "pc"],
+              icon: StrokeIcons.settingsClipboard, kinds: ["phone", "tablet", "pc"],
               title: qsTr("Clipboard"), description: qsTr("Copied text and images, both ways.") }
         ],
         screen: [
-            { toggle: "mirroring", feature: "mirroring.view", icon: Icons.mirror, kinds: ["phone", "tablet"],
+            { toggle: "mirroring", feature: "mirroring.view", icon: StrokeIcons.mirror, kinds: ["phone", "tablet"],
               title: qsTr("Screen mirroring"), description: qsTr("Its screen and apps in windows on this PC.") },
-            { toggle: "pc_mirror", icon: Icons.laptop, kinds: ["phone", "tablet"],
+            { toggle: "pc_mirror", icon: StrokeIcons.laptop, kinds: ["phone", "tablet"],
               title: qsTr("Share PC screen to phone"), description: qsTr("Allow this phone to view this PC's screen.") }
         ],
         camera: [
-            { toggle: "webcam", feature: "camera.webcam", icon: Icons.video, kinds: ["phone", "tablet"],
+            { toggle: "webcam", feature: "camera.webcam", icon: StrokeIcons.video, kinds: ["phone", "tablet"],
               title: qsTr("Webcam"), description: qsTr("Use it as this PC's camera, as NectarLink Webcam.") }
         ],
         sound: [
-            { toggle: "media", feature: "media.phone_control", icon: Icons.music, kinds: ["phone", "tablet"],
+            { toggle: "media", feature: "media.phone_control", icon: StrokeIcons.music, kinds: ["phone", "tablet"],
               title: qsTr("Media controls"), description: qsTr("Play, pause and skip what's playing.") },
-            { toggle: "mic", feature: "media.phone_mic", icon: Icons.mic, kinds: ["phone", "tablet"],
+            { toggle: "mic", feature: "media.phone_mic", icon: StrokeIcons.mic, kinds: ["phone", "tablet"],
               title: qsTr("Phone as microphone"), description: qsTr("Use the phone's microphone on this PC.") }
         ],
         control: [
             { toggle: "remote_input", icon: Icons.deck, kinds: ["phone", "tablet", "pc"],
               title: qsTr("Remote mouse, keyboard & Deck"), description: qsTr("Use this device to control this PC.") },
-            { toggle: "commands", feature: "input.deck", icon: Icons.terminal, kinds: ["phone", "tablet"],
+            { toggle: "commands", feature: "input.deck", icon: StrokeIcons.terminal, kinds: ["phone", "tablet"],
               title: qsTr("Run Deck shell commands"), description: qsTr("Only enable for a phone you trust.") },
-            { toggle: "toggles", icon: Icons.settingsPhone, kinds: ["phone", "tablet"],
+            { toggle: "toggles", icon: StrokeIcons.settingsPhone, kinds: ["phone", "tablet"],
               title: qsTr("Phone controls"), description: qsTr("Wi-Fi, Do not disturb, torch and volume from Home.") }
         ],
         lock_wake: [
-            { toggle: "pc_actions", feature: "device.pc_actions", icon: Icons.power, kinds: ["phone", "tablet"],
+            { toggle: "pc_actions", feature: "device.pc_actions", icon: StrokeIcons.power, kinds: ["phone", "tablet"],
               title: qsTr("Lock, sleep & wake PC"), description: qsTr("From the phone or its quick settings.") },
             // Checked here for the header; its row is lockExtra's, with its setup.
             { toggle: "unlock", feature: "device.unlock", kinds: [] }
@@ -215,9 +241,9 @@ Item {
         // Sections by name too, so "camera" finds Camera.
         for (let i = 0; i < categories.length; i++)
             rows.push({ section: categories[i].id, title: categories[i].title, description: categories[i].subtitle, item: null })
-        // Quit NectarLink, at the foot of the sidebar or the page.
-        rows.push({ section: "quit", title: qsTr("Quit NectarLink"),
-                    description: qsTr("Stop running on this PC until you open it again"), item: null,
+        // Quit NectarLink, at the foot of General.
+        rows.push({ section: "general", title: qsTr("Quit NectarLink"),
+                    description: qsTr("Stop running on this PC until you open it again"), item: quitFooter,
                     keywords: "quit exit close stop shut down " + qsTr("quit exit close stop shut down") })
         const matches = (row) => {
             const text = (row.title + " " + row.description + " " + (row.keywords || "") + " "
@@ -302,6 +328,10 @@ Item {
             const pos = row.mapToItem(column, 0, 0)
             const max = Math.max(0, contentFlickable.contentHeight - contentFlickable.height)
             contentFlickable.contentY = Math.max(0, Math.min(max, pos.y + column.y - 24))
+            if (row === quitFooter) {
+                quitFooter.flash()
+                return
+            }
             rowFlash.x = pos.x - 6
             rowFlash.y = pos.y - 4
             rowFlash.width = row.width + 12
@@ -513,10 +543,13 @@ Item {
         onAccepted: folderSyncSheet.pcBase = Preferences.localFolder(selectedFolder.toString())
     }
 
+    // Both open in the folder used now, a real folder on a drive, and pass
+    // on where the picker ended up if it names no folder of its own (#1102).
     FolderDialog {
         id: recordingsFolderPicker
         title: qsTr("Save recordings in")
-        onAccepted: Preferences.chooseRecordingsFolder(selectedFolder.toString())
+        currentFolder: Preferences.folderUrl(Preferences.recordingsFolder)
+        onAccepted: Preferences.chooseRecordingsFolder(page.pickedFolder(recordingsFolderPicker))
     }
 
     FileDialog {
@@ -546,17 +579,25 @@ Item {
     FolderDialog {
         id: receivedFolderPicker
         title: qsTr("Save received files in")
-        onAccepted: Preferences.chooseReceivedFolder(selectedFolder.toString())
+        currentFolder: Preferences.folderUrl(Preferences.receivedFolder)
+        onAccepted: Preferences.chooseReceivedFolder(page.pickedFolder(receivedFolderPicker))
+    }
+
+    // The folder a FolderDialog was accepted with, as a URL string.
+    function pickedFolder(dialog) {
+        const picked = dialog.selectedFolder.toString()
+        return picked.length > 0 ? picked : dialog.currentFolder.toString()
     }
 
     // ---- The sidebar: the sections in their groups (wide windows, Sidebar layout) ----
+    WheelScroll { flick: categoryRail }
     Flickable {
         id: categoryRail
         visible: !page.onePage
         x: Theme.contentPadding
         y: Theme.contentPadding
         width: 232
-        height: parent.height - Theme.contentPadding * 2 - quitFooter.height - 9
+        height: parent.height - Theme.contentPadding * 2
         contentHeight: railCol.height
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
@@ -642,13 +683,19 @@ Item {
                                 }
                             }
 
-                            Icon {
+                            SettingsIcon {
                                 id: navIcon
+                                readonly property bool light: navItem.modelData.light === true
                                 x: 12
                                 anchors.verticalCenter: parent.verticalCenter
+                                // Appearance's glyph is 20 px in the same 18 px slot,
+                                // so every label starts in one column.
                                 width: 18; height: 18
-                                path: navItem.modelData.icon
-                                color: navItem.fg
+                                glyphSize: light ? Theme.iconMd : Theme.iconSm
+                                weight: light ? Theme.iconLightWeight : Theme.iconWeight
+                                opticalSize: light ? Theme.iconLightOpticalSize : 0
+                                source: navItem.modelData.icon
+                                color: light && !navItem.selected ? Theme.surfaceContentVariant : navItem.fg
                             }
                             Txt {
                                 id: navLabel
@@ -677,11 +724,11 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 // Not by color alone: an icon with its own name.
-                                Icon {
+                                StrokeIcon {
                                     visible: navItem.needs
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 14; height: 14
-                                    path: Icons.settingsWarning
+                                    path: StrokeIcons.settingsWarning
                                     color: navItem.selected && !Theme.fluent ? navItem.fg : Theme.warning
                                     Accessible.role: Accessible.Graphic
                                     Accessible.name: navItem.status.text
@@ -725,44 +772,10 @@ Item {
         }
     }
 
-    // ---- Quit, pinned at the foot of the sidebar (#814) ----
-    // The sections scroll above it; it's an action, not a section.
-    Rectangle {
-        visible: !page.onePage
-        x: categoryRail.x
-        y: quitFooter.y - 5
-        width: categoryRail.width
-        height: 1
-        color: Theme.outlineVariant
-    }
-    Rectangle {
-        // On Hive and Glass the sidebar's footer sits on an opaque surface,
-        // not on the comb or the wallpaper.
-        visible: !page.onePage && (Theme.hive || Theme.glass)
-        x: quitFooter.x
-        y: quitFooter.y
-        width: quitFooter.width
-        height: quitFooter.height
-        radius: quitFooter.radius
-        color: Theme.surface
-    }
-    QuitRow {
-        id: quitFooter
-        visible: !page.onePage
-        x: categoryRail.x
-        y: parent.height - Theme.contentPadding - height
-        width: categoryRail.width
-    }
-
-    // Search and the settings:quit link find Quit NectarLink: focused and
-    // flashed, never quit.
+    // Search and the settings:quit link find Quit NectarLink in General:
+    // scrolled into view, focused and flashed, never quit.
     function focusQuit() {
-        if (!page.onePage) {
-            quitFooter.flash()
-        } else {
-            contentFlickable.contentY = Math.max(0, contentFlickable.contentHeight - contentFlickable.height)
-            quitFooterOnePage.flash()
-        }
+        showSection("general", quitFooter)
     }
 
     Rectangle {
@@ -871,13 +884,13 @@ Item {
                     color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
                     border.width: searchInput.activeFocus ? 2 : 1
                     border.color: searchInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                    Icon {
+                    StrokeIcon {
                         id: searchIconSettings
                         anchors.left: parent.left
                         anchors.leftMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
                         width: 18; height: 18
-                        path: Icons.search
+                        path: StrokeIcons.search
                         color: Theme.surfaceContentVariant
                     }
                     TextInput {
@@ -888,6 +901,7 @@ Item {
                         anchors.rightMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
                         font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
                         font.pixelSize: Theme.textPx(14)
                         renderType: Theme.textRenderType
                         color: Theme.surfaceContent
@@ -1037,7 +1051,7 @@ Item {
                             Button {
                                 variant: "text"
                                 size: "sm"
-                                iconPath: Icons.settingsUsb
+                                iconPath: Icons.usb
                                 text: qsTr("Install on a phone")
                                 onClicked: page.showSection("install_phone")
                             }
@@ -1069,8 +1083,8 @@ Item {
                                 width: parent.width
                                 spacing: 12
                                 Avatar {
-                                    iconPath: deviceCard.modelData.role === "tablet" ? Icons.settingsTablet
-                                        : deviceCard.isPc ? Icons.settingsPc : Icons.settingsPhone
+                                    strokeIconPath: deviceCard.modelData.role === "tablet" ? StrokeIcons.settingsTablet
+                                        : deviceCard.isPc ? StrokeIcons.settingsPc : StrokeIcons.settingsPhone
                                     emphasized: deviceCard.online
                                 }
                                 Column {
@@ -1137,7 +1151,7 @@ Item {
                                 width: parent.width
                                 visible: !deviceCard.isPc && deviceCard.online && deviceCard.proximity.length > 0
                                     && deviceCard.awayControl
-                                iconPath: Icons.location
+                                iconPath: StrokeIcons.location
                                 title: qsTr("Mirroring and control: only while near")
                                 description: qsTr("Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.").arg(deviceCard.name)
                                 Button {
@@ -1153,7 +1167,7 @@ Item {
                                 width: parent.width
                                 visible: !deviceCard.isPc
                                 property string network: AppController.hotspotNetwork(deviceCard.deviceId)
-                                iconPath: Icons.wifi
+                                iconPath: StrokeIcons.wifi
                                 title: qsTr("Join this phone's hotspot")
                                 description: Qt.platform.os === "osx"
                                     ? qsTr("Not on macOS yet.")
@@ -1186,7 +1200,7 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.plus
+                            iconPath: StrokeIcons.plus
                             title: qsTr("Pair a new device")
                             description: qsTr("A phone, a tablet or another PC.")
                             Button {
@@ -1200,7 +1214,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.laptop
+                            iconPath: StrokeIcons.laptop
                             title: qsTr("This PC's name")
                             newKey: "own-name"
                             description: qsTr("How this PC shows on your phones and other PCs. Leave it empty to use the computer's name, %1.").arg(Preferences.hostName())
@@ -1221,6 +1235,7 @@ Item {
                                     selectionColor: Theme.primaryContainer
                                     selectedTextColor: Theme.primaryContainerContent
                                     font.family: Theme.fontUi
+                                    font.variableAxes: Theme.fieldAxes
                                     font.pixelSize: Theme.textPx(12)
                                     renderType: Theme.textRenderType
                                     clip: true
@@ -1321,19 +1336,10 @@ Item {
                     onOpenPermissions: page.showSection("permissions")
                 }
 
+                // What this PC's media does during a call (#1090).
                 Card {
                     width: parent.width
-                    ListRow {
-                        width: parent.width
-                        iconPath: Icons.pause
-                        title: qsTr("Pause media during calls")
-                        description: qsTr("Auto-pause PC media when phone rings.")
-                        Toggle {
-                            label: qsTr("Pause media during calls")
-                            checked: Preferences.pauseMediaOnCall
-                            onToggled: (on) => Preferences.pauseMediaOnCall = on
-                        }
-                    }
+                    CallMediaRows { width: parent.width }
                 }
 
                 // Calls through this PC (call.audio): what a phone call uses here.
@@ -1347,7 +1353,7 @@ Item {
                         ListRow {
                             id: callMicRow
                             width: parent.width
-                            iconPath: Icons.mic
+                            iconPath: StrokeIcons.mic
                             title: qsTr("Microphone for calls")
                             readonly property var mics: { try { return JSON.parse(PhoneCall.callMics) } catch (e) { return [] } }
                             readonly property string micName: {
@@ -1370,7 +1376,7 @@ Item {
                         ListRow {
                             visible: PhoneCall.callAudioTestAvailable
                             width: parent.width
-                            iconPath: Icons.call
+                            iconPath: StrokeIcons.call
                             title: qsTr("Test call audio")
                             description: qsTr("Speak into this PC's microphone and hear it come back through your phone, with the levels and numbers a call would use. Works without a call.")
                             Button {
@@ -1392,7 +1398,7 @@ Item {
                         Txt { text: qsTr("Contacts"); role: "label"; muted: true }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.person
+                            iconPath: StrokeIcons.person
                             title: qsTr("Also use the Mac's Contacts")
                             description: qsTr("The phone's contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.")
                             Toggle {
@@ -1437,12 +1443,12 @@ Item {
                         // Mark read on the phone
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.messages
-                            title: qsTr("Mark texts read on the phone")
+                            iconPath: StrokeIcons.messages
+                            title: qsTr("Sync read state with the phone")
                             newKey: "mark-read-on-phone"
-                            description: qsTr("Reading a conversation here marks it read on the phone too, in its messaging app.")
+                            description: qsTr("Reading a conversation here marks it read on the phone, and marking it unread here marks it unread there. Messaging apps such as Google Messages keep their own state too, so their badge may not change.")
                             Toggle {
-                                label: qsTr("Mark texts read on the phone")
+                                label: qsTr("Sync read state with the phone")
                                 checked: Preferences.markReadOnPhone
                                 onToggled: (on) => Preferences.markReadOnPhone = on
                             }
@@ -1453,7 +1459,7 @@ Item {
                         // Show chat apps in Messages (#865)
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.messages
+                            iconPath: StrokeIcons.messages
                             title: qsTr("Show chat apps in Messages")
                             description: qsTr("Include conversations from messaging apps like Telegram and WhatsApp alongside SMS. Notifications still appear when off.")
                             Toggle {
@@ -1504,7 +1510,7 @@ Item {
                         Txt { text: qsTr("From your phones"); role: "label"; muted: true; bottomPadding: 4 }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.bell
+                            iconPath: StrokeIcons.bell
                             title: qsTr("Quiet while this PC is locked")
                             description: qsTr("No pop-ups while it's locked. Notifications still collect on Home.")
                             Toggle {
@@ -1516,13 +1522,26 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.lock
+                            iconPath: StrokeIcons.lock
                             title: qsTr("Don't receive while this PC is locked")
                             description: qsTr("The phone sends nothing until you unlock. Then Home shows what's still on the phone.")
                             Toggle {
                                 label: qsTr("Don't receive while this PC is locked")
                                 checked: Preferences.holdWhenLocked
                                 onToggled: (on) => Preferences.holdWhenLocked = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // #1102: Windows' own notification sound, or none.
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.speaker
+                            title: qsTr("Notification sound")
+                            description: qsTr("Play a sound when a notification pops up. Calls still ring.")
+                            Toggle {
+                                label: qsTr("Notification sound")
+                                checked: Preferences.notificationSound
+                                onToggled: (on) => Preferences.notificationSound = on
                             }
                         }
                         // Each phone owns this switch (#862); the PC shows it.
@@ -1549,7 +1568,7 @@ Item {
                                 Divider { width: parent.width }
                                 ListRow {
                                     width: parent.width
-                                    iconPath: Icons.location
+                                    iconPath: StrokeIcons.location
                                     title: qsTr("Don't receive while your phone is away")
                                     description: [
                                         awayRow.awayNotify ? qsTr("Set on %1: On").arg(awayRow.name) : qsTr("Set on %1: Off").arg(awayRow.name),
@@ -1570,7 +1589,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.pause
+                            iconPath: StrokeIcons.pause
                             title: qsTr("Keep pop-ups paused after a restart")
                             newKey: "keep-popups-paused"
                             description: qsTr("Pause pop-ups on Home stays on until you resume them, even when NectarLink or the PC restarts.")
@@ -1583,7 +1602,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.moon
+                            iconPath: StrokeIcons.moon
                             title: qsTr("Follow phone Do not disturb")
                             description: qsTr("Mute pop-ups while phone is on DND.")
                             Toggle {
@@ -1592,11 +1611,28 @@ Item {
                                 onToggled: (on) => Preferences.syncDnd = on
                             }
                         }
+                        // What the rail's Notifications badge counts (#1104).
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.bell
+                            title: qsTr("Badge counts")
+                            newKey: "badge-counts"
+                            description: qsTr("The number on Notifications in the sidebar. Opening Notifications, or a notification, counts as looking.")
+                            Segmented {
+                                options: [
+                                    { value: "new", label: qsTr("New since you looked") },
+                                    { value: "all", label: qsTr("Everything on the phone") }
+                                ]
+                                value: Preferences.notificationBadgeAll ? "all" : "new"
+                                onPicked: (val) => Preferences.notificationBadgeAll = val === "all"
+                            }
+                        }
                         Divider { width: parent.width; visible: Qt.platform.os === "windows" }
                         ListRow {
                             width: parent.width
                             visible: Qt.platform.os === "windows"
-                            iconPath: Icons.moon
+                            iconPath: StrokeIcons.moon
                             title: qsTr("Quiet hours")
                             description: qsTr("Configure automatic DND schedule in Windows.")
                             Button {
@@ -1613,47 +1649,15 @@ Item {
                                 required property var modelData
                                 width: parent.width
                                 Divider { width: parent.width }
-                                Item {
+                                NotificationAppRow {
+                                    id: appEntry
                                     width: parent.width
-                                    height: 54
-                                    Item {
-                                        id: appIcon
-                                        x: 4
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 28; height: 28
-                                        Image {
-                                            id: appImage
-                                            anchors.fill: parent
-                                            source: appRow.modelData.icon
-                                            sourceSize: Qt.size(56, 56)
-                                            asynchronous: true
-                                            mipmap: true
-                                            visible: status === Image.Ready
-                                        }
-                                        Avatar { anchors.fill: parent; visible: appImage.status !== Image.Ready; name: appRow.modelData.name }
-                                    }
-                                    Txt {
-                                        anchors.left: appIcon.right
-                                        anchors.leftMargin: 14
-                                        anchors.right: appChoice.left
-                                        anchors.rightMargin: 12
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        role: "body"
-                                        text: appRow.modelData.name
-                                        elide: Text.ElideRight
-                                    }
-                                    Segmented {
-                                        id: appChoice
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        options: [
-                                            { value: "show", label: qsTr("Show") },
-                                            { value: "quiet", label: qsTr("No pop-ups") },
-                                            { value: "hidden", label: qsTr("Hide") }
-                                        ]
-                                        value: appRow.modelData.rule
-                                        onPicked: (value) => NotificationList.setAppRule(appRow.modelData.app, value)
-                                    }
+                                    app: appRow.modelData.app
+                                    name: appRow.modelData.name
+                                    icon: appRow.modelData.icon
+                                    rule: appRow.modelData.rule
+                                    onRuleChosen: (rule) => NotificationList.setAppRule(appRow.modelData.app, rule)
+                                    onMenuRequested: (x, y, byKeyboard) => page.openAppMenu(appEntry, x, y, appRow.modelData.app, byKeyboard)
                                 }
                             }
                         }
@@ -1667,7 +1671,7 @@ Item {
                         Txt { text: qsTr("To your phones"); role: "label"; muted: true; bottomPadding: 4 }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.bell
+                            iconPath: StrokeIcons.bell
                             title: qsTr("Forward PC notifications")
                             // Other apps' notifications are only read on Linux (#604).
                             description: Qt.platform.os === "linux"
@@ -1689,9 +1693,10 @@ Item {
                         Txt { text: qsTr("Phone battery"); role: "label"; muted: true; bottomPadding: 4 }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.battery
+                            iconPath: StrokeIcons.battery
                             title: qsTr("Battery alerts")
-                            description: qsTr("Notify when phone battery is low or full.")
+                            // Not tied to a phone's Notifications switch (#1064).
+                            description: qsTr("Notify when phone battery is low or full, even when a phone's notifications are off.")
                             Toggle {
                                 label: qsTr("Battery alerts")
                                 checked: Preferences.batteryAlerts
@@ -1709,7 +1714,7 @@ Item {
 
                             ListRow {
                                 width: parent.width
-                                iconPath: Icons.battery
+                                iconPath: StrokeIcons.battery
                                 title: qsTr("Low battery at")
                                 description: qsTr("Alert once when a phone gets down to this level.")
                                 Segmented {
@@ -1723,7 +1728,7 @@ Item {
 
                             ListRow {
                                 width: parent.width
-                                iconPath: Icons.bolt
+                                iconPath: StrokeIcons.bolt
                                 title: qsTr("Full charge target")
                                 description: qsTr("Alert at 100%, or at 80% if your phone has battery protection enabled.")
                                 Segmented {
@@ -1794,7 +1799,7 @@ Item {
                                 Divider { width: parent.width }
                                 ListRow {
                                     width: parent.width
-                                    iconPath: Icons.phone
+                                    iconPath: StrokeIcons.phone
                                     title: backupDelegate.phone.name
                                     description: backupDelegate.phone.status
                                     Toggle {
@@ -1806,7 +1811,7 @@ Item {
                                 ListRow {
                                     width: parent.width
                                     visible: Boolean(backupDelegate.phone.enabled)
-                                    iconPath: Icons.folder
+                                    iconPath: StrokeIcons.folder
                                     title: backupDelegate.phone.folder
                                     description: qsTr("Backup folder")
                                     Row {
@@ -1833,7 +1838,7 @@ Item {
                                 ListRow {
                                     width: parent.width
                                     visible: Boolean(backupDelegate.phone.enabled)
-                                    iconPath: Icons.video
+                                    iconPath: StrokeIcons.video
                                     title: qsTr("Include videos")
                                     description: qsTr("Videos can be large. Copied one at a time, so a lost connection costs at most one file.")
                                     Row {
@@ -1898,7 +1903,7 @@ Item {
                         Txt { text: qsTr("Sending and receiving"); role: "label"; muted: true; bottomPadding: 4 }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.send
+                            iconPath: StrokeIcons.send
                             title: Qt.platform.os === "windows" ? qsTr("File Explorer Send to")
                                 : Qt.platform.os === "osx" ? qsTr("Finder Send to") : qsTr("File manager Send to")
                             description: Qt.platform.os === "osx"
@@ -1954,7 +1959,7 @@ Item {
                             width: parent.width
                             newKey: "received-folder"
                             stackBelow: true
-                            iconPath: Icons.download
+                            iconPath: StrokeIcons.download
                             title: qsTr("Save received files in")
                             description: Preferences.receivedFolderUnavailable
                                 ? qsTr("The folder you chose isn't available, so files are saved in %1 for now.").arg(Preferences.receivedFolder)
@@ -1982,7 +1987,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.openExternal
+                            iconPath: StrokeIcons.openExternal
                             title: qsTr("Open files shared from the phone")
                             description: qsTr("Opens a shared photo or document as soon as it arrives.")
                             Toggle {
@@ -1994,7 +1999,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.copy
+                            iconPath: StrokeIcons.copy
                             title: qsTr("Copy received files")
                             description: qsTr("Ready to Ctrl+V incoming files anywhere.")
                             Toggle {
@@ -2006,7 +2011,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.globe
+                            iconPath: StrokeIcons.globe
                             title: qsTr("LocalSend on local network")
                             description: qsTr("Share with nearby LocalSend devices without pairing.")
                             Toggle {
@@ -2026,7 +2031,7 @@ Item {
                         ListRow {
                             width: parent.width
                             stackBelow: true
-                            iconPath: Icons.mic
+                            iconPath: StrokeIcons.mic
                             title: qsTr("Voice recordings")
                             description: Preferences.recordingsFolder
                             Row {
@@ -2068,7 +2073,7 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.folder
+                            iconPath: StrokeIcons.folder
                             title: qsTr("Synced folders")
                             description: qsTr("One-way or two-way folder sync between phone and PC.")
                             Row {
@@ -2103,7 +2108,7 @@ Item {
                                 Divider { width: parent.width }
                                 ListRow {
                                     width: parent.width
-                                    iconPath: Icons.folder
+                                    iconPath: StrokeIcons.folder
                                     title: syncRuleDelegate.modelData.phoneFolder + (syncRuleDelegate.modelData.mode === "two_way" ? " ⇄ " : syncRuleDelegate.modelData.mode === "one_way_pc_to_phone" ? " ← " : " → ") + syncRuleDelegate.modelData.pcFolder
                                     description: syncRuleDelegate.modelData.mode === "two_way" && syncRuleDelegate.modelData.removeDeleted ? qsTr("Two-way sync · conflict copies kept · deletions go across")
                                         : syncRuleDelegate.modelData.mode === "two_way" ? qsTr("Two-way sync · conflict copies kept")
@@ -2145,7 +2150,7 @@ Item {
                     width: parent.width
                     ListRow {
                         width: parent.width
-                        iconPath: Icons.wifi
+                        iconPath: StrokeIcons.wifi
                         title: qsTr("Sync on Wi-Fi only")
                         description: qsTr("Folder sync and photo backup wait while the phone is away, so they don't use its mobile data.")
                         Toggle {
@@ -2163,7 +2168,7 @@ Item {
                         Txt { text: qsTr("This PC's folders on your phones"); role: "label"; muted: true; bottomPadding: 4 }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.folder
+                            iconPath: StrokeIcons.folder
                             title: qsTr("Your PC in your pocket")
                             description: qsTr("Share Downloads, Documents, Desktop & Pictures.")
                             Toggle {
@@ -2205,7 +2210,7 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.clipboard
+                            iconPath: StrokeIcons.clipboard
                             title: qsTr("Sync clipboard")
                             description: qsTr("Share copied text and images with your phone and paired PCs.")
                             Toggle {
@@ -2219,7 +2224,7 @@ Item {
 
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.clipboard
+                            iconPath: StrokeIcons.clipboard
                             title: qsTr("Clipboard follows control")
                             description: qsTr("Send your clipboard to the phone when you start controlling it, or when the mouse moves into its window.")
                             Toggle {
@@ -2231,7 +2236,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.openExternal
+                            iconPath: StrokeIcons.openExternal
                             title: qsTr("Suggest clipboard actions")
                             description: qsTr("Open links, maps, numbers & emails from phone clips.")
                             Toggle {
@@ -2243,7 +2248,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.lock
+                            iconPath: StrokeIcons.lock
                             title: qsTr("Copy one-time codes")
                             description: qsTr("Auto-copy verification codes from texts.")
                             Toggle {
@@ -2256,7 +2261,7 @@ Item {
                         // A code copied automatically comes off the clipboard again (#744).
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.lock
+                            iconPath: StrokeIcons.lock
                             title: qsTr("Clear copied codes")
                             description: Qt.platform.os === "linux"
                                 ? qsTr("Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.")
@@ -2276,7 +2281,7 @@ Item {
                         ListRow {
                             width: parent.width
                             visible: Qt.platform.os !== "osx"
-                            iconPath: Icons.lock
+                            iconPath: StrokeIcons.lock
                             title: qsTr("Sync copied passwords")
                             description: qsTr("Also sends what password managers mark private. It leaves the phone's clipboard after a minute where Android allows it, and is never kept in history.")
                             Toggle {
@@ -2332,7 +2337,7 @@ Item {
                         Txt { text: qsTr("Phone screen on this PC"); role: "label"; muted: true; bottomPadding: 4 }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.screenOff
+                            iconPath: StrokeIcons.screenOff
                             title: qsTr("Mirror quality")
                             description: Preferences.mirrorQuality === "sharper"
                                 ? qsTr("The phone's full resolution. Uses more of its battery, and needs good Wi-Fi or USB and a GPU on this PC.")
@@ -2355,7 +2360,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.bolt
+                            iconPath: StrokeIcons.bolt
                             title: qsTr("Frame rate")
                             newKey: "frame-rate"
                             description: Preferences.mirrorFps > 60
@@ -2377,7 +2382,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.keyboard
+                            iconPath: StrokeIcons.keyboard
                             title: qsTr("Enter sends messages")
                             description: qsTr("In mirroring and app windows, Enter presses the app's Send and Ctrl+Enter makes a new line. Needs Assist on the phone.")
                             Toggle {
@@ -2391,7 +2396,7 @@ Item {
 
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.mirror
+                            iconPath: StrokeIcons.mirror
                             title: qsTr("Right-click is a long press")
                             description: qsTr("In mirroring and app windows, right-click holds a finger down, for menus and selecting. Esc is Back. Shift+click is a long press either way.")
                             Toggle {
@@ -2405,7 +2410,7 @@ Item {
 
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.eyeOff
+                            iconPath: StrokeIcons.eyeOff
                             title: qsTr("Toolbar in mirroring and app windows")
                             description: qsTr("Shows when the pointer is near the top of the window. Off, Ctrl+Shift+T in a window shows it again.")
                             Toggle {
@@ -2419,7 +2424,7 @@ Item {
                             id: toolbarLayoutRow
                             width: parent.width
                             visible: !Preferences.hideMirrorToolbar
-                            iconPath: Icons.more
+                            iconPath: StrokeIcons.more
                             title: qsTr("Toolbar layout")
                             newKey: "toolbar-layout"
                             description: qsTr("Top bar keeps every button in one row. Side bar puts them down the window's left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.")
@@ -2438,7 +2443,7 @@ Item {
                         ListRow {
                             width: parent.width
                             visible: !Preferences.hideMirrorToolbar
-                            iconPath: Icons.window
+                            iconPath: StrokeIcons.window
                             title: qsTr("Toolbar beside the picture")
                             newKey: "toolbar-beside"
                             description: qsTr("Gives the toolbar a strip of the window beside the phone's picture, so it never covers the app. The window grows to make room for it.")
@@ -2453,18 +2458,47 @@ Item {
 
                 Card {
                     width: parent.width
+                    // Its rows aren't on a Mac, where a phone can't view this PC's screen yet.
+                    visible: pcScreenResolutionRow.visible
                     Column {
                         width: parent.width
                         Txt { text: qsTr("This PC's screen on your phones"); role: "label"; muted: true; bottomPadding: 4 }
                         ListRow {
+                            id: pcScreenResolutionRow
                             width: parent.width
-                            iconPath: Icons.soundOff
-                            title: qsTr("Mute this PC while a phone watches")
-                            description: qsTr("With Play on phone or Sound on phone, the phone still gets the sound.")
-                            Toggle {
-                                label: qsTr("Mute this PC while a phone watches")
-                                checked: Preferences.muteWhileWatched
-                                onToggled: (on) => Preferences.muteWhileWatched = on
+                            visible: Qt.platform.os !== "osx"
+                            iconPath: Icons.desktop
+                            title: qsTr("Resolution")
+                            description: qsTr("Use the phone's settings or set the quality here for the next stream.")
+                            Segmented {
+                                maxWidth: pcScreenResolutionRow.width
+                                options: [
+                                    { value: "0", label: qsTr("Follow phone") },
+                                    { value: "480", label: "480p" },
+                                    { value: "720", label: "720p" },
+                                    { value: "1080", label: "1080p" }
+                                ]
+                                value: String(Preferences.pcScreenResolution)
+                                onPicked: (value) => Preferences.pcScreenResolution = Number(value)
+                            }
+                        }
+                        Divider { width: parent.width; visible: pcScreenResolutionRow.visible }
+                        ListRow {
+                            id: pcScreenFpsRow
+                            width: parent.width
+                            visible: pcScreenResolutionRow.visible
+                            iconPath: Icons.bolt
+                            title: qsTr("Frame rate")
+                            Segmented {
+                                maxWidth: pcScreenFpsRow.width
+                                options: [
+                                    { value: "0", label: qsTr("Follow phone") },
+                                    { value: "15", label: "15" },
+                                    { value: "30", label: "30" },
+                                    { value: "60", label: "60" }
+                                ]
+                                value: String(Preferences.pcScreenFps)
+                                onPicked: (value) => Preferences.pcScreenFps = Number(value)
                             }
                         }
                     }
@@ -2502,10 +2536,10 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 28
                         spacing: 10
-                        Icon {
+                        StrokeIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 18; height: 18
-                            path: Icons.settingsWarning
+                            path: StrokeIcons.settingsWarning
                             color: Theme.warning
                         }
                         Txt {
@@ -2542,7 +2576,7 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.video
+                            iconPath: StrokeIcons.video
                             title: qsTr("Virtual camera add-on")
                             description: Webcam.addonRegistered
                                 ? qsTr("Registered for Zoom, Teams & Meet.")
@@ -2583,7 +2617,7 @@ Item {
                         ListRow {
                             width: parent.width
                             visible: DeviceList.count > 1
-                            iconPath: Icons.phone
+                            iconPath: StrokeIcons.phone
                             title: qsTr("Phone")
                             Row {
                                 spacing: 8
@@ -2604,7 +2638,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.camera
+                            iconPath: StrokeIcons.camera
                             title: qsTr("Camera")
                             Segmented {
                                 options: [
@@ -2618,7 +2652,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.mirror
+                            iconPath: StrokeIcons.mirror
                             title: qsTr("Mirror image")
                             Toggle {
                                 label: qsTr("Mirror image")
@@ -2629,7 +2663,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.camera
+                            iconPath: StrokeIcons.camera
                             title: qsTr("Resolution")
                             Segmented {
                                 // 4K only when the phone's camera in use can stream it.
@@ -2645,7 +2679,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.flashlight
+                            iconPath: StrokeIcons.flashlight
                             title: qsTr("Torch on with the back camera")
                             description: qsTr("Turns the phone's torch on when the webcam starts with the back camera.")
                             Toggle {
@@ -2753,7 +2787,7 @@ Item {
                         // The right-hand time on Home's Now playing card (#658).
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.play
+                            iconPath: StrokeIcons.play
                             title: qsTr("Now playing time")
                             newKey: "media-time"
                             description: qsTr("What the time on the right of Now playing on Home shows. Clicking it there switches too.")
@@ -2771,7 +2805,7 @@ Item {
                         // Play in NectarLink pauses the other players (#867).
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.pause
+                            iconPath: StrokeIcons.pause
                             title: qsTr("Play one at a time")
                             newKey: "play-one-at-a-time"
                             description: qsTr("Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.")
@@ -2785,7 +2819,7 @@ Item {
                         // Now playing in the app's colours, not the artwork's (#909).
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.colorSwatch
+                            iconPath: StrokeIcons.colorSwatch
                             title: qsTr("Plain Now playing")
                             newKey: "media-solid-colour"
                             description: qsTr("Now playing on Home and in the tray flyout uses the app's colors instead of the artwork's.")
@@ -2799,7 +2833,7 @@ Item {
                         // The order of this PC's player buttons in Now playing (#910).
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.listBullets
+                            iconPath: StrokeIcons.listBullets
                             title: qsTr("Player order")
                             newKey: "media-player-order"
                             description: qsTr("The order of this PC's player buttons in Now playing. With Custom, drag a button there to move it.")
@@ -2813,10 +2847,12 @@ Item {
                                 onPicked: (v) => Preferences.mediaPlayerOrder = v
                             }
                         }
+                        // What's playing as the Discord status (#925), with its own divider.
+                        DiscordPresenceRow { width: parent.width }
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.speaker
+                            iconPath: StrokeIcons.speaker
                             title: qsTr("Stream PC audio to phone")
                             description: qsTr("Listen to PC audio through your phone.")
                             Toggle {
@@ -2825,11 +2861,29 @@ Item {
                                 onToggled: (on) => Preferences.streamPcAudioToPhone = on
                             }
                         }
+                        Divider { width: parent.width; visible: muteWhilePlayedRow.visible }
+                        // This PC goes quiet while a phone plays its sound (#1082). On
+                        // Linux only Play on phone and Sound on phone mute it; a Mac, nothing yet.
+                        ListRow {
+                            id: muteWhilePlayedRow
+                            width: parent.width
+                            visible: Qt.platform.os !== "osx"
+                            iconPath: StrokeIcons.soundOff
+                            title: qsTr("Mute this PC while a phone plays its sound")
+                            description: Qt.platform.os === "windows"
+                                ? qsTr("With Stream PC audio to phone, Play on phone or Sound on phone. The phone still gets the sound, and this PC's speakers come back when it stops.")
+                                : qsTr("With Play on phone or Sound on phone. The phone still gets the sound, and this PC's speakers come back when it stops.")
+                            Toggle {
+                                label: qsTr("Mute this PC while a phone plays its sound")
+                                checked: Preferences.muteWhileWatched
+                                onToggled: (on) => Preferences.muteWhileWatched = on
+                            }
+                        }
                         Divider { width: parent.width }
                         // #321: more buffer survives a busy Wi-Fi, less is closer to live.
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.speaker
+                            iconPath: StrokeIcons.speaker
                             title: qsTr("Phone sound buffer")
                             description: qsTr("If phone sound on this PC skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.")
                             Segmented {
@@ -2849,7 +2903,7 @@ Item {
                         // virtual audio cable's other end is a microphone apps can pick.
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.mic
+                            iconPath: StrokeIcons.mic
                             title: qsTr("Phone as microphone")
                             description: PhoneMic.phase === "live"
                                 ? qsTr("Live from %1, playing into %2.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName)
@@ -2881,7 +2935,7 @@ Item {
 
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.speaker
+                            iconPath: StrokeIcons.speaker
                             title: qsTr("Microphone volume")
                             description: qsTr("%1%").arg(PhoneMic.gain)
                             ValueSlider {
@@ -2900,7 +2954,7 @@ Item {
                         ListRow {
                             width: parent.width
                             stackBelow: true
-                            iconPath: Icons.ring
+                            iconPath: StrokeIcons.ring
                             title: qsTr("Ring sound")
                             newKey: "ring-sound"
                             description: Preferences.ringSoundName.length === 0
@@ -2984,7 +3038,7 @@ Item {
                         spacing: 12
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.terminal
+                            iconPath: StrokeIcons.terminal
                             title: qsTr("OBS Studio")
                             description: qsTr("For Deck tiles that run obs: commands. Turn on OBS's WebSocket server in Tools › WebSocket Server Settings.")
                         }
@@ -3046,6 +3100,7 @@ Item {
                                     selectionColor: Theme.primaryContainer
                                     selectedTextColor: Theme.primaryContainerContent
                                     font.family: Theme.fontUi
+                                    font.variableAxes: Theme.fieldAxes
                                     font.pixelSize: Theme.textPx(12)
                                     renderType: Theme.textRenderType
                                     echoMode: TextInput.Password
@@ -3125,7 +3180,7 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.power
+                            iconPath: StrokeIcons.power
                             title: qsTr("Wake from your phone")
                             description: {
                                 const adapter = AppController.wakeAdapter
@@ -3164,6 +3219,7 @@ Item {
             SettingsSection {
                 settingsSection: "appearance"
                 iconPath: page.category("appearance").icon
+                lightIcon: true
                 title: page.sectionTitle("appearance")
                 subtitle: page.category("appearance").subtitle
                 groupLabel: page.groupLabelFor("appearance")
@@ -3179,6 +3235,7 @@ Item {
                         ListRow {
                             width: parent.width
                             iconPath: Icons.palette
+                            lightIcon: true
                             title: qsTr("Theme")
                             Segmented {
                                 options: [
@@ -3196,6 +3253,7 @@ Item {
                         ListRow {
                             width: parent.width
                             iconPath: Icons.moon
+                            lightIcon: true
                             title: qsTr("Mode")
                             Segmented {
                                 options: [
@@ -3211,6 +3269,7 @@ Item {
                         ListRow {
                             width: parent.width
                             iconPath: Icons.palette
+                            lightIcon: true
                             title: qsTr("App size")
                             description: qsTr("Makes everything bigger, text included. Applies when you restart NectarLink.")
                             Segmented {
@@ -3229,6 +3288,7 @@ Item {
                         ListRow {
                             width: parent.width
                             iconPath: Icons.resize
+                            lightIcon: true
                             title: qsTr("Text size")
                             newKey: "text-size"
                             description: qsTr("Makes text bigger without changing the rest.")
@@ -3249,6 +3309,7 @@ Item {
                             id: fontRow
                             width: parent.width
                             iconPath: Icons.text
+                            lightIcon: true
                             title: qsTr("Font")
                             newKey: "font"
                             description: qsTr("The theme's own font, the system's, or another one on this PC.")
@@ -3280,6 +3341,7 @@ Item {
                             width: parent.width
                             visible: Qt.platform.os !== "osx"
                             iconPath: Icons.brightness
+                            lightIcon: true
                             title: qsTr("Text")
                             newKey: "text-drawing"
                             description: Qt.platform.os === "windows"
@@ -3302,19 +3364,19 @@ Item {
                             width: parent.width
                             visible: !Theme.graphite && !Theme.hive && !Theme.fluent
                             stackBelow: true
-                            iconPath: Icons.colorSwatch
+                            iconPath: Icons.colorDrop
+                            lightIcon: true
                             title: qsTr("Color")
                             Column {
                                 id: colorControl
-                                width: Math.max(
-                                    swatchesRow.implicitWidth,
-                                    phonePillsRow.implicitWidth
-                                )
+                                // Wraps within the row: several phones, or long phone
+                                // names, ran past its edge (#1065).
+                                width: colorRow.trailingRoom
                                 spacing: 8
 
-                                Row {
+                                Flow {
                                     id: swatchesRow
-                                    anchors.right: colorRow.stackTrailing ? undefined : parent.right
+                                    width: parent.width
                                     spacing: 8
 
                                     // Wallpaper swatch
@@ -3338,11 +3400,11 @@ Item {
                                                 event.accepted = true
                                             }
                                         }
-                                        Icon {
+                                        StrokeIcon {
                                             anchors.centerIn: parent
                                             width: 14; height: 14
                                             stroke: 2
-                                            path: Icons.photo
+                                            path: StrokeIcons.photo
                                             color: wallpaperSwatch.wallpaperPalette ? wallpaperSwatch.wallpaperPalette.onPrimary : Theme.surfaceContent
                                         }
                                         HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -3372,11 +3434,11 @@ Item {
                                                     event.accepted = true
                                                 }
                                             }
-                                            Icon {
+                                            StrokeIcon {
                                                 anchors.centerIn: parent
                                                 width: 14; height: 14
                                                 stroke: 2
-                                                path: Icons.check
+                                                path: StrokeIcons.check
                                                 color: "white"
                                                 visible: swatch.selected
                                             }
@@ -3421,9 +3483,9 @@ Item {
                                 }
 
                                 // Dynamic pills row: Playing media artwork + paired phone color pills
-                                Row {
+                                Flow {
                                     id: phonePillsRow
-                                    anchors.right: colorRow.stackTrailing ? undefined : parent.right
+                                    width: parent.width
                                     spacing: 8
 
                                     // Media artwork dynamic sync pill
@@ -3459,11 +3521,11 @@ Item {
                                                 color: Theme.artworkSeed && Theme.artworkSeed.seed
                                                     ? Theme.artworkSeed.seed
                                                     : (artworkSwatch.artworkPalette ? artworkSwatch.artworkPalette.primary : Theme.primary)
-                                                Icon {
+                                                StrokeIcon {
                                                     anchors.centerIn: parent
                                                     width: 11; height: 11
                                                     stroke: 2
-                                                    path: Icons.music
+                                                    path: StrokeIcons.music
                                                     color: "white"
                                                 }
                                             }
@@ -3517,16 +3579,18 @@ Item {
                                                     color: phoneSwatch.modelData.scheme && phoneSwatch.modelData.scheme.seed
                                                         ? phoneSwatch.modelData.scheme.seed
                                                         : (phoneSwatch.phonePalette ? phoneSwatch.phonePalette.primary : Theme.primary)
-                                                    Icon {
+                                                    StrokeIcon {
                                                         anchors.centerIn: parent
                                                         width: 11; height: 11
                                                         stroke: 2
-                                                        path: Icons.phone
+                                                        path: StrokeIcons.phone
                                                         color: "white"
                                                     }
                                                 }
                                                 Txt {
                                                     anchors.verticalCenter: parent.verticalCenter
+                                                    // A long name ends in "…" rather than running past the row.
+                                                    width: Math.min(implicitWidth, Math.max(60, phonePillsRow.width - 46))
                                                     role: "label"
                                                     size: 12
                                                     text: phoneSwatch.modelData.label
@@ -3549,6 +3613,7 @@ Item {
                             visible: Theme.fluent && Qt.platform.os === "windows"
                                 && !!Window.window && Window.window.systemBackdropSupported === true
                             iconPath: Icons.desktop
+                            lightIcon: true
                             title: qsTr("Backdrop")
                             description: Preferences.fluentBackdrop === "mica_alt"
                                 ? qsTr("More of your wallpaper's color, as in tabbed apps.")
@@ -3574,6 +3639,7 @@ Item {
                             width: parent.width
                             visible: Theme.hive
                             iconPath: Icons.sparkle
+                            lightIcon: true
                             title: qsTr("Animated comb")
                             description: AppController.reduceMotion
                                 ? (Qt.platform.os === "windows"
@@ -3615,6 +3681,7 @@ Item {
                                 y: appearanceBottomPair.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: appearanceBottomPair.colWidth
                                 iconPath: Icons.moon
+                                lightIcon: true
                                 title: qsTr("Pure black (AMOLED)")
                                 description: qsTr("Pitch-black #000000 surfaces.")
                                 Toggle {
@@ -3650,6 +3717,7 @@ Item {
                                         : (graphiteAmoledRow.implicitHeight + 1))
                                 width: appearanceBottomPair.colWidth
                                 iconPath: Icons.desktop
+                                lightIcon: true
                                 title: qsTr("Mica backdrop")
                                 description: Qt.platform.os === "windows"
                                     ? qsTr("Tint window with desktop wallpaper.")
@@ -3666,13 +3734,23 @@ Item {
                     }
                 }
 
+                // The phone on Home: the theme's look, the phone's own
+                // wallpaper, or a picture from this PC.
+                Card {
+                    width: parent.width
+                    PhonePictureRow {
+                        width: parent.width
+                    }
+                }
+
                 // #813: one section at a time, or all of them on one page.
                 Card {
                     width: parent.width
                     ListRow {
                         id: settingsLayoutRow
                         width: parent.width
-                        iconPath: Icons.settingsList
+                        iconPath: Icons.listBullets
+                        lightIcon: true
                         title: qsTr("Settings layout")
                         newKey: "settings-layout"
                         description: page.wideLayout
@@ -3689,6 +3767,40 @@ Item {
                                 Preferences.settingsLayout = v
                                 // Keep Appearance open and this row in view.
                                 Qt.callLater(() => page.showSection("appearance", settingsLayoutRow))
+                            }
+                        }
+                    }
+                }
+
+                // #476: every phone's Home back to the cards and order it came with.
+                Card {
+                    width: parent.width
+                    ListRow {
+                        width: parent.width
+                        iconPath: Icons.home
+                        title: qsTr("Home layout")
+                        description: page.homeResetUndo
+                            ? qsTr("Every phone's Home is back to the default.")
+                            : qsTr("Each phone's Home keeps the cards you arranged. Customize it from Home.")
+                        Row {
+                            spacing: 8
+                            Button {
+                                visible: page.homeResetUndo
+                                variant: "text"
+                                size: "sm"
+                                text: qsTr("Undo")
+                                Accessible.name: qsTr("Undo resetting Home")
+                                onClicked: {
+                                    Preferences.undoResetAllHomeLayouts()
+                                    page.homeResetUndo = false
+                                }
+                            }
+                            Button {
+                                visible: !page.homeResetUndo
+                                variant: "tonal"
+                                size: "sm"
+                                text: qsTr("Reset Home on all devices")
+                                onClicked: page.homeResetUndo = Preferences.resetAllHomeLayouts()
                             }
                         }
                     }
@@ -3718,7 +3830,7 @@ Item {
                         // speaks, picked from a list (each named in its own language).
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.globe
+                            iconPath: StrokeIcons.globe
                             title: qsTr("Language")
                             description: Qt.platform.os === "windows"
                                 ? qsTr("NectarLink follows Windows unless you pick one.")
@@ -3759,7 +3871,7 @@ Item {
                                 x: 0
                                 y: startupPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: startupPairRow.colWidth
-                                iconPath: Icons.play
+                                iconPath: StrokeIcons.play
                                 title: Qt.platform.os === "windows" ? qsTr("Start with Windows") : qsTr("Start at login")
                                 description: qsTr("Launch in the tray when you sign in.")
                                 Toggle {
@@ -3801,7 +3913,7 @@ Item {
 
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.palette
+                            iconPath: StrokeIcons.palette
                             title: qsTr("Tray icon")
                             description: Qt.platform.os === "windows"
                                 ? qsTr("One color turns white or black to match the taskbar.")
@@ -3840,7 +3952,7 @@ Item {
                                 ListRow {
                                     id: trayHoverRow
                                     width: parent.width
-                                    iconPath: Icons.window
+                                    iconPath: StrokeIcons.window
                                     title: qsTr("Tray hover")
                                     description: qsTr("Rest the pointer on the tray icon to show Now playing. It replaces the icon's tooltip.")
                                     Segmented {
@@ -3859,7 +3971,7 @@ Item {
                                 ListRow {
                                     id: trayWheelRow
                                     width: parent.width
-                                    iconPath: Icons.volumeUp
+                                    iconPath: StrokeIcons.volumeUp
                                     title: qsTr("Tray mouse wheel")
                                     description: qsTr("Scroll over the tray icon to change the volume of what's playing. The phone comes first when both play.")
                                     Segmented {
@@ -3878,6 +3990,7 @@ Item {
 
                             MediaTrayRows {
                                 width: parent.width
+                                picker: trayActionSheet
                             }
                         }
                     }
@@ -3889,22 +4002,45 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.island
+                            iconPath: StrokeIcons.island
                             title: qsTr("Nectar Island")
-                            description: qsTr("Top-screen pill for calls, transfers & media.")
+                            description: page.onMac
+                                ? qsTr("Live calls, transfers and media in the menu bar, or as a floating pill.")
+                                : qsTr("Top-screen pill for calls, transfers & media.")
                             Toggle {
                                 label: qsTr("Nectar Island")
-                                checked: Preferences.nectarIsland
-                                onToggled: (on) => Preferences.nectarIsland = on
+                                checked: page.islandOn
+                                onToggled: (on) => page.setIslandOn(on)
                             }
                         }
 
                         // Sub-row: Granular Nectar Island triggers (Calls, Transfers, Media, Notifications)
                         Column {
                             id: islandTriggersBlock
-                            visible: Preferences.nectarIsland
+                            visible: page.islandOn
                             width: parent.width
                             spacing: 0
+
+                            Divider { width: parent.width; visible: islandStyleRow.visible }
+
+                            // On a Mac: on the menu bar icon, as macOS shows its Live
+                            // Activities, or the floating pill (off unless chosen).
+                            ListRow {
+                                id: islandStyleRow
+                                visible: page.onMac
+                                width: parent.width
+                                title: qsTr("Island style")
+                                description: qsTr("On the menu bar icon, like the Mac's own Live Activities, or as a pill floating below the menu bar.")
+                                Segmented {
+                                    maxWidth: Math.max(180, islandStyleRow.width - 32)
+                                    options: [
+                                        { value: "menubar", label: qsTr("In the menu bar") },
+                                        { value: "floating", label: qsTr("Floating") }
+                                    ]
+                                    value: Preferences.nectarIsland ? "floating" : "menubar"
+                                    onPicked: (val) => page.setIslandStyle(val)
+                                }
+                            }
 
                             Divider { width: parent.width }
 
@@ -3912,7 +4048,9 @@ Item {
                                 id: islandTriggersRow
                                 width: parent.width
                                 title: qsTr("Island triggers")
-                                description: qsTr("Choose when the top pill appears.")
+                                description: page.islandInMenuBar
+                                    ? qsTr("Choose what shows in the menu bar. Notifications stay banners.")
+                                    : qsTr("Choose when the top pill appears.")
 
                                 Row {
                                     id: islandTriggersRowItems
@@ -3920,11 +4058,11 @@ Item {
 
                                     Repeater {
                                         model: [
-                                            { key: "calls", label: qsTr("Calls"), icon: Icons.call },
-                                            { key: "transfers", label: qsTr("Transfers"), icon: Icons.send },
-                                            { key: "media", label: qsTr("Media"), icon: Icons.music },
-                                            { key: "notifications", label: qsTr("Alerts"), icon: Icons.bell }
-                                        ]
+                                            { key: "calls", label: qsTr("Calls"), icon: StrokeIcons.call },
+                                            { key: "transfers", label: qsTr("Transfers"), icon: StrokeIcons.send },
+                                            { key: "media", label: qsTr("Media"), icon: StrokeIcons.music },
+                                            { key: "notifications", label: qsTr("Alerts"), icon: StrokeIcons.bell }
+                                        ].filter((t) => !page.islandInMenuBar || t.key !== "notifications")
                                         delegate: Rectangle {
                                             id: trigChip
                                             required property var modelData
@@ -3957,7 +4095,7 @@ Item {
                                                 anchors.centerIn: parent
                                                 spacing: 5
 
-                                                Icon {
+                                                StrokeIcon {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 13; height: 13
                                                     stroke: 1.9
@@ -3995,7 +4133,8 @@ Item {
                             // #472: top of the screen, or at the bottom just above the taskbar.
                             ListRow {
                                 id: islandEdgeRow
-                                visible: !Qt.platform.pluginName.startsWith("wayland")
+                                // Only the floating pill has a place on the screen.
+                                visible: !Qt.platform.pluginName.startsWith("wayland") && !page.islandInMenuBar
                                 width: parent.width
                                 title: qsTr("Island edge")
                                 newKey: "island-edge"
@@ -4019,7 +4158,7 @@ Item {
                             // #472: so it doesn't sit over another app's own bar.
                             ListRow {
                                 id: islandPositionRow
-                                visible: !Qt.platform.pluginName.startsWith("wayland")
+                                visible: !Qt.platform.pluginName.startsWith("wayland") && !page.islandInMenuBar
                                 width: parent.width
                                 title: qsTr("Island position")
                                 description: qsTr("Where the pill sits along that edge.")
@@ -4087,12 +4226,14 @@ Item {
                                 }
                             }
 
-                            Divider { width: parent.width; visible: Preferences.nectarIslandMedia }
+                            Divider { width: parent.width; visible: islandPcMediaRow.visible }
 
                             // #472: Spotify, a browser, any player Windows' media controls know.
+                            // Not on a Mac, which doesn't tell other apps what plays yet.
                             ListRow {
+                                id: islandPcMediaRow
                                 width: parent.width
-                                visible: Preferences.nectarIslandMedia
+                                visible: Preferences.nectarIslandMedia && Qt.platform.os !== "osx"
                                 title: qsTr("This PC's players too")
                                 description: qsTr("Also show music and videos playing on this PC. With more than one, a button switches between them.")
                                 Toggle {
@@ -4102,6 +4243,19 @@ Item {
                                 }
                             }
                         }
+                    }
+                }
+
+                // Quit NectarLink lives at the foot of General rather than
+                // pinned under the sidebar categories, so scrolling or
+                // clicking near the bottom of the rail cannot quit by mistake.
+                Card {
+                    id: quitCard
+                    width: parent.width
+                    padding: 8
+                    QuitRow {
+                        id: quitFooter
+                        width: parent.width
                     }
                 }
             }
@@ -4140,7 +4294,7 @@ Item {
                                 x: 0
                                 y: shortcutsPairRow1.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: shortcutsPairRow1.colWidth
-                                iconPath: Icons.search
+                                iconPath: StrokeIcons.search
                                 title: qsTr("Command palette")
                                 description: qsTr("Open from any app.")
                                 Row {
@@ -4172,6 +4326,7 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
+                                            font.variableAxes: Theme.fieldAxes
                                             font.pixelSize: Theme.textPx(12)
                                             renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
@@ -4216,7 +4371,7 @@ Item {
                                     ? Math.round((parent.height - height) / 2)
                                     : (paletteShortcutRow.implicitHeight + 1)
                                 width: shortcutsPairRow1.colWidth
-                                iconPath: Icons.folder
+                                iconPath: StrokeIcons.folder
                                 title: qsTr("File shelf")
                                 description: qsTr("Toggle screen-edge shelf.")
                                 Row {
@@ -4248,6 +4403,7 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
+                                            font.variableAxes: Theme.fieldAxes
                                             font.pixelSize: Theme.textPx(12)
                                             renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
@@ -4288,7 +4444,7 @@ Item {
                                 x: 0
                                 y: shortcutsPairRow2.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: shortcutsPairRow2.colWidth
-                                iconPath: Icons.camera
+                                iconPath: StrokeIcons.camera
                                 title: qsTr("Take photo")
                                 description: qsTr("Capture & paste photo.")
                                 Row {
@@ -4320,6 +4476,7 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
+                                            font.variableAxes: Theme.fieldAxes
                                             font.pixelSize: Theme.textPx(12)
                                             renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
@@ -4364,7 +4521,7 @@ Item {
                                     ? Math.round((parent.height - height) / 2)
                                     : (photoShortcutRow.implicitHeight + 1)
                                 width: shortcutsPairRow2.colWidth
-                                iconPath: Icons.clipboardList
+                                iconPath: Icons.scan
                                 title: qsTr("Scan document")
                                 description: qsTr("Scan & paste document.")
                                 Row {
@@ -4396,6 +4553,7 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
+                                            font.variableAxes: Theme.fieldAxes
                                             font.pixelSize: Theme.textPx(12)
                                             renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
@@ -4427,7 +4585,7 @@ Item {
                             id: typeOtpShortcutRow
                             readonly property bool supported: Qt.platform.os === "windows"
                             width: parent.width
-                            iconPath: Icons.lock
+                            iconPath: StrokeIcons.lock
                             title: qsTr("Type latest code")
                             description: supported
                                 ? qsTr("Types the newest one-time code from the last 2 minutes into the field you're in. The clipboard isn't used.")
@@ -4464,6 +4622,7 @@ Item {
                                         verticalAlignment: TextInput.AlignVCenter
                                         horizontalAlignment: TextInput.AlignHCenter
                                         font.family: Theme.fontUi
+                                        font.variableAxes: Theme.fieldAxes
                                         font.pixelSize: Theme.textPx(12)
                                         renderType: Theme.textRenderType
                                         color: Theme.surfaceContent
@@ -4608,7 +4767,7 @@ Item {
                         ListRow {
                             width: parent.width
                             visible: Preferences.hideFromScreenCaptureSupported
-                            iconPath: Icons.eyeOff
+                            iconPath: StrokeIcons.eyeOff
                             title: qsTr("Hide from screen sharing")
                             description: qsTr("Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.")
                             Toggle {
@@ -4624,7 +4783,7 @@ Item {
                         // The one call home that isn't asked for each time (#534).
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.shield
+                            iconPath: StrokeIcons.shield
                             title: qsTr("Send an anonymous daily count")
                             newKey: "daily-count"
                             description: qsTr("Once a day: the app's version, the platform and model, and how often each feature worked or failed. No ID and nothing personal.")
@@ -4651,7 +4810,7 @@ Item {
                                 x: 0
                                 y: historyPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: historyPairRow.colWidth
-                                iconPath: Icons.clipboard
+                                iconPath: StrokeIcons.clipboard
                                 title: qsTr("Clipboard history")
                                 description: {
                                     const count = Number(page.retentionSummary.clipboardItems || 0)
@@ -4708,7 +4867,7 @@ Item {
                                     ? Math.round((parent.height - height) / 2)
                                     : (clipHistRow.implicitHeight + 1)
                                 width: historyPairRow.colWidth
-                                iconPath: Icons.bell
+                                iconPath: StrokeIcons.bell
                                 title: qsTr("Notification history")
                                 description: {
                                     const count = Number(page.retentionSummary.notificationHistory || 0)
@@ -4747,7 +4906,7 @@ Item {
                         ListRow {
                             width: parent.width
                             visible: NotificationList.historyEnabled
-                            iconPath: Icons.history
+                            iconPath: StrokeIcons.history
                             title: qsTr("Keep notification history for")
                             newKey: "notification-history"
                             description: qsTr("Notifications that went away stay in the feed's history this long.")
@@ -4771,7 +4930,7 @@ Item {
                         ListRow {
                             width: parent.width
                             stackBelow: true
-                            iconPath: Icons.history
+                            iconPath: StrokeIcons.history
                             title: qsTr("Cross-device timeline")
                             description: {
                                 const count = Number(page.retentionSummary.timelineItems || 0)
@@ -4822,7 +4981,7 @@ Item {
                         // 3. Cached messages & conversations
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.messages
+                            iconPath: StrokeIcons.messages
                             title: qsTr("Cached messages")
                             description: {
                                 const chatThreads = Number(page.retentionSummary.chatThreads || 0)
@@ -4904,7 +5063,7 @@ Item {
                                     ? Math.round((parent.height - height) / 2)
                                     : (photoCacheRow.implicitHeight + 1)
                                 width: cachePairRow.colWidth
-                                iconPath: Icons.send
+                                iconPath: StrokeIcons.send
                                 title: qsTr("Transfer history")
                                 description: {
                                     const records = Number(page.retentionSummary.receivedFileRecords || 0)
@@ -4940,7 +5099,7 @@ Item {
                         // 5. Clear everything
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.trash
+                            iconPath: StrokeIcons.trash
                             title: qsTr("Clear all local history & caches")
                             description: qsTr("Wipes local history and caches; keeps paired devices and settings.")
                             Button {
@@ -4975,7 +5134,7 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.wifi
+                            iconPath: StrokeIcons.wifi
                             title: qsTr("Connection Doctor")
                             description: qsTr("Diagnose and fix firewall, network, or VPN issues.")
                             Button {
@@ -4988,7 +5147,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.signal
+                            iconPath: StrokeIcons.signal
                             title: qsTr("Connect over mobile data")
                             description: qsTr("Stay connected over LTE/5G or relay when away from Wi-Fi.")
                             Toggle {
@@ -5000,7 +5159,7 @@ Item {
                         // #439: off, NectarLink never asks a phone on a cable for USB debugging.
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.usb
+                            iconPath: StrokeIcons.usb
                             title: qsTr("Use USB debugging")
                             newKey: "usb-debugging"
                             description: Preferences.usbDebugging !== Preferences.usbDebuggingAtStart()
@@ -5019,7 +5178,7 @@ Item {
                         ListRow {
                             width: parent.width
                             visible: Qt.platform.os !== "osx"
-                            iconPath: Icons.bluetooth
+                            iconPath: StrokeIcons.bluetooth
                             title: qsTr("Bluetooth when there's no network")
                             newKey: "bluetooth-link"
                             description: qsTr("A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone's Settings too.")
@@ -5033,7 +5192,7 @@ Item {
                         ListRow {
                             width: parent.width
                             visible: Qt.platform.os === "linux"
-                            iconPath: Icons.wifi
+                            iconPath: StrokeIcons.wifi
                             title: qsTr("Network interface")
                             description: qsTr("Local connections switch after a restart. Relays switch right away if the app started with an interface selected.")
                             Button {
@@ -5050,7 +5209,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.globe
+                            iconPath: StrokeIcons.globe
                             title: qsTr("Iroh relay servers")
                             description: qsTr("View active routes, check latency and manage relay servers.")
                             Button {
@@ -5063,7 +5222,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.terminal
+                            iconPath: StrokeIcons.terminal
                             title: qsTr("Local automation API")
                             description: Preferences.localApiEnabled
                                 ? qsTr("Listening on 127.0.0.1:%1 · Token in %2").arg(Preferences.localApiPort).arg(Preferences.localApiTokenPath)
@@ -5114,10 +5273,10 @@ Item {
                         ListRow {
                             width: parent.width
                             visible: Preferences.localApiEnabled
-                            iconPath: Icons.bell
+                            iconPath: StrokeIcons.bell
                             title: qsTr("Notifications and messages")
                             newKey: "api-notifications"
-                            description: qsTr("Tools using the API can also read your phones' notifications and conversations. Apps you hide stay hidden.")
+                            description: qsTr("Tools using the API can also read your phones' notifications, conversations, call history and photos. Apps you hide stay hidden.")
                             Toggle {
                                 label: qsTr("Notifications and messages")
                                 checked: Preferences.localApiPrivate
@@ -5127,7 +5286,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.terminal
+                            iconPath: StrokeIcons.terminal
                             title: qsTr("Detailed log")
                             description: qsTr("Logs more about the USB cable, the connection and calls' sound, to find what went wrong. Names, numbers and messages are never logged.")
                             Toggle {
@@ -5139,7 +5298,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.code
+                            iconPath: StrokeIcons.code
                             title: qsTr("View the log")
                             description: qsTr("The end of this app's log, as it goes. Pick a word to show only the lines with it, such as usb.")
                             Button {
@@ -5173,7 +5332,7 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.download
+                            iconPath: StrokeIcons.download
                             title: qsTr("NectarLink %1").arg(AppController.version)
                             description: AppController.updateStatus.length > 0
                                          ? AppController.updateStatus
@@ -5224,7 +5383,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.whatsNew
+                            iconPath: StrokeIcons.whatsNew
                             title: qsTr("What's new")
                             description: qsTr("What changed since your last update.")
                             Button {
@@ -5252,7 +5411,7 @@ Item {
                         ListRow {
                             width: parent.width
                             visible: AppController.canUpdate
-                            iconPath: Icons.moon
+                            iconPath: StrokeIcons.moon
                             title: qsTr("Update channel")
                             description: (Preferences.updateChannel === "nightly"
                                           ? qsTr("The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.")
@@ -5274,7 +5433,7 @@ Item {
                             visible: AppController.canInstallUnattended
                             enabled: Preferences.autoUpdate
                             opacity: enabled ? 1 : 0.5
-                            iconPath: Icons.download
+                            iconPath: StrokeIcons.download
                             title: qsTr("Install updates automatically")
                             description: qsTr("When nobody is using the PC and nothing is in progress.")
                             Toggle {
@@ -5307,7 +5466,7 @@ Item {
                         width: parent.width
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.warning
+                            iconPath: StrokeIcons.warning
                             title: qsTr("Report a problem")
                             description: qsTr("Tell us what went wrong. You see the whole report before it goes anywhere.")
                             Button {
@@ -5320,7 +5479,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.messages
+                            iconPath: StrokeIcons.messages
                             title: qsTr("Your reports")
                             description: qsTr("The reports you sent, the answers to them, and a place to reply without a GitHub account.")
                             Button {
@@ -5333,7 +5492,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.compass
+                            iconPath: StrokeIcons.compass
                             title: qsTr("Setup walkthrough")
                             description: qsTr("Re-open the setup guide.")
                             Button {
@@ -5359,7 +5518,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.desktop
+                            iconPath: StrokeIcons.desktop
                             title: qsTr("NectarLink %1").arg(AppController.version)
                             description: qsTr("This PC: %1").arg(AppController.deviceName)
                             Button {
@@ -5380,7 +5539,7 @@ Item {
                         Txt { text: qsTr("Community"); role: "label"; muted: true; bottomPadding: 4 }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.brandDiscord
+                            iconPath: StrokeIcons.brandDiscord
                             iconFilled: true
                             title: qsTr("Discord")
                             description: qsTr("Our server. Ask questions, share ideas and try new builds with others.")
@@ -5395,7 +5554,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.brandX
+                            iconPath: StrokeIcons.brandX
                             iconFilled: true
                             title: "𝕏"
                             description: qsTr("Follow me. I post what's coming to NectarLink and other things I make.")
@@ -5409,7 +5568,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.brandGitHub
+                            iconPath: StrokeIcons.brandGitHub
                             iconFilled: true
                             title: qsTr("GitHub")
                             description: qsTr("Source code, issues and releases.")
@@ -5423,7 +5582,7 @@ Item {
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.heart
+                            iconPath: StrokeIcons.heart
                             title: qsTr("Support NectarLink")
                             description: qsTr("NectarLink is free and open source. If it makes your days a little easier, you can help keep it going. Thank you!")
                             Button {
@@ -5435,20 +5594,6 @@ Item {
                             }
                         }
                     }
-                }
-            }
-
-            // Quit NectarLink after the last section on one page, where there's
-            // no sidebar to pin it to (#814).
-            Column {
-                visible: page.onePage
-                width: parent.width
-                topPadding: 16
-                spacing: 8
-                Divider { width: parent.width }
-                QuitRow {
-                    id: quitFooterOnePage
-                    width: parent.width
                 }
             }
         }
@@ -5480,7 +5625,7 @@ Item {
             ListRow {
                 width: parent.width
                 visible: !deviceCard.isPc
-                iconPath: Icons.screenOff
+                iconPath: StrokeIcons.screenOff
                 title: qsTr("Keep phone screen off")
                 description: qsTr("Mirroring and app windows start with this phone's screen off. Needs Elevated.")
                 Toggle {
@@ -5507,7 +5652,7 @@ Item {
             ListRow {
                 width: parent.width
                 visible: Qt.platform.os === "windows"
-                iconPath: Icons.desktop
+                iconPath: StrokeIcons.desktop
                 title: qsTr("Beside this PC")
                 newKey: "beside-this-pc"
                 description: deviceCard.isPc
@@ -5537,162 +5682,9 @@ Item {
     // Lock, unlock and wake: unlocking this PC with the phone, and its setup (#36).
     Component {
         id: lockExtra
-        Column {
-            id: deviceCard
-            readonly property string deviceId: parent ? parent.deviceId : ""
-            readonly property string deviceName: parent ? parent.deviceName : ""
-            readonly property string role: parent ? parent.role : ""
-            readonly property bool online: parent ? parent.online : false
-            readonly property var toggles: AppController.capsRevision >= 0 && AppController.togglesRevision >= 0
-                                           ? AppController.deviceToggles(deviceId) : []
-            // What the phone hasn't allowed yet, from the matrix.
-            readonly property var block: settingsLogic.blocker(deviceId, deviceName, "device.unlock")
-            readonly property bool blocked: block !== null && block.blocked && block.kind !== "update"
-            visible: unlockRow.visible
-            width: parent ? parent.width : 0
-            Divider { width: parent.width }
-            // The core offers this for phones with compatible biometric keys.
-            ListRow {
-                id: unlockRow
-                readonly property var item: deviceCard.toggles.find(t => t.name === "unlock")
-                // Windows loads the sign-in part only from Program Files (#783).
-                readonly property bool needsProgramFiles: Qt.platform.os === "windows" && AppController.unlockNeedsProgramFiles()
-                width: parent.width
-                visible: (Qt.platform.os === "windows" || Qt.platform.os === "linux") && item !== undefined
-                iconPath: Icons.lock
-                title: qsTr("Unlock this PC with the phone")
-                newKey: "unlock-pc"
-                dimmed: deviceCard.blocked
-                reason: !deviceCard.blocked ? ""
-                    : settingsLogic.wasAsked(deviceCard.deviceId, deviceCard.block.ask) ? qsTr("Sent. Finish on %1.").arg(deviceCard.deviceName)
-                    : deviceCard.block.text
-                description: needsProgramFiles ? qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
-                                               : page.unlockDescription
-                Row {
-                    spacing: 8
-                    Button {
-                        readonly property string what: deviceCard.block ? deviceCard.block.ask : ""
-                        visible: deviceCard.blocked && what.length > 0 && deviceCard.online
-                                 && Boolean(settingsLogic.permissionsOf(deviceCard.deviceId).canAsk)
-                                 && !settingsLogic.wasAsked(deviceCard.deviceId, what)
-                        anchors.verticalCenter: parent.verticalCenter
-                        variant: "text"
-                        size: "sm"
-                        text: settingsLogic.askLabel(deviceCard.role)
-                        onClicked: settingsLogic.ask(deviceCard.deviceId, what)
-                    }
-                    Toggle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        label: qsTr("Unlock this PC with the phone")
-                        Accessible.description: unlockRow.reason
-                        // Still turns off if it was on.
-                        enabled: (!unlockRow.needsProgramFiles && !deviceCard.blocked) || checked
-                        checked: unlockRow.item !== undefined && unlockRow.item.on
-                        onToggled: (on) => AppController.setDeviceToggle(deviceCard.deviceId, "unlock", on)
-                    }
-                }
-            }
-            // Unlock with phone (#36): set up with the Windows password once the switch is on.
-            Column {
-                id: unlockSetup
-                readonly property bool switchOn: deviceCard.toggles.some(t => t.name === "unlock" && t.on)
-                property bool done: switchOn && AppController.togglesRevision >= 0 && AppController.unlockSetUp(deviceCard.deviceId)
-                property bool busy: false
-                property string message: ""
-                visible: Qt.platform.os === "windows" && switchOn
-                width: parent.width
-                // Lined up with the row's text above (icon 20 + 14).
-                leftPadding: 34
-                bottomPadding: 8
-                spacing: 8
-                Connections {
-                    target: AppController
-                    function onUnlockResult(device, result) {
-                        if (device !== deviceCard.deviceId)
-                            return
-                        unlockSetup.busy = false
-                        unlockPassword.text = ""
-                        const messages = {
-                            done: qsTr("Done. On the lock screen, pick Unlock with phone, then confirm on the phone."),
-                            wrong_password: qsTr("That isn't this account's Windows password."),
-                            declined: qsTr("Not confirmed on the phone."),
-                            phone_away: qsTr("The phone isn't connected on this network."),
-                            phone_cant: qsTr("Turn on Unlock this PC with your fingerprint for this PC on the phone too."),
-                            no_biometric: qsTr("The phone can't do this: it needs Android 11 or later and a fingerprint that Android counts as strong."),
-                            failed: qsTr("Couldn't set it up. Try again."),
-                            registered: "",
-                            register_failed: qsTr("Windows didn't allow it. Turn it off and on to try again."),
-                            needs_program_files: qsTr("Windows only loads this from NectarLink in Program Files. Reinstall it in its default folder, then turn this off and on.")
-                        }
-                        unlockSetup.message = messages[result] !== undefined ? messages[result] : ""
-                        unlockSetup.done = AppController.unlockSetUp(deviceCard.deviceId)
-                    }
-                }
-                Txt {
-                    width: parent.width - unlockSetup.leftPadding
-                    wrapMode: Text.WordWrap
-                    role: "bodySmall"
-                    muted: true
-                    text: unlockSetup.done
-                        ? qsTr("Set up for this Windows account. Type the password again here if you change it.")
-                        : qsTr("Type this account's Windows password once. It's kept locked with a key only the phone has, and the phone asks for your fingerprint every time.")
-                }
-                Row {
-                    spacing: 8
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 220
-                        height: 32
-                        radius: Theme.radiusSm
-                        color: Theme.surfaceContainerHighest
-                        border.width: unlockPassword.activeFocus ? 2 : 1
-                        border.color: unlockPassword.activeFocus ? Theme.primary : Theme.outlineVariant
-                        TextInput {
-                            id: unlockPassword
-                            anchors.fill: parent
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            verticalAlignment: TextInput.AlignVCenter
-                            color: Theme.surfaceContent
-                            selectionColor: Theme.primaryContainer
-                            selectedTextColor: Theme.primaryContainerContent
-                            font.family: Theme.fontUi
-                            font.pixelSize: Theme.textPx(12)
-                            renderType: Theme.textRenderType
-                            echoMode: TextInput.Password
-                            passwordCharacter: "\u2022"
-                            enabled: !unlockSetup.busy
-                            Accessible.name: qsTr("Windows password")
-                            onAccepted: unlockSetUpButton.clicked()
-                            Txt {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: Theme.hintShown(unlockPassword) && !unlockPassword.activeFocus
-                                role: "bodySmall"
-                                muted: true
-                                text: qsTr("Windows password")
-                            }
-                        }
-                    }
-                    Button {
-                        id: unlockSetUpButton
-                        size: "sm"
-                        text: unlockSetup.busy ? qsTr("Confirm on the phone…") : (unlockSetup.done ? qsTr("Update") : qsTr("Set up"))
-                        enabled: !unlockSetup.busy && unlockPassword.text.length > 0
-                        onClicked: {
-                            unlockSetup.busy = true
-                            unlockSetup.message = ""
-                            AppController.setUpUnlock(deviceCard.deviceId, unlockPassword.text)
-                        }
-                    }
-                }
-                Txt {
-                    visible: unlockSetup.message.length > 0
-                    width: parent.width - unlockSetup.leftPadding
-                    wrapMode: Text.WordWrap
-                    role: "bodySmall"
-                    text: unlockSetup.message
-                }
-            }
+        UnlockExtra {
+            logic: settingsLogic
+            unlockDescription: page.unlockDescription
         }
     }
 
@@ -5867,6 +5859,7 @@ Item {
                     anchors.margins: 10
                     color: Theme.surfaceContent
                     font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(14)
                     renderType: Theme.textRenderType
                     selectByMouse: true
@@ -6204,13 +6197,13 @@ Item {
                 color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
                 border.width: fontSearch.activeFocus ? 2 : (Theme.graphite ? 1 : 0)
                 border.color: fontSearch.activeFocus ? Theme.primary : Theme.outlineVariant
-                Icon {
+                StrokeIcon {
                     id: fontSearchIcon
                     anchors.left: parent.left
                     anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     width: 18; height: 18
-                    path: Icons.search
+                    path: StrokeIcons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -6221,6 +6214,7 @@ Item {
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(14)
                     renderType: Theme.textRenderType
                     color: Theme.surfaceContent
@@ -6277,14 +6271,14 @@ Item {
                         Accessible.name: modelData
                         Accessible.selected: picked
                         Accessible.onPressAction: fontSheet.pick(modelData)
-                        Icon {
+                        StrokeIcon {
                             id: fontCheck
                             anchors.left: parent.left
                             anchors.leftMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             width: 18; height: 18
                             visible: fontItem.picked
-                            path: Icons.check
+                            path: StrokeIcons.check
                             color: Theme.primary
                         }
                         Txt {
@@ -6295,7 +6289,8 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             role: "body"
                             font.family: fontItem.modelData
-                            font.variableAxes: Theme.variableFont(fontItem.modelData) ? { "wght": weight } : {}
+                            // Each family upright, as it will be drawn once picked.
+                            font.variableAxes: Theme.uprightAxes(weight)
                             text: fontItem.modelData
                         }
                         HoverHandler { id: fontHover; cursorShape: Qt.PointingHandCursor }
@@ -6373,6 +6368,7 @@ Item {
                         anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
                         font.pixelSize: Theme.textPx(14)
                         renderType: Theme.textRenderType
                         color: Theme.surfaceContent
@@ -6636,6 +6632,24 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // A phone app's menu in Notifications: take it off the list (#1063).
+    property string menuApp: ""
+    function openAppMenu(source, x, y, app, byKeyboard) {
+        page.menuApp = app
+        appMenu.openAt(source, x, y, [
+            { key: "remove", label: qsTr("Remove from list"), icon: Icons.trash, danger: true }
+        ], byKeyboard)
+    }
+    ContextMenu {
+        id: appMenu
+        objectName: "appMenu"
+        onChosen: (key) => {
+            if (key === "remove" && page.menuApp.length > 0)
+                NotificationList.removeApp(page.menuApp)
+            page.menuApp = ""
         }
     }
 }
