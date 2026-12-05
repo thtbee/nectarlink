@@ -1094,10 +1094,11 @@ pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Resu
 }
 
 pub fn pause_for_call() {
-    let _ = std::thread::Builder::new().name("call-media-pause".into()).spawn(pause_for_call_blocking);
+    let _ = std::thread::Builder::new().name("call-media-pause".into()).spawn(pause_for_call_now);
 }
 
-fn pause_for_call_blocking() {
+/// [`pause_for_call`] on this thread, returning once the players are paused.
+pub fn pause_for_call_now() {
     let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
     let mut paused = Vec::new();
 

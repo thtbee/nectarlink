@@ -1363,19 +1363,10 @@ Item {
                     onOpenPermissions: page.showSection("permissions")
                 }
 
+                // What this PC's media does during a call (#1090).
                 Card {
                     width: parent.width
-                    ListRow {
-                        width: parent.width
-                        iconPath: StrokeIcons.pause
-                        title: qsTr("Pause media during calls")
-                        description: qsTr("Auto-pause PC media when phone rings.")
-                        Toggle {
-                            label: qsTr("Pause media during calls")
-                            checked: Preferences.pauseMediaOnCall
-                            onToggled: (on) => Preferences.pauseMediaOnCall = on
-                        }
-                    }
+                    CallMediaRows { width: parent.width }
                 }
 
                 // Calls through this PC (call.audio): what a phone call uses here.
@@ -3999,6 +3990,7 @@ Item {
 
                             MediaTrayRows {
                                 width: parent.width
+                                picker: trayActionSheet
                             }
                         }
                     }

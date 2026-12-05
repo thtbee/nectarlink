@@ -998,35 +998,41 @@ fn paused_for_call<T>(f: impl FnOnce(&mut PausedForCall) -> T) -> T {
 /// NectarLink's own SMTC session) and remembers them so [`resume_after_call`]
 /// can resume only what NectarLink paused.
 pub fn pause_for_call() {
+    if MANAGER.get().is_none() {
+        return;
+    }
+    std::thread::spawn(pause_for_call_now);
+}
+
+/// [`pause_for_call`] on this thread, returning once the sessions are paused.
+pub fn pause_for_call_now() {
     let Some(manager) = MANAGER.get().cloned() else { return };
-    std::thread::spawn(move || {
-        // SAFETY: initialize COM for this worker thread.
-        unsafe {
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    // SAFETY: initialize COM for this thread.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    }
+    let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
+    let Ok(sessions) = manager.GetSessions() else { return };
+    let now = Instant::now();
+    for session in sessions {
+        let Ok(id_h) = session.SourceAppUserModelId() else { continue };
+        let raw_aumid = id_h.to_string();
+        if is_own_id(&raw_aumid) {
+            continue;
         }
-        let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
-        let Ok(sessions) = manager.GetSessions() else { return };
-        let now = Instant::now();
-        for session in sessions {
-            let Ok(id_h) = session.SourceAppUserModelId() else { continue };
-            let raw_aumid = id_h.to_string();
-            if is_own_id(&raw_aumid) {
-                continue;
-            }
-            let is_playing = session
-                .GetPlaybackInfo()
-                .and_then(|info| info.PlaybackStatus())
-                .is_ok_and(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
-            if !is_playing {
-                continue;
-            }
-            let id = with_sessions(|ids| ids.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
-            if session.TryPauseAsync().and_then(|op| op.join()).unwrap_or(false) {
-                tracing::debug!(session = %id, "paused PC media for phone call");
-                paused_for_call(|p| p.record_paused(id, now));
-            }
+        let is_playing = session
+            .GetPlaybackInfo()
+            .and_then(|info| info.PlaybackStatus())
+            .is_ok_and(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
+        if !is_playing {
+            continue;
         }
-    });
+        let id = with_sessions(|ids| ids.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
+        if session.TryPauseAsync().and_then(|op| op.join()).unwrap_or(false) {
+            tracing::debug!(session = %id, "paused PC media for phone call");
+            paused_for_call(|p| p.record_paused(id, now));
+        }
+    }
 }
 
 /// Resumes only the PC media sessions that [`pause_for_call`] paused and that

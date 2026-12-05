@@ -61,6 +61,12 @@ QtObject {
     property string trayHover: "off"
     property bool mediaTray: false
     property bool mediaTrayKeep: false
+    property string mediaTrayLeftClick: "play_pause"
+    property string mediaTrayDoubleClick: "play_pause"
+    property string mediaTrayMiddleClick: "next"
+    property string mediaTrayMiddleDoubleClick: "previous"
+    property string callMedia: "pause"
+    property bool callMediaSkipQuiet: true
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }

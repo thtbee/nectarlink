@@ -11,6 +11,8 @@ pub fn command(_player: &str, _action: MediaAction, _pos: Option<u64>) -> Result
 
 pub fn pause_for_call() {}
 
+pub fn pause_for_call_now() {}
+
 pub fn resume_after_call() {}
 
 pub const CAN_OPEN_APP: bool = false;

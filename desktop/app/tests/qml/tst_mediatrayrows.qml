@@ -5,16 +5,19 @@ import app.nectarlink
 
 // Settings › General › Media tray icon (#911): off by default, a switch that
 // turns it on, and a second switch, shown only while it's on, that keeps it
-// when nothing plays.
+// when nothing plays, with what each click on it does (#1100).
 Item {
     id: root
     width: 640
-    height: 320
+    height: 720
 
     MediaTrayRows {
         id: rows
         width: parent.width
+        picker: sheet
     }
+
+    TrayActionSheet { id: sheet }
 
     TestCase {
         name: "MediaTrayRows"
@@ -69,6 +72,25 @@ Item {
             verify(Preferences.mediaTray, "the icon stays on")
             mouseClick(keep)
             verify(!Preferences.mediaTrayKeep)
+        }
+
+        function test_the_clicks_show_while_the_icon_is_on() {
+            verify(!rows.clickRows.visible, "hidden with the icon off")
+            Preferences.mediaTray = true
+            waitForPolish(rows)
+            verify(rows.clickRows.visible)
+            verify(rows.clickRows.media, "the media icon's own clicks")
+            compare(rows.clickRows.picker, sheet)
+            compare(rows.clickRows.middleDoubleClickRow.title, "Media icon middle double-click")
+        }
+
+        function test_the_description_says_what_the_clicks_do() {
+            let row = null
+            for (let i = 0; i < rows.children.length; i++)
+                if (rows.children[i].objectName === "media-tray")
+                    row = rows.children[i]
+            verify(row !== null)
+            verify(row.description.indexOf("double middle-click for the one before") >= 0, row.description)
         }
 
         function test_it_is_marked_new_and_found_by_search_words() {

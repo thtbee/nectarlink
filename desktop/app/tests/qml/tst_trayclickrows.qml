@@ -5,7 +5,8 @@ import app.nectarlink
 
 // Settings › General › tray clicks (#914): left-click, double-click,
 // middle-click and middle double-click each pick what they do from a sheet,
-// and the tray menu is only offered where a click can open it.
+// and the tray menu is only offered where a click can open it. The media
+// tray icon's clicks (#1100) are the same rows on their own settings.
 Item {
     id: root
     width: 720
@@ -17,6 +18,14 @@ Item {
         picker: sheet
     }
 
+    TrayClickRows {
+        id: mediaRows
+        y: rows.height
+        width: parent.width
+        picker: sheet
+        media: true
+    }
+
     TrayActionSheet { id: sheet }
 
     TestCase {
@@ -25,10 +34,15 @@ Item {
 
         function init() {
             rows.menuOffered = true
+            mediaRows.menuOffered = true
             Preferences.trayLeftClick = "open"
             Preferences.trayDoubleClick = "open"
             Preferences.trayMiddleClick = "none"
             Preferences.trayMiddleDoubleClick = "none"
+            Preferences.mediaTrayLeftClick = "play_pause"
+            Preferences.mediaTrayDoubleClick = "play_pause"
+            Preferences.mediaTrayMiddleClick = "next"
+            Preferences.mediaTrayMiddleDoubleClick = "previous"
         }
 
         function cleanup() {
@@ -78,7 +92,7 @@ Item {
             compare(values(), [
                 "open", "toggle_window", "command_palette", "menu",
                 "page:messages", "page:calls", "page:notifications", "page:photos", "page:apps", "page:deck",
-                "flyout", "play_pause", "shelf", "send_files", "mirror", "none"
+                "flyout", "play_pause", "previous", "next", "player_app", "shelf", "send_files", "mirror", "none"
             ])
             for (const row of [rows.leftClickRow, rows.doubleClickRow, rows.middleClickRow, rows.middleDoubleClickRow]) {
                 openFor(row)
@@ -169,6 +183,48 @@ Item {
             tryCompare(sheet, "visible", false)
             rows.menuOffered = true
             compare(rows.shown(Preferences.trayMiddleClick), "menu")
+        }
+
+        function test_the_media_icon_rows_say_which_icon_and_offer_the_same_actions() {
+            compare(mediaRows.leftClickRow.title, "Media icon left-click")
+            compare(mediaRows.doubleClickRow.title, "Media icon double-click")
+            compare(mediaRows.middleClickRow.title, "Media icon middle-click")
+            compare(mediaRows.middleDoubleClickRow.title, "Media icon middle double-click")
+            compare(mediaRows.actions.map((a) => a.value), values())
+            compare(rows.labelFor("previous"), "Previous track")
+            compare(rows.labelFor("next"), "Next track")
+            compare(rows.labelFor("player_app"), "Open the player's app")
+            compare(mediaRows.leftClickRow.newKey, "media-tray-clicks")
+            compare(mediaRows.middleDoubleClickRow.newKey, "", "one New pill for the media icon's clicks")
+        }
+
+        function test_the_media_icon_shows_its_own_choices() {
+            compare(buttonIn(mediaRows.leftClickRow).text, "Play or pause")
+            compare(buttonIn(mediaRows.doubleClickRow).text, "Play or pause")
+            compare(buttonIn(mediaRows.middleClickRow).text, "Next track")
+            compare(buttonIn(mediaRows.middleDoubleClickRow).text, "Previous track")
+            compare(buttonIn(rows.leftClickRow).text, "Open NectarLink", "the main icon keeps its own")
+        }
+
+        function test_choosing_for_the_media_icon_leaves_the_main_one_alone() {
+            mediaRows.choose("left", "player_app")
+            mediaRows.choose("double", "flyout")
+            mediaRows.choose("middle", "previous")
+            mediaRows.choose("middle_double", "none")
+            compare(Preferences.mediaTrayLeftClick, "player_app")
+            compare(Preferences.mediaTrayDoubleClick, "flyout")
+            compare(Preferences.mediaTrayMiddleClick, "previous")
+            compare(Preferences.mediaTrayMiddleDoubleClick, "none")
+            compare(Preferences.trayLeftClick, "open")
+            compare(Preferences.trayDoubleClick, "open")
+            compare(Preferences.trayMiddleClick, "none")
+            compare(Preferences.trayMiddleDoubleClick, "none")
+
+            openFor(mediaRows.middleClickRow)
+            compare(sheet.current, "previous")
+            choose("next")
+            compare(Preferences.mediaTrayMiddleClick, "next")
+            compare(Preferences.trayMiddleClick, "none")
         }
 
         function test_the_double_clicks_say_why_one_click_can_wait() {

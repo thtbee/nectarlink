@@ -72,6 +72,14 @@ pub mod qobject {
         #[qproperty(bool, media_tray, cxx_name = "mediaTray")]
         /// The media tray icon stays when nothing plays.
         #[qproperty(bool, media_tray_keep, cxx_name = "mediaTrayKeep")]
+        /// What left-clicking the media tray icon does (a `TrayClickAction` key, #1100).
+        #[qproperty(QString, media_tray_left_click, cxx_name = "mediaTrayLeftClick")]
+        /// What double-clicking the media tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, media_tray_double_click, cxx_name = "mediaTrayDoubleClick")]
+        /// What middle-clicking the media tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, media_tray_middle_click, cxx_name = "mediaTrayMiddleClick")]
+        /// What a middle double-click on the media tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, media_tray_middle_double_click, cxx_name = "mediaTrayMiddleDoubleClick")]
         /// Log more (the USB cable, the connection, the call's sound).
         #[qproperty(bool, detailed_log, cxx_name = "detailedLog")]
         /// Use this computer's own contacts (the Mac's Contacts) as well as the phone's.
@@ -90,8 +98,10 @@ pub mod qobject {
         #[qproperty(bool, mark_read_on_phone)]
         /// Show mirrored chat-app conversations (WhatsApp, Telegram, etc.) in Messages (#865).
         #[qproperty(bool, show_chat_apps_in_messages)]
-        /// Pause PC media playback while a phone call is ringing or active.
-        #[qproperty(bool, pause_media_on_call)]
+        /// What PC media does during a phone call (#1090): "pause", "lower" or "nothing".
+        #[qproperty(QString, call_media, cxx_name = "callMedia")]
+        /// Leave PC media alone while a call rings that the phone keeps quiet (#1090).
+        #[qproperty(bool, call_media_skip_quiet, cxx_name = "callMediaSkipQuiet")]
         /// Play one at a time: Play in NectarLink pauses the other players (#867).
         #[qproperty(bool, exclusive_playback, cxx_name = "exclusivePlayback")]
         /// What's playing as the Discord status (#925).
@@ -670,6 +680,10 @@ pub struct PreferencesRust {
     tray_hover: QString,
     media_tray: bool,
     media_tray_keep: bool,
+    media_tray_left_click: QString,
+    media_tray_double_click: QString,
+    media_tray_middle_click: QString,
+    media_tray_middle_double_click: QString,
     detailed_log: bool,
     local_contacts_system: bool,
     auto_clipboard: bool,
@@ -679,7 +693,8 @@ pub struct PreferencesRust {
     clear_copied_otp: bool,
     mark_read_on_phone: bool,
     show_chat_apps_in_messages: bool,
-    pause_media_on_call: bool,
+    call_media: QString,
+    call_media_skip_quiet: bool,
     exclusive_playback: bool,
     discord_presence: bool,
     mute_while_watched: bool,
@@ -847,6 +862,11 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
         self.as_mut().set_media_tray(settings.media_tray);
         self.as_mut().set_media_tray_keep(settings.media_tray_keep);
+        self.as_mut().set_media_tray_left_click(QString::from(&settings.media_tray_left_click));
+        self.as_mut().set_media_tray_double_click(QString::from(&settings.media_tray_double_click));
+        self.as_mut().set_media_tray_middle_click(QString::from(&settings.media_tray_middle_click));
+        self.as_mut()
+            .set_media_tray_middle_double_click(QString::from(&settings.media_tray_middle_double_click));
         self.as_mut().set_detailed_log(settings.detailed_log);
         self.as_mut().set_local_contacts_system(settings.local_contacts_system);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
@@ -863,7 +883,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::messages::set_mark_read_on_phone(settings.mark_read_on_phone);
         self.as_mut().set_show_chat_apps_in_messages(settings.show_chat_apps_in_messages);
         crate::messages::set_show_chat_apps(settings.show_chat_apps_in_messages);
-        self.as_mut().set_pause_media_on_call(settings.pause_media_on_call);
+        self.as_mut().set_call_media(QString::from(&settings.call_media));
+        self.as_mut().set_call_media_skip_quiet(settings.call_media_skip_quiet);
         self.as_mut().set_exclusive_playback(settings.exclusive_playback);
         crate::media::set_exclusive_playback(settings.exclusive_playback);
         self.as_mut().set_discord_presence(settings.discord_presence);
@@ -889,7 +910,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_settings_layout_offer(settings.settings_layout_offer);
         self.as_mut().rust_mut().settings_layout_offer_done = settings.settings_layout_offer_done;
         crate::pc_mute::set_wanted(settings.mute_while_watched);
-        crate::calls::set_pause_media_on_call(settings.pause_media_on_call);
+        crate::calls::set_call_media(&settings.call_media, settings.call_media_skip_quiet);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
         crate::notifications::set_sync_dnd(settings.sync_dnd);
         self.as_mut().set_enter_sends(settings.enter_sends);
@@ -1096,6 +1117,32 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
+            .on_media_tray_left_click_changed(|p| {
+                crate::settings::set_media_tray_left_click(&String::from(&p.media_tray_left_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_double_click_changed(|p| {
+                crate::settings::set_media_tray_double_click(&String::from(&p.media_tray_double_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_middle_click_changed(|p| {
+                crate::settings::set_media_tray_middle_click(&String::from(&p.media_tray_middle_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_middle_double_click_changed(|p| {
+                crate::settings::set_media_tray_middle_double_click(&String::from(
+                    &p.media_tray_middle_double_click,
+                ));
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_detailed_log_changed(|p| {
                 crate::logging::set_detailed(p.detailed_log);
                 p.save();
@@ -1208,8 +1255,14 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
-            .on_pause_media_on_call_changed(|p| {
-                crate::calls::set_pause_media_on_call(p.pause_media_on_call);
+            .on_call_media_changed(|p| {
+                crate::calls::set_call_media(&String::from(&p.call_media), p.call_media_skip_quiet);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_call_media_skip_quiet_changed(|p| {
+                crate::calls::set_call_media(&String::from(&p.call_media), p.call_media_skip_quiet);
                 p.save();
             })
             .release();
@@ -2359,6 +2412,18 @@ impl qobject::Preferences {
             tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
             media_tray: p.media_tray,
             media_tray_keep: p.media_tray_keep,
+            media_tray_left_click: crate::settings::normalize_media_tray_left_click(&String::from(
+                &p.media_tray_left_click,
+            )),
+            media_tray_double_click: crate::settings::normalize_media_tray_double_click(&String::from(
+                &p.media_tray_double_click,
+            )),
+            media_tray_middle_click: crate::settings::normalize_media_tray_middle_click(&String::from(
+                &p.media_tray_middle_click,
+            )),
+            media_tray_middle_double_click: crate::settings::normalize_media_tray_middle_double_click(
+                &String::from(&p.media_tray_middle_double_click),
+            ),
             detailed_log: p.detailed_log,
             local_contacts_system: p.local_contacts_system,
             auto_clipboard: p.auto_clipboard,
@@ -2368,7 +2433,11 @@ impl qobject::Preferences {
             clear_copied_otp: p.clear_copied_otp,
             mark_read_on_phone: p.mark_read_on_phone,
             show_chat_apps_in_messages: p.show_chat_apps_in_messages,
-            pause_media_on_call: p.pause_media_on_call,
+            // Older versions read the switch: on for Pause.
+            pause_media_on_call: crate::settings::CallMedia::parse(&String::from(&p.call_media))
+                == crate::settings::CallMedia::Pause,
+            call_media: crate::settings::normalize_call_media(&String::from(&p.call_media)),
+            call_media_skip_quiet: p.call_media_skip_quiet,
             exclusive_playback: p.exclusive_playback,
             discord_presence: p.discord_presence,
             mute_while_watched: p.mute_while_watched,

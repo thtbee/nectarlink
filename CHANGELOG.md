@@ -140,6 +140,22 @@ change things that need a step from you, and its notes say so.
   paused or skipped from NectarLink, or picked in **Now playing**, instead of another paused app.
   A player that starts playing still takes over. Thanks to [@jed84](https://github.com/jed84) for
   asking ([#1083](https://github.com/thtbee/nectarlink/issues/1083)).
+- **Choose what PC media does during a call.** **Media during calls** in **Settings › Calls**
+  takes the place of Pause media during calls: **Pause**, as before, **Lower the volume** or
+  **Nothing**. Lowering turns this PC's volume down to a quarter and puts it back where it was
+  when the call ends, or at the next start after a crash; a volume you change during the call is
+  kept. If the call's sound moves to this PC, the volume comes back and the media pauses instead.
+  **Not for calls my phone keeps quiet**, on by default, leaves your media playing while a call
+  rings that Do Not Disturb or a ringer on vibrate or silent keeps quiet on the phone, until you
+  answer it. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1090](https://github.com/thtbee/nectarlink/issues/1090)).
+- **Previous track from the media tray icon, and your own clicks on it.** A middle double-click
+  on the media tray icon goes back a track, so a middle-click waits a moment before it skips
+  ahead. In **Settings › General**, each click on the media icon can do something else, from the
+  same list as the main tray icon, which now also has **Previous track**, **Next track** and
+  **Open the player's app**: the app playing on this PC comes to the front on Windows, and for a
+  phone, or elsewhere, **Now playing** opens. Thanks to [@jed84](https://github.com/jed84) for
+  asking ([#1100](https://github.com/thtbee/nectarlink/issues/1100)).
 - **The PC goes quiet while a phone plays its sound.** On Windows, while **Stream PC audio to
   phone**, **Play on phone** or **Sound on phone** sends the PC's sound to a phone, the PC's own
   speakers are muted so you don't hear it twice. They come back as they were when the sound

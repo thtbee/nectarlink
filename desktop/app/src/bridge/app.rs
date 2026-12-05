@@ -1363,10 +1363,15 @@ pub fn media_tray_settings_changed() {
 
 /// A click, menu pick or hover on the media tray icon (#911). Clicks and
 /// menu picks act on the player the tray acts on now, which the icon shows;
-/// resting the pointer on it opens Now playing beside it (#1067).
+/// resting the pointer on it opens Now playing beside it (#1067). A click set
+/// to something else (#1100) does what it does on the main icon, or opens
+/// the player's app.
 #[cfg(any(windows, target_os = "linux"))]
 fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, event: crate::media_tray::Event) {
-    use crate::media_tray::{Event, NowPlaying, click_action, menu_action};
+    use crate::{
+        media_tray::{Event, NowPlaying, click_action, menu_action},
+        settings::TrayClickAction,
+    };
     let item = match event {
         Event::OpenNowPlaying => {
             let _ = qt.queue(|mut object| {
@@ -1400,7 +1405,7 @@ fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, event: crate::m
             });
             return;
         }
-        click @ Event::Click(_) => {
+        Event::Click(action) => {
             // Playing or pausing from the icon while Now playing is open on
             // hover keeps it open to show the change: leaving the icon no
             // longer closes it, a click elsewhere does.
@@ -1409,7 +1414,32 @@ fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, event: crate::m
                     object.as_mut().set_media_flyout_hover(false);
                 }
             });
-            click
+            match action {
+                TrayClickAction::PlayPause | TrayClickAction::Previous | TrayClickAction::Next => {
+                    Event::Click(action)
+                }
+                TrayClickAction::PlayerApp => {
+                    open_player_app(qt, true);
+                    return;
+                }
+                // Now playing opens beside this icon.
+                TrayClickAction::Flyout => {
+                    let _ = qt.queue(|mut object| {
+                        #[cfg(windows)]
+                        {
+                            if !object.media_flyout_open {
+                                object.as_mut().rust_mut().media_flyout_from_media_tray = true;
+                            }
+                        }
+                        object.as_mut().toggle_media_flyout();
+                    });
+                    return;
+                }
+                other => {
+                    run_tray_click(qt, other);
+                    return;
+                }
+            }
         }
         other => other,
     };
@@ -1724,8 +1754,50 @@ fn run_tray_click(qt: &CxxQtThread<qobject::AppController>, action: crate::setti
             });
         }
         TrayClickAction::PlayPause => crate::media::toggle_play_pause_current(),
+        TrayClickAction::Previous | TrayClickAction::Next => {
+            let Some(player) = crate::media::current_player() else { return };
+            let now = crate::media_tray::NowPlaying::from_view(&player, None);
+            if let Some(media) = crate::media_tray::click_action(Some(&now), action) {
+                crate::media::command(now.device, now.player_id, media, None);
+            }
+        }
+        TrayClickAction::PlayerApp => open_player_app(qt, false),
         TrayClickAction::Menu | TrayClickAction::None => {}
     }
+}
+
+/// Open the player's app, from a tray icon (#1100): a player on this PC
+/// opens or comes to the front; a phone's, or one this PC can't open, shows
+/// Now playing, beside the media icon when the click came from there.
+fn open_player_app(qt: &CxxQtThread<qobject::AppController>, from_media_tray: bool) {
+    use crate::media_tray::{NowPlaying, PlayerApp, player_app};
+    let now = crate::media::current_player().map(|player| NowPlaying::from_view(&player, None));
+    match player_app(now.as_ref(), crate::media::can_open_app()) {
+        PlayerApp::Pc { player_id, title } => {
+            let qt = qt.clone();
+            let _ = std::thread::Builder::new().name("open-player-app".into()).spawn(move || {
+                if !crate::win::media_sessions::open_app(&player_id, &title) {
+                    show_now_playing(&qt, from_media_tray);
+                }
+            });
+        }
+        PlayerApp::NowPlaying => show_now_playing(qt, from_media_tray),
+    }
+}
+
+/// Opens Now playing, beside the media icon when `from_media_tray` (Windows).
+fn show_now_playing(qt: &CxxQtThread<qobject::AppController>, from_media_tray: bool) {
+    let _ = qt.queue(move |mut object| {
+        #[cfg(windows)]
+        {
+            if from_media_tray && !object.media_flyout_open {
+                object.as_mut().rust_mut().media_flyout_from_media_tray = true;
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = from_media_tray;
+        object.as_mut().open_media_flyout(false);
+    });
 }
 
 /// Opens the main window with the Command palette, from the tray's menu or a click on it.

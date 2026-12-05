@@ -324,6 +324,13 @@ pub enum TrayClickAction {
     Menu,
     /// Play or pause what's playing.
     PlayPause,
+    /// The previous track of what's playing (#1100).
+    Previous,
+    /// The next track of what's playing (#1100).
+    Next,
+    /// Bring up the app that's playing: a player on this PC opens or comes to
+    /// the front where the system allows it; otherwise Now playing opens (#1100).
+    PlayerApp,
     /// Open the main window on one of its pages (#992).
     PageMessages,
     PageCalls,
@@ -345,6 +352,9 @@ impl TrayClickAction {
         Self::Mirror,
         Self::Menu,
         Self::PlayPause,
+        Self::Previous,
+        Self::Next,
+        Self::PlayerApp,
         Self::PageMessages,
         Self::PageCalls,
         Self::PageNotifications,
@@ -365,6 +375,9 @@ impl TrayClickAction {
             Self::Mirror => "mirror",
             Self::Menu => "menu",
             Self::PlayPause => "play_pause",
+            Self::Previous => "previous",
+            Self::Next => "next",
+            Self::PlayerApp => "player_app",
             Self::PageMessages => "page:messages",
             Self::PageCalls => "page:calls",
             Self::PageNotifications => "page:notifications",
@@ -460,6 +473,45 @@ tray_click!(
     TrayClickAction::None
 );
 
+tray_click!(
+    /// What a left-click on the media tray icon does (#1100).
+    MEDIA_TRAY_LEFT_CLICK,
+    media_tray_left_click,
+    set_media_tray_left_click,
+    default_media_tray_left_click,
+    normalize_media_tray_left_click,
+    TrayClickAction::PlayPause
+);
+tray_click!(
+    /// What a double-click on the media tray icon does. The same as its click,
+    /// so one click never waits for a second.
+    MEDIA_TRAY_DOUBLE_CLICK,
+    media_tray_double_click,
+    set_media_tray_double_click,
+    default_media_tray_double_click,
+    normalize_media_tray_double_click,
+    TrayClickAction::PlayPause
+);
+tray_click!(
+    /// What a middle-click on the media tray icon does.
+    MEDIA_TRAY_MIDDLE_CLICK,
+    media_tray_middle_click,
+    set_media_tray_middle_click,
+    default_media_tray_middle_click,
+    normalize_media_tray_middle_click,
+    TrayClickAction::Next
+);
+tray_click!(
+    /// What a middle double-click on the media tray icon does: the previous
+    /// track (#1100), so a middle-click waits a moment before it skips ahead.
+    MEDIA_TRAY_MIDDLE_DOUBLE_CLICK,
+    media_tray_middle_double_click,
+    set_media_tray_middle_double_click,
+    default_media_tray_middle_double_click,
+    normalize_media_tray_middle_double_click,
+    TrayClickAction::Previous
+);
+
 /// The double-click setting for a settings file from before it existed: a
 /// double-click opened NectarLink when a left-click did, and added nothing
 /// when a left-click showed Now playing. "none" keeps that, and keeps one
@@ -470,6 +522,41 @@ fn legacy_tray_double_click(left: &str) -> String {
     } else {
         default_tray_double_click()
     }
+}
+
+/// What media playing on this PC does while a phone call rings or goes on
+/// (#1090), as saved in settings.json.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum CallMedia {
+    /// Paused, and played again when the call ends.
+    Pause,
+    /// This PC's volume goes down, and back to where it was when the call ends.
+    Lower,
+    /// Left alone.
+    Nothing,
+}
+
+impl CallMedia {
+    pub const ALL: &[Self] = &[Self::Pause, Self::Lower, Self::Nothing];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Pause => "pause",
+            Self::Lower => "lower",
+            Self::Nothing => "nothing",
+        }
+    }
+
+    /// The saved value, or Pause (what calls did before #1090) for anything else.
+    pub fn parse(value: &str) -> Self {
+        let value = value.trim();
+        Self::ALL.iter().copied().find(|m| m.key().eq_ignore_ascii_case(value)).unwrap_or(Self::Pause)
+    }
+}
+
+pub fn normalize_call_media(value: &str) -> String {
+    CallMedia::parse(value).key().to_owned()
 }
 tray_action!(
     /// What scrolling over the tray icon does.
@@ -1329,6 +1416,22 @@ pub struct Settings {
     /// The media tray icon stays when nothing plays, instead of going away.
     #[serde(alias = "media_tray_keep")]
     pub media_tray_keep: bool,
+    /// What left-clicking the media tray icon does (#1100): a [`TrayClickAction`]
+    /// key, "play_pause" by default.
+    #[serde(default = "default_media_tray_left_click", alias = "media_tray_left_click")]
+    pub media_tray_left_click: String,
+    /// What double-clicking the media tray icon does: a [`TrayClickAction`] key,
+    /// "play_pause" by default.
+    #[serde(default = "default_media_tray_double_click", alias = "media_tray_double_click")]
+    pub media_tray_double_click: String,
+    /// What middle-clicking the media tray icon does: a [`TrayClickAction`] key,
+    /// "next" by default.
+    #[serde(default = "default_media_tray_middle_click", alias = "media_tray_middle_click")]
+    pub media_tray_middle_click: String,
+    /// What a middle double-click on the media tray icon does: a
+    /// [`TrayClickAction`] key, "previous" by default.
+    #[serde(default = "default_media_tray_middle_double_click", alias = "media_tray_middle_double_click")]
+    pub media_tray_middle_double_click: String,
     /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
     #[serde(default, alias = "detailed_log")]
     pub detailed_log: bool,
@@ -1361,9 +1464,21 @@ pub struct Settings {
     /// are unaffected when off.
     #[serde(default = "default_true", alias = "show_chat_apps_in_messages")]
     pub show_chat_apps_in_messages: bool,
-    /// Pause PC media playback while a phone call is ringing or active.
+    /// Pause PC media playback while a phone call is ringing or active. What
+    /// versions before #1090 read; [`Settings::call_media`] is the setting now,
+    /// and this follows it (true for Pause).
     #[serde(alias = "pause_media_on_call", alias = "auto_pause_media")]
     pub pause_media_on_call: bool,
+    /// What PC media does during a phone call (#1090): a [`CallMedia`] key.
+    /// Empty in a file from before it, which [`Settings::sanitized`] fills in
+    /// from `pause_media_on_call`.
+    #[serde(default, alias = "call_media")]
+    pub call_media: String,
+    /// Leave PC media alone while a call rings that the phone keeps quiet: its
+    /// Do Not Disturb holds it back, or its ringer is on vibrate or silent
+    /// (#1090). Answering the call still pauses or lowers it. On by default.
+    #[serde(default = "default_true", alias = "call_media_skip_quiet")]
+    pub call_media_skip_quiet: bool,
     /// Play one at a time (#867): pressing Play in NectarLink first pauses
     /// every other player it shows, this PC's and the phones'.
     #[serde(alias = "exclusive_playback")]
@@ -1842,6 +1957,10 @@ impl Default for Settings {
             tray_hover: default_tray_hover(),
             media_tray: false,
             media_tray_keep: false,
+            media_tray_left_click: default_media_tray_left_click(),
+            media_tray_double_click: default_media_tray_double_click(),
+            media_tray_middle_click: default_media_tray_middle_click(),
+            media_tray_middle_double_click: default_media_tray_middle_double_click(),
             detailed_log: false,
             local_contacts_system: false,
             auto_clipboard: true,
@@ -1852,6 +1971,8 @@ impl Default for Settings {
             mark_read_on_phone: false,
             show_chat_apps_in_messages: true,
             pause_media_on_call: true,
+            call_media: CallMedia::Pause.key().to_owned(),
+            call_media_skip_quiet: true,
             exclusive_playback: false,
             discord_presence: false,
             mute_while_watched: true,
@@ -2018,6 +2139,18 @@ impl Settings {
         self.tray_double_click = normalize_tray_double_click(&self.tray_double_click);
         self.tray_middle_click = normalize_tray_middle_click(&self.tray_middle_click);
         self.tray_middle_double_click = normalize_tray_middle_double_click(&self.tray_middle_double_click);
+        self.media_tray_left_click = normalize_media_tray_left_click(&self.media_tray_left_click);
+        self.media_tray_double_click = normalize_media_tray_double_click(&self.media_tray_double_click);
+        self.media_tray_middle_click = normalize_media_tray_middle_click(&self.media_tray_middle_click);
+        self.media_tray_middle_double_click =
+            normalize_media_tray_middle_double_click(&self.media_tray_middle_double_click);
+        // A file from before #1090 says only whether calls pause media.
+        if self.call_media.trim().is_empty() {
+            let legacy = if self.pause_media_on_call { CallMedia::Pause } else { CallMedia::Nothing };
+            self.call_media = legacy.key().to_owned();
+        }
+        self.call_media = normalize_call_media(&self.call_media);
+        self.pause_media_on_call = CallMedia::parse(&self.call_media) == CallMedia::Pause;
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
@@ -2058,6 +2191,10 @@ impl Settings {
         set_tray_double_click(&self.tray_double_click);
         set_tray_middle_click(&self.tray_middle_click);
         set_tray_middle_double_click(&self.tray_middle_double_click);
+        set_media_tray_left_click(&self.media_tray_left_click);
+        set_media_tray_double_click(&self.media_tray_double_click);
+        set_media_tray_middle_click(&self.media_tray_middle_click);
+        set_media_tray_middle_double_click(&self.media_tray_middle_double_click);
         set_tray_wheel(&self.tray_wheel);
         set_tray_hover(&self.tray_hover);
         set_media_tray(self.media_tray, self.media_tray_keep);
@@ -2372,6 +2509,10 @@ mod tests {
             tray_hover: "flyout".into(),
             media_tray: true,
             media_tray_keep: true,
+            media_tray_left_click: "player_app".into(),
+            media_tray_double_click: "flyout".into(),
+            media_tray_middle_click: "previous".into(),
+            media_tray_middle_double_click: "none".into(),
             detailed_log: true,
             local_contacts_system: true,
             auto_clipboard: false,
@@ -2382,6 +2523,8 @@ mod tests {
             mark_read_on_phone: true,
             show_chat_apps_in_messages: false,
             pause_media_on_call: false,
+            call_media: "lower".into(),
+            call_media_skip_quiet: false,
             exclusive_playback: true,
             discord_presence: true,
             mute_while_watched: false,
@@ -2810,6 +2953,8 @@ mod tests {
         assert!(s.clear_copied_otp, "a code copied automatically is cleared unless turned off");
         assert!(!s.type_otp_hotkey_on);
         assert!(!s.pause_media_on_call);
+        assert_eq!(s.call_media, "nothing", "media that didn't pause for calls is left alone");
+        assert!(s.call_media_skip_quiet);
         assert!(s.sync_dnd);
 
         // 6. Commit 9e2154b (+ timelineRetentionDays) & 70da2e8 (+ continuity/palette hotkeys) & ebe0012 (+ shelfHotkey)
@@ -2887,6 +3032,7 @@ mod tests {
         assert!(!s.auto_clipboard);
         assert!(s.auto_copy_otp);
         assert!(!s.pause_media_on_call);
+        assert_eq!(s.call_media, "nothing");
 
         // 8. Empty `{}` object and unknown legacy enum values (`"theme": "sepia"`, `"accent": "ultraviolet"`)
         // A settings file, even an empty one, is an existing install: the
@@ -3274,6 +3420,9 @@ mod tests {
             "mirror",
             "menu",
             "play_pause",
+            "previous",
+            "next",
+            "player_app",
             "page:messages",
             "page:calls",
             "page:notifications",
@@ -3289,6 +3438,10 @@ mod tests {
             assert_eq!(normalize_tray_double_click(key), key);
             assert_eq!(normalize_tray_middle_click(&key.to_uppercase()), key);
             assert_eq!(normalize_tray_middle_double_click(key), key);
+            assert_eq!(normalize_media_tray_left_click(key), key);
+            assert_eq!(normalize_media_tray_double_click(key), key);
+            assert_eq!(normalize_media_tray_middle_click(key), key);
+            assert_eq!(normalize_media_tray_middle_double_click(key), key);
         }
         assert_eq!(TrayClickAction::parse(" Mirror "), Some(TrayClickAction::Mirror));
         assert_eq!(TrayClickAction::parse("volume"), None);
@@ -3305,6 +3458,106 @@ mod tests {
                 None => assert!(!action.key().starts_with("page:"), "{}", action.key()),
             }
         }
+    }
+
+    #[test]
+    fn the_media_tray_clicks_keep_what_they_did_and_add_previous() {
+        let dir = tempfile::tempdir().unwrap();
+        // A file from before #1100: play or pause, next, and now previous on a middle double-click.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mediaTray": true }"#).unwrap();
+        let old = Settings::load(dir.path());
+        assert_eq!(old.media_tray_left_click, "play_pause");
+        assert_eq!(old.media_tray_double_click, "play_pause", "one click never waits");
+        assert_eq!(old.media_tray_middle_click, "next");
+        assert_eq!(old.media_tray_middle_double_click, "previous");
+        let def = Settings::default();
+        assert_eq!(
+            [
+                def.media_tray_left_click.as_str(),
+                def.media_tray_double_click.as_str(),
+                def.media_tray_middle_click.as_str(),
+                def.media_tray_middle_double_click.as_str(),
+            ],
+            ["play_pause", "play_pause", "next", "previous"]
+        );
+        // The main icon's clicks are their own.
+        assert_eq!(def.tray_left_click, "open");
+
+        fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{ "mediaTrayLeftClick": "bogus", "mediaTrayDoubleClick": "", "mediaTrayMiddleClick": "bogus", "mediaTrayMiddleDoubleClick": "bogus" }"#,
+        )
+        .unwrap();
+        let sanitized = Settings::load(dir.path());
+        assert_eq!(sanitized.media_tray_left_click, "play_pause");
+        assert_eq!(sanitized.media_tray_double_click, "play_pause");
+        assert_eq!(sanitized.media_tray_middle_click, "next");
+        assert_eq!(sanitized.media_tray_middle_double_click, "previous");
+
+        let custom = Settings {
+            media_tray_left_click: "player_app".into(),
+            media_tray_double_click: "flyout".into(),
+            media_tray_middle_click: "next".into(),
+            media_tray_middle_double_click: "none".into(),
+            ..Settings::default()
+        };
+        custom.save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(text.contains("\"mediaTrayLeftClick\": \"player_app\""), "{text}");
+        let reloaded = Settings::load(dir.path());
+        assert_eq!(reloaded.media_tray_left_click, "player_app");
+        assert_eq!(reloaded.media_tray_double_click, "flyout");
+        assert_eq!(reloaded.media_tray_middle_click, "next");
+        assert_eq!(reloaded.media_tray_middle_double_click, "none");
+    }
+
+    #[test]
+    fn call_media_comes_from_the_old_switch_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        let def = Settings::default();
+        assert_eq!(def.call_media, "pause", "calls pause media, as before #1090");
+        assert!(def.pause_media_on_call);
+        assert!(def.call_media_skip_quiet);
+
+        // Files from before #1090: the switch decides.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": true }"#).unwrap();
+        let on = Settings::load(dir.path());
+        assert_eq!(on.call_media, "pause");
+        assert!(on.call_media_skip_quiet, "quiet calls are left alone unless turned off");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": false }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).call_media, "nothing");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).call_media, "pause");
+
+        // Once chosen, the choice wins, and the old switch follows it for older versions.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": true, "callMedia": "lower" }"#)
+            .unwrap();
+        let lower = Settings::load(dir.path());
+        assert_eq!(lower.call_media, "lower");
+        assert!(!lower.pause_media_on_call);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": false, "callMedia": "bogus" }"#)
+            .unwrap();
+        let odd = Settings::load(dir.path());
+        assert_eq!(odd.call_media, "pause", "a value from a newer build");
+        assert!(odd.pause_media_on_call);
+
+        let custom = Settings {
+            call_media: "nothing".into(),
+            pause_media_on_call: false,
+            call_media_skip_quiet: false,
+            ..Settings::default()
+        };
+        custom.save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(
+            text.contains("\"callMedia\": \"nothing\"") && text.contains("\"callMediaSkipQuiet\": false"),
+            "{text}"
+        );
+        let reloaded = Settings::load(dir.path());
+        assert_eq!(reloaded.call_media, "nothing");
+        assert!(!reloaded.call_media_skip_quiet);
+        assert_eq!(CallMedia::parse(" LOWER "), CallMedia::Lower);
+        assert_eq!(normalize_call_media(""), "pause");
     }
 
     #[test]

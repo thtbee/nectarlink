@@ -20,7 +20,7 @@ The **Calls** page on your PC lets you see incoming phone calls with caller ID, 
 ### Handling Incoming Calls on Your PC
 
 1. When your phone rings, NectarLink displays an incoming call banner on your PC (and expands `Nectar Island` if enabled) showing the caller's name, phone number, and contact photo.
-2. If **Pause media during calls** is enabled in **Settings › Calls**, any music or video playing on your PC pauses automatically while the phone is ringing or in a call, and resumes when the call ends.
+2. **Media during calls** in **Settings › Calls** says what music or video playing on your PC does while the phone is ringing or in a call: it pauses (the default) and plays again when the call ends, its volume goes down and back, or nothing happens. A call your phone keeps quiet, because Do Not Disturb holds it back or the ringer is on vibrate or silent, leaves it playing until you answer.
 3. From the incoming call banner on your PC, you can:
    - Click **Answer** to pick up the call on your phone.
    - Click **Decline** to send the caller to voicemail.
@@ -77,7 +77,11 @@ It shows the microphone it records from (its name, and on a Mac its own sample r
 - **Calls toggle** (`Settings › Calls` on PC, **On** by default): Enables caller ID, call log sync, incoming call alerts, and call control for that phone.
 - **Contacts toggle** (`Settings › Calls` on PC, **On** by default): Syncs your phone's contacts so caller ID and the dialer show names and photos.
 - **Also use the Mac's Contacts** (`Settings › Calls` on a Mac, **Off** by default): Adds the people only the Mac's Contacts app knows (macOS asks once): a caller the phone has no name for gets their name and picture, in the call notification, on Home and in `Nectar Island`, and the dialer and the new-message box list them with the phone's. A person both have is one contact, with the phone's name. Numbers match however they're written, so `+33 6 12 34 56 78` and `06 12 34 56 78` are one number. These contacts never leave the Mac, and turning this off removes their pictures from NectarLink's cache.
-- **Pause media during calls** (`Settings › Calls` on PC, **On** by default): Automatically pauses active Windows media playback when a call rings or connects on your phone, and resumes playback when the call finishes unless you manually changed playback in the meantime.
+- **Media during calls** (`Settings › Calls` on PC, **Pause** by default): What PC media does when a call rings or connects on your phone.
+  - **Pause**: pauses what plays on the PC (Windows and Linux) and plays it again when the call finishes, unless you changed playback in the meantime.
+  - **Lower the volume**: turns this PC's volume down to a quarter and puts it back where it was when the call finishes, when NectarLink quits, or at the next start if it stopped during the call. If you change the volume during the call, your level is kept. If the call's sound moves to this PC, the volume comes back and the media pauses instead, so you hear the call.
+  - **Nothing**: media keeps playing.
+- **Not for calls my phone keeps quiet** (`Settings › Calls` on PC, **On** by default, shown unless **Media during calls** is **Nothing**): A call that doesn't ring on the phone leaves PC media alone until you answer it. That's a call Do Not Disturb holds back (the phone says so for each call, so a starred contact or repeat caller still counts as ringing), or any call while the ringer is on vibrate or silent, when the PC knows the ringer mode from **Phone controls**. Answering it pauses or lowers the media as usual.
 - **Island triggers › Calls** (`Settings › General` on PC, **On** by default when `Nectar Island` is enabled): Shows incoming and active phone calls inside the `Nectar Island` pill.
 
 ## Data and Privacy

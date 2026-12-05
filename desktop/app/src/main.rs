@@ -18,6 +18,7 @@ mod battery;
 mod bridge;
 mod call_audio;
 mod call_audio_test;
+mod call_volume;
 mod calls;
 mod camera_window;
 mod chat;
@@ -1034,6 +1035,8 @@ fn main() -> ExitCode {
     // Speakers muted for a phone when NectarLink last stopped come back (#1082).
     pc_mute::recover();
     pc_mute::set_wanted(settings.mute_while_watched);
+    // And a volume lowered for a call goes back to where it was (#1090).
+    call_volume::recover();
     settings.apply_runtime();
     clipboard::set_auto_send(settings.auto_clipboard);
     clipboard::set_history_enabled(settings.clipboard_history);
@@ -1047,7 +1050,7 @@ fn main() -> ExitCode {
     notifications::set_sync_dnd(settings.sync_dnd);
     notifications::set_hold_when_locked(settings.hold_when_locked);
     notifications::start_lock_watch();
-    calls::set_pause_media_on_call(settings.pause_media_on_call);
+    calls::set_call_media(&settings.call_media, settings.call_media_skip_quiet);
     media::set_exclusive_playback(settings.exclusive_playback);
     discord_presence::set_enabled(settings.discord_presence);
     recordings::init(&settings);
@@ -1262,6 +1265,7 @@ fn main() -> ExitCode {
     quit.at(Step::PcSound);
     pc_audio_stream::set_enabled(false);
     pc_mute::close();
+    call_volume::close();
     quit.at(Step::PcMirror);
     pc_mirror::stop_all();
     quit.at(Step::Photos);
