@@ -194,28 +194,30 @@ Item {
         readonly property real rBl: root.screenData && root.screenData.corners
             ? Math.max(3, root.screenData.corners.bl * width) : defaultCorner
         readonly property var phonePalette: Theme.phonePalette(root.deviceId)
-        // Hive keeps its own honey here too, whatever the phone's colors.
-        readonly property color seedColor: Theme.hive
-            ? Theme.primary
-            : phonePalette
-            ? Qt.color(phonePalette.primary)
-            : (root.accent && root.accent.length > 0 ? Qt.color(root.accent) : Theme.primary)
+        readonly property bool monochrome: !Theme.hive && !Theme.graphite && Preferences.seed === "black"
+        // Match the PC's chosen theme: Hive keeps its honey, Graphite and Monochrome stay neutral,
+        // and other Bloom/Glass/Fluent presets follow Theme.primary (which tracks the phone when
+        // "My phone's colors" is selected).
+        readonly property color seedColor: Theme.isPhoneSeed
+            ? (phonePalette ? Qt.color(phonePalette.primary)
+                : (root.accent && root.accent.length > 0 ? Qt.color(root.accent) : Theme.primary))
+            : Theme.primary
         readonly property color frameFill: Theme.hive
             ? (Theme.dark ? "#0E0E10" : "#2A2420")
-            : Theme.graphite
+            : (Theme.graphite || monochrome)
             ? (Theme.dark ? "#1B1D21" : "#282B30")
             : Qt.darker(seedColor, Theme.dark ? 2.8 : 2.3)
-        readonly property color frameStroke: Theme.graphite
+        readonly property color frameStroke: (Theme.graphite || monochrome)
             ? Theme.outline
             : Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.42)
         readonly property color screenTop: Theme.hive
             ? (Theme.dark ? "#3A2709" : "#FFE2BC")
-            : Theme.graphite
+            : (Theme.graphite || monochrome)
             ? (Theme.dark ? "#262930" : "#E4E7EC")
             : (Theme.dark ? Qt.darker(seedColor, 1.85) : Qt.lighter(seedColor, 1.35))
         readonly property color screenBottom: Theme.hive
             ? (Theme.dark ? "#141210" : "#F1C27F")
-            : Theme.graphite
+            : (Theme.graphite || monochrome)
             ? (Theme.dark ? "#17191D" : "#CFD4DC")
             : (Theme.dark ? Qt.darker(seedColor, 2.55) : Qt.darker(seedColor, 1.25))
         // Over a picture the screen is dark (its scrim), whatever the theme.
@@ -223,14 +225,13 @@ Item {
             ? "#FFFFFF"
             : Theme.hive
             ? (Theme.dark ? "#FFDDB3" : "#2C1600")
-            : (Theme.graphite && !Theme.dark ? "#1E2025" : "#FFFFFF")
+            : ((Theme.graphite || monochrome) && !Theme.dark ? "#1E2025" : "#FFFFFF")
         // The theme's own accent for "charging" (no green), light on a dark
         // screen and dark on a light one, as the ink is.
-        readonly property color screenAccent: (Theme.hive || Theme.graphite) && !Theme.dark && !root.showsPicture
+        readonly property color screenAccent: (Theme.hive || Theme.graphite || monochrome) && !Theme.dark && !root.showsPicture
             ? Theme.primary : Theme.primaryOnDark
-        // Graphite's light screen, where the wells under the ring and the
-        // pill are a light grey rather than dark glass.
-        readonly property bool lightScreen: Theme.graphite && !Theme.dark && !root.showsPicture
+        // Graphite and Monochrome light screens use a light grey well instead of dark glass.
+        readonly property bool lightScreen: (Theme.graphite || monochrome) && !Theme.dark && !root.showsPicture
         readonly property real screenCornerTl: Math.max(2, rTl - bezel)
         readonly property real screenCornerTr: Math.max(2, rTr - bezel)
         readonly property real screenCornerBr: Math.max(2, rBr - bezel)

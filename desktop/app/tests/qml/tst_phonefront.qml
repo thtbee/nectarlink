@@ -108,5 +108,28 @@ Item {
             show({ screen: { aspect: 1.6, cutouts: [{ x: 0.48, y: 0.01, w: 0.04, h: 0.05 }] }, kind: "tablet" })
             verify(front.art.cutoutSvg.length > 0)
         }
+
+        function test_phone_mockup_follows_pc_theme_including_monochrome() {
+            Preferences.theme = "bloom"
+            Preferences.colorMode = "dark"
+            Preferences.seed = "black"
+            front.accent = "#B7791F"
+            waitForRendering(front)
+            verify(front.art.monochrome)
+            compare(front.art.frameFill, Qt.color("#1B1D21"))
+            compare(front.art.screenTop, Qt.color("#262930"))
+
+            Preferences.seed = "ocean"
+            waitForRendering(front)
+            verify(!front.art.monochrome)
+            compare(front.art.seedColor, Theme.primary)
+
+            Preferences.seed = "phone"
+            waitForRendering(front)
+            compare(front.art.seedColor, Qt.color("#B7791F"))
+
+            Preferences.seed = ""
+            Preferences.colorMode = "light"
+        }
     }
 }

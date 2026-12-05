@@ -56,6 +56,7 @@ import java.util.Locale
 internal fun normalizeArgbSeed(argb: Int): UInt = (argb.toUInt() or 0xFF00_0000u)
 
 private val PRESET_SEEDS = mapOf(
+    "black" to 0xFF18_181Cu,
     "honey" to 0xFFB7_791Fu,
     "lavender" to 0xFF7E_6AA8u,
     "ocean" to 0xFF3D_7DA8u,
