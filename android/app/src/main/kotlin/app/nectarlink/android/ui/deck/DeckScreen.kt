@@ -53,6 +53,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -118,9 +119,6 @@ fun DeckScreen(
     var fullScreen by rememberSaveable(key = "deck_full_screen") { mutableStateOf(false) }
     var access by remember(device.id) { mutableStateOf(Core.RemoteAccess.Allowed) }
     var commandsDenied by remember(device.id) { mutableStateOf(false) }
-    // A restart or shut down tile waiting for "are you sure" (#490).
-    var confirming by remember(device.id) { mutableStateOf<DeckTile?>(null) }
-
     fun pressTile(tile: DeckTile) {
         // A macro with a command step is held back by the same switch as a command tile.
         val runsCommands = tile.kind == "run_command" || tile.kind == KIND_MACRO
@@ -145,32 +143,7 @@ fun DeckScreen(
         }
     }
 
-    confirming?.let { tile ->
-        val restart = tile.kind == KIND_RESTART
-        AlertDialog(
-            onDismissRequest = { confirming = null },
-            title = {
-                Text(
-                    stringResource(
-                        if (restart) R.string.deck_confirm_restart_title else R.string.deck_confirm_shut_down_title,
-                        device.name,
-                    ),
-                )
-            },
-            text = { Text(stringResource(R.string.deck_confirm_power_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirming = null
-                    pressTile(tile)
-                }) {
-                    Text(stringResource(if (restart) R.string.deck_confirm_restart else R.string.deck_confirm_shut_down))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirming = null }) { Text(stringResource(android.R.string.cancel)) }
-            },
-        )
-    }
+    val onTilePress = rememberDeckTilePress(device.id, device.name, canPress = { device.online }, onPress = ::pressTile)
 
     // The screen stays on while Deck is in use with its PC there: on a charger, or
     // for a while after each tap. Restore system bars on exit. Both are called
@@ -394,15 +367,7 @@ fun DeckScreen(
                             liveState = liveState,
                             compact = isLandscape,
                             enabled = device.online,
-                            onPress = {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                // Restart and shut down end what's running on the PC: asked first (#490).
-                                if (tile.kind == KIND_RESTART || tile.kind == KIND_SHUT_DOWN) {
-                                    confirming = tile
-                                } else {
-                                    pressTile(tile)
-                                }
-                            },
+                            onPress = { onTilePress(tile) },
                         )
                     }
                 }
@@ -414,6 +379,58 @@ fun DeckScreen(
 private const val KIND_RESTART = "restart_pc"
 private const val KIND_SHUT_DOWN = "shut_down_pc"
 private const val KIND_MACRO = "macro"
+
+/** A Deck button asks first for restart and shut down, wherever the tile is shown. */
+@Composable
+internal fun rememberDeckTilePress(
+    pcId: String,
+    pcName: String,
+    session: Any? = null,
+    canPress: (DeckTile) -> Boolean,
+    onPress: (DeckTile) -> Unit,
+): (DeckTile) -> Unit {
+    val view = LocalView.current
+    var confirming by remember(pcId, session) { mutableStateOf<DeckTile?>(null) }
+    confirming?.let { tile ->
+        val restart = tile.kind == KIND_RESTART
+        val available = canPress(tile)
+        LaunchedEffect(available) {
+            if (!available) confirming = null
+        }
+        AlertDialog(
+            onDismissRequest = { confirming = null },
+            title = {
+                Text(stringResource(
+                    if (restart) R.string.deck_confirm_restart_title else R.string.deck_confirm_shut_down_title,
+                    pcName,
+                ))
+            },
+            text = { Text(stringResource(R.string.deck_confirm_power_text)) },
+            confirmButton = {
+                TextButton(enabled = available, onClick = {
+                    confirming = null
+                    if (canPress(tile)) onPress(tile)
+                }) {
+                    Text(stringResource(if (restart) R.string.deck_confirm_restart else R.string.deck_confirm_shut_down))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = null }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
+
+    return { tile ->
+        if (canPress(tile)) {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            if (tile.kind == KIND_RESTART || tile.kind == KIND_SHUT_DOWN) {
+                confirming = tile
+            } else {
+                onPress(tile)
+            }
+        }
+    }
+}
 
 /** The shade at the bottom of a tile's picture, under its label. */
 private val PICTURE_SHADE = Color.Black.copy(alpha = 0.7f)
@@ -612,7 +629,7 @@ private fun tilePalette(
 }
 
 @Composable
-private fun liveBadgeText(tile: DeckTile, state: DeckState): String? = when (tile.kind) {
+internal fun liveBadgeText(tile: DeckTile, state: DeckState): String? = when (tile.kind) {
     // On and off in turn (#640).
     "toggle" -> stringResource(if (tile.id in state.togglesOn) R.string.deck_on else R.string.deck_off)
     "media_play_pause" -> stringResource(if (state.playing) R.string.deck_playing else R.string.deck_paused)
@@ -628,7 +645,7 @@ private fun liveBadgeText(tile: DeckTile, state: DeckState): String? = when (til
     else -> null
 }
 
-private fun isLiveHighlighted(tile: DeckTile, state: DeckState): Boolean = when (tile.kind) {
+internal fun isLiveHighlighted(tile: DeckTile, state: DeckState): Boolean = when (tile.kind) {
     "toggle" -> tile.id in state.togglesOn
     "media_play_pause" -> state.playing
     "volume_mute" -> state.muted
@@ -643,6 +660,12 @@ private fun effectiveIcon(tile: DeckTile, state: DeckState): String = when {
     tile.kind == "toggle" && tile.icon == "toggle" && tile.id in state.togglesOn -> "toggle_on"
     else -> tile.icon
 }
+
+internal fun deckTileIcon(tile: DeckTile, state: DeckState? = null): Int =
+    NectarIcons.forDeckIcon(
+        name = if (state == null) tile.icon else effectiveIcon(tile, state),
+        highlighted = state != null && isLiveHighlighted(tile, state),
+    )
 
 /**
  * The picture `image` of a tile on PC `deviceId`'s Deck (#490), or null while
@@ -677,7 +700,7 @@ private fun DeckTileButton(
     val badge = liveBadgeText(tile, liveState)
     val highlighted = isLiveHighlighted(tile, liveState)
     val palette = tilePalette(tile.color, highlighted)
-    val iconName = effectiveIcon(tile, liveState)
+    val currentOnPress by rememberUpdatedState(onPress)
 
     var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
@@ -714,7 +737,7 @@ private fun DeckTileButton(
                 contentDescription = a11yDescription
                 if (enabled) {
                     onClick(label = a11yDescription) {
-                        onPress()
+                        currentOnPress()
                         true
                     }
                 }
@@ -726,7 +749,7 @@ private fun DeckTileButton(
                         pressed = true
                         try {
                             if (tryAwaitRelease()) {
-                                onPress()
+                                currentOnPress()
                             }
                         } finally {
                             pressed = false
@@ -770,7 +793,7 @@ private fun DeckTileButton(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            painter = painterResource(NectarIcons.forDeckIcon(iconName, highlighted = highlighted)),
+                            painter = painterResource(deckTileIcon(tile, liveState)),
                             contentDescription = null,
                             tint = palette.fg,
                             modifier = Modifier.size(if (compact) NectarIconSize.Sm else NectarIconSize.Md),
@@ -853,6 +876,10 @@ internal fun defaultDeckLabel(label: String): Int? = when (label) {
     "Macro" -> R.string.deck_default_macro
     else -> null
 }
+
+@Composable
+internal fun deckTileLabel(tile: DeckTile): String =
+    defaultDeckLabel(tile.label)?.let { stringResource(it) } ?: tile.label
 
 private fun localizedDefaults(layout: DeckLayout, context: android.content.Context) = layout.copy(
     pages = layout.pages.map { page ->

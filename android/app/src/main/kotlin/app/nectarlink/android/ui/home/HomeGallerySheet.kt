@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -148,14 +149,13 @@ internal fun HomeGallerySheet(
                     val spec = specById.getValue(card.id)
                     val canUp = HomeLayoutRules.canMoveStep(layout, card.id, -1, visibleLanes = 1)
                     val canDown = HomeLayoutRules.canMoveStep(layout, card.id, +1, visibleLanes = 1)
-                    GalleryOnHomeRow(
-                        card = card,
-                        spec = spec,
-                        canMoveUp = canUp && idx > 0,
-                        canMoveDown = canDown && idx < onHome.lastIndex,
-                        onMoveUp = { onMoveCard(card.id, -1) },
-                        onMoveDown = { onMoveCard(card.id, +1) },
-                        onHide = { onHideCard(card.id) },
+                    GalleryOrderRow(
+                        title = stringResource(homeCardTitleRes(card.id)),
+                        subtitle = stringResource(if (spec.hideable) cardSizeNameRes(card.size) else R.string.home_always_on_home),
+                        icon = homeCardIcon(card.id),
+                        onMoveUp = if (canUp && idx > 0) ({ onMoveCard(card.id, -1) }) else null,
+                        onMoveDown = if (canDown && idx < onHome.lastIndex) ({ onMoveCard(card.id, +1) }) else null,
+                        onHide = if (spec.hideable) ({ onHideCard(card.id) }) else null,
                     )
                 }
             }
@@ -306,14 +306,11 @@ private fun GalleryAddRow(
 }
 
 @Composable
-private fun GalleryOnHomeRow(
-    card: HomeCardEntry,
-    spec: CardSpec,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onHide: () -> Unit,
+internal fun GalleryEditorRow(
+    title: String,
+    subtitle: String,
+    @DrawableRes icon: Int,
+    actions: @Composable () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
@@ -329,7 +326,7 @@ private fun GalleryOnHomeRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
-                painter = painterResource(homeCardIcon(card.id)),
+                painter = painterResource(icon),
                 contentDescription = null,
                 tint = scheme.primary,
                 modifier = Modifier.size(NectarIconSize.Sm),
@@ -337,57 +334,68 @@ private fun GalleryOnHomeRow(
             Spacer(Modifier.width(6.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(homeCardTitleRes(card.id)),
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val sub = if (!spec.hideable) {
-                    stringResource(R.string.home_always_on_home)
-                } else {
-                    stringResource(cardSizeNameRes(card.size))
-                }
                 Text(
-                    text = sub,
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(
-                onClick = onMoveUp,
-                enabled = canMoveUp,
-                modifier = Modifier.size(34.dp),
+            actions()
+        }
+    }
+}
+
+@Composable
+internal fun GalleryOrderRow(
+    title: String,
+    subtitle: String,
+    @DrawableRes icon: Int,
+    onMoveUp: (() -> Unit)?,
+    onMoveDown: (() -> Unit)?,
+    onHide: (() -> Unit)?,
+    extraAction: @Composable () -> Unit = {},
+) {
+    GalleryEditorRow(title, subtitle, icon) {
+        IconButton(
+            onClick = { onMoveUp?.invoke() },
+            enabled = onMoveUp != null,
+            modifier = Modifier.size(34.dp),
+        ) {
+            Icon(
+                painter = painterResource(NectarIcons.ArrowUp),
+                contentDescription = stringResource(R.string.home_move_up),
+                modifier = Modifier.size(NectarIconSize.Sm),
+            )
+        }
+        IconButton(
+            onClick = { onMoveDown?.invoke() },
+            enabled = onMoveDown != null,
+            modifier = Modifier.size(34.dp),
+        ) {
+            Icon(
+                painter = painterResource(NectarIcons.ArrowDown),
+                contentDescription = stringResource(R.string.home_move_down),
+                modifier = Modifier.size(NectarIconSize.Sm),
+            )
+        }
+        extraAction()
+        if (onHide != null) {
+            TextButton(
+                onClick = onHide,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.heightIn(min = 34.dp),
             ) {
-                Icon(
-                    painter = painterResource(NectarIcons.ArrowUp),
-                    contentDescription = stringResource(R.string.home_move_up),
-                    modifier = Modifier.size(NectarIconSize.Sm),
+                Text(
+                    text = stringResource(R.string.home_hide),
+                    style = MaterialTheme.typography.labelMedium,
                 )
-            }
-            IconButton(
-                onClick = onMoveDown,
-                enabled = canMoveDown,
-                modifier = Modifier.size(34.dp),
-            ) {
-                Icon(
-                    painter = painterResource(NectarIcons.ArrowDown),
-                    contentDescription = stringResource(R.string.home_move_down),
-                    modifier = Modifier.size(NectarIconSize.Sm),
-                )
-            }
-            if (spec.hideable) {
-                TextButton(
-                    onClick = onHide,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.heightIn(min = 34.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_hide),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
             }
         }
     }

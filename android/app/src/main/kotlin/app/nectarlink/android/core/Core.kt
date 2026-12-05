@@ -1236,6 +1236,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 app.nectarlink.android.chat.ChatNotifications.cancel(context, event.id)
                 app.nectarlink.android.notifications.PcBatteryAlerts.forget(context, event.id)
                 app.nectarlink.android.ui.remote.PcControlModePrefs.forget(context, event.id)
+                app.nectarlink.android.ui.remote.ScreenControlsPrefs.forget(context, event.id)
                 _chatUnsupported.update { it - event.id }
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
@@ -3936,6 +3937,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun unpair(id: String) {
         app.nectarlink.android.clipboard.ClipboardPeers.forget(context, id)
         app.nectarlink.android.ui.remote.PcControlModePrefs.forget(context, id)
+        app.nectarlink.android.ui.remote.ScreenControlsPrefs.forget(context, id)
         command { it.unpair(id) }
     }
 
