@@ -50,7 +50,9 @@ mod logging;
 mod mark;
 mod media;
 mod media_file;
-#[cfg(any(windows, target_os = "linux"))]
+// The media icon's logic. macOS has no media icon, but its tray clicks
+// (#1100) use the click and player-app choices.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 mod media_tray;
 #[cfg(any(target_os = "macos", test))]
 mod menu_bar_island;
