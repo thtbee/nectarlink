@@ -11,7 +11,6 @@ import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.database.Cursor
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -332,7 +331,11 @@ internal class PhoneCalls(
 
     /** A JPEG of at most 64 KB. */
     private fun photoBytes(uri: Uri): ByteArray? {
-        val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: return null
+        val bitmap = app.nectarlink.android.contacts.ContactPhotoDecode.decode(
+            context.contentResolver,
+            uri,
+            CALL_PHOTO_EDGE,
+        ) ?: return null
         return try {
             generateSequence(90) { it - 15 }.takeWhile { it >= 45 }
                 .map { quality -> ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray() }
@@ -709,6 +712,8 @@ internal class PhoneCalls(
             return text.substring(0, i)
         }
         private const val MAX_PHOTO_BYTES = 64 * 1024
+        /** A caller photo is decoded near this many pixels, plenty for a call banner. */
+        private const val CALL_PHOTO_EDGE = 512
         private const val MAX_LOG_PAGE = 100
         /** How long the call log takes to have the call that just ended. */
         private const val LOG_DELAY_MS = 1500L
