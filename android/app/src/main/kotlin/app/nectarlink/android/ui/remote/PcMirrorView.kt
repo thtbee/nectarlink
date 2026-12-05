@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -58,6 +59,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -151,6 +153,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -1669,7 +1672,6 @@ internal fun PcMirrorView(
         }
     }
 
-    val customNormal = screenControls.normal.actions != ScreenControls.Default.normal.actions
     val customFullscreen = screenControls.fullscreen != ScreenControls.Default.fullscreen
     val normalActions = screenControls.normal.actions.filter { it in buttons }
     val leftActions = screenControls.fullscreen.leftActions.filter { it in buttons }
@@ -2593,51 +2595,23 @@ internal fun PcMirrorView(
 
                 // Portrait action bar
                 if (!isFullScreen && controlsEnabled && !captureFailed) {
-                    if (normalActions.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth()
-                                .then(if (customNormal) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            for (id in normalActions) key(id) {
-                                val button = buttons.getValue(id)
-                                val compactLabel = id == Builtin.Monitor || id == Builtin.Quality
-                                val size = when {
-                                    customNormal -> Modifier.widthIn(max = 220.dp)
-                                    compactLabel -> Modifier
-                                    else -> Modifier.weight(1f)
-                                }
-                                val buttonModifier = size.semantics {
-                                    contentDescription = button.description
-                                    if (id is ScreenAction.Deck) button.selected?.let { selected = it }
-                                }
-                                val padding = PaddingValues(horizontal = if (compactLabel) 10.dp else 8.dp, vertical = 10.dp)
-                                val label: @Composable RowScope.() -> Unit = {
-                                    if (id is ScreenAction.Deck) ViewerButtonIcon(button)
-                                    FitLabel(button.label)
-                                }
-                                if (id == Builtin.Keyboard || button.selected == true) {
-                                    FilledTonalButton(
-                                        onClick = button.onClick,
-                                        modifier = buttonModifier,
-                                        enabled = button.enabled,
-                                        contentPadding = padding,
-                                        content = label,
-                                    )
-                                } else {
-                                    OutlinedButton(
-                                        onClick = button.onClick,
-                                        modifier = buttonModifier,
-                                        enabled = button.enabled,
-                                        contentPadding = padding,
-                                        content = label,
-                                    )
-                                }
+                    val showSound = soundOffered && !hideSoundRow
+                    if (normalActions.isNotEmpty() || showSound) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (normalActions.isNotEmpty()) {
+                                // Measure after the fixed input and sound rows. The video itself
+                                // still takes whatever is left in the viewer's column.
+                                PortraitActions(
+                                    actions = normalActions,
+                                    buttons = buttons,
+                                    streamAspect = streamAspect,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                            }
+                            if (showSound) {
+                                SoundOnPhoneRow(checked = soundOn, onCheckedChange = ::setSoundOn)
                             }
                         }
-                    }
-                    if (soundOffered && !hideSoundRow) {
-                        SoundOnPhoneRow(checked = soundOn, onCheckedChange = ::setSoundOn)
                     }
                 }
             }
@@ -2708,6 +2682,110 @@ internal fun PcMirrorView(
                         ExpandCollapseIcon(isFullScreen = true)
                     }
                 }
+            }
+        }
+    }
+}
+
+internal fun screenControlRowSizes(count: Int, capacity: Int): List<Int> {
+    if (count == 0) return emptyList()
+    val rows = (count - 1) / capacity + 1
+    val base = count / rows
+    val remainder = count % rows
+    return List(rows) { if (it < remainder) base + 1 else base }
+}
+
+@Composable
+private fun PortraitActions(
+    actions: List<ScreenAction>,
+    buttons: Map<ScreenAction, ViewerButton>,
+    streamAspect: Float,
+    modifier: Modifier,
+) {
+    val gap = 8.dp
+    val iconGap = 4.dp
+    val verticalPadding = 10.dp
+    val density = LocalDensity.current
+    val lineHeight = with(density) { MaterialTheme.typography.labelLarge.lineHeight.toDp() }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val minButtonWidth = with(density) { maxOf(48.dp, 16.dp + 36.sp.toDp()) }
+        val capacity = ((maxWidth + gap) / (minButtonWidth + gap)).toInt().coerceIn(1, 5)
+        val rowSizes = remember(actions.size, capacity) { screenControlRowSizes(actions.size, capacity) }
+        val contentHeight = if (actions.any { it is ScreenAction.Deck }) {
+            NectarIconSize.Sm + iconGap + lineHeight * 2
+        } else {
+            lineHeight
+        }
+        val minRowHeight = maxOf(48.dp, verticalPadding * 2 + contentHeight)
+        val available = (maxHeight - 10.dp).coerceAtLeast(0.dp) // Gap to the video.
+        val frameHeight = maxWidth / streamAspect
+        val videoRoomWithOneRow = (available - minRowHeight).coerceAtLeast(available / 3)
+        val minVideoHeight = minOf(frameHeight, 96.dp, videoRoomWithOneRow)
+        val panelHeight = minOf(available - minVideoHeight, maxOf(minRowHeight, available - frameHeight))
+
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = panelHeight).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            var start = 0
+            for (size in rowSizes) {
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    for (id in actions.subList(start, start + size)) key(id) {
+                        val button = buttons.getValue(id)
+                        val buttonModifier = Modifier.weight(1f).fillMaxHeight().semantics {
+                            contentDescription = button.description
+                            if (id is ScreenAction.Deck) button.selected?.let { selected = it }
+                        }
+                        val compactLabel = id == Builtin.Monitor || id == Builtin.Quality
+                        val padding = PaddingValues(horizontal = if (compactLabel) 10.dp else 8.dp, vertical = verticalPadding)
+                        val label: @Composable RowScope.() -> Unit = {
+                            if (id is ScreenAction.Deck) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(iconGap),
+                                ) {
+                                    button.icon?.let { icon ->
+                                        Icon(
+                                            painterResource(icon),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(NectarIconSize.Sm),
+                                        )
+                                    }
+                                    Text(
+                                        button.label,
+                                        textAlign = TextAlign.Center,
+                                        minLines = 2,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            } else {
+                                FitLabel(button.label)
+                            }
+                        }
+                        if (id == Builtin.Keyboard || button.selected == true) {
+                            FilledTonalButton(
+                                onClick = button.onClick,
+                                modifier = buttonModifier,
+                                enabled = button.enabled,
+                                contentPadding = padding,
+                                content = label,
+                            )
+                        } else {
+                            OutlinedButton(
+                                onClick = button.onClick,
+                                modifier = buttonModifier,
+                                enabled = button.enabled,
+                                contentPadding = padding,
+                                content = label,
+                            )
+                        }
+                    }
+                }
+                start += size
             }
         }
     }
