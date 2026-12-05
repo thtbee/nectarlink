@@ -116,9 +116,9 @@ Window {
     readonly property bool pointerOnPill: pillHover.hovered
         || (claimed && awayMs === 0)
         || (yielding && restedMs > 0)
-    // Taken once, not bound: a binding could catch up before onCountChanged
+    // Taken once, not bound: a binding could catch up before onAlertRevisionChanged
     // runs, and the first notification after starting wouldn't show.
-    property int lastNotificationCount: 0
+    property int lastNotificationAlertRevision: 0
     Timer {
         id: notificationToastTimer
         interval: islandWin.notificationToastMs
@@ -156,20 +156,25 @@ Window {
     }
     Connections {
         target: NotificationList
-        function onCountChanged() {
-            const cur = NotificationList.count
-            if (cur > islandWin.lastNotificationCount && Preferences.nectarIslandNotifications
+        function onAlertRevisionChanged() {
+            const cur = NotificationList.alertRevision
+            if (cur !== islandWin.lastNotificationAlertRevision
+                && NotificationList.alertCount > 0
+                && Preferences.nectarIslandNotifications
                 && !AppController.notificationsPaused) {
                 islandWin.notificationToastExpired = false
                 islandWin.notificationToastActive = true
                 notificationToastTimer.restart()
                 islandWin.peek()
-            } else if (cur === 0) {
+            }
+            islandWin.lastNotificationAlertRevision = cur
+        }
+        function onAlertCountChanged() {
+            if (NotificationList.alertCount === 0) {
                 notificationToastTimer.stop()
                 islandWin.notificationToastExpired = false
                 islandWin.notificationToastActive = false
             }
-            islandWin.lastNotificationCount = cur
         }
     }
 
@@ -507,7 +512,7 @@ Window {
         if (Preferences.nectarIslandTransfers && ((TransferList.active > 0 && !allTransfersDismissed) || transferJustFinished)) return "transfer"
         if (Preferences.nectarIslandMedia && hasMediaCandidate) return "media"
         // In the menu bar notifications stay banners.
-        if (Preferences.nectarIslandNotifications && !inMenuBar && notificationToastActive && NotificationList.count > 0) return "notification"
+        if (Preferences.nectarIslandNotifications && !inMenuBar && notificationToastActive && NotificationList.alertCount > 0) return "notification"
         if (Preferences.nectarIslandTransfers && TransferList.waitingCount > 0) return "waiting"
         return "idle"
     }
@@ -657,7 +662,7 @@ Window {
     }
 
     Component.onCompleted: {
-        lastNotificationCount = NotificationList.count
+        lastNotificationAlertRevision = NotificationList.alertRevision
         AppController.setIslandTakesAlerts(takesAlerts)
         pushMenuBar()
         Qt.callLater(() => {
@@ -901,7 +906,7 @@ Window {
                 ? NotificationList.latestTitle
                 : (NotificationList.latestApp.length > 0
                     ? NotificationList.latestApp
-                    : qsTr("%1 phone notification(s)").arg(NotificationList.count))
+                    : qsTr("%1 phone notification(s)").arg(NotificationList.alertCount))
         if (mode === "waiting")
             return qsTr("%1 waiting").arg(TransferList.waitingCount)
         return DeviceList.count > 0
@@ -962,8 +967,8 @@ Window {
         if (mode === "notification") {
             if (NotificationList.latestApp.length === 0)
                 return qsTr("Click to view in NectarLink")
-            return NotificationList.count > 1
-                ? qsTr("%1 · %n notification(s)", "", NotificationList.count).arg(NotificationList.latestApp)
+            return NotificationList.alertCount > 1
+                ? qsTr("%1 · %n notification(s)", "", NotificationList.alertCount).arg(NotificationList.latestApp)
                 : NotificationList.latestApp
         }
         if (mode === "waiting") {

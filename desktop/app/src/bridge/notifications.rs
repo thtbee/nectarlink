@@ -42,6 +42,10 @@ pub mod qobject {
         #[qml_element]
         #[qml_singleton]
         #[qproperty(i32, count)]
+        /// Non-live notifications from apps allowed to alert on Nectar Island.
+        #[qproperty(i32, alert_count, cxx_name = "alertCount")]
+        /// Incremented whenever a new or updated alertable notification arrives.
+        #[qproperty(i32, alert_revision, cxx_name = "alertRevision")]
         /// Keep a day of history.
         #[qproperty(bool, history_enabled, cxx_name = "historyEnabled", READ, NOTIFY)]
         /// Apps that sent notifications, as JSON sorted by name:
@@ -217,6 +221,8 @@ struct Row {
 #[derive(Default)]
 pub struct NotificationListRust {
     count: i32,
+    alert_count: i32,
+    alert_revision: i32,
     history_enabled: bool,
     apps: QString,
     undo_label: QString,
@@ -486,12 +492,28 @@ fn device_counts(s: &AppState) -> HashMap<String, i32> {
     counts
 }
 
-/// The newest notification that isn't a live one (a timer, a download):
-/// its app's name, its title and the app's icon.
+/// Notifications that can alert on Nectar Island: non-live notifications
+/// from apps whose rule allows pop-ups.
+fn alertable(s: &AppState) -> impl Iterator<Item = &NotificationView> {
+    s.notifications.iter().filter(|view| s.is_alertable_notification(&view.notification))
+}
+
+/// How many alertable (non-live, non-quiet, non-hidden) notifications are in the feed.
+fn alertable_count(s: &AppState) -> i32 {
+    alertable(s).count() as i32
+}
+
+/// The notification Nectar Island should show: the most recent alertable
+/// post if it is still in the feed, otherwise the newest alertable one.
 fn latest(s: &AppState) -> (String, String, String) {
-    visible(s)
-        .filter(|view| view.notification.live.is_none())
-        .max_by_key(|view| view.notification.when)
+    let chosen = s
+        .last_alert_notification
+        .as_ref()
+        .and_then(|(device, key)| {
+            alertable(s).find(|view| view.device == *device && view.notification.key == *key)
+        })
+        .or_else(|| alertable(s).max_by_key(|view| view.notification.when));
+    chosen
         .map(|view| {
             let n = &view.notification;
             let app = if n.app_name.trim().is_empty() { n.app.clone() } else { n.app_name.clone() };
@@ -539,16 +561,19 @@ impl qobject::NotificationList {
 
     fn refresh(mut self: Pin<&mut Self>) {
         let search = String::from(&self.search);
-        let (new, apps, history, undo_label, (app, title, icon), counts) = core_host::host().hub.read(|s| {
-            (
-                build_rows(s, &search),
-                apps_json(s),
-                s.history_enabled,
-                s.last_dismissed_label.clone(),
-                latest(s),
-                device_counts(s),
-            )
-        });
+        let (new, apps, history, undo_label, (app, title, icon), counts, alert_count, alert_revision) =
+            core_host::host().hub.read(|s| {
+                (
+                    build_rows(s, &search),
+                    apps_json(s),
+                    s.history_enabled,
+                    s.last_dismissed_label.clone(),
+                    latest(s),
+                    device_counts(s),
+                    alertable_count(s),
+                    s.notification_alert_revision as i32,
+                )
+            });
         if String::from(&self.apps) != apps {
             self.as_mut().set_apps(QString::from(&apps));
         }
@@ -584,12 +609,14 @@ impl qobject::NotificationList {
                 }
             }
         }
-        // Before the count: the Island shows these when the count goes up.
+        // Before alertRevision: the Island reads these when alertRevision changes.
         self.as_mut().set_latest_app(QString::from(&app));
         self.as_mut().set_latest_title(QString::from(&title));
         self.as_mut().set_latest_icon(QString::from(&icon));
         let count: i32 = counts.values().sum();
         self.as_mut().rust_mut().device_counts = counts;
+        self.as_mut().set_alert_count(alert_count);
+        self.as_mut().set_alert_revision(alert_revision);
         self.set_count(count);
     }
 
@@ -1035,5 +1062,73 @@ mod tests {
         assert_eq!(all.len(), 2);
         assert!(all.iter().any(|k| k == "a1"));
         assert!(all.iter().any(|k| k == "b1"));
+    }
+
+    #[test]
+    fn alertable_count_and_latest_ignore_live_and_quiet_and_prefer_last_alert() {
+        let phone_a = DeviceId([1; 32]);
+        let phone_b = DeviceId([2; 32]);
+        let mut s = AppState::default();
+        let make = |key: &str, app: &str, app_name: &str, title: &str, when: i64| Notification {
+            key: key.into(),
+            app: app.into(),
+            app_name: app_name.into(),
+            title: Some(title.into()),
+            text: Some("body".into()),
+            sub: None,
+            when,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        };
+
+        // Live Update stays in device_counts for the feed, but does not count for Island alerts.
+        let mut live = make("l1", "com.clock", "Clock", "Timer", 500);
+        live.live = Some(nectarlink_core::NotificationLive::default());
+        s.apply(&NodeEvent::NotificationPosted { device: phone_a, notification: live });
+        assert_eq!(device_counts(&s).get(&phone_a.to_string()), Some(&1));
+        assert_eq!(alertable_count(&s), 0);
+        assert_eq!(latest(&s), (String::new(), String::new(), String::new()));
+
+        // Quiet app stays in device_counts for the feed, but does not hijack Island alerts.
+        s.set_app_rule("com.quiet", AppRule::Quiet);
+        s.apply(&NodeEvent::NotificationPosted {
+            device: phone_a,
+            notification: make("q1", "com.quiet", "QuietApp", "Muted", 600),
+        });
+        assert_eq!(device_counts(&s).get(&phone_a.to_string()), Some(&2));
+        assert_eq!(alertable_count(&s), 0);
+        assert_eq!(latest(&s), (String::new(), String::new(), String::new()));
+
+        // Phone A posts a regular notification, then Phone B posts one with an earlier clock:
+        // latest() prefers the notification that just alerted.
+        s.apply(&NodeEvent::NotificationPosted {
+            device: phone_a,
+            notification: make("a1", "com.whatsapp", "WhatsApp", "Alice", 200),
+        });
+        assert_eq!(alertable_count(&s), 1);
+        assert_eq!(latest(&s), ("WhatsApp".into(), "Alice".into(), String::new()));
+
+        s.apply(&NodeEvent::NotificationPosted {
+            device: phone_b,
+            notification: make("b1", "com.signal", "Signal", "Bob", 150),
+        });
+        assert_eq!(alertable_count(&s), 2);
+        assert_eq!(latest(&s), ("Signal".into(), "Bob".into(), String::new()));
+
+        // Removing Phone B's notification falls back to Phone A's regular notification;
+        // removing Phone A's drops alertable_count to 0 even though Live + Quiet remain.
+        s.apply(&NodeEvent::NotificationRemoved { device: phone_b, key: "b1".into() });
+        assert_eq!(alertable_count(&s), 1);
+        assert_eq!(latest(&s), ("WhatsApp".into(), "Alice".into(), String::new()));
+
+        s.apply(&NodeEvent::NotificationRemoved { device: phone_a, key: "a1".into() });
+        assert_eq!(device_counts(&s).get(&phone_a.to_string()), Some(&2));
+        assert_eq!(alertable_count(&s), 0);
+        assert_eq!(latest(&s), (String::new(), String::new(), String::new()));
     }
 }

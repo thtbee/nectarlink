@@ -73,10 +73,11 @@ static LAST_AUTO_OTP: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 /// banners are left out: one notification never shows in two places.
 static ISLAND_TAKES_ALERTS: AtomicBool = AtomicBool::new(false);
 
-/// The notification just posted, when it's new to the feed rather than an
-/// update of one already there. The Island shows a notification as the feed
-/// grows, so only a new one is left to it; an update still gets its banner.
-static POSTED_NEW: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
+/// The notification just posted, when Nectar Island will alert for it
+/// (non-live, allowed app, changed content, and kept in the feed). Only those
+/// are left to the pill; live updates and anything the pill skips still get
+/// their banner.
+static POSTED_FOR_ISLAND: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
 
 fn toasted<T>(f: impl FnOnce(&mut HashMap<DeviceId, HashSet<String>>) -> T) -> T {
     f(TOASTED.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new))
@@ -113,14 +114,14 @@ pub fn set_island_takes_alerts(on: bool) {
 }
 
 /// Whether the posted notification `(device, key)` is left to the Island:
-/// it takes alerts, and this one is new to the feed (`posted_new`).
+/// it takes alerts, and the pill will alert for this post (`posted_for_island`).
 fn left_to_island(
     takes_alerts: bool,
-    posted_new: Option<&(DeviceId, String)>,
+    posted_for_island: Option<&(DeviceId, String)>,
     device: DeviceId,
     key: &str,
 ) -> bool {
-    takes_alerts && posted_new.is_some_and(|(d, k)| *d == device && k == key)
+    takes_alerts && posted_for_island.is_some_and(|(d, k)| *d == device && k == key)
 }
 
 /// Whether the floating pill can be seen where it is. On a Mac it isn't over
@@ -486,31 +487,27 @@ fn save_icons(event: &NodeEvent) -> Vec<(String, std::path::PathBuf)> {
 
 /// Folds an event into the hub, saving icons first.
 pub fn apply(event: &NodeEvent) {
-    // Looked at before the feed takes it in: only the Island needs it.
-    if cfg!(target_os = "macos")
-        && let NodeEvent::NotificationPosted { device, notification } = event
-    {
-        // A full feed doesn't grow, so the pill wouldn't show it: the banner does.
-        let grows = core_host::host().hub.read(|s| {
-            s.notifications.len() < crate::state::MAX_NOTIFICATIONS
-                && !s
-                    .notifications
-                    .iter()
-                    .any(|v| v.device == *device && v.notification.key == notification.key)
-        });
-        *POSTED_NEW.lock().unwrap_or_else(|e| e.into_inner()) =
-            grows.then(|| (*device, notification.key.clone()));
-    }
+    let mut island_alerted = None;
     let icons = save_icons(event);
     let images = save_images(event);
     core_host::host().hub.update(|s| {
+        let before = s.notification_alert_revision;
         let mut changes = Changes::NONE;
         for (app, path) in icons {
             changes |= s.set_app_icon(&app, path);
         }
         changes |= s.apply_with_images(event, images);
+        if cfg!(target_os = "macos")
+            && s.notification_alert_revision != before
+            && let NodeEvent::NotificationPosted { device, notification } = event
+        {
+            island_alerted = Some((*device, notification.key.clone()));
+        }
         changes
     });
+    if cfg!(target_os = "macos") && matches!(event, NodeEvent::NotificationPosted { .. }) {
+        *POSTED_FOR_ISLAND.lock().unwrap_or_else(|e| e.into_inner()) = island_alerted;
+    }
 }
 
 /// Shows, updates or removes toasts after an event.
@@ -613,9 +610,9 @@ fn show(device: DeviceId, n: &Notification) {
     if stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::win::session_locked) {
         return;
     }
-    let posted_new = POSTED_NEW.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let posted_for_island = POSTED_FOR_ISLAND.lock().unwrap_or_else(|e| e.into_inner()).take();
     let takes_alerts = ISLAND_TAKES_ALERTS.load(Ordering::Relaxed) && pill_in_sight();
-    if left_to_island(takes_alerts, posted_new.as_ref(), device, &n.key) {
+    if left_to_island(takes_alerts, posted_for_island.as_ref(), device, &n.key) {
         return;
     }
     let progress = live_toast_progress(n);
@@ -943,9 +940,9 @@ mod tests {
     }
 
     #[test]
-    fn an_update_of_a_notification_in_the_feed_keeps_its_banner() {
+    fn notifications_the_island_skips_keep_their_banner() {
         let phone = DeviceId([0x23; 32]);
-        // The pill only shows notifications that make the feed grow.
+        // Live updates and anything the pill didn't alert on keep their banner.
         assert!(!left_to_island(true, None, phone, "chat"));
         let posted = (phone, "other".to_owned());
         assert!(!left_to_island(true, Some(&posted), phone, "chat"));
