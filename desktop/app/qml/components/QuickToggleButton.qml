@@ -35,7 +35,9 @@ FocusScope {
     }
 
     height: 52
-    activeFocusOnTab: available
+    // Out of the Tab order once it can't be used, but only after focus has
+    // left it: Qt won't take the focused item out (and keeps it in for good).
+    activeFocusOnTab: available || activeFocus
 
     Accessible.role: Accessible.CheckBox
     Accessible.name: label

@@ -512,6 +512,7 @@ Item {
             compare(ids().join(), before, "one undo step")
 
             ctl.startEditing()
+            settle()
             deviceCard.forceActiveFocus(Qt.TabFocusReason)
             keyClick(Qt.Key_Space)
             keyClick(Qt.Key_Down)

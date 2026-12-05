@@ -35,7 +35,9 @@ FocusScope {
 
     implicitWidth: 72
     implicitHeight: Math.max(52, content.implicitHeight + 16)
-    activeFocusOnTab: available
+    // Out of the Tab order once it can't be used, but only after focus has
+    // left it: Qt won't take the focused item out (and keeps it in for good).
+    activeFocusOnTab: available || activeFocus
 
     Accessible.role: Accessible.Button
     Accessible.name: label

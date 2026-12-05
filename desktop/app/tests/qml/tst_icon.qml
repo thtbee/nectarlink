@@ -16,7 +16,7 @@ Item {
     FontLoader { source: Qt.resolvedUrl("../../../../assets/icons/MaterialSymbolsRounded-NL.ttf") }
 
     // Glyphs added after Material Symbols came in: no stroke drawing.
-    Icon { id: icon; name: Icons.popOut }
+    Icon { id: icon; name: Icons.gamepad }
     Icon { id: undo; x: 40; name: Icons.undo }
     Item {
         x: 80
@@ -25,7 +25,7 @@ Item {
         LayoutMirroring.enabled: true
         LayoutMirroring.childrenInherit: true
         Icon { id: mirroredUndo; name: Icons.undo }
-        Icon { id: mirroredPopOut; x: 20; name: Icons.popOut }
+        Icon { id: mirroredPopOut; x: 20; name: Icons.gamepad }
     }
     PathIcon { id: mark; y: 60; path: Icons.mark; largePath: Icons.markLarge }
     // Glyphs the app had before: their stroke drawings.
@@ -91,7 +91,7 @@ Item {
             compare(root.shapeOf(icon), null, "no shape is made for a glyph")
             const text = root.glyph(icon)
             verify(text.visible)
-            compare(text.text, Icons.popOut)
+            compare(text.text, Icons.gamepad)
         }
 
         function test_nothing_without_a_name() {
