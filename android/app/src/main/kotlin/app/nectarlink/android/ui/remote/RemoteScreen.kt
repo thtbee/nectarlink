@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -78,6 +79,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -129,6 +131,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -1083,12 +1086,37 @@ private fun AirMouseView(
     val hasGyro = gyroSensor != null
 
     var padHeld by remember { mutableStateOf(false) }
+    var airLocked by remember(pcId) { mutableStateOf(false) }
+    var pausedForGesture by remember { mutableStateOf(false) }
     var aimOffset by remember { mutableStateOf(Offset.Zero) }
     val filter = remember { AirMouseFilter() }
     val currentSensitivity by rememberUpdatedState(sensitivity)
+    val currentAirLocked by rememberUpdatedState(airLocked)
+    val aiming = airMouseAiming(
+        hasGyro = hasGyro,
+        padHeld = padHeld,
+        airLocked = airLocked,
+        pausedForGesture = pausedForGesture,
+    )
+    val currentAiming by rememberUpdatedState(aiming)
 
-    DisposableEffect(padHeld, pcId, hasGyro) {
-        if (!padHeld || gyroSensor == null || sensorManager == null) {
+    // Turn Keep aiming off if the user leaves the app or locks the phone so a
+    // phone in a pocket or on a desk never drifts the PC pointer.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                airLocked = false
+                padHeld = false
+                pausedForGesture = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    DisposableEffect(aiming, pcId, hasGyro) {
+        if (!aiming || gyroSensor == null || sensorManager == null) {
             filter.reset()
             aimOffset = Offset.Zero
             return@DisposableEffect onDispose {}
@@ -1097,7 +1125,7 @@ private fun AirMouseView(
         filter.reset()
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                if (!padHeld || event.sensor.type != Sensor.TYPE_GYROSCOPE || event.values.size < 3) return
+                if (!currentAiming || event.sensor.type != Sensor.TYPE_GYROSCOPE || event.values.size < 3) return
                 val (dx, dy) = filter.onSample(
                     wx = event.values[0],
                     wy = event.values[1],
@@ -1144,11 +1172,11 @@ private fun AirMouseView(
         ) {
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
-                color = if (padHeld) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = if (padHeld) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                color = if (aiming) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = if (aiming) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                 border = BorderStroke(
-                    width = if (padHeld) 2.dp else 1.dp,
-                    color = if (padHeld) primaryColor else outlineColor,
+                    width = if (aiming) 2.dp else 1.dp,
+                    color = if (aiming) primaryColor else outlineColor,
                 ),
                 modifier = Modifier
                     .weight(1f)
@@ -1170,8 +1198,11 @@ private fun AirMouseView(
                             var scrollAccumX = 0f
                             var scrollAccumY = 0f
 
-                            filter.reset()
-                            aimOffset = Offset.Zero
+                            if (!currentAirLocked) {
+                                filter.reset()
+                                aimOffset = Offset.Zero
+                            }
+                            pausedForGesture = false
                             padHeld = hasGyro
 
                             while (true) {
@@ -1192,7 +1223,9 @@ private fun AirMouseView(
                                 }
                                 if (pressedCount == 0) break
                                 if (pressedCount > maxPointers) maxPointers = pressedCount
-                                // Aim with one finger only: a second one stills the pointer.
+                                // Aim with one finger only: a second one stills the pointer,
+                                // even when Keep aiming is on.
+                                pausedForGesture = pressedCount >= 2 || scrolled
                                 padHeld = hasGyro && pressedCount == 1 && !scrolled
 
                                 if (pressedCount >= 2) {
@@ -1214,8 +1247,11 @@ private fun AirMouseView(
                             }
 
                             padHeld = false
-                            filter.reset()
-                            aimOffset = Offset.Zero
+                            pausedForGesture = false
+                            if (!currentAirLocked) {
+                                filter.reset()
+                                aimOffset = Offset.Zero
+                            }
 
                             val elapsed = System.currentTimeMillis() - downTime
                             if (!scrolled && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
@@ -1231,7 +1267,7 @@ private fun AirMouseView(
                 Box(Modifier.fillMaxSize()) {
                     Canvas(Modifier.fillMaxSize()) {
                         val center = Offset(size.width / 2f, size.height / 2f)
-                        val ringColor = if (padHeld) primaryColor.copy(alpha = 0.35f) else outlineColor.copy(alpha = 0.5f)
+                        val ringColor = if (aiming) primaryColor.copy(alpha = 0.35f) else outlineColor.copy(alpha = 0.5f)
                         drawCircle(
                             color = ringColor,
                             radius = 44.dp.toPx(),
@@ -1242,8 +1278,8 @@ private fun AirMouseView(
                             y = (center.y + aimOffset.y.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.height - 24.dp.toPx()),
                         )
                         drawCircle(
-                            color = if (padHeld) primaryColor else primaryColor.copy(alpha = 0.45f),
-                            radius = if (padHeld) 10.dp.toPx() else 6.dp.toPx(),
+                            color = if (aiming) primaryColor else primaryColor.copy(alpha = 0.45f),
+                            radius = if (aiming) 10.dp.toPx() else 6.dp.toPx(),
                             center = dotCenter,
                         )
                     }
@@ -1257,7 +1293,7 @@ private fun AirMouseView(
                         Text(
                             text = if (!hasGyro) {
                                 stringResource(R.string.remote_air_no_gyro_title)
-                            } else if (padHeld) {
+                            } else if (aiming) {
                                 stringResource(R.string.remote_air_active, pcName)
                             } else {
                                 stringResource(R.string.remote_air_hold, pcName)
@@ -1270,7 +1306,7 @@ private fun AirMouseView(
                     Text(
                         stringResource(R.string.remote_air_hint),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (padHeld) {
+                        color = if (aiming) {
                             MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -1288,6 +1324,58 @@ private fun AirMouseView(
                 core = core,
                 modifier = Modifier.fillMaxHeight().width(34.dp),
             )
+        }
+
+        // Hands-free toggle right above Left / Right so one hand can aim and click.
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = if (airLocked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = if (airLocked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (airLocked) primaryColor else outlineColor,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = airLocked,
+                    enabled = hasGyro,
+                    role = Role.Switch,
+                    onValueChange = { airLocked = it },
+                ),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.remote_air_keep_aiming),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.remote_air_keep_aiming_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (airLocked) {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Switch(
+                    checked = airLocked,
+                    onCheckedChange = null,
+                    enabled = hasGyro,
+                )
+            }
         }
         // Left / Right click buttons under the air mouse pad
         Row(

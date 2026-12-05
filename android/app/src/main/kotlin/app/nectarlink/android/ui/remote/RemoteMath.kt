@@ -15,6 +15,18 @@ internal fun scrollWheelNotches(travel: Float): Float =
     if (abs(travel) >= SCROLL_WHEEL_STEP_PX) -(travel / SCROLL_WHEEL_STEP_PX) else 0f
 
 /**
+ * Whether Air mouse gyroscope aiming is currently active. Aiming runs while the
+ * user holds the pad or keeps the Air mouse switch on, and pauses during a
+ * multi-finger gesture (such as two-finger scrolling) so the pointer stays still.
+ */
+internal fun airMouseAiming(
+    hasGyro: Boolean,
+    padHeld: Boolean,
+    airLocked: Boolean,
+    pausedForGesture: Boolean,
+): Boolean = hasGyro && !pausedForGesture && (padHeld || airLocked)
+
+/**
  * Maps phone gyroscope angular velocity (`Sensor.TYPE_GYROSCOPE`, in rad/s)
  * to relative PC pointer motion `(dx, dy)` in logical pixels, with a radial
  * dead zone against hand tremor and exponential smoothing.

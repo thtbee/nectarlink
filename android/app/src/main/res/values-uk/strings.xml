@@ -452,6 +452,8 @@
     <string name="remote_air_hold">Утримуйте, щоб цілитися на %1$s</string>
     <string name="remote_air_active">Рух на %1$s · нахиляйте телефон або торкніться, щоб клацнути</string>
     <string name="remote_air_hint">Утримуйте панель і нахиляйте телефон, щоб рухати вказівник · Торкніться панелі, щоб клацнути · Тягніть двома пальцями, щоб прокручувати</string>
+    <string name="remote_air_keep_aiming">Тримати наведення увімкненим</string>
+    <string name="remote_air_keep_aiming_hint">Рухайте курсор, не утримуючи панель</string>
     <string name="gamepad_open">Геймпад</string>
     <string name="gamepad_title">Геймпад для %1$s</string>
     <string name="gamepad_close">Закрити</string>

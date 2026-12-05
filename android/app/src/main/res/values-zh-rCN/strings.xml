@@ -428,6 +428,8 @@
     <string name="remote_air_hold">按住以对准 %1$s</string>
     <string name="remote_air_active">正在 %1$s 上移动 · 倾斜手机或点按以单击</string>
     <string name="remote_air_hint">按住触控区并倾斜手机以移动指针 · 点按触控区以单击 · 双指拖动即可滚动</string>
+    <string name="remote_air_keep_aiming">保持指向开启</string>
+    <string name="remote_air_keep_aiming_hint">无需按住触控区即可移动指针</string>
     <string name="gamepad_open">手柄</string>
     <string name="gamepad_title">%1$s 的手柄</string>
     <string name="gamepad_close">关闭</string>

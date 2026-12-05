@@ -436,6 +436,8 @@
 <string name="remote_air_hold">Giữ để trỏ vào %1$s</string>
 <string name="remote_air_active">Đang điều khiển trên %1$s · nghiêng điện thoại hoặc chạm để nhấp</string>
 <string name="remote_air_hint">Giữ khu vực cảm ứng và nghiêng điện thoại để di chuyển con trỏ · Chạm để nhấp · Kéo hai ngón tay để cuộn</string>
+    <string name="remote_air_keep_aiming">Giữ chế độ điều khiển</string>
+    <string name="remote_air_keep_aiming_hint">Di chuyển con trỏ mà không cần giữ vào vùng cảm ứng</string>
     <string name="gamepad_open">Tay cầm</string>
     <string name="gamepad_title">Tay cầm cho %1$s</string>
     <string name="gamepad_close">Đóng</string>

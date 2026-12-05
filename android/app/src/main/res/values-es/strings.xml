@@ -449,6 +449,8 @@
     <string name="remote_air_hold">Mantén pulsado para apuntar a %1$s</string>
     <string name="remote_air_active">Moviendo el puntero en %1$s · inclina el teléfono o toca para hacer clic</string>
     <string name="remote_air_hint">Mantén pulsado el panel e inclina el teléfono para mover el puntero · Toca el panel para hacer clic · Arrastra dos dedos para desplazarte</string>
+    <string name="remote_air_keep_aiming">Seguir apuntando</string>
+    <string name="remote_air_keep_aiming_hint">Mueve el puntero sin mantener pulsado el panel</string>
     <string name="gamepad_open">Mando</string>
     <string name="gamepad_title">Mando para %1$s</string>
     <string name="gamepad_close">Cerrar</string>

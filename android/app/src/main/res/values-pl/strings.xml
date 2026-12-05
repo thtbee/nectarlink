@@ -452,6 +452,8 @@
     <string name="remote_air_hold">Przytrzymaj, aby sterować wskaźnikiem na %1$s</string>
     <string name="remote_air_active">Sterowanie wskaźnikiem na %1$s · przechyl telefon lub dotknij, aby kliknąć</string>
     <string name="remote_air_hint">Przytrzymaj pole sterowania i przechyl telefon, aby poruszyć wskaźnikiem · Dotknij pola, aby kliknąć · Przeciągnij dwoma palcami, aby przewijać</string>
+    <string name="remote_air_keep_aiming">Celuj bez przytrzymania</string>
+    <string name="remote_air_keep_aiming_hint">Poruszaj kursorem bez trzymania palca na panelu</string>
     <string name="gamepad_open">Gamepad</string>
     <string name="gamepad_title">Gamepad dla %1$s</string>
     <string name="gamepad_close">Zamknij</string>

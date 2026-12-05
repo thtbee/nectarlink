@@ -676,6 +676,8 @@
     <string name="remote_air_hold">Tahan untuk membidik %1$s</string>
     <string name="remote_air_active">Bergerak di %1$s · miringkan ponsel atau ketuk untuk klik</string>
     <string name="remote_air_hint">Tahan bantalan dan miringkan ponsel untuk menggerakkan penunjuk · Ketuk bantalan untuk klik · Seret dua jari untuk menggulir</string>
+    <string name="remote_air_keep_aiming">Tetap mengarah</string>
+    <string name="remote_air_keep_aiming_hint">Gerakkan kursor tanpa menahan bidang sentuh</string>
     <string name="remote_air_no_gyro_title">Ponsel ini tidak punya giroskop</string>
     <string name="remote_air_no_gyro_text">Air mouse memakai giroskop untuk mengikuti kemiringan ponsel. Gunakan mode Touchpad.</string>
     <string name="remote_scroll_strip">Roda gulir: seret ke atas atau ke bawah untuk menggulir di PC</string>

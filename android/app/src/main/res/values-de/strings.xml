@@ -442,6 +442,8 @@
     <string name="remote_air_hold">Halten, um auf %1$s zu zielen</string>
     <string name="remote_air_active">Bewegt sich auf %1$s · Gerät neigen oder zum Klicken tippen</string>
     <string name="remote_air_hint">Fläche halten und Gerät neigen, um den Zeiger zu bewegen · Zum Klicken tippen · Mit zwei Fingern ziehen zum Scrollen</string>
+    <string name="remote_air_keep_aiming">Weiter zielen</string>
+    <string name="remote_air_keep_aiming_hint">Zeiger bewegen, ohne das Feld zu halten</string>
     <string name="gamepad_open">Gamepad</string>
     <string name="gamepad_title">Gamepad für %1$s</string>
     <string name="gamepad_close">Schließen</string>

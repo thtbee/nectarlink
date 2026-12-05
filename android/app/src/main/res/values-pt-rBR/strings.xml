@@ -443,6 +443,8 @@
     <string name="remote_air_hold">Mantenha pressionado para apontar para %1$s</string>
     <string name="remote_air_active">Movendo o ponteiro em %1$s · incline o celular ou toque para clicar</string>
     <string name="remote_air_hint">Mantenha o dedo na área de controle e incline o celular para mover o ponteiro · toque para clicar · arraste com dois dedos para rolar</string>
+    <string name="remote_air_keep_aiming">Manter mira ligada</string>
+    <string name="remote_air_keep_aiming_hint">Mova o ponteiro sem segurar o painel</string>
     <string name="gamepad_open">Controle</string>
     <string name="gamepad_title">Controle para %1$s</string>
     <string name="gamepad_close">Fechar</string>

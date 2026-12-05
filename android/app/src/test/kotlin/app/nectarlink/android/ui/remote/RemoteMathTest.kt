@@ -107,6 +107,16 @@ class RemoteMathTest {
     }
 
     @Test
+    fun airMouseAimingFollowsHoldOrToggleAndPausesForGestures() {
+        assertFalse(airMouseAiming(hasGyro = false, padHeld = true, airLocked = true, pausedForGesture = false))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = false, airLocked = false, pausedForGesture = false))
+        assertTrue(airMouseAiming(hasGyro = true, padHeld = true, airLocked = false, pausedForGesture = false))
+        assertTrue(airMouseAiming(hasGyro = true, padHeld = false, airLocked = true, pausedForGesture = false))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = true, airLocked = false, pausedForGesture = true))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = false, airLocked = true, pausedForGesture = true))
+    }
+
+    @Test
     fun utteranceJoinerSeparatesUtterancesWithSingleSpaceAndPreservesPunctuation() {
         val joiner = UtteranceJoiner()
         assertFalse(joiner.hasTypedUtterance)

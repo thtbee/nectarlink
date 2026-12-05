@@ -449,6 +449,8 @@
     <string name="remote_air_hold">Hold to aim at %1$s</string>
     <string name="remote_air_active">Moving on %1$s · tilt phone or tap to click</string>
     <string name="remote_air_hint">Hold the pad and tilt your phone to move the pointer · Tap the pad to click · Drag two fingers to scroll</string>
+    <string name="remote_air_keep_aiming">Keep aiming</string>
+    <string name="remote_air_keep_aiming_hint">Move the pointer without holding the pad</string>
     <string name="gamepad_open">Gamepad</string>
     <string name="gamepad_title">Gamepad for %1$s</string>
     <string name="gamepad_close">Close</string>
