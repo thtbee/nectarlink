@@ -715,6 +715,7 @@ Item {
                         Layout.fillWidth: true
                         color: Theme.surfaceContent
                         font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
                         font.pixelSize: Theme.textPx(13)
                         renderType: Theme.textRenderType
                         selectByMouse: true

@@ -182,6 +182,7 @@ Sheet {
                                     textFormat: TextEdit.PlainText
                                     color: bubble.mine ? Theme.secondaryContainerContent : Theme.surfaceContent
                                     font.family: Theme.fontUi
+                                    font.variableAxes: Theme.fieldAxes
                                     font.pixelSize: Theme.textPx(14)
                                     renderType: Theme.textRenderType
                                     text: bubble.modelData.text
@@ -231,6 +232,7 @@ Sheet {
                                     width: replyScroll.width
                                     color: Theme.surfaceContent
                                     font.family: Theme.fontUi
+                                    font.variableAxes: Theme.fieldAxes
                                     font.pixelSize: Theme.textPx(14)
                                     renderType: Theme.textRenderType
                                     wrapMode: TextEdit.Wrap

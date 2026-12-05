@@ -393,6 +393,7 @@ Item {
                     wrapMode: TextEdit.Wrap
                     readOnly: !page.canWrite
                     font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(14)
                     renderType: Theme.textRenderType
                     color: Theme.surfaceContent

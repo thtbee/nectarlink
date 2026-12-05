@@ -468,6 +468,11 @@ rust::Vec<rust::String> ui_font_families(rust::Str language)
     return out;
 }
 
+bool font_family_installed(rust::Str family)
+{
+    return QFontDatabase::hasFamily(QString::fromUtf8(family.data(), static_cast<qsizetype>(family.size())));
+}
+
 void trim_memory_caches()
 {
     clear_idle_video_frames();

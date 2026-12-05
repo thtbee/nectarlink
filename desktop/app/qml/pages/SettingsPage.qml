@@ -930,6 +930,7 @@ Item {
                         anchors.rightMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
                         font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
                         font.pixelSize: Theme.textPx(14)
                         renderType: Theme.textRenderType
                         color: Theme.surfaceContent
@@ -1263,6 +1264,7 @@ Item {
                                     selectionColor: Theme.primaryContainer
                                     selectedTextColor: Theme.primaryContainerContent
                                     font.family: Theme.fontUi
+                                    font.variableAxes: Theme.fieldAxes
                                     font.pixelSize: Theme.textPx(12)
                                     renderType: Theme.textRenderType
                                     clip: true
@@ -3110,6 +3112,7 @@ Item {
                                     selectionColor: Theme.primaryContainer
                                     selectedTextColor: Theme.primaryContainerContent
                                     font.family: Theme.fontUi
+                                    font.variableAxes: Theme.fieldAxes
                                     font.pixelSize: Theme.textPx(12)
                                     renderType: Theme.textRenderType
                                     echoMode: TextInput.Password
@@ -4313,6 +4316,7 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
+                                            font.variableAxes: Theme.fieldAxes
                                             font.pixelSize: Theme.textPx(12)
                                             renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
@@ -4389,6 +4393,7 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
+                                            font.variableAxes: Theme.fieldAxes
                                             font.pixelSize: Theme.textPx(12)
                                             renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
@@ -4461,6 +4466,7 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
+                                            font.variableAxes: Theme.fieldAxes
                                             font.pixelSize: Theme.textPx(12)
                                             renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
@@ -4537,6 +4543,7 @@ Item {
                                             verticalAlignment: TextInput.AlignVCenter
                                             horizontalAlignment: TextInput.AlignHCenter
                                             font.family: Theme.fontUi
+                                            font.variableAxes: Theme.fieldAxes
                                             font.pixelSize: Theme.textPx(12)
                                             renderType: Theme.textRenderType
                                             color: Theme.surfaceContent
@@ -4605,6 +4612,7 @@ Item {
                                         verticalAlignment: TextInput.AlignVCenter
                                         horizontalAlignment: TextInput.AlignHCenter
                                         font.family: Theme.fontUi
+                                        font.variableAxes: Theme.fieldAxes
                                         font.pixelSize: Theme.textPx(12)
                                         renderType: Theme.textRenderType
                                         color: Theme.surfaceContent
@@ -5798,6 +5806,7 @@ Item {
                             selectionColor: Theme.primaryContainer
                             selectedTextColor: Theme.primaryContainerContent
                             font.family: Theme.fontUi
+                            font.variableAxes: Theme.fieldAxes
                             font.pixelSize: Theme.textPx(12)
                             renderType: Theme.textRenderType
                             echoMode: TextInput.Password
@@ -6008,6 +6017,7 @@ Item {
                     anchors.margins: 10
                     color: Theme.surfaceContent
                     font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(14)
                     renderType: Theme.textRenderType
                     selectByMouse: true
@@ -6362,6 +6372,7 @@ Item {
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(14)
                     renderType: Theme.textRenderType
                     color: Theme.surfaceContent
@@ -6436,7 +6447,8 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             role: "body"
                             font.family: fontItem.modelData
-                            font.variableAxes: Theme.variableFont(fontItem.modelData) ? { "wght": weight } : {}
+                            // Each family upright, as it will be drawn once picked.
+                            font.variableAxes: Theme.uprightAxes(weight)
                             text: fontItem.modelData
                         }
                         HoverHandler { id: fontHover; cursorShape: Qt.PointingHandCursor }
@@ -6514,6 +6526,7 @@ Item {
                         anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
                         font.pixelSize: Theme.textPx(14)
                         renderType: Theme.textRenderType
                         color: Theme.surfaceContent

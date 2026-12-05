@@ -1118,6 +1118,7 @@ Item {
                                             horizontalAlignment: TextInput.AlignRight
                                             color: Theme.surfaceContent
                                             font.family: Theme.fontUi
+                                            font.variableAxes: Theme.fieldAxes
                                             font.pixelSize: Theme.textPx(13)
                                             renderType: Theme.textRenderType
                                             text: ((stepRow.modelData.delay || 0) / 1000).toString()
@@ -1209,6 +1210,7 @@ Item {
                         selectionColor: Theme.primaryContainer
                         selectedTextColor: Theme.primaryContainerContent
                         font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
                         font.pixelSize: Theme.textPx(14)
                         renderType: Theme.textRenderType
                         text: editorSheet.tileLabel
@@ -1428,6 +1430,7 @@ Item {
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
                     font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(14)
                     renderType: Theme.textRenderType
                     Accessible.name: qsTr("Page name")

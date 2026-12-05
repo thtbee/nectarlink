@@ -41,6 +41,8 @@ rust::String system_ui_font();
 // sorted for that language, without vertical CJK aliases, private, symbol
 // and icon fonts, or the bundled Space Mono and Instrument Serif.
 rust::Vec<rust::String> ui_font_families(rust::Str language);
+// Whether a font family of that name is installed.
+bool font_family_installed(rust::Str family);
 
 class QQmlEngine;
 class QQmlApplicationEngine;

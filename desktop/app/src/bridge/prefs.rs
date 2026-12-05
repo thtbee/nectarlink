@@ -359,7 +359,8 @@ pub mod qobject {
         #[qinvokable]
         fn languages(self: &Preferences) -> QString;
         /// The installed fonts with the letters for the language the app
-        /// shows, as a JSON array of family names, sorted (#733).
+        /// shows, as a JSON array of family names, sorted (#733): one for
+        /// each family, without its style-named faces or slanted ones.
         #[qinvokable]
         #[cxx_name = "fontFamilies"]
         fn font_families(self: &Preferences) -> QString;
@@ -939,7 +940,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_phone_sound_buffer_ms(i32::from(settings.phone_sound_buffer_ms));
         self.as_mut().set_ui_scale(i32::from(settings.ui_scale));
         self.as_mut().set_text_size(i32::from(settings.text_size));
-        self.as_mut().set_font_family(QString::from(&settings.font_family));
+        // A face picked before the list showed families only is its family (#733).
+        let font_family =
+            crate::fonts::family_of(&settings.font_family, crate::bridge::native::ffi::font_family_installed);
+        self.as_mut().set_font_family(QString::from(&font_family));
         self.as_mut().set_text_rendering(QString::from(&settings.text_rendering));
         self.as_mut().set_system_font(QString::from(&crate::bridge::native::ffi::system_ui_font()));
         self.as_mut().set_rail_devices(rail_devices_json(&settings.rail_devices));
@@ -1744,7 +1748,9 @@ impl qobject::Preferences {
     }
 
     pub fn font_families(&self) -> QString {
-        let families = crate::bridge::native::ffi::ui_font_families(&String::from(&self.rust().ui_language));
+        let families = crate::fonts::fold_families(crate::bridge::native::ffi::ui_font_families(
+            &String::from(&self.rust().ui_language),
+        ));
         QString::from(&serde_json::to_string(&families).unwrap_or_else(|_| "[]".into()))
     }
 

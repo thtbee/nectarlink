@@ -338,6 +338,22 @@ QtObject {
     function variableFont(family) {
         return family === "Figtree" || family.startsWith("Segoe UI Variable")
     }
+    // Upright at `weight` (#733): a variable font with a slant axis, such as
+    // Google Sans Flex, can otherwise come out in one of its slanted
+    // instances, the whole app in italics. Fonts without these axes ignore
+    // them.
+    function uprightAxes(weight) {
+        return { "wght": weight, "ital": 0, "slnt": 0 }
+    }
+    // The variable axes for text in `family` at `weight`: a picked font
+    // upright, the theme's own at their exact weight.
+    function fontAxes(family, weight) {
+        if (fontPicked && family === pickedFont)
+            return uprightAxes(weight)
+        return variableFont(family) ? { "wght": weight } : {}
+    }
+    // The same for text at the regular weight outside Txt (text fields).
+    readonly property var fieldAxes: fontPicked ? uprightAxes(400) : ({})
 
     // How text is drawn (#785): the system's renderer, lined up with the
     // pixels ("sharp"), Qt's with exact shapes ("smooth"), or "auto": the

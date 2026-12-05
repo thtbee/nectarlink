@@ -52,6 +52,7 @@ Sheet {
                     wrapMode: TextEdit.Wrap
                     textFormat: TextEdit.PlainText
                     font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(13)
                     renderType: Theme.textRenderType
                     color: Theme.surfaceContent

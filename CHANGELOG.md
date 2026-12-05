@@ -546,6 +546,11 @@ change things that need a step from you, and its notes say so.
   the phone app now checks that it still answers, and when it doesn't, starts it again or shows
   Try again. Thanks to [@MedAICodes](https://github.com/MedAICodes) for reporting it
   ([#528](https://github.com/thtbee/nectarlink/issues/528)).
+- **The Font list shows each font once, and a picked font is no longer italic.** Fonts such as
+  Google Sans Flex were listed once for every face ("Black", "ExtraBold Italic" and so on), and
+  picking the font could turn the whole app italic. The list now has one entry per font, without
+  italic faces, and the picked font is drawn upright at the theme's weights. A face picked before
+  is read as its font. Thanks to the NectarLink community on Discord for reporting it.
 - **Settings' Color row fits every phone.** With several phones, or a long phone name, their
   color pills ran past the edge of Appearance. They now wrap onto more lines, and a very long name
   ends in "…". Thanks to [@jed84](https://github.com/jed84) for reporting it

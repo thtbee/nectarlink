@@ -33,6 +33,7 @@ mod discord_presence;
 mod doctor;
 mod feed;
 mod folder_sync;
+mod fonts;
 mod gamepad;
 mod home_layout;
 mod hotspot;

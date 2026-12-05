@@ -805,6 +805,7 @@ Item {
                 anchors.right: clearSearch.left
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.fontUi
+                font.variableAxes: Theme.fieldAxes
                 font.pixelSize: Theme.textPx(14)
                 renderType: Theme.textRenderType
                 color: Theme.surfaceContent
@@ -1213,6 +1214,7 @@ Item {
                         height: Math.max(28, implicitHeight + 6)
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
                         font.pixelSize: Theme.textPx(15)
                         renderType: Theme.textRenderType
                         color: Theme.surfaceContent
@@ -1630,6 +1632,7 @@ Item {
                     wrapMode: TextEdit.Wrap
                     readOnly: composer.inputDisabled
                     font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(14)
                     renderType: Theme.textRenderType
                     color: Theme.surfaceContent
@@ -2125,6 +2128,8 @@ Item {
                 onLinkActivated: (link) => page.openWebLink(link)
                 HoverHandler { cursorShape: text.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.IBeamCursor }
                 font.family: Theme.fontUi
+                // Upright unless the bubble is italic on purpose.
+                font.variableAxes: font.italic ? ({}) : Theme.fieldAxes
                 font.pixelSize: Theme.textPx(14)
                 renderType: Theme.textRenderType
                 font.italic: bubble.message.body.length === 0

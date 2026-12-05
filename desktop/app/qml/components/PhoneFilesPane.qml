@@ -645,6 +645,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         enabled: pane.ready
                         font.family: Theme.fontUi
+                        font.variableAxes: Theme.fieldAxes
                         font.pixelSize: Theme.textPx(13)
                         renderType: Theme.textRenderType
                         color: Theme.surfaceContent
@@ -1411,6 +1412,7 @@ Item {
                     anchors.rightMargin: 12
                     verticalAlignment: TextInput.AlignVCenter
                     font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(14)
                     renderType: Theme.textRenderType
                     color: Theme.surfaceContent

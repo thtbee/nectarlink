@@ -69,6 +69,7 @@ Sheet {
                 anchors.margins: 10
                 color: Theme.surfaceContent
                 font.family: Theme.fontUi
+                font.variableAxes: Theme.fieldAxes
                 font.pixelSize: Theme.textPx(14)
                 renderType: Theme.textRenderType
                 selectionColor: Theme.primaryContainer

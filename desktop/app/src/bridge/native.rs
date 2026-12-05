@@ -72,6 +72,8 @@ pub mod ffi {
         /// (a locale name such as "zh_CN"), sorted for it, without symbol
         /// and icon fonts or the app's own mono and serif (#733).
         fn ui_font_families(language: &str) -> Vec<String>;
+        /// Whether a font family of that name is installed (#733).
+        fn font_family_installed(family: &str) -> bool;
         /// Clears Qt pixmap caches and trims the process working set.
         fn trim_memory_caches();
         /// Records the active QML engine so `trim_memory_caches` can run GC and
