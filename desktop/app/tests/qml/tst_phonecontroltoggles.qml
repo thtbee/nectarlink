@@ -152,7 +152,7 @@ Item {
             compare(rowTops().length, 2)
             compare(toggle("playOnPhone").x, toggle("dnd").x, "the second row starts on the grid")
             compare(toggle("phoneSound").x, toggle("wifi").x)
-            compare(toggle("playOnPhone").y - toggle("dnd").y, 52 + strip.spacing, "an even gap between rows")
+            compare(toggle("playOnPhone").y - toggle("dnd").y, all[0].height + strip.spacing, "an even gap between rows")
         }
 
         function test_one_row_when_there_is_room() {
