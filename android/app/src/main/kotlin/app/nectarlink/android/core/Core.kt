@@ -810,6 +810,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 _state.value.keyboardFromPc.forEach { pcId ->
                     app.nectarlink.android.banking.AssistOnDemand.typing(context, pcId, false)
                 }
+                app.nectarlink.android.banking.AssistOnDemand.noPointers(context)
                 runCatching { Elevated.stop() }
 
                 withContext(Dispatchers.Main) {
@@ -1133,6 +1134,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.LinkChanged -> {
                 if (event.link is Link.Offline) {
                     app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
+                    app.nectarlink.android.banking.AssistOnDemand.pointer(context, event.id, false)
                     app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(event.id)
                     scope.launch(Dispatchers.Default) {
                         pcMedia.update(event.id, "", emptyList())
@@ -1190,6 +1192,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 ?.updater?.onHint(event.channel, event.version)
             is Event.DeviceRemoved -> {
                 app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
+                app.nectarlink.android.banking.AssistOnDemand.pointer(context, event.id, false)
                 app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(event.id)
                 sessionEpochs.remove(event.id)
                 wakeTimers.remove(event.id)?.cancel()

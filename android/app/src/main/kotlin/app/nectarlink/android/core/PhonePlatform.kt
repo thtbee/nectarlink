@@ -313,6 +313,9 @@ internal class PhonePlatform(
     override fun pointerEnter(pcId: String, edge: String, y: Float): PointerScreen? {
         if (edge != "left" && edge != "right") return null
         val info = Elevated.pointerStart(edge, y) ?: return null
+        // Its keys type on the phone now: with Assist on demand, Assist comes
+        // on for them, to hide the phone's keyboard as they type (#892, #921).
+        app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, true)
         return PointerScreen(info.width.toUInt(), info.height.toUInt(), info.scale)
     }
 
@@ -325,6 +328,7 @@ internal class PhonePlatform(
 
     override fun pointerLeave(pcId: String) {
         app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(pcId)
+        app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, false)
         Elevated.pointerStop()
     }
 

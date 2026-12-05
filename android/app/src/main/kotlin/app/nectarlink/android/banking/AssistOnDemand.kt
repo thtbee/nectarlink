@@ -19,9 +19,10 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Assist only while a PC uses the phone (#400). Some apps (banking ones, say)
  * crash or refuse to open while any accessibility service is on. With Elevated
- * set up, NectarLink needs its accessibility service (Assist) for two things
- * only, pressing Send in chat apps and typing characters outside ASCII, and
- * only while a PC shows the phone's screen, an app window, or types on it.
+ * set up, NectarLink needs its accessibility service (Assist) for three things
+ * only, pressing Send in chat apps, typing characters outside ASCII and hiding
+ * the phone's keyboard while a PC types (#921), and only while a PC shows the
+ * phone's screen, an app window, types on it, or has its mouse on it (#892).
  *
  * With this on, the service is turned on when one of those starts and off a
  * little after the last one ends, through the same secure setting Pause for
@@ -49,6 +50,8 @@ object AssistOnDemand {
     private val main = Handler(Looper.getMainLooper())
     private var streaming = false
     private val typingPcs = HashSet<String>()
+    /** PCs whose mouse is on the phone (Beside this PC, #107). */
+    private val pointerPcs = HashSet<String>()
     private var appContext: Context? = null
 
     private val _enabled = MutableStateFlow(false)
@@ -183,6 +186,24 @@ object AssistOnDemand {
     }
 
     /**
+     * Whether [pcId]'s mouse is on this phone (Beside this PC): its keys type
+     * on the phone's screen then, so Assist is wanted as for typing (#892).
+     */
+    @Synchronized
+    fun pointer(context: Context, pcId: String, on: Boolean) {
+        val changed = if (on) pointerPcs.add(pcId) else pointerPcs.remove(pcId)
+        if (changed) reconcile(context)
+    }
+
+    /** No PC's mouse is on the phone any more (NectarLink stopped). */
+    @Synchronized
+    fun noPointers(context: Context) {
+        if (pointerPcs.isEmpty()) return
+        pointerPcs.clear()
+        reconcile(context)
+    }
+
+    /**
      * Turns the service on or off for what's going on now. Off waits
      * [OFF_DELAY_MS] unless [now]. Nothing changes while paused for a banking
      * app: Pause turns the service off itself and back to how it found it.
@@ -200,7 +221,7 @@ object AssistOnDemand {
         }
         val action = AssistDecider.decide(
             paused = BankingPause.isPaused(context),
-            inUse = streaming || typingPcs.isNotEmpty(),
+            inUse = AssistDecider.inUse(streaming, typingPcs.size, pointerPcs.size),
             elevatedSetUp = Elevated.isSetUp(),
             on = isOn(context),
             offByUs = prefs(context).getBoolean(OFF_BY_US, false),

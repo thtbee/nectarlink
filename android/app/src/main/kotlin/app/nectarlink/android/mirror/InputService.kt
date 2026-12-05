@@ -128,10 +128,14 @@ class InputService : AccessibilityService() {
         if (focus == null || !secret.isFor(focus)) forgetSecret()
     }
 
-    override fun onInterrupt() {
-        restoreSoftKeyboard()
-        SoftKeyboardHider.onReset()
-    }
+    /**
+     * Android asks to stop spoken feedback, which this service gives none of.
+     * Any app can ask (`AccessibilityManager.interrupt()`), so it isn't the PC's
+     * typing ending: the keyboard stays hidden until typing ends, the idle
+     * timeout passes, or this service stops (#892). Bringing it back here
+     * would show it again mid-typing whenever something asks.
+     */
+    override fun onInterrupt() {}
 
     /** Applies [hidden] to Android's soft keyboard controller (main thread only). */
     private fun setSoftKeyboardHidden(hidden: Boolean) {
