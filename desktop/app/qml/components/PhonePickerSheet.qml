@@ -99,6 +99,7 @@ Sheet {
             anchors.horizontalCenter: parent.horizontalCenter
             size: 40
             name: notice.icon
+            stroke: 1.5
             color: Theme.surfaceContentVariant
         }
         Txt {

@@ -74,6 +74,8 @@ Item {
                 x: 4; y: 4
                 size: cell.size
                 name: Icons[cell.icon]
+                // The glyph, not the stroke drawing these names now draw.
+                strokePath: ""
                 filled: cell.filled
                 grade: cell.grade
                 color: cell.theme.ink

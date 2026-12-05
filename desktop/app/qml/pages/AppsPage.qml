@@ -161,6 +161,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             size: 40
             name: Icons.apps
+            stroke: 1.5
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -403,6 +404,7 @@ Item {
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: Icons.download
+                    stroke: 1.6
                     size: Theme.icon2xl
                     color: Theme.primaryContainerContent
                 }

@@ -7,8 +7,10 @@
 //!   `tools/xtask/subset_icons.py`), and records what it was cut from next to
 //!   it (`…-NL.txt`);
 //! - writes `desktop/app/qml/Icons.qml`: each glyph's code point, the glyphs
-//!   that flip in right-to-left layouts, and the vector marks (the NectarLink
-//!   mark from `desktop/app/src/mark.rs`, the brands from `icons.json`);
+//!   that flip in right-to-left layouts, the stroke drawings the glyphs had
+//!   before Material Symbols (which Icon draws instead), and the vector marks
+//!   (the NectarLink mark from `desktop/app/src/mark.rs`, the brands from
+//!   `icons.json`);
 //! - writes the Linux symbolic icon from the same mark geometry.
 //!
 //! `--check` (CI) needs no Python: it fails if any of these is out of date,
@@ -52,6 +54,9 @@ struct Spec {
     fonttools: String,
     /// QML name → glyph.
     glyphs: BTreeMap<String, Glyph>,
+    /// QML name → its stroke drawing from before Material Symbols, an SVG
+    /// path on a 24×24 grid.
+    strokes: BTreeMap<String, String>,
     /// QML name → SVG path on a 24×24 grid.
     paths: BTreeMap<String, String>,
 }
@@ -162,6 +167,9 @@ fn parse_codepoints(text: &str) -> Result<BTreeMap<String, u32>> {
 
 /// Whether `name` can be a QML property: a lowercase first letter, then
 /// letters and digits.
+/// Icons.qml's own properties, which no glyph may be named.
+const RESERVED: &[&str] = &["fontFamily", "mirrored", "strokes"];
+
 fn is_property_name(name: &str) -> bool {
     let mut chars = name.chars();
     chars.next().is_some_and(|c| c.is_ascii_lowercase()) && chars.all(|c| c.is_ascii_alphanumeric())
@@ -188,7 +196,7 @@ fn parse_spec(json: &Value, codepoints: &BTreeMap<String, u32>) -> Result<Spec> 
     }
     let mut glyphs = BTreeMap::new();
     for (name, value) in json.get("glyphs").and_then(Value::as_object).context("icons.json: glyphs")? {
-        if !is_property_name(name) {
+        if !is_property_name(name) || RESERVED.contains(&name.as_str()) {
             bail!("icons.json: {name:?} can't be a QML property name");
         }
         let (material, mirror) = match value {
@@ -203,6 +211,7 @@ fn parse_spec(json: &Value, codepoints: &BTreeMap<String, u32>) -> Result<Spec> 
             *codepoints.get(&material).with_context(|| format!("{name}: no glyph {material:?}"))?;
         glyphs.insert(name.clone(), Glyph { material, mirror, codepoint });
     }
+    let strokes = parse_strokes(json, &glyphs)?;
     let mut paths = BTreeMap::new();
     for (name, value) in json.get("paths").and_then(Value::as_object).context("icons.json: paths")? {
         if !is_property_name(name) || glyphs.contains_key(name) || name.starts_with("mark") {
@@ -221,8 +230,39 @@ fn parse_spec(json: &Value, codepoints: &BTreeMap<String, u32>) -> Result<Spec> 
         axes,
         fonttools: text("fonttools")?,
         glyphs,
+        strokes,
         paths,
     })
+}
+
+/// `strokes`: name → SVG path, for names in `glyphs` (`$` keys are notes).
+/// Icon looks a drawing up by glyph, so names that share a glyph must share
+/// a drawing, or all have none.
+fn parse_strokes(json: &Value, glyphs: &BTreeMap<String, Glyph>) -> Result<BTreeMap<String, String>> {
+    let mut strokes = BTreeMap::new();
+    let Some(value) = json.get("strokes") else { return Ok(strokes) };
+    let object = value.as_object().context("icons.json: strokes is an object")?;
+    for (name, value) in object.iter().filter(|(name, _)| !name.starts_with('$')) {
+        if !glyphs.contains_key(name) {
+            bail!("icons.json: stroke {name:?} has no glyph");
+        }
+        let d = value.as_str().with_context(|| format!("stroke {name}: an SVG path"))?;
+        if d.is_empty() || d.contains('"') {
+            bail!("icons.json: stroke {name} is empty or has a quote");
+        }
+        strokes.insert(name.clone(), d.to_owned());
+    }
+    let mut by_codepoint: BTreeMap<u32, Vec<&str>> = BTreeMap::new();
+    for (name, glyph) in glyphs {
+        by_codepoint.entry(glyph.codepoint).or_default().push(name);
+    }
+    for names in by_codepoint.values().filter(|names| names.len() > 1) {
+        let drawings: Vec<Option<&String>> = names.iter().map(|n| strokes.get(*n)).collect();
+        if drawings.iter().any(|d| *d != drawings[0]) {
+            bail!("icons.json: {} share a glyph but not a stroke drawing", names.join(", "));
+        }
+    }
+    Ok(strokes)
 }
 
 /// A code point as a QML string escape (a surrogate pair above the BMP).
@@ -237,6 +277,16 @@ fn codepoint_list(spec: &Spec) -> Vec<u32> {
     let mut list: Vec<u32> = spec.glyphs.values().map(|g| g.codepoint).collect();
     list.sort_unstable();
     list.dedup();
+    list
+}
+
+/// The stroke drawings by code point, each with the names that use it.
+fn stroke_list(spec: &Spec) -> BTreeMap<u32, (Vec<&str>, &str)> {
+    let mut list: BTreeMap<u32, (Vec<&str>, &str)> = BTreeMap::new();
+    for (name, d) in &spec.strokes {
+        let entry = list.entry(spec.glyphs[name].codepoint).or_insert_with(|| (Vec::new(), d.as_str()));
+        entry.0.push(name.as_str());
+    }
     list
 }
 
@@ -325,6 +375,14 @@ fn render_qml(spec: &Spec) -> Result<String> {
         cps.iter().map(|&cp| format!("\"{}\": true", escape(cp))).collect()
     };
     writeln!(out, "    readonly property var mirrored: ({{ {} }})", mirrored.join(", "))?;
+    writeln!(out, "    // The stroke drawings the glyphs had before Material Symbols, SVG paths on")?;
+    writeln!(out, "    // a 24×24 grid (round caps and joins), by glyph: Icon draws these instead.")?;
+    writeln!(out, "    // Glyphs added since have none and are drawn as glyphs.")?;
+    writeln!(out, "    readonly property var strokes: ({{")?;
+    for (codepoint, (names, d)) in stroke_list(spec) {
+        writeln!(out, "        \"{}\": \"{d}\", // {}", escape(codepoint), names.join(", "))?;
+    }
+    writeln!(out, "    }})")?;
     writeln!(out)?;
     for (name, glyph) in &spec.glyphs {
         writeln!(
@@ -403,6 +461,54 @@ mod tests {
         assert!(parse_spec(&spec(serde_json::json!({"home": "nope"})), &codepoints).is_err());
         assert!(parse_spec(&spec(serde_json::json!({"Home": "home"})), &codepoints).is_err());
         assert!(parse_spec(&spec(serde_json::json!({"two-words": "home"})), &codepoints).is_err());
+        assert!(parse_spec(&spec(serde_json::json!({"strokes": "home"})), &codepoints).is_err());
+    }
+
+    #[test]
+    fn strokes_belong_to_glyphs_and_agree_where_glyphs_are_shared() {
+        let codepoints = parse_codepoints("home e9b2\nvolume_up e050\n").unwrap();
+        let spec = |strokes: Value| {
+            serde_json::json!({
+                "font": {"source": "s", "sha256": "h", "codepoints": "c", "family": "F",
+                         "axes": {"wght": [200, 400]}, "fonttools": "1"},
+                "glyphs": {"home": "home", "speaker": "volume_up", "volumeUp": "volume_up"},
+                "strokes": strokes, "paths": {}
+            })
+        };
+        let parsed = parse_spec(
+            &spec(serde_json::json!({"$note": "n", "home": "M1 1", "speaker": "M2 2", "volumeUp": "M2 2"})),
+            &codepoints,
+        )
+        .unwrap();
+        assert_eq!(parsed.strokes.len(), 3, "notes are skipped");
+        let list = stroke_list(&parsed);
+        assert_eq!(list[&0xe050], (vec!["speaker", "volumeUp"], "M2 2"));
+        assert_eq!(list[&0xe9b2], (vec!["home"], "M1 1"));
+        let qml = render_qml(&parsed).unwrap();
+        assert!(qml.contains("        \"\\ue050\": \"M2 2\", // speaker, volumeUp\n"));
+        // A glyph without a stroke stays a glyph; no `strokes` at all is fine.
+        assert!(parse_spec(&spec(serde_json::json!({"home": "M1 1"})), &codepoints).is_ok());
+        let mut bare = spec(serde_json::json!({}));
+        bare.as_object_mut().unwrap().remove("strokes");
+        assert!(parse_spec(&bare, &codepoints).unwrap().strokes.is_empty());
+        // A stroke for a name that isn't a glyph, a shared glyph drawn two
+        // ways or only half drawn, an empty path.
+        assert!(parse_spec(&spec(serde_json::json!({"nope": "M1 1"})), &codepoints).is_err());
+        assert!(
+            parse_spec(&spec(serde_json::json!({"speaker": "M2 2", "volumeUp": "M3 3"})), &codepoints)
+                .is_err()
+        );
+        assert!(parse_spec(&spec(serde_json::json!({"speaker": "M2 2"})), &codepoints).is_err());
+        assert!(parse_spec(&spec(serde_json::json!({"home": ""})), &codepoints).is_err());
+    }
+
+    #[test]
+    fn every_glyph_from_before_material_symbols_keeps_its_stroke() {
+        let spec = checked_in_spec();
+        assert!(spec.strokes.len() > 100);
+        assert!(spec.strokes["home"].starts_with("M3 10a2 2 0 0 1 .71-1.53"));
+        assert_eq!(spec.strokes["volumeUp"], spec.strokes["speaker"]);
+        assert!(!spec.strokes.contains_key("popOut"), "added after Material Symbols: a glyph");
     }
 
     #[test]

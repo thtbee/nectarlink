@@ -386,6 +386,7 @@ Item {
                 size: 12
                 visible: root.wifiBars >= 0
                 name: Icons.wifi
+                stroke: 1.45
                 color: phoneArt.screenInk
                 opacity: 0.92
             }
@@ -475,6 +476,7 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         size: Theme.icon2xs
                         name: Icons.bolt
+                        stroke: 1.9
                         filled: true
                         color: phoneArt.screenAccent
                     }

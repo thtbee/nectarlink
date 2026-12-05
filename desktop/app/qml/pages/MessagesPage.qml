@@ -625,6 +625,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             size: 40
             name: Icons.messages
+            stroke: 1.5
             color: Theme.surfaceContentVariant
         }
         Txt {

@@ -3,8 +3,8 @@ import QtQuick
 import app.nectarlink
 
 // A navigation rail destination: an icon in a pill indicator above a label.
-// The selected one's icon is the filled glyph; nothing grows on hover or
-// selection, so the icon is never resampled.
+// The selected one shows in the pill and the icon's colour; a stroke icon
+// also grows a touch, a glyph fills instead.
 FocusScope {
     id: item
     property string iconPath
@@ -96,6 +96,7 @@ FocusScope {
         }
 
         Icon {
+            id: navIcon
             objectName: "navIcon"
             anchors.centerIn: parent
             size: Theme.fluent ? Theme.iconMd : Theme.iconLg
@@ -104,6 +105,15 @@ FocusScope {
             color: Theme.fluent
                 ? (item.selected ? Theme.primary : Theme.surfaceContent)
                 : (item.selected ? Theme.indicatorContent : (item.activeHover ? Theme.surfaceContent : Theme.surfaceContentVariant))
+            // A stroke drawing grows a little when selected or hovered, as
+            // the rail always did; a glyph fills instead and never grows, so
+            // it's never resampled.
+            scale: Theme.fluent || !navIcon.stroked ? 1.0
+                : (item.selected ? 1.05 : (item.activeHover ? 1.02 : 1.0))
+            Behavior on scale {
+                enabled: !Theme.reduceMotion
+                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            }
             Behavior on color {
                 enabled: !Theme.reduceMotion
                 ColorAnimation { duration: Theme.fadeFast }

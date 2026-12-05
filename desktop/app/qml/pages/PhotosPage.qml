@@ -689,6 +689,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             size: 40
             name: Icons.photo
+            stroke: 1.5
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -1084,6 +1085,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     size: 40
                     name: Icons.photo
+                    stroke: 1.5
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
@@ -1136,6 +1138,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     size: 40
                     name: Icons.photo
+                    stroke: 1.5
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
@@ -1295,6 +1298,7 @@ Item {
                         anchors.centerIn: parent
                         visible: dayBanner.allSelected
                         name: Icons.check
+                        stroke: 3
                         size: 12
                         color: Theme.primaryContent
                     }

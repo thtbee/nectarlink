@@ -177,6 +177,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             size: 40
             name: Icons.call
+            stroke: 1.5
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -314,6 +315,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     size: 40
                     name: Icons.call
+                    stroke: 1.5
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
@@ -402,6 +404,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     size: 40
                     name: Icons.person
+                    stroke: 1.5
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
@@ -1034,6 +1037,7 @@ Item {
                         name: row.missed ? Icons.callMissed
                             : row.entry.direction === "outgoing" ? Icons.callOutgoing
                             : Icons.callIncoming
+                        stroke: 2
                         color: row.missed ? Theme.error : Theme.surfaceContentVariant
                     }
                     Txt {
