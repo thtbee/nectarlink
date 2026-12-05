@@ -190,11 +190,15 @@ FocusScope {
                 id: titleRow
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, parent.width - actionRow.width - moreButton.width - 12)
+                // The room the title has, not the Row's own width: the Row's
+                // width comes from the title's, so tying the title to it made
+                // a loop that settled at nothing and every title vanished.
+                readonly property real room: Math.max(0, parent.width - actionRow.width - moreButton.width - 12)
                 spacing: 8
                 Txt {
+                    objectName: "cardTitle"
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, titleRow.width - (newPill.visible ? newPill.width + titleRow.spacing : 0))
+                    width: Math.min(implicitWidth, titleRow.room - (newPill.visible ? newPill.width + titleRow.spacing : 0))
                     role: "label"
                     muted: !frame.hero
                     color: frame.hero ? frame.ink : Theme.surfaceContentVariant

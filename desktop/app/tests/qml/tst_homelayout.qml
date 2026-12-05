@@ -132,6 +132,16 @@ Item {
             settle()
         }
 
+        function test_every_card_shows_its_title() {
+            for (const card of [chatCard, playerCard, quickCard, typeCard, feedCard]) {
+                const title = findChild(card, "cardTitle")
+                verify(title !== null)
+                verify(title.text.length > 0, card.cardId + " has a title")
+                verify(title.width > 0, card.cardId + "'s title takes room")
+                verify(title.width >= Math.min(title.implicitWidth, 40), card.cardId + "'s title isn't squeezed to nothing")
+            }
+        }
+
         function test_cards_sit_in_columns_in_list_order() {
             compare(grid.lanes, 2)
             compare(ctl.lanes, 2)
