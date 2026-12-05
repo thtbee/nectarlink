@@ -515,7 +515,7 @@ Item {
                 const bottomEdge = pill.y + pill.height
                 verify(containsRect(island.inputRect, pill.x - 3, pill.y - 2, pill.width + 6, pill.height + 4),
                        "closed bottom pill inside input region")
-                compare(island.pillCut.y, pill.y - 4, "Windows pill cut follows bottom pill")
+                compare(island.pillCut.y, pill.y, "Windows pill cut follows bottom pill")
 
                 ring(true)
                 try {
@@ -543,25 +543,35 @@ Item {
             return null
         }
 
-        // On Windows the window is cut to the pill and its halo, so a PC that
-        // draws clear pixels black shows no box around it.
+        // On Windows the window is cut tight to the pill (no clear halo band
+        // around it), so a PC that draws clear pixels black shows no ring.
         function test_the_window_is_cut_to_the_pill_on_windows() {
             const pill = root.findByObjectName(island.contentItem, "islandPill")
+            const halo = root.findByObjectName(island.contentItem, "islandHalo")
+            const back = root.findByObjectName(island.contentItem, "islandBack")
             const region = regionOf(island)
             verify(region, "the InputRegion")
+            verify(halo !== null && back !== null)
             for (const open of [false, true]) {
                 ring(open)
                 const cut = island.pillCut
-                compare(cut.x, pill.x - 4)
-                compare(cut.y, pill.y - 4)
-                compare(cut.width, pill.width + 8)
-                compare(cut.height, pill.height + 8)
+                compare(cut.x, pill.x)
+                compare(cut.y, pill.y)
+                compare(cut.width, pill.width)
+                compare(cut.height, pill.height)
                 if (Qt.platform.os === "windows") {
                     compare(region.rect, cut, "follows the pill, open: " + open)
                     compare(region.radius, cut.height / 2, "a pill's round ends")
+                    verify(!halo.visible, "outer clear halo is hidden on Windows")
+                    if (open)
+                        verify(back.visible, "opaque backing sits behind the pill on Windows")
                 } else {
                     compare(region.rect, island.inputRect)
                     compare(region.radius, 0)
+                    if (open) {
+                        verify(halo.visible)
+                        verify(!back.visible)
+                    }
                 }
             }
             ring(false)

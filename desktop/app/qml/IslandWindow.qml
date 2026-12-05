@@ -811,14 +811,14 @@ Window {
         return Qt.rect(x0, y0, x1 - x0, y1 - y0)
     }
 
-    // On Windows the window is cut to the pill and its halo, following the
-    // pill as it grows, shrinks and drops in. Some PCs draw a window's clear
-    // parts black, and what's cut away can't show at all. Elsewhere clear
-    // stays clear, so the window keeps the steadier rectangle.
+    // On Windows the window is cut tightly to the pill, following it as it
+    // grows, shrinks and drops in. Some PCs draw a window's clear parts black,
+    // so any clear margin around the pill would show as a black border, and
+    // what's cut away can't show at all. Elsewhere clear stays clear, so the
+    // window keeps the steadier rectangle and the outer halo.
     readonly property bool cutToPill: Qt.platform.os === "windows"
-    // The halo reaches 3 px past the pill; one more keeps its soft edge whole.
-    readonly property rect pillCut: toWindow(Qt.rect(pillBg.x - 4, pillBg.y + dropSlide.y - 4,
-                                                     pillBg.width + 8, pillBg.height + 8))
+    readonly property rect pillCut: toWindow(Qt.rect(pillBg.x, pillBg.y + dropSlide.y,
+                                                     pillBg.width, pillBg.height))
 
     InputRegion {
         id: inputRegion
@@ -1013,8 +1013,12 @@ Window {
             easing.type: Easing.OutBack
         }
 
-        // Subtle outer ambient halo around the Dynamic Island capsule
+        // Subtle outer ambient halo around the Dynamic Island capsule.
+        // Hidden on Windows where the window mask cuts tight to the pill
+        // so clear pixels outside the pill cannot show as a black ring.
         Rectangle {
+            objectName: "islandHalo"
+            visible: !islandWin.cutToPill
             anchors.centerIn: pillBg
             width: pillBg.width + 6
             height: pillBg.height + 6
@@ -1024,6 +1028,18 @@ Window {
             border.color: islandWin.mode === "call"
                 ? Qt.rgba(0.29, 0.87, 0.50, 0.32)
                 : Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.24)
+        }
+
+        // Solid fill behind the pill on Windows so rounded-corner rounding or
+        // fractional Island scaling never leaves a clear pixel inside the mask.
+        Rectangle {
+            objectName: "islandBack"
+            visible: islandWin.cutToPill
+            x: pillBg.x - 1
+            y: pillBg.y - 1
+            width: pillBg.width + 2
+            height: pillBg.height + 2
+            color: islandWin.light ? Theme.surfaceContainerHigh : "#0D0E13"
         }
 
         Rectangle {
@@ -1039,7 +1055,7 @@ Window {
             color: islandWin.light
                 ? Theme.surfaceContainerHigh
                 : Qt.rgba(0.05, 0.055, 0.075, Theme.glass ? 0.92 : 0.96)
-            border.width: 1
+            border.width: islandWin.cutToPill && islandWin.mode === "call" ? 1.5 : 1
             border.color: islandWin.mode === "call"
                 ? Qt.rgba(0.29, 0.87, 0.50, 0.55)
                 : islandWin.wash(0.18)
