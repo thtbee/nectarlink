@@ -139,6 +139,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -1626,6 +1627,7 @@ internal fun PcMirrorView(
     if (showScreens) buttons[Builtin.Monitor] = ViewerButton(screenLabel, screenA11yLabel, Builtin.Monitor.icon, onClick = nextScreen)
 
     if (showDeckControls && !captureFailed) {
+        val resources = LocalResources.current
         val deckTiles = remember(pcInfo.deckLayout) {
             pcInfo.deckLayout?.pages.orEmpty().flatMap { it.tiles }.associateBy { it.id }
         }
@@ -1638,8 +1640,8 @@ internal fun PcMirrorView(
                 if (!canPress(tile)) return@launch
                 val message = when (core.deckPress(pcId, tile.id)) {
                     Core.DeckPressResult.Ok, Core.DeckPressResult.Failed -> null
-                    Core.DeckPressResult.NotFound -> context.getString(R.string.screen_controls_missing_tile)
-                    Core.DeckPressResult.Offline -> context.getString(R.string.remote_offline_text, pcName)
+                    Core.DeckPressResult.NotFound -> resources.getString(R.string.screen_controls_missing_tile)
+                    Core.DeckPressResult.Offline -> resources.getString(R.string.remote_offline_text, pcName)
                     Core.DeckPressResult.Denied -> {
                         val access = core.remoteCheck(pcId)
                         onStatus(access)
@@ -1649,7 +1651,7 @@ internal fun PcMirrorView(
                             Core.RemoteAccess.Offline -> R.string.remote_offline_text
                             Core.RemoteAccess.Unsupported -> R.string.remote_unsupported_text
                         }
-                        context.getString(text, pcName)
+                        resources.getString(text, pcName)
                     }
                 }
                 if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
