@@ -5,6 +5,57 @@ use serde::{Deserialize, Serialize};
 
 use crate::{DeviceId, ErrorCode};
 
+/// Width and height from a JPEG's first start-of-frame header, without decoding
+/// its pixels. Compressed size alone does not bound what a decoder allocates.
+fn jpeg_dimensions(jpeg: &[u8]) -> Option<(u32, u32)> {
+    if !jpeg.starts_with(&[0xFF, 0xD8]) {
+        return None;
+    }
+    let mut at = 2usize;
+    while at + 2 <= jpeg.len() {
+        if jpeg[at] != 0xFF {
+            return None;
+        }
+        while at < jpeg.len() && jpeg[at] == 0xFF {
+            at += 1;
+        }
+        if at >= jpeg.len() {
+            return None;
+        }
+        let marker = jpeg[at];
+        at += 1;
+        // Standalone markers carry no length.
+        if marker == 0x01 || (0xD0..=0xD8).contains(&marker) {
+            continue;
+        }
+        if marker == 0xDA || marker == 0xD9 || at + 2 > jpeg.len() {
+            return None;
+        }
+        let len = usize::from(u16::from_be_bytes([jpeg[at], jpeg[at + 1]]));
+        let end = at.checked_add(len)?;
+        if len < 2 || end > jpeg.len() {
+            return None;
+        }
+        // Start-of-frame markers, apart from DHT (C4), JPG (C8) and DAC (CC).
+        if matches!(marker, 0xC0..=0xCF) && !matches!(marker, 0xC4 | 0xC8 | 0xCC) {
+            let components = usize::from(*jpeg.get(at + 7)?);
+            if len != 8 + 3 * components || components == 0 {
+                return None;
+            }
+            let height = u32::from(u16::from_be_bytes([jpeg[at + 3], jpeg[at + 4]]));
+            let width = u32::from(u16::from_be_bytes([jpeg[at + 5], jpeg[at + 6]]));
+            return (width > 0 && height > 0).then_some((width, height));
+        }
+        at = end;
+    }
+    None
+}
+
+fn valid_jpeg_within(jpeg: &[u8], max_bytes: usize, max_side: u32) -> bool {
+    jpeg.len() <= max_bytes
+        && jpeg_dimensions(jpeg).is_some_and(|(width, height)| width <= max_side && height <= max_side)
+}
+
 /// Message type names (the envelope's `t` field).
 pub mod types {
     pub const HELLO: &str = "hello";
@@ -650,6 +701,8 @@ pub mod notify_limits {
     pub const ACTIONS: usize = 5;
     pub const ICON_BYTES: usize = 64 * 1024;
     pub const IMAGE_BYTES: usize = 160 * 1024;
+    /// A notification picture's longest side, in pixels.
+    pub const IMAGE_SIDE: u32 = 512;
     pub const SNAPSHOT_ITEMS: usize = 100;
     pub const LIVE_VERSION: u32 = 1;
     pub const CHIP_CHARS: usize = 32;
@@ -1020,7 +1073,7 @@ impl Notification {
         if self.icon.as_ref().is_some_and(|i| i.is_empty() || i.len() > ICON_BYTES) {
             self.icon = None;
         }
-        if self.image.as_ref().is_some_and(|i| i.is_empty() || i.len() > IMAGE_BYTES) {
+        if self.image.as_ref().is_some_and(|i| !valid_jpeg_within(i, IMAGE_BYTES, IMAGE_SIDE)) {
             self.image = None;
         }
         Some(self)
@@ -3466,6 +3519,16 @@ pub mod photos {
     pub const MAX_ID_BYTES: usize = 64;
     /// A preview or thumbnail: a JPEG of at most this many bytes.
     pub const MAX_THUMB_BYTES: usize = 96 * 1024;
+    /// A new-photo preview is at most 512 pixels a side. Batch thumbnails are
+    /// documented as about 256; 512 is the hard compatibility ceiling receivers
+    /// use before decoding either kind.
+    pub const MAX_THUMB_SIDE: u32 = 512;
+
+    /// Whether `jpeg` is a photo preview/thumbnail within the protocol's byte
+    /// and pixel bounds.
+    pub fn is_valid_thumb(jpeg: &[u8]) -> bool {
+        super::valid_jpeg_within(jpeg, MAX_THUMB_BYTES, MAX_THUMB_SIDE)
+    }
     /// Most items in one `photos.list` answer.
     pub const MAX_PAGE: u32 = 200;
     /// Most thumbnails requested in one `photos.thumbs` batch.
@@ -3510,7 +3573,10 @@ impl PhotoNew {
     pub fn is_valid(&self) -> bool {
         is_valid_photo_id(&self.id)
             && is_valid_file_name(&self.name)
-            && self.thumb.len() <= photos::MAX_THUMB_BYTES
+            // Empty is deliberate on phones that can't make a preview; a
+            // preview that is present must still be the bounded JPEG the
+            // protocol describes.
+            && (self.thumb.is_empty() || valid_jpeg_within(&self.thumb, photos::MAX_THUMB_BYTES, photos::MAX_THUMB_SIDE))
     }
 }
 
@@ -7189,6 +7255,37 @@ name"
         assert_eq!(n.actions.len(), notify_limits::ACTIONS);
         assert_eq!(n.icon, None);
         assert_eq!(n.image, None);
+
+        let jpeg = |width: u16, height: u16| {
+            vec![
+                0xff,
+                0xd8,
+                0xff,
+                0xc0,
+                0x00,
+                0x0b,
+                8,
+                (height >> 8) as u8,
+                height as u8,
+                (width >> 8) as u8,
+                width as u8,
+                1,
+                1,
+                0x11,
+                0,
+                0xff,
+                0xd9,
+            ]
+        };
+        let mut n = notification();
+        n.image = Some(jpeg(512, 512));
+        assert!(n.sanitized().unwrap().image.is_some());
+        n = notification();
+        n.image = Some(jpeg(513, 512));
+        assert_eq!(n.sanitized().unwrap().image, None);
+        n = notification();
+        n.image = Some(vec![0xff, 0xd8]);
+        assert_eq!(n.sanitized().unwrap().image, None);
     }
 
     #[test]
@@ -7687,15 +7784,41 @@ name"
 
     #[test]
     fn photos_are_validated() {
+        let jpeg = |width: u16, height: u16| {
+            vec![
+                0xff,
+                0xd8,
+                0xff,
+                0xc0,
+                0x00,
+                0x0b,
+                8,
+                (height >> 8) as u8,
+                height as u8,
+                (width >> 8) as u8,
+                width as u8,
+                1,
+                1,
+                0x11,
+                0,
+                0xff,
+                0xd9,
+            ]
+        };
         let photo = PhotoNew {
             id: "content:42".into(),
             name: "Screenshot_20261006.png".into(),
             size: 1000,
             taken: 1_790_000_000,
             screenshot: true,
-            thumb: vec![0xff, 0xd8],
+            thumb: jpeg(320, 240),
         };
         assert!(photo.is_valid());
+        assert!(PhotoNew { thumb: jpeg(512, 512), ..photo.clone() }.is_valid());
+        assert!(PhotoNew { thumb: Vec::new(), ..photo.clone() }.is_valid(), "empty previews are intentional");
+        assert!(!PhotoNew { thumb: jpeg(513, 320), ..photo.clone() }.is_valid());
+        assert!(!PhotoNew { thumb: jpeg(320, 513), ..photo.clone() }.is_valid());
+        assert!(!PhotoNew { thumb: vec![0xff, 0xd8], ..photo.clone() }.is_valid());
         assert!(!format!("{photo:?}").contains("Screenshot_"));
         assert!(!PhotoNew { id: String::new(), ..photo.clone() }.is_valid());
         assert!(!PhotoNew { id: "a b".into(), ..photo.clone() }.is_valid());

@@ -20,6 +20,14 @@ use tokio::sync::broadcast::Receiver;
 
 const WAIT: Duration = Duration::from_secs(20);
 
+/// Minimal valid 1x1 JPEG with a `tag` byte in a COM segment so thumbnails stay distinct.
+fn tiny_jpeg(tag: u8) -> Vec<u8> {
+    vec![
+        0xff, 0xd8, 0xff, 0xfe, 0x00, 0x03, tag, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01,
+        0x01, 0x11, 0x00, 0xff, 0xd9,
+    ]
+}
+
 type MmsRecord = (Vec<String>, String, Vec<nectarlink_core::SmsAttachment>);
 /// A delete the phone was asked for: the conversation, the messages named, and the bound (ms).
 type DeleteRecord = (String, Vec<String>, Option<i64>);
@@ -734,7 +742,7 @@ impl Platform for RecordingPlatform {
             .filter_map(|id| match id.as_str() {
                 "media:4" | "media:3" | "media:2" | "media:1" | "media:0" => Some(PhotoThumb {
                     id: id.clone(),
-                    data: vec![0xff, 0xd8, id.as_bytes().last().copied().unwrap()],
+                    data: tiny_jpeg(id.as_bytes().last().copied().unwrap()),
                 }),
                 "oversized" => Some(PhotoThumb {
                     id: id.clone(),
@@ -4428,7 +4436,7 @@ async fn new_photos_reach_the_pc_and_come_when_asked() {
         size: pixels.len() as u64,
         taken: 1_790_000_000,
         screenshot: true,
-        thumb: vec![0xff, 0xd8, 0xff],
+        thumb: tiny_jpeg(b'1'),
     };
 
     phone.node.photo_taken(photo.clone()).await.unwrap();
@@ -4572,7 +4580,7 @@ async fn slow_rpc_does_not_block_control_stream() {
         size: pixels.len() as u64,
         taken: 1_790_000_000,
         screenshot: true,
-        thumb: vec![0xff, 0xd8, 0xff],
+        thumb: tiny_jpeg(b'1'),
     };
     phone.node.photo_taken(photo).await.unwrap();
     wait_for(&mut pc, "the photo", |e| match e {
@@ -4827,8 +4835,8 @@ async fn gallery_albums_paging_thumbs_download_and_toggles() {
     .await
     .unwrap();
     assert_eq!(thumbs.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["media:4", "media:2"]);
-    assert_eq!(thumbs[0].data, vec![0xff, 0xd8, b'4']);
-    assert_eq!(thumbs[1].data, vec![0xff, 0xd8, b'2']);
+    assert_eq!(thumbs[0].data, tiny_jpeg(b'4'));
+    assert_eq!(thumbs[1].data, tiny_jpeg(b'2'));
 
     // Multi-file download via `fetch_photos`.
     let img4 = phone.dir.path().join("IMG_4.jpg");

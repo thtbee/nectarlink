@@ -365,10 +365,7 @@ fn sanitize_items(items: Vec<PhotoItem>) -> Vec<PhotoItem> {
 }
 
 fn sanitize_thumbs(thumbs: Vec<PhotoThumb>) -> Vec<PhotoThumb> {
-    thumbs
-        .into_iter()
-        .filter(|t| is_valid_photo_id(&t.id) && !t.data.is_empty() && t.data.len() <= photos::MAX_THUMB_BYTES)
-        .collect()
+    thumbs.into_iter().filter(|t| is_valid_photo_id(&t.id) && photos::is_valid_thumb(&t.data)).collect()
 }
 
 async fn send_photos(
@@ -448,10 +445,33 @@ mod tests {
         assert_eq!(items[0].name, "IMG_001.jpg");
         assert_eq!(items[0].album.as_deref(), Some("b1"));
 
+        let jpeg = |width: u16, height: u16| {
+            vec![
+                0xff,
+                0xd8,
+                0xff,
+                0xc0,
+                0x00,
+                0x0b,
+                8,
+                (height >> 8) as u8,
+                height as u8,
+                (width >> 8) as u8,
+                width as u8,
+                1,
+                1,
+                0x11,
+                0,
+                0xff,
+                0xd9,
+            ]
+        };
         let thumbs = sanitize_thumbs(vec![
-            PhotoThumb { id: "p1".into(), data: vec![0xff, 0xd8] },
+            PhotoThumb { id: "p1".into(), data: jpeg(256, 256) },
             PhotoThumb { id: "p2".into(), data: Vec::new() },
             PhotoThumb { id: "p3".into(), data: vec![0; photos::MAX_THUMB_BYTES + 1] },
+            PhotoThumb { id: "p4".into(), data: jpeg(513, 256) },
+            PhotoThumb { id: "p5".into(), data: vec![0xff, 0xd8] },
         ]);
         assert_eq!(thumbs.len(), 1);
         assert_eq!(thumbs[0].id, "p1");

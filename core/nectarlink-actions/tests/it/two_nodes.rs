@@ -53,7 +53,8 @@ impl Platform for Phone {
         Ok(vec![item("p2", 2_000), item("p1", 1_000)])
     }
     fn photo_thumbs(&self, ids: &[String]) -> Result<Vec<PhotoThumb>, String> {
-        Ok(ids.iter().map(|id| PhotoThumb { id: id.clone(), data: vec![0xFF, 0xD8, 0xFF, 0xE0] }).collect())
+        let jpeg = vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x0B, 8, 0, 1, 0, 1, 1, 1, 0x11, 0, 0xFF, 0xD9];
+        Ok(ids.iter().map(|id| PhotoThumb { id: id.clone(), data: jpeg.clone() }).collect())
     }
     fn photo_delete(&self, ids: &[String]) -> Result<u32, String> {
         self.deleted.lock().unwrap().extend(ids.iter().cloned());
@@ -259,7 +260,7 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
     let thumbs = call("photos.thumbnails", json!({ "ids": ["p1", "p2"] })).await.unwrap();
     assert_eq!(thumbs["_images"].as_array().unwrap().len(), 2);
     assert_eq!(thumbs["_images"][0]["mime"], "image/jpeg");
-    assert_eq!(thumbs["_images"][0]["data"], "/9j/4A==");
+    assert_eq!(thumbs["_images"][0]["data"], "/9j/wAALCAABAAEBAREA/9k=");
     let gone = call("photos.delete", json!({ "ids": ["p1"] })).await.unwrap();
     assert_eq!(gone["moved_to_trash"], 1);
     assert_eq!(*platform.deleted.lock().unwrap(), ["p1"]);
