@@ -47,7 +47,8 @@ Phone controls shows small toggles, all the same size, in the order you chose: t
 - **Video** stays dimmed until a video plays on this PC. Hover over it to see why.
 - Hover over **Speaker**, **Video** or **Phone sound** while it's on to see what it's doing, such as "Watching on Pixel". When the phone needs you to tap a notification or allow something, it says so under the toggles.
 - **Phone sound** shows while the phone can send its sound. While it plays, a **Phone sound volume** slider shows under the toggles.
-- **Small** shows only the phone's toggles. **Large** adds **Ring**, **Vibrate** and **Silent**, **Volume** and **Brightness**.
+- **Small** shows only the toggles, all of them. **Medium** adds the **Phone sound volume** slider. **Large** adds **Ring**, **Vibrate** and **Silent**, **Volume** and **Brightness**.
+- **Sound & display** at the top of the card opens those at any size, and **Less** closes them again. It doesn't change the card's size.
 - `Tab` moves between the toggles and `Space` or `Enter` turns one on or off. Screen readers hear each one's full name, whether it's on, and why it can't be used.
 
 ## Customizing

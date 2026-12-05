@@ -214,7 +214,7 @@ QtObject {
         case "quickActions":
             return size === "s" ? qsTr("icons with names") : size === "l" ? qsTr("tiles with extra actions") : qsTr("tiles")
         case "phoneControls":
-            return size === "s" ? qsTr("toggles only") : size === "l" ? qsTr("with sound and display") : qsTr("toggles and switches")
+            return size === "s" ? qsTr("toggles only") : size === "l" ? qsTr("with sound and display") : qsTr("toggles and phone sound volume")
         case "typeOnPhone":
             return size === "s" ? qsTr("one row") : qsTr("with what you sent")
         case "notifications":
