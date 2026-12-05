@@ -529,6 +529,16 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Linux startup no longer hangs when a media player has cover art ready.** On Linux, NectarLink
+  now registers the main thread with Qt before starting background workers, so a worker decoding
+  MPRIS cover art early can no longer claim Qt's main thread and leave the window stuck closed on
+  Wayland. Thanks to [@vladikchi](https://github.com/vladikchi)
+  ([#1142](https://github.com/thtbee/nectarlink/pull/1142)).
+- **Revoking phone storage or away-mode file access stops running file streams.** Turning off
+  storage access or remote file access now cancels active reads and writes right away instead of
+  letting an already-started stream finish. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1141](https://github.com/thtbee/nectarlink/pull/1141)).
 - **Silent notification updates no longer pop up again on the PC.** When an app such as Telegram
   silently updates an existing `ONLY_ALERT_ONCE` notification, the PC and Nectar Island no longer
   re-alert it, and Android keeps the notification's own `when` timestamp instead of replacing it
