@@ -16,6 +16,15 @@ import org.junit.Test
 class MmsPduTest {
 
     @Test
+    fun `newMmsSendId is unique for sends in the same millisecond`() {
+        val first = PhoneSms.newMmsSendId(1234)
+        val second = PhoneSms.newMmsSendId(1234)
+        assertTrue(first.startsWith("nl-1234-"))
+        assertTrue(second.startsWith("nl-1234-"))
+        assertTrue(first != second)
+    }
+
+    @Test
     fun `writeUintvar encodes single and multi-byte values per WAP-230-WSP`() {
         fun encode(v: Int): ByteArray = ByteArrayOutputStream().also {
             PhoneSms.writeUintvar(it, v)

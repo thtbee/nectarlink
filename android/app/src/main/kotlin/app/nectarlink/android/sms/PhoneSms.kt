@@ -29,6 +29,7 @@ import app.nectarlink.core.SmsPartData
 import app.nectarlink.core.SmsThread
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.UUID
 
 /**
  * The phone's text messages, for PCs (docs/protocol/sms.md): lists
@@ -540,13 +541,19 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                     f.delete()
                 }
             }
-            val pduBytes = buildMmsSendReqPdu(recipients, body, attachments, "nl-$now")
-            val pduFile = File(mmsDir, "send-$now.mms")
+            // sendMultimediaMessage reads the file after this returns: two sends in one
+            // millisecond must never overwrite each other's PDU or reuse a transaction id.
+            val sendId = newMmsSendId(now)
+            val pduBytes = buildMmsSendReqPdu(recipients, body, attachments, sendId)
+            val pduFile = File(mmsDir, "$sendId.mms")
             pduFile.writeBytes(pduBytes)
             val contentUri = FileProvider.getUriForFile(context, "${context.packageName}.files", pduFile)
             manager.sendMultimediaMessage(context, contentUri, null, null, null)
             return true
         }
+
+        /** A unique MMS transaction/file id for one send started at [now]. */
+        internal fun newMmsSendId(now: Long): String = "nl-$now-${UUID.randomUUID()}"
 
         /**
          * Builds an OMA MMS `M-Send.req` binary PDU (`application/vnd.wap.mms-message`)
