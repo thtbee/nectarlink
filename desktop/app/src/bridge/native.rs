@@ -14,6 +14,9 @@ pub mod ffi {
         #[allow(dead_code)]
         fn create_qt_app() -> UniquePtr<QGuiApplication>;
 
+        #[cfg(target_os = "linux")]
+        fn register_qt_main_thread();
+
         /// The latest picture of a video stream (32-bit BGRX rows), for
         /// `VideoView`s showing it. Any thread.
         fn video_frame(stream: &str, width: u32, height: u32, bgrx: &[u8]);

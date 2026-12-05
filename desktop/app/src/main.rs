@@ -971,6 +971,12 @@ fn main() -> ExitCode {
     note_previous_run(&data_dir.join("diag"));
     // Before any window: toasts and the taskbar both go by this ID.
     win::toast::set_process_id();
+
+    // Qt adopts the first thread that touches QThread as its main thread.
+    // Register this one before the Linux background services can call Qt.
+    #[cfg(target_os = "linux")]
+    bridge::native::ffi::register_qt_main_thread();
+
     // Logging out or shutting down sends SIGTERM: quit as Quit does, so
     // phone storage is unmounted instead of left behind.
     #[cfg(target_os = "linux")]

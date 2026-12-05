@@ -308,6 +308,11 @@ void qtLogMessageHandler(QtMsgType type, const QMessageLogContext &ctx, const QS
 }
 } // namespace
 
+void register_qt_main_thread()
+{
+    (void)QThread::currentThread();
+}
+
 void prepare_qt(rust::Str log_dir)
 {
     qmlLogDir() = QString::fromUtf8(log_dir.data(), static_cast<qsizetype>(log_dir.size()));
