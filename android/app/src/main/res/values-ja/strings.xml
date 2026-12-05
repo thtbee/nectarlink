@@ -511,6 +511,22 @@
     <string name="pc_mirror_mode_mouse_desc">操作: マウスポインター。タップすると直接タッチしてクリックできます</string>
     <string name="pc_mirror_mouse_hint">ドラッグでポインターを移動。タップでクリック、長押ししてドラッグで選択、2本指でスクロールや拡大・縮小。</string>
     <string name="pc_mirror_left_click">左クリック</string>
+    <string name="screen_controls_edit">画面のコントロールをカスタマイズ</string>
+    <string name="screen_controls_normal">通常</string>
+    <string name="screen_controls_actions">コントロール</string>
+    <string name="screen_controls_left">左パネル</string>
+    <string name="screen_controls_right">右パネル</string>
+    <string name="screen_controls_add">アクションを追加</string>
+    <string name="screen_controls_move_left">左パネルに移動</string>
+    <string name="screen_controls_move_right">右パネルに移動</string>
+    <string name="screen_controls_touchpad">タッチパッドを表示</string>
+    <string name="screen_controls_reset">初期設定に戻す</string>
+    <string name="screen_controls_builtin">組み込みアクション</string>
+    <string name="screen_controls_input_mode">タッチ / マウス</string>
+    <string name="screen_controls_monitor">モニターを切り替える</string>
+    <string name="screen_controls_quality">ストリーミング画質</string>
+    <string name="screen_controls_missing_tile">Deck タイルを利用できません</string>
+    <string name="screen_controls_update_deck">以前作成した Deck タイルを追加するには、PC 側の NectarLink を更新してください。</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">録音</string>

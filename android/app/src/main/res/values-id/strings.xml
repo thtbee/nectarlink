@@ -761,6 +761,22 @@
     <string name="pc_mirror_mode_mouse_desc">Kontrol: penunjuk mouse. Ketuk untuk langsung menyentuh tempat klik</string>
     <string name="pc_mirror_mouse_hint">Seret untuk menggerakkan penunjuk. Ketuk untuk klik, tahan lalu seret untuk memilih, dua jari untuk menggulir atau memperbesar.</string>
     <string name="pc_mirror_left_click">Klik kiri</string>
+    <string name="screen_controls_edit">Sesuaikan kontrol layar</string>
+    <string name="screen_controls_normal">Normal</string>
+    <string name="screen_controls_actions">Kontrol</string>
+    <string name="screen_controls_left">Panel kiri</string>
+    <string name="screen_controls_right">Panel kanan</string>
+    <string name="screen_controls_add">Tambah tindakan</string>
+    <string name="screen_controls_move_left">Pindahkan ke panel kiri</string>
+    <string name="screen_controls_move_right">Pindahkan ke panel kanan</string>
+    <string name="screen_controls_touchpad">Tampilkan touchpad</string>
+    <string name="screen_controls_reset">Pulihkan pengaturan bawaan</string>
+    <string name="screen_controls_builtin">Tindakan bawaan</string>
+    <string name="screen_controls_input_mode">Sentuh / Mouse</string>
+    <string name="screen_controls_monitor">Ganti monitor</string>
+    <string name="screen_controls_quality">Kualitas siaran</string>
+    <string name="screen_controls_missing_tile">Ubin Deck tidak tersedia</string>
+    <string name="screen_controls_update_deck">Perbarui NectarLink di PC untuk menambahkan ubin Deck yang dibuat sebelumnya.</string>
     <string name="pc_mirror_screen">Layar %1$d</string>
     <string name="pc_mirror_screen_desc">Menampilkan layar %1$d dari %2$d. Ketuk untuk layar berikutnya.</string>
 
