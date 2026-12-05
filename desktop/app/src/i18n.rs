@@ -15,6 +15,7 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("de", "Deutsch"),
     ("ja", "日本語"),
     ("zh_CN", "简体中文"),
+    ("zh_TW", "繁體中文"),
     ("tr", "Türkçe"),
     ("pt_BR", "Português (Brasil)"),
     ("vi", "Tiếng Việt"),
@@ -125,6 +126,8 @@ fn system_language(preferred: &[String]) -> &'static str {
             "id" | "in" => "id",
             "pt" if rest.contains(&"br") => "pt_BR",
             "zh" if rest.contains(&"hans") || rest.contains(&"cn") || rest.contains(&"sg") => "zh_CN",
+            // Traditional: Taiwan, Hong Kong, Macau, or written as Hant.
+            "zh" if rest.iter().any(|r| matches!(*r, "hant" | "tw" | "hk" | "mo")) => "zh_TW",
             "zh" if rest.is_empty() => "zh_CN",
             _ => continue,
         };
@@ -307,7 +310,10 @@ mod tests {
         assert_eq!(system_language(&list(&["id-ID"])), "id");
         assert_eq!(system_language(&list(&["in-ID", "en-US"])), "id");
         assert_eq!(system_language(&list(&["zh-Hans-CN"])), "zh_CN");
-        assert_eq!(system_language(&list(&["zh-Hant-TW", "en"])), "en");
+        assert_eq!(system_language(&list(&["zh-Hant-TW", "en"])), "zh_TW");
+        assert_eq!(system_language(&list(&["zh-HK"])), "zh_TW");
+        assert_eq!(system_language(&list(&["zh-TW"])), "zh_TW");
+        assert_eq!(system_language(&list(&["zh-Hans-HK"])), "zh_CN", "written Simplified wins");
         assert_eq!(system_language(&list(&["pt-BR"])), "pt_BR");
         assert_eq!(system_language(&list(&["pt-PT", "en-GB"])), "en");
         assert_eq!(system_language(&list(&["fr-FR"])), "en");
@@ -319,6 +325,7 @@ mod tests {
         assert!(
             is_known("")
                 && is_known("zh_CN")
+                && is_known("zh_TW")
                 && is_known("de")
                 && is_known("en")
                 && is_known("ja")
