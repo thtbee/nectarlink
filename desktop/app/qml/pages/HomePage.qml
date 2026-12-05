@@ -540,6 +540,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 size: 40
                 name: Icons.send
+                stroke: 1.6
                 color: Theme.primaryContainerContent
             }
             Txt {

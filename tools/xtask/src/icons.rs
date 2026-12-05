@@ -508,7 +508,9 @@ mod tests {
         assert!(spec.strokes.len() > 100);
         assert!(spec.strokes["home"].starts_with("M3 10a2 2 0 0 1 .71-1.53"));
         assert_eq!(spec.strokes["volumeUp"], spec.strokes["speaker"]);
-        assert!(!spec.strokes.contains_key("popOut"), "added after Material Symbols: a glyph");
+        // Added after Material Symbols, drawn like the old "open elsewhere".
+        assert_eq!(spec.strokes["popOut"], spec.strokes["openExternal"]);
+        assert!(!spec.strokes.contains_key("gamepad"), "added after Material Symbols: a glyph");
     }
 
     #[test]
