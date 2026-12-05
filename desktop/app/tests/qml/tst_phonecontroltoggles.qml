@@ -144,7 +144,8 @@ Item {
             const all = tiles()
             for (const t of all) {
                 compare(t.width, all[0].width, "the same width")
-                compare(t.height, 52, "the same height")
+                compare(t.height, all[0].height, "the same height")
+                verify(t.height >= 52)
             }
             // 5 at 268 px: 4 fit a row, so 3 and 2.
             compare(strip.columns, 3)

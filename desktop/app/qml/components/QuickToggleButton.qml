@@ -34,7 +34,10 @@ FocusScope {
             lockedClicked()
     }
 
-    height: 52
+    // A name on two lines makes the toggle taller; the strip gives every
+    // toggle the tallest one's height, so the row stays even.
+    implicitHeight: Math.max(52, toggleBody.implicitHeight + 14)
+    height: implicitHeight
     // Out of the Tab order once it can't be used, but only after focus has
     // left it: Qt won't take the focused item out (and keeps it in for good).
     activeFocusOnTab: available || activeFocus
@@ -114,6 +117,7 @@ FocusScope {
         }
 
         Column {
+            id: toggleBody
             anchors.centerIn: parent
             width: parent.width - 4
             spacing: 3
@@ -132,6 +136,9 @@ FocusScope {
                 font.letterSpacing: Theme.graphite ? 0 : (graphiteLabel ? Theme.labelStyle.tracking : spec.tracking) * size
                 color: qbtn.contentColor
                 text: qbtn.shortTitle
+                // "Phone sound" fits on two lines rather than ending in "…".
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
             }
         }
