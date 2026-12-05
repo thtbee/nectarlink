@@ -529,6 +529,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Long filenames no longer overlap the byte counter in Phone Files' transfer bar.** During an
+  open, save, or upload in Files, the filename now elides cleanly before the `"X of Y"` progress
+  label while the progress bar underneath keeps spanning the full row. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1118](https://github.com/thtbee/nectarlink/pull/1118)).
 - **No black border around Nectar Island on Windows.** On Windows PCs that draw clear pixels of a
   frameless window black, the transparent halo band around the pill showed as a thick black ring,
   especially in light mode. Windows now cuts the window tightly to the pill with an opaque backing

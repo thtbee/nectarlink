@@ -1585,9 +1585,10 @@ Item {
             Divider { anchors.top: parent.top; width: parent.width }
             Txt {
                 id: jobText
+                objectName: "filesJobText"
                 anchors.left: parent.left
                 anchors.leftMargin: 20
-                anchors.right: stopButton.visible ? stopButton.left : parent.right
+                anchors.right: jobBytesText.visible ? jobBytesText.left : (stopButton.visible ? stopButton.left : parent.right)
                 anchors.rightMargin: 12
                 y: 9
                 elide: Text.ElideMiddle
@@ -1597,6 +1598,8 @@ Item {
                 Accessible.name: text
             }
             Txt {
+                id: jobBytesText
+                objectName: "filesJobBytes"
                 anchors.right: stopButton.visible ? stopButton.left : parent.right
                 anchors.rightMargin: 12
                 y: 9
@@ -1607,8 +1610,10 @@ Item {
             }
             Rectangle {
                 id: track
+                objectName: "filesJobTrack"
                 anchors.left: jobText.left
-                anchors.right: jobText.right
+                anchors.right: stopButton.visible ? stopButton.left : parent.right
+                anchors.rightMargin: 12
                 y: 34
                 height: 4
                 radius: 2
