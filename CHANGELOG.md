@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **NectarLink in Traditional Chinese.** The phone and the PC apps speak Traditional Chinese
+  (繁體中文), with Taiwan's terms. It's picked for you on a phone or PC set to Traditional
+  Chinese (Taiwan, Hong Kong or Macau), or under Settings › Appearance › Language. Thanks to
+  [@GazCore](https://github.com/GazCore) for the whole translation
+  ([#1097](https://github.com/thtbee/nectarlink/pull/1097)).
 - **The phone app for Google Play and F-Droid.** Next to the app on GitHub, which stays as it is,
   the phone app now builds for Google Play and for F-Droid. The F-Droid build is the GitHub app
   without its own updater, since F-Droid updates it, and its anonymous daily count is off until
