@@ -18,6 +18,10 @@ on:
         description: "What this nightly brings, in a short paragraph (written from the commits when empty)"
         type: string
         default: ""
+      skip_ci_check:
+        description: "Urgent fix: build before CI on main has passed (the builds still have to succeed)"
+        type: boolean
+        default: false
 
 # Each job asks for what it needs; nothing by default.
 permissions: {}
@@ -56,6 +60,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force || 'false' }}
+          SKIP_CI_CHECK: ${{ inputs.skip_ci_check || 'false' }}
           SUMMARY: ${{ inputs.summary || '' }}
         run: |
           set -euo pipefail
@@ -84,7 +89,11 @@ jobs:
           # tested commit (a failure, or a run still going, waits for the
           # next slot).
           tested=""
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=50" \
+          if [ "$SKIP_CI_CHECK" = "true" ]; then
+            echo "::warning::building ${commit:0:7} before CI on main has passed (skip_ci_check)"
+            tested="$commit"
+          fi
+          [ -n "$tested" ] || for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=50" \
             --jq '.workflow_runs[] | "\(.id):\(.head_sha)"'); do
             built_here=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${run%%:*}/jobs?per_page=100" \
               --jq '[.jobs[] | select(.name == "Windows app (x64)" and .conclusion == "success")] | length')
