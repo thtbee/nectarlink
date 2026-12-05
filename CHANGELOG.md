@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Hands-free Air mouse toggle.** In **Control PC › Air mouse**, **Keep aiming** below the pad
+  keeps gyroscope aiming active without holding a finger down, so you can move the pointer and
+  click **Left** and **Right** with one hand. Two-finger scrolling still pauses the pointer, and
+  **Keep aiming** turns off on its own if you leave the app or lock the phone.
 - **NectarLink in Traditional Chinese.** The phone and the PC apps speak Traditional Chinese
   (繁體中文), with Taiwan's terms. It's picked for you on a phone or PC set to Traditional
   Chinese (Taiwan, Hong Kong or Macau), or under Settings › Appearance › Language. Thanks to
@@ -525,6 +529,22 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **No black border around Nectar Island on Windows.** On Windows PCs that draw clear pixels of a
+  frameless window black, the transparent halo band around the pill showed as a thick black ring,
+  especially in light mode. Windows now cuts the window tightly to the pill with an opaque backing
+  behind it.
+- **Quit NectarLink moved out of the Settings sidebar.** **Quit NectarLink** now sits in its own
+  card at the foot of **Settings › General** instead of pinned below the scrolling sidebar list,
+  so clicking near the bottom of the sidebar can no longer quit the app by mistake.
+- **Smoother wheel scrolling across the desktop app.** Every scrollable page, sidebar and sheet
+  now uses smooth frame-paced wheel gliding instead of Qt's abrupt 72 px steps, so rapid wheel
+  turns flow smoothly without lurching while trackpad scrolling and **Reduce motion** keep their
+  native feel.
+- **Static wallpapers on Samsung One UI show on Home.** Samsung's wallpaper picker wraps ordinary
+  Gallery photos in `com.samsung.android.wallpaper.live` (`LayeredWallpaperService`) and serves the
+  file over a non-seekable pipe, so the phone reported a live wallpaper and Home stayed on the
+  theme's look. NectarLink now reads the image from Samsung's wallpaper service and re-opens the
+  descriptor when it can't seek back to the start.
 - **Dialog buttons no longer clip their glow or shadow at the sheet edge.** Primary buttons along
   the right or bottom edge of a modal sheet (such as **Allow** on the PC control prompt) had their
   Hive halo, Graphite shadow, and focus ring cut flat by the sheet's scroll area. Modal sheets now
