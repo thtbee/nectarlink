@@ -460,7 +460,8 @@ Item {
             compare(slot.width, deviceBody.width)
             compare(deviceBody.height, slot.y + slot.height)
             verify(!playerCard.visible, "still only in the phone card")
-            compare(quickCard.y, deviceCard.y + deviceCard.height + grid.gutter)
+            // One column, in reading order: the phone card, then Chat.
+            compare(chatCard.y, deviceCard.y + deviceCard.height + grid.gutter)
         }
 
         function test_a_small_phone_card_gives_now_playing_its_own_card_back() {
