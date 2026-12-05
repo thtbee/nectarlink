@@ -508,6 +508,20 @@ change things that need a step from you, and its notes say so.
   on for it. On Android 13 and later the phone needs **All files access** to read its wallpaper,
   so the Google Play version can't send it there. The battery ring stays readable on any
   picture, and a new one fades in.
+- **The Notifications badge counts what's new.** The badge on **Notifications** in the left rail
+  counts what came since you last looked, instead of everything still on the phone, so it goes
+  away when you open **Notifications** or a notification, here or from its pop-up, and stays away
+  after a restart. **Settings › Notifications › Badge counts** brings back the count of
+  everything on the phone. Thanks to [@yiriyangguang](https://github.com/yiriyangguang) for
+  asking ([#1104](https://github.com/thtbee/nectarlink/issues/1104)).
+- **A path bar in the phone's Files, and Move to.** In **Photos › Files**, a long path keeps the
+  folder you're in and folds the ones before it into "…". Click the empty part of the path bar,
+  or press Ctrl+L, to type or paste a path and press Enter, or to copy it. Search folds into its
+  magnifier until you use it. **Move to…** moves what's picked to another folder on the phone:
+  open that folder, then **Move here**. The buttons above Photos and Files are one size, and
+  **Save to folder…** is under **More** next to them. Thanks to
+  [@yiriyangguang](https://github.com/yiriyangguang) for asking
+  ([#1104](https://github.com/thtbee/nectarlink/issues/1104)).
 
 ### Fixed
 

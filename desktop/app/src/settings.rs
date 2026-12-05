@@ -672,6 +672,7 @@ static MIRROR_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::
 static PC_SCREEN_QUALITY: std::sync::Mutex<(i32, i32)> = std::sync::Mutex::new((0, 0));
 static SYNC_PASSWORDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static KEEP_POPUPS_PAUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static NOTIFICATION_BADGE_ALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Held while settings are written, and while they're read for a change.
 static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static USB_DEBUGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
@@ -754,6 +755,16 @@ pub fn keep_popups_paused() -> bool {
 
 pub fn set_keep_popups_paused(on: bool) {
     KEEP_POPUPS_PAUSED.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether the rail's Notifications badge counts everything still on the
+/// phones instead of what came since the page was last open (#1104).
+pub fn notification_badge_all() -> bool {
+    NOTIFICATION_BADGE_ALL.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_notification_badge_all(on: bool) {
+    NOTIFICATION_BADGE_ALL.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Saves whether pop-ups are paused, when that's kept across restarts.
@@ -1749,6 +1760,9 @@ pub struct Settings {
     /// How many days notification history is kept: 1, 3, 7 or 30 (#442).
     #[serde(default = "default_history_days", alias = "notification_history_days")]
     pub notification_history_days: u32,
+    /// The Notifications badge counts everything still on the phones, not
+    /// only what came since the page was last open (#1104).
+    pub notification_badge_all: bool,
     /// "sharper", "smoother" or "adaptive"; anything else is the balanced default. Text, so a
     /// value from a newer version can't stop this file from loading.
     #[serde(default, alias = "mirror_quality")]
@@ -2071,6 +2085,7 @@ impl Default for Settings {
             usb_debugging: true,
             bluetooth_link: false,
             notification_history_days: 1,
+            notification_badge_all: false,
             mirror_quality: String::new(),
             mirror_fps: 60,
             flow_follow_clipboard: true,
@@ -2228,6 +2243,7 @@ impl Settings {
         set_usb_debugging(self.usb_debugging);
         crate::win::bluetooth_link::set_enabled(self.bluetooth_link);
         crate::state::set_history_days(self.notification_history_days);
+        set_notification_badge_all(self.notification_badge_all);
         set_mirror_quality(&self.mirror_quality);
         set_mirror_fps(self.mirror_fps);
         set_pc_screen_quality(self.pc_screen_resolution, self.pc_screen_fps);
@@ -2636,6 +2652,7 @@ mod tests {
             usb_debugging: false,
             bluetooth_link: true,
             notification_history_days: 7,
+            notification_badge_all: true,
             mirror_quality: "sharper".into(),
             mirror_fps: 120,
             flow_follow_clipboard: false,

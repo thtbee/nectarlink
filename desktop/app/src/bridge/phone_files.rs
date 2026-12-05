@@ -53,7 +53,7 @@ pub mod qobject {
         #[qproperty(QString, query)]
         #[qproperty(bool, show_hidden, cxx_name = "showHidden")]
         /// The job running: "open", "save", "upload", "delete", "rename",
-        /// "newFolder", or "" for none.
+        /// "newFolder", "move", or "" for none.
         #[qproperty(QString, job)]
         /// The one file it's for ("" for several).
         #[qproperty(QString, job_name, cxx_name = "jobName")]
@@ -63,6 +63,8 @@ pub mod qobject {
         #[qproperty(f64, job_bytes_done, cxx_name = "jobBytesDone")]
         /// Files the phone has no trash for, waiting to be deleted for good or kept.
         #[qproperty(i32, untrashable)]
+        /// Why the path typed in the path bar wasn't opened ("" for nothing to say).
+        #[qproperty(QString, path_problem, cxx_name = "pathProblem")]
         type PhoneFiles = super::PhoneFilesRust;
     }
 
@@ -83,6 +85,16 @@ pub mod qobject {
         fn open_folder(self: &PhoneFiles, path: &QString);
         #[qinvokable]
         fn refresh(self: &PhoneFiles);
+        /// Opens a folder typed or pasted in the path bar: "" when it's
+        /// asked for, or why it can't be a path. A folder the phone hasn't
+        /// got says so in `pathProblem`.
+        #[qinvokable]
+        #[cxx_name = "goToPath"]
+        fn go_to_path(self: &PhoneFiles, text: &QString) -> QString;
+        /// The path bar was left or typed in again.
+        #[qinvokable]
+        #[cxx_name = "clearPathProblem"]
+        fn clear_path_problem(self: &PhoneFiles);
         /// Sorts by a key; the same key again turns the order round.
         #[qinvokable]
         #[cxx_name = "sortBy"]
@@ -122,6 +134,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "deleteItems"]
         fn delete_items(self: &PhoneFiles, paths: &QStringList, for_good: bool);
+        /// Moves entries picked in another folder to the folder shown, on the phone.
+        #[qinvokable]
+        #[cxx_name = "moveItems"]
+        fn move_items(self: &PhoneFiles, paths: &QStringList);
         #[qinvokable]
         #[cxx_name = "deleteUntrashable"]
         fn delete_untrashable(self: &PhoneFiles);
@@ -160,6 +176,7 @@ pub struct PhoneFilesRust {
     job_bytes: f64,
     job_bytes_done: f64,
     untrashable: i32,
+    path_problem: QString,
     /// What was last shown, to skip refreshes that change nothing.
     last: Option<phone_files::View>,
 }
@@ -235,6 +252,7 @@ impl qobject::PhoneFiles {
         self.as_mut().set_job_bytes(view.job_bytes as f64);
         self.as_mut().set_job_bytes_done(view.job_bytes_done as f64);
         self.as_mut().set_untrashable(count(view.untrashable));
+        self.as_mut().set_path_problem(QString::from(&view.path_problem));
         self.as_mut().rust_mut().last = Some(view);
     }
 
@@ -254,6 +272,14 @@ impl qobject::PhoneFiles {
 
     pub fn refresh(&self) {
         phone_files::refresh();
+    }
+
+    pub fn go_to_path(&self, text: &QString) -> QString {
+        QString::from(&phone_files::go_to_path(String::from(text)))
+    }
+
+    pub fn clear_path_problem(&self) {
+        phone_files::clear_path_problem();
     }
 
     pub fn sort_by(&self, key: &QString) {
@@ -296,6 +322,10 @@ impl qobject::PhoneFiles {
 
     pub fn delete_items(&self, paths: &QStringList, for_good: bool) {
         phone_files::delete_items(strings(paths), for_good);
+    }
+
+    pub fn move_items(&self, paths: &QStringList) {
+        phone_files::move_items(strings(paths));
     }
 
     pub fn delete_untrashable(&self) {

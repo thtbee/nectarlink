@@ -29,6 +29,7 @@ QtObject {
     property real jobBytes: 0
     property real jobBytesDone: 0
     property int untrashable: 0
+    property string pathProblem: ""
 
     // What was asked.
     property var opened: []
@@ -44,14 +45,20 @@ QtObject {
     property var sorts: []
     property int stops: 0
     property int refreshes: 0
+    property var paths: []
+    property var moved: []
+    property int pathProblemsCleared: 0
     // What rename and newFolder answer ("" goes ahead).
     property string nameReply: ""
+    // What goToPath answers ("" goes ahead).
+    property string pathReply: ""
 
     function reset() {
         device = ""; section = "photos"; status = "idle"; refreshing = false; connected = true
         canWrite = true; folder = ""; crumbs = "[]"; places = "[]"; rows = "[]"
         shown = 0; total = 0; hidden = 0; sort = "name"; descending = false; query = ""; showHidden = false
         job = ""; jobName = ""; jobFiles = 0; jobFilesDone = 0; jobBytes = 0; jobBytesDone = 0; untrashable = 0
+        pathProblem = ""; paths = []; moved = []; pathProblemsCleared = 0; pathReply = ""
         opened = []; hides = 0; folders = []; files = []; saved = []; uploaded = []; deleted = []
         deletedForGood = false; renamed = []; madeFolders = []; sorts = []; stops = 0; refreshes = 0; nameReply = ""
     }
@@ -86,6 +93,12 @@ QtObject {
     function hide() { hides++ }
     function openFolder(path) { folders = folders.concat([path]) }
     function refresh() { refreshes++ }
+    function goToPath(text) {
+        if (pathReply.length === 0) paths = paths.concat([text])
+        return pathReply
+    }
+    function clearPathProblem() { pathProblem = ""; pathProblemsCleared++ }
+    function moveItems(list) { moved = moved.concat([list]) }
     function sortBy(key) { sorts = sorts.concat([key]) }
     function search(text) { query = text }
     function revealHidden(show) { showHidden = show }

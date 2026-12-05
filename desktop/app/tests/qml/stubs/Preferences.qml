@@ -18,6 +18,7 @@ QtObject {
     property bool communityPromptDue: false
     property int communityPromptCount: 0
     property bool quietWhenLocked: false
+    property bool notificationBadgeAll: false
     property int uiScale: 100
     property int textSize: 100
     property string fontFamily: ""

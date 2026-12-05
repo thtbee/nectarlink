@@ -5,10 +5,13 @@ import app.nectarlink
 
 // The phone's files: the Files view of the Photos page (#761, #734). Places
 // (the phone's storage and its known folders) on the left; the folder shown on
-// the right, with breadcrumbs, sort, search in the folder, multi-select, Open,
-// Save, Rename, New folder, Delete (asks first, as Photos does) and files
-// dropped in or added to send. PhoneFiles (Rust) lists and does the work over
-// the phone's storage service, behind the same switches as File Explorer.
+// the right, with a path bar, sort, search in the folder, multi-select, Open,
+// Save, Rename, New folder, Move to another folder, Delete (asks first, as
+// Photos does) and files dropped in or added to send. The path bar keeps the
+// folder shown in view, folds the rest into "…", and turns into a field to
+// type or paste a path (a click on its empty part, or Ctrl+L) (#1104).
+// PhoneFiles (Rust) lists and does the work over the phone's storage
+// service, behind the same switches as File Explorer.
 // Icons come from Icons.* through kindIcon() and placeIcon() only, so another
 // icon set means changing those two.
 Item {
@@ -74,6 +77,76 @@ Item {
     }
     readonly property string parentPath: crumbs.length > 1 ? crumbs[crumbs.length - 2].path : ""
     readonly property string folderName: crumbs.length > 1 ? crumbs[crumbs.length - 1].name : deviceName
+
+    // ---- The path bar: a path as it shows, typing one, and why it didn't open ----
+    function shownPath(path) { return "/" + path }
+    property bool editingPath: false
+    // What was typed last, to show again if the phone hasn't got that folder.
+    property string typedPath: ""
+    property string pathProblem: ""
+    readonly property string pathMessage: pathProblem.length > 0 ? pathProblem : PhoneFiles.pathProblem
+    function editPath() {
+        if (!ready) return
+        clearSelection()
+        editingPath = true
+        pathField.text = shownPath(PhoneFiles.folder)
+        pathField.selectAll()
+        pathField.forceActiveFocus()
+    }
+    function goToTypedPath() {
+        const problem = PhoneFiles.goToPath(pathField.text)
+        if (problem.length > 0) {
+            pathProblem = problem
+            return
+        }
+        typedPath = pathField.text
+        editingPath = false
+        fileList.forceActiveFocus()
+    }
+    function leavePath() {
+        editingPath = false
+        typedPath = ""
+        pathProblem = ""
+        PhoneFiles.clearPathProblem()
+    }
+    function copyPath() {
+        AppController.copyText(shownPath(PhoneFiles.folder))
+    }
+
+    // The search field opens from its icon, so the path keeps the room.
+    property bool searchOpen: false
+
+    // ---- Move to: what's picked goes to the folder opened next ----
+    property var movingPaths: []
+    property string movingFrom: ""
+    readonly property bool moving: movingPaths.length > 0
+    // Not where they are, nor into a folder being moved.
+    readonly property bool canMoveHere: {
+        if (!moving || !canChange) return false
+        const here = PhoneFiles.folder
+        if (here === movingFrom) return false
+        for (let i = 0; i < movingPaths.length; i++) {
+            const p = movingPaths[i]
+            if (here === p || here.indexOf(p + "/") === 0) return false
+        }
+        return true
+    }
+    function startMove() {
+        if (!canChange || selectedCount === 0) return
+        confirmDelete = false
+        movingPaths = selectedPaths.slice()
+        movingFrom = PhoneFiles.folder
+        clearSelection()
+    }
+    function moveHere() {
+        if (!canMoveHere) return
+        PhoneFiles.moveItems(movingPaths)
+        cancelMove()
+    }
+    function cancelMove() {
+        movingPaths = []
+        movingFrom = ""
+    }
 
     // ---- What a file is (the icon set lives here) ----
     function kindIcon(kind) {
@@ -274,10 +347,13 @@ Item {
         } else {
             PhoneFiles.hide()
             confirmDelete = false
+            if (editingPath) leavePath()
         }
     }
     onDeviceIdChanged: {
         clearSelection()
+        cancelMove()
+        if (editingPath) leavePath()
         load()
     }
     onAvailableChanged: load()
@@ -292,7 +368,30 @@ Item {
         function onFolderChanged() {
             pane.clearSelection()
             searchField.text = ""
+            pane.searchOpen = false
+            pane.editingPath = false
+            pane.pathProblem = ""
+            pane.typedPath = ""
         }
+        // The phone hasn't got the folder typed: the field comes back with it.
+        function onPathProblemChanged() {
+            if (PhoneFiles.pathProblem.length > 0 && pane.typedPath.length > 0 && !pane.editingPath) {
+                pane.editingPath = true
+                pathField.text = pane.typedPath
+                pathField.forceActiveFocus()
+            }
+        }
+    }
+
+    Shortcut {
+        sequence: "Ctrl+L"
+        enabled: pane.active && pane.ready && pane.visible
+        onActivated: pane.editPath()
+    }
+    Shortcut {
+        sequences: [StandardKey.Find]
+        enabled: pane.active && pane.ready && pane.visible
+        onActivated: searchBox.open()
     }
 
     FolderDialog {
@@ -546,7 +645,10 @@ Item {
             height: 56
             readonly property bool picking: pane.selectedCount > 0
 
-            Row {
+            // Where you are: the folder shown always in view, the folders
+            // before it folded into "…" when there's no room. A click on the
+            // empty part (or Ctrl+L) turns it into a field for a path.
+            Item {
                 id: crumbBar
                 anchors.left: parent.left
                 anchors.leftMargin: 12
@@ -554,39 +656,104 @@ Item {
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 height: 34
-                spacing: 4
                 visible: !toolbar.picking && pane.available
+
                 IconButton {
+                    id: upButton
+                    anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     iconPath: Icons.back
                     label: qsTr("Up one folder")
                     enabled: pane.crumbs.length > 1
                     onClicked: pane.goUp()
                 }
-                Flickable {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(0, parent.width - 38)
+
+                Item {
+                    id: crumbArea
+                    objectName: "filesPathBar"
+                    anchors.left: upButton.right
+                    anchors.leftMargin: 2
+                    anchors.right: parent.right
                     height: parent.height
-                    contentWidth: crumbRow.width
-                    contentX: Math.max(0, contentWidth - width)
+                    visible: !pane.editingPath
                     clip: true
-                    interactive: contentWidth > width
-                    boundsBehavior: Flickable.StopAtBounds
+                    // The first crumb shown; those before it are in "…".
+                    property int firstShown: 0
+                    readonly property bool folded: firstShown > 0
+                    // Folded crumbs keep their size (they're only narrowed to
+                    // nothing), so this measures the same however many are folded.
+                    function fit() {
+                        const n = crumbRepeater.count
+                        let all = 0
+                        for (let i = 0; i < n; i++) {
+                            const item = crumbRepeater.itemAt(i)
+                            all += item ? item.implicitWidth : 0
+                        }
+                        if (n <= 1 || all <= width) {
+                            firstShown = 0
+                            return
+                        }
+                        const room = width - foldChip.implicitWidth
+                        const lastItem = crumbRepeater.itemAt(n - 1)
+                        let first = n - 1
+                        let used = lastItem ? lastItem.implicitWidth : 0
+                        for (let i = n - 2; i >= 1; i--) {
+                            const item = crumbRepeater.itemAt(i)
+                            if (!item || used + item.implicitWidth > room) break
+                            used += item.implicitWidth
+                            first = i
+                        }
+                        firstShown = first
+                    }
+                    onWidthChanged: Qt.callLater(fit)
+                    Connections {
+                        target: pane
+                        function onCrumbsChanged() { Qt.callLater(crumbArea.fit) }
+                    }
+                    // The rest of the bar takes a path.
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: pane.ready
+                        cursorShape: Qt.IBeamCursor
+                        onClicked: pane.editPath()
+                    }
                     Row {
                         id: crumbRow
                         height: parent.height
-                        spacing: 2
+                        spacing: 0
                         Accessible.role: Accessible.List
                         Accessible.name: qsTr("Folder path")
+                        Chip {
+                            id: foldChip
+                            objectName: "filesPathFold"
+                            anchors.verticalCenter: parent.verticalCenter
+                            // Narrowed to nothing when unused, so it's measured the same.
+                            width: crumbArea.folded ? implicitWidth : 0
+                            clip: true
+                            enabled: crumbArea.folded
+                            Accessible.ignored: !crumbArea.folded
+                            text: "…"
+                            description: qsTr("Folders before this one")
+                            interactive: true
+                            onClicked: menu.openAt(foldChip, 0, foldChip.height + 4, pane.foldedEntries(), false)
+                        }
                         Repeater {
+                            id: crumbRepeater
                             model: pane.crumbs
+                            onItemAdded: Qt.callLater(crumbArea.fit)
                             delegate: Row {
                                 id: crumb
                                 required property var modelData
                                 required property int index
                                 readonly property bool last: index === pane.crumbs.length - 1
+                                // In "…": narrowed to nothing, not hidden, so it keeps its size.
+                                readonly property bool folded: index < crumbArea.firstShown
+                                width: folded ? 0 : implicitWidth
+                                clip: folded
                                 height: crumbRow.height
+                                leftPadding: index > 0 ? 2 : 0
                                 spacing: 2
+                                Accessible.ignored: folded
                                 Icon {
                                     visible: crumb.index > 0
                                     anchors.verticalCenter: parent.verticalCenter
@@ -600,10 +767,83 @@ Item {
                                     iconPath: crumb.index === 0 ? Icons.phone : ""
                                     selected: crumb.last
                                     interactive: !crumb.last
+                                    enabled: !crumb.folded
                                     onClicked: pane.openFolder(crumb.modelData.path)
                                 }
                             }
                         }
+                    }
+                }
+
+                // A path to type or paste: Enter opens it, Escape goes back.
+                FocusScope {
+                    id: pathEditor
+                    anchors.left: upButton.right
+                    anchors.leftMargin: 4
+                    anchors.right: parent.right
+                    height: parent.height
+                    visible: pane.editingPath
+                    onActiveFocusChanged: if (!activeFocus && pane.editingPath) pane.leavePath()
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.graphite ? Theme.radiusSm : height / 2
+                        color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHighest)
+                        border.width: 2
+                        border.color: pane.pathMessage.length > 0 ? Theme.error : Theme.primary
+                    }
+                    TextInput {
+                        id: pathField
+                        objectName: "filesPathField"
+                        anchors.left: parent.left
+                        anchors.leftMargin: 14
+                        anchors.right: copyPathButton.left
+                        anchors.rightMargin: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        focus: true
+                        font.family: Theme.fontUi
+                        font.pixelSize: Theme.textPx(13)
+                        renderType: Theme.textRenderType
+                        color: Theme.surfaceContent
+                        selectionColor: Theme.primaryContainer
+                        selectedTextColor: Theme.primaryContainerContent
+                        clip: true
+                        selectByMouse: true
+                        maximumLength: 2048
+                        Accessible.role: Accessible.EditableText
+                        Accessible.name: qsTr("Path on the phone")
+                        Accessible.description: pane.pathMessage
+                        onTextEdited: {
+                            pane.pathProblem = ""
+                            PhoneFiles.clearPathProblem()
+                        }
+                        Keys.onReturnPressed: pane.goToTypedPath()
+                        Keys.onEnterPressed: pane.goToTypedPath()
+                        Keys.onEscapePressed: {
+                            pane.leavePath()
+                            fileList.forceActiveFocus()
+                        }
+                        Txt {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width
+                            elide: Text.ElideRight
+                            visible: Theme.hintShown(pathField)
+                            role: "bodySmall"
+                            muted: true
+                            text: qsTr("A path on the phone, like /DCIM/Camera")
+                        }
+                    }
+                    IconButton {
+                        id: copyPathButton
+                        objectName: "filesCopyPath"
+                        anchors.right: parent.right
+                        anchors.rightMargin: 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        compact: true
+                        width: 30; height: 30
+                        iconSize: Theme.iconXs
+                        iconPath: Icons.copy
+                        label: qsTr("Copy path")
+                        onClicked: pane.copyPath()
                     }
                 }
             }
@@ -618,13 +858,30 @@ Item {
 
                 Rectangle {
                     id: searchBox
+                    objectName: "filesSearchBox"
+                    readonly property bool expanded: pane.searchOpen || searchField.activeFocus || searchField.text.length > 0
                     anchors.verticalCenter: parent.verticalCenter
-                    width: folderPane.compact ? 150 : 210
+                    width: expanded ? (folderPane.compact ? 140 : 180) : height
+                    Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
                     height: 34
+                    clip: true
                     radius: Theme.graphite ? Theme.radiusSm : height / 2
                     color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHighest)
-                    border.width: searchField.activeFocus ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
-                    border.color: searchField.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
+                    readonly property bool ringed: searchField.activeFocus || Theme.focusVisible(searchBox)
+                    border.width: ringed ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
+                    border.color: ringed ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
+                    function open() {
+                        pane.searchOpen = true
+                        searchField.forceActiveFocus()
+                    }
+                    // Folded, Tab reaches it and Enter or Space opens it.
+                    activeFocusOnTab: !expanded && pane.ready
+                    Keys.onPressed: (event) => {
+                        if (!expanded && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+                            open()
+                            event.accepted = true
+                        }
+                    }
                     opacity: pane.ready ? 1 : 0.5
                     Icon {
                         id: searchIcon
@@ -635,9 +892,21 @@ Item {
                         name: Icons.search
                         color: Theme.surfaceContentVariant
                     }
+                    // Folded, it's a button that opens the field.
+                    MouseArea {
+                        anchors.fill: parent
+                        visible: !searchBox.expanded
+                        enabled: pane.ready
+                        cursorShape: Theme.controlCursor
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Search this folder")
+                        onClicked: searchBox.open()
+                    }
                     TextInput {
                         id: searchField
                         objectName: "filesSearch"
+                        visible: searchBox.expanded
+                        onActiveFocusChanged: if (!activeFocus && text.length === 0) pane.searchOpen = false
                         anchors.left: searchIcon.right
                         anchors.leftMargin: 6
                         anchors.right: clearSearch.visible ? clearSearch.left : parent.right
@@ -739,6 +1008,8 @@ Item {
                     onClicked: pane.selectAll()
                 }
             }
+            // What can be done with what's picked: one height for all, as in
+            // Photos, and the rest (Save to folder, Copy path) under More.
             Row {
                 anchors.right: parent.right
                 anchors.rightMargin: 12
@@ -756,14 +1027,25 @@ Item {
                     enabled: pane.canRead
                     onClicked: pane.openRow(pane.singleRow)
                 }
-                IconButton {
+                ToolbarIconButton {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: pane.singleRow !== null && PhoneFiles.canWrite
-                    tonal: true
                     iconPath: Icons.edit
                     label: qsTr("Rename")
                     enabled: pane.canChange
                     onClicked: pane.startRename()
+                }
+                Button {
+                    objectName: "filesMove"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: PhoneFiles.canWrite && !folderPane.compact
+                    variant: "tonal"
+                    size: "sm"
+                    iconPath: Icons.folder
+                    text: qsTr("Move to…")
+                    Accessible.description: qsTr("Move to another folder on the phone")
+                    enabled: pane.canChange
+                    onClicked: pane.startMove()
                 }
                 Button {
                     id: deleteButton
@@ -791,15 +1073,15 @@ Item {
                     enabled: pane.canRead
                     onClicked: pane.saveSelected("")
                 }
-                IconButton {
+                ToolbarIconButton {
+                    id: pickedMore
+                    objectName: "filesPickedMore"
                     anchors.verticalCenter: parent.verticalCenter
-                    tonal: true
-                    iconPath: Icons.folder
-                    label: qsTr("Save to folder…")
-                    enabled: pane.canRead
+                    iconPath: Icons.more
+                    label: qsTr("More")
                     onClicked: {
                         pane.confirmDelete = false
-                        saveToFolderPicker.open()
+                        menu.openAt(pickedMore, 0, pickedMore.height + 4, pane.rowEntries(), false)
                     }
                 }
             }
@@ -828,10 +1110,79 @@ Item {
             }
         }
 
+        // The path typed isn't a folder the phone has.
+        Rectangle {
+            id: pathProblemBar
+            objectName: "filesPathProblem"
+            anchors.top: offlineBar.bottom
+            width: parent.width
+            height: visible ? 36 : 0
+            visible: pane.pathMessage.length > 0
+            color: Theme.surfaceContainerHigh
+            Txt {
+                anchors.left: parent.left
+                anchors.leftMargin: 20
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+                anchors.verticalCenter: parent.verticalCenter
+                elide: Text.ElideRight
+                role: "bodySmall"
+                text: pane.pathMessage
+                Accessible.role: Accessible.AlertMessage
+            }
+        }
+
+        // Moving: open the folder they go to, then Move here.
+        Rectangle {
+            id: movingBar
+            objectName: "filesMoving"
+            anchors.top: pathProblemBar.bottom
+            width: parent.width
+            height: visible ? 48 : 0
+            visible: pane.moving && pane.available
+            color: Theme.surfaceContainerHigh
+            Txt {
+                anchors.left: parent.left
+                anchors.leftMargin: 20
+                anchors.right: movingActions.left
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                elide: Text.ElideRight
+                role: "bodySmall"
+                text: pane.movingPaths.length === 1
+                    ? qsTr("Moving %1. Open the folder it goes to, then Move here.")
+                        .arg(pane.movingPaths[0].split("/").pop())
+                    : qsTr("Moving %1 items. Open the folder they go to, then Move here.").arg(pane.movingPaths.length)
+                Accessible.role: Accessible.AlertMessage
+            }
+            Row {
+                id: movingActions
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                Button {
+                    variant: "text"
+                    size: "sm"
+                    text: qsTr("Cancel")
+                    onClicked: pane.cancelMove()
+                }
+                Button {
+                    objectName: "filesMoveHere"
+                    variant: "fill"
+                    size: "sm"
+                    iconPath: Icons.folder
+                    text: qsTr("Move here")
+                    enabled: pane.canMoveHere
+                    onClicked: pane.moveHere()
+                }
+            }
+        }
+
         // What the phone has no trash for waits for a yes.
         Rectangle {
             id: untrashableBar
-            anchors.top: offlineBar.bottom
+            anchors.top: movingBar.bottom
             width: parent.width
             height: visible ? 48 : 0
             visible: PhoneFiles.untrashable > 0
@@ -1211,7 +1562,7 @@ Item {
             Behavior on height { NumberAnimation { duration: Theme.reduceMotion ? 0 : Theme.fadeNormal; easing.type: Easing.OutCubic } }
             readonly property real progress: PhoneFiles.jobBytes > 0 ? Math.min(1, PhoneFiles.jobBytesDone / PhoneFiles.jobBytes)
                 : PhoneFiles.jobFiles > 0 ? Math.min(1, PhoneFiles.jobFilesDone / PhoneFiles.jobFiles) : -1
-            readonly property bool stoppable: ["open", "save", "upload", "delete"].indexOf(PhoneFiles.job) >= 0
+            readonly property bool stoppable: ["open", "save", "upload", "delete", "move"].indexOf(PhoneFiles.job) >= 0
             readonly property string text: {
                 const name = PhoneFiles.jobName
                 const many = PhoneFiles.jobFiles > 0
@@ -1224,6 +1575,8 @@ Item {
                     : many ? qsTr("Sending %1 of %2 files…").arg(PhoneFiles.jobFilesDone).arg(PhoneFiles.jobFiles)
                     : qsTr("Getting ready to send…")
                 case "delete": return qsTr("Deleting…")
+                case "move": return name.length > 0 ? qsTr("Moving %1…").arg(name)
+                    : qsTr("Moving %1 of %2 items…").arg(PhoneFiles.jobFilesDone).arg(PhoneFiles.jobFiles)
                 case "rename": return qsTr("Renaming…")
                 case "newFolder": return qsTr("Making the folder…")
                 default: return ""
@@ -1311,8 +1664,21 @@ Item {
         const out = []
         if (PhoneFiles.canWrite)
             out.push({ key: "newFolder", label: qsTr("New folder"), icon: Icons.plus })
+        out.push({ key: "goToPath", label: qsTr("Go to path"), icon: Icons.edit, hint: "Ctrl+L" })
+        out.push({ key: "copyPath", label: qsTr("Copy path"), icon: Icons.copy })
+        out.push({ separator: true })
         out.push({ key: "hidden", label: qsTr("Show hidden files"), icon: PhoneFiles.showHidden ? Icons.check : Icons.eyeOff })
         out.push({ key: "selectAll", label: qsTr("Select all"), icon: Icons.checkSquare })
+        return out
+    }
+    // The folders "…" in the path bar holds, nearest last.
+    function foldedEntries() {
+        const out = []
+        for (let i = 0; i < crumbArea.firstShown && i < crumbs.length; i++) {
+            const c = crumbs[i]
+            out.push({ key: "crumb:" + c.path, label: c.name.length > 0 ? c.name : deviceName,
+                       icon: i === 0 ? Icons.phone : Icons.folder })
+        }
         return out
     }
     function rowEntries() {
@@ -1321,7 +1687,10 @@ Item {
             out.push({ key: "open", label: singleRow.isDir ? qsTr("Open folder") : qsTr("Open"), icon: Icons.openExternal })
         out.push({ key: "save", label: qsTr("Save to PC"), icon: Icons.download })
         out.push({ key: "saveTo", label: qsTr("Save to folder…"), icon: Icons.folder })
+        if (singleRow)
+            out.push({ key: "copyItemPath", label: qsTr("Copy path"), icon: Icons.copy })
         if (PhoneFiles.canWrite) {
+            out.push({ key: "move", label: qsTr("Move to…"), icon: Icons.folder })
             if (singleRow)
                 out.push({ key: "rename", label: qsTr("Rename"), icon: Icons.edit })
             out.push({ key: "delete", label: allMedia ? qsTr("Move to the phone's trash") : qsTr("Delete for good"),
@@ -1335,6 +1704,16 @@ Item {
         onChosen: (key) => {
             if (key.indexOf("sort:") === 0) {
                 PhoneFiles.sortBy(key.slice(5))
+            } else if (key.indexOf("crumb:") === 0) {
+                pane.openFolder(key.slice(6))
+            } else if (key === "goToPath") {
+                pane.editPath()
+            } else if (key === "copyPath") {
+                pane.copyPath()
+            } else if (key === "copyItemPath") {
+                if (pane.singleRow) AppController.copyText(pane.shownPath(pane.singleRow.path))
+            } else if (key === "move") {
+                pane.startMove()
             } else if (key === "newFolder") {
                 pane.startNewFolder()
             } else if (key === "hidden") {

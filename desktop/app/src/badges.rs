@@ -9,6 +9,9 @@
 //! texts of a conversation, not those the phone still calls unread after they
 //! were read here: only its own messaging app can clear its count, so using
 //! it would keep a number up that nothing here could take away.
+//! Notifications count the same way (#1104): those that came since the
+//! Notifications page was last open, or a notification was opened here, not
+//! everything still on the phone. Settings can count everything instead.
 
 use std::{collections::HashMap, path::PathBuf, sync::Mutex};
 
@@ -24,6 +27,22 @@ const CALLS: u32 = 25;
 const MESSAGES: u32 = 20;
 /// How long after a notification goes a phone with something waiting is read again.
 const RECHECK_AFTER: std::time::Duration = std::time::Duration::from_millis(1500);
+/// Most notifications kept as looked at, per phone: twice what the feed holds.
+const SEEN_KEPT: usize = 2 * crate::state::MAX_NOTIFICATIONS;
+
+/// A notification that was looked at: the phone's key for it and when it
+/// was posted, so the same key posted again (a new message in a chat) counts.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+struct SeenNote {
+    key: String,
+    when: i64,
+}
+
+impl SeenNote {
+    fn of(n: &nectarlink_core::Notification) -> Self {
+        Self { key: n.key.clone(), when: n.when }
+    }
+}
 
 /// What is kept for a phone between runs. Dates are the phone's.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,6 +57,10 @@ struct Remembered {
     /// Missed calls up to here were looked at. `None` until read.
     #[serde(default)]
     calls_seen: Option<i64>,
+    /// The notifications looked at: what the phone first listed, then what
+    /// was on the Notifications page or opened here. `None` until listed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    notifications: Option<Vec<SeenNote>>,
 }
 
 /// A conversation of a phone, as last read.
@@ -67,6 +90,8 @@ struct Badges {
     waiting: HashMap<DeviceId, Waiting>,
     /// The Calls page is showing: what's missed now is seen.
     calls_open: bool,
+    /// The Notifications page is on screen: what's there now is seen.
+    notifications_open: bool,
     remembered: HashMap<DeviceId, Remembered>,
     loaded: bool,
     /// Every device has been read once.
@@ -217,6 +242,88 @@ pub fn set_calls_open(open: bool) {
     publish();
 }
 
+/// The Notifications page is on screen (or not): what it shows is looked at.
+pub fn set_notifications_open(open: bool) {
+    state(|b| b.notifications_open = open);
+    if open {
+        mark_notifications_seen(None);
+    }
+    publish();
+}
+
+/// A notification was opened, acted on or answered here: it's looked at.
+pub fn notification_seen(device: DeviceId, key: &str) {
+    if mark_notifications_seen(Some((device, key))) {
+        publish();
+    }
+}
+
+/// What a phone's notifications now are, added to what was looked at
+/// before: those shown now first, then the others newest first, without
+/// older posts of a key shown now, up to [`SEEN_KEPT`].
+fn merge_seen(before: Option<Vec<SeenNote>>, now: Vec<SeenNote>) -> Vec<SeenNote> {
+    let mut kept = std::collections::HashSet::new();
+    let keys: std::collections::HashSet<String> = now.iter().map(|s| s.key.clone()).collect();
+    let mut out: Vec<SeenNote> = now.into_iter().filter(|s| kept.insert(s.clone())).collect();
+    let mut rest: Vec<SeenNote> = before
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|s| !keys.contains(&s.key) && kept.insert(s.clone()))
+        .collect();
+    rest.sort_by_key(|s| std::cmp::Reverse(s.when));
+    out.extend(rest);
+    out.truncate(SEEN_KEPT);
+    out
+}
+
+/// Marks the notifications in the feed as looked at: all of them, or one
+/// (`device` and key). Says whether anything changed.
+fn mark_notifications_seen(only: Option<(DeviceId, &str)>) -> bool {
+    let Some(host) = core_host::try_host() else { return false };
+    let shown: Vec<(DeviceId, SeenNote)> = host.hub.read(|s| {
+        s.notifications
+            .iter()
+            .filter(|n| only.is_none_or(|(device, key)| n.device == device && n.notification.key == key))
+            .map(|n| (n.device, SeenNote::of(&n.notification)))
+            .collect()
+    });
+    let mut by_device: HashMap<DeviceId, Vec<SeenNote>> = HashMap::new();
+    for (device, seen) in shown {
+        by_device.entry(device).or_default().push(seen);
+    }
+    state(|b| {
+        let mut changed = false;
+        for (device, now) in by_device {
+            let r = b.remembered.entry(device).or_default();
+            let before = r.notifications.take();
+            let merged = merge_seen(before.clone(), now);
+            changed |= before.as_ref() != Some(&merged);
+            r.notifications = Some(merged);
+        }
+        if changed {
+            save(b);
+        }
+        changed
+    })
+}
+
+/// A phone's notifications came: the first list a phone sends is what was
+/// there before, already seen; after that only what was looked at is.
+fn notifications_came(device: DeviceId, first_list: Option<&[nectarlink_core::Notification]>) {
+    state(|b| {
+        let r = b.remembered.entry(device).or_default();
+        if r.notifications.is_some() {
+            return;
+        }
+        r.notifications = Some(
+            first_list
+                .map(|items| merge_seen(None, items.iter().map(SeenNote::of).collect()))
+                .unwrap_or_default(),
+        );
+        save(b);
+    });
+}
+
 /// Reads a phone's conversations and calls again.
 pub fn refresh(device: DeviceId) {
     let Some(node) = core_host::node() else { return };
@@ -322,7 +429,14 @@ pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::SmsChanged { device, .. } => refresh(*device),
         // Chats read from their notifications are counted from the store.
-        NodeEvent::NotificationPosted { .. } | NodeEvent::NotificationsReset { .. } => publish(),
+        NodeEvent::NotificationPosted { device, .. } => {
+            notifications_came(*device, None);
+            publish();
+        }
+        NodeEvent::NotificationsReset { device, items } => {
+            notifications_came(*device, Some(items));
+            publish();
+        }
         NodeEvent::NotificationRemoved { device, .. } => {
             publish();
             recheck_if_waiting(*device);
@@ -395,21 +509,46 @@ fn counts(device: DeviceId, watched: bool) -> (u32, u32) {
     (messages, calls_seen.map_or(0, |seen| unseen_missed(&missed, seen)))
 }
 
-/// Dismissible notifications shown in the feed (not ongoing, not hidden).
+/// Whether `n` was looked at: the same post (key and time) or, for a live
+/// item (a delivery, a timer), the same key, since it changes as it goes.
+fn was_seen(seen: &[SeenNote], n: &nectarlink_core::Notification) -> bool {
+    seen.iter().any(|s| s.key == n.key && (s.when == n.when || n.live.is_some()))
+}
+
+/// Dismissible notifications shown in the feed (not ongoing, not hidden):
+/// all of them, or with `seen` only those not looked at. A phone missing
+/// from `seen` was never listed, so all of its count.
 fn count_active_notifications(
     notifications: &[crate::state::NotificationView],
     is_hidden: impl Fn(&str) -> bool,
+    seen: Option<&HashMap<DeviceId, Vec<SeenNote>>>,
 ) -> u32 {
-    notifications.iter().filter(|n| !n.notification.ongoing && !is_hidden(&n.notification.app)).count() as u32
+    notifications
+        .iter()
+        .filter(|n| !n.notification.ongoing && !is_hidden(&n.notification.app))
+        .filter(|n| {
+            seen.is_none_or(|seen| !seen.get(&n.device).is_some_and(|s| was_seen(s, &n.notification)))
+        })
+        .count() as u32
 }
 
 fn active_notifications() -> u32 {
+    let everything = crate::settings::notification_badge_all();
+    // On the page, what comes is seen as it comes, whatever is counted.
+    if state(|b| b.notifications_open) {
+        mark_notifications_seen(None);
+    }
+    let seen: Option<HashMap<DeviceId, Vec<SeenNote>>> = (!everything).then(|| {
+        state(|b| b.remembered.iter().filter_map(|(id, r)| Some((*id, r.notifications.clone()?))).collect())
+    });
     core_host::try_host()
         .map(|host| {
             host.hub.read(|s| {
-                count_active_notifications(&s.notifications, |app| {
-                    s.app_rule(app) == crate::state::AppRule::Hidden
-                })
+                count_active_notifications(
+                    &s.notifications,
+                    |app| s.app_rule(app) == crate::state::AppRule::Hidden,
+                    seen.as_ref(),
+                )
             })
         })
         .unwrap_or(0)
@@ -524,8 +663,81 @@ mod tests {
             note_view(1, "k3", "com.vpn", true),
             note_view(2, "k4", "com.noisy", false),
         ];
-        assert_eq!(count_active_notifications(&items, |app| app == "com.noisy"), 2);
-        assert_eq!(count_active_notifications(&[], |_| false), 0);
+        assert_eq!(count_active_notifications(&items, |app| app == "com.noisy", None), 2);
+        assert_eq!(count_active_notifications(&[], |_| false, None), 0);
+    }
+
+    fn seen(key: &str, when: i64) -> SeenNote {
+        SeenNote { key: key.into(), when }
+    }
+
+    #[test]
+    fn notifications_count_only_what_came_since_they_were_looked_at() {
+        let items = vec![
+            note_view(1, "k1", "com.chat", false),
+            note_view(1, "k2", "com.mail", false),
+            note_view(2, "k3", "com.chat", false),
+            note_view(1, "k4", "com.vpn", true),
+        ];
+        // k1 was looked at; phone 2 was never listed, so all of its count.
+        let looked = HashMap::from([(DeviceId([1; 32]), vec![seen("k1", 100)])]);
+        assert_eq!(count_active_notifications(&items, |_| false, Some(&looked)), 2);
+        // Everything looked at: nothing, until the same key is posted again.
+        let looked = HashMap::from([
+            (DeviceId([1; 32]), vec![seen("k1", 100), seen("k2", 100)]),
+            (DeviceId([2; 32]), vec![seen("k3", 100)]),
+        ]);
+        assert_eq!(count_active_notifications(&items, |_| false, Some(&looked)), 0);
+        let mut again = items.clone();
+        again[0].notification.when = 200;
+        assert_eq!(count_active_notifications(&again, |_| false, Some(&looked)), 1);
+        // Counting everything on the phone ignores what was looked at.
+        assert_eq!(count_active_notifications(&items, |_| false, None), 3);
+        // A key looked at on one phone says nothing about another's.
+        let looked = HashMap::from([(DeviceId([1; 32]), vec![seen("k3", 100)])]);
+        let only_other = vec![note_view(2, "k3", "com.chat", false)];
+        assert_eq!(count_active_notifications(&only_other, |_| false, Some(&looked)), 1);
+    }
+
+    #[test]
+    fn a_live_item_moving_on_stays_looked_at() {
+        let mut live = note_view(1, "ride", "com.taxi", false);
+        live.notification.live = Some(nectarlink_core::NotificationLive::default());
+        live.notification.when = 500;
+        let looked = HashMap::from([(DeviceId([1; 32]), vec![seen("ride", 100)])]);
+        assert_eq!(count_active_notifications(&[live.clone()], |_| false, Some(&looked)), 0);
+        live.notification.live = None;
+        assert_eq!(count_active_notifications(&[live], |_| false, Some(&looked)), 1);
+    }
+
+    #[test]
+    fn what_was_looked_at_keeps_the_shown_first_and_stays_bounded() {
+        // Shown now first, then the rest newest first, with no older post of a shown key.
+        let merged = merge_seen(
+            Some(vec![seen("a", 10), seen("b", 30), seen("c", 20)]),
+            vec![seen("b", 40), seen("d", 5)],
+        );
+        assert_eq!(merged, vec![seen("b", 40), seen("d", 5), seen("c", 20), seen("a", 10)]);
+        // The same post twice is kept once.
+        assert_eq!(merge_seen(None, vec![seen("a", 1), seen("a", 1)]), vec![seen("a", 1)]);
+        // Never more than SEEN_KEPT, dropping the oldest of what isn't shown.
+        let before: Vec<SeenNote> = (0..SEEN_KEPT as i64).map(|i| seen(&format!("old{i}"), i)).collect();
+        let merged = merge_seen(Some(before), vec![seen("new", 0)]);
+        assert_eq!(merged.len(), SEEN_KEPT);
+        assert_eq!(merged[0], seen("new", 0));
+        assert!(!merged.contains(&seen("old0", 0)));
+        assert!(merged.contains(&seen(&format!("old{}", SEEN_KEPT - 1), SEEN_KEPT as i64 - 1)));
+    }
+
+    #[test]
+    fn what_was_kept_before_notifications_were_counted_still_reads() {
+        let old: Remembered =
+            serde_json::from_str(r#"{"texts":{"1":5},"chats":null,"calls_seen":7}"#).unwrap();
+        assert_eq!(old.notifications, None);
+        assert_eq!(old.calls_seen, Some(7));
+        let kept = Remembered { notifications: Some(vec![seen("k", 9)]), ..Remembered::default() };
+        let back: Remembered = serde_json::from_slice(&serde_json::to_vec(&kept).unwrap()).unwrap();
+        assert_eq!(back, kept);
     }
 
     #[test]

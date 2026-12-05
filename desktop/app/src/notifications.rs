@@ -756,6 +756,8 @@ pub fn on_toast(event: ToastEvent) {
     match event {
         ToastEvent::Opened { device, key } => {
             if let Ok(dev) = device.parse::<DeviceId>() {
+                // Opened from its pop-up: it's been looked at (#1104).
+                crate::badges::notification_seen(dev, &key);
                 // A text opens its conversation, at the message.
                 if let Some(text) = text_notification(dev, &key)
                     && crate::messages::open_from_notification(dev, text)
@@ -899,6 +901,8 @@ pub fn dismiss(device: &str, key: String) {
 /// Runs a notification's action on the phone (`reply` for a reply action).
 pub fn run_action(device: &str, key: String, action: String, reply: Option<String>) {
     let (Ok(device), Some(node)) = (device.parse::<DeviceId>(), core_host::node()) else { return };
+    // Acted on here: it's been looked at (#1104).
+    crate::badges::notification_seen(device, &key);
     let hub = &core_host::host().hub;
     // A reply shows under its notification right away, faded until the
     // phone has taken it.

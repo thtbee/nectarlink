@@ -122,6 +122,20 @@ Item {
             tryCompare(menu, "opened", false)
         }
 
+        function test_more_holds_save_to_folder_and_lines_up() {
+            page.toggleSelect("p0", 0, false)
+            const more = find(page, "gridMore")
+            verify(more !== null)
+            tryCompare(more, "visible", true)
+            compare(more.height, find(page, "gridDelete").height, "one height for the toolbar's actions")
+            more.clicked()
+            const menu = findChild(page, "photosContextMenu")
+            tryCompare(menu, "opened", true)
+            verify(menu.entries.some(e => e.key === "saveToFolder"), "Save to folder is in More")
+            keyClick(Qt.Key_Escape)
+            tryCompare(menu, "opened", false)
+        }
+
         function test_picking_delete_from_the_menu_asks_first() {
             page.toggleSelect("p0", 0, false)
             page.showPhotoMenu(page.selectedIds, null, page, 10, 10)

@@ -611,9 +611,7 @@ Item {
         id: saveToFolderPicker
         property var pendingIds: []
         property string phone: ""
-        property bool rememberFolder: false
-        function ask(ids, remember = false) {
-            rememberFolder = remember
+        function ask(ids) {
             pendingIds = ids.slice()
             phone = page.deviceId
             open()
@@ -621,8 +619,6 @@ Item {
         title: qsTr("Save to folder")
         onAccepted: {
             if (pendingIds.length > 0 && phone === page.deviceId) {
-                if (rememberFolder)
-                    Photos.chooseSaveFolder(selectedFolder.toString())
                 Photos.saveItems(pendingIds, selectedFolder.toString())
                 if (page.viewerIndex < 0)
                     page.clearSelection()
@@ -1021,14 +1017,6 @@ Item {
                     onClicked: moveSheet.ask(page.selectedIds)
                 }
 
-                IconButton {
-                    filled: true
-                    iconPath: Icons.folder
-                    label: qsTr("Save to folder…")
-                    enabled: page.selectedCount > 0 && page.canTransfer
-                    onClicked: saveToFolderPicker.ask(page.selectedIds, true)
-                }
-
                 Button {
                     visible: page.selectedCount > 0 && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
                     variant: "tonal"
@@ -1041,7 +1029,8 @@ Item {
 
                 Button {
                     visible: page.selectedCount > 0
-                    variant: "danger"
+                    // As in the viewer and Files: it fills only when it asks.
+                    variant: page.confirmDelete ? "fill" : "tonal"
                     id: gridDeleteButton
                     objectName: "gridDelete"
                     size: "sm"
@@ -1056,6 +1045,19 @@ Item {
                         }
                         Photos.deleteItems(page.selectedIds)
                         page.clearSelection()
+                    }
+                }
+
+                // Save to folder and the rest of the photo menu (#1104).
+                ToolbarIconButton {
+                    id: gridMore
+                    objectName: "gridMore"
+                    visible: page.selectedCount > 0
+                    iconPath: Icons.more
+                    label: qsTr("More")
+                    onClicked: {
+                        page.confirmDelete = false
+                        page.showPhotoMenu(page.selectedIds, gridMore)
                     }
                 }
             }
@@ -1675,17 +1677,6 @@ Item {
                     onClicked: if (page.viewedItem) moveSheet.ask([page.viewedItem.id])
                 }
 
-                IconButton {
-                    filled: true
-                    iconPath: Icons.folder
-                    label: qsTr("Save to folder…")
-                    enabled: page.canTransfer
-                    onClicked: {
-                        page.confirmViewerDelete = false
-                        if (page.viewedItem) saveToFolderPicker.ask(page.actionIds, true)
-                    }
-                }
-
                 Button {
                     visible: page.viewedItem !== null && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
                     variant: "tonal"
@@ -1696,6 +1687,19 @@ Item {
                     onClicked: {
                         page.confirmViewerDelete = false
                         if (page.viewedItem) Photos.shareItems([page.viewedItem.id])
+                    }
+                }
+
+                // Save to folder and the rest of the photo menu (#1104).
+                ToolbarIconButton {
+                    id: viewerMore
+                    objectName: "viewerMore"
+                    visible: page.viewedItem !== null
+                    iconPath: Icons.more
+                    label: qsTr("More")
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        page.showPhotoMenu(page.actionIds, viewerMore)
                     }
                 }
             }

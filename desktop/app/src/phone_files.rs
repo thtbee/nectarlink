@@ -11,6 +11,11 @@
 //! and folders to a folder on this PC; files dropped on the list go up to the
 //! folder shown. One of those runs at a time, with its progress and a way to
 //! stop it. Rename, New folder and Delete go straight to the phone.
+//!
+//! A path typed or pasted in the path bar is checked by listing it first, so
+//! a wrong one leaves the folder shown and says so. **Move to** moves entries
+//! to the folder shown with `storage.rename`, which the phone does within its
+//! storage; there's no copy on the phone, so there's no Copy to (#1104).
 
 use std::{
     cmp::Ordering as Order,
@@ -411,6 +416,46 @@ pub(crate) fn local_name(name: &str) -> String {
     nectarlink_core::storable_name(&nectarlink_core::safe_file_name(name))
 }
 
+// ---- Paths typed in the path bar ----
+
+/// What phones call their storage's root, as a path starts with it.
+const ROOT_NAMES: [&[&str]; 4] =
+    [&["storage", "emulated", "*"], &["storage", "self", "primary"], &["sdcard"], &["mnt", "sdcard"]];
+
+/// A path typed or pasted in the path bar, as a folder of the phone's
+/// storage ("" for its root): `\` reads as `/`, quotes around it and the
+/// phone's own names for its storage (`/storage/emulated/0`, `/sdcard`) go,
+/// and so do empty parts. `None` when what's left can't be a path.
+pub(crate) fn typed_path(text: &str) -> Option<String> {
+    let text = text.trim();
+    let text = text
+        .strip_prefix('"')
+        .and_then(|t| t.strip_suffix('"'))
+        .or_else(|| text.strip_prefix('\'').and_then(|t| t.strip_suffix('\'')))
+        .unwrap_or(text)
+        .replace('\\', "/");
+    let mut parts: Vec<&str> = text.split('/').filter(|p| !p.is_empty()).collect();
+    if let Some(root) = ROOT_NAMES.iter().find(|root| {
+        parts.len() >= root.len()
+            && root.iter().zip(&parts).all(|(want, part)| {
+                if *want == "*" {
+                    part.bytes().all(|b| b.is_ascii_digit())
+                } else {
+                    part.eq_ignore_ascii_case(want)
+                }
+            })
+    }) {
+        parts.drain(..root.len());
+    }
+    let path = parts.join("/");
+    nectarlink_core::is_valid_storage_dir_path(&path).then_some(path)
+}
+
+/// The folder at `path` as the path bar shows it: from `/`, the storage's root.
+pub(crate) fn shown_path(path: &str) -> String {
+    format!("/{path}")
+}
+
 // ---- State ----
 
 #[derive(Debug, Default)]
@@ -434,6 +479,7 @@ pub enum JobKind {
     Delete,
     Rename,
     NewFolder,
+    Move,
 }
 
 impl JobKind {
@@ -445,6 +491,7 @@ impl JobKind {
             JobKind::Delete => "delete",
             JobKind::Rename => "rename",
             JobKind::NewFolder => "newFolder",
+            JobKind::Move => "move",
         }
     }
 }
@@ -484,6 +531,8 @@ struct State {
     last_job: u64,
     /// Files the phone has no trash for, waiting to be deleted for good or kept.
     untrashable: Vec<String>,
+    /// Why the path typed in the path bar wasn't opened ("" for nothing to say).
+    path_problem: String,
     /// Copies Open brought over in this run: (phone, path) -> (size, modified, copy).
     opened: HashMap<(DeviceId, String), (u64, i64, PathBuf)>,
 }
@@ -594,6 +643,7 @@ pub struct View {
     pub job_bytes: u64,
     pub job_bytes_done: u64,
     pub untrashable: usize,
+    pub path_problem: String,
 }
 
 pub fn view() -> View {
@@ -626,6 +676,7 @@ pub fn view() -> View {
         job_bytes: s.job.as_ref().map_or(0, |j| j.bytes),
         job_bytes_done: s.job.as_ref().map_or(0, |j| j.bytes_done),
         untrashable: s.untrashable.len(),
+        path_problem: s.path_problem.clone(),
     })
 }
 
@@ -703,11 +754,27 @@ fn reload() {
 }
 
 fn list(path: String, quiet: bool) {
-    if !nectarlink_core::is_valid_storage_dir_path(&path) {
+    let Some((device, generation, visit)) = begin_listing(&path, quiet) else { return };
+    changed();
+    let Some(node) = core_host::node() else {
+        listed(generation, visit, &path, Err(Error::Offline));
         return;
+    };
+    core_host::spawn(async move {
+        let result = node.storage_list(device, path.clone()).await;
+        listed(generation, visit, &path, result);
+    });
+}
+
+/// Shows `path` as being listed: the phone, the generation and the visit
+/// its answer is for.
+fn begin_listing(path: &str, quiet: bool) -> Option<(DeviceId, u64, u64)> {
+    if !nectarlink_core::is_valid_storage_dir_path(path) {
+        return None;
     }
-    let Some((device, generation, visit)) = state(|s| {
+    state(|s| {
         let device = s.device?;
+        s.path_problem.clear();
         s.folder.visit += 1;
         if quiet && s.folder.path == path {
             s.folder.refreshing = true;
@@ -718,25 +785,72 @@ fn list(path: String, quiet: bool) {
             }
             s.folder = Folder {
                 status: Status::Loading,
-                path: path.clone(),
+                path: path.to_owned(),
                 visit: s.folder.visit,
                 ..Folder::default()
             };
             s.relist();
         }
         Some((device, s.generation, s.folder.visit))
+    })
+}
+
+/// Opens a folder typed or pasted in the path bar: "" when it's asked for,
+/// or why it can't be a path. The phone is asked first, so a folder it
+/// hasn't got leaves the one shown and says so in [`View::path_problem`].
+pub fn go_to_path(text: String) -> String {
+    let Some(path) = typed_path(&text) else {
+        return tr!("PhoneFiles", "That isn't a path on the phone. Try one like /DCIM/Camera.");
+    };
+    let Some((device, generation, current)) = state(|s| {
+        s.path_problem.clear();
+        Some((s.device?, s.generation, s.folder.path.clone()))
     }) else {
-        return;
+        return String::new();
     };
     changed();
-    let Some(node) = core_host::node() else {
-        listed(generation, visit, &path, Err(Error::Offline));
-        return;
-    };
+    if path == current {
+        reload();
+        return String::new();
+    }
+    let Some(node) = core_host::node() else { return why(&Error::Offline) };
     core_host::spawn(async move {
         let result = node.storage_list(device, path.clone()).await;
-        listed(generation, visit, &path, result);
+        if state(|s| s.generation) != generation {
+            return;
+        }
+        match result {
+            Ok(entries) => {
+                if let Some((_, generation, visit)) = begin_listing(&path, false) {
+                    listed(generation, visit, &path, Ok(entries));
+                }
+            }
+            Err(e) => {
+                tracing::debug!(error = %e, "can't open the path typed");
+                let problem = match e {
+                    Error::NotFound => {
+                        tr!("PhoneFiles", "There's no folder at %1 on the phone.", shown_path(&path))
+                    }
+                    other => why(&other),
+                };
+                state(|s| {
+                    if s.generation == generation {
+                        s.path_problem = problem;
+                    }
+                });
+                changed();
+            }
+        }
     });
+    String::new()
+}
+
+/// The path bar was left or typed in again: what it said goes.
+pub fn clear_path_problem() {
+    let had = state(|s| !std::mem::take(&mut s.path_problem).is_empty());
+    if had {
+        changed();
+    }
 }
 
 fn listed(generation: u64, visit: u64, path: &str, result: Result<Vec<StorageEntry>, Error>) {
@@ -1487,6 +1601,107 @@ pub fn new_folder(name: String) -> String {
     String::new()
 }
 
+// ---- Move within the phone ----
+
+/// Where each entry at `paths` goes in the folder `to`: beside what's there
+/// (`existing`, its names), numbered when its name is taken. Left out: what's
+/// already in `to`, `to` and the folders it's in (a folder can't go into
+/// itself), the same path twice, and anything that isn't a path.
+pub(crate) fn plan_move(paths: &[String], to: &str, existing: &[String]) -> Vec<(String, String)> {
+    let mut taken: HashSet<String> = existing.iter().map(|n| n.to_lowercase()).collect();
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for path in paths {
+        if !nectarlink_core::is_valid_storage_path(path) || !seen.insert(path.as_str()) {
+            continue;
+        }
+        let (parent, name) = path.rsplit_once('/').unwrap_or(("", path.as_str()));
+        if parent == to || to == path || to.starts_with(&format!("{path}/")) {
+            continue;
+        }
+        let name = free_name(name, |n| taken.contains(&n.to_lowercase()));
+        taken.insert(name.to_lowercase());
+        out.push((path.clone(), join(to, &name)));
+    }
+    out
+}
+
+/// What a Move did.
+#[derive(Debug, Default, PartialEq)]
+struct MoveReport {
+    moved: usize,
+    failed: usize,
+    /// The name, when it was one.
+    single: Option<String>,
+    /// Where they went, as the path bar shows it.
+    to: String,
+}
+
+impl MoveReport {
+    fn message(&self) -> Option<String> {
+        let done = match (self.moved, &self.single) {
+            (0, _) => None,
+            (1, Some(name)) => Some(tr!("PhoneFiles", "Moved %1 to %2.", name, self.to)),
+            (1, None) => Some(tr!("PhoneFiles", "Moved 1 item to %1.", self.to)),
+            (n, _) => Some(tr!("PhoneFiles", "Moved %1 items to %2.", n, self.to)),
+        };
+        let failed = (self.failed > 0).then(|| tr!("PhoneFiles", "%1 couldn't be moved.", self.failed));
+        match (done, failed) {
+            (Some(done), Some(failed)) => Some(format!("{done} {failed}")),
+            (done, failed) => done.or(failed),
+        }
+    }
+}
+
+/// Moves the entries at `paths` (picked in another folder) to the folder
+/// shown, on the phone. A name that's taken there gets a number.
+pub fn move_items(paths: Vec<String>) {
+    let planned = state(|s| {
+        (s.folder.status == Status::Ready).then(|| {
+            let existing: Vec<String> = s.folder.entries.iter().map(|e| e.name.clone()).collect();
+            (plan_move(&paths, &s.folder.path, &existing), s.folder.path.clone())
+        })
+    });
+    let Some((planned, to)) = planned else { return };
+    if planned.is_empty() {
+        return;
+    }
+    let single =
+        (planned.len() == 1).then(|| planned[0].0.rsplit('/').next().unwrap_or(&planned[0].0).to_owned());
+    let Some((device, node, token, stop)) = begin(JobKind::Move, single.clone().unwrap_or_default()) else {
+        return;
+    };
+    set_totals(token, planned.len(), 0);
+    core_host::spawn(async move {
+        let mut report = MoveReport { single, to: shown_path(&to), ..MoveReport::default() };
+        let mut ended = None;
+        for (from, dest) in planned {
+            if stop.load(Ordering::Relaxed) {
+                break;
+            }
+            match node.storage_rename(device, from, dest, false).await {
+                Ok(()) => report.moved += 1,
+                Err(e) if lost(&e) => {
+                    ended = Some(e);
+                    break;
+                }
+                Err(e) => {
+                    tracing::debug!(error = %e, "can't move on the phone");
+                    report.failed += 1;
+                }
+            }
+            advance(token, 1, 0);
+        }
+        finish(token);
+        if let Some(text) = report.message() {
+            show_message(text);
+        } else if let Some(e) = ended {
+            show_message(why(&e));
+        }
+        reload();
+    });
+}
+
 // ---- Delete ----
 
 /// What a Delete did.
@@ -1879,6 +2094,79 @@ mod tests {
 
         let root = plan_upload(&[base.join("notes.txt")], "", &[]);
         assert_eq!(root.files[0].remote, "notes.txt", "the phone's root");
+    }
+
+    #[test]
+    fn a_typed_path_reads_as_the_phone_names_it() {
+        assert_eq!(typed_path("DCIM/Camera").as_deref(), Some("DCIM/Camera"));
+        assert_eq!(typed_path("  /DCIM/Camera/ ").as_deref(), Some("DCIM/Camera"), "slashes around it go");
+        assert_eq!(typed_path("\\DCIM\\Screenshots").as_deref(), Some("DCIM/Screenshots"), "Windows slashes");
+        assert_eq!(typed_path("\"/sdcard/Download\"").as_deref(), Some("Download"), "quotes and /sdcard");
+        assert_eq!(typed_path("/storage/emulated/0/Pictures//Saved").as_deref(), Some("Pictures/Saved"));
+        assert_eq!(typed_path("/Storage/Self/Primary/Music").as_deref(), Some("Music"), "any case");
+        assert_eq!(typed_path("/mnt/sdcard").as_deref(), Some(""), "the root");
+        assert_eq!(typed_path("/").as_deref(), Some(""));
+        assert_eq!(typed_path("").as_deref(), Some(""));
+        assert_eq!(
+            typed_path("/storage/emulated/legacy/DCIM").as_deref(),
+            Some("storage/emulated/legacy/DCIM"),
+            "only a numbered user is the root"
+        );
+        assert_eq!(typed_path("sdcardfolder/x").as_deref(), Some("sdcardfolder/x"), "a whole name only");
+        assert_eq!(typed_path("DCIM/../Android"), None, "no way out");
+        assert_eq!(typed_path("./DCIM"), None);
+        assert_eq!(typed_path(&"a/".repeat(40)), None, "too deep");
+        assert_eq!(shown_path("DCIM/Camera"), "/DCIM/Camera");
+        assert_eq!(shown_path(""), "/");
+    }
+
+    #[test]
+    fn a_move_names_around_whats_there_and_never_into_itself() {
+        let paths = vec![
+            "Download/report.pdf".to_owned(),
+            "Download/Receipts".to_owned(),
+            "Download/Report.PDF".to_owned(),
+            "Download/report.pdf".to_owned(),
+            "Documents/keep.txt".to_owned(),
+            "../escape".to_owned(),
+        ];
+        let plan = plan_move(&paths, "Documents", &["REPORT.pdf".into()]);
+        assert_eq!(
+            plan,
+            [
+                ("Download/report.pdf".to_owned(), "Documents/report (2).pdf".to_owned()),
+                ("Download/Receipts".to_owned(), "Documents/Receipts".to_owned()),
+                ("Download/Report.PDF".to_owned(), "Documents/Report (3).PDF".to_owned()),
+            ],
+            "taken names get a number; the same path once; what's there already and bad paths stay"
+        );
+        // A folder can't go into itself or a folder in it.
+        assert!(plan_move(&["Download".into()], "Download", &[]).is_empty());
+        assert!(plan_move(&["Download".into()], "Download/Receipts", &[]).is_empty());
+        assert_eq!(
+            plan_move(&["Download".into()], "Downloads", &[]),
+            [("Download".to_owned(), "Downloads/Download".to_owned())],
+            "a folder whose name only starts the same"
+        );
+        // To the root.
+        assert_eq!(
+            plan_move(&["DCIM/a.jpg".into()], "", &[]),
+            [("DCIM/a.jpg".to_owned(), "a.jpg".to_owned())]
+        );
+    }
+
+    #[test]
+    fn a_move_says_what_happened() {
+        let one = MoveReport {
+            moved: 1,
+            single: Some("a.jpg".into()),
+            to: "/DCIM".into(),
+            ..MoveReport::default()
+        };
+        assert_eq!(one.message().as_deref(), Some("Moved a.jpg to /DCIM."));
+        let some = MoveReport { moved: 2, failed: 1, to: "/DCIM".into(), ..MoveReport::default() };
+        assert_eq!(some.message().as_deref(), Some("Moved 2 items to /DCIM. 1 couldn't be moved."));
+        assert_eq!(MoveReport::default().message(), None, "nothing done, nothing said");
     }
 
     #[test]

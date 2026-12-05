@@ -255,6 +255,8 @@ pub mod qobject {
         #[qproperty(bool, bluetooth_link)]
         /// How many days notification history is kept: 1, 3, 7 or 30 (#442).
         #[qproperty(i32, notification_history_days)]
+        /// The Notifications badge counts everything on the phones, not only what's new (#1104).
+        #[qproperty(bool, notification_badge_all, cxx_name = "notificationBadgeAll")]
         #[qproperty(QString, mirror_quality)]
         #[qproperty(i32, mirror_fps, cxx_name = "mirrorFps")]
         /// Send the clipboard to the phone when control moves to it.
@@ -785,6 +787,7 @@ pub struct PreferencesRust {
     usb_debugging: bool,
     bluetooth_link: bool,
     notification_history_days: i32,
+    notification_badge_all: bool,
     mirror_quality: QString,
     mirror_fps: i32,
     flow_follow_clipboard: bool,
@@ -991,6 +994,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_usb_debugging(settings.usb_debugging);
         self.as_mut().set_bluetooth_link(settings.bluetooth_link);
         self.as_mut().set_notification_history_days(settings.notification_history_days as i32);
+        self.as_mut().set_notification_badge_all(settings.notification_badge_all);
         self.as_mut().set_mirror_quality(QString::from(crate::settings::mirror_quality().name()));
         self.as_mut().set_mirror_fps(crate::settings::sane_mirror_fps(settings.mirror_fps) as i32);
         self.as_mut().set_flow_follow_clipboard(settings.flow_follow_clipboard);
@@ -1559,6 +1563,13 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_sync_passwords_changed(|p| {
                 crate::settings::set_sync_passwords(p.sync_passwords);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_notification_badge_all_changed(|p| {
+                crate::settings::set_notification_badge_all(p.notification_badge_all);
+                crate::badges::publish();
                 p.save();
             })
             .release();
@@ -2556,6 +2567,7 @@ impl qobject::Preferences {
             usb_debugging: p.usb_debugging,
             bluetooth_link: p.bluetooth_link,
             notification_history_days: u32::try_from(p.notification_history_days).unwrap_or(1),
+            notification_badge_all: p.notification_badge_all,
             mirror_quality: String::from(&p.mirror_quality),
             mirror_fps: crate::settings::sane_mirror_fps(u32::try_from(p.mirror_fps).unwrap_or(60)),
             flow_follow_clipboard: p.flow_follow_clipboard,

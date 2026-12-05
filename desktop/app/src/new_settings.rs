@@ -39,6 +39,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("frame-rate", "screen"),
     ("ring-sound", "sound"),
     ("keep-popups-paused", "notifications"),
+    ("badge-counts", "notifications"),
     ("received-folder", "files"),
     ("daily-count", "storage"),
     ("notification-history", "storage"),

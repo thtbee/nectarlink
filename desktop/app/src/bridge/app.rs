@@ -593,6 +593,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setCallsOpen"]
         fn set_calls_open(self: &AppController, open: bool);
+        /// The Notifications page is on screen (or not): what it shows is looked at (#1104).
+        #[qinvokable]
+        #[cxx_name = "setNotificationsOpen"]
+        fn set_notifications_open(self: &AppController, open: bool);
         /// Glanceable Home summary for `device` as JSON.
         #[qinvokable]
         fn home_summary(self: &AppController, device: &QString) -> QString;
@@ -3036,6 +3040,10 @@ impl qobject::AppController {
 
     pub fn set_calls_open(&self, open: bool) {
         crate::badges::set_calls_open(open);
+    }
+
+    pub fn set_notifications_open(&self, open: bool) {
+        crate::badges::set_notifications_open(open);
     }
 
     pub fn watch_home_summary(&self, device: &QString) {

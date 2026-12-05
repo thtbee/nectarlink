@@ -339,6 +339,10 @@ Item {
             compare(Mirror.startedApps.length, 1)
             compare(Mirror.startedApps[0].device, "dev-1")
             compare(Mirror.startedApps[0].app, "com.chat")
+            // Opening it here counts as looking at it, for the badge.
+            compare(NotificationList.markSeenCalls.length, 1)
+            compare(NotificationList.markSeenCalls[0].device, "dev-1")
+            compare(NotificationList.markSeenCalls[0].key, "k1")
 
             // Group expand toggle and Clear N emit group actions.
             const toggleBtn = findChild(firstItem, "toggleGroupButton")

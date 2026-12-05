@@ -46,6 +46,7 @@ Item {
         when: windowShown
 
         function init() {
+            root.width = 1100
             PhoneFiles.reset()
             AppController.featureStates = { "files.browse_phone": { state: "available" } }
             AppController.capsRevision++
@@ -219,6 +220,119 @@ Item {
             verify(!find(pane, "filesList").visible)
             PhoneFiles.revealHidden(true)
             verify(PhoneFiles.showHidden)
+        }
+
+        function listDeep() {
+            PhoneFiles.fill("Pictures/Holidays 2026/Lisbon by the river/Day two at the market/Best ones", [
+                PhoneFiles.row("IMG_9.jpg", false, true)
+            ])
+        }
+
+        function test_a_deep_path_keeps_the_folder_shown_and_folds_the_rest() {
+            root.width = 760
+            listDeep()
+            const bar = find(pane, "filesPathBar")
+            tryVerify(() => bar.folded, 1000, "the front folds into …")
+            const fold = find(pane, "filesPathFold")
+            verify(fold.width > 0 && fold.enabled)
+            const folded = pane.foldedEntries()
+            verify(folded.length >= 1)
+            compare(folded[0].key, "crumb:", "the phone's storage is first in …")
+            const last = pane.crumbs.length - 1
+            verify(bar.firstShown <= last, "the folder shown stays in view")
+            verify(bar.firstShown > 0)
+            root.width = 1100
+            PhoneFiles.fill("Download", [])
+            tryVerify(() => !bar.folded, 1000, "a short path shows whole")
+            compare(fold.width, 0)
+        }
+
+        function test_a_typed_path_opens_and_a_bad_one_says_why() {
+            find(pane, "filesPathBar")
+            pane.editPath()
+            verify(pane.editingPath)
+            const field = find(pane, "filesPathField")
+            compare(field.text, "/Download", "the folder shown, ready to type over")
+            verify(field.activeFocus)
+            field.text = "/sdcard/DCIM/Camera"
+            keyClick(Qt.Key_Return)
+            compare(PhoneFiles.paths, ["/sdcard/DCIM/Camera"])
+            verify(!pane.editingPath, "the field closes while the phone is asked")
+
+            // The phone hasn't got it: the field comes back with what was typed.
+            PhoneFiles.pathProblem = "There's no folder at /DCIM/Camera on the phone."
+            verify(pane.editingPath)
+            compare(field.text, "/sdcard/DCIM/Camera")
+            const problem = find(pane, "filesPathProblem")
+            verify(problem.visible)
+            keyClick(Qt.Key_A)
+            verify(!problem.visible, "typing again clears it")
+
+            // What can't be a path is said at once, and the field stays.
+            PhoneFiles.pathReply = "That isn't a path on the phone. Try one like /DCIM/Camera."
+            field.text = "../x"
+            keyClick(Qt.Key_Return)
+            verify(pane.editingPath)
+            compare(pane.pathMessage, PhoneFiles.pathReply)
+            keyClick(Qt.Key_Escape)
+            verify(!pane.editingPath)
+            verify(!problem.visible)
+        }
+
+        function test_ctrl_l_and_copy_path() {
+            find(pane, "filesList").forceActiveFocus()
+            keyClick(Qt.Key_L, Qt.ControlModifier)
+            verify(pane.editingPath)
+            find(pane, "filesCopyPath").clicked()
+            compare(AppController.copied, "/Download")
+            keyClick(Qt.Key_Escape)
+            verify(!pane.editingPath)
+        }
+
+        function test_search_opens_from_its_icon() {
+            const box = find(pane, "filesSearchBox")
+            verify(!box.expanded, "folded, the path keeps the room")
+            box.open()
+            verify(box.expanded)
+            const field = find(pane, "filesSearch")
+            verify(field.activeFocus)
+            field.text = "IMG"
+            compare(PhoneFiles.query, "IMG")
+            find(pane, "filesList").forceActiveFocus()
+            verify(box.expanded, "with something typed it stays open")
+            field.text = ""
+            find(pane, "filesList").forceActiveFocus()
+            box.open()
+            find(pane, "filesList").forceActiveFocus()
+            verify(!box.expanded, "empty, it folds when left")
+        }
+
+        function test_move_to_takes_whats_picked_to_the_folder_opened_next() {
+            pane.selectOnly(1)
+            pane.toggleAt(0)
+            find(pane, "filesMove").clicked()
+            verify(pane.moving)
+            compare(pane.selectedCount, 0)
+            const bar = find(pane, "filesMoving")
+            verify(bar.visible)
+            const here = find(pane, "filesMoveHere")
+            verify(!here.enabled, "not where they are")
+            PhoneFiles.fill("Download/Receipts", [])
+            verify(!here.enabled, "nor into a folder being moved")
+            PhoneFiles.fill("Documents", [])
+            verify(here.enabled)
+            here.clicked()
+            compare(PhoneFiles.moved, [["Download/IMG_1.jpg", "Download/Receipts"]])
+            verify(!pane.moving)
+            verify(!bar.visible)
+        }
+
+        function test_the_selection_toolbar_lines_up() {
+            pane.selectOnly(3)
+            const save = find(pane, "filesSave")
+            const more = find(pane, "filesPickedMore")
+            verify(more.visible)
+            compare(more.height, save.height, "icon-only actions are as tall as the rest")
         }
 
         function test_the_job_shows_with_stop() {

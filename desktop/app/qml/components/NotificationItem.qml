@@ -102,7 +102,7 @@ Item {
         item.text
     ].filter(s => s.length > 0).join(", ")
     Accessible.description: item.canOpenApp ? qsTr("Open %1 in an app window").arg(item.appName) : ""
-    Accessible.onPressAction: if (item.canOpenApp && !item.replying) item.openAppRequested()
+    Accessible.onPressAction: if (item.canOpenApp && !item.replying) item.openApp()
     Keys.onPressed: (event) => {
         if (item.replying)
             return
@@ -124,7 +124,7 @@ Item {
         }
         if (item.canOpenApp
                 && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
-            item.openAppRequested()
+            item.openApp()
             event.accepted = true
         }
     }
@@ -182,6 +182,12 @@ Item {
         return date.toLocaleDateString(Qt.locale(), Locale.ShortFormat)
     }
 
+    // Opened here: the Notifications badge stops counting it (#1104).
+    function openApp() {
+        NotificationList.markSeen(item.deviceId, item.key)
+        item.openAppRequested()
+    }
+
     function send() {
         if (input.text.trim().length === 0)
             return
@@ -197,7 +203,7 @@ Item {
         hoverEnabled: true
         acceptedButtons: item.canOpenApp && !item.replying ? Qt.LeftButton : Qt.NoButton
         cursorShape: item.canOpenApp && !item.replying ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: if (item.canOpenApp && !item.replying) item.openAppRequested()
+        onClicked: if (item.canOpenApp && !item.replying) item.openApp()
     }
 
     // Stacked card visual depth behind collapsed notification groups.

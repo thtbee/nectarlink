@@ -154,6 +154,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "runAction"]
         fn run_action(self: &NotificationList, device: &QString, key: &QString, action: &QString);
+        /// It was opened here: the Notifications badge stops counting it (#1104).
+        #[qinvokable]
+        #[cxx_name = "markSeen"]
+        fn mark_seen(self: &NotificationList, device: &QString, key: &QString);
         /// Sends a reply through its reply action.
         #[qinvokable]
         fn reply(self: &NotificationList, device: &QString, key: &QString, action: &QString, text: &QString);
@@ -760,6 +764,12 @@ impl qobject::NotificationList {
 
     pub fn copy_text(&self, title: &QString, text: &QString) {
         crate::notifications::copy_text(&String::from(title), &String::from(text));
+    }
+
+    pub fn mark_seen(&self, device: &QString, key: &QString) {
+        if let Ok(device) = String::from(device).parse::<DeviceId>() {
+            crate::badges::notification_seen(device, &String::from(key));
+        }
     }
 
     fn set_history_enabled(mut self: Pin<&mut Self>, on: bool) {

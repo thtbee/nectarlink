@@ -1640,6 +1640,23 @@ Item {
                                 onToggled: (on) => Preferences.syncDnd = on
                             }
                         }
+                        // What the rail's Notifications badge counts (#1104).
+                        Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.bell
+                            title: qsTr("Badge counts")
+                            newKey: "badge-counts"
+                            description: qsTr("The number on Notifications in the sidebar. Opening Notifications, or a notification, counts as looking.")
+                            Segmented {
+                                options: [
+                                    { value: "new", label: qsTr("New since you looked") },
+                                    { value: "all", label: qsTr("Everything on the phone") }
+                                ]
+                                value: Preferences.notificationBadgeAll ? "all" : "new"
+                                onPicked: (val) => Preferences.notificationBadgeAll = val === "all"
+                            }
+                        }
                         Divider { width: parent.width; visible: Qt.platform.os === "windows" }
                         ListRow {
                             width: parent.width

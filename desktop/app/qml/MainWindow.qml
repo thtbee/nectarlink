@@ -469,6 +469,7 @@ NativeWindow {
     Component.onCompleted: {
         AppController.watchBadges(window.currentDeviceId)
         AppController.setCallsOpen(window.page === "calls")
+        AppController.setNotificationsOpen(window.notificationsInView)
         followBackdrop()
         if (!window.activeFocusItem && window.contentItem)
             window.contentItem.forceActiveFocus()
@@ -1460,7 +1461,14 @@ NativeWindow {
     // The rail's badges count for the device shown; the Calls page showing
     // is looking at its missed calls.
     onCurrentDeviceIdChanged: AppController.watchBadges(window.currentDeviceId)
-    Component.onDestruction: AppController.setCallsOpen(false)
+    // The Notifications page on screen is looking at what it shows (#1104).
+    readonly property bool notificationsInView: !window.welcome && window.page === "notifications"
+        && window.visible && window.visibility !== Window.Minimized && window.visibility !== Window.Hidden
+    onNotificationsInViewChanged: AppController.setNotificationsOpen(window.notificationsInView)
+    Component.onDestruction: {
+        AppController.setCallsOpen(false)
+        AppController.setNotificationsOpen(false)
+    }
     Connections {
         target: Pairing
         function onStateChanged() {
