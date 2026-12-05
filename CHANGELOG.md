@@ -77,10 +77,11 @@ change things that need a step from you, and its notes say so.
   move it up, down or to another column, pick its size, make it wide, hide it, or choose what it
   shows. **Customize** (or `Ctrl+E`) shows every card's sizes and a bar with Undo, Redo, Reset and
   **Add cards**, which also lists what's on Home. Each phone keeps its own Home, and **Use for all
-  phones** shares one. Everything works from the keyboard and with a screen reader. Now playing is
-  its own card that steps aside while nothing plays, the camera tiles moved into Quick actions, and
-  calls and transfers stay at the top. In Phone controls, **Phone as speaker**, **Play on phone**
-  and **Phone sound on this PC** are small toggles beside the phone's own. Thanks to
+  phones** shares one. Everything works from the keyboard and with a screen reader. Now playing
+  stays in the phone card, beside the phone (under it in a narrow window), and gets a card of its
+  own only when the phone card is Small. The camera tiles moved into Quick actions, and calls and
+  transfers stay at the top. In Phone controls, **Phone as speaker**, **Play on phone** and
+  **Phone sound on this PC** are small toggles beside the phone's own. Thanks to
   [@jed84](https://github.com/jed84) for asking
   ([#476](https://github.com/thtbee/nectarlink/issues/476)).
 - **Mac notifications with buttons.** Notifications on a Mac come through macOS's own

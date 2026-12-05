@@ -98,14 +98,64 @@ QtObject {
         return null
     }
 
-    // Whether a card takes space: on Home, and (outside edit mode) with
-    // something to show. In edit mode an idle card shows as a faded ghost.
+    // Now playing sits inside the phone card while that card shows the
+    // phone's picture and details (Medium, Large): on its right, or under the
+    // details when it's narrow. Its own card then stays out of the grid, Add
+    // cards and the menus; its saved place and settings are kept, and come
+    // back when the phone card is Small (one row).
+    function foldedIn(l, id) {
+        if (id !== "nowPlaying")
+            return false
+        const d = (l.cards || []).find(c => c.id === "device")
+        return d !== undefined && d.hidden !== true && d.size !== "s"
+    }
+    function folded(id) {
+        return foldedIn(layout, id)
+    }
+    readonly property bool playerInDevice: foldedIn(layout, "nowPlaying")
+
+    // Whether a card takes space: on Home, not inside another card, and
+    // (outside edit mode) with something to show. In edit mode an idle card
+    // shows as a faded ghost.
+    function shownIn(l, c) {
+        return !c.hidden && !foldedIn(l, c.id) && (editing || !(idle[c.id] === true))
+    }
     function isShown(c) {
-        return !c.hidden && (editing || !(idle[c.id] === true))
+        return shownIn(layout, c)
     }
     // The shown cards, in reading order.
     function shownCards() {
         return (layout.cards || []).filter(c => isShown(c))
+    }
+    // What a layout looks like on screen: the cards in each band and column,
+    // top to bottom.
+    function look(l) {
+        const shown = (l.cards || []).filter(c => shownIn(l, c))
+        const firstLane = shown.findIndex(c => !c.wide)
+        const places = ({})
+        shown.forEach((c, i) => {
+            const at = !c.wide ? "lane" + Math.min(c.lane || 0, Math.max(1, lanes) - 1)
+                : (firstLane < 0 || i < firstLane ? "top" : "bottom")
+            places[at] = (places[at] || []).concat([c.id])
+        })
+        return JSON.stringify(Object.keys(places).sort().map(k => [k, places[k]]))
+    }
+    // The layout (as text) after moving `id` one step that shows: a step past
+    // a card that isn't on screen (Now playing inside the phone card, a card
+    // with nothing to show) changes nothing you can see, so it takes the next
+    // step too. "" when it can't move.
+    function stepped(text, id, dir) {
+        const before = look(parse(text, ({ cards: [] })))
+        const op = JSON.stringify({ op: "move", card: id, dir: dir, lanes: lanes })
+        let next = text
+        for (let guard = 0; guard < 64; guard++) {
+            next = Preferences.previewHomeLayout(next, op)
+            if (next.length === 0)
+                return ""
+            if (look(parse(next, ({ cards: [] }))) !== before)
+                return next
+        }
+        return ""
     }
     function laneOf(c) {
         return Math.min(c.lane || 0, Math.max(1, lanes) - 1)
@@ -224,17 +274,23 @@ QtObject {
 
     // ---- Changes ----
 
-    // Whether `op` would change the layout shown now.
-    function can(op) {
-        return Preferences.previewHomeLayout(JSON.stringify(layout), JSON.stringify(op)).length > 0
-    }
     function commit(op) {
         if (picked.length > 0 || deviceId.length === 0)
             return false
         return Preferences.changeHomeLayout(deviceId, JSON.stringify(op))
     }
     function moveCard(id, dir) {
-        if (commit({ op: "move", card: id, dir: dir, lanes: lanes })) {
+        if (picked.length > 0 || deviceId.length === 0)
+            return
+        const text = JSON.stringify(layout)
+        const next = stepped(text, id, dir)
+        if (next.length === 0)
+            return
+        // One step is the move itself; past a card that isn't on screen, the
+        // steps are saved together, as one undo step.
+        const op = { op: "move", card: id, dir: dir, lanes: lanes }
+        const once = next === Preferences.previewHomeLayout(text, JSON.stringify(op))
+        if (once ? commit(op) : Preferences.setHomeLayout(deviceId, next)) {
             announce(qsTr("%1 moved: %2").arg(title(id)).arg(where(id)))
             focusRequested(id)
         }
@@ -361,8 +417,7 @@ QtObject {
     function movePicked(dir) {
         if (picked.length === 0)
             return
-        const next = Preferences.previewHomeLayout(JSON.stringify(preview),
-            JSON.stringify({ op: "move", card: picked, dir: dir, lanes: lanes }))
+        const next = stepped(JSON.stringify(preview), picked, dir)
         if (next.length === 0)
             return
         preview = parse(next, preview)
@@ -396,14 +451,15 @@ QtObject {
     // Entries for ContextMenu: { key, label, icon, checked, enabled, hint } or { separator: true }.
     function menuEntries(id) {
         const c = card(id)
-        if (!c)
+        if (!c || folded(id))
             return []
         const s = spec(id)
         const entries = []
+        const text = JSON.stringify(layout)
         entries.push({ key: "up", label: qsTr("Move up"), icon: Icons.arrowUp, hint: qsTr("Alt+Up"),
-                       enabled: can({ op: "move", card: id, dir: "up", lanes: lanes }) })
+                       enabled: stepped(text, id, "up").length > 0 })
         entries.push({ key: "down", label: qsTr("Move down"), icon: Icons.arrowDown, hint: qsTr("Alt+Down"),
-                       enabled: can({ op: "move", card: id, dir: "down", lanes: lanes }) })
+                       enabled: stepped(text, id, "down").length > 0 })
         if (!c.wide && lanes > 1) {
             for (let lane = 0; lane < lanes; lane++) {
                 if (lane !== laneOf(c))

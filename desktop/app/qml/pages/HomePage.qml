@@ -630,6 +630,11 @@ Item {
         readonly property bool canAnimateHero: !Theme.reduceMotion && !page.resizing && home.visible && page.visible
                                                && Qt.application.state === Qt.ApplicationActive
         readonly property bool ringing: AppController.ringingDevices.includes(home.deviceId)
+        // Which player Now playing shows, in the phone card or in its own card
+        // (shared with the tray flyout).
+        readonly property NowPlayingSelection media: NowPlayingSelection {
+            phoneDevice: home.deviceId
+        }
 
         // How the phone is connected, for the phone card's chip and its one-row size.
         function linkIcon() {
@@ -1136,170 +1141,179 @@ Item {
                         }
                     }
 
-                    // Medium and Large: the picture and the details.
-                    Item {
-                        id: topHeroRow
+                    // Medium and Large: the picture and the details, with Now
+                    // playing beside them (under them when the card is narrow).
+                    HomeDeviceLayout {
                         width: parent.width
-                        height: Math.max(phoneArt.height, identityCol.height)
                         visible: deviceFrame.size !== "s"
-
-                        // The phone's front, measured on the phone, in a fixed slot so the name
-                        // starts at the same place for every phone and tablet (#917).
-                        PhoneFront {
-                            id: phoneArt
-                            anchors.verticalCenter: parent.verticalCenter
-                            slotHeight: deviceFrame.width >= 480 ? 156 : 142
-                            screenData: home.screenData
-                            kind: home.kind
-                            online: home.online
-                            animate: home.canAnimateHero
-                            deviceId: home.deviceId
-                            accent: home.accent
-                            cellBars: home.cellBars
-                            cellType: home.cellType
-                            wifiBars: home.wifiBars
-                            battery: home.battery
-                            charging: home.charging
-                            // Only when charging or low: never the battery text again.
-                            statusText: {
-                                if (home.charging) {
-                                    const eta = page.formatChargeEta(home.batteryFullIn)
-                                    return eta.length > 0 ? eta : qsTr("Charging")
-                                }
-                                if (home.battery <= 20)
-                                    return qsTr("Low")
-                                return ""
-                            }
+                        lineUpWith: topHeroRow
+                        player: HomePlayerPanel {
+                            width: parent.width
+                            media: home.media
+                            active: arrange.playerInDevice
+                            phoneVolume: phoneControls.state ? phoneControls.state.volume : 65
                         }
 
-                        Column {
-                            id: identityCol
-                            anchors.left: phoneArt.right
-                            anchors.leftMargin: 14
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 6
-                            Row {
-                                width: parent.width
-                                spacing: 6
-                                Txt {
-                                    id: nameTxt
-                                    width: Math.min(implicitWidth, parent.width - editNicknameBtn.width - parent.spacing)
-                                    text: home.name
-                                    role: "displaySmall"
-                                    size: home.name.length > 14 ? 20 : (home.name.length > 10 ? 22 : 25)
-                                    fontSizeMode: Text.HorizontalFit
-                                    minimumPixelSize: 16
-                                    color: Theme.heroContent
-                                    elide: Text.ElideRight
-                                }
-                                IconButton {
-                                    id: editNicknameBtn
-                                    anchors.verticalCenter: nameTxt.verticalCenter
-                                    iconPath: Icons.edit
-                                    iconSize: Theme.iconXs
-                                    label: home.hasNickname ? qsTr("Change nickname") : qsTr("Set nickname")
-                                    onClicked: nicknameSheet.openFor(home.deviceId, home.name, home.rawName)
-                                }
-                            }
-                            Txt {
-                                width: parent.width
-                                role: "body"
-                                color: Theme.heroContent
-                                opacity: 0.78
-                                elide: Text.ElideRight
-                                visible: text.length > 0
-                                // The model is often a code (like "SM-X000"), so only the version.
-                                text: home.osVersion.length > 0 ? qsTr("Android %1").arg(home.osVersion) : ""
-                            }
-                            Flow {
-                                width: parent.width
-                                spacing: 6
-                                Chip {
-                                    interactive: true
-                                    onClicked: AppController.runDoctor()
-                                    iconPath: home.linkIcon()
-                                    text: home.linkText()
-                                    description: home.online && home.path === "usbnet"
-                                                 ? qsTr("Connected through the phone's USB tethering") : ""
-                                }
-                                Chip {
-                                    visible: home.online && home.charging
-                                    iconPath: Icons.bolt
-                                    text: {
+                        Item {
+                            id: topHeroRow
+                            width: parent.width
+                            height: Math.max(phoneArt.height, identityCol.height)
+
+                            // The phone's front, measured on the phone, in a fixed slot so the name
+                            // starts at the same place for every phone and tablet (#917).
+                            PhoneFront {
+                                id: phoneArt
+                                anchors.verticalCenter: parent.verticalCenter
+                                slotHeight: deviceFrame.width >= 480 ? 156 : 142
+                                screenData: home.screenData
+                                kind: home.kind
+                                online: home.online
+                                animate: home.canAnimateHero
+                                deviceId: home.deviceId
+                                accent: home.accent
+                                cellBars: home.cellBars
+                                cellType: home.cellType
+                                wifiBars: home.wifiBars
+                                battery: home.battery
+                                charging: home.charging
+                                // Only when charging or low: never the battery text again.
+                                statusText: {
+                                    if (home.charging) {
                                         const eta = page.formatChargeEta(home.batteryFullIn)
                                         return eta.length > 0 ? eta : qsTr("Charging")
                                     }
-                                }
-                                // Stays paired, and stays disconnected until Reconnect (GitHub #48).
-                                Chip {
-                                    visible: home.reconnect
-                                    interactive: true
-                                    text: home.online ? qsTr("Disconnect") : qsTr("Stop reconnecting")
-                                    onClicked: AppController.setReconnect(home.deviceId, false)
+                                    if (home.battery <= 20)
+                                        return qsTr("Low")
+                                    return ""
                                 }
                             }
-                            Button {
-                                visible: !home.online
-                                variant: "tonal"
-                                size: "sm"
-                                text: home.reconnect ? qsTr("Troubleshoot") : qsTr("Reconnect")
-                                onClicked: home.reconnect ? AppController.runDoctor()
-                                                          : AppController.setReconnect(home.deviceId, true)
-                            }
-                        }
-                    }
 
-                    // Large: battery and signal, spelled out.
-                    Column {
-                        width: parent.width
-                        spacing: 0
-                        visible: deviceFrame.size === "l"
-                        Repeater {
-                            model: {
-                                const rows = []
-                                const battery = home.batteryText()
-                                if (battery.length > 0)
-                                    rows.push({ label: qsTr("Battery"), value: battery })
-                                if (home.cellBars >= 0)
-                                    rows.push({ label: qsTr("Mobile signal"),
-                                                value: qsTr("%1 · %2 of 4 bars").arg(home.cellType.length > 0 ? home.cellType : qsTr("Cellular")).arg(home.cellBars) })
-                                if (home.wifiBars >= 0)
-                                    rows.push({ label: qsTr("Wi‑Fi signal"), value: qsTr("%1 of 4 bars").arg(home.wifiBars) })
-                                if (home.pairedAt > 0)
-                                    rows.push({ label: qsTr("Paired"),
-                                                value: new Date(home.pairedAt * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat) })
-                                return rows
-                            }
-                            delegate: Item {
-                                id: detailRow
-                                required property var modelData
-                                required property int index
-                                width: parent.width
-                                height: 36
-                                Accessible.role: Accessible.StaticText
-                                Accessible.name: detailRow.modelData.label + ": " + detailRow.modelData.value
-                                Rectangle {
+                            Column {
+                                id: identityCol
+                                anchors.left: phoneArt.right
+                                anchors.leftMargin: 14
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 6
+                                Row {
                                     width: parent.width
-                                    height: 1
-                                    visible: detailRow.index > 0
-                                    color: Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.14)
+                                    spacing: 6
+                                    Txt {
+                                        id: nameTxt
+                                        width: Math.min(implicitWidth, parent.width - editNicknameBtn.width - parent.spacing)
+                                        text: home.name
+                                        role: "displaySmall"
+                                        size: home.name.length > 14 ? 20 : (home.name.length > 10 ? 22 : 25)
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: 16
+                                        color: Theme.heroContent
+                                        elide: Text.ElideRight
+                                    }
+                                    IconButton {
+                                        id: editNicknameBtn
+                                        anchors.verticalCenter: nameTxt.verticalCenter
+                                        iconPath: Icons.edit
+                                        iconSize: Theme.iconXs
+                                        label: home.hasNickname ? qsTr("Change nickname") : qsTr("Set nickname")
+                                        onClicked: nicknameSheet.openFor(home.deviceId, home.name, home.rawName)
+                                    }
                                 }
                                 Txt {
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    role: "bodySmall"
+                                    width: parent.width
+                                    role: "body"
                                     color: Theme.heroContent
                                     opacity: 0.78
-                                    text: detailRow.modelData.label
+                                    elide: Text.ElideRight
+                                    visible: text.length > 0
+                                    // The model is often a code (like "SM-X000"), so only the version.
+                                    text: home.osVersion.length > 0 ? qsTr("Android %1").arg(home.osVersion) : ""
                                 }
-                                Txt {
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    role: "bodySmall"
-                                    weight: 600
-                                    color: Theme.heroContent
-                                    text: detailRow.modelData.value
+                                Flow {
+                                    width: parent.width
+                                    spacing: 6
+                                    Chip {
+                                        interactive: true
+                                        onClicked: AppController.runDoctor()
+                                        iconPath: home.linkIcon()
+                                        text: home.linkText()
+                                        description: home.online && home.path === "usbnet"
+                                                     ? qsTr("Connected through the phone's USB tethering") : ""
+                                    }
+                                    // Stays paired, and stays disconnected until Reconnect (GitHub #48).
+                                    Chip {
+                                        visible: home.reconnect
+                                        interactive: true
+                                        text: home.online ? qsTr("Disconnect") : qsTr("Stop reconnecting")
+                                        onClicked: AppController.setReconnect(home.deviceId, false)
+                                    }
+                                }
+                                Button {
+                                    visible: !home.online
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: home.reconnect ? qsTr("Troubleshoot") : qsTr("Reconnect")
+                                    onClicked: home.reconnect ? AppController.runDoctor()
+                                                              : AppController.setReconnect(home.deviceId, true)
+                                }
+                            }
+                        }
+
+                        // Large: battery and signal, spelled out.
+                        Column {
+                            width: parent.width
+                            spacing: 0
+                            visible: deviceFrame.size === "l"
+                            Repeater {
+                                model: {
+                                    const rows = []
+                                    const battery = home.batteryText()
+                                    if (battery.length > 0)
+                                        rows.push({ label: qsTr("Battery"), value: battery })
+                                    if (home.cellBars >= 0)
+                                        rows.push({ label: qsTr("Mobile signal"),
+                                                    value: qsTr("%1 · %2 of 4 bars").arg(home.cellType.length > 0 ? home.cellType : qsTr("Cellular")).arg(home.cellBars) })
+                                    if (home.wifiBars >= 0)
+                                        rows.push({ label: qsTr("Wi‑Fi signal"), value: qsTr("%1 of 4 bars").arg(home.wifiBars) })
+                                    if (home.pairedAt > 0)
+                                        rows.push({ label: qsTr("Paired"),
+                                                    value: new Date(home.pairedAt * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat) })
+                                    return rows
+                                }
+                                delegate: Item {
+                                    id: detailRow
+                                    required property var modelData
+                                    required property int index
+                                    width: parent.width
+                                    height: 36
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: detailRow.modelData.label + ": " + detailRow.modelData.value
+                                    Rectangle {
+                                        width: parent.width
+                                        height: 1
+                                        visible: detailRow.index > 0
+                                        color: Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.14)
+                                    }
+                                    // Beside the player the column is narrower: the
+                                    // label gives way to the value.
+                                    Txt {
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Math.max(0, parent.width - detailValue.implicitWidth - 12)
+                                        role: "bodySmall"
+                                        color: Theme.heroContent
+                                        opacity: 0.78
+                                        elide: Text.ElideRight
+                                        text: detailRow.modelData.label
+                                    }
+                                    Txt {
+                                        id: detailValue
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        role: "bodySmall"
+                                        weight: 600
+                                        color: Theme.heroContent
+                                        text: detailRow.modelData.value
+                                    }
                                 }
                             }
                         }
@@ -1662,97 +1676,22 @@ Item {
                 }
             }
 
-            // What plays on the phone or this PC.
+            // What plays on the phone or this PC, as a card of its own while
+            // the phone card is Small; otherwise the player is in the phone card.
             HomeCardFrame {
                 id: nowPlayingFrame
                 cardId: "nowPlaying"
                 controller: arrange
-                // Which player it shows (shared with the tray flyout).
-                readonly property NowPlayingSelection media: NowPlayingSelection {
-                    phoneDevice: home.deviceId
-                }
-                idle: media.activeMediaRow < 0
+                idle: home.media.activeMediaRow < 0
                 restingNote: qsTr("Shows when something plays")
 
-                Column {
-                    id: mediaPanel
+                HomePlayerPanel {
                     width: parent.width
-                    spacing: 8
-
-                    Repeater {
-                        model: MediaList
-                        delegate: NowPlaying {
-                            required property int index
-                            visible: MediaList.revision >= 0 && index === nowPlayingFrame.media.activeMediaRow
-                            width: visible ? mediaPanel.width : 0
-                            embeddedInHero: true
-                            expanded: nowPlayingFrame.size === "l"
-                            listMaxRows: nowPlayingFrame.size === "s" ? 2 : 4
-                            hasMultipleSources: nowPlayingFrame.media.hasBothMedia
-                            phoneVolume: phoneControls.state ? phoneControls.state.volume : 65
-                            onSourceSelected: (src) => nowPlayingFrame.media.preferredMediaSource = src
-                            pcPlayers: nowPlayingFrame.media.pcPlayers
-                            onPlayerSelected: (id) => nowPlayingFrame.media.pickedLocalPlayer = id
-                            allPlayers: nowPlayingFrame.media.allPlayers
-                            onListPlayerPicked: (device, id) => nowPlayingFrame.media.pick(device, id)
-                            onPlayerMoved: (id, to) => nowPlayingFrame.media.moveLocalPlayer(id, to)
-                        }
-                    }
-
-                    // Calm glass standby media card when neither Phone nor PC has an active media session
-                    Rectangle {
-                        width: parent.width
-                        height: idleMediaCol.implicitHeight + 24
-                        visible: nowPlayingFrame.media.activeMediaRow < 0
-                        radius: Theme.radiusLg
-                        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, Theme.glass ? (Theme.dark ? 0.42 : 0.52) : (Theme.dark ? 0.44 : 0.58))
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.40)
-
-                        Column {
-                            id: idleMediaCol
-                            x: 14
-                            y: 12
-                            width: parent.width - 28
-                            spacing: 8
-
-                            Row {
-                                width: parent.width
-                                spacing: 10
-                                Rectangle {
-                                    width: 40; height: 40
-                                    radius: Theme.radiusMd
-                                    color: Theme.secondaryContainer
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    Icon {
-                                        anchors.centerIn: parent
-                                        size: 20
-                                        name: Icons.music
-                                        color: Theme.secondaryContainerContent
-                                    }
-                                }
-                                Column {
-                                    width: parent.width - 50
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 1
-                                    Txt {
-                                        width: parent.width
-                                        role: "title"
-                                        size: 13
-                                        text: qsTr("Media player")
-                                        elide: Text.ElideRight
-                                    }
-                                    Txt {
-                                        width: parent.width
-                                        role: "caption"
-                                        muted: true
-                                        text: qsTr("Nothing playing")
-                                        elide: Text.ElideRight
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    media: home.media
+                    active: !arrange.playerInDevice
+                    expanded: nowPlayingFrame.size === "l"
+                    listMaxRows: nowPlayingFrame.size === "s" ? 2 : 4
+                    phoneVolume: phoneControls.state ? phoneControls.state.volume : 65
                 }
             }
 
@@ -2619,7 +2558,8 @@ Item {
         Item {
             width: parent.width
             height: emptyColumn.implicitHeight + 64
-            visible: (arrange.layout.cards || []).every(c => c.hidden === true || !arrange.spec(c.id).hideable)
+            visible: (arrange.layout.cards || []).every(c => c.hidden === true || !arrange.spec(c.id).hideable
+                                                         || arrange.folded(c.id))
             Shape {
                 id: emptyOutline
                 anchors.fill: parent

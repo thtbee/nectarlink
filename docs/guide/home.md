@@ -1,8 +1,14 @@
 # Home
 
-Home on the PC shows the phone you picked as a set of cards: the phone itself, Now playing, Quick actions, Phone controls, Type on phone, Notifications, Chat, Timeline and, while a LocalSend device is near, LocalSend nearby. You can move them, change their size, make some of them span the whole width, hide the ones you don't use and choose what a few of them show.
+Home on the PC shows the phone you picked as a set of cards: the phone itself with Now playing, Quick actions, Phone controls, Type on phone, Notifications, Chat, Timeline and, while a LocalSend device is near, LocalSend nearby. You can move them, change their size, make some of them span the whole width, hide the ones you don't use and choose what a few of them show.
 
 Calls, the webcam session, **Waiting to send** and transfers always show at the top, above the cards. They aren't part of the layout.
+
+## The phone card
+
+At **Medium** and **Large**, the phone card shows the phone's picture, its name, how it's connected and **Disconnect** (while it charges, the picture says how long until it's full), with Now playing on the right: what plays on the phone or this PC, with its controls, or "Nothing playing". When the card is too narrow for both side by side, Now playing goes under the phone. **Large** adds the battery, the signal and when the phone was paired.
+
+At **Small**, the phone card is one row, and Now playing gets a card of its own, in the place it had before, with its own sizes and **Hide when nothing plays**.
 
 ## Each phone has its own Home
 
@@ -22,7 +28,7 @@ The menu has what that card can do:
 | **Move to column 2** (and so on) | To the same position in another column, or its end. Only shown when there's more than one column. |
 | **Small**, **Medium**, **Large** | The sizes the card has, each with what it shows, such as **Large · 8 notifications**. |
 | **Wide, across all columns** | Takes the card out of the columns into a band above or below them. Only cards that make sense wide have it. |
-| **Hide when nothing plays** | Now playing only. On by default: the card takes no space until something plays on the phone or this PC. |
+| **Hide when nothing plays** | Now playing's own card only (while the phone card is Small). On by default: the card takes no space until something plays on the phone or this PC. |
 | **Choose what it shows…** | Quick actions and Phone controls: check the actions or controls you want, and put them in order with **Move up** and **Move down**. At least one stays on. |
 | **Hide from Home** | Every card but the phone's. A message at the bottom of the window offers **Undo**. |
 | **Customize Home…** | Opens the editing mode below. |

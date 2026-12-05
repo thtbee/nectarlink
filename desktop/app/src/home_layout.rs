@@ -184,8 +184,10 @@ pub struct Catalog {
 
 impl Catalog {
     /// A phone's Home on this PC. The default keeps the Home from before it
-    /// could be arranged: the same two columns and order, with Now playing as
-    /// its own card under the phone and the camera tiles in Quick actions.
+    /// could be arranged: the same two columns and order, and the camera
+    /// tiles in Quick actions. Now playing's card sits under the phone; the
+    /// page shows the player inside the phone card instead while that card
+    /// is Medium or Large, and this card only while it's Small.
     pub fn phone() -> Catalog {
         fn spec(id: &str, sizes: &[Size], wide: bool, hideable: bool, items: &[&str]) -> CardSpec {
             CardSpec {
