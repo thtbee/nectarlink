@@ -699,6 +699,40 @@ Item {
             verify(!menuSpy.signalArguments[2][4])
         }
 
+        // #1092: the phone card first in a row sits level with the card
+        // beside it, at every size: the same top, and what's inside starts
+        // the same way down (the phone's picture where the other card's
+        // title is, as the phone card has no header).
+        function test_the_phone_card_lines_up_with_the_card_beside_it_data() {
+            return [{ tag: "s", size: "s" }, { tag: "m", size: "m" }, { tag: "l", size: "l" }]
+        }
+        function test_the_phone_card_lines_up_with_the_card_beside_it(data) {
+            if (data.size !== "m")
+                ctl.setSize("device", data.size)
+            tryCompare(deviceCard, "size", data.size)
+            settle()
+            const top = item => item.mapToItem(grid, 0, 0).y
+            compare(deviceCard.x, 0)
+            verify(chatCard.x > deviceCard.x + deviceCard.width, "side by side")
+            compare(deviceCard.y, 0, "first in its column")
+            compare(chatCard.y, deviceCard.y, "the same top")
+            compare(deviceCard.padding, chatCard.padding, "the same padding")
+            const phoneBody = findChild(deviceCard, "cardBody")
+            const chatHeader = findChild(chatCard, "cardHeader")
+            compare(top(phoneBody), top(chatHeader), "the phone's content starts where the other card's title does")
+            compare(top(phoneBody) - top(deviceCard), deviceCard.padding)
+
+            // Arranging, both have a header, and the headers line up.
+            ctl.startEditing()
+            settle()
+            compare(chatCard.y, deviceCard.y)
+            compare(top(findChild(deviceCard, "cardHeader")), top(chatHeader))
+            compare(top(phoneBody), top(findChild(chatCard, "cardBody")))
+            ctl.finishEditing()
+            settle()
+            compare(chatCard.y, deviceCard.y)
+        }
+
         function test_the_device_card_has_no_header_outside_customize() {
             const header = findChild(deviceCard, "cardHeader")
             verify(!header.visible, "the phone itself is the card's title")

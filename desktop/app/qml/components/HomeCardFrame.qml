@@ -391,6 +391,7 @@ FocusScope {
 
         Item {
             id: body
+            objectName: "cardBody"
             width: parent.width
             height: childrenRect.height
         }
