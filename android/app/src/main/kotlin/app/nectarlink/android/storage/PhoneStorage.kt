@@ -619,14 +619,6 @@ class PhoneStorage(
         }
     }
 
-    /** Whether two SAF logical paths name the same place, as shared storage compares names. */
-    internal fun sameSafPath(first: List<String>, second: List<String>): Boolean =
-        first.size == second.size && first.zip(second).all { (a, b) -> nameKey(a) == nameKey(b) }
-
-    /** Whether [child] is strictly inside [parent], as shared storage compares names. */
-    internal fun safPathWithin(child: List<String>, parent: List<String>): Boolean =
-        child.size > parent.size && parent.indices.all { nameKey(child[it]) == nameKey(parent[it]) }
-
     private fun deleteSaf(folders: List<SafFolder>, path: String) {
         val (folder, sub) = splitSafPath(folders, path)
         if (sub.isEmpty()) throw StorageFailure.Denied()
@@ -812,6 +804,14 @@ class PhoneStorage(
         /** How shared storage compares names: case and accent encoding aside. */
         internal fun nameKey(name: String): String =
             Normalizer.normalize(name.lowercase(Locale.ROOT), Normalizer.Form.NFC)
+
+        /** Whether two SAF logical paths name the same place, as shared storage compares names. */
+        internal fun sameSafPath(first: List<String>, second: List<String>): Boolean =
+            first.size == second.size && first.zip(second).all { (a, b) -> nameKey(a) == nameKey(b) }
+
+        /** Whether [child] is strictly inside [parent], as shared storage compares names. */
+        internal fun safPathWithin(child: List<String>, parent: List<String>): Boolean =
+            child.size > parent.size && parent.indices.all { nameKey(child[it]) == nameKey(parent[it]) }
 
         internal fun isMediaFile(file: File): Boolean =
             file.extension.lowercase() in MEDIA_EXTENSIONS
