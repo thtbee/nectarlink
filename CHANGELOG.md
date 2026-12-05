@@ -82,17 +82,20 @@ change things that need a step from you, and its notes say so.
   ([#476](https://github.com/thtbee/nectarlink/issues/476),
   [#900](https://github.com/thtbee/nectarlink/issues/900),
   [#913](https://github.com/thtbee/nectarlink/issues/913)).
-- **Arrange Home your way.** Each card on the PC's Home has a **…** menu (or right-click it) to
-  move it up, down or to another column, pick its size, make it wide, hide it, or choose what it
-  shows. **Customize** (or `Ctrl+E`) shows every card's sizes and a bar with Undo, Redo, Reset and
-  **Add cards**, which also lists what's on Home. Each phone keeps its own Home, and **Use for all
-  phones** shares one. Everything works from the keyboard and with a screen reader. Now playing
-  stays in the phone card, beside the phone (under it in a narrow window), and gets a card of its
-  own only when the phone card is Small. The camera tiles moved into Quick actions, and calls and
-  transfers stay at the top. In Phone controls, **Phone as speaker**, **Play on phone** and
-  **Phone sound on this PC** are small toggles beside the phone's own. Thanks to
-  [@jed84](https://github.com/jed84) for asking
-  ([#476](https://github.com/thtbee/nectarlink/issues/476)).
+- **Arrange Home your way.** In **Customize** (or `Ctrl+E`), drag any card on the PC's Home to
+  where you want it and it snaps into place; drag its sides to make it wider or narrower and its
+  bottom edge to make it smaller or larger. Cards line up on a grid of 12 columns with the same gap
+  everywhere, close up when one is hidden, and stay readable in a narrow window. The arrow keys
+  move the card you're on and `Shift` with the arrow keys resizes it. Each card also has a **…**
+  menu (or right-click it) to move it, resize it, hide it, or choose what it shows, and the bar has
+  Undo, Redo, Reset and **Add cards**, which also lists what's on Home. Each phone keeps its own
+  Home, and **Use for all phones** shares one. Everything works from the keyboard and with a screen
+  reader. Now playing stays in the phone card, beside the phone (under it in a narrow window), and
+  gets a card of its own only when the phone card is Small. The camera tiles moved into Quick
+  actions, and calls and transfers stay at the top. In Phone controls, **Phone as speaker**,
+  **Play on phone** and **Phone sound on this PC** are small toggles beside the phone's own.
+  Thanks to [@jed84](https://github.com/jed84) for asking ([#476](https://github.com/thtbee/nectarlink/issues/476)), and to the Discord
+  community for the idea of placing and sizing cards freely.
 - **Mac notifications with buttons.** Notifications on a Mac come through macOS's own
   notification center now: a call rings with **Answer** and **Decline**, messages have **Reply**
   and the phone app's buttons, progress updates in place, and what the phone clears goes from the

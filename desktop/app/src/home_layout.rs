@@ -9,6 +9,15 @@
 //! column when a card grows. Nothing here knows about Qt: the Home page asks
 //! these rules for every change, and the Android app has the same rules in
 //! `HomeLayout.kt`. Both run the cases in `docs/design/home-layout-cases.json`.
+//!
+//! The PC's Home goes further (free-form): its layouts sit on a grid of
+//! [`GRID_COLUMNS`] columns, where each card starts at any column (`x`) and
+//! spans any number of them (`w`). Cards still keep their order: each one
+//! sits right under the lowest card already in its columns, so there are no
+//! holes and every gap is one gutter. A card's height stays its content at
+//! its size. A layout saved before the grid comes onto it on load, looking
+//! just as its columns did, and `lane` and `wide` are kept in step for an
+//! older build that reads them.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -29,6 +38,10 @@ pub const LANE_MIN_WIDTH: f64 = 300.0;
 pub const GUTTER: f64 = 16.0;
 /// Steps one edit session can undo.
 pub const UNDO_STEPS: usize = 50;
+/// The columns of a free-form Home's grid.
+pub const GRID_COLUMNS: usize = 12;
+/// The narrowest a card shows on the grid: on a narrow window it takes more columns.
+pub const CARD_MIN_WIDTH: f64 = 240.0;
 /// The layout phones use until one has its own.
 pub const DEFAULT_PHONE: &str = "default:phone";
 /// Where a saved layout that can't be read is kept, once, to look at later.
@@ -92,10 +105,20 @@ pub struct Card {
     /// What it shows, in order, for cards with "Choose what it shows".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<String>>,
+    /// On the grid: its first column, 0 to 11.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub x: usize,
+    /// On the grid: how many columns it spans, 1 to 12 (0 until it's on the grid).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub w: usize,
 }
 
 fn is_false(value: &bool) -> bool {
     !*value
+}
+
+fn is_zero(value: &usize) -> bool {
+    *value == 0
 }
 
 impl Card {
@@ -110,6 +133,8 @@ impl Card {
             auto_hide: false,
             fresh: false,
             items: None,
+            x: 0,
+            w: 0,
         }
     }
 }
@@ -122,7 +147,12 @@ pub struct HomeLayout {
     pub columns: usize,
     /// Column widths by column count ("2", "3"), as relative weights.
     pub weights: BTreeMap<String, Vec<u32>>,
-    /// In reading order: the top band, the lane cards, the bottom band.
+    /// [`GRID_COLUMNS`] for a free-form layout (the PC's), 0 for one in
+    /// columns and bands (lanes).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub grid: usize,
+    /// In reading order: the top band, the lane cards, the bottom band. On a
+    /// grid, the order cards are placed in.
     pub cards: Vec<Card>,
 }
 
@@ -234,10 +264,11 @@ impl Catalog {
         };
         let mut player = Card::new("nowPlaying", 0, Size::M);
         player.auto_hide = true;
-        let default = HomeLayout {
+        let mut default = HomeLayout {
             v: VERSION,
             columns: 2,
             weights: default_weights(),
+            grid: 0,
             cards: vec![
                 Card::new("device", 0, Size::M),
                 with_items(Card::new("phoneControls", 1, Size::M), PHONE_CONTROLS),
@@ -250,6 +281,8 @@ impl Catalog {
                 Card::new("timeline", 1, Size::M),
             ],
         };
+        // The PC's Home is free-form: the same two columns, on the grid.
+        default.place_unplaced();
         Catalog { cards, default }
     }
 
@@ -355,10 +388,24 @@ pub enum Op {
     Hide {
         card: String,
     },
-    /// Back on Home, at the end of column `lane`.
+    /// Back on Home, at the end of column `lane`. On a grid: at the end of
+    /// the order, starting at column `x` when given.
     Show {
         card: String,
+        #[serde(default)]
         lane: usize,
+        #[serde(default)]
+        x: Option<usize>,
+    },
+    /// On a grid: to `index` in the order, starting at column `x` and `w`
+    /// columns wide, at `size` when given. One drag, resize or key step.
+    Place {
+        card: String,
+        index: usize,
+        x: usize,
+        w: usize,
+        #[serde(default)]
+        size: Option<Size>,
     },
     SetAutoHide {
         card: String,
@@ -413,6 +460,7 @@ impl HomeLayout {
             return None;
         }
         let raw_cards = obj.get("cards")?.as_array()?;
+        let on_grid = obj.get("grid").and_then(Value::as_u64) == Some(GRID_COLUMNS as u64);
         let columns = obj
             .get("columns")
             .and_then(Value::as_i64)
@@ -427,16 +475,81 @@ impl HomeLayout {
         }
         let mut cards: Vec<Card> = Vec::new();
         for raw in raw_cards {
-            if let Some(card) = read_card(raw, catalog)
+            if let Some(card) = read_card(raw, catalog, on_grid)
                 && !cards.iter().any(|c| c.id == card.id)
             {
                 cards.push(card);
             }
         }
-        let mut layout = HomeLayout { v: VERSION, columns, weights, cards };
+        let mut layout = HomeLayout { v: VERSION, columns, weights, grid: 0, cards };
         layout.merge_new_ids(catalog);
-        normalize(&mut layout.cards);
+        if !on_grid {
+            // Saved in columns: onto the grid the way the columns looked.
+            normalize(&mut layout.cards);
+            for card in &mut layout.cards {
+                card.x = 0;
+                card.w = 0;
+            }
+        }
+        layout.place_unplaced();
         Some(layout)
+    }
+
+    /// Each column's first grid column and span when `lanes` columns show,
+    /// from the weights: 3:2 is 7 + 5, 2:1:1 is 6 + 3 + 3.
+    fn lane_spans(&self, lanes: usize) -> Vec<(usize, usize)> {
+        let lanes = lanes.clamp(1, MAX_LANES);
+        let weights = self
+            .weights
+            .get(&lanes.to_string())
+            .filter(|w| w.len() == lanes && w.iter().all(|&v| v > 0))
+            .cloned()
+            .unwrap_or_else(|| vec![1; lanes]);
+        let sum: u32 = weights.iter().sum();
+        let mut spans = Vec::with_capacity(lanes);
+        let (mut start, mut sofar) = (0, 0);
+        for (i, &weight) in weights.iter().enumerate() {
+            sofar += weight;
+            let end = if i + 1 == lanes {
+                GRID_COLUMNS
+            } else {
+                // Every column keeps at least one grid column.
+                let end = (GRID_COLUMNS as f64 * f64::from(sofar) / f64::from(sum)).round() as usize;
+                end.clamp(start + 1, GRID_COLUMNS - (lanes - 1 - i))
+            };
+            spans.push((start, end - start));
+            start = end;
+        }
+        spans
+    }
+
+    /// Puts the cards that aren't on the grid yet where their column (or
+    /// band) is: full width when wide. In list order, the grid then looks
+    /// just like the columns did.
+    fn place_unplaced(&mut self) {
+        let spans = self.lane_spans(self.columns);
+        for card in self.cards.iter_mut().filter(|c| c.w == 0) {
+            let (x, w) =
+                if card.wide { (0, GRID_COLUMNS) } else { spans[effective_lane(card.lane, spans.len())] };
+            card.x = x;
+            card.w = w;
+        }
+        self.grid = GRID_COLUMNS;
+    }
+
+    /// Keeps `lane` (the column holding the card's middle) and `wide` (all
+    /// the columns, on a card that can be wide) in step with the grid, for
+    /// an older build that reads them.
+    fn sync_lanes(&mut self, catalog: &Catalog) {
+        let spans = self.lane_spans(self.columns);
+        let columns = self.columns;
+        for card in self.cards.iter_mut().filter(|c| c.w > 0) {
+            // Twice the middle, so it stays a whole number.
+            let middle = card.x * 2 + card.w;
+            card.lane = spans.iter().position(|&(x, w)| middle < (x + w) * 2).unwrap_or(spans.len() - 1);
+            card.wide =
+                columns > 1 && card.w == GRID_COLUMNS && catalog.spec(&card.id).is_some_and(|spec| spec.wide);
+        }
     }
 
     /// Cards the app has that this layout lacks, after their neighbor in the
@@ -483,6 +596,16 @@ impl HomeLayout {
     /// The layout after `op`, or `None` when it changes nothing or isn't
     /// allowed (an unknown card, a size it doesn't have, hiding the device).
     pub fn apply(&self, op: &Op, catalog: &Catalog) -> Option<HomeLayout> {
+        let on_grid = self.grid > 0;
+        // Columns and bands don't exist on a grid, and the grid only on a grid.
+        let fits = match op {
+            Op::Move { .. } | Op::MoveTo { .. } | Op::SetWide { .. } => !on_grid,
+            Op::Place { .. } => on_grid,
+            _ => true,
+        };
+        if !fits {
+            return None;
+        }
         let mut next = self.clone();
         let changed = match op {
             Op::Move { card, dir, lanes } => next.move_card(card, *dir, *lanes),
@@ -521,7 +644,23 @@ impl HomeLayout {
                 target.fresh = false;
                 true
             }
-            Op::Show { card, lane } => next.show(card, *lane),
+            Op::Show { card, lane, x } => next.show(card, *lane, *x),
+            Op::Place { card, index, x, w, size } => {
+                let spec = catalog.spec(card)?;
+                let i = next.index_of(card)?;
+                if next.cards[i].hidden || size.is_some_and(|s| !spec.supports(s)) {
+                    return None;
+                }
+                let mut placed = next.cards.remove(i);
+                if let Some(size) = size {
+                    placed.size = *size;
+                }
+                placed.w = (*w).clamp(1, GRID_COLUMNS);
+                placed.x = (*x).min(GRID_COLUMNS - placed.w);
+                let at = (*index).min(next.cards.len());
+                next.cards.insert(at, placed);
+                true
+            }
             Op::SetAutoHide { card, on } => {
                 let spec = catalog.spec(card)?;
                 let i = next.index_of(card)?;
@@ -540,7 +679,11 @@ impl HomeLayout {
         if !changed {
             return None;
         }
-        normalize(&mut next.cards);
+        if on_grid {
+            next.sync_lanes(catalog);
+        } else {
+            normalize(&mut next.cards);
+        }
         (next != *self).then_some(next)
     }
 
@@ -640,7 +783,7 @@ impl HomeLayout {
         true
     }
 
-    fn show(&mut self, id: &str, lane: usize) -> bool {
+    fn show(&mut self, id: &str, lane: usize, x: Option<usize>) -> bool {
         let Some(i) = self.index_of(id) else { return false };
         if !self.cards[i].hidden {
             return false;
@@ -648,6 +791,13 @@ impl HomeLayout {
         let mut card = self.cards.remove(i);
         card.hidden = false;
         card.fresh = false;
+        if self.grid > 0 {
+            // Its kept width, at the end of the order: under everything in its columns.
+            card.w = card.w.clamp(1, GRID_COLUMNS);
+            card.x = x.unwrap_or(card.x).min(GRID_COLUMNS - card.w);
+            self.cards.push(card);
+            return true;
+        }
         card.lane = lane.min(MAX_LANES - 1);
         let at = if card.wide {
             self.cards.len()
@@ -835,7 +985,8 @@ fn read_weights(key: &str, list: &Value) -> Option<Vec<u32>> {
     (values.len() == lanes).then_some(values)
 }
 
-fn read_card(raw: &Value, catalog: &Catalog) -> Option<Card> {
+/// One saved card; `on_grid` reads its columns too (else they're placed later).
+fn read_card(raw: &Value, catalog: &Catalog, on_grid: bool) -> Option<Card> {
     let obj = raw.as_object()?;
     let id = obj.get("id")?.as_str()?;
     let spec = catalog.spec(id)?;
@@ -860,6 +1011,15 @@ fn read_card(raw: &Value, catalog: &Catalog) -> Option<Card> {
             saved
         })
     };
+    let (x, w) = if on_grid {
+        let column = |name: &str| obj.get(name).and_then(Value::as_u64);
+        let w = column("w").map_or(fallback.w, |w| w.clamp(1, GRID_COLUMNS as u64) as usize);
+        let x = column("x").map_or(fallback.x, |x| x.min(GRID_COLUMNS as u64) as usize);
+        // A width of 0 (the fallback wasn't on the grid either) is placed from the lane.
+        (if w == 0 { 0 } else { x.min(GRID_COLUMNS - w) }, w)
+    } else {
+        (0, 0)
+    };
     Some(Card {
         id: id.to_owned(),
         lane,
@@ -870,6 +1030,8 @@ fn read_card(raw: &Value, catalog: &Catalog) -> Option<Card> {
         auto_hide: spec.auto_hide && flag("autoHide"),
         fresh: flag("new"),
         items,
+        x,
+        w,
     })
 }
 
@@ -1067,6 +1229,8 @@ pub fn catalog_json(catalog: &Catalog) -> String {
     obj.insert("maxLanes".into(), Value::from(MAX_LANES));
     obj.insert("laneMinWidth".into(), Value::from(LANE_MIN_WIDTH));
     obj.insert("gutter".into(), Value::from(GUTTER));
+    obj.insert("gridColumns".into(), Value::from(GRID_COLUMNS));
+    obj.insert("cardMinWidth".into(), Value::from(CARD_MIN_WIDTH));
     Value::Object(obj).to_string()
 }
 
@@ -1364,10 +1528,29 @@ mod tests {
         assert!(plain.contains("\"autoHide\":true"));
     }
 
+    /// The phone's default as it was before the grid: in columns and bands.
+    fn in_lanes(mut layout: HomeLayout) -> HomeLayout {
+        layout.grid = 0;
+        for card in &mut layout.cards {
+            card.x = 0;
+            card.w = 0;
+        }
+        layout
+    }
+
+    /// Each card as "id x w", in order.
+    fn spans(layout: &HomeLayout) -> Vec<String> {
+        layout.cards.iter().map(|c| format!("{} {} {}", c.id, c.x, c.w)).collect()
+    }
+
+    fn place(card: &str, index: usize, x: usize, w: usize) -> Op {
+        Op::Place { card: card.into(), index, x, w, size: None }
+    }
+
     #[test]
     fn hidden_cards_keep_their_place_and_settings_for_coming_back() {
         let catalog = Catalog::phone();
-        let start = catalog.default.clone();
+        let start = in_lanes(catalog.default.clone());
         let sized =
             start.apply(&Op::SetSize { card: "notifications".into(), size: Size::L }, &catalog).unwrap();
         let hidden = sized.apply(&Op::Hide { card: "notifications".into() }, &catalog).unwrap();
@@ -1375,7 +1558,8 @@ mod tests {
         let gone = BTreeSet::new();
         let heights: BTreeMap<String, f64> = hidden.cards.iter().map(|c| (c.id.clone(), 100.0)).collect();
         assert!(!hidden.place(&heights, 1000.0, 2, &gone).rects.contains_key("notifications"));
-        let back = hidden.apply(&Op::Show { card: "notifications".into(), lane: 1 }, &catalog).unwrap();
+        let back =
+            hidden.apply(&Op::Show { card: "notifications".into(), lane: 1, x: None }, &catalog).unwrap();
         let card = back.card("notifications").unwrap();
         assert_eq!((card.size, card.lane, card.hidden), (Size::L, 1, false));
         // At the end of its new column.
@@ -1423,7 +1607,8 @@ mod tests {
             Op::SetSize { card: "ghost".into(), size: Size::S },
             Op::Move { card: "ghost".into(), dir: Dir::Up, lanes: 2 },
             Op::MoveTo { card: "ghost".into(), index: 0, lane: 0 },
-            Op::Show { card: "ghost".into(), lane: 0 },
+            Op::Show { card: "ghost".into(), lane: 0, x: None },
+            place("ghost", 0, 0, 6),
         ] {
             assert_eq!(layout.apply(&op, &catalog), None, "{op:?}");
         }
@@ -1543,6 +1728,184 @@ mod tests {
     }
 
     #[test]
+    fn the_phone_default_is_on_the_grid_as_todays_two_columns() {
+        let catalog = Catalog::phone();
+        assert_eq!(catalog.default.grid, GRID_COLUMNS);
+        for card in &catalog.default.cards {
+            let expected = if card.lane == 0 { (0, 7) } else { (7, 5) };
+            assert_eq!((card.x, card.w), expected, "{} spans its column (3:2 is 7 + 5)", card.id);
+        }
+    }
+
+    #[test]
+    fn a_layout_in_columns_comes_onto_the_grid_as_it_looked() {
+        let catalog = Catalog::phone();
+        let saved = json!({ "v": 1, "columns": 3, "weights": { "3": [2, 1, 1] }, "cards": [
+            { "id": "device", "lane": 0, "size": "m" },
+            { "id": "chat", "lane": 1, "size": "m" },
+            { "id": "timeline", "lane": 2, "size": "m" },
+            { "id": "notifications", "lane": 0, "size": "m", "wide": true },
+            { "id": "typeOnPhone", "lane": 1, "size": "s" }
+        ] });
+        let layout = HomeLayout::from_value(&saved, &catalog).unwrap();
+        assert_eq!(layout.grid, GRID_COLUMNS);
+        let span = |id: &str| {
+            let card = layout.card(id).unwrap();
+            (card.x, card.w)
+        };
+        assert_eq!(span("device"), (0, 6), "2:1:1 is 6 + 3 + 3");
+        assert_eq!(span("chat"), (6, 3));
+        assert_eq!(span("timeline"), (9, 3));
+        assert_eq!(span("typeOnPhone"), (6, 3));
+        assert_eq!(span("notifications"), (0, 12), "wide is every column");
+        // The wide card still goes below the columns, as it showed.
+        assert_eq!(layout.cards.last().unwrap().id, "notifications");
+        // Cards an update added come onto the grid too.
+        assert!(layout.cards.iter().all(|c| c.w > 0));
+
+        let one = json!({ "v": 1, "columns": 1, "cards": [{ "id": "chat", "lane": 1, "size": "m" }] });
+        let one = HomeLayout::from_value(&one, &catalog).unwrap();
+        assert_eq!((one.card("chat").unwrap().x, one.card("chat").unwrap().w), (0, 12));
+
+        let even = json!({ "v": 1, "columns": 2, "weights": { "2": [1, 1] }, "cards": [
+            { "id": "chat", "lane": 1, "size": "m" }
+        ] });
+        let even = HomeLayout::from_value(&even, &catalog).unwrap();
+        assert_eq!((even.card("chat").unwrap().x, even.card("chat").unwrap().w), (6, 6));
+    }
+
+    #[test]
+    fn a_grid_layout_keeps_its_order_and_columns_and_stays_inside_the_grid() {
+        let catalog = Catalog::phone();
+        let saved = json!({ "v": 1, "columns": 2, "grid": 12, "cards": [
+            { "id": "chat", "lane": 1, "size": "m", "x": 3, "w": 4 },
+            { "id": "notifications", "lane": 0, "size": "l", "x": 0, "w": 12, "wide": true },
+            { "id": "device", "lane": 0, "size": "m", "x": 10, "w": 5 },
+            { "id": "timeline", "lane": 1, "size": "m", "x": 99, "w": 0 },
+            { "id": "typeOnPhone", "lane": 1, "size": "s" }
+        ] });
+        let layout = HomeLayout::from_value(&saved, &catalog).unwrap();
+        // The saved cards (an update's new ones come in between, after their neighbors).
+        let saved_cards = HomeLayout {
+            cards: layout.cards.iter().filter(|c| !c.fresh).cloned().collect(),
+            ..layout.clone()
+        };
+        let ids: Vec<&str> = saved_cards.cards.iter().map(|c| c.id.as_str()).collect();
+        // A full-width card mid-list stays mid-list: no bands on a grid.
+        assert_eq!(ids, ["chat", "notifications", "device", "timeline", "typeOnPhone"]);
+        assert_eq!(
+            spans(&saved_cards),
+            [
+                "chat 3 4",
+                "notifications 0 12",
+                // Past the edge: moved in, keeping its width.
+                "device 7 5",
+                // At least one column.
+                "timeline 11 1",
+                // No columns saved: the default's.
+                "typeOnPhone 7 5",
+            ]
+        );
+        assert!(layout.cards.iter().all(|c| c.w >= 1 && c.x + c.w <= GRID_COLUMNS));
+        // A grid of another size isn't read as one: its cards go where their columns are.
+        let odd = json!({ "v": 1, "columns": 2, "grid": 16, "cards": [
+            { "id": "chat", "lane": 1, "size": "m", "x": 0, "w": 3 }
+        ] });
+        let odd = HomeLayout::from_value(&odd, &catalog).unwrap();
+        assert_eq!((odd.card("chat").unwrap().x, odd.card("chat").unwrap().w), (7, 5));
+    }
+
+    #[test]
+    fn place_moves_and_resizes_a_card_in_one_step() {
+        let catalog = Catalog::phone();
+        let start = catalog.default.clone();
+        let next = start.apply(&place("timeline", 0, 2, 8), &catalog).unwrap();
+        assert_eq!(next.cards[0].id, "timeline");
+        assert_eq!((next.cards[0].x, next.cards[0].w), (2, 8));
+        assert_eq!(next.cards.len(), start.cards.len());
+        // Its column for an older build: the middle (column 6) is in the first.
+        assert_eq!(next.cards[0].lane, 0);
+        // Kept inside the grid: a width of 1 to 12, starting where it fits.
+        let clamped = start.apply(&place("chat", 99, 11, 40), &catalog).unwrap();
+        let chat = clamped.cards.last().unwrap();
+        assert_eq!((chat.id.as_str(), chat.x, chat.w), ("chat", 0, 12));
+        assert!(!chat.wide, "chat can't be wide, even across every column");
+        let narrow = start.apply(&place("chat", 1, 11, 0), &catalog).unwrap();
+        assert_eq!((narrow.card("chat").unwrap().x, narrow.card("chat").unwrap().w), (11, 1));
+        // Wide for an older build: every column, on a card that can be wide.
+        let wide = start.apply(&place("notifications", 6, 0, 12), &catalog).unwrap();
+        assert!(wide.card("notifications").unwrap().wide);
+        let back = wide.apply(&place("notifications", 6, 0, 7), &catalog).unwrap();
+        assert!(!back.card("notifications").unwrap().wide);
+        // With a size, both at once.
+        let sized = Op::Place { card: "chat".into(), index: 7, x: 7, w: 5, size: Some(Size::L) };
+        let sized = start.apply(&sized, &catalog).unwrap();
+        assert_eq!(sized.card("chat").unwrap().size, Size::L);
+        // Refused: where it already is, a size it doesn't have, a hidden card.
+        let at = start.index_of("chat").unwrap();
+        assert_eq!(start.apply(&place("chat", at, 7, 5), &catalog), None);
+        let bad = Op::Place { card: "typeOnPhone".into(), index: 0, x: 0, w: 6, size: Some(Size::L) };
+        assert_eq!(start.apply(&bad, &catalog), None);
+        let hidden = start.apply(&Op::Hide { card: "chat".into() }, &catalog).unwrap();
+        assert_eq!(hidden.apply(&place("chat", 0, 0, 6), &catalog), None);
+    }
+
+    #[test]
+    fn columns_and_bands_ops_dont_apply_to_a_grid_and_place_only_to_one() {
+        let catalog = Catalog::phone();
+        let grid = catalog.default.clone();
+        for op in [
+            Op::Move { card: "chat".into(), dir: Dir::Up, lanes: 2 },
+            Op::MoveTo { card: "chat".into(), index: 0, lane: 0 },
+            Op::SetWide { card: "notifications".into(), on: true },
+        ] {
+            assert_eq!(grid.apply(&op, &catalog), None, "{op:?}");
+        }
+        assert_eq!(in_lanes(grid.clone()).apply(&place("chat", 0, 0, 6), &catalog), None);
+        // The rest work on both.
+        assert!(grid.apply(&Op::SetSize { card: "chat".into(), size: Size::L }, &catalog).is_some());
+        assert!(grid.apply(&Op::StepSize { card: "chat".into(), by: -1 }, &catalog).is_some());
+        assert!(grid.apply(&Op::SetAutoHide { card: "nowPlaying".into(), on: false }, &catalog).is_some());
+    }
+
+    #[test]
+    fn a_card_shown_again_on_a_grid_goes_last_with_its_width() {
+        let catalog = Catalog::phone();
+        let start = catalog.default.apply(&place("chat", 1, 3, 4), &catalog).unwrap();
+        let hidden = start.apply(&Op::Hide { card: "chat".into() }, &catalog).unwrap();
+        let back = hidden.apply(&Op::Show { card: "chat".into(), lane: 0, x: Some(10) }, &catalog).unwrap();
+        let chat = back.cards.last().unwrap();
+        assert_eq!((chat.id.as_str(), chat.hidden, chat.x, chat.w), ("chat", false, 8, 4));
+        let kept = hidden.apply(&Op::Show { card: "chat".into(), lane: 0, x: None }, &catalog).unwrap();
+        assert_eq!((kept.card("chat").unwrap().x, kept.card("chat").unwrap().w), (3, 4));
+    }
+
+    #[test]
+    fn grid_layouts_round_trip_and_read_the_ops_the_page_sends() {
+        let catalog = Catalog::phone();
+        let layout = catalog.default.apply(&place("timeline", 0, 0, 12), &catalog).unwrap();
+        let text = to_json(&layout);
+        assert!(text.contains("\"grid\":12"));
+        assert_eq!(from_json(&text, &catalog), Some(layout));
+        assert_eq!(
+            op_from_json(r#"{"op":"place","card":"chat","index":2,"x":3,"w":4}"#),
+            Some(place("chat", 2, 3, 4))
+        );
+        assert_eq!(
+            op_from_json(r#"{"op":"place","card":"chat","index":2,"x":3,"w":4,"size":"l"}"#),
+            Some(Op::Place { card: "chat".into(), index: 2, x: 3, w: 4, size: Some(Size::L) })
+        );
+        assert_eq!(
+            op_from_json(r#"{"op":"show","card":"chat","lane":0,"x":5}"#),
+            Some(Op::Show { card: "chat".into(), lane: 0, x: Some(5) })
+        );
+        assert_eq!(
+            op_from_json(r#"{"op":"show","card":"chat","lane":1}"#),
+            Some(Op::Show { card: "chat".into(), lane: 1, x: None })
+        );
+    }
+
+    #[test]
     fn the_catalog_json_names_every_card_and_the_default() {
         let parsed: Value = serde_json::from_str(&catalog_json(&Catalog::phone())).unwrap();
         assert_eq!(parsed["cards"].as_array().unwrap().len(), 9);
@@ -1550,5 +1913,8 @@ mod tests {
         assert_eq!(parsed["maxLanes"], 3);
         assert_eq!(parsed["cards"][1]["autoHide"], true);
         assert_eq!(parsed["cards"][0]["hideable"], false);
+        assert_eq!(parsed["gridColumns"], 12);
+        assert_eq!(parsed["cardMinWidth"], 240.0);
+        assert_eq!(parsed["default"]["grid"], 12);
     }
 }

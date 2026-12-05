@@ -98,9 +98,10 @@ QtObject {
 
     // ---- Home layouts (#476) ----
     // A small stand-in for home_layout.rs: enough rules for the page's menu,
-    // keys and undo to be checked here. The rules themselves are tested in
-    // Rust against docs/design/home-layout-cases.json. `homeOps` is every
-    // change the page asked for.
+    // keys, drags and undo to be checked here. The rules themselves are
+    // tested in Rust. `homeOps` is every change the page asked for. The
+    // layout is free-form, as the PC's is: on a 12-column grid, cards in
+    // order, each with its first column (x) and span (w).
     readonly property var homeCatalogData: ({
         cards: [
             { id: "device", sizes: ["s", "m", "l"], wide: true, hideable: false, autoHide: false, items: [] },
@@ -112,17 +113,17 @@ QtObject {
             { id: "typeOnPhone", sizes: ["s", "m"], wide: false, hideable: true, autoHide: false, items: [] }
         ],
         default: {
-            v: 1, columns: 2, weights: { "2": [3, 2], "3": [2, 1, 1] },
+            v: 1, columns: 2, weights: { "2": [3, 2], "3": [2, 1, 1] }, grid: 12,
             cards: [
-                { id: "device", lane: 0, size: "m" },
-                { id: "chat", lane: 1, size: "m" },
-                { id: "nowPlaying", lane: 0, size: "m", autoHide: true },
-                { id: "quickActions", lane: 0, size: "m", items: ["mirror", "sendFiles", "sendClipboard"] },
-                { id: "typeOnPhone", lane: 1, size: "s" },
-                { id: "notifications", lane: 0, size: "m" }
+                { id: "device", lane: 0, size: "m", x: 0, w: 7 },
+                { id: "chat", lane: 1, size: "m", x: 7, w: 5 },
+                { id: "nowPlaying", lane: 0, size: "m", autoHide: true, x: 0, w: 7 },
+                { id: "quickActions", lane: 0, size: "m", items: ["mirror", "sendFiles", "sendClipboard"], x: 0, w: 7 },
+                { id: "typeOnPhone", lane: 1, size: "s", x: 7, w: 5 },
+                { id: "notifications", lane: 0, size: "m", x: 0, w: 7 }
             ]
         },
-        maxLanes: 3, laneMinWidth: 300, gutter: 16
+        maxLanes: 3, laneMinWidth: 300, gutter: 16, gridColumns: 12, cardMinWidth: 240
     })
     property int homeLayoutRevision: 0
     property bool homeCanUndo: false
@@ -174,33 +175,20 @@ QtObject {
         if (i < 0 || !spec)
             return null
         const c = next.cards[i]
-        const lanes = Math.max(1, op.lanes || 1)
-        const laneOf = x => Math.min(x.lane || 0, lanes - 1)
-        const inLane = (x, lane) => !x.hidden && !x.wide && laneOf(x) === lane
         switch (op.op) {
-        case "move": {
-            if (c.hidden || c.wide)
+        case "place": {
+            if (c.hidden === true || (op.size !== undefined && spec.sizes.indexOf(op.size) < 0))
                 return null
-            const lane = laneOf(c)
-            if (op.dir === "up" || op.dir === "down") {
-                let j = -1
-                if (op.dir === "up") {
-                    for (let k = i - 1; k >= 0 && j < 0; k--)
-                        if (inLane(next.cards[k], lane)) j = k
-                } else {
-                    for (let k = i + 1; k < next.cards.length && j < 0; k++)
-                        if (inLane(next.cards[k], lane)) j = k
-                }
-                if (j < 0)
-                    return null
-                next.cards.splice(i, 1)
-                next.cards.splice(j, 0, c)
-            } else {
-                const to = lane + (op.dir === "left" ? -1 : 1)
-                if (to < 0 || to >= lanes)
-                    return null
-                c.lane = to
-            }
+            const w = Math.max(1, Math.min(12, op.w))
+            const x = Math.max(0, Math.min(op.x, 12 - w))
+            if (op.index === i && x === c.x && w === c.w && (op.size === undefined || op.size === c.size))
+                return null
+            next.cards.splice(i, 1)
+            c.x = x
+            c.w = w
+            if (op.size !== undefined)
+                c.size = op.size
+            next.cards.splice(Math.min(op.index, next.cards.length), 0, c)
             return next
         }
         case "setSize":
@@ -215,11 +203,6 @@ QtObject {
             c.size = spec.sizes[k]
             return next
         }
-        case "setWide":
-            if (!spec.wide || (c.wide === true) === op.on)
-                return null
-            c.wide = op.on
-            return next
         case "hide":
             if (!spec.hideable || c.hidden === true)
                 return null
@@ -229,7 +212,7 @@ QtObject {
             if (c.hidden !== true)
                 return null
             c.hidden = false
-            c.lane = op.lane
+            c.x = Math.max(0, Math.min(op.x !== undefined ? op.x : c.x, 12 - c.w))
             next.cards.splice(i, 1)
             next.cards.push(c)
             return next
@@ -246,6 +229,7 @@ QtObject {
             return next
         }
         }
+        // move, moveTo and setWide are for columns and bands, not a grid.
         return null
     }
     function previewHomeLayout(layout, op) {

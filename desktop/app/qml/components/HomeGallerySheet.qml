@@ -4,12 +4,12 @@ import app.nectarlink
 
 // Add cards (#476): the cards not on Home, each with what it does, its sizes
 // and Add; and the cards on Home with Hide, so Home can be arranged here
-// without moving a single card. An added card goes to the end of the
-// shortest column (and `added` lets the page bring it into view).
+// without moving a single card. An added card goes last, in the columns
+// where Home is lowest for it (and `added` lets the page bring it into view).
 Sheet {
     id: gallery
     property HomeLayoutController controller: null
-    // The grid it adds to, for its shortest column.
+    // The grid it adds to, for where Home is lowest.
     property Item grid: null
     signal added(string cardId)
 
@@ -173,8 +173,8 @@ Sheet {
                         const sheet = gallery
                         const ctl = sheet.controller
                         const id = offRow.modelData.id
-                        const lane = sheet.grid && sheet.grid.shortestLane ? sheet.grid.shortestLane() : 0
-                        if (ctl && ctl.show(id, lane))
+                        const x = sheet.grid && sheet.grid.addSpot ? sheet.grid.addSpot(id) : 0
+                        if (ctl && ctl.show(id, x))
                             sheet.added(id)
                     }
                 }
@@ -232,11 +232,10 @@ Sheet {
                         role: "caption"
                         muted: true
                         elide: Text.ElideRight
-                        text: gallery.controller
-                            ? (onRow.modelData.wide === true
-                                ? qsTr("%1, wide").arg(gallery.controller.sizeName(onRow.modelData.size))
-                                : gallery.controller.sizeName(onRow.modelData.size))
-                            : ""
+                        // Its size, and its columns when Home shows them.
+                        text: !gallery.controller ? ""
+                            : gallery.controller.stacked ? gallery.controller.sizeName(onRow.modelData.size)
+                            : gallery.controller.resizeText(gallery.controller.spanOf(onRow.modelData).w, onRow.modelData.size)
                     }
                 }
                 Item {

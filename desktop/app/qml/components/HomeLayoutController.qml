@@ -4,17 +4,25 @@ import app.nectarlink
 
 // One phone's Home as the user arranged it (#476): the saved layout, edit
 // mode, a card picked up from the keyboard, and the menu items, keys and
-// announcements that change it. The rules themselves are in Rust
-// (home_layout.rs); every change goes through Preferences, so the page never
-// edits the layout by hand.
+// announcements that change it. Cards sit on a grid of columns (free-form):
+// each starts at a column and spans any number of them, in an order that
+// stacks each card under the lowest one already in its columns. Rust
+// (home_layout.rs) keeps the layout: it reads, checks and saves every
+// change, so the page never writes it by hand.
 QtObject {
     id: ctl
 
     property string deviceId
     property string deviceName
     property string deviceKind: "phone"
-    // How many columns show, set by the grid from its width.
-    property int lanes: 1
+    // Set by the grid from its width: the fewest columns a card takes to be
+    // wide enough, and whether Home is down to one column.
+    property int minSpan: 1
+    property bool stacked: false
+    // Set by the grid: a card is being dragged or resized.
+    property bool holding: false
+    // Set by the grid: the shown cards' IDs top to bottom, left to right.
+    property var order: []
     property bool editing: false
     // Cards with nothing to show right now (Now playing when nothing plays,
     // LocalSend with nobody near), by ID. They take no space outside edit mode.
@@ -32,6 +40,7 @@ QtObject {
         ? parse(Preferences.homeLayout(deviceId), catalog.default)
         : catalog.default
     readonly property var layout: preview !== null ? preview : saved
+    readonly property int gridColumns: catalog.gridColumns ? catalog.gridColumns : 12
 
     // Something to say on the toast, and what its Undo puts back:
     // "step" (the last change) or "session" (everything since Customize).
@@ -127,60 +136,34 @@ QtObject {
     function shownCards() {
         return (layout.cards || []).filter(c => isShown(c))
     }
-    // What a layout looks like on screen: the cards in each band and column,
-    // top to bottom.
-    function look(l) {
-        const shown = (l.cards || []).filter(c => shownIn(l, c))
-        const firstLane = shown.findIndex(c => !c.wide)
-        const places = ({})
-        shown.forEach((c, i) => {
-            const at = !c.wide ? "lane" + Math.min(c.lane || 0, Math.max(1, lanes) - 1)
-                : (firstLane < 0 || i < firstLane ? "top" : "bottom")
-            places[at] = (places[at] || []).concat([c.id])
-        })
-        return JSON.stringify(Object.keys(places).sort().map(k => [k, places[k]]))
+    // Where a card shows on the grid, in columns: never narrower than
+    // `minSpan`, moved in to fit, and every column when Home is one column.
+    // Its saved columns stay as they are for a wider window.
+    function spanOf(c) {
+        if (stacked || !c)
+            return ({ x: 0, w: gridColumns })
+        const w = Math.max(minSpan, Math.min(gridColumns, c.w > 0 ? c.w : gridColumns))
+        return ({ x: Math.max(0, Math.min(c.x || 0, gridColumns - w)), w: w })
     }
-    // The layout (as text) after moving `id` one step that shows: a step past
-    // a card that isn't on screen (Now playing inside the phone card, a card
-    // with nothing to show) changes nothing you can see, so it takes the next
-    // step too. "" when it can't move.
-    function stepped(text, id, dir) {
-        const before = look(parse(text, ({ cards: [] })))
-        const op = JSON.stringify({ op: "move", card: id, dir: dir, lanes: lanes })
-        let next = text
-        for (let guard = 0; guard < 64; guard++) {
-            next = Preferences.previewHomeLayout(next, op)
-            if (next.length === 0)
-                return ""
-            if (look(parse(next, ({ cards: [] }))) !== before)
-                return next
-        }
-        return ""
-    }
-    function laneOf(c) {
-        return Math.min(c.lane || 0, Math.max(1, lanes) - 1)
-    }
-    // Where a shown card is: its band ("top", "lanes", "bottom"), its column,
-    // and its position among the cards there (1-based).
+    // A shown card's place in reading order (1-based) and how many show.
     function position(id) {
-        const shown = shownCards()
-        const firstLane = shown.findIndex(c => !c.wide)
-        const bandOf = (c, i) => !c.wide ? "lanes" : (firstLane < 0 || i < firstLane ? "top" : "bottom")
-        const at = shown.findIndex(c => c.id === id)
-        if (at < 0)
-            return ({ band: "", lane: 0, index: 0, count: 0 })
-        const me = shown[at]
-        const band = bandOf(me, at)
-        const peers = shown.filter((c, i) => bandOf(c, i) === band && (band !== "lanes" || laneOf(c) === laneOf(me)))
-        return ({ band: band, lane: band === "lanes" ? laneOf(me) : 0, index: peers.indexOf(me) + 1, count: peers.length })
+        const shown = shownCards().map(c => c.id)
+        const read = order.filter(o => shown.indexOf(o) >= 0)
+        const ids = read.length === shown.length ? read : shown
+        return ({ index: ids.indexOf(id) + 1, count: ids.length })
     }
     function where(id) {
         const p = position(id)
-        if (p.band === "top")
-            return qsTr("wide, above the columns, %1 of %2").arg(p.index).arg(p.count)
-        if (p.band === "bottom")
-            return qsTr("wide, below the columns, %1 of %2").arg(p.index).arg(p.count)
-        return qsTr("column %1, position %2 of %3").arg(p.lane + 1).arg(p.index).arg(p.count)
+        if (p.index === 0)
+            return ""
+        if (stacked)
+            return qsTr("position %1 of %2").arg(p.index).arg(p.count)
+        const s = spanOf(card(id))
+        if (s.w === gridColumns)
+            return qsTr("full width, %1 of %2").arg(p.index).arg(p.count)
+        if (s.w === 1)
+            return qsTr("column %1, %2 of %3").arg(s.x + 1).arg(p.index).arg(p.count)
+        return qsTr("columns %1 to %2, %3 of %4").arg(s.x + 1).arg(s.x + s.w).arg(p.index).arg(p.count)
     }
     function accessibleName(id) {
         return qsTr("%1, %2, %3").arg(title(id)).arg(where(id)).arg(sizeName(sizeOf(id)).toLocaleLowerCase())
@@ -213,6 +196,10 @@ QtObject {
         case "localSend": return qsTr("Devices running LocalSend on your Wi‑Fi. Shows while one is near.")
         }
         return ""
+    }
+    // What a resize makes ("Large · 7 columns").
+    function resizeText(columns, size) {
+        return qsTr("%1 · %2").arg(sizeName(size)).arg(qsTr("%n column(s)", "", columns))
     }
     function sizeName(size) {
         return size === "s" ? qsTr("Small") : size === "l" ? qsTr("Large") : qsTr("Medium")
@@ -279,39 +266,112 @@ QtObject {
             return false
         return Preferences.changeHomeLayout(deviceId, JSON.stringify(op))
     }
+    // Saves a card's place: `t` is { index, x, w, size } (index in the
+    // order once the card is taken out). One undo step.
+    function place(id, t) {
+        const op = { op: "place", card: id, index: t.index, x: t.x, w: t.w }
+        if (t.size)
+            op.size = t.size
+        return commit(op)
+    }
+    // `l` with a card at `t`, as Rust's `place` makes it: for what a drag or
+    // a picked-up card shows before it's dropped.
+    function withPlace(l, id, t) {
+        const cards = (l.cards || []).slice()
+        const from = cards.findIndex(c => c.id === id)
+        if (from < 0)
+            return l
+        const moved = Object.assign({}, cards[from])
+        cards.splice(from, 1)
+        moved.w = Math.max(1, Math.min(gridColumns, t.w))
+        moved.x = Math.max(0, Math.min(t.x, gridColumns - moved.w))
+        if (t.size)
+            moved.size = t.size
+        cards.splice(Math.max(0, Math.min(t.index, cards.length)), 0, moved)
+        return Object.assign({}, l, { cards: cards })
+    }
+    function same(a, b) {
+        return a.index === b.index && a.x === b.x && a.w === b.w && (a.size || "") === (b.size || "")
+    }
+    // Where one move step takes a card in `l`: Left and Right one column,
+    // Up and Down past the nearest shown card before (or after) it that
+    // shares a column, which is the one right above (or below) it. null
+    // when it can't go that way.
+    function stepTarget(l, id, dir) {
+        const cards = l.cards || []
+        const from = cards.findIndex(c => c.id === id)
+        if (from < 0 || cards[from].hidden === true)
+            return null
+        const me = cards[from]
+        const s = spanOf(me)
+        const keep = { index: from, x: me.x || 0, w: me.w || gridColumns, size: me.size }
+        if (dir === "left" || dir === "right") {
+            const x = s.x + (dir === "left" ? -1 : 1)
+            if (stacked || x < 0 || x + s.w > gridColumns)
+                return null
+            return Object.assign(keep, { x: x })
+        }
+        const shares = c => {
+            const o = spanOf(c)
+            return o.x < s.x + s.w && s.x < o.x + o.w
+        }
+        if (dir === "up") {
+            for (let j = from - 1; j >= 0; j--) {
+                if (shownIn(l, cards[j]) && shares(cards[j]))
+                    return Object.assign(keep, { index: j })
+            }
+        } else {
+            for (let j = from + 1; j < cards.length; j++) {
+                if (shownIn(l, cards[j]) && shares(cards[j]))
+                    return Object.assign(keep, { index: j })
+            }
+        }
+        return null
+    }
+    // One resize step in `l`: Right a column wider (growing left at the
+    // grid's edge), Left a column narrower (never below `minSpan`), Up and
+    // Down a size smaller or larger. null when it can't.
+    function resizeTarget(l, id, dir) {
+        const cards = l.cards || []
+        const from = cards.findIndex(c => c.id === id)
+        if (from < 0 || cards[from].hidden === true)
+            return null
+        const me = cards[from]
+        const s = spanOf(me)
+        const keep = { index: from, x: me.x || 0, w: me.w || gridColumns, size: me.size }
+        if (dir === "up" || dir === "down") {
+            const sizes = spec(id).sizes || []
+            const k = sizes.indexOf(me.size) + (dir === "down" ? 1 : -1)
+            if (k < 0 || k >= sizes.length || sizes.indexOf(me.size) < 0)
+                return null
+            return Object.assign(keep, { size: sizes[k] })
+        }
+        if (stacked)
+            return null
+        if (dir === "right") {
+            if (s.w >= gridColumns)
+                return null
+            return Object.assign(keep, { x: s.x + s.w < gridColumns ? s.x : s.x - 1, w: s.w + 1 })
+        }
+        if (s.w <= minSpan)
+            return null
+        return Object.assign(keep, { x: s.x, w: s.w - 1 })
+    }
     function moveCard(id, dir) {
-        if (picked.length > 0 || deviceId.length === 0)
+        if (picked.length > 0)
             return
-        const text = JSON.stringify(layout)
-        const next = stepped(text, id, dir)
-        if (next.length === 0)
-            return
-        // One step is the move itself; past a card that isn't on screen, the
-        // steps are saved together, as one undo step.
-        const op = { op: "move", card: id, dir: dir, lanes: lanes }
-        const once = next === Preferences.previewHomeLayout(text, JSON.stringify(op))
-        if (once ? commit(op) : Preferences.setHomeLayout(deviceId, next)) {
+        const t = stepTarget(layout, id, dir)
+        if (t && place(id, t)) {
             announce(qsTr("%1 moved: %2").arg(title(id)).arg(where(id)))
             focusRequested(id)
         }
     }
-    // To another column, at the same position or its end: one undo step.
-    function moveToLane(id, lane) {
-        const c = card(id)
-        if (!c || c.wide || picked.length > 0)
+    function resizeCard(id, dir) {
+        if (picked.length > 0)
             return
-        let text = JSON.stringify(layout)
-        let from = laneOf(c)
-        while (from !== lane) {
-            const dir = lane > from ? "right" : "left"
-            const next = Preferences.previewHomeLayout(text, JSON.stringify({ op: "move", card: id, dir: dir, lanes: lanes }))
-            if (next.length === 0)
-                return
-            text = next
-            from += lane > from ? 1 : -1
-        }
-        if (Preferences.setHomeLayout(deviceId, text)) {
-            announce(qsTr("%1 moved: %2").arg(title(id)).arg(where(id)))
+        const t = resizeTarget(layout, id, dir)
+        if (t && place(id, t)) {
+            announce(qsTr("%1: %2").arg(title(id)).arg(resizeText(spanOf(card(id)).w, sizeOf(id))))
             focusRequested(id)
         }
     }
@@ -325,24 +385,16 @@ QtObject {
             announce(qsTr("%1: %2, %3").arg(title(id)).arg(sizeName(size)).arg(sizeDetail(id, size)))
         }
     }
-    function toggleWide(id) {
-        const c = card(id)
-        if (!c || !spec(id).wide)
-            return
-        if (commit({ op: "setWide", card: id, on: !c.wide })) {
-            announce(qsTr("%1: %2").arg(title(id)).arg(where(id)))
-            focusRequested(id)
-        }
-    }
     function hide(id) {
         if (commit({ op: "hide", card: id })) {
             toast(qsTr("%1 hidden").arg(title(id)), "step")
             announce(qsTr("%1 hidden").arg(title(id)))
         }
     }
-    // Back on Home, at the end of `lane` (the shortest column, from the grid).
-    function show(id, lane) {
-        if (commit({ op: "show", card: id, lane: Math.max(0, lane) })) {
+    // Back on Home, last in the order, starting at column `x` (where Home
+    // is lowest for it, from the grid): it lands at the bottom there.
+    function show(id, x) {
+        if (commit({ op: "show", card: id, lane: 0, x: Math.max(0, x) })) {
             announce(qsTr("%1 added: %2").arg(title(id)).arg(where(id)))
             return true
         }
@@ -387,7 +439,7 @@ QtObject {
             return
         Preferences.beginHomeEdit(deviceId)
         editing = true
-        announce(qsTr("Customizing Home. Tab to a card, then Space to pick it up."))
+        announce(qsTr("Customizing Home. Drag a card or its edges, or Tab to a card and use the arrow keys."))
     }
     function finishEditing() {
         if (!editing)
@@ -412,16 +464,25 @@ QtObject {
         picked = id
         pickedFrom = JSON.stringify(saved)
         preview = saved
-        announce(qsTr("%1, picked up. %2. Arrows move, Space drops, Escape cancels.").arg(title(id)).arg(where(id)))
+        announce(qsTr("%1, picked up. %2. Arrows move, Shift+arrows resize, Space drops, Escape cancels.").arg(title(id)).arg(where(id)))
     }
     function movePicked(dir) {
         if (picked.length === 0)
             return
-        const next = stepped(JSON.stringify(preview), picked, dir)
-        if (next.length === 0)
+        const t = stepTarget(preview, picked, dir)
+        if (!t)
             return
-        preview = parse(next, preview)
+        preview = withPlace(preview, picked, t)
         announce(where(picked))
+    }
+    function resizePicked(dir) {
+        if (picked.length === 0)
+            return
+        const t = resizeTarget(preview, picked, dir)
+        if (!t)
+            return
+        preview = withPlace(preview, picked, t)
+        announce(resizeText(spanOf(card(picked)).w, sizeOf(picked)))
     }
     function dropPicked() {
         if (picked.length === 0)
@@ -455,16 +516,17 @@ QtObject {
             return []
         const s = spec(id)
         const entries = []
-        const text = JSON.stringify(layout)
-        entries.push({ key: "up", label: qsTr("Move up"), icon: Icons.arrowUp, hint: qsTr("Alt+Up"),
-                       enabled: stepped(text, id, "up").length > 0 })
-        entries.push({ key: "down", label: qsTr("Move down"), icon: Icons.arrowDown, hint: qsTr("Alt+Down"),
-                       enabled: stepped(text, id, "down").length > 0 })
-        if (!c.wide && lanes > 1) {
-            for (let lane = 0; lane < lanes; lane++) {
-                if (lane !== laneOf(c))
-                    entries.push({ key: "lane:" + lane, label: qsTr("Move to column %1").arg(lane + 1), icon: Icons.columns })
-            }
+        const step = dir => stepTarget(layout, id, dir) !== null
+        entries.push({ key: "up", label: qsTr("Move up"), icon: Icons.arrowUp, hint: qsTr("Alt+Up"), enabled: step("up") })
+        entries.push({ key: "down", label: qsTr("Move down"), icon: Icons.arrowDown, hint: qsTr("Alt+Down"), enabled: step("down") })
+        if (!stacked) {
+            entries.push({ key: "left", label: qsTr("Move left"), hint: qsTr("Alt+Left"), enabled: step("left") })
+            entries.push({ key: "right", label: qsTr("Move right"), hint: qsTr("Alt+Right"), enabled: step("right") })
+            entries.push({ separator: true })
+            entries.push({ key: "wider", label: qsTr("Wider"), icon: Icons.wide, hint: qsTr("Shift+Right"),
+                           enabled: resizeTarget(layout, id, "right") !== null })
+            entries.push({ key: "narrower", label: qsTr("Narrower"), hint: qsTr("Shift+Left"),
+                           enabled: resizeTarget(layout, id, "left") !== null })
         }
         if (s.sizes.length > 1) {
             entries.push({ separator: true })
@@ -474,8 +536,6 @@ QtObject {
                                label: qsTr("%1 · %2").arg(sizeName(size)).arg(sizeDetail(id, size)) })
             }
         }
-        if (s.wide)
-            entries.push({ key: "wide", label: qsTr("Wide, across all columns"), checked: c.wide === true, hint: "W" })
         if (s.autoHide)
             entries.push({ key: "autoHide", label: qsTr("Hide when nothing plays"), checked: c.autoHide === true })
         if (s.items && s.items.length > 0)
@@ -488,14 +548,14 @@ QtObject {
         return entries
     }
     function runMenu(id, key) {
-        if (key === "up" || key === "down")
+        if (key === "up" || key === "down" || key === "left" || key === "right")
             moveCard(id, key)
-        else if (key.startsWith("lane:"))
-            moveToLane(id, Number(key.slice(5)))
+        else if (key === "wider")
+            resizeCard(id, "right")
+        else if (key === "narrower")
+            resizeCard(id, "left")
         else if (key.startsWith("size:"))
             setSize(id, key.slice(5))
-        else if (key === "wide")
-            toggleWide(id)
         else if (key === "autoHide")
             setAutoHide(id, !(card(id) && card(id).autoHide === true))
         else if (key === "choose")
@@ -508,6 +568,16 @@ QtObject {
 
     // ---- Keys on a card ----
 
+    // An arrow key's direction, or "".
+    function arrow(key) {
+        switch (key) {
+        case Qt.Key_Up: return "up"
+        case Qt.Key_Down: return "down"
+        case Qt.Key_Left: return "left"
+        case Qt.Key_Right: return "right"
+        }
+        return ""
+    }
     // Whether the card took the key. Outside edit mode only the menu keys.
     function handleKey(id, event, source) {
         const menuKey = event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))
@@ -517,12 +587,19 @@ QtObject {
         }
         if (!editing)
             return false
+        const dir = arrow(event.key)
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0
+        const others = (event.modifiers & (Qt.ControlModifier | Qt.MetaModifier)) !== 0
+        const alt = (event.modifiers & Qt.AltModifier) !== 0
         if (picked === id) {
+            if (dir.length > 0 && !others) {
+                if (shift)
+                    resizePicked(dir)
+                else
+                    movePicked(dir)
+                return true
+            }
             switch (event.key) {
-            case Qt.Key_Up: movePicked("up"); return true
-            case Qt.Key_Down: movePicked("down"); return true
-            case Qt.Key_Left: movePicked("left"); return true
-            case Qt.Key_Right: movePicked("right"); return true
             case Qt.Key_Space:
             case Qt.Key_Return:
             case Qt.Key_Enter: dropPicked(); return true
@@ -530,20 +607,19 @@ QtObject {
             }
             return true
         }
-        if (picked.length > 0)
+        if (picked.length > 0 || holding || others)
             return false
-        const alt = (event.modifiers & Qt.AltModifier) !== 0
-        const plain = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0
-        if (alt) {
-            switch (event.key) {
-            case Qt.Key_Up: moveCard(id, "up"); return true
-            case Qt.Key_Down: moveCard(id, "down"); return true
-            case Qt.Key_Left: moveCard(id, "left"); return true
-            case Qt.Key_Right: moveCard(id, "right"); return true
-            }
-            return false
+        if (dir.length > 0) {
+            // Shift resizes; arrows alone (or with Alt) move.
+            if (shift && !alt)
+                resizeCard(id, dir)
+            else if (!shift)
+                moveCard(id, dir)
+            else
+                return false
+            return true
         }
-        if (!plain)
+        if (alt)
             return false
         switch (event.key) {
         case Qt.Key_Space:
@@ -554,7 +630,6 @@ QtObject {
         case Qt.Key_BracketRight:
         case Qt.Key_Plus:
         case Qt.Key_Equal: stepSize(id, 1); return true
-        case Qt.Key_W: toggleWide(id); return true
         case Qt.Key_Delete: hide(id); return true
         }
         return false

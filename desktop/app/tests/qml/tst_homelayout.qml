@@ -3,8 +3,11 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// Home you can arrange (#476): the cards sit in columns in list order, the
-// "…" menu and the keys change the layout through Preferences (one undo step
+// Home you can arrange (#476), free-form: the cards sit on a 12-column grid
+// in order, each under the lowest card in its columns; a narrow window widens
+// cards to their minimum and a very narrow one shows one column. Cards drag
+// anywhere and snap, their edges resize them in column and size steps, the
+// "…" menu and the keys do the same through Preferences (one undo step
 // each), a picked-up card moves with the arrows and Escape puts it back,
 // hiding offers Undo, and Add cards and Choose what it shows work without
 // dragging. Now playing sits inside the phone card (beside the details, or
@@ -15,6 +18,7 @@ Item {
     height: 1000
 
     property bool nothingPlays: false
+    property real gridWidth: 960
 
     HomeLayoutController {
         id: ctl
@@ -40,7 +44,7 @@ Item {
 
         HomeGrid {
             id: grid
-            width: parent.width
+            width: root.gridWidth
             height: implicitHeight
             controller: ctl
             // Cards jump to their places, so positions read right away.
@@ -137,6 +141,35 @@ Item {
             wait(30)
         }
 
+        // The order the grid keeps its cards in: reading order, then the rest.
+        function stackOrder() {
+            const shown = grid.readingOrder
+            return shown.concat(ids().filter(id => shown.indexOf(id) < 0)).join(",")
+        }
+        // A point in a card, in the window's terms (cards move while dragged).
+        function at(item, x, y) {
+            return item.mapToItem(root, x, y)
+        }
+        // Presses at `from` (an item's point), moves by (dx, dy) in two steps
+        // past the drag threshold, and (unless `hold`) lets go.
+        function drag(item, x, y, dx, dy, hold) {
+            const p = at(item, x, y)
+            mousePress(root, p.x, p.y)
+            mouseMove(root, p.x + dx / 2 + (dx === 0 ? 8 : 0), p.y + dy / 2, -1, Qt.LeftButton)
+            mouseMove(root, p.x + dx, p.y + dy, -1, Qt.LeftButton)
+            if (!hold)
+                mouseRelease(root, p.x + dx, p.y + dy)
+            return Qt.point(p.x + dx, p.y + dy)
+        }
+        // Where a card's body is: below its header and edit row, clear of its edges.
+        function bodyPoint(card) {
+            return Qt.point(card.width / 2, card.height - 40)
+        }
+        function span(id) {
+            const c = ctl.card(id)
+            return [c.x, c.w].join()
+        }
+
         function init() {
             gallery.close()
             chooser.close()
@@ -144,13 +177,14 @@ Item {
             if (ctl.editing)
                 ctl.finishEditing()
             root.nothingPlays = false
-            grid.width = 960
+            root.gridWidth = 960
             Preferences.resetHomeStub()
             toastSpy.clear()
             menuSpy.clear()
             chooseSpy.clear()
-            tryCompare(grid, "order", ids().join(","))
             settle()
+            grid.restack()
+            compare(grid.order, stackOrder())
         }
 
         function test_every_card_shows_its_title() {
@@ -188,35 +222,261 @@ Item {
             compare(header.height, header.lineHeight)
         }
 
-        function test_cards_sit_in_columns_in_list_order() {
-            compare(grid.lanes, 2)
-            compare(ctl.lanes, 2)
+        function test_cards_sit_on_the_grid_in_order() {
+            verify(!grid.stacked)
+            compare(grid.minSpan, 4, "240 px is 4 of 12 columns at 960 px")
+            // The default: 7 + 5 columns, as the two columns were.
             compare(deviceCard.x, 0)
             compare(chatCard.y, 0)
-            verify(chatCard.x >= deviceCard.width + grid.gutter)
-            // The left column stacks in list order, the gutter between cards;
-            // Now playing is inside the phone card, so Quick actions is next.
+            compare(chatCard.x, deviceCard.width + grid.gutter, "one gutter between them")
+            compare(chatCard.x + chatCard.width, grid.width, "flush with the grid's edge")
+            compare(chatCard.x, grid.edge(7))
+            // Each card sits under the lowest card in its columns, a gutter
+            // below. Now playing is inside the phone card, so Quick actions is next.
             compare(quickCard.y, deviceCard.y + deviceCard.height + grid.gutter)
             compare(typeCard.y, chatCard.y + chatCard.height + grid.gutter)
             compare(grid.implicitHeight, feedCard.y + feedCard.height)
-            // Tab and screen readers read the cards in list order.
-            tryCompare(grid, "order", ids().join(","))
-            compare(grid.frames.map(f => f.cardId).join(), ids().join())
+            // Tab and screen readers read top to bottom, then left to right.
+            compare(grid.readingOrder.slice(0, 2).join(), "device,chat")
+            tryCompare(grid, "order", stackOrder())
+            compare(grid.frames.map(f => f.cardId).join(), stackOrder())
+            verify(ctl.accessibleName("chat").indexOf("columns 8 to 12") >= 0)
+        }
+
+        function test_a_card_sits_under_the_lowest_card_in_its_columns() {
+            verify(ctl.place("chat", { index: 1, x: 0, w: 12 }))
+            compare(chatCard.width, grid.width)
+            compare(chatCard.y, deviceCard.y + deviceCard.height + grid.gutter)
+            // Both sides of the full-width card go under it.
+            compare(quickCard.y, chatCard.y + chatCard.height + grid.gutter)
+            compare(typeCard.y, chatCard.y + chatCard.height + grid.gutter)
+            verify(ctl.accessibleName("chat").indexOf("full width") >= 0)
+        }
+
+        function test_the_default_stays_two_columns_down_to_one_column() {
+            root.gridWidth = 620
+            verify(!grid.stacked)
+            compare(grid.minSpan, 5)
+            compare(chatCard.y, 0, "7 + 5 columns still fit side by side")
+            compare(chatCard.x + chatCard.width, grid.width)
+            root.gridWidth = 600
+            verify(grid.stacked)
+            verify(ctl.stacked)
+            // One column: every card full width, in order.
+            for (const card of [deviceCard, chatCard, quickCard, typeCard, feedCard]) {
+                compare(card.x, 0)
+                compare(card.width, 600)
+            }
+            compare(chatCard.y, deviceCard.y + deviceCard.height + grid.gutter)
+            compare(quickCard.y, chatCard.y + chatCard.height + grid.gutter)
+            compare(span("chat"), "7,5", "the saved columns stay for a wider window")
+            root.gridWidth = 960
+            compare(chatCard.y, 0)
+        }
+
+        function test_a_narrow_window_widens_a_card_to_its_minimum() {
+            verify(ctl.place("chat", { index: 1, x: 10, w: 2 }))
+            // 4 columns at 960 px, moved in to fit.
+            compare(chatCard.x, grid.edge(8))
+            compare(chatCard.x + chatCard.width, grid.width)
+            verify(chatCard.width >= 240)
+            root.gridWidth = 700
+            compare(grid.minSpan, 5)
+            compare(chatCard.x, grid.edge(7))
+            compare(chatCard.x + chatCard.width, 700)
+            verify(chatCard.width >= 240)
+            compare(chatCard.y, 0, "still beside the phone")
+            compare(span("chat"), "10,2", "the saved span isn't changed")
+        }
+
+        function test_the_page_previews_a_place_as_rust_saves_it() {
+            const l = ctl.layout
+            const t = { index: 3, x: 9, w: 6, size: "l" }
+            const mine = ctl.withPlace(l, "chat", t)
+            const saved = JSON.parse(Preferences.previewHomeLayout(JSON.stringify(l),
+                JSON.stringify({ op: "place", card: "chat", index: 3, x: 9, w: 6, size: "l" })))
+            compare(JSON.stringify(mine.cards), JSON.stringify(saved.cards))
+            compare(mine.cards[3].x, 6, "kept inside the grid")
+        }
+
+        function test_drag_moves_a_card_where_it_is_dropped() {
+            ctl.startEditing()
+            settle()
+            const p = bodyPoint(chatCard)
+            const end = drag(chatCard, p.x, p.y, -chatCard.x, -chatCard.y, true)
+            verify(ctl.holding)
+            compare(grid.heldId, "chat")
+            verify(findChild(grid, "homeDropSlot").visible)
+            compare(Preferences.homeOps.length, 0, "nothing is saved while it's held")
+            verify(deviceCard.y > 0, "the others make room")
+            mouseRelease(root, end.x, end.y)
+            verify(!ctl.holding)
+            compare(Preferences.homeOps.length, 1, "one drop is one undo step")
+            compare(lastOp().op, "place")
+            compare(ids()[0], "chat")
+            compare(span("chat"), "0,5")
+            compare(chatCard.x, 0)
+            compare(chatCard.y, 0)
+            compare(deviceCard.y, chatCard.height + grid.gutter, "the phone goes under it")
+            verify(Preferences.homeCanUndo)
+            tryCompare(grid, "order", stackOrder())
+        }
+
+        function test_drag_snaps_to_the_nearest_column() {
+            ctl.startEditing()
+            settle()
+            const p = bodyPoint(typeCard)
+            // Half a column and a bit to the left: one column over.
+            drag(typeCard, p.x, p.y, -grid.step * 0.6, 0)
+            compare(span("typeOnPhone"), "6,5")
+            compare(typeCard.x, grid.edge(6))
+        }
+
+        function test_dropping_where_it_started_changes_nothing() {
+            ctl.startEditing()
+            settle()
+            const p = bodyPoint(chatCard)
+            const start = at(chatCard, p.x, p.y)
+            mousePress(root, start.x, start.y)
+            mouseMove(root, start.x + 20, start.y + 10, -1, Qt.LeftButton)
+            verify(ctl.holding)
+            mouseMove(root, start.x + 2, start.y, -1, Qt.LeftButton)
+            mouseRelease(root, start.x + 2, start.y)
+            compare(Preferences.homeOps.length, 0)
+            compare(span("chat"), "7,5")
+        }
+
+        function test_escape_puts_a_dragged_card_back() {
+            ctl.startEditing()
+            settle()
+            const p = bodyPoint(chatCard)
+            const end = drag(chatCard, p.x, p.y, -300, 0, true)
+            verify(ctl.holding)
+            keyClick(Qt.Key_Escape)
+            verify(!ctl.holding)
+            compare(ctl.preview, null)
+            mouseRelease(root, end.x, end.y)
+            compare(Preferences.homeOps.length, 0)
+            compare(chatCard.x, grid.edge(7))
+            verify(ctl.editing, "Escape put the card back, it didn't end customizing")
+        }
+
+        function test_the_right_edge_resizes_in_column_steps() {
+            ctl.startEditing()
+            settle()
+            const handle = findChild(deviceCard, "resizeRight")
+            verify(handle.visible)
+            const p = at(handle, 6, 10)
+            mousePress(root, p.x, p.y)
+            mouseMove(root, p.x + 100, p.y, -1, Qt.LeftButton)
+            compare(ctl.card("device").w, 8, "100 px is one column")
+            compare(deviceCard.width, grid.spanPx(0, 8).w)
+            verify(findChild(grid, "homeResizeBadge").visible)
+            verify(grid.heldText.indexOf("8 column") >= 0)
+            mouseMove(root, p.x + 170, p.y, -1, Qt.LeftButton)
+            compare(ctl.card("device").w, 9)
+            mouseRelease(root, p.x + 170, p.y)
+            compare(Preferences.homeOps.length, 1)
+            compare(lastOp().op, "place")
+            compare(span("device"), "0,9")
+            // The phone now reaches into the right side: what was there goes under it.
+            compare(chatCard.y, deviceCard.y + deviceCard.height + grid.gutter)
+        }
+
+        function test_resizing_stops_at_the_grid_and_the_minimum() {
+            ctl.startEditing()
+            settle()
+            const handle = findChild(deviceCard, "resizeRight")
+            const p = at(handle, 6, 10)
+            mousePress(root, p.x, p.y)
+            mouseMove(root, p.x + 2000, p.y, -1, Qt.LeftButton)
+            compare(ctl.card("device").w, 12)
+            mouseMove(root, p.x - 2000, p.y, -1, Qt.LeftButton)
+            compare(ctl.card("device").w, grid.minSpan)
+            mouseRelease(root, p.x - 2000, p.y)
+            compare(span("device"), "0,4")
+        }
+
+        function test_the_left_edge_keeps_the_right_edge_where_it_is() {
+            ctl.startEditing()
+            settle()
+            const handle = findChild(chatCard, "resizeLeft")
+            const p = at(handle, 6, 10)
+            mousePress(root, p.x, p.y)
+            mouseMove(root, p.x - 170, p.y, -1, Qt.LeftButton)
+            mouseRelease(root, p.x - 170, p.y)
+            compare(span("chat"), "5,7")
+            compare(chatCard.x + chatCard.width, grid.width)
+        }
+
+        function test_the_bottom_edge_steps_the_size() {
+            ctl.startEditing()
+            settle()
+            const handle = findChild(chatCard, "resizeBottom")
+            verify(handle.visible)
+            const p = at(handle, handle.width / 2, 6)
+            mousePress(root, p.x, p.y)
+            mouseMove(root, p.x, p.y + 50, -1, Qt.LeftButton)
+            compare(ctl.card("chat").size, "l")
+            mouseMove(root, p.x, p.y - 50, -1, Qt.LeftButton)
+            compare(ctl.card("chat").size, "s")
+            mouseRelease(root, p.x, p.y - 50)
+            compare(Preferences.homeOps.length, 1)
+            compare(lastOp().size, "s")
+            compare(ctl.card("chat").size, "s")
+            compare(span("chat"), "7,5", "the bottom edge leaves the columns alone")
+        }
+
+        function test_escape_puts_a_resize_back() {
+            ctl.startEditing()
+            settle()
+            const handle = findChild(deviceCard, "resizeCorner")
+            verify(handle.visible)
+            const p = at(handle, 12, 12)
+            mousePress(root, p.x, p.y)
+            mouseMove(root, p.x + 170, p.y + 50, -1, Qt.LeftButton)
+            compare(ctl.card("device").w, 9)
+            compare(ctl.card("device").size, "l")
+            keyClick(Qt.Key_Escape)
+            mouseRelease(root, p.x + 170, p.y + 50)
+            compare(Preferences.homeOps.length, 0)
+            compare(span("device"), "0,7")
+            compare(ctl.card("device").size, "m")
+        }
+
+        function test_handles_show_only_while_customizing() {
+            const right = findChild(chatCard, "resizeRight")
+            const bottom = findChild(chatCard, "resizeBottom")
+            verify(!right.visible)
+            ctl.startEditing()
+            settle()
+            verify(right.visible)
+            verify(bottom.visible)
+            verify(!findChild(chatCard, "cardWide"), "no Wide chip: a card is as wide as its columns")
+            root.gridWidth = 600
+            verify(!right.visible, "one column: no sides to drag")
+            verify(bottom.visible, "the size still steps")
         }
 
         function test_the_menu_offers_only_what_the_card_can_do() {
-            compare(keys("chat").join(), "up,down,lane:0,size:s,size:m,size:l,hide,customize")
-            verify(!entry("chat", "up").enabled, "chat is first in its column")
+            compare(keys("chat").join(), "up,down,left,right,wider,narrower,size:s,size:m,size:l,hide,customize")
+            verify(!entry("chat", "up").enabled, "nothing above it in its columns")
             verify(entry("chat", "down").enabled)
+            verify(entry("chat", "left").enabled)
+            verify(!entry("chat", "right").enabled, "at the grid's edge")
+            verify(entry("chat", "wider").enabled)
+            verify(entry("chat", "narrower").enabled)
             verify(entry("chat", "size:m").checked)
             verify(!entry("chat", "size:l").checked)
-            verify(keys("notifications").indexOf("wide") >= 0)
+            verify(keys("notifications").indexOf("wide") < 0, "wide is just every column now")
             compare(keys("nowPlaying").length, 0, "inside the phone card, Now playing has no menu of its own")
             verify(keys("quickActions").indexOf("choose") >= 0)
             verify(keys("device").indexOf("hide") < 0, "the phone card can't be hidden")
             compare(keys("typeOnPhone").filter(k => k.startsWith("size:")).join(), "size:s,size:m")
             ctl.startEditing()
             verify(keys("chat").indexOf("customize") < 0, "already customizing")
+            root.gridWidth = 600
+            compare(keys("chat").join(), "up,down,size:s,size:m,size:l,hide", "one column: no sides")
         }
 
         function test_menu_actions_change_the_layout() {
@@ -226,18 +486,20 @@ Item {
             compare(ctl.card("chat").size, "l")
 
             ctl.runMenu("chat", "down")
-            compare(lastOp().op, "move")
-            compare(lastOp().dir, "down")
+            compare(lastOp().op, "place")
             verify(ids().indexOf("chat") > ids().indexOf("typeOnPhone"))
-            tryCompare(grid, "order", ids().join(","))
+            tryCompare(grid, "order", stackOrder())
 
-            ctl.runMenu("chat", "lane:0")
-            compare(lastOp().op, "set")
-            compare(ctl.card("chat").lane, 0)
-            compare(chatCard.x, 0)
+            ctl.runMenu("chat", "left")
+            compare(span("chat"), "6,5")
+            ctl.runMenu("chat", "wider")
+            compare(span("chat"), "6,6")
+            ctl.runMenu("chat", "wider")
+            compare(span("chat"), "5,7", "at the grid's edge it grows to the left")
+            ctl.runMenu("chat", "narrower")
+            compare(span("chat"), "5,6")
+            compare(Preferences.homeOps.length, 6, "each is one step")
 
-            ctl.runMenu("notifications", "wide")
-            verify(ctl.card("notifications").wide)
             ctl.setSize("device", "s")
             verify(entry("nowPlaying", "autoHide").checked, "its own card again: its menu is back")
             ctl.runMenu("nowPlaying", "autoHide")
@@ -300,14 +562,16 @@ Item {
             keyClick(Qt.Key_Space)
             compare(ctl.picked, "chat")
             keyClick(Qt.Key_Left)
-            compare(ctl.card("chat").lane, 0, "the picked-up card shows where it would go")
-            compare(chatCard.x, 0)
+            compare(span("chat"), "6,5", "the picked-up card shows where it would go")
+            compare(chatCard.x, grid.edge(6))
+            keyClick(Qt.Key_Right, Qt.ShiftModifier)
+            compare(span("chat"), "6,6", "Shift+arrows resize it")
             compare(Preferences.homeOps.length, 0, "nothing is saved until it's dropped")
             keyClick(Qt.Key_Space)
             compare(ctl.picked, "")
             compare(Preferences.homeOps.length, 1)
             compare(lastOp().op, "set")
-            compare(ctl.card("chat").lane, 0)
+            compare(span("chat"), "6,6")
             verify(Preferences.homeCanUndo, "one drop is one undo step")
         }
 
@@ -318,20 +582,47 @@ Item {
             keyClick(Qt.Key_Left)
             keyClick(Qt.Key_Escape)
             compare(ctl.picked, "")
-            compare(ctl.card("chat").lane, 1)
+            compare(span("chat"), "7,5")
             compare(Preferences.homeOps.length, 0)
             verify(ctl.editing, "Escape cancelled the move, not edit mode")
         }
 
-        function test_keys_move_resize_widen_and_hide() {
+        function test_arrows_move_and_shift_arrows_resize() {
             ctl.startEditing()
-            chatCard.forceActiveFocus(Qt.TabFocusReason)
-            keyClick(Qt.Key_Down, Qt.AltModifier)
-            compare(lastOp().op, "move")
-            compare(lastOp().dir, "down")
-            compare(lastOp().lanes, 2)
-            verify(ids().indexOf("chat") > ids().indexOf("typeOnPhone"))
+            typeCard.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Up)
+            compare(lastOp().op, "place")
+            compare(ids().indexOf("typeOnPhone"), ids().indexOf("chat") - 1, "past the card above it")
+            compare(typeCard.y, 0)
+            tryCompare(grid, "order", stackOrder())
+            compare(grid.readingOrder[1], "typeOnPhone")
+            keyClick(Qt.Key_Left)
+            compare(span("typeOnPhone"), "6,5")
+            keyClick(Qt.Key_Right, Qt.AltModifier)
+            compare(span("typeOnPhone"), "7,5", "Alt+arrows move too")
+            keyClick(Qt.Key_Right)
+            compare(span("typeOnPhone"), "7,5", "not past the grid's edge")
 
+            deviceCard.forceActiveFocus(Qt.TabFocusReason)
+            const before = Preferences.homeOps.length
+            keyClick(Qt.Key_Right, Qt.ShiftModifier)
+            compare(span("device"), "0,8")
+            keyClick(Qt.Key_Left, Qt.ShiftModifier)
+            keyClick(Qt.Key_Left, Qt.ShiftModifier)
+            keyClick(Qt.Key_Left, Qt.ShiftModifier)
+            keyClick(Qt.Key_Left, Qt.ShiftModifier)
+            compare(span("device"), "0,4", "never narrower than its minimum")
+            keyClick(Qt.Key_Left, Qt.ShiftModifier)
+            compare(span("device"), "0,4")
+            compare(Preferences.homeOps.length, before + 5, "each step is one undo step")
+            keyClick(Qt.Key_Down, Qt.ShiftModifier)
+            compare(ctl.card("device").size, "l")
+            keyClick(Qt.Key_Up, Qt.ShiftModifier)
+            compare(ctl.card("device").size, "m")
+        }
+
+        function test_keys_resize_and_hide() {
+            ctl.startEditing()
             feedCard.forceActiveFocus(Qt.TabFocusReason)
             keyClick(Qt.Key_BracketRight)
             compare(lastOp().op, "stepSize")
@@ -339,13 +630,23 @@ Item {
             compare(ctl.card("notifications").size, "l")
             keyClick(Qt.Key_BracketLeft)
             compare(ctl.card("notifications").size, "m")
-            keyClick(Qt.Key_W)
-            compare(lastOp().op, "setWide")
-            verify(ctl.card("notifications").wide)
             keyClick(Qt.Key_Delete)
             compare(lastOp().op, "hide")
             verify(!feedCard.visible)
             compare(toastSpy.count, 1)
+        }
+
+        function test_one_column_moves_in_order_only() {
+            root.gridWidth = 600
+            ctl.startEditing()
+            chatCard.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Left)
+            keyClick(Qt.Key_Right, Qt.ShiftModifier)
+            compare(Preferences.homeOps.length, 0, "no sides in one column")
+            keyClick(Qt.Key_Up)
+            compare(ids()[0], "chat")
+            compare(chatCard.y, 0)
+            verify(ctl.accessibleName("chat").indexOf("position 1 of") >= 0)
         }
 
         function test_tab_goes_card_to_card_in_reading_order() {
@@ -354,7 +655,13 @@ Item {
             keyClick(Qt.Key_Tab)
             verify(chatCard.activeFocus)
             keyClick(Qt.Key_Tab)
+            // Top to bottom: Type on phone, under the shorter Chat, comes
+            // before Quick actions under the phone (Now playing is inside it).
+            compare(grid.readingOrder.slice(0, 4).join(), "device,chat,typeOnPhone,quickActions")
+            verify(typeCard.activeFocus)
+            keyClick(Qt.Key_Tab)
             verify(quickCard.activeFocus, "past Now playing, which is inside the phone card")
+            keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
             keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
             verify(chatCard.activeFocus)
         }
@@ -445,9 +752,9 @@ Item {
         }
 
         function test_the_player_goes_under_the_details_when_the_card_is_narrow() {
-            grid.width = 480
+            root.gridWidth = 480
             settle()
-            compare(grid.lanes, 1)
+            verify(grid.stacked)
             verify(!deviceBody.sideBySide)
             const info = findChild(deviceBody, "deviceInfo")
             const slot = findChild(deviceBody, "devicePlayer")
@@ -460,8 +767,9 @@ Item {
             compare(slot.width, deviceBody.width)
             compare(deviceBody.height, slot.y + slot.height)
             verify(!playerCard.visible, "still only in the phone card")
-            // One column, in reading order: the phone card, then Chat.
+            // One column, in order: Chat, then Quick actions, nothing between for the player.
             compare(chatCard.y, deviceCard.y + deviceCard.height + grid.gutter)
+            compare(quickCard.y, chatCard.y + chatCard.height + grid.gutter)
         }
 
         function test_a_small_phone_card_gives_now_playing_its_own_card_back() {
@@ -506,7 +814,7 @@ Item {
             const before = ids().join()
             ctl.moveCard("quickActions", "up")
             compare(Preferences.homeOps.length, 1, "one change")
-            compare(lastOp().op, "set")
+            compare(lastOp().op, "place")
             verify(ids().indexOf("quickActions") < ids().indexOf("device"), "above the phone, not just past Now playing")
             compare(quickCard.y, 0)
             ctl.undo()
@@ -529,13 +837,15 @@ Item {
             gallery.openFor(ctl, grid)
             settle()
             compare(gallery.offHome.map(c => c.id).join(), "chat")
-            const lane = grid.shortestLane()
+            // Where Home is lowest for it: the right side, under Type on phone.
+            compare(grid.addSpot("chat"), 7)
             const add = findChild(gallery, "galleryAdd_chat")
             verify(add)
             mouseClick(add)
             compare(lastOp().op, "show")
-            compare(lastOp().lane, lane)
+            compare(lastOp().x, 7)
             verify(chatCard.visible)
+            compare(chatCard.y, typeCard.y + typeCard.height + grid.gutter)
             compare(gallery.offHome.length, 0)
             // The cards on Home are listed with Hide; the phone card isn't hideable.
             settle()
@@ -585,10 +895,6 @@ Item {
             compare(sizes.value, "m")
             sizes.picked("s")
             compare(ctl.card("chat").size, "s")
-            verify(!findChild(chatCard, "cardWide").visible, "chat can't be wide")
-            settle()
-            mouseClick(findChild(feedCard, "cardWide"))
-            verify(ctl.card("notifications").wide)
             verify(!findChild(deviceCard, "cardHide").visible)
         }
     }

@@ -2921,6 +2921,10 @@ mod tests {
         assert_eq!(saved.columns, 1);
         assert_eq!(saved.card("device").unwrap().size, crate::home_layout::Size::S);
         assert!(saved.card("notifications").unwrap().wide);
+        // Saved in columns, it comes onto the free-form grid as it looked:
+        // one column is every column of the grid.
+        assert_eq!(saved.grid, crate::home_layout::GRID_COLUMNS);
+        assert!(saved.cards.iter().all(|c| (c.x, c.w) == (0, crate::home_layout::GRID_COLUMNS)));
         // The cards the file didn't have come back after their neighbors, with a New pill.
         assert!(saved.card("chat").unwrap().fresh);
         assert_eq!(saved.cards.len(), catalog.default.cards.len());

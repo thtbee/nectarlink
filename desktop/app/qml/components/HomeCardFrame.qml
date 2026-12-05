@@ -6,9 +6,10 @@ import app.nectarlink
 // One card on an arranged Home (#476): the surface, a header with the card's
 // title, its own actions and a "…" menu (shown while arranging; the menu also
 // opens on right-click anywhere on the card, the Menu key and Shift+F10), and in edit mode a
-// dashed outline with size, Wide and Hide controls. The card's content goes
-// inside. In edit mode the content stays live but takes no input, and the
-// card itself takes the keys (HomeLayoutController.handleKey).
+// dashed outline with size and Hide controls. The card's content goes
+// inside. In edit mode the content stays live but takes no input, the card
+// itself takes the keys (HomeLayoutController.handleKey), it can be dragged
+// from anywhere, and its side and bottom edges and its corner resize it.
 //
 // A HomeGrid places it: declare it as one of the grid's children.
 FocusScope {
@@ -44,6 +45,14 @@ FocusScope {
     // Where the grid puts it.
     readonly property var slot: parent && parent.slots ? parent.slots[cardId] : undefined
     readonly property bool menuOpen: controller !== null && controller.menuCard === cardId
+    // The grid it's on (not the shelf it steps onto while it's put in order).
+    readonly property Item homeGrid: parent && parent.heldId !== undefined ? parent : null
+    // In your hand: moved (it follows the pointer) or resized.
+    readonly property bool held: homeGrid !== null && homeGrid.heldId === cardId
+    readonly property bool lifted: held && homeGrid.heldKind === "move"
+    // A press that may become a drag.
+    property point pressScene: Qt.point(0, 0)
+    property bool dragging: false
 
     onRestingChanged: if (controller) controller.setIdle(cardId, resting)
     Component.onCompleted: if (controller) controller.setIdle(cardId, resting)
@@ -55,23 +64,63 @@ FocusScope {
     }
 
     visible: shown
-    x: slot ? slot.x : 0
-    y: parent && parent.tops && parent.tops[cardId] !== undefined ? parent.tops[cardId] : 0
+    // In your hand it follows the pointer; otherwise the grid places it.
+    x: lifted ? homeGrid.heldPos.x : (slot ? slot.x : 0)
+    y: lifted ? homeGrid.heldPos.y
+        : (parent && parent.tops && parent.tops[cardId] !== undefined ? parent.tops[cardId] : 0)
     width: slot ? slot.w : (parent ? parent.width : 0)
     implicitHeight: surface.implicitHeight
     height: implicitHeight
-    z: picked ? 3 : (activeFocus ? 2 : 1)
+    z: picked || held ? 3 : (activeFocus ? 2 : 1)
     opacity: editing && resting ? 0.6 : 1
-    scale: picked && !Theme.reduceMotion ? 1.02 : 1
+    scale: (picked || lifted) && !Theme.reduceMotion ? 1.02 : 1
     activeFocusOnTab: editing && shown
 
+    // No gliding while the pointer holds it: it moves with the pointer, and
+    // a resized card's side stays under it.
+    readonly property bool glides: parent !== null && parent.animating === true
+                                   && !(held && homeGrid.pointerHeld)
     Behavior on x {
-        enabled: frame.parent !== null && frame.parent.animating === true
+        enabled: frame.glides
         SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard; epsilon: 0.25 }
     }
     Behavior on y {
-        enabled: frame.parent !== null && frame.parent.animating === true
+        enabled: frame.glides
         SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard; epsilon: 0.25 }
+    }
+
+    // A press on the card in Customize: past 6 px it's a drag.
+    function pointerPressed(area, mouse) {
+        forceActiveFocus(Qt.MouseFocusReason)
+        pressScene = area.mapToItem(null, mouse.x, mouse.y)
+        dragging = false
+    }
+    function pointerMoved(area, mouse) {
+        if (!homeGrid)
+            return
+        const at = area.mapToItem(null, mouse.x, mouse.y)
+        if (!dragging) {
+            if (Math.hypot(at.x - pressScene.x, at.y - pressScene.y) < 6)
+                return
+            dragging = homeGrid.beginMove(cardId, pressScene)
+            if (!dragging)
+                return
+        }
+        homeGrid.moveHeld(at)
+    }
+    function pointerReleased(keep) {
+        if (dragging && homeGrid)
+            homeGrid.endHeld(keep)
+        dragging = false
+    }
+    // An edge or the corner is taken: `edges` says which.
+    function resizePressed(scene, edges) {
+        forceActiveFocus(Qt.MouseFocusReason)
+        dragging = homeGrid !== null && homeGrid.beginResize(cardId, scene, edges)
+    }
+    function resizeMoved(scene) {
+        if (dragging && homeGrid)
+            homeGrid.moveHeld(scene)
     }
     Behavior on opacity {
         NumberAnimation { duration: Theme.reduceMotion ? 120 : Theme.fadeFast; easing.type: Easing.OutCubic }
@@ -88,6 +137,13 @@ FocusScope {
     Keys.onPressed: (event) => {
         if (!controller)
             return
+        // Esc while a card is dragged or resized puts it back.
+        if (held) {
+            if (event.key === Qt.Key_Escape)
+                homeGrid.endHeld(false)
+            event.accepted = true
+            return
+        }
         if (editing && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) && controller.picked.length === 0) {
             if (frame.parent && frame.parent.focusNext) {
                 frame.parent.focusNext(cardId, event.key === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier) ? 1 : -1)
@@ -96,6 +152,21 @@ FocusScope {
             return
         }
         event.accepted = controller.handleKey(cardId, event, frame)
+    }
+
+    // Customize: a press anywhere the controls aren't starts a drag (the
+    // body has its own, above the content, below).
+    MouseArea {
+        id: backMover
+        anchors.fill: parent
+        visible: frame.editing
+        preventStealing: true
+        acceptedButtons: Qt.LeftButton
+        cursorShape: frame.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        onPressed: (mouse) => frame.pointerPressed(backMover, mouse)
+        onPositionChanged: (mouse) => frame.pointerMoved(backMover, mouse)
+        onReleased: frame.pointerReleased(true)
+        onCanceled: frame.pointerReleased(false)
     }
 
     Rectangle {
@@ -258,22 +329,22 @@ FocusScope {
                     frame.openMenu(at.x, at.y, false)
                 }
             }
-            // Touch PCs: a long press on the header opens the menu; in edit
-            // mode a press on it picks the card for the keyboard.
+            // Touch PCs: a long press on the header opens the menu. In
+            // Customize the header is where a drag starts, so it's off.
             TapHandler {
+                enabled: !frame.editing
                 onLongPressed: {
                     const at = header.mapToItem(frame, point.position.x, point.position.y)
                     frame.openMenu(at.x, at.y, false)
                 }
-                onTapped: if (frame.editing) frame.forceActiveFocus(Qt.MouseFocusReason)
             }
         }
 
-        // Edit mode: the card's sizes, Wide and Hide.
+        // Edit mode: the card's sizes and Hide.
         Item {
             id: editRow
             width: parent.width
-            height: visible ? Math.max(sizes.height, wideChip.height, hideButton.height) : 0
+            height: visible ? Math.max(sizes.height, hideButton.height) : 0
             visible: frame.editing
             Row {
                 anchors.left: parent.left
@@ -291,19 +362,6 @@ FocusScope {
                     value: frame.size
                     onPicked: (v) => frame.controller.setSize(frame.cardId, v)
                     Accessible.name: qsTr("Size")
-                }
-                Chip {
-                    id: wideChip
-                    objectName: "cardWide"
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: frame.spec.wide === true
-                    interactive: true
-                    selected: frame.cardData !== null && frame.cardData.wide === true
-                    iconPath: Icons.wide
-                    text: qsTr("Wide")
-                    Accessible.checkable: true
-                    Accessible.checked: selected
-                    onClicked: frame.controller.toggleWide(frame.cardId)
                 }
             }
             Button {
@@ -338,8 +396,10 @@ FocusScope {
         }
     }
 
-    // Edit mode: the content shows as it is and takes no input.
+    // Edit mode: the content shows as it is and takes no input; a press on
+    // it starts a drag.
     MouseArea {
+        id: bodyMover
         z: 5
         x: column.x
         y: column.y + body.y
@@ -347,10 +407,107 @@ FocusScope {
         height: body.height
         visible: frame.editing
         hoverEnabled: true
+        preventStealing: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-        cursorShape: Qt.ArrowCursor
-        onPressed: frame.forceActiveFocus(Qt.MouseFocusReason)
+        cursorShape: frame.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        onPressed: (mouse) => {
+            if (mouse.button === Qt.LeftButton)
+                frame.pointerPressed(bodyMover, mouse)
+            else
+                frame.forceActiveFocus(Qt.MouseFocusReason)
+        }
+        onPositionChanged: (mouse) => frame.pointerMoved(bodyMover, mouse)
+        onReleased: frame.pointerReleased(true)
+        onCanceled: frame.pointerReleased(false)
         onWheel: (wheel) => wheel.accepted = false
+    }
+
+    // A resize strip: `edges` says which edges it moves.
+    component Handle: MouseArea {
+        property var edges: ({})
+        preventStealing: true
+        acceptedButtons: Qt.LeftButton
+        Accessible.ignored: true
+        onPressed: (mouse) => frame.resizePressed(mapToItem(null, mouse.x, mouse.y), edges)
+        onPositionChanged: (mouse) => frame.resizeMoved(mapToItem(null, mouse.x, mouse.y))
+        onReleased: frame.pointerReleased(true)
+        onCanceled: frame.pointerReleased(false)
+    }
+
+    // Edit mode: the edges resize. The sides take columns, the bottom steps
+    // the size, the corner does both. Each strip reaches half its width into
+    // the gutter, so it's easy to hit and never meets the next card's.
+    Item {
+        id: handles
+        anchors.fill: parent
+        z: 7
+        visible: frame.editing && frame.homeGrid !== null && !frame.picked
+        readonly property bool sides: frame.homeGrid !== null && !frame.homeGrid.stacked
+        readonly property bool sized: frame.spec.sizes !== undefined && frame.spec.sizes.length > 1
+
+        Handle {
+            objectName: "resizeLeft"
+            visible: handles.sides
+            edges: ({ left: true, right: false, bottom: false })
+            x: -6
+            y: 12
+            width: 12
+            height: Math.max(0, parent.height - 24)
+            cursorShape: Qt.SizeHorCursor
+        }
+        Handle {
+            objectName: "resizeRight"
+            visible: handles.sides
+            edges: ({ left: false, right: true, bottom: false })
+            x: parent.width - 6
+            y: 12
+            width: 12
+            height: Math.max(0, parent.height - 36)
+            cursorShape: Qt.SizeHorCursor
+        }
+        Handle {
+            objectName: "resizeBottom"
+            visible: handles.sized
+            edges: ({ left: false, right: false, bottom: true })
+            x: 12
+            y: parent.height - 6
+            width: Math.max(0, parent.width - 36)
+            height: 12
+            cursorShape: Qt.SizeVerCursor
+        }
+        Handle {
+            id: corner
+            objectName: "resizeCorner"
+            visible: handles.sides || handles.sized
+            edges: ({ left: false, right: handles.sides, bottom: handles.sized })
+            x: parent.width - 20
+            y: parent.height - 20
+            width: 24
+            height: 24
+            cursorShape: handles.sides && handles.sized ? Qt.SizeFDiagCursor
+                       : handles.sides ? Qt.SizeHorCursor : Qt.SizeVerCursor
+            // A small grip: two short strokes across the corner.
+            Rectangle {
+                x: 7
+                y: 11
+                width: 12
+                height: 1.5
+                radius: 1
+                rotation: -45
+                antialiasing: true
+                color: frame.held ? Theme.primary : Theme.outline
+            }
+            Rectangle {
+                x: 11
+                y: 14
+                width: 6
+                height: 1.5
+                radius: 1
+                rotation: -45
+                antialiasing: true
+                color: frame.held ? Theme.primary : Theme.outline
+            }
+        }
     }
 
     HoverHandler { id: hover }

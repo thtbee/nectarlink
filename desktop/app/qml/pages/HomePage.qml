@@ -1063,6 +1063,7 @@ Item {
             height: implicitHeight
             controller: arrange
             allowMotion: home.visible && page.visible && !page.resizing
+            scroller: homeFlick
 
             // The phone: its picture, name and connection.
             HomeCardFrame {
@@ -3780,18 +3781,19 @@ Item {
     }
     Shortcut {
         sequences: [StandardKey.Undo]
-        enabled: page.editing && !page.homeOverlayOpen
+        enabled: page.editing && !page.arrange.holding && !page.homeOverlayOpen
         onActivated: page.arrange.undo()
     }
     Shortcut {
         sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]
-        enabled: page.editing && !page.homeOverlayOpen
+        enabled: page.editing && !page.arrange.holding && !page.homeOverlayOpen
         onActivated: page.arrange.redo()
     }
-    // Esc leaves edit mode when nothing is picked up (a picked-up card takes Esc itself).
+    // Esc leaves edit mode when nothing is picked up, dragged or resized
+    // (a card in hand takes Esc itself, to go back).
     Shortcut {
         sequence: "Esc"
-        enabled: page.editing && page.arrange.picked.length === 0 && !page.homeOverlayOpen
+        enabled: page.editing && page.arrange.picked.length === 0 && !page.arrange.holding && !page.homeOverlayOpen
         onActivated: page.arrange.finishEditing()
     }
 

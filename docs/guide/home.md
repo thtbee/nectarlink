@@ -1,6 +1,6 @@
 # Home
 
-Home on the PC shows the phone you picked as a set of cards: the phone itself with Now playing, Quick actions, Phone controls, Type on phone, Notifications, Chat, Timeline and, while a LocalSend device is near, LocalSend nearby. You can move them, change their size, make some of them span the whole width, hide the ones you don't use and choose what a few of them show.
+Home on the PC shows the phone you picked as a set of cards: the phone itself with Now playing, Quick actions, Phone controls, Type on phone, Notifications, Chat, Timeline and, while a LocalSend device is near, LocalSend nearby. You can put each card where you want it, make it as wide as you like, change its size, hide the ones you don't use and choose what a few of them show.
 
 Calls, the webcam session, **Waiting to send** and transfers always show at the top, above the cards. They aren't part of the layout.
 
@@ -24,10 +24,10 @@ The menu has what that card can do:
 
 | Item | What it does |
 | :--- | :--- |
-| **Move up**, **Move down** | One step within the card's column (or within the band above or below the columns). |
-| **Move to column 2** (and so on) | To the same position in another column, or its end. Only shown when there's more than one column. |
+| **Move up**, **Move down** | Past the card right above or below it. |
+| **Move left**, **Move right** | One column over. |
+| **Wider**, **Narrower** | One column more or less. A card that's already at the right edge grows to the left. |
 | **Small**, **Medium**, **Large** | The sizes the card has, each with what it shows, such as **Large · 8 notifications**. |
-| **Wide, across all columns** | Takes the card out of the columns into a band above or below them. Only cards that make sense wide have it. |
 | **Hide when nothing plays** | Now playing's own card only (while the phone card is Small). On by default: the card takes no space until something plays on the phone or this PC. |
 | **Choose what it shows…** | Quick actions and Phone controls: check the actions or controls you want, and put them in order with **Move up** and **Move down**. At least one stays on. |
 | **Hide from Home** | Every card but the phone's. A message at the bottom of the window offers **Undo**. |
@@ -52,11 +52,14 @@ Phone controls shows small toggles, all the same size, in the order you chose: t
 
 ## Customizing
 
-Click **Customize** at the top of Home, press `Ctrl+E`, or run **Customize Home** from the Command Palette. A bar replaces the top of the page with **Undo**, **Redo**, **Reset**, **Add cards** and **Done**. Each card shows its size choices, **Wide** where it has it, and **Hide**. The cards stay as they are but don't react to clicks while you arrange them.
+Click **Customize** at the top of Home, press `Ctrl+E`, or run **Customize Home** from the Command Palette. A bar replaces the top of the page with **Undo**, **Redo**, **Reset**, **Add cards** and **Done**. Each card shows its size choices and **Hide**. The cards stay as they are but don't react to clicks while you arrange them.
 
-Changes are saved as you make them. **Done** (or `Esc`) ends customizing, and the message that follows offers **Undo** for everything you changed in that session. **Reset** puts the default layout back but keeps your column choice, again with **Undo**.
+- **Move a card:** drag it from anywhere on the card. The other cards make room, and a soft outline shows where it will land. Let go and it settles there. `Esc` while you're still holding it puts it back. Near the top or bottom of the window, Home scrolls.
+- **Resize a card:** drag its left or right edge to make it wider or narrower, a column at a time. Drag its bottom edge to step through its sizes. The corner does both. A small label says what you'll get, such as **Large · 7 columns**.
 
-**Add cards** lists the cards that aren't on Home, with what each does and its sizes. **Add** puts one at the end of the shortest column, scrolls to it and highlights it. A card you hid comes back with the size and choices it had. The same list shows the cards that are on Home with **Hide**, so you can tidy up Home from there without moving anything.
+Changes are saved as you make them, and each drag is one step for **Undo**. **Done** (or `Esc`) ends customizing, and the message that follows offers **Undo** for everything you changed in that session. **Reset** puts the default layout back, again with **Undo**.
+
+**Add cards** lists the cards that aren't on Home, with what each does and its sizes. **Add** puts one where Home is shortest, scrolls to it and highlights it. A card you hid comes back with the size, width and choices it had. The same list shows the cards that are on Home with **Hide**, so you can tidy up Home from there without moving anything.
 
 ## Keyboard
 
@@ -65,19 +68,23 @@ While customizing:
 | Keys | What they do |
 | :--- | :--- |
 | `Tab`, `Shift+Tab` | Card to card, in reading order. |
-| `Space` or `Enter` | Pick up the card. Then the arrow keys move it (Up and Down within its column, Left and Right to the next column), `Space` drops it and `Esc` puts it back. Each move is announced to screen readers. |
-| `Alt` + arrow keys | Move the card one step without picking it up. |
-| `[` and `]` (or `-` and `+`) | Smaller, larger. |
-| `W` | Wide on or off. |
+| Arrow keys (or `Alt` + arrow keys) | Move the card: Left and Right one column, Up and Down past the card above or below it. |
+| `Shift` + Left, Right | Narrower, wider. |
+| `Shift` + Up, Down, or `[` and `]` (or `-` and `+`) | Smaller, larger. |
+| `Space` or `Enter` | Pick up the card. Then the arrow keys move it and `Shift` with the arrow keys resizes it, `Space` drops it (one step for **Undo**) and `Esc` puts it back. Each move is announced to screen readers. |
 | `Delete` | Hide the card, with **Undo**. |
 | `Ctrl+Z`, `Ctrl+Shift+Z` (or `Ctrl+Y`) | Undo, redo. |
 | `Ctrl+E` or `Esc` | Done. |
 
-Screen readers hear each card as a group with its place, for example "Notifications, column 1, position 3 of 5, medium".
+Screen readers hear each card as a group with its place, for example "Notifications, columns 1 to 7, 3 of 8, medium".
 
-## Columns
+## How cards line up
 
-Home shows two columns when the window is wide enough and one when it isn't; each column is at least 300 pixels wide. A card keeps its column when the window gets narrower and goes back to it when there's room again. Reading order (`Tab`, screen readers) is the same at every width.
+Home is 12 columns wide. Each card starts at a column and spans as many as you like, and sits right under the card above it in those columns, with the same gap everywhere. So there are no holes: when a card is hidden, or Now playing steps aside, the cards under it move up.
+
+The columns get narrower with the window, but a card never gets narrower than 240 pixels: in a small window it takes more columns, and the cards beside it move under it if they no longer fit. Under about 616 pixels, Home is one column with every card full width. Nothing you set is lost: with room again, every card goes back to the columns you gave it. `Tab` and screen readers go through the cards top to bottom, then left to right.
+
+Layouts saved before cards could be placed freely open just as they looked.
 
 ## Reset every phone
 
