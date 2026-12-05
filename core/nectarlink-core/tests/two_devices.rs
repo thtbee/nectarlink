@@ -8164,6 +8164,19 @@ async fn a_phones_wallpaper_comes_when_asked_again_on_change_and_respects_both_p
     phone.node.wallpaper_changed().await;
     assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), reads, "nobody watches");
 
+    // Changed while nobody watched and the phone's app wasn't listening: the
+    // next PC to ask gets the new one, not the one kept from before.
+    with_timeout("watch again", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "watched again").await, Wallpaper::picture(jpeg(3)));
+    with_timeout("stop again", pc.node.watch_wallpaper(phone_id, false)).await.unwrap();
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(4)));
+    with_timeout("watch once more", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+    assert_eq!(
+        next_wallpaper(&mut pc, phone_id, "the one changed unseen").await,
+        Wallpaper::picture(jpeg(4))
+    );
+    with_timeout("stop once more", pc.node.watch_wallpaper(phone_id, false)).await.unwrap();
+
     // Photos off for the phone on this PC: it doesn't ask.
     pc.node.set_device_toggle(phone_id, "photos", false).unwrap();
     assert!(matches!(pc.node.watch_wallpaper(phone_id, true).await, Err(Error::Denied)));

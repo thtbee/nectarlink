@@ -186,6 +186,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 return Ok(true);
             }
             if watch.on {
+                // With no other PC watching, the phone's app may not have been
+                // listening for changes (it stops while no PC is connected), so
+                // the picture kept from before can be out of date: read it anew.
+                let others = shared.wallpaper.watching(shared).iter().any(|s| s.peer != peer);
+                if !others {
+                    *shared.wallpaper.latest.lock().await = None;
+                }
                 shared.wallpaper.watch(peer, session);
             } else {
                 shared.wallpaper.unwatch(&peer);
