@@ -5,6 +5,8 @@ import QtQuick
 // Stands in for the Rust NotificationList in QML tests.
 QtObject {
     property int count: 0
+    property int alertCount: 0
+    property int alertRevision: 0
     property string latestApp: ""
     property string latestTitle: ""
     property string latestIcon: ""
@@ -29,6 +31,8 @@ QtObject {
 
     function reset() {
         count = 0
+        alertCount = 0
+        alertRevision = 0
         latestApp = ""
         latestTitle = ""
         latestIcon = ""

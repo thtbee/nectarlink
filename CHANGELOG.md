@@ -529,6 +529,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Nectar Island alerts reliably on updated chat notifications and ignores Live Updates and quiet
+  apps.** Follow-up messages that update an existing notification in place (such as active chat
+  threads) now wake and re-peek Nectar Island even when the total feed count stays the same, while
+  incoming Live Updates, quiet apps, reconnect snapshots, and Undo restores no longer flash blank
+  or stale notification toasts. Clearing the last regular notification also dismisses the Island
+  toast right away even if a Live Update is still active, and on macOS new Live Updates keep their
+  native progress banner when the floating pill takes alerts.
 - **Battery settings on the phone falls back reliably on Android 11+ and restricted OEM screens.**
   Tapping **Battery settings** now tries each OEM screen directly and falls through to the next
   candidate or App info if a screen isn't visible or isn't exported, instead of skipping working
