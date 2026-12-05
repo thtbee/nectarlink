@@ -15,6 +15,7 @@ pub mod bluetooth_link;
 pub mod browser;
 pub mod bt_hfp;
 pub mod clipboard;
+pub mod crash_note;
 pub mod displays;
 pub mod doctor;
 pub mod edge_drop;

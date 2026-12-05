@@ -726,12 +726,16 @@ fn uninstall() {
 
 /// Marks this run as started and logs how the last one ended. A run that
 /// ended badly without a crash record of its own may have crashed outside
-/// Rust; Windows' record of that is looked for in the background.
+/// Rust: its own note of that and Windows' record are looked for in the
+/// background. Then this run notes such a crash too (#1099).
 fn note_previous_run(diag_dir: &Path) {
     use nectarlink_core::diag::crash;
     let version = env!("CARGO_PKG_VERSION");
     use nectarlink_core::diag::health::{self, Code, Feature};
     health::init(diag_dir);
+    // Before this run can write its own; it goes even after a clean run.
+    let note = crash_events::take_note(diag_dir);
+    crash_events::install(diag_dir);
     let Some(previous) = crash::begin_run(diag_dir, version) else { return };
     if previous.clean {
         return;
@@ -743,7 +747,7 @@ fn note_previous_run(diag_dir: &Path) {
     }
     std::thread::Builder::new()
         .name("crash-events".into())
-        .spawn(move || match crash_events::native_crash_since(previous.started, &previous.version) {
+        .spawn(move || match crash_events::native_crash_since(previous.started, &previous.version, note) {
             Some(record) => {
                 tracing::warn!(sig = %record.sig, kind = %record.kind, version = %previous.version, "the last run crashed");
                 crash::record(&record);

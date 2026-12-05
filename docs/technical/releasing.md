@@ -25,6 +25,13 @@ dumps and stack traces from that build can be read. They aren't on the release: 
 the run's `windows`, `windows-arm64` and `android` artifacts for 90 days, so keep a copy of a
 stable release's before then.
 
+A Windows crash outside Rust shows in a problem report as `native at <module>+0x<offset>`, with
+`frames:` (each `<module>+0x<offset>`, innermost first) when the app could note them as it
+crashed. `scripts/resolve-crash.ps1 -Run <run id> -Frames "<those lines>"` downloads that
+run's symbols and names the function and line of each place in NectarLink's own modules
+(`-Symbols <zip or folder>` for symbols already at hand, `-Arm64` for the Arm build). The
+report's version says which run: the Nightly or release run that published it.
+
 Each app's updater needs its own file and `SHA256SUMS.txt`: it only
 accepts an installer that `SHA256SUMS.txt` lists with a matching hash.
 Each Windows updater picks the installer for its own architecture, and each

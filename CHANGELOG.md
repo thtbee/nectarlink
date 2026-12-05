@@ -539,6 +539,12 @@ change things that need a step from you, and its notes say so.
   device could stop working and the transfer stayed there for good. Cancel now always clears it and
   removes what had arrived, and Resume can be tried again
   ([#1055](https://github.com/thtbee/nectarlink/issues/1055)).
+- **A PC crash outside NectarLink's Rust code says where it happened.** Reports of those crashes
+  named only the module, always at offset 0, because the offset was read from the wrong field of
+  Windows' crash record. They now carry the real offset, and the app notes as it crashes which
+  thread it was on, the last calls that led there (as module and offset) and, for a bad memory
+  access, what it touched, so the build's symbols can name the code. Thanks to whoever sent the
+  report ([#1099](https://github.com/thtbee/nectarlink/issues/1099)).
 - **Crash reports from the phone say how its memory looked when it ran out.** When the app ran
   out of memory, the report said only that, so there was nothing to go on. It now notes how much
   memory the app had and used and how many threads and system connections it held, and, when it

@@ -1,0 +1,435 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A note of where NectarLink crashed outside Rust, written by the crashing
+//! process itself (#1099). Windows' own record of such a crash
+//! (`crash_events`) names only the module and the offset it stopped at; this
+//! adds what makes the crash readable with the build's symbols: the code, the
+//! address it touched (as null plus an offset, or a module plus an offset),
+//! the thread's name and the stack as module plus offset, innermost first.
+//! Never memory contents, never a raw pointer.
+//!
+//! It runs as the process's unhandled-exception filter, so on a thread
+//! that's broken: it takes no locks, doesn't allocate, and writes each line
+//! as soon as it has it, so whatever it gets to stays on disk. Then it lets
+//! Windows end the process as before, which writes its own record too. The
+//! next start reads the note (`crash_events::take_note`).
+
+use std::{
+    ffi::c_void,
+    fmt::Write as _,
+    os::windows::ffi::OsStrExt,
+    path::Path,
+    sync::{
+        OnceLock,
+        atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering},
+    },
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+use windows::Win32::{
+    Foundation::HMODULE,
+    System::{
+        Diagnostics::Debug::{
+            EXCEPTION_CONTINUE_SEARCH, EXCEPTION_POINTERS, RtlPcToFileHeader, SetUnhandledExceptionFilter,
+        },
+        LibraryLoader::GetModuleFileNameW,
+        Threading::GetCurrentThreadId,
+    },
+};
+
+/// The most stack frames noted.
+const MAX_FRAMES: usize = 16;
+/// Below this an address is a null pointer plus an offset: Windows never
+/// maps the first 64 KB.
+const NULL_REGION: usize = 0x1_0000;
+const ACCESS_VIOLATION: u32 = 0xC000_0005;
+const IN_PAGE_ERROR: u32 = 0xC000_0006;
+const STACK_OVERFLOW: u32 = 0xC000_00FD;
+
+const GENERIC_WRITE: u32 = 0x4000_0000;
+const CREATE_ALWAYS: u32 = 2;
+const FILE_ATTRIBUTE_NORMAL: u32 = 0x80;
+const INVALID_HANDLE_VALUE: isize = -1;
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn CreateFileW(
+        name: *const u16,
+        access: u32,
+        share: u32,
+        security: *const c_void,
+        disposition: u32,
+        flags: u32,
+        template: *mut c_void,
+    ) -> *mut c_void;
+    fn WriteFile(
+        file: *mut c_void,
+        buffer: *const u8,
+        len: u32,
+        written: *mut u32,
+        overlapped: *mut c_void,
+    ) -> i32;
+    fn CloseHandle(handle: *mut c_void) -> i32;
+    fn GetCurrentThread() -> *mut c_void;
+    fn GetThreadDescription(thread: *mut c_void, description: *mut *mut u16) -> i32;
+    fn LocalFree(memory: *mut c_void) -> *mut c_void;
+}
+
+type Filter = unsafe extern "system" fn(*const EXCEPTION_POINTERS) -> i32;
+
+/// The note's path, NUL-terminated, made before anything can crash.
+static PATH: OnceLock<Vec<u16>> = OnceLock::new();
+/// The thread `install` ran on: the app's main (Qt GUI) thread, which has
+/// no name of its own.
+static MAIN_THREAD: AtomicU32 = AtomicU32::new(0);
+/// The filter that was there before, if any, as a function address.
+static PREVIOUS: AtomicUsize = AtomicUsize::new(0);
+/// Only the first crash is noted: a second thread crashing meanwhile would
+/// write over it.
+static NOTING: AtomicBool = AtomicBool::new(false);
+
+/// From now on, a crash outside Rust leaves a note at `path`. Call once, on
+/// the main thread; later calls do nothing.
+pub fn install(path: &Path) {
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    if PATH.set(wide).is_err() {
+        return;
+    }
+    // SAFETY: no preconditions.
+    MAIN_THREAD.store(unsafe { GetCurrentThreadId() }, Ordering::Relaxed);
+    // SAFETY: `filter` lives for the whole program and only reads what it's given.
+    let previous = unsafe { SetUnhandledExceptionFilter(Some(filter)) };
+    if let Some(previous) = previous {
+        PREVIOUS.store(previous as usize, Ordering::Release);
+    }
+}
+
+unsafe extern "system" fn filter(info: *const EXCEPTION_POINTERS) -> i32 {
+    if !NOTING.swap(true, Ordering::AcqRel) {
+        // SAFETY: Windows passes the crash's own records, valid for this call.
+        unsafe { note(info) };
+    }
+    let previous = PREVIOUS.load(Ordering::Acquire);
+    if previous != 0 {
+        // SAFETY: the address came from `SetUnhandledExceptionFilter` as a `Filter`.
+        let previous = unsafe { std::mem::transmute::<usize, Filter>(previous) };
+        // SAFETY: passes on exactly what Windows gave this filter.
+        return unsafe { previous(info) };
+    }
+    EXCEPTION_CONTINUE_SEARCH
+}
+
+/// Writes the note for the crash `info` describes.
+///
+/// # Safety
+/// `info` is null or the `EXCEPTION_POINTERS` of a crash on this thread.
+unsafe fn note(info: *const EXCEPTION_POINTERS) {
+    let Some(path) = PATH.get() else { return };
+    // SAFETY: as the caller promises.
+    let Some(info) = (unsafe { info.as_ref() }) else { return };
+    // SAFETY: Windows fills in the record for the crash.
+    let Some(record) = (unsafe { info.ExceptionRecord.as_ref() }) else { return };
+    let code = record.ExceptionCode.0 as u32;
+    // Its stack is used up: anything more here would crash again before
+    // Windows could note it.
+    if code == STACK_OVERFLOW {
+        return;
+    }
+    let Some(file) = NoteFile::create(path) else { return };
+    let mut line = Line::new();
+    let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let _ = write!(line, "nectarlink-native-crash 1\nat {at}\ncode {code:08x}\n");
+    file.write(&mut line);
+    if (code == ACCESS_VIOLATION || code == IN_PAGE_ERROR) && record.NumberParameters >= 2 {
+        let kind = match record.ExceptionInformation[0] {
+            0 => "read",
+            1 => "write",
+            8 => "execute",
+            _ => "other",
+        };
+        let _ = write!(line, "access {kind} ");
+        place(&mut line, record.ExceptionInformation[1]);
+        line.push(b'\n');
+        file.write(&mut line);
+    }
+    // SAFETY: no preconditions.
+    if unsafe { GetCurrentThreadId() } == MAIN_THREAD.load(Ordering::Relaxed) {
+        line.push_str("thread main\n");
+        file.write(&mut line);
+    }
+    // SAFETY: `info` is this thread's crash, as `note` requires.
+    unsafe {
+        walk(info, |pc| {
+            line.push_str("frame ");
+            place(&mut line, pc);
+            line.push(b'\n');
+            file.write(&mut line);
+        })
+    };
+    // Last: Windows allocates the name, and the heap may be what broke.
+    if unsafe { GetCurrentThreadId() } != MAIN_THREAD.load(Ordering::Relaxed) {
+        thread_name(&mut line);
+        file.write(&mut line);
+    }
+}
+
+/// The note file, open for writing.
+struct NoteFile(*mut c_void);
+
+impl NoteFile {
+    fn create(path: &[u16]) -> Option<NoteFile> {
+        // SAFETY: `path` is NUL-terminated; the other arguments are plain values.
+        let handle = unsafe {
+            CreateFileW(
+                path.as_ptr(),
+                GENERIC_WRITE,
+                0,
+                std::ptr::null(),
+                CREATE_ALWAYS,
+                FILE_ATTRIBUTE_NORMAL,
+                std::ptr::null_mut(),
+            )
+        };
+        (!handle.is_null() && handle as isize != INVALID_HANDLE_VALUE).then_some(NoteFile(handle))
+    }
+
+    /// Writes `line` out and empties it.
+    fn write(&self, line: &mut Line) {
+        let mut written = 0u32;
+        // SAFETY: the handle is open and the buffer holds `len` bytes.
+        let _ = unsafe {
+            WriteFile(self.0, line.buf.as_ptr(), line.len as u32, &mut written, std::ptr::null_mut())
+        };
+        line.len = 0;
+    }
+}
+
+impl Drop for NoteFile {
+    fn drop(&mut self) {
+        // SAFETY: the handle came from `CreateFileW` and is closed once.
+        let _ = unsafe { CloseHandle(self.0) };
+    }
+}
+
+/// Text built on the stack: what doesn't fit is cut off.
+struct Line {
+    buf: [u8; 512],
+    len: usize,
+}
+
+impl Line {
+    fn new() -> Line {
+        Line { buf: [0; 512], len: 0 }
+    }
+
+    fn push(&mut self, byte: u8) {
+        if self.len < self.buf.len() {
+            self.buf[self.len] = byte;
+            self.len += 1;
+        }
+    }
+
+    fn push_str(&mut self, text: &str) {
+        for &byte in text.as_bytes() {
+            self.push(byte);
+        }
+    }
+}
+
+impl std::fmt::Write for Line {
+    fn write_str(&mut self, text: &str) -> std::fmt::Result {
+        self.push_str(text);
+        Ok(())
+    }
+}
+
+/// Where `address` is, without the address itself: `null+0x10`, a module
+/// and the offset into it (`Qt6Quick.dll+0x1a2b3c`), or `elsewhere`.
+fn place(line: &mut Line, address: usize) {
+    if address < NULL_REGION {
+        let _ = write!(line, "null+0x{address:x}");
+        return;
+    }
+    let mut base = std::ptr::null_mut();
+    // SAFETY: only looks the address up in the loaded modules' list.
+    let found = unsafe { RtlPcToFileHeader(address as *const c_void, &mut base) };
+    if found.is_null() || base.is_null() {
+        line.push_str("elsewhere");
+        return;
+    }
+    module_name(line, HMODULE(base));
+    let _ = write!(line, "+0x{:x}", address - base as usize);
+}
+
+/// The file name (without its folder) of the module at `module`. Anything
+/// but letters, digits, dots, dashes and underscores comes out as `?`.
+fn module_name(line: &mut Line, module: HMODULE) {
+    let mut path = [0u16; 260];
+    // SAFETY: `module` is a loaded module's base and `path` is writable.
+    let len = unsafe { GetModuleFileNameW(Some(module), &mut path) } as usize;
+    let path = &path[..len.min(path.len())];
+    let name = match path.iter().rposition(|&c| c == u16::from(b'\\') || c == u16::from(b'/')) {
+        Some(slash) => &path[slash + 1..],
+        None => path,
+    };
+    if name.is_empty() {
+        line.push_str("<unknown>");
+        return;
+    }
+    for &unit in name {
+        let byte =
+            u8::try_from(unit).ok().filter(|&b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'));
+        line.push(byte.unwrap_or(b'?'));
+    }
+}
+
+/// `thread <name>`, from the name Rust or Qt gave this thread, or nothing.
+fn thread_name(line: &mut Line) {
+    let mut name: *mut u16 = std::ptr::null_mut();
+    // SAFETY: asks for this thread's own description; Windows allocates it.
+    let result = unsafe { GetThreadDescription(GetCurrentThread(), &mut name) };
+    if result < 0 || name.is_null() {
+        return;
+    }
+    let mut len = 0;
+    // SAFETY: the description is NUL-terminated; at most 64 characters are read.
+    while len < 64 && unsafe { *name.add(len) } != 0 {
+        len += 1;
+    }
+    if len > 0 {
+        line.push_str("thread ");
+        for i in 0..len {
+            // SAFETY: within the `len` characters counted above.
+            let unit = unsafe { *name.add(i) };
+            let byte = u8::try_from(unit).ok().filter(|&b| b.is_ascii_graphic() || b == b' ');
+            line.push(byte.unwrap_or(b'?'));
+        }
+        line.push(b'\n');
+    }
+    // SAFETY: Windows allocated it with `LocalAlloc` for this call.
+    unsafe { LocalFree(name.cast()) };
+}
+
+/// Calls `frame` with each return address on the crashed thread's stack,
+/// innermost first, starting where it crashed: the unwind data Windows uses
+/// for exceptions, read from the crash's own registers.
+///
+/// # Safety
+/// `info` is the `EXCEPTION_POINTERS` of a crash on this thread.
+#[cfg(target_arch = "x86_64")]
+unsafe fn walk(info: &EXCEPTION_POINTERS, mut frame: impl FnMut(usize)) {
+    use windows::Win32::System::{
+        Diagnostics::Debug::{CONTEXT, RtlLookupFunctionEntry, RtlVirtualUnwind, UNW_FLAG_NHANDLER},
+        Threading::GetCurrentThreadStackLimits,
+    };
+
+    // The unwinder writes whole XMM registers into it.
+    #[repr(C, align(16))]
+    struct Aligned(CONTEXT);
+
+    // SAFETY: Windows fills in the registers for the crash.
+    let Some(start) = (unsafe { info.ContextRecord.as_ref() }) else { return };
+    let mut context = Aligned(*start);
+    let (mut low, mut high) = (0usize, 0usize);
+    // SAFETY: both point at locals.
+    unsafe { GetCurrentThreadStackLimits(&mut low, &mut high) };
+    let on_stack = |sp: u64| (low as u64..high as u64).contains(&sp);
+    for depth in 0..MAX_FRAMES {
+        let pc = context.0.Rip;
+        let sp = context.0.Rsp;
+        if depth > 0 && (pc == 0 || !on_stack(sp)) {
+            break;
+        }
+        // Where it crashed counts whatever state the stack is in.
+        frame(pc as usize);
+        if !on_stack(sp) {
+            break;
+        }
+        let mut base = 0u64;
+        // SAFETY: only looks `pc` up in the loaded modules' unwind tables.
+        let entry = unsafe { RtlLookupFunctionEntry(pc, &mut base, None) };
+        if entry.is_null() {
+            // No unwind data: a leaf function, or a call through a null or
+            // stale pointer to where no code is. Either way the caller's
+            // return address is on top of the stack. Only trusted for the
+            // frame that crashed; past it, the stack is lost.
+            if depth > 0 || !on_stack(sp + 8) {
+                break;
+            }
+            // SAFETY: `sp` is inside this thread's stack, checked above.
+            context.0.Rip = unsafe { (sp as *const u64).read() };
+            context.0.Rsp = sp + 8;
+        } else {
+            let mut handler_data = std::ptr::null_mut();
+            let mut establisher = 0u64;
+            // SAFETY: `entry` and `base` came from the lookup for `pc`, and
+            // the context is a copy this owns.
+            unsafe {
+                RtlVirtualUnwind(
+                    UNW_FLAG_NHANDLER,
+                    base,
+                    pc,
+                    entry,
+                    &mut context.0,
+                    &mut handler_data,
+                    &mut establisher,
+                    None,
+                )
+            };
+            // A stack that doesn't grow back up is a broken one.
+            if context.0.Rsp <= sp {
+                break;
+            }
+        }
+    }
+}
+
+/// Elsewhere (Windows on Arm), only the frame that crashed.
+///
+/// # Safety
+/// `info` is the `EXCEPTION_POINTERS` of a crash on this thread.
+#[cfg(not(target_arch = "x86_64"))]
+unsafe fn walk(info: &EXCEPTION_POINTERS, mut frame: impl FnMut(usize)) {
+    // SAFETY: Windows fills in the record for the crash.
+    if let Some(record) = unsafe { info.ExceptionRecord.as_ref() } {
+        frame(record.ExceptionAddress as usize);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn text(line: &Line) -> &str {
+        std::str::from_utf8(&line.buf[..line.len]).unwrap()
+    }
+
+    #[test]
+    fn places_name_null_pointers_and_modules_never_addresses() {
+        let mut line = Line::new();
+        place(&mut line, 0x10);
+        assert_eq!(text(&line), "null+0x10");
+
+        // An address inside this test's own executable.
+        let mut line = Line::new();
+        place(&mut line, places_name_null_pointers_and_modules_never_addresses as fn() as usize);
+        let here = text(&line).to_owned();
+        let (module, offset) = here.split_once("+0x").unwrap();
+        assert!(module.to_ascii_lowercase().ends_with(".exe"), "{here}");
+        assert!(u64::from_str_radix(offset, 16).is_ok(), "{here}");
+
+        // The heap belongs to no module.
+        let heap = Box::new(0u64);
+        let mut line = Line::new();
+        place(&mut line, &*heap as *const u64 as usize);
+        assert_eq!(text(&line), "elsewhere");
+    }
+
+    #[test]
+    fn long_lines_are_cut_not_overrun() {
+        let mut line = Line::new();
+        for _ in 0..100 {
+            line.push_str("0123456789");
+        }
+        assert_eq!(line.len, line.buf.len());
+    }
+}
