@@ -8,6 +8,20 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Now playing layouts, bottom active player and optional Open app button.** In **Settings ›
+  Sound and media**, **Now playing layout** picks whether Now playing on Home and in the tray
+  flyout opens in **Compact**, **Controls** (extra skip buttons and progress bar without the volume
+  slider), or **Full**. **Active player at bottom** moves the active player below the other players
+  in the all-players list so its buttons sit closer to a bottom taskbar, and **Show Open app
+  button** lets you hide the header button while keeping clicks on the cover, title and artist
+  opening the player app. Ideas from [@jed84](https://github.com/jed84)
+  ([#1105](https://github.com/thtbee/nectarlink/issues/1105),
+  [#1106](https://github.com/thtbee/nectarlink/issues/1106),
+  [#1109](https://github.com/thtbee/nectarlink/issues/1109)).
+- **Battery alerts between paired phones and tablets.** Android now sends low-battery and
+  fully-charged notifications for paired phones and tablets as well as laptops, under the **Device
+  battery** notification channel
+  ([#1098](https://github.com/thtbee/nectarlink/issues/1098)).
 - **Hands-free Air mouse toggle.** In **Control PC › Air mouse**, **Keep aiming** below the pad
   keeps gyroscope aiming active without holding a finger down, so you can move the pointer and
   click **Left** and **Right** with one hand. Two-finger scrolling still pauses the pointer, and
@@ -529,6 +543,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Phone mockup on Home follows the PC's chosen theme, and Monochrome on Android sends neutral
+  monochrome instead of amber.** Picking Monochrome (or any other color preset) on the PC now
+  colors the Home phone mockup to match the PC theme instead of overriding it with the phone's
+  accent, and turning off Wallpaper colors with Monochrome selected on Android now reports the
+  monochrome seed instead of falling back to Honey amber.
 - **Linux startup no longer hangs when a media player has cover art ready.** On Linux, NectarLink
   now registers the main thread with Qt before starting background workers, so a worker decoding
   MPRIS cover art early can no longer claim Qt's main thread and leave the window stuck closed on
