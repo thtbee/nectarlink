@@ -529,13 +529,56 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Silent notification updates no longer pop up again on the PC.** When an app such as Telegram
+  silently updates an existing `ONLY_ALERT_ONCE` notification, the PC and Nectar Island no longer
+  re-alert it, and Android keeps the notification's own `when` timestamp instead of replacing it
+  with the refresh time. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1136](https://github.com/thtbee/nectarlink/pull/1136),
+  [#1124](https://github.com/thtbee/nectarlink/issues/1124)).
+- **Linux installs from AUR and other package managers no longer try to self-update with a
+  tarball.** Copies owned by `pacman`, Flatpak, Nix, or other distro packages under `/usr` now
+  leave updates to your package manager instead of unpacking a second copy into `/opt/nectarlink`
+  and reporting a failed update ([#1094](https://github.com/thtbee/nectarlink/issues/1094)).
+- **Discord activity timestamps send Unix seconds.** Discord's local RPC expects timestamps in
+  seconds rather than milliseconds, so now-playing progress and start times display accurately.
+  Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1140](https://github.com/thtbee/nectarlink/pull/1140)).
+- **Moving phone files across folders works with Storage Access Framework.** When browsing folders
+  granted through Android's folder picker, moving a file or folder into another directory now moves
+  it across folders instead of only renaming in place. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1131](https://github.com/thtbee/nectarlink/pull/1131)).
+- **Mounted phone folders on Linux handle partial writes and non-empty `rmdir` properly.** Writing
+  into part of an existing phone file now loads the remote bytes first instead of zeroing
+  untouched bytes, and removing a non-empty folder returns `ENOTEMPTY` instead of deleting its
+  contents. Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1138](https://github.com/thtbee/nectarlink/pull/1138),
+  [#1130](https://github.com/thtbee/nectarlink/pull/1130)).
+- **No crash on Android when `NotificationManager` is unavailable.** Pairing notifications now
+  check for a missing system notification service instead of throwing a null-pointer exception.
+  Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1134](https://github.com/thtbee/nectarlink/pull/1134),
+  [#1127](https://github.com/thtbee/nectarlink/issues/1127)).
+- **Same-millisecond MMS sends stay separate on Android.** Outgoing MMS temporary files now include
+  a unique ID alongside the timestamp so two sends in the same millisecond no longer collide.
+  Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1129](https://github.com/thtbee/nectarlink/pull/1129)).
+- **Tighter media and SMS validation.** Photo thumbnails, avatars and wallpapers check JPEG pixel
+  dimensions before decoding, Android downsamples large contact and caller photos before allocating
+  a bitmap, and SMS recipients reject control characters. Thanks to
+  [@TheFootlessBird](https://github.com/TheFootlessBird)
+  ([#1133](https://github.com/thtbee/nectarlink/pull/1133),
+  [#1137](https://github.com/thtbee/nectarlink/pull/1137),
+  [#1128](https://github.com/thtbee/nectarlink/pull/1128)).
 - **Nectar Island alerts reliably on updated chat notifications and ignores Live Updates and quiet
   apps.** Follow-up messages that update an existing notification in place (such as active chat
   threads) now wake and re-peek Nectar Island even when the total feed count stays the same, while
   incoming Live Updates, quiet apps, reconnect snapshots, and Undo restores no longer flash blank
   or stale notification toasts. Clearing the last regular notification also dismisses the Island
   toast right away even if a Live Update is still active, and on macOS new Live Updates keep their
-  native progress banner when the floating pill takes alerts.
+  native progress banner when the floating pill takes alerts. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1132](https://github.com/thtbee/nectarlink/pull/1132)).
 - **Battery settings on the phone falls back reliably on Android 11+ and restricted OEM screens.**
   Tapping **Battery settings** now tries each OEM screen directly and falls through to the next
   candidate or App info if a screen isn't visible or isn't exported, instead of skipping working
