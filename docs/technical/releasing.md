@@ -21,8 +21,9 @@ by the `Release` workflow's draft job:
 
 The Windows and Android jobs also make `Nectarlink-<version>-windows-x64-symbols.zip`,
 `-windows-arm64-symbols.zip` and `-android-symbols.zip`: debug symbols and the R8 mapping, so crash
-dumps and stack traces from that build can be read. They aren't on the public release: each
-version's go in a draft release, `symbols-v<version>`, that only maintainers can see.
+dumps and stack traces from that build can be read. They aren't on the release: they stay in
+the run's `windows`, `windows-arm64` and `android` artifacts for 90 days, so keep a copy of a
+stable release's before then.
 
 Each app's updater needs its own file and `SHA256SUMS.txt`: it only
 accepts an installer that `SHA256SUMS.txt` lists with a matching hash.

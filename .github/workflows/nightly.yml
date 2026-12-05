@@ -195,12 +195,9 @@ jobs:
           gh release create "v$VERSION" *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.apk install.sh SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease \
             --title "Nightly $NUMBER · $NAME ($VERSION)" --notes-file notes.md
-          # The debug symbols and the R8 mapping read crash reports from this build
-          # (#532). They go in a draft release only maintainers see, not on the
-          # public page.
-          gh release create "symbols-v$VERSION" *-symbols.zip \
-            --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --draft \
-            --title "Symbols for $VERSION" --notes "Debug symbols and the R8 mapping for $VERSION, to read crash reports. Not for download."
+          # The debug symbols and the R8 mapping, which read crash reports from this
+          # build (#532), stay off the release: they're in this run's windows,
+          # windows-arm64 and android artifacts for 90 days.
       - name: Point the nightly feed at it
         env:
           FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
