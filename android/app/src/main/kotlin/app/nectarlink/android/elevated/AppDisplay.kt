@@ -725,9 +725,18 @@ internal object UserActivity {
     /**
      * A call that counts as activity on [display] (false once Android refuses
      * it), or null if there is none. Before Android 12 activity is for the
-     * whole device.
+     * whole device. The screen may still dim.
      */
-    fun forDisplay(display: Int): (() -> Boolean)? {
+    fun forDisplay(display: Int): (() -> Boolean)? = call(display, EVENT_OTHER, NO_CHANGE_LIGHTS)
+
+    /**
+     * Like [forDisplay], but as a touch: a dimmed screen lights up again, as
+     * it would for a finger on it (#528). Like any activity, it doesn't wake
+     * a screen that's asleep.
+     */
+    fun touchOn(display: Int): (() -> Boolean)? = call(display, EVENT_TOUCH, 0)
+
+    private fun call(display: Int, event: Int, flags: Int): (() -> Boolean)? {
         val manager = power ?: return null
         val perDisplay = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         val int = Int::class.javaPrimitiveType
@@ -743,9 +752,9 @@ internal object UserActivity {
             val now = android.os.SystemClock.uptimeMillis()
             runCatching {
                 if (perDisplay) {
-                    method.invoke(manager, display, now, EVENT_OTHER, NO_CHANGE_LIGHTS)
+                    method.invoke(manager, display, now, event, flags)
                 } else {
-                    method.invoke(manager, now, EVENT_OTHER, NO_CHANGE_LIGHTS)
+                    method.invoke(manager, now, event, flags)
                 }
             }.onFailure { System.err.println("user activity: $it") }.isSuccess
         }
@@ -773,6 +782,9 @@ internal object UserActivity {
 
     /** PowerManager.USER_ACTIVITY_EVENT_OTHER. */
     private const val EVENT_OTHER = 0
+
+    /** PowerManager.USER_ACTIVITY_EVENT_TOUCH. */
+    private const val EVENT_TOUCH = 2
 
     /** PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS: the screen may still dim. */
     private const val NO_CHANGE_LIGHTS = 1

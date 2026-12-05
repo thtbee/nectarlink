@@ -105,6 +105,10 @@ object InputServer {
     @Volatile private var lastInputWakeMissed = 0L
     /** Use of the phone's own screen, while it's woken for windows (#528). */
     private val phoneScreenActivity by lazy { UserActivity.forDisplay(android.view.Display.DEFAULT_DISPLAY) }
+    /** A touch on the phone's own screen, lighting it up if it dimmed (#528). */
+    private val phoneScreenTouch by lazy { UserActivity.touchOn(android.view.Display.DEFAULT_DISPLAY) }
+    /** When input to each window's display last counted as a touch there ([undimBeforeInput]). */
+    private val lastUndim = java.util.concurrent.ConcurrentHashMap<Int, Long>()
     @Volatile private var savedBrightness: Int? = null
 
     /** The only fixed shell commands the app may run through the helper. */
@@ -1552,6 +1556,7 @@ object InputServer {
             }
         } finally {
             windows.remove(window)
+            lastUndim.remove(window.displayId)
             window.stop()
             if (windows.isEmpty()) sleepAfterWindows()
         }
@@ -1620,6 +1625,27 @@ object InputServer {
             }
             Thread.sleep(INPUT_WAKE_POLL_MS)
         }
+    }
+
+    /**
+     * Input for the window on [display] counts as a touch there first, and
+     * on a phone whose windows sleep with it ([WindowWake.sleepsWithPhone]),
+     * on the phone's own screen too: a screen dimmed for want of use took the
+     * first touch only to light up again, and the click was lost (#528). On a
+     * stock phone the phone's own screen is left to time out as usual. Before
+     * Android 12 a touch is for the whole phone anyway. How often, and when
+     * it waits for the screen: [WindowWake.undim].
+     */
+    private fun undimBeforeInput(display: Int) {
+        val now = SystemClock.uptimeMillis()
+        val step = WindowWake.undim(now, lastUndim[display])
+        if (step == WindowWake.Undim.NONE) return
+        lastUndim[display] = now
+        UserActivity.touchOn(display)?.invoke()
+        if (WindowWake.sleepsWithPhone && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            phoneScreenTouch?.invoke()
+        }
+        if (step == WindowWake.Undim.TOUCH_AND_SETTLE) Thread.sleep(WindowWake.UNDIM_SETTLE_MS)
     }
 
     /** The last window closed: a phone woken for windows goes back to sleep, as it was. */
@@ -1726,6 +1752,8 @@ object InputServer {
                 "BW" -> if (display < 0) parseClipboardWrite(rest)?.let { (seq, clip) ->
                     reply("SW $seq ${if (setClipboard(clip)) "ok" else "fail"}")
                 }
+                // `PING <seq>`: the app checks this connection is still served (#528).
+                "PING" -> if (display < 0) rest.trim().toLongOrNull()?.let { reply("SW $it ok") }
                 "X" -> if (display < 0) clearClipboard(rest)
                 "W" -> if (display < 0) watchClipboard(rest.trim() != "0")
             }
@@ -1745,6 +1773,7 @@ object InputServer {
                 WindowWake.startsInput(event.actionMasked, event.isFromSource(InputDevice.SOURCE_JOYSTICK))
             ) {
                 wakeBeforeInput(display)
+                undimBeforeInput(display)
             }
             if (display >= 0) setDisplayId?.invoke(event, display)
             // 0: asynchronous; the app doesn't wait for the target app.

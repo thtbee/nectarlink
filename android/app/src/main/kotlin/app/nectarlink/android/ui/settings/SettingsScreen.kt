@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.BuildConfig
 import androidx.compose.runtime.rememberCoroutineScope
 import app.nectarlink.android.service.PcAutoStart
@@ -87,6 +88,7 @@ import app.nectarlink.android.companion.PcCompanion
 import app.nectarlink.android.contacts.PhoneContacts
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.elevated.HelperLiveness
 import app.nectarlink.android.elevated.PairingCodeActivity
 import app.nectarlink.android.elevated.PairingNotification
 import app.nectarlink.android.elevated.ElevatedMethod
@@ -2023,6 +2025,19 @@ private fun AssistOnDemandAccess(elevatedRunning: Boolean, hideElevated: Boolean
 @Composable
 private fun ElevatedAccess(harmonyNext: Boolean) {
     val state by Elevated.state.collectAsStateWithLifecycle()
+    // While it says Elevated runs, on coming back and now and then after,
+    // the helper is asked whether it still answers (#528).
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val running = state == Elevated.State.Running
+    androidx.compose.runtime.LaunchedEffect(running, lifecycle) {
+        if (!running) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                Elevated.checkHelper()
+                delay(HelperLiveness.WHILE_SHOWN_MS)
+            }
+        }
+    }
     if (harmonyNext && state != Elevated.State.Running && state != Elevated.State.Starting) {
         Column(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.elevated_title), style = MaterialTheme.typography.titleSmall)

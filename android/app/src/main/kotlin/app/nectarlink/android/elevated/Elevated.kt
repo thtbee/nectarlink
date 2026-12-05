@@ -129,7 +129,7 @@ object Elevated {
     private var shell: AdbStream? = null
     private var rootProcess: Process? = null
     @Volatile private var input: Writer? = null
-    private var socket: java.net.Socket? = null
+    @Volatile private var socket: java.net.Socket? = null
     /** Where the helper listens, and the token it wants, while it runs. */
     @Volatile private var helper: Pair<Int, String>? = null
     private val _helperGeneration = java.util.concurrent.atomic.AtomicLong(0)
@@ -1093,6 +1093,11 @@ object Elevated {
         giveBackSecureSettingsIfUnneeded()
         compileIfUpdated()
         checkCallAudio()
+        helperHeard = android.os.SystemClock.uptimeMillis()
+        scope.launch {
+            delay(HelperLiveness.AFTER_START_MS)
+            if (socket === local) checkHelper()
+        }
         Thread {
             runCatching {
                 local.inputStream.bufferedReader().lineSequence().forEach { line ->
@@ -1100,6 +1105,7 @@ object Elevated {
                         // `SW <seq> ok|fail`: how a messages change or a clipboard write went.
                         val (seq, result) = line.removePrefix("SW ").split(' ').takeIf { it.size == 2 } ?: return@forEach
                         seq.toLongOrNull()?.let { ackedWrites.remove(it) }?.complete(result == "ok")
+                        helperHeard = android.os.SystemClock.uptimeMillis()
                         return@forEach
                     }
                     if (line.startsWith("FI ") || line.startsWith("FP ")) {
@@ -1683,6 +1689,11 @@ object Elevated {
      */
     private fun ackedWrite(waitMs: Long, line: (Long) -> String): Boolean {
         val writer = input ?: return false
+        return ackedWriteTo(writer, waitMs, line)
+    }
+
+    /** [ackedWrite] to the helper on [writer]. */
+    private fun ackedWriteTo(writer: Writer, waitMs: Long, line: (Long) -> String): Boolean {
         val seq = ackedWriteSeq.incrementAndGet()
         val done = java.util.concurrent.CompletableFuture<Boolean>()
         ackedWrites[seq] = done
@@ -1691,6 +1702,43 @@ object Elevated {
             return runCatching { done.get(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrDefault(false)
         } finally {
             ackedWrites.remove(seq)
+        }
+    }
+
+    /** When the helper last answered anything (`SW`, uptime), or null before it has. */
+    @Volatile private var helperHeard: Long? = null
+    private val checkingHelper = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Asks the running helper whether it still answers, unless it did a
+     * moment ago, and when it doesn't, closes its connection: Elevated then
+     * stops and starts again as when the helper stops (#528, [HelperLiveness]).
+     * Takes up to a few seconds. Nothing to do through the system service,
+     * whose connection says itself when it ends.
+     */
+    suspend fun checkHelper() = withContext(Dispatchers.IO) {
+        val local = socket ?: return@withContext
+        val writer = input ?: return@withContext
+        val now = android.os.SystemClock.uptimeMillis()
+        if (!HelperLiveness.due(now, helperHeard, awaiting = ackedWrites.isNotEmpty())) return@withContext
+        if (!checkingHelper.compareAndSet(false, true)) return@withContext
+        try {
+            var missed = 0
+            while (socket === local) {
+                val answered = ackedWriteTo(writer, HelperLiveness.ANSWER_MS) { "PING $it" }
+                when (HelperLiveness.afterPing(answered, missed)) {
+                    HelperLiveness.Next.ALIVE -> break
+                    HelperLiveness.Next.ASK_AGAIN -> missed++
+                    HelperLiveness.Next.GONE -> {
+                        Log.w(TAG, "the helper stopped answering: starting it again")
+                        // Its reader ends on this, and does what ends the helper.
+                        if (socket === local) runCatching { local.close() }
+                        break
+                    }
+                }
+            }
+        } finally {
+            checkingHelper.set(false)
         }
     }
 

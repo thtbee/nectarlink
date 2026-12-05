@@ -536,6 +536,16 @@ change things that need a step from you, and its notes say so.
   Notifications** and notifications on the PC pop up without a sound. Calls still ring. It's on
   by default. Thanks to [@heiandbaicat](https://github.com/heiandbaicat)
   ([#1102](https://github.com/thtbee/nectarlink/issues/1102)).
+- **The first click in an app window after a pause goes through.** With an app window open, the
+  phone's screen dimmed after its timeout, and on Xiaomi's HyperOS the first click after that only
+  lit it up again. Input to an app window now counts as a touch on the phone first, so the click
+  lands. Thanks to [@MedAICodes](https://github.com/MedAICodes) for reporting it
+  ([#528](https://github.com/thtbee/nectarlink/issues/528)).
+- **Elevated no longer says it's running when it isn't.** Mostly after an update, Elevated could
+  show as running while none of it worked, until it was turned off and on again. While it runs,
+  the phone app now checks that it still answers, and when it doesn't, starts it again or shows
+  Try again. Thanks to [@MedAICodes](https://github.com/MedAICodes) for reporting it
+  ([#528](https://github.com/thtbee/nectarlink/issues/528)).
 - **Settings' Color row fits every phone.** With several phones, or a long phone name, their
   color pills ran past the edge of Appearance. They now wrap onto more lines, and a very long name
   ends in "…". Thanks to [@jed84](https://github.com/jed84) for reporting it
