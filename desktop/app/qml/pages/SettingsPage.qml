@@ -2847,6 +2847,49 @@ Item {
                                 onPicked: (v) => Preferences.mediaPlayerOrder = v
                             }
                         }
+                        Divider { width: parent.width }
+                        // Default controls shown in Now playing (#1106).
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.music
+                            title: qsTr("Now playing layout")
+                            description: qsTr("Which controls Now playing opens with on Home and in the tray flyout.")
+                            Segmented {
+                                options: [
+                                    { value: "compact", label: qsTr("Compact") },
+                                    { value: "controls", label: qsTr("Controls") },
+                                    { value: "full", label: qsTr("Full") }
+                                ]
+                                value: ["controls", "full"].indexOf(Preferences.mediaLayout) >= 0 ? Preferences.mediaLayout : "compact"
+                                onPicked: (v) => Preferences.mediaLayout = v
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // Active player position in the all-players list (#1109).
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.listBullets
+                            title: qsTr("Active player at bottom")
+                            description: qsTr("In the all-players list, put the active player below the other players so its buttons sit closer to a bottom taskbar.")
+                            Toggle {
+                                label: qsTr("Active player at bottom")
+                                checked: Preferences.mediaActiveAtBottom
+                                onToggled: (on) => Preferences.mediaActiveAtBottom = on
+                            }
+                        }
+                        Divider { width: parent.width }
+                        // Optional Open app button in Now playing's header (#1105).
+                        ListRow {
+                            width: parent.width
+                            iconPath: StrokeIcons.openExternal
+                            title: qsTr("Show Open app button")
+                            description: qsTr("Keep the open-app button in Now playing's header. Clicking the cover or title still opens the app.")
+                            Toggle {
+                                label: qsTr("Show Open app button")
+                                checked: Preferences.mediaShowOpenApp
+                                onToggled: (on) => Preferences.mediaShowOpenApp = on
+                            }
+                        }
                         // What's playing as the Discord status (#925), with its own divider.
                         DiscordPresenceRow { width: parent.width }
                         Divider { width: parent.width }

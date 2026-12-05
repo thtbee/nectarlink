@@ -51,12 +51,16 @@ Card {
     property string chipFocusAfterMove: ""
     readonly property bool canList: allPlayers.length > 1
     readonly property bool listView: canList && Preferences.mediaView === "list"
+    readonly property bool activeAtBottom: listView && Preferences.mediaActiveAtBottom
     // The Phone/PC switch, swipes and pager dots; the list replaces them.
     readonly property bool sourceSwitch: hasMultipleSources && !listView
     // The others, the playing ones first and otherwise in the selection's order.
+    // Reversed when the active player sits at the bottom (#1109) so the next
+    // playing track stays closest to it.
     readonly property var otherPlayers: {
         const others = allPlayers.filter(p => !(p.device === card.deviceId && p.id === card.playerId))
-        return others.filter(p => p.playing).concat(others.filter(p => !p.playing))
+        const ordered = others.filter(p => p.playing).concat(others.filter(p => !p.playing))
+        return card.activeAtBottom ? ordered.slice().reverse() : ordered
     }
     // The list's rows, updated in place while the same players show, so a
     // track change or a new position doesn't rebuild them or reload artwork.
@@ -94,11 +98,21 @@ Card {
     // Plain Now playing (#909): the app's colours, no artwork glow behind the card.
     readonly property bool plain: Preferences.mediaSolidColour
 
-    // Compact by default; user can expand/collapse at any time.
-    property bool expanded: false
+    // Default layout (#1106): compact, extra controls without volume, or full.
+    // Users can expand/collapse at any time with the header chevron.
+    property bool expanded: Preferences.mediaLayout === "full"
+    readonly property bool controlsOnly: !expanded && Preferences.mediaLayout === "controls"
+    readonly property bool showExpandedControls: expanded || controlsOnly
+    readonly property bool showVolumeBar: expanded
+    Connections {
+        target: Preferences
+        function onMediaLayoutChanged() {
+            card.expanded = Preferences.mediaLayout === "full"
+        }
+    }
     // Floating surfaces (such as the tray flyout) keep rendering even when unactivated.
     property bool alwaysActive: false
-    padding: expanded ? 14 : 12
+    padding: showExpandedControls ? 14 : 12
     radius: embeddedInHero ? 22 : Theme.radiusLg
 
     readonly property bool windowShown: Window.window !== null
@@ -289,10 +303,12 @@ Card {
         }
     }
 
-    Column {
+    Item {
         id: contentCol
+        readonly property real spacing: card.showExpandedControls ? 10 : 7
         width: parent.width
-        spacing: card.expanded ? 10 : 7
+        implicitHeight: activeSection.implicitHeight + (otherSection.visible ? (otherSection.implicitHeight + spacing) : 0)
+        height: implicitHeight
         z: 2
         transform: Translate { id: sourceSlideOffset; x: 0 }
 
@@ -314,6 +330,13 @@ Card {
                 easing.type: Easing.OutCubic
             }
         }
+
+        Column {
+            id: activeSection
+            objectName: "activePlayerSection"
+            width: parent.width
+            y: card.activeAtBottom && otherSection.visible ? (otherSection.implicitHeight + contentCol.spacing) : 0
+            spacing: contentCol.spacing
 
         // ---- Compact header row: equalizer indicator + segmented Phone/PC switcher + app label + actions ----
         Item {
@@ -520,7 +543,7 @@ Card {
 
                 IconButton {
                     objectName: "openSourceAppBtn"
-                    visible: card.canOpenSourceApp
+                    visible: card.canOpenSourceApp && Preferences.mediaShowOpenApp
                     width: 32; height: 32
                     iconSize: Theme.iconMd
                     iconPath: Icons.openExternal
@@ -572,11 +595,14 @@ Card {
                 }
 
                 IconButton {
+                    objectName: "expandMediaBtn"
                     width: 32; height: 32
                     iconSize: Theme.iconMd
                     iconPath: card.expanded ? Icons.chevronUp : Icons.chevronDown
                     iconColor: Theme.surfaceContentVariant
-                    label: card.expanded ? qsTr("Compact player") : qsTr("More controls")
+                    label: Preferences.mediaLayout === "controls"
+                        ? (card.expanded ? qsTr("Hide volume") : qsTr("Show volume"))
+                        : (card.expanded ? qsTr("Compact player") : qsTr("More controls"))
                     onClicked: card.expanded = !card.expanded
                 }
             }
@@ -747,11 +773,11 @@ Card {
 
             Rectangle {
                 id: cover
-                width: card.expanded ? 64 : 46
+                width: card.showExpandedControls ? 64 : 46
                 height: width
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                radius: card.expanded ? Theme.radiusMd : Theme.radiusSm
+                radius: card.showExpandedControls ? Theme.radiusMd : Theme.radiusSm
                 color: (card.art.length > 0 && artwork.status === Image.Ready) ? "transparent" : Theme.secondaryContainer
                 scale: card.playing ? 1.0 : 0.95
                 Behavior on width {
@@ -765,7 +791,7 @@ Card {
 
                 Icon {
                     anchors.centerIn: parent
-                    size: card.expanded ? Theme.iconXl : Theme.iconMd
+                    size: card.showExpandedControls ? Theme.iconXl : Theme.iconMd
                     visible: !(card.art.length > 0 && artwork.status === Image.Ready)
                     name: Icons.music
                     color: Theme.secondaryContainerContent
@@ -797,8 +823,19 @@ Card {
                 anchors.right: compactControls.visible ? compactControls.left : parent.right
                 anchors.rightMargin: compactControls.visible ? 6 : 0
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: card.expanded ? 3 : 1
+                spacing: card.showExpandedControls ? 3 : 1
                 transform: Translate { id: metaSlide; x: 0 }
+                activeFocusOnTab: card.canOpenSourceApp
+                Accessible.role: card.canOpenSourceApp ? Accessible.Button : Accessible.Grouping
+                Accessible.name: card.canOpenSourceApp ? card.openAppLabel : ""
+                Accessible.onPressAction: if (card.canOpenSourceApp) card.openSourceApp()
+                Keys.onPressed: (event) => {
+                    if (card.canOpenSourceApp
+                        && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+                        card.openSourceApp()
+                        event.accepted = true
+                    }
+                }
 
                 HoverHandler {
                     enabled: card.canOpenSourceApp
@@ -833,27 +870,28 @@ Card {
                 Txt {
                     width: parent.width
                     role: "title"
-                    size: card.expanded ? 14 : 13
+                    size: card.showExpandedControls ? 14 : 13
                     text: card.title.length > 0 ? card.title : card.app
                     elide: Text.ElideRight
-                    maximumLineCount: card.expanded ? 2 : 1
-                    wrapMode: card.expanded ? Text.WordWrap : Text.NoWrap
+                    maximumLineCount: card.showExpandedControls ? 2 : 1
+                    wrapMode: card.showExpandedControls ? Text.WordWrap : Text.NoWrap
                 }
                 Txt {
                     width: parent.width
                     visible: card.artist.length > 0
                     role: "bodySmall"
-                    size: card.expanded ? 12 : 11
+                    size: card.showExpandedControls ? 12 : 11
                     muted: true
                     text: card.artist
                     elide: Text.ElideRight
                 }
             }
 
-            // Inline compact transport controls (shown when compact; -10s/+10s appear in expanded mode)
+            // Inline compact transport controls (shown when compact; -10s/+10s appear in Controls/Full)
             Row {
                 id: compactControls
-                visible: !card.expanded
+                objectName: "compactMediaControls"
+                visible: !card.showExpandedControls
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
@@ -907,7 +945,7 @@ Card {
                 id: bar
                 visible: progressRow.shown
                 width: parent.width
-                height: card.expanded ? 16 : 13
+                height: card.showExpandedControls ? 16 : 13
                 activeFocusOnTab: card.canSeek
                 Accessible.role: Accessible.Slider
                 Accessible.name: qsTr("Playback position")
@@ -1033,16 +1071,18 @@ Card {
 
         // ---- Expanded transport + volume + audio output controls ----
         Column {
+            objectName: "expandedMediaControls"
             width: parent.width
             spacing: 8
-            visible: card.expanded
-            opacity: card.expanded ? 1.0 : 0.0
+            visible: card.showExpandedControls
+            opacity: card.showExpandedControls ? 1.0 : 0.0
             Behavior on opacity {
                 enabled: !Theme.reduceMotion
                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
             }
 
             Row {
+                objectName: "expandedTransportRow"
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 10
 
@@ -1103,6 +1143,8 @@ Card {
 
             // Inline Volume slider + Phone Speaker audio routing pill
             Item {
+                objectName: "mediaVolumeRow"
+                visible: card.showVolumeBar
                 width: parent.width
                 height: 32
 
@@ -1285,14 +1327,19 @@ Card {
                 TapHandler { onTapped: card.switchSource("local") }
             }
         }
+        }
 
-        // ---- Every other player, in the list view (#869) ----
+        // ---- Every other player, in the list view (#869, #1109) ----
         Column {
+            id: otherSection
+            objectName: "otherPlayersSection"
             visible: card.listView && otherModel.count > 0
             width: parent.width
+            y: card.activeAtBottom ? 0 : (activeSection.implicitHeight + contentCol.spacing)
             spacing: 6
 
             Rectangle {
+                visible: !card.activeAtBottom
                 width: parent.width
                 height: 1
                 color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.12 : 0.10)
@@ -1460,6 +1507,13 @@ Card {
                     flick: otherList
                     inset: 0
                 }
+            }
+
+            Rectangle {
+                visible: card.activeAtBottom
+                width: parent.width
+                height: 1
+                color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.12 : 0.10)
             }
         }
     }

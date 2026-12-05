@@ -122,6 +122,12 @@ pub mod qobject {
         #[qproperty(QString, media_time)]
         /// Now playing's view: "player" or "list" (#869).
         #[qproperty(QString, media_view, cxx_name = "mediaView")]
+        /// Now playing's default layout: "compact", "controls" or "full" (#1106).
+        #[qproperty(QString, media_layout, cxx_name = "mediaLayout")]
+        /// Show the Open app button in Now playing's header (#1105).
+        #[qproperty(bool, media_show_open_app, cxx_name = "mediaShowOpenApp")]
+        /// Put the active player at the bottom of the all-players list (#1109).
+        #[qproperty(bool, media_active_at_bottom, cxx_name = "mediaActiveAtBottom")]
         /// Plain Now playing: the app's colours, no artwork glow (#909).
         #[qproperty(bool, media_solid_colour, cxx_name = "mediaSolidColour")]
         /// The order of this PC's player buttons: "auto", "alphabetical" or "custom" (#910).
@@ -711,6 +717,9 @@ pub struct PreferencesRust {
     ui_language: QString,
     media_time: QString,
     media_view: QString,
+    media_layout: QString,
+    media_show_open_app: bool,
+    media_active_at_bottom: bool,
     media_solid_colour: bool,
     media_player_order: QString,
     media_player_custom_order: QString,
@@ -909,6 +918,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_ui_language(QString::from(&shown));
         self.as_mut().set_media_time(QString::from(&settings.media_time));
         self.as_mut().set_media_view(QString::from(&settings.media_view));
+        self.as_mut().set_media_layout(QString::from(&settings.media_layout));
+        self.as_mut().set_media_show_open_app(settings.media_show_open_app);
+        self.as_mut().set_media_active_at_bottom(settings.media_active_at_bottom);
         self.as_mut().set_media_solid_colour(settings.media_solid_colour);
         self.as_mut().set_media_player_order(QString::from(&settings.media_player_order));
         let custom_order =
@@ -1069,6 +1081,9 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_comb_motion_changed(|p| p.save()).release();
         self.as_mut().on_media_time_changed(|p| p.save()).release();
         self.as_mut().on_media_view_changed(|p| p.save()).release();
+        self.as_mut().on_media_layout_changed(|p| p.save()).release();
+        self.as_mut().on_media_show_open_app_changed(|p| p.save()).release();
+        self.as_mut().on_media_active_at_bottom_changed(|p| p.save()).release();
         self.as_mut().on_media_solid_colour_changed(|p| p.save()).release();
         self.as_mut().on_media_player_order_changed(|p| p.save()).release();
         self.as_mut().on_media_player_custom_order_changed(|p| p.save()).release();
@@ -2478,6 +2493,9 @@ impl qobject::Preferences {
             language: String::from(&p.language),
             media_time: String::from(&p.media_time),
             media_view: crate::settings::normalize_media_view(&String::from(&p.media_view)),
+            media_layout: crate::settings::normalize_media_layout(&String::from(&p.media_layout)),
+            media_show_open_app: p.media_show_open_app,
+            media_active_at_bottom: p.media_active_at_bottom,
             media_solid_colour: p.media_solid_colour,
             media_player_order: crate::settings::normalize_media_player_order(&String::from(
                 &p.media_player_order,

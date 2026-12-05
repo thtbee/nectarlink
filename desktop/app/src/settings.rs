@@ -652,6 +652,19 @@ pub fn normalize_media_view(view: &str) -> String {
     if view == "list" { "list" } else { "player" }.to_owned()
 }
 
+/// Now playing's default layout (#1106): "compact", "controls" (5 transport
+/// buttons + progress bar, no volume slider), or "full" (with volume bar).
+pub fn normalize_media_layout(layout: &str) -> String {
+    match layout {
+        "controls" | "full" => layout.to_owned(),
+        _ => "compact".to_owned(),
+    }
+}
+
+fn default_media_layout() -> String {
+    "compact".into()
+}
+
 fn normalize_webcam_camera(cam: &str) -> String {
     if cam.trim().eq_ignore_ascii_case("front") { "front".to_owned() } else { "back".to_owned() }
 }
@@ -1521,6 +1534,15 @@ pub struct Settings {
     /// How Now playing shows its players (#869): "player" (one, with the
     /// player switcher) or "list" (the one on top, every other one listed).
     pub media_view: String,
+    /// Now playing's default layout (#1106): "compact", "controls" (extra
+    /// transport buttons without volume), or "full".
+    #[serde(default = "default_media_layout")]
+    pub media_layout: String,
+    /// Whether the Open app button shows in Now playing's header (#1105).
+    #[serde(default = "default_true")]
+    pub media_show_open_app: bool,
+    /// In the all-players list, place the active player at the bottom (#1109).
+    pub media_active_at_bottom: bool,
     /// Plain Now playing (#909): no artwork glow behind the card; it keeps
     /// the app's own colours.
     pub media_solid_colour: bool,
@@ -2013,6 +2035,9 @@ impl Default for Settings {
             language: String::new(),
             media_time: "remaining".into(),
             media_view: "player".into(),
+            media_layout: "compact".into(),
+            media_show_open_app: true,
+            media_active_at_bottom: false,
             media_solid_colour: false,
             media_player_order: "auto".into(),
             media_player_custom_order: Vec::new(),
@@ -2189,6 +2214,7 @@ impl Settings {
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
         self.media_view = normalize_media_view(&self.media_view);
+        self.media_layout = normalize_media_layout(&self.media_layout);
         self.media_player_order = normalize_media_player_order(&self.media_player_order);
         self.media_player_custom_order =
             normalize_player_ids(std::mem::take(&mut self.media_player_custom_order));
@@ -2569,6 +2595,9 @@ mod tests {
             language: "zh_CN".into(),
             media_time: "both".into(),
             media_view: "list".into(),
+            media_layout: "controls".into(),
+            media_show_open_app: false,
+            media_active_at_bottom: true,
             media_solid_colour: true,
             media_player_order: "custom".into(),
             media_player_custom_order: vec!["Spotify.exe".into(), "AIMP".into()],
@@ -2799,6 +2828,35 @@ mod tests {
         let settings = Settings { media_view: "list".into(), ..Settings::default() };
         settings.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()).media_view, "list");
+    }
+
+    #[test]
+    fn media_layout_and_options_default_and_round_trip() {
+        let dir = tempfile::tempdir().unwrap();
+        let def = Settings::default();
+        assert_eq!(def.media_layout, "compact");
+        assert!(def.media_show_open_app);
+        assert!(!def.media_active_at_bottom);
+
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mediaLayout": "bogus" }"#).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.media_layout, "compact");
+        assert!(loaded.media_show_open_app, "missing field keeps default true");
+        assert!(!loaded.media_active_at_bottom);
+
+        for layout in ["controls", "full"] {
+            let s = Settings {
+                media_layout: layout.into(),
+                media_show_open_app: false,
+                media_active_at_bottom: true,
+                ..Settings::default()
+            };
+            s.save(dir.path()).unwrap();
+            let got = Settings::load(dir.path());
+            assert_eq!(got.media_layout, layout);
+            assert!(!got.media_show_open_app);
+            assert!(got.media_active_at_bottom);
+        }
     }
 
     #[test]

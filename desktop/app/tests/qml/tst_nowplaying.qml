@@ -79,6 +79,9 @@ Item {
             listPicked.clear()
             moved.clear()
             Preferences.mediaView = "player"
+            Preferences.mediaLayout = "compact"
+            Preferences.mediaShowOpenApp = true
+            Preferences.mediaActiveAtBottom = false
             Preferences.mediaSolidColour = false
             Preferences.mediaPlayerOrder = "auto"
             card.chipFocusAfterMove = ""
@@ -391,6 +394,73 @@ Item {
             compare(MediaList.lastCommands[0].player, "com.music")
             compare(MediaList.lastCommands[0].action, "play")
             compare(listPicked.count, 0, "the button doesn't also pick the row")
+        }
+
+        // #1105: hiding the Open app header button keeps cover/title clicks working.
+        function test_hiding_open_app_button_keeps_cover_and_title_clickable() {
+            MediaList.canOpenApp = true
+            card.deviceId = "local"
+            card.playerId = "Spotify.exe"
+            card.app = "Spotify"
+            Preferences.mediaShowOpenApp = false
+            waitForRendering(card)
+
+            const openBtn = root.findByObjectName("openSourceAppBtn")
+            verify(openBtn !== null && !openBtn.visible, "header button hidden when setting is off")
+
+            const metaCol = root.findByObjectName("mediaMetaColumn")
+            verify(metaCol !== null)
+            mouseClick(metaCol)
+            compare(MediaList.lastCommands.length, 1)
+            compare(MediaList.lastCommands[0].action, "open_app")
+        }
+
+        // #1106: Controls layout shows 5 transport buttons without the volume bar.
+        function test_controls_layout_shows_extra_buttons_without_volume() {
+            Preferences.mediaLayout = "controls"
+            waitForRendering(card)
+
+            const compact = root.findByObjectName("compactMediaControls")
+            const expanded = root.findByObjectName("expandedMediaControls")
+            const volumeRow = root.findByObjectName("mediaVolumeRow")
+            const chevron = root.findByObjectName("expandMediaBtn")
+            verify(compact !== null && !compact.visible, "compact row hidden in Controls layout")
+            verify(expanded !== null && expanded.visible, "5-button transport row shown by default")
+            verify(volumeRow !== null && !volumeRow.visible, "volume bar omitted in Controls layout")
+
+            mouseClick(chevron)
+            waitForRendering(card)
+            verify(volumeRow.visible, "chevron reveals volume bar")
+
+            mouseClick(chevron)
+            waitForRendering(card)
+            verify(!volumeRow.visible && expanded.visible, "chevron returns to Controls layout")
+
+            Preferences.mediaLayout = "full"
+            waitForRendering(card)
+            verify(expanded.visible && volumeRow.visible, "Full layout opens with volume bar")
+        }
+
+        // #1109: Active player at bottom places other players above it in list view.
+        function test_active_player_at_bottom_reorders_sections_and_rows() {
+            card.allPlayers = [
+                root.player("local", "aimp", "AIMP", true),
+                root.player("local", "spotify", "Spotify", true, { title: "Playing other" }),
+                root.player("local", "vlc", "VLC", false, { title: "Paused other" })
+            ]
+            Preferences.mediaView = "list"
+            waitForRendering(card)
+
+            const activeSec = root.findByObjectName("activePlayerSection")
+            const otherSec = root.findByObjectName("otherPlayersSection")
+            verify(activeSec !== null && otherSec !== null && otherSec.visible)
+            verify(activeSec.y < otherSec.y, "default puts active player on top")
+            compare(card.otherPlayers.map(p => p.id), ["spotify", "vlc"])
+
+            Preferences.mediaActiveAtBottom = true
+            waitForRendering(card)
+            verify(otherSec.y < activeSec.y, "reversed puts other players above the active player")
+            compare(card.otherPlayers.map(p => p.id), ["vlc", "spotify"], "playing other sits closest to active")
         }
     }
 }

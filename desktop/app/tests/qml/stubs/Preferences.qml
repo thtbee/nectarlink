@@ -40,6 +40,9 @@ QtObject {
     property bool stubDiscordAvailable: false
     function discordPresenceAvailable() { return stubDiscordAvailable }
     property string mediaView: "player"
+    property string mediaLayout: "compact"
+    property bool mediaShowOpenApp: true
+    property bool mediaActiveAtBottom: false
     property bool mediaSolidColour: false
     property string mediaPlayerOrder: "auto"
     property string mediaPlayerCustomOrder: "[]"
