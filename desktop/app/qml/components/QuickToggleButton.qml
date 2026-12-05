@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
-import QtQuick.Controls as Controls
 import app.nectarlink
 
 // A small square toggle in Home's Phone controls: an icon with a short name
@@ -50,9 +49,35 @@ FocusScope {
         }
     }
 
-    Controls.ToolTip.visible: qhover.hovered && tip.length > 0
-    Controls.ToolTip.delay: 450
-    Controls.ToolTip.text: tip
+    // The tip on hover, drawn here: the app doesn't ship Qt Quick Controls'
+    // styles, so their ToolTip would leave the whole card unloaded.
+    Timer {
+        id: tipDelay
+        interval: 450
+        running: qhover.hovered && qbtn.tip.length > 0
+    }
+    Rectangle {
+        objectName: "toggleTip"
+        visible: qhover.hovered && qbtn.tip.length > 0 && !tipDelay.running
+        z: 20
+        width: Math.min(tipText.implicitWidth + 16, 260)
+        height: tipText.implicitHeight + 10
+        x: Math.round((qbtn.width - width) / 2)
+        y: -height - 6
+        radius: Theme.radiusSm
+        color: Theme.menuSurface
+        border.width: 1
+        border.color: Theme.outlineVariant
+        Txt {
+            id: tipText
+            x: 8
+            y: 5
+            width: parent.width - 16
+            role: "bodySmall"
+            wrapMode: Text.Wrap
+            text: qbtn.tip
+        }
+    }
 
     readonly property color fillColor: {
         if (active && available)
