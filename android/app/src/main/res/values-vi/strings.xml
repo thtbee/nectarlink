@@ -483,6 +483,8 @@
 <string name="pc_mirror_connecting">Đang kết nối với %1$s…</string>
 <string name="pc_mirror_capture_failed">Không thể chia sẻ màn hình. Hãy mở khóa PC, kiểm tra quyền chia sẻ và thử lại.</string>
 <string name="pc_mirror_source_unavailable">Nguồn này không khả dụng. Hãy chọn lại nội dung muốn chia sẻ.</string>
+<string name="pc_mirror_secure_screen">Windows đang yêu cầu cấp quyền trên PC. Hãy trả lời tại đó rồi quyền điều khiển sẽ trở lại.</string>
+<string name="pc_mirror_pc_locked">PC đang bị khóa. Hãy mở khóa tại đó rồi quyền điều khiển sẽ trở lại.</string>
 <string name="pc_mirror_fullscreen">Toàn màn hình</string>
 <string name="pc_mirror_zoom">Thu phóng</string>
 <string name="pc_mirror_exit_fullscreen">Thoát toàn màn hình</string>

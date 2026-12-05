@@ -486,6 +486,8 @@
     <string name="pc_mirror_connecting">Подключение к %1$s…</string>
     <string name="pc_mirror_capture_failed">Не удалось показать экран. Разблокируйте ПК, проверьте разрешения на показ экрана и попробуйте снова.</string>
     <string name="pc_mirror_source_unavailable">Этот источник недоступен. Выберите, чем поделиться, ещё раз.</string>
+    <string name="pc_mirror_secure_screen">Windows запрашивает разрешение на ПК. Ответьте там, и управление вернётся.</string>
+    <string name="pc_mirror_pc_locked">ПК заблокирован. Разблокируйте его там, и управление вернётся.</string>
     <string name="pc_mirror_fullscreen">Полный экран</string>
     <string name="pc_mirror_zoom">Масштаб</string>
     <string name="pc_mirror_exit_fullscreen">Выйти из полноэкранного режима</string>

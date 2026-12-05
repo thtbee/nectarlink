@@ -69,6 +69,7 @@ With **Share PC screen to phone** and **Remote mouse, keyboard & Deck** on for t
 - **Choose what to share** (on a Windows PC) opens a picker with a preview of each screen. Its **Applications** tab lists the PC's open app windows: pick one and the phone shows only that app, view-only and without sound. If an app closes while you watch, the phone asks you to pick again.
 - The quality button sets the resolution (480p, 720p or 1080p) and the frame rate (15, 30 or 60 fps). The phone's **Settings › Screen** sets what a new stream starts with. If the PC sets its own under **Settings › Screen › This PC's screen on your phones**, the PC's choice wins.
 - On a Windows PC with more than one screen, **Screen** goes to the next one. You can also swipe sideways on the picture with three fingers: left for the next screen, right for the one before. Let go before a quarter of the way to stay where you are. A small bar at the top of the picture shows one shape per screen, with the one on show lit.
+- On Windows, User Account Control prompts, the Ctrl+Alt+Del screen and the lock screen run on Windows' secure desktop, which an app running as your user cannot view or control. While one is up, the phone holds the last picture and says why; once you answer or unlock it on the PC, the picture and control come back on their own. Windows also blocks a normal app from clicking or typing into an elevated (administrator) window until focus moves to a normal window.
 
 #### Gamepad
 

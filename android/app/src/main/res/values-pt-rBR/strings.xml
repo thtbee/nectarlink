@@ -490,6 +490,8 @@
     <string name="pc_mirror_connecting">Conectando a %1$s…</string>
     <string name="pc_mirror_capture_failed">Falha ao compartilhar a tela. Desbloqueie o PC, confira as permissões de compartilhamento e tente novamente.</string>
     <string name="pc_mirror_source_unavailable">Esta fonte não está disponível. Escolha novamente o que compartilhar.</string>
+    <string name="pc_mirror_secure_screen">O Windows está pedindo permissão no PC. Responda lá para o controle voltar.</string>
+    <string name="pc_mirror_pc_locked">O PC está bloqueado. Desbloqueie lá para o controle voltar.</string>
     <string name="pc_mirror_fullscreen">Tela inteira</string>
     <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Sair da tela inteira</string>

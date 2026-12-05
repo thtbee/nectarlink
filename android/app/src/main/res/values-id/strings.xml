@@ -1863,6 +1863,8 @@
     <string name="settings_reset_home_all_hint">Mengembalikan kartu dan urutan bawaan untuk setiap perangkat yang dipasangkan.</string>
     <string name="settings_reset_home_all_snackbar">Beranda diatur ulang di semua perangkat</string>
     <string name="pc_mirror_source_unavailable">Sumber ini tidak tersedia. Pilih lagi yang ingin dibagikan.</string>
+    <string name="pc_mirror_secure_screen">Windows meminta izin di PC. Jawab di sana, lalu kontrol akan kembali.</string>
+    <string name="pc_mirror_pc_locked">PC terkunci. Buka kunci di sana, lalu kontrol akan kembali.</string>
     <string name="pc_mirror_zoom">Perbesar</string>
     <string name="pc_mirror_choose_source">Pilih yang ingin dibagikan</string>
     <string name="pc_mirror_entire_screen">Seluruh layar</string>

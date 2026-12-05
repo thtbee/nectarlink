@@ -489,6 +489,8 @@
     <string name="pc_mirror_connecting">Bağlanılıyor: %1$s…</string>
     <string name="pc_mirror_capture_failed">Ekran paylaşımı başarısız oldu. Bilgisayarın kilidini açın, paylaşım izinlerini kontrol edin ve tekrar deneyin.</string>
     <string name="pc_mirror_source_unavailable">Bu kaynak kullanılamıyor. Ne paylaşmak istediğinizi tekrar seçin.</string>
+    <string name="pc_mirror_secure_screen">Windows bilgisayarda izin istiyor. Oradan yanıtlayın, ardından kontrol geri gelir.</string>
+    <string name="pc_mirror_pc_locked">Bilgisayar kilitli. Kilidi oradan açın, ardından kontrol geri gelir.</string>
     <string name="pc_mirror_fullscreen">Tam ekran</string>
     <string name="pc_mirror_zoom">Yakınlaştır</string>
     <string name="pc_mirror_exit_fullscreen">Tam ekrandan çık</string>

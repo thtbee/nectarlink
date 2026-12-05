@@ -97,6 +97,15 @@ mod imp {
     #[cfg(any(windows, target_os = "linux"))]
     const FIND_WINDOW: Duration = Duration::from_secs(5);
 
+    /// How often sharing the screen looks whether Windows shows its secure
+    /// desktop (#1110), and how long it waits between looks while it does.
+    #[cfg(windows)]
+    const DESKTOP_LOOK_EVERY: Duration = Duration::from_millis(200);
+
+    /// How long the capture thread waits for a status to go out to the phone.
+    #[cfg(windows)]
+    const NOTICE_TIMEOUT: Duration = Duration::from_secs(2);
+
     /// The lowest bitrate the stream backs off to on a slow link (encoders
     /// go no lower).
     #[cfg(any(windows, target_os = "linux"))]
@@ -325,6 +334,12 @@ mod imp {
             win::input::set_absolute_area(active.area);
         }
         if !remote_input_allowed(*peer) {
+            return;
+        }
+        // Nothing from here reaches Windows' secure desktop (a UAC prompt, the
+        // lock screen, #1110): input waits, and carries on once it's gone.
+        #[cfg(windows)]
+        if !win::input::desktop_ready() {
             return;
         }
         let _ = crate::input_share::enter_remote(*peer);
@@ -3598,6 +3613,32 @@ mod imp {
         let mut gpu_nv12: Option<GpuFrameConverter> = None;
         #[cfg(windows)]
         let mut gpu_pipeline_disabled = false;
+        // Windows' secure desktop (#1110): whether it's up, which status the
+        // phone has for it (the lock screen or not), and when it was last
+        // looked for (`None`: look now, as when duplication was just lost).
+        #[cfg(windows)]
+        let mut secure_desktop = win::secure_desktop::Watch::new();
+        #[cfg(windows)]
+        let mut told_locked: Option<bool> = None;
+        #[cfg(windows)]
+        let mut desktop_looked: Option<Instant> = None;
+        #[cfg(windows)]
+        let mut dxgi_lost_at: Option<Instant> = None;
+        // Statuses go out in order, from this thread: "back" never overtakes
+        // the prompt it ends.
+        #[cfg(windows)]
+        let tell_viewer = |code: &'static str| {
+            let sent = runtime.block_on(async {
+                tokio::time::timeout(
+                    NOTICE_TIMEOUT,
+                    node.mirror_notice(peer, nectarlink_core::MIRROR_SCREEN, code),
+                )
+                .await
+            });
+            if !matches!(sent, Ok(Ok(()))) {
+                tracing::debug!(peer = %peer.short(), code, "couldn't tell the phone about the PC's desktop");
+            }
+        };
         #[cfg(target_os = "linux")]
         let mut capture_failed = None;
         #[cfg(target_os = "linux")]
@@ -3633,6 +3674,58 @@ mod imp {
                     gpu_nv12 = None;
                     stream_dims = None;
                     encoder = None;
+                }
+            }
+
+            // Windows' secure desktop (a UAC prompt, Ctrl+Alt+Del, the lock
+            // screen) can be neither captured nor controlled from here (#1110).
+            // While it's up, nothing goes out: the phone keeps the last picture
+            // and says why, instead of a black one, and capture doesn't drop to
+            // GDI and another encoder for it. Once the user's own desktop is
+            // back, a new duplication and a keyframe pick the picture up again;
+            // input carries on through `desktop_ready`, which lets go of
+            // anything held from before.
+            #[cfg(windows)]
+            if chosen_window.is_none() && watched.is_none() {
+                if desktop_looked.is_none_or(|at| at.elapsed() >= DESKTOP_LOOK_EVERY) {
+                    desktop_looked = Some(Instant::now());
+                    let shown = !win::input::desktop_ready();
+                    match secure_desktop.observe(shown) {
+                        Some(win::secure_desktop::Change::Shown) => {
+                            tracing::info!(peer = %peer.short(), "Windows shows its secure desktop; sharing waits for it");
+                            dxgi_capture = None;
+                            dxgi_wait_started = None;
+                            gpu_nv12 = None;
+                        }
+                        Some(win::secure_desktop::Change::Gone) => {
+                            tracing::info!(peer = %peer.short(), "the desktop is back; sharing it again");
+                            told_locked = None;
+                            tell_viewer(nectarlink_core::MIRROR_NOTICE_PC_DESKTOP_BACK);
+                            dxgi_capture = None;
+                            dxgi_retry_after = None;
+                            dxgi_wait_started = None;
+                            gpu_nv12 = None;
+                            force_keyframe.store(true, Ordering::SeqCst);
+                        }
+                        None => {}
+                    }
+                    if secure_desktop.shown() {
+                        // Asked at each look: Windows can mark the session
+                        // locked a moment after the lock screen shows.
+                        let locked = win::unlock::this_session_locked();
+                        if told_locked != Some(locked) {
+                            told_locked = Some(locked);
+                            tell_viewer(if locked {
+                                nectarlink_core::MIRROR_NOTICE_PC_LOCKED
+                            } else {
+                                nectarlink_core::MIRROR_NOTICE_PC_SECURE_SCREEN
+                            });
+                        }
+                    }
+                }
+                if secure_desktop.shown() {
+                    std::thread::sleep(DESKTOP_LOOK_EVERY);
+                    continue;
                 }
             }
 
@@ -3712,6 +3805,12 @@ mod imp {
                     Err(error) => {
                         tracing::debug!(%error, "DXGI desktop duplication unavailable; using GDI fallback");
                         dxgi_retry_after = Some(Instant::now() + Duration::from_secs(3));
+                        // Refused on the secure desktop: a look at it first,
+                        // which holds sharing instead of falling back.
+                        if win::secure_desktop::may_be_desktop_switch(error.code()) {
+                            desktop_looked = None;
+                            continue;
+                        }
                     }
                 }
             }
@@ -3916,6 +4015,23 @@ mod imp {
                             } else {
                                 wait_for_frame = true;
                             }
+                        }
+                        Err(error)
+                            if win::secure_desktop::may_be_desktop_switch(error.code())
+                                && dxgi_lost_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(2)) =>
+                        {
+                            // The desktop switched (Windows' secure desktop,
+                            // #1110) or its display mode changed: a look at the
+                            // desktop, then a new duplication, not GDI. Lost
+                            // again straight away, it falls back as below.
+                            tracing::info!(%error, "DXGI screen capture lost; starting it again");
+                            dxgi_lost_at = Some(Instant::now());
+                            dxgi_capture = None;
+                            dxgi_wait_started = None;
+                            dxgi_retry_after = None;
+                            gpu_nv12 = None;
+                            desktop_looked = None;
+                            wait_for_frame = true;
                         }
                         Err(error) => {
                             tracing::info!(%error, "DXGI screen capture unavailable; falling back to GDI");

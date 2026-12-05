@@ -837,6 +837,15 @@ pub enum Event {
     PcMirrorCaptureFailed {
         id: String,
     },
+    /// Windows shows its secure desktop on the PC whose screen this phone
+    /// views (`on`): a UAC prompt or Ctrl+Alt+Del, or with `locked` the lock
+    /// screen. Its picture holds and input waits until it's answered on the
+    /// PC. `on: false` when the PC's own desktop is back (#1110).
+    PcMirrorSecureScreen {
+        id: String,
+        on: bool,
+        locked: bool,
+    },
     /// The persistent outgoing send queue changed.
     QueueChanged,
     /// Pending outgoing queue items were dropped because the peer was unpaired.
@@ -2989,6 +2998,17 @@ impl Event {
                 if code == core::MIRROR_NOTICE_PC_CAPTURE_FAILED =>
             {
                 Event::PcMirrorCaptureFailed { id: device.to_string() }
+            }
+            NodeEvent::MirrorNotice { device, session: core::MIRROR_SCREEN, code }
+                if code == core::MIRROR_NOTICE_PC_SECURE_SCREEN
+                    || code == core::MIRROR_NOTICE_PC_LOCKED
+                    || code == core::MIRROR_NOTICE_PC_DESKTOP_BACK =>
+            {
+                Event::PcMirrorSecureScreen {
+                    id: device.to_string(),
+                    on: code != core::MIRROR_NOTICE_PC_DESKTOP_BACK,
+                    locked: code == core::MIRROR_NOTICE_PC_LOCKED,
+                }
             }
             NodeEvent::Webcam { device, on } => Event::Webcam { id: device.to_string(), on },
             NodeEvent::CameraCaptureRequested { .. }
@@ -7101,6 +7121,25 @@ mod tests {
             modified: 1_700_000_000,
         };
         assert_eq!(entry.kind, "file");
+    }
+
+    #[test]
+    fn the_pcs_secure_desktop_comes_and_goes_on_its_screen_only() {
+        let id = DeviceId([9u8; 32]);
+        let notice = |session, code: &str| {
+            Event::from_node(NodeEvent::MirrorNotice { device: id, session, code: code.into() })
+        };
+        let secure = |on, locked| Some(Event::PcMirrorSecureScreen { id: id.to_string(), on, locked });
+        assert_eq!(notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_SECURE_SCREEN), secure(true, false));
+        assert_eq!(notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_LOCKED), secure(true, true));
+        assert_eq!(notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_DESKTOP_BACK), secure(false, false));
+        assert_eq!(
+            notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_CAPTURE_FAILED),
+            Some(Event::PcMirrorCaptureFailed { id: id.to_string() })
+        );
+        // An app window's session, or a code this phone doesn't know, says nothing.
+        assert_eq!(notice(3, core::MIRROR_NOTICE_PC_SECURE_SCREEN), None);
+        assert_eq!(notice(core::MIRROR_SCREEN, "something_new"), None);
     }
 }
 

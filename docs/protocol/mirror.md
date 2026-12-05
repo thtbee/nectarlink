@@ -134,7 +134,10 @@ means 0, so PCs and phones that predate sessions work as before.
   `input_blocked` when it refuses the PC's taps and keys (Xiaomi, Redmi and
   POCO phones do until **USB debugging (Security settings)** is on). A PC
   sends `pc_capture_failed` for session 0 if it cannot start or continue
-  sharing its screen. Viewers ignore unknown codes and send no reply.
+  sharing its screen, `pc_secure_screen` when Windows switches to its secure
+  desktop (such as a UAC prompt or Ctrl+Alt+Del), `pc_locked` when the lock
+  screen holds the secure desktop, and `pc_desktop_back` once the user's own
+  desktop returns. Viewers ignore unknown codes and send no reply.
 - `mirror.displays` (phone → PC): the PC's screens, its main one first, at
   most 16. Only to a PC offering `mirror.displays` that shares its screen
   with this phone. The phone names one in `mirror.start`'s `display` for a

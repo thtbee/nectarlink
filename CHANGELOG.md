@@ -525,6 +525,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Controlling a Windows PC comes back after a UAC prompt or lock screen.** While Windows shows
+  its secure desktop (a User Account Control prompt, Ctrl+Alt+Del or the lock screen), NectarLink
+  cannot view or control it, so the phone now holds the last picture with a note explaining why
+  instead of dropping into a blank capture. Once you answer the prompt or unlock the PC, screen
+  sharing restarts with a fresh frame and any held mouse button or app switcher state is released
+  so taps and keys work again without restarting the session. Thanks to
+  [@boussaidii](https://github.com/boussaidii) for reporting it
+  ([#1110](https://github.com/thtbee/nectarlink/issues/1110)).
 - **A click in Apps no longer opens an app's menu instead of the app.** Once Elevated stopped on
   the phone, the phone still offered to look after its apps, so **Apps** kept listing them and a
   click opened the app's menu (App info, Force stop and so on) rather than the app. The phone now

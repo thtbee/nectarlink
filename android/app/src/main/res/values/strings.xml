@@ -496,6 +496,8 @@
     <string name="pc_mirror_connecting">Connecting to %1$s…</string>
     <string name="pc_mirror_capture_failed">Screen sharing failed. Unlock the PC, check its sharing permissions and try again.</string>
     <string name="pc_mirror_source_unavailable">This source is unavailable. Choose what to share again.</string>
+    <string name="pc_mirror_secure_screen">Windows is asking for permission on the PC. Answer it there, then control comes back.</string>
+    <string name="pc_mirror_pc_locked">The PC is locked. Unlock it there, then control comes back.</string>
     <string name="pc_mirror_fullscreen">Full screen</string>
     <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Exit full screen</string>

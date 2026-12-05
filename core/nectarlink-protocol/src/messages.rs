@@ -1623,6 +1623,16 @@ pub mod mirror {
     pub const NOTICE_INPUT_BLOCKED: &str = "input_blocked";
     /// `mirror.notice`: the PC could not start or continue sharing its screen.
     pub const NOTICE_PC_CAPTURE_FAILED: &str = "pc_capture_failed";
+    /// `mirror.notice`: Windows shows its secure desktop on the PC (a UAC
+    /// prompt or Ctrl+Alt+Del), which no app running as the user can share or
+    /// control. The picture holds and input waits until it's answered on the
+    /// PC; `pc_desktop_back` follows (#1110).
+    pub const NOTICE_PC_SECURE_SCREEN: &str = "pc_secure_screen";
+    /// `mirror.notice`: as `pc_secure_screen`, for the PC's lock screen.
+    pub const NOTICE_PC_LOCKED: &str = "pc_locked";
+    /// `mirror.notice`: the PC's own desktop is back after `pc_secure_screen`
+    /// or `pc_locked`: the picture and input carry on.
+    pub const NOTICE_PC_DESKTOP_BACK: &str = "pc_desktop_back";
     /// Offered by PCs that list their screens (`mirror.displays`) and share
     /// the one a phone picks (`MirrorStart::display`).
     pub const DISPLAYS: &str = "mirror.displays";
@@ -9161,6 +9171,16 @@ name"
         let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();
         let decoded: MirrorNotice = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(decoded, notice);
+        // The PC's secure desktop (#1110) goes in the same short codes.
+        for code in
+            [mirror::NOTICE_PC_SECURE_SCREEN, mirror::NOTICE_PC_LOCKED, mirror::NOTICE_PC_DESKTOP_BACK]
+        {
+            let notice = MirrorNotice { session: mirror::SCREEN, code: code.into() };
+            assert!(notice.is_valid(), "{code}");
+            let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();
+            let decoded: MirrorNotice = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+            assert_eq!(decoded, notice);
+        }
         for code in ["", "Input_Blocked", "input blocked", &"a".repeat(33), "über"] {
             assert!(!MirrorNotice { session: 0, code: code.into() }.is_valid(), "{code}");
         }

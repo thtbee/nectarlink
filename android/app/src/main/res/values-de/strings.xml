@@ -489,6 +489,8 @@
     <string name="pc_mirror_connecting">%1$s wird verbunden…</string>
     <string name="pc_mirror_capture_failed">Die Bildschirmfreigabe ist fehlgeschlagen. Entsperre den PC, prüfe die Freigabeberechtigungen und versuche es erneut.</string>
     <string name="pc_mirror_source_unavailable">Diese Quelle ist nicht verfügbar. Wähle erneut aus, was du teilen möchtest.</string>
+    <string name="pc_mirror_secure_screen">Windows fragt auf dem PC nach einer Berechtigung. Bestätige sie dort, dann kehrt die Steuerung zurück.</string>
+    <string name="pc_mirror_pc_locked">Der PC ist gesperrt. Entsperre ihn dort, dann kehrt die Steuerung zurück.</string>
     <string name="pc_mirror_fullscreen">Vollbild</string>
     <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Vollbild beenden</string>

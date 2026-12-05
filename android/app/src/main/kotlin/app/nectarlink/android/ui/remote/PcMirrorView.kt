@@ -693,6 +693,7 @@ fun PcMirrorView(
 
     val mirrorConfig by core.pcMirrorConfig.collectAsStateWithLifecycle()
     val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
+    val secureScreenState by core.pcMirrorSecureScreen.collectAsStateWithLifecycle()
     val captureFailed = failedPc == pcId
     val chooseAfterFailure = onChooseSource
     val activeConfig = mirrorConfig?.takeIf { it.pcId == pcId }
@@ -704,6 +705,7 @@ fun PcMirrorView(
     var soundOn by remember { mutableStateOf(PcViewerSound.isOn(context)) }
     val withSound = PcViewerSound.asks(soundOn, watching = watch != null || window != null, pcSends = pcSendsSound)
     val controlsEnabled = watch == null && window == null
+    val secureScreen = secureScreenState?.takeIf { it.pcId == pcId && controlsEnabled }
     val inlineWindow = window != null && !isFullScreen
     var showKeyboardBar by rememberSaveable { mutableStateOf(false) }
     // Full screen only: Touch (direct taps) or Mouse (pointer ring dragged like a touchpad).
@@ -806,19 +808,26 @@ fun PcMirrorView(
     // The picture shows another screen's card until its first frame: a click
     // now would land on the screen it switched away from.
     fun leftClick() {
-        if (!controlsEnabled || !hasRenderedFrame || captureFailed || swipe.awaitingFrame) return
+        if (!controlsEnabled || !hasRenderedFrame || captureFailed || swipe.awaitingFrame || secureScreen != null) return
         val p = pointerPos
         core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.DOWN, p.x, p.y))
         core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.UP, p.x, p.y))
     }
 
     fun rightClick(status: ((Core.RemoteAccess) -> Unit)? = null) {
-        if (!controlsEnabled || !hasRenderedFrame || captureFailed || swipe.awaitingFrame) return
+        if (!controlsEnabled || !hasRenderedFrame || captureFailed || swipe.awaitingFrame || secureScreen != null) return
         if (mouseActive) {
             val p = pointerPos
             core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.MOVE, p.x, p.y))
         }
         core.remoteButton(pcId, "right", "click", status)
+    }
+
+    LaunchedEffect(secureScreen != null) {
+        if (secureScreen != null) {
+            pressRef.press?.release()
+            mouseHolding = false
+        }
     }
 
     LaunchedEffect(mouseActive) {
@@ -1487,7 +1496,7 @@ fun PcMirrorView(
     val screenA11yLabel = stringResource(R.string.pc_mirror_screen_desc, shownScreen + 1, displays.size)
     val canUseVideo = canView && hasRenderedFrame && !captureFailed
     val currentCanZoom by rememberUpdatedState(canUseVideo)
-    val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame
+    val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame && secureScreen == null
     val currentCanSendInput by rememberUpdatedState(canSendInput)
 
     // Unified Box -> Row -> Column so AndroidView(TextureView) stays in the exact same
@@ -2007,12 +2016,14 @@ fun PcMirrorView(
                 }
 
                 // A switch keeps its own card up instead.
-                if ((!hasRenderedFrame && !swipe.awaitingFrame) || captureFailed) {
+                if ((!hasRenderedFrame && !swipe.awaitingFrame) || captureFailed || secureScreen != null) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
                             .align(Alignment.Center)
+                            .widthIn(max = 360.dp)
+                            .padding(horizontal = 16.dp)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
                             .padding(horizontal = 20.dp, vertical = 16.dp),
                     ) {
@@ -2037,6 +2048,17 @@ fun PcMirrorView(
                                     Text(stringResource(R.string.action_try_again))
                                 }
                             }
+                        } else if (secureScreen != null) {
+                            Text(
+                                text = stringResource(
+                                    if (secureScreen.locked) R.string.pc_mirror_pc_locked
+                                    else R.string.pc_mirror_secure_screen,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
                         } else {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(28.dp),

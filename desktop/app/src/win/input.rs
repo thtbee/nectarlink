@@ -261,6 +261,29 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
     }
 }
 
+/// Whether the secure desktop was up at the last look from [`desktop_ready`].
+static DESKTOP: Mutex<crate::win::secure_desktop::Watch> =
+    Mutex::new(crate::win::secure_desktop::Watch::new());
+
+/// Whether the phone's input can reach the PC now: not while Windows shows
+/// its secure desktop (a UAC prompt, Ctrl+Alt+Del, the lock screen, #1110),
+/// which takes no input from this app. A button press or the app switcher's
+/// Alt sent before it came up never got its release there, so on the way
+/// back to the user's own desktop they're let go first, and the next tap
+/// lands as a tap.
+pub fn desktop_ready() -> bool {
+    use crate::win::secure_desktop::{Change, InputDesktop, input_desktop};
+    let shown = input_desktop() == InputDesktop::Secure;
+    // Held while letting go, so a press that comes in right then waits and
+    // isn't let go too.
+    let mut desktop = DESKTOP.lock().unwrap_or_else(|e| e.into_inner());
+    if desktop.observe(shown) == Some(Change::Gone) {
+        release_held_buttons();
+        close_switcher();
+    }
+    !shown
+}
+
 /// Releases any mouse buttons still held down by remote input.
 pub fn release_held_buttons() {
     let (left, right, middle) = {

@@ -499,6 +499,8 @@
     <string name="pc_mirror_connecting">Łączenie z %1$s…</string>
     <string name="pc_mirror_capture_failed">Nie udało się udostępnić ekranu. Odblokuj komputer, sprawdź uprawnienia do udostępniania i spróbuj ponownie.</string>
     <string name="pc_mirror_source_unavailable">To źródło jest niedostępne. Wybierz ponownie, co chcesz udostępnić.</string>
+    <string name="pc_mirror_secure_screen">Windows prosi o uprawnienia na komputerze. Odpowiedz na nim, a sterowanie wróci.</string>
+    <string name="pc_mirror_pc_locked">Komputer jest zablokowany. Odblokuj go na miejscu, a sterowanie wróci.</string>
     <string name="pc_mirror_fullscreen">Pełny ekran</string>
     <string name="pc_mirror_zoom">Powiększenie</string>
     <string name="pc_mirror_exit_fullscreen">Wyjdź z pełnego ekranu</string>

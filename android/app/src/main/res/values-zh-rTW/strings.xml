@@ -475,6 +475,8 @@
     <string name="pc_mirror_connecting">正在連線到 %1$s…</string>
     <string name="pc_mirror_capture_failed">螢幕分享失敗。請解鎖電腦，檢查分享權限後重試。</string>
     <string name="pc_mirror_source_unavailable">此分享來源不可用。請重新選擇要分享的內容。</string>
+    <string name="pc_mirror_secure_screen">Windows 正在電腦上要求權限。在電腦上回應後即可恢復控制。</string>
+    <string name="pc_mirror_pc_locked">電腦已鎖定。在電腦上解鎖後即可恢復控制。</string>
     <string name="pc_mirror_fullscreen">全螢幕</string>
     <string name="pc_mirror_zoom">縮放</string>
     <string name="pc_mirror_exit_fullscreen">離開全螢幕</string>
