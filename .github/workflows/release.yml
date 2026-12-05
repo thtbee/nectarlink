@@ -94,5 +94,11 @@ jobs:
           python3 ../source/.github/scripts/release-notes.py changelog "${GITHUB_REF_NAME#v}" \
             ../source/CHANGELOG.md > notes.md || true
           if [ -s notes.md ]; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk *-symbols.zip install.sh SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk install.sh SHA256SUMS.txt \
             --repo "${{ github.repository }}" --draft "${notes[@]}" --title "$title"
+          # The debug symbols and the R8 mapping read crash reports from this release
+          # (#532). They stay in a draft only maintainers see; publishing the release
+          # leaves this one as a draft.
+          gh release create "symbols-$GITHUB_REF_NAME" *-symbols.zip \
+            --repo "${{ github.repository }}" --draft \
+            --title "Symbols for ${GITHUB_REF_NAME#v}" --notes "Debug symbols and the R8 mapping for ${GITHUB_REF_NAME#v}, to read crash reports. Not for download."

@@ -192,9 +192,15 @@ jobs:
             "$compare" \
             "" \
             "Trying it out? Tell us how it goes in the Hive on Discord: https://discord.gg/AA2Dp8PYqf" > notes.md
-          gh release create "v$VERSION" *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.apk *-symbols.zip install.sh SHA256SUMS.txt \
+          gh release create "v$VERSION" *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.apk install.sh SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease \
             --title "Nightly $NUMBER · $NAME ($VERSION)" --notes-file notes.md
+          # The debug symbols and the R8 mapping read crash reports from this build
+          # (#532). They go in a draft release only maintainers see, not on the
+          # public page.
+          gh release create "symbols-v$VERSION" *-symbols.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --draft \
+            --title "Symbols for $VERSION" --notes "Debug symbols and the R8 mapping for $VERSION, to read crash reports. Not for download."
       - name: Point the nightly feed at it
         env:
           FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}

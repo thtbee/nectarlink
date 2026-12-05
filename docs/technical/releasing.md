@@ -17,8 +17,12 @@ by the `Release` workflow's draft job:
 | `Nectarlink-<version>-linux-aarch64-cli.tar.gz` | The `linux-arm64-cli` job runs `desktop/packaging/linux/build-cli-tarball.sh` on Ubuntu 24.04 ARM, checks the extracted binary, and includes its GPL-3.0-or-later license |
 | `install.sh` | The one-line Linux install, from `desktop/packaging/linux/install.sh` |
 | `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM, signed with the release key and checked with `apksigner verify` |
-| `Nectarlink-<version>-windows-x64-symbols.zip`, `-windows-arm64-symbols.zip`, `-android-symbols.zip` | The Windows and Android jobs: debug symbols and the R8 mapping, so crash dumps and stack traces can be read |
-| `SHA256SUMS.txt` | The draft job, over every file above except the symbols |
+| `SHA256SUMS.txt` | The draft job, over every file above |
+
+The Windows and Android jobs also make `Nectarlink-<version>-windows-x64-symbols.zip`,
+`-windows-arm64-symbols.zip` and `-android-symbols.zip`: debug symbols and the R8 mapping, so crash
+dumps and stack traces from that build can be read. They aren't on the public release: each
+version's go in a draft release, `symbols-v<version>`, that only maintainers can see.
 
 Each app's updater needs its own file and `SHA256SUMS.txt`: it only
 accepts an installer that `SHA256SUMS.txt` lists with a matching hash.
