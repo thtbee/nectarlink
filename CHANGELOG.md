@@ -528,7 +528,9 @@ change things that need a step from you, and its notes say so.
 - **Dialog buttons no longer clip their glow or shadow at the sheet edge.** Primary buttons along
   the right or bottom edge of a modal sheet (such as **Allow** on the PC control prompt) had their
   Hive halo, Graphite shadow, and focus ring cut flat by the sheet's scroll area. Modal sheets now
-  keep breathing room inside the clip while keeping the same card padding.
+  keep breathing room inside the clip while keeping the same card padding. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1115](https://github.com/thtbee/nectarlink/pull/1115)).
 - **Controlling a Windows PC comes back after a UAC prompt or lock screen.** While Windows shows
   its secure desktop (a User Account Control prompt, Ctrl+Alt+Del or the lock screen), NectarLink
   cannot view or control it, so the phone now holds the last picture with a note explaining why
