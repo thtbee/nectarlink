@@ -130,6 +130,9 @@ Item {
             menu.chosen("delete")
             menu.close()
             compare(Photos.deleted.length, 0, "nothing goes before the question")
+            verify(page.actionDialogOpen, "it asks")
+            keyClick(Qt.Key_Escape)
+            tryCompare(page, "actionDialogOpen", false)
         }
 
         function test_moving_on_forgets_the_question() {
