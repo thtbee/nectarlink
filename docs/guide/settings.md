@@ -339,7 +339,7 @@ Language, startup, the tray and Nectar Island.
 | **Keep out of the way** *(Windows, shown when Nectar Island is On)* | **On** | With a window under it, the pill gets small and clicks go through to the window; rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls. |
 | **Island size** *(shown when Nectar Island is On)* | `Small`, `Normal` (default), `Large` | How big the Island is, on top of App size. |
 
-**Quit NectarLink** sits at the foot of the sidebar, or after the last section on one page. It asks first only when quitting would stop something, such as a file still sending, a call or screen sharing, and says what. `Ctrl+Q` (`Cmd+Q` on a Mac), the tray menu, a right-click on Nectar Island and the Command Palette quit the same way.
+**Quit NectarLink** sits in its own card at the foot of **General**. It asks first only when quitting would stop something, such as a file still sending, a call or screen sharing, and says what. `Ctrl+Q` (`Cmd+Q` on a Mac), the tray menu, a right-click on Nectar Island and the Command Palette quit the same way.
 
 ---
 

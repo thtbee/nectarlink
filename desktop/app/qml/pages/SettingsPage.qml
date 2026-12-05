@@ -241,9 +241,9 @@ Item {
         // Sections by name too, so "camera" finds Camera.
         for (let i = 0; i < categories.length; i++)
             rows.push({ section: categories[i].id, title: categories[i].title, description: categories[i].subtitle, item: null })
-        // Quit NectarLink, at the foot of the sidebar or the page.
-        rows.push({ section: "quit", title: qsTr("Quit NectarLink"),
-                    description: qsTr("Stop running on this PC until you open it again"), item: null,
+        // Quit NectarLink, at the foot of General.
+        rows.push({ section: "general", title: qsTr("Quit NectarLink"),
+                    description: qsTr("Stop running on this PC until you open it again"), item: quitFooter,
                     keywords: "quit exit close stop shut down " + qsTr("quit exit close stop shut down") })
         const matches = (row) => {
             const text = (row.title + " " + row.description + " " + (row.keywords || "") + " "
@@ -328,6 +328,10 @@ Item {
             const pos = row.mapToItem(column, 0, 0)
             const max = Math.max(0, contentFlickable.contentHeight - contentFlickable.height)
             contentFlickable.contentY = Math.max(0, Math.min(max, pos.y + column.y - 24))
+            if (row === quitFooter) {
+                quitFooter.flash()
+                return
+            }
             rowFlash.x = pos.x - 6
             rowFlash.y = pos.y - 4
             rowFlash.width = row.width + 12
@@ -592,7 +596,7 @@ Item {
         x: Theme.contentPadding
         y: Theme.contentPadding
         width: 232
-        height: parent.height - Theme.contentPadding * 2 - quitFooter.height - 9
+        height: parent.height - Theme.contentPadding * 2
         contentHeight: railCol.height
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
@@ -767,44 +771,10 @@ Item {
         }
     }
 
-    // ---- Quit, pinned at the foot of the sidebar (#814) ----
-    // The sections scroll above it; it's an action, not a section.
-    Rectangle {
-        visible: !page.onePage
-        x: categoryRail.x
-        y: quitFooter.y - 5
-        width: categoryRail.width
-        height: 1
-        color: Theme.outlineVariant
-    }
-    Rectangle {
-        // On Hive and Glass the sidebar's footer sits on an opaque surface,
-        // not on the comb or the wallpaper.
-        visible: !page.onePage && (Theme.hive || Theme.glass)
-        x: quitFooter.x
-        y: quitFooter.y
-        width: quitFooter.width
-        height: quitFooter.height
-        radius: quitFooter.radius
-        color: Theme.surface
-    }
-    QuitRow {
-        id: quitFooter
-        visible: !page.onePage
-        x: categoryRail.x
-        y: parent.height - Theme.contentPadding - height
-        width: categoryRail.width
-    }
-
-    // Search and the settings:quit link find Quit NectarLink: focused and
-    // flashed, never quit.
+    // Search and the settings:quit link find Quit NectarLink in General:
+    // scrolled into view, focused and flashed, never quit.
     function focusQuit() {
-        if (!page.onePage) {
-            quitFooter.flash()
-        } else {
-            contentFlickable.contentY = Math.max(0, contentFlickable.contentHeight - contentFlickable.height)
-            quitFooterOnePage.flash()
-        }
+        showSection("general", quitFooter)
     }
 
     Rectangle {
@@ -4274,6 +4244,19 @@ Item {
                         }
                     }
                 }
+
+                // Quit NectarLink lives at the foot of General rather than
+                // pinned under the sidebar categories, so scrolling or
+                // clicking near the bottom of the rail cannot quit by mistake.
+                Card {
+                    id: quitCard
+                    width: parent.width
+                    padding: 8
+                    QuitRow {
+                        id: quitFooter
+                        width: parent.width
+                    }
+                }
             }
 
             // ================================================================
@@ -5610,20 +5593,6 @@ Item {
                             }
                         }
                     }
-                }
-            }
-
-            // Quit NectarLink after the last section on one page, where there's
-            // no sidebar to pin it to (#814).
-            Column {
-                visible: page.onePage
-                width: parent.width
-                topPadding: 16
-                spacing: 8
-                Divider { width: parent.width }
-                QuitRow {
-                    id: quitFooterOnePage
-                    width: parent.width
                 }
             }
         }

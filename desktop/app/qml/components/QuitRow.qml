@@ -2,9 +2,9 @@
 import QtQuick
 import app.nectarlink
 
-// Quit NectarLink, as Settings shows it (#814): pinned at the foot of the
-// category rail, or after the last section in a narrow window. A quiet
-// button, never red, with the keyboard shortcut beside it.
+// Quit NectarLink, as Settings shows it (#814): at the foot of General, away
+// from the sidebar category list. A quiet button, never red, with the keyboard
+// shortcut beside it.
 Rectangle {
     id: quitRow
     readonly property string shortcutText: Qt.platform.os === "osx" ? "⌘Q" : "Ctrl+Q"
