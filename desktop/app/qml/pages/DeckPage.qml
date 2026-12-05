@@ -596,16 +596,22 @@ Item {
                                     }
                                 }
                                 onReleased: {
-                                    if (!dragging) {
-                                        page.openEditTile(tileSlot.modelData)
-                                    } else if (page.dropTargetIndex >= 0) {
-                                        // Takes the tile out and puts it back in at the target,
-                                        // so the tiles in between shift over by one.
-                                        DeckController.moveTile(page.currentPage.id, tileSlot.index, page.dropTargetIndex)
-                                    }
+                                    const wasDragging = dragging
+                                    const from = tileSlot.index
+                                    const to = page.dropTargetIndex
+                                    const pageId = page.currentPage.id
+                                    // Cleared first: moving the tile rebuilds the tiles, and
+                                    // this one (and its view of the page) goes with them.
                                     dragging = false
                                     page.draggedTileIndex = -1
                                     page.dropTargetIndex = -1
+                                    if (!wasDragging) {
+                                        page.openEditTile(tileSlot.modelData)
+                                    } else if (to >= 0) {
+                                        // Takes the tile out and puts it back in at the target,
+                                        // so the tiles in between shift over by one.
+                                        DeckController.moveTile(pageId, from, to)
+                                    }
                                 }
                                 onCanceled: {
                                     dragging = false
