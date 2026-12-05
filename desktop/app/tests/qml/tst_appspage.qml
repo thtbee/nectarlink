@@ -151,13 +151,50 @@ Item {
             // Android Go: no windows, but Elevated looks after the apps.
             offer(false, true)
             verify(page.available)
+            // A tap says why it can't open, rather than opening the app's menu (#528).
+            const nudges = page.windowsNoteNudges
             page.activate(chat)
             compare(Mirror.startedApps.length, 0)
+            verify(!findChild(page, "appActions").opened)
+            compare(page.windowsNoteNudges, nudges + 1)
+            verify(shown("windowsNote"))
+            verify(button("windowsNoteText").text.indexOf("Opening apps in windows isn't supported on this phone.") === 0)
+            // Right-click (or a long press) still looks after it.
+            page.showActions(chat)
             verify(findChild(page, "appActions").opened)
             for (const name of ["openButton", "pinButton", "shortcutButton"])
                 verify(!shown(name), name)
             verify(shown("infoButton"))
             verify(shown("forceStopButton"))
+        }
+
+        function test_withElevatedStoppedATapSaysSoInsteadOfTheMenu() {
+            // #528: the phone looks after its apps, but windows wait for Elevated.
+            const states = {}
+            states["dev-1:mirroring.app_windows"] = { state: "locked", action: "raisePower", target: "elevated", minutes: 2 }
+            states["dev-1:mirroring.app_manage"] = { state: "available" }
+            AppController.featureStates = states
+            AppController.capsRevision++
+            wait(0)
+            verify(page.available)
+            verify(!page.canOpen)
+            page.activate(chat)
+            compare(Mirror.startedApps.length, 0)
+            verify(!findChild(page, "appActions").opened)
+            verify(shown("windowsNote"))
+            verify(button("windowsNoteText").text.indexOf("Opening apps in windows needs Elevated running on the phone.") === 0)
+            // Enter in the search box is a tap on the first match.
+            page.activate(page.shown[0])
+            verify(!findChild(page, "appActions").opened)
+            // A turned-off app still offers turning it on.
+            page.activate(radio)
+            verify(findChild(page, "appActions").opened)
+            verify(shown("turnOnButton"))
+        }
+
+        function test_noNoteWhileAppsOpen() {
+            verify(page.canOpen)
+            verify(!shown("windowsNote"))
         }
 
         function test_otherProfilesAppsAreLeftAlone() {

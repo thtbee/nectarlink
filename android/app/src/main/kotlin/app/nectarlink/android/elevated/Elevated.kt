@@ -832,6 +832,7 @@ object Elevated {
                 runCatching { output.lineSequence().forEach { line -> Log.d(TAG, "root-helper: $line") } }
                 if (rootProcess === proc) {
                     input = null
+                    helper = null
                     rootActive = false
                     runCatching { socket?.close() }
                     if (_state.value == State.Running) _state.value = State.Waiting
@@ -1070,6 +1071,7 @@ object Elevated {
             runCatching { output.lineSequence().forEach { line -> Log.d(TAG, "helper: $line") } }
             if (shell === stream) {
                 input = null
+                helper = null
                 runCatching { socket?.close() }
                 if (_state.value == State.Running) _state.value = idleState()
                 notifyChange()
@@ -1127,6 +1129,7 @@ object Elevated {
             }
             if (socket === local) {
                 input = null
+                helper = null
                 shizukuActive = false
                 runCatching { local.close() }
                 if (_state.value == State.Running) _state.value = idleState()
@@ -1840,7 +1843,7 @@ object Elevated {
     }
 
     /** True when the shell helper is running and can list/open owned secondary app profiles. */
-    val supportsAppProfiles: Boolean get() = helper != null
+    val supportsAppProfiles: Boolean get() = HelperOffers.appProfiles(helperConnected)
 
     /**
      * True when a PC may look after this phone's apps through the shell
@@ -1850,7 +1853,18 @@ object Elevated {
      * turn off other apps (not offered, and the helper refuses it too).
      */
     val supportsAppManage: Boolean
-        get() = !BuildConfig.PLAY && helper != null && android.os.Process.myUid() / PER_USER_RANGE == 0
+        get() = HelperOffers.appManage(
+            play = BuildConfig.PLAY,
+            connected = helperConnected,
+            mainUser = android.os.Process.myUid() / PER_USER_RANGE == 0,
+        )
+
+    /**
+     * Whether the shell helper runs and the app is connected to it: where it
+     * listens counts only while its line is open too ([HelperOffers]).
+     */
+    private val helperConnected: Boolean
+        get() = HelperOffers.connected(hasPort = helper != null, hasLine = input != null)
 
     /** How a [manageApp] went. */
     enum class ManageReply { DONE, REFUSED, FAILED, UNAVAILABLE }
@@ -2004,17 +2018,23 @@ object Elevated {
         }
     }
 
-    private fun sendNow(writer: Writer, line: String): Boolean = try {
-        require('\r' !in line && '\n' !in line)
-        synchronized(writer) {
-            writer.write(line + "\n")
-            writer.flush()
+    private fun sendNow(writer: Writer, line: String): Boolean {
+        if (!HelperOffers.sendable(line)) {
+            // Refused here, not by the helper: it stays connected (#528).
+            Log.w(TAG, "not sending a line with a line break to the helper")
+            return false
         }
-        true
-    } catch (e: Exception) {
-        Log.i(TAG, "the input helper went away", e)
-        if (input === writer) input = null
-        false
+        return try {
+            synchronized(writer) {
+                writer.write(line + "\n")
+                writer.flush()
+            }
+            true
+        } catch (e: Exception) {
+            Log.i(TAG, "the input helper went away", e)
+            if (input === writer) input = null
+            false
+        }
     }
 
     private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")

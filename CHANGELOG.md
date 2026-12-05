@@ -480,6 +480,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A click in Apps no longer opens an app's menu instead of the app.** Once Elevated stopped on
+  the phone, the phone still offered to look after its apps, so **Apps** kept listing them and a
+  click opened the app's menu (App info, Force stop and so on) rather than the app. The phone now
+  offers that only while Elevated runs. When apps can't open in windows, **Apps** says why above
+  the list, and right-click still opens the menu. Thanks to
+  [@MedAICodes](https://github.com/MedAICodes) for reporting it
+  ([#528](https://github.com/thtbee/nectarlink/issues/528)).
 - **Settings' Color row fits every phone.** With several phones, or a long phone name, their
   color pills ran past the edge of Appearance. They now wrap onto more lines, and a very long name
   ends in "…". Thanks to [@jed84](https://github.com/jed84) for reporting it

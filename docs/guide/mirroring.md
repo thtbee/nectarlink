@@ -151,7 +151,7 @@ With `Elevated` on Android 11 or newer, you can run individual phone apps in sep
 
 ### Looking After Your Phone's Apps from the PC
 
-With `Elevated`, **Apps** also does what the phone's App info screen does. This works on any Android version, including Android Go phones that can't open apps in windows: there, clicking an app shows what you can do with it.
+With `Elevated`, **Apps** also does what the phone's App info screen does. This works on any Android version, including Android Go phones that can't open apps in windows. On a phone like that, a note above the apps says why they don't open, and clicking an app highlights the note.
 
 Right-click an app (or long-press it, or press the Menu key) to see:
 
