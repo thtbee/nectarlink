@@ -414,12 +414,12 @@ NativeWindow {
     // Windows 10 has no backdrop: the window stays opaque there.
     // Fluent shows the backdrop picked for it (Mica unless changed), as WinUI apps do.
     readonly property bool wantBackdrop: Qt.platform.os === "windows" && systemBackdropSupported
-        && (Theme.fluent ? Preferences.fluentBackdrop !== "none" : (Preferences.backdrop || Theme.glass))
-        && !Theme.amoled && !Theme.hive
+        && (Theme.fluent ? Preferences.fluentBackdrop !== "none" : Preferences.backdrop)
+        && (Theme.glass || !Theme.amoled) && !Theme.hive
     property bool micaApplied: false
     property bool micaVisible: false
     backdrop: micaApplied
-    acrylic: (Theme.glass || (Theme.fluent && Preferences.fluentBackdrop === "acrylic")) && !Theme.amoled
+    acrylic: Theme.glass || (Theme.fluent && Preferences.fluentBackdrop === "acrylic")
     micaAlt: Theme.fluent && Preferences.fluentBackdrop === "mica_alt"
     Timer {
         id: micaSettle
@@ -443,10 +443,6 @@ NativeWindow {
         }
     }
     onWantBackdropChanged: followBackdrop()
-    Connections {
-        target: Preferences
-        function onBackdropChanged() { window.followBackdrop() }
-    }
     Connections {
         target: window
         function onActiveChanged() {
@@ -495,12 +491,16 @@ NativeWindow {
     Rectangle {
         anchors.fill: parent
         // Fluent: the backdrop itself, as WinUI apps show it; its solid color without one.
-        color: window.micaVisible && !Theme.amoled
+        // Glass keeps its translucent backdrop in AMOLED mode with a deeper black veil.
+        color: window.micaVisible && (Theme.glass || !Theme.amoled)
             ? Qt.rgba(
                 window.windowSurface.r,
                 window.windowSurface.g,
                 window.windowSurface.b,
-                Theme.fluent ? 0 : (Theme.glass ? (Theme.dark ? 0.38 : 0.46) : (Theme.dark ? 0.76 : 0.84))
+                Theme.fluent ? 0
+                    : (Theme.glass ? (Theme.amoled ? 0.42 : (Theme.dark ? 0.38 : 0.46))
+                        : (Theme.graphite ? (Theme.dark ? 0.36 : 0.44)
+                            : (Theme.dark ? 0.48 : 0.56)))
             )
             : window.windowSurface
         Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
@@ -638,7 +638,7 @@ NativeWindow {
                 Theme.surface.r,
                 Theme.surface.g,
                 Theme.surface.b,
-                Theme.glass ? (Theme.amoled ? 0.62 : (Theme.dark ? 0.22 : 0.28)) : (Theme.dark ? 0.60 : 0.66)
+                Theme.glass ? (Theme.amoled ? 0.30 : (Theme.dark ? 0.22 : 0.28)) : (Theme.dark ? 0.60 : 0.66)
             )
             Behavior on color {
                 enabled: !Theme.reduceMotion
@@ -1257,17 +1257,22 @@ NativeWindow {
             anchors.bottom: parent.bottom
             width: parent.width
             clip: true
-            topLeftRadius: 18
+            topLeftRadius: Theme.fluent ? 8 : 18
+            // Fluent: the WinUI layer behind this already draws layerFill + hairline over the backdrop.
             // Hive: lets the comb show faintly through, under opaque cards.
-            color: Theme.hive
-                ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.50 : 0.58)
-                : Theme.amoled
-                ? "#07080C"
-                : (Theme.glass
-                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.34 : 0.46)
-                    : (Theme.graphite
-                        ? Theme.surfaceContainerLow
-                        : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.56 : 0.68)))
+            color: Theme.fluent
+                ? "transparent"
+                : (Theme.hive
+                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.50 : 0.58)
+                    : (Theme.glass
+                        ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.amoled ? 0.34 : (Theme.dark ? 0.34 : 0.46))
+                        : (Theme.amoled
+                            ? "#07080C"
+                            : (Theme.graphite
+                                ? (window.micaVisible
+                                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.52 : 0.60)
+                                    : Theme.surfaceContainerLow)
+                                : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, window.micaVisible ? (Theme.dark ? 0.44 : 0.52) : (Theme.dark ? 0.56 : 0.68))))))
             Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
             border.width: 0
 

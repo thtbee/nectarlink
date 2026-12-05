@@ -3765,11 +3765,12 @@ Item {
                                 description: Qt.platform.os === "windows"
                                     ? qsTr("Tint window with desktop wallpaper.")
                                     : qsTr("Only on Windows 11.")
-                                opacity: Qt.platform.os === "windows" ? 1.0 : 0.5
+                                readonly property bool blockedByAmoled: Theme.amoled && !Theme.glass
+                                opacity: Qt.platform.os === "windows" && !blockedByAmoled ? 1.0 : 0.5
                                 Toggle {
                                     label: qsTr("Mica backdrop")
-                                    enabled: Qt.platform.os === "windows"
-                                    checked: Preferences.backdrop
+                                    enabled: Qt.platform.os === "windows" && !micaRow.blockedByAmoled
+                                    checked: Preferences.backdrop && !micaRow.blockedByAmoled
                                     onToggled: (on) => Preferences.backdrop = on
                                 }
                             }

@@ -21,7 +21,8 @@ QtObject {
         ? JSON.parse(AppController.systemAccent) : null
     readonly property bool dark: Preferences.colorMode === "dark"
                                  || (Preferences.colorMode === "system" && AppController.systemDark)
-    readonly property bool amoled: dark && Preferences.amoled && (graphite || Preferences.seed === "black")
+    readonly property bool amoled: dark && Preferences.amoled && !fluent && !hive
+        && (graphite || Preferences.seed === "black")
     readonly property bool reduceMotion: AppController.reduceMotion
 
     // ---- Hive's comb ----
@@ -191,7 +192,7 @@ QtObject {
         : graphite ? "transparent"
         : (glass
             ? Qt.tint(
-                Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, amoled ? 0.56 : (dark ? 0.36 : 0.52)),
+                Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, amoled ? 0.50 : (dark ? 0.36 : 0.52)),
                 Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.08 : 0.06)
             )
             : (artworkAmbientActive
@@ -237,7 +238,7 @@ QtObject {
         : graphite ? "transparent"
         : Qt.tint(
             ambientBlurActive
-                ? Qt.rgba(surface.r, surface.g, surface.b, glass ? (amoled ? 0.54 : (dark ? 0.34 : 0.48)) : (dark ? 0.65 : 0.72))
+                ? Qt.rgba(surface.r, surface.g, surface.b, glass ? (amoled ? 0.46 : (dark ? 0.34 : 0.48)) : (dark ? 0.65 : 0.72))
                 : (amoled ? "#090A0E" : surface),
             Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, glass ? (dark ? 0.30 : 0.38) : (artworkAmbientActive ? 0.52 : (amoled ? 0.32 : 0.68)))
         )
@@ -245,7 +246,7 @@ QtObject {
     // Hive's rail is the comb itself; Fluent's sits straight on Mica.
     readonly property color railColor: graphite || hive || fluent ? "transparent"
         : (glass
-            ? Qt.rgba(surfaceLow.r, surfaceLow.g, surfaceLow.b, amoled ? 0.48 : (dark ? 0.28 : 0.42))
+            ? Qt.rgba(surfaceLow.r, surfaceLow.g, surfaceLow.b, amoled ? 0.40 : (dark ? 0.28 : 0.42))
             : (artworkAmbientActive
                 ? Qt.rgba(surfaceLow.r, surfaceLow.g, surfaceLow.b, dark ? 0.62 : 0.68)
                 : (amoled
