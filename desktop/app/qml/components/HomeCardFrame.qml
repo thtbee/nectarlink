@@ -4,8 +4,8 @@ import QtQuick.Shapes
 import app.nectarlink
 
 // One card on an arranged Home (#476): the surface, a header with the card's
-// title, its own actions and a "…" menu (shown on hover, on keyboard focus
-// inside the card, and on right-click anywhere on it), and in edit mode a
+// title, its own actions and a "…" menu (shown while arranging; the menu also
+// opens on right-click anywhere on the card, the Menu key and Shift+F10), and in edit mode a
 // dashed outline with size, Wide and Hide controls. The card's content goes
 // inside. In edit mode the content stays live but takes no input, and the
 // card itself takes the keys (HomeLayoutController.handleKey).
@@ -185,12 +185,18 @@ FocusScope {
             id: header
             objectName: "cardHeader"
             width: parent.width
+            // The device card shows the phone itself: its name in a header above
+            // would say it twice and leave a strip of space. Arranging names it.
+            visible: !frame.hero || frame.editing
             // The card's own buttons drop to a line under the title when they
             // don't fit beside it (a narrow window, a long language, Graphite's
             // capitals), instead of running over the title and off the card.
             readonly property real lineHeight: 32
+            // The "…" only takes room while arranging; otherwise the card's own
+            // buttons sit at its right edge.
+            readonly property real moreRoom: moreButton.visible ? moreButton.width + 4 : 0
             readonly property bool stacked: actionRow.visible
-                && actionRow.implicitWidth + moreButton.width + 12 + Math.min(cardTitle.implicitWidth, 140) > width
+                && actionRow.implicitWidth + moreRoom + 12 + Math.min(cardTitle.implicitWidth, 140) > width
             height: stacked ? lineHeight + 4 + actionRow.height : lineHeight
 
             Row {
@@ -200,7 +206,7 @@ FocusScope {
                 // The room the title has, not the Row's own width: the Row's
                 // width comes from the title's, so tying the title to it made
                 // a loop that settled at nothing and every title vanished.
-                readonly property real room: Math.max(0, parent.width - (header.stacked ? 0 : actionRow.width) - moreButton.width - 12)
+                readonly property real room: Math.max(0, parent.width - (header.stacked ? 0 : actionRow.width) - header.moreRoom - 12)
                 spacing: 8
                 Txt {
                     id: cardTitle
@@ -225,7 +231,7 @@ FocusScope {
                 objectName: "cardActions"
                 // Placed by x and y, not by anchors that switch: a right
                 // anchor a binding turned off could stay on.
-                x: header.stacked ? 0 : moreButton.x - 4 - width
+                x: header.stacked ? 0 : header.width - header.moreRoom - width
                 y: header.stacked ? header.lineHeight + 4 : Math.round((header.lineHeight - height) / 2)
                 spacing: 6
                 visible: !frame.editing
@@ -242,8 +248,9 @@ FocusScope {
                 iconPath: Icons.more
                 iconColor: frame.hero ? frame.ink : Theme.surfaceContentVariant
                 label: qsTr("%1 options").arg(frame.title)
-                opacity: frame.editing || frame.menuOpen || hover.hovered || frame.activeFocus ? 1 : 0
-                Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120 } }
+                // Only while arranging (Customize); right-click, the Menu key
+                // and Shift+F10 open the card's menu at any time.
+                visible: frame.editing
                 onClicked: {
                     const at = moreButton.mapToItem(frame, 0, moreButton.height)
                     frame.openMenu(at.x, at.y, false)

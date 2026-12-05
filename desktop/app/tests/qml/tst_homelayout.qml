@@ -344,10 +344,40 @@ Item {
             verify(menuSpy.signalArguments[0][4], "from the keyboard")
             keyClick(Qt.Key_F10, Qt.ShiftModifier)
             compare(menuSpy.count, 2)
+            const dots = findChild(chatCard, "cardMenuButton")
+            verify(!dots.visible, "the dots only show while arranging")
+            ctl.startEditing()
             settle()
-            mouseClick(findChild(chatCard, "cardMenuButton"))
+            verify(dots.visible)
+            mouseClick(dots)
             compare(menuSpy.count, 3)
             verify(!menuSpy.signalArguments[2][4])
+        }
+
+        function test_the_device_card_has_no_header_outside_customize() {
+            const header = findChild(deviceCard, "cardHeader")
+            verify(!header.visible, "the phone itself is the card's title")
+            ctl.startEditing()
+            settle()
+            verify(header.visible, "arranging names it")
+            ctl.finishEditing()
+            settle()
+            verify(!header.visible)
+        }
+
+        function test_buttons_sit_at_the_cards_edge_outside_customize() {
+            const header = findChild(feedCard, "cardHeader")
+            const actions = findChild(feedCard, "cardActions")
+            const b = Qt.createQmlObject('import QtQuick; Rectangle { width: 60; height: 28 }', actions)
+            settle()
+            compare(actions.x + actions.width, header.width, "flush with the card's edge")
+            ctl.startEditing()
+            settle()
+            verify(!actions.visible, "while arranging, the card shows only its dots")
+            verify(findChild(feedCard, "cardMenuButton").visible)
+            ctl.finishEditing()
+            b.destroy()
+            settle()
         }
 
         function test_now_playing_hides_when_nothing_plays_and_shows_as_a_ghost_while_arranging() {

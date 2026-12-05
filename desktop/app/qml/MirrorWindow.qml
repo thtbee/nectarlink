@@ -1728,8 +1728,9 @@ Window {
                         visible: toolbarMenu.keysMenu && (win.keymap.profiles || []).length > 0
                         x: 10
                         width: parent.width - 20
-                        height: visible ? implicitHeight + 10 : 0
-                        verticalAlignment: Text.AlignBottom
+                        // Padding, not a height made from implicitHeight: that
+                        // height fed back into it (a binding loop).
+                        topPadding: 10
                         role: "caption"
                         color: Qt.rgba(1, 1, 1, 0.6)
                         elide: Text.ElideRight
@@ -1796,7 +1797,7 @@ Window {
                         visible: !toolbarMenu.keysMenu
                         x: 10
                         width: parent.width - 20
-                        height: visible ? implicitHeight + 6 : 0
+                        bottomPadding: 6
                         role: "caption"
                         color: Qt.rgba(1, 1, 1, 0.6)
                         elide: Text.ElideRight
