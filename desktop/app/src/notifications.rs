@@ -482,6 +482,12 @@ fn show(device: DeviceId, n: &Notification) {
     if stays_quiet(paused(), QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::win::session_locked) {
         return;
     }
+    // Android still reports an ONLY_ALERT_ONCE notification when its app
+    // posts it again. That update is silent on the phone, so it may refresh
+    // the feed and its existing toast here, but it must not pop up again.
+    if n.silent && toasted(|t| t.get(&device).is_some_and(|keys| keys.contains(&n.key))) {
+        return;
+    }
     let progress = live_toast_progress(n);
     let id = (device, n.key.clone());
     if let Some(prog) = &progress {
