@@ -463,6 +463,16 @@ struct Options {
 /// to load, be restored and settle.
 const UI_CHECK_SECONDS: u64 = 8;
 
+/// [`UI_CHECK_SECONDS`], or longer with `NECTARLINK_UI_CHECK_SECONDS` (up to
+/// 10 minutes): time for a paired phone to connect and fill a page before a
+/// screenshot.
+fn ui_check_seconds() -> u64 {
+    std::env::var("NECTARLINK_UI_CHECK_SECONDS")
+        .ok()
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .map_or(UI_CHECK_SECONDS, |s| s.clamp(1, 600))
+}
+
 fn parse_options() -> Options {
     parse_options_from(std::env::args_os().skip(1))
 }
@@ -1217,7 +1227,7 @@ fn main() -> ExitCode {
         if let Some(page) = std::env::var("NECTARLINK_UI_CHECK_PAGE").ok().filter(|p| !p.is_empty()) {
             // Once the window is up, which a slow machine can take a while for.
             std::thread::spawn(move || {
-                for _ in 0..UI_CHECK_SECONDS * 5 {
+                for _ in 0..ui_check_seconds() * 5 {
                     std::thread::sleep(Duration::from_millis(200));
                     if bridge::app::show_page(&page) {
                         return;
@@ -1227,7 +1237,7 @@ fn main() -> ExitCode {
             });
         }
         std::thread::spawn(|| {
-            std::thread::sleep(Duration::from_secs(UI_CHECK_SECONDS));
+            std::thread::sleep(Duration::from_secs(ui_check_seconds()));
             bridge::app::request_quit();
         });
     }
