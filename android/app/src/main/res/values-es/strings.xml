@@ -1692,9 +1692,11 @@
     <string name="report_peer_offline">%1$s no está conectado, así que solo se incluye lo que compartió al emparejarlo.</string>
     <string name="report_peer_old">%1$s necesita una actualización para añadir sus datos.</string>
     <string name="channel_report_replies">Respuestas a tus informes</string>
-    <string name="channel_pc_battery">Batería del PC</string>
+    <string name="channel_pc_battery">Batería del dispositivo</string>
     <string name="pc_battery_low_title">La batería de %1$s está baja</string>
     <string name="pc_battery_low_text">Queda %1$d%%. Cárgalo pronto.</string>
+    <string name="device_battery_full_title">%1$s está completamente cargado</string>
+    <string name="device_battery_full_text">Puedes desconectarlo.</string>
     <string name="report_reply_title">Hay una respuesta a tu informe</string>
     <string name="report_closed_title">Tu informe se cerró</string>
     <string name="crash_card_sent">Gracias, el informe de fallo se envió</string>

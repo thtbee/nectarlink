@@ -661,9 +661,11 @@
     <string name="channel_updates">Pembaruan</string>
     <string name="channel_report_requests">Permintaan laporan masalah</string>
     <string name="channel_report_replies">Balasan atas laporan Anda</string>
-    <string name="channel_pc_battery">Baterai PC</string>
+    <string name="channel_pc_battery">Baterai perangkat</string>
     <string name="pc_battery_low_title">Baterai %1$s lemah</string>
     <string name="pc_battery_low_text">Tersisa %1$d%%. Segera isi daya.</string>
+    <string name="device_battery_full_title">%1$s terisi penuh</string>
+    <string name="device_battery_full_text">Anda dapat mencabut pengisi dayanya.</string>
     <string name="channel_device_control">Kendali dari ponsel lain</string>
     <string name="channel_chat">Obrolan</string>
 

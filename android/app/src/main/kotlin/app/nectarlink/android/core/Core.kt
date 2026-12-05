@@ -1297,10 +1297,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.DiagLogAsked ->
                 app.nectarlink.android.diag.LogRequests.show(context, event.id, _state.value.nameOf(event.id).orEmpty())
             is Event.ReportLogArrived -> _reportLogs.tryEmit(event.id)
-            // A laptop running low is said here, as the PC says it about the phone.
+            // Battery alerts for paired PCs, phones and tablets (#1098).
             is Event.Battery -> {
-                val (peer, name) = peerOf(event.id)
-                if (!peer) app.nectarlink.android.notifications.PcBatteryAlerts.onBattery(context, event.id, name, event.battery)
+                val (_, name) = peerOf(event.id)
+                app.nectarlink.android.notifications.PcBatteryAlerts.onBattery(context, event.id, name, event.battery)
             }
             else -> {}
         }

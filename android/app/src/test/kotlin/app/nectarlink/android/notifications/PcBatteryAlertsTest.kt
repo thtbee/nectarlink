@@ -2,33 +2,60 @@
 package app.nectarlink.android.notifications
 
 import app.nectarlink.android.notifications.PcBatteryAlerts.Action
+import app.nectarlink.android.notifications.PcBatteryAlerts.FULL_AT
 import app.nectarlink.android.notifications.PcBatteryAlerts.LOW_AT
 import app.nectarlink.android.notifications.PcBatteryAlerts.RECOVERY
+import app.nectarlink.android.notifications.PcBatteryAlerts.Watch
 import app.nectarlink.android.notifications.PcBatteryAlerts.decide
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** When the phone says a laptop's battery is low, and when it may say it again. */
+/** When a device's battery alerts fire (low and full) and when they clear. */
 class PcBatteryAlertsTest {
     @Test
-    fun aLowUnpluggedLaptopIsSaidOnce() {
-        assertEquals(Action.Alert, decide(LOW_AT, powered = false, alreadyTold = false))
-        assertEquals(Action.Alert, decide(3, powered = false, alreadyTold = false))
+    fun aLowUnpluggedDeviceIsSaidOnceEvenRightAfterConnecting() {
+        val watch = Watch()
+        assertEquals(Action.AlertLow, decide(LOW_AT, powered = false, watch))
         // Draining further after it was said isn't news.
-        assertEquals(Action.Nothing, decide(LOW_AT - 5, powered = false, alreadyTold = true))
+        assertEquals(Action.Nothing, decide(LOW_AT - 5, powered = false, watch))
     }
 
     @Test
     fun aboveTheLineOrPluggedInNothingIsSaid() {
-        assertEquals(Action.Nothing, decide(LOW_AT + 1, powered = false, alreadyTold = false))
-        assertEquals(Action.Nothing, decide(5, powered = true, alreadyTold = false))
+        val watch = Watch()
+        assertEquals(Action.Nothing, decide(LOW_AT + 1, powered = false, watch))
+        assertEquals(Action.Nothing, decide(5, powered = true, watch))
     }
 
     @Test
-    fun pluggingInOrChargingBackUpClearsItForNextTime() {
-        assertEquals(Action.Clear, decide(LOW_AT, powered = true, alreadyTold = true))
-        assertEquals(Action.Clear, decide(LOW_AT + RECOVERY, powered = false, alreadyTold = true))
+    fun pluggingInOrChargingBackUpClearsLowForNextTime() {
+        val pluggedWatch = Watch()
+        assertEquals(Action.AlertLow, decide(LOW_AT, powered = false, pluggedWatch))
+        assertEquals(Action.Clear, decide(LOW_AT, powered = true, pluggedWatch))
+        assertEquals(Action.AlertLow, decide(LOW_AT, powered = false, pluggedWatch))
+
+        val recoveryWatch = Watch()
+        assertEquals(Action.AlertLow, decide(LOW_AT, powered = false, recoveryWatch))
         // A wobble just above the line, unplugged, doesn't re-arm it.
-        assertEquals(Action.Nothing, decide(LOW_AT + RECOVERY - 1, powered = false, alreadyTold = true))
+        assertEquals(Action.Nothing, decide(LOW_AT + RECOVERY - 1, powered = false, recoveryWatch))
+        assertEquals(Action.Nothing, decide(LOW_AT, powered = false, recoveryWatch))
+        assertEquals(Action.Clear, decide(LOW_AT + RECOVERY, powered = false, recoveryWatch))
+        assertEquals(Action.AlertLow, decide(LOW_AT, powered = false, recoveryWatch))
+    }
+
+    @Test
+    fun fullChargeAlertsOnceAfterConnectingAndClearsWhenUnplugged() {
+        // Already full on first report: sets the scene without alerting.
+        val firstFull = Watch()
+        assertEquals(Action.Nothing, decide(FULL_AT, powered = true, firstFull))
+        assertEquals(Action.Nothing, decide(FULL_AT, powered = true, firstFull))
+
+        // Reaching full while connected alerts once, clears on unplug, and re-arms.
+        val watch = Watch()
+        assertEquals(Action.Nothing, decide(95, powered = true, watch))
+        assertEquals(Action.AlertFull, decide(FULL_AT, powered = true, watch))
+        assertEquals(Action.Nothing, decide(FULL_AT, powered = true, watch))
+        assertEquals(Action.Clear, decide(FULL_AT, powered = false, watch))
+        assertEquals(Action.AlertFull, decide(FULL_AT, powered = true, watch))
     }
 }

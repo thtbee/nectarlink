@@ -17,60 +17,105 @@ import app.nectarlink.core.Battery
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * A laptop's battery running low, said on the phone, the way the PC already
- * says it about the phone. Once per discharge: it's said again only after the
- * laptop was plugged in or charged back up a bit. Its own notification
- * channel, so it can be turned off in Android's settings.
+ * Battery alerts on Android for paired PCs, phones and tablets (#1098): low
+ * battery while unplugged, and fully charged while plugged in. Once each until
+ * the battery moves on. Its own notification channel, so it can be turned off
+ * in Android's settings.
  */
 object PcBatteryAlerts {
     private const val CHANNEL = "pc_battery"
     private const val TAG = "pc_battery"
 
-    /** At or below this, unplugged, a laptop's battery is low (the PC's own default for phones). */
+    /** At or below this, unplugged, a paired device's battery is low (the PC's own default). */
     internal const val LOW_AT = 15
+
+    /** At or above this, plugged in, a paired device's battery is full. */
+    internal const val FULL_AT = 100
 
     /** How far above [LOW_AT] it has to charge before a new low is news. */
     internal const val RECOVERY = 10
 
-    /** The PCs whose low battery was already said, until they charge. */
-    private val told = ConcurrentHashMap.newKeySet<String>()
+    /** Per-device alert state, kept until the device recovers or unpairs. */
+    internal data class Watch(
+        var toldLow: Boolean = false,
+        var toldFull: Boolean = false,
+        var seen: Boolean = false,
+    )
+
+    private val watches = ConcurrentHashMap<String, Watch>()
 
     /** What to do with a battery report. */
-    internal enum class Action { Alert, Clear, Nothing }
+    internal enum class Action { AlertLow, AlertFull, Clear, Nothing }
 
     /**
-     * The rule, kept apart for tests: low and not said yet alerts; plugged in
-     * or charged past [LOW_AT] + [RECOVERY] clears, so the next low is said again.
+     * The rule, kept apart for tests:
+     * - Low and unplugged alerts once (even right after connecting) until
+     *   plugged in or charged past [LOW_AT] + [RECOVERY].
+     * - Full while charging alerts once after connecting (an already-full
+     *   device on first report isn't news) until unplugged or below [FULL_AT].
      */
-    internal fun decide(level: Int, powered: Boolean, alreadyTold: Boolean): Action = when {
-        powered || level >= LOW_AT + RECOVERY -> if (alreadyTold) Action.Clear else Action.Nothing
-        level <= LOW_AT && !alreadyTold -> Action.Alert
-        else -> Action.Nothing
+    internal fun decide(level: Int, powered: Boolean, watch: Watch): Action {
+        val low = !powered && level <= LOW_AT
+        val full = powered && level >= FULL_AT
+        var cleared = false
+        if (powered || level >= LOW_AT + RECOVERY) {
+            if (watch.toldLow) {
+                watch.toldLow = false
+                cleared = true
+            }
+        }
+        if (!powered || level < FULL_AT) {
+            if (watch.toldFull) {
+                watch.toldFull = false
+                cleared = true
+            }
+        }
+        val first = !watch.seen
+        watch.seen = true
+        return when {
+            low && !watch.toldLow -> {
+                watch.toldLow = true
+                Action.AlertLow
+            }
+            full && !watch.toldFull -> {
+                watch.toldFull = true
+                if (!first) Action.AlertFull else Action.Nothing
+            }
+            cleared -> Action.Clear
+            else -> Action.Nothing
+        }
     }
 
-    /** A PC [id] named [name] reported [battery]. Phones and tablets don't come here. */
+    /** Any paired device [id] named [name] reported [battery]. */
     fun onBattery(context: Context, id: String, name: String, battery: Battery) {
         val powered = battery.charging || battery.plugged != null
-        when (decide(battery.level.toInt(), powered, id in told)) {
-            Action.Alert -> {
-                told += id
-                show(context, id, name, battery.level.toInt())
-            }
-            Action.Clear -> {
-                told -= id
-                runCatching { NotificationManagerCompat.from(context).cancel(TAG, id.hashCode()) }
-            }
+        val watch = watches.computeIfAbsent(id) { Watch() }
+        val action = synchronized(watch) { decide(battery.level.toInt(), powered, watch) }
+        when (action) {
+            Action.AlertLow -> show(
+                context,
+                id,
+                context.getString(R.string.pc_battery_low_title, name),
+                context.getString(R.string.pc_battery_low_text, battery.level.toInt()),
+            )
+            Action.AlertFull -> show(
+                context,
+                id,
+                context.getString(R.string.device_battery_full_title, name),
+                context.getString(R.string.device_battery_full_text),
+            )
+            Action.Clear -> runCatching { NotificationManagerCompat.from(context).cancel(TAG, id.hashCode()) }
             Action.Nothing -> Unit
         }
     }
 
-    /** The PC was unpaired: forget it, and take its warning away. */
+    /** The device was unpaired: forget it, and take its warning away. */
     fun forget(context: Context, id: String) {
-        told -= id
+        watches.remove(id)
         runCatching { NotificationManagerCompat.from(context).cancel(TAG, id.hashCode()) }
     }
 
-    private fun show(context: Context, id: String, name: String, level: Int) {
+    private fun show(context: Context, id: String, title: String, text: String) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
@@ -87,8 +132,8 @@ object PcBatteryAlerts {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(R.string.pc_battery_low_title, name))
-            .setContentText(context.getString(R.string.pc_battery_low_text, level))
+            .setContentTitle(title)
+            .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setContentIntent(open)
             .setAutoCancel(true)

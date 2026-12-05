@@ -1554,9 +1554,11 @@
     <string name="report_peer_offline">%1$s не подключён, поэтому в отчёте только то, что он передал при сопряжении.</string>
     <string name="report_peer_old">%1$s нужно обновить, чтобы добавить его данные.</string>
     <string name="channel_report_replies">Ответы на ваши отчёты</string>
-    <string name="channel_pc_battery">Батарея ПК</string>
+    <string name="channel_pc_battery">Батарея устройства</string>
     <string name="pc_battery_low_title">У %1$s низкий заряд</string>
     <string name="pc_battery_low_text">Осталось %1$d%%. Скоро нужно зарядить.</string>
+    <string name="device_battery_full_title">%1$s полностью заряжен</string>
+    <string name="device_battery_full_text">Можно отключить от зарядки.</string>
     <string name="report_reply_title">На ваш отчёт ответили</string>
     <string name="report_closed_title">Ваш отчёт закрыт</string>
     <string name="crash_card_sent">Спасибо, отчёт о сбое отправлен</string>

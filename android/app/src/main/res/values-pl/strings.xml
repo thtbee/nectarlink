@@ -1696,9 +1696,11 @@
     <string name="report_peer_offline">%1$s nie jest połączony, więc jest tylko to, co udostępnił przy parowaniu.</string>
     <string name="report_peer_old">%1$s wymaga aktualizacji, aby dodać swoje dane.</string>
     <string name="channel_report_replies">Odpowiedzi na twoje zgłoszenia</string>
-    <string name="channel_pc_battery">Bateria komputera</string>
+    <string name="channel_pc_battery">Bateria urządzenia</string>
     <string name="pc_battery_low_title">%1$s: niski poziom baterii</string>
     <string name="pc_battery_low_text">Pozostało %1$d%%. Wkrótce podłącz ładowarkę.</string>
+    <string name="device_battery_full_title">%1$s jest w pełni naładowany</string>
+    <string name="device_battery_full_text">Możesz odłączyć ładowarkę.</string>
     <string name="report_reply_title">Jest odpowiedź na twoje zgłoszenie</string>
     <string name="report_closed_title">Twoje zgłoszenie zostało zamknięte</string>
     <string name="crash_card_sent">Dzięki, raport o awarii został wysłany</string>

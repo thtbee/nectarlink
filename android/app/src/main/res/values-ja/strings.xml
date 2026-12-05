@@ -1672,9 +1672,11 @@
     <string name="report_peer_offline">%1$s が接続されていないため、ペア設定時に共有された情報だけが含まれます。</string>
     <string name="report_peer_old">%1$s の情報を追加するにはアップデートが必要です。</string>
     <string name="channel_report_replies">レポートへの返信</string>
-    <string name="channel_pc_battery">PCのバッテリー</string>
+    <string name="channel_pc_battery">デバイスのバッテリー</string>
     <string name="pc_battery_low_title">%1$sのバッテリー残量が少なくなっています</string>
     <string name="pc_battery_low_text">残り %1$d%%。早めに充電してください。</string>
+    <string name="device_battery_full_title">%1$sはフル充電です</string>
+    <string name="device_battery_full_text">取り外しても構いません。</string>
     <string name="report_reply_title">レポートに返信があります</string>
     <string name="report_closed_title">レポートがクローズされました</string>
     <string name="crash_card_sent">ありがとうございます。クラッシュレポートを送信しました</string>

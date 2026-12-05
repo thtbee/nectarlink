@@ -1540,9 +1540,11 @@
     <string name="report_peer_offline">%1$s 未連線，因此只包含配對時它分享的資訊。</string>
     <string name="report_peer_old">%1$s 需要更新才能新增它的資訊。</string>
     <string name="channel_report_replies">你的報告收到的回覆</string>
-    <string name="channel_pc_battery">電腦電量</string>
+    <string name="channel_pc_battery">裝置電池</string>
     <string name="pc_battery_low_title">%1$s 的電量不足</string>
     <string name="pc_battery_low_text">剩餘 %1$d%%，請盡快充電。</string>
+    <string name="device_battery_full_title">%1$s 已充滿電</string>
+    <string name="device_battery_full_text">可以拔下充電器了。</string>
     <string name="report_reply_title">你的報告有新回覆</string>
     <string name="report_closed_title">你的報告已關閉</string>
     <string name="crash_card_sent">謝謝，當機報告已傳送</string>
