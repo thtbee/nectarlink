@@ -55,8 +55,9 @@ use crate::pointer_flow::{
 enum Event {
     /// The PC's mouse moved (while it's on the PC).
     Moved(i32, i32),
-    /// The mouse moved by this much while on the phone (the cursor stays put).
-    Delta(i32, i32),
+    /// The mouse moved by this much while on the phone (the cursor stays
+    /// put), at this time (ms, the hook's clock).
+    Delta(i32, i32, u32),
     /// Bits: 1 left, 2 right, 4 middle.
     Button(u8, bool),
     Wheel(i8),
@@ -203,7 +204,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
                 match msg {
                     WM_MOUSEMOVE => {
                         let (px, py) = (PARK_X.load(Ordering::Relaxed), PARK_Y.load(Ordering::Relaxed));
-                        queue(Event::Delta(info.pt.x - px, info.pt.y - py));
+                        queue(Event::Delta(info.pt.x - px, info.pt.y - py, info.time));
                     }
                     WM_LBUTTONDOWN => queue(Event::Button(1, true)),
                     WM_LBUTTONUP => queue(Event::Button(1, false)),
@@ -552,7 +553,7 @@ impl Flow {
                 watch.disarm();
                 self.state = State::Watching(watch);
             }
-            (State::OnPhone { track, out, buttons, asked_where, held_again }, Event::Delta(dx, dy)) => {
+            (State::OnPhone { track, out, buttons, asked_where, held_again }, Event::Delta(dx, dy, ms)) => {
                 // Moves are measured from where the cursor is held: one that
                 // isn't there any more would add its distance to every move.
                 if let Some((off_x, off_y)) = hold_cursor() {
@@ -565,7 +566,7 @@ impl Flow {
                 if dx == 0 && dy == 0 {
                     return;
                 }
-                let step = track.moved(dx, dy);
+                let step = track.moved(dx, dy, ms);
                 if step.dx != 0 || step.dy != 0 {
                     let _ = out.send(Out::Move(PointerMove {
                         dx: step.dx,
@@ -602,7 +603,9 @@ impl Flow {
             {
                 *asked_where = false;
                 if answer == Answer::CantSay && !track.count_only() {
-                    tracing::info!("the phone can't say where its pointer is; the PC follows its own count");
+                    tracing::info!(
+                        "the phone can't say where its pointer is; the PC follows its own count, allowing for Android speeding it up"
+                    );
                 }
                 match track.answered(answer) {
                     Report::AtExit => {

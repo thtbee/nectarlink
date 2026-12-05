@@ -507,6 +507,20 @@ change things that need a step from you, and its notes say so.
   in place if something moves it, which could send the phone's pointer off to one side whichever
   way the mouse moved. Thanks to [@Marigo001](https://github.com/Marigo001)
   ([#892](https://github.com/thtbee/nectarlink/issues/892)).
+- **The PC's mouse stays on a tablet until its pointer reaches the edge.** On Android 13 and
+  older, Android speeds the pointer up when the mouse moves fast, and the PC's count of it fell
+  behind: after a quick move onto a tablet, the mouse could come back to the PC with the pointer
+  still far from the edge. The PC now allows for that and brings the mouse back only once the
+  pointer is at the edge facing the PC; if it doesn't come back at once, push a little more.
+  Thanks to [@Marigo001](https://github.com/Marigo001)
+  ([#892](https://github.com/thtbee/nectarlink/issues/892)).
+- **The phone's keyboard hides while you type with the PC's mouse on the phone.** With **Assist
+  only while a PC uses the phone**, Assist stayed off while the PC's mouse was on the phone
+  (**Beside this PC**), so **Hide the phone's keyboard while typing from your PC** couldn't hide
+  it. The mouse on the phone now counts as using it. The keyboard also stays hidden until you stop
+  typing, where another app asking Android's accessibility services to stop could bring it back.
+  Thanks to [@Marigo001](https://github.com/Marigo001)
+  ([#892](https://github.com/thtbee/nectarlink/issues/892)).
 - **Banking apps no longer see NectarLink's accessibility helper while Assist is off.** Android
   showed every app the helper as installed even when it was turned off, and some banking apps,
   mBank among them, refuse to log in while an app from outside the Play Store has one. NectarLink
