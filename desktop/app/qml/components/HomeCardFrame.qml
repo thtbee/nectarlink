@@ -416,7 +416,11 @@ FocusScope {
             else
                 frame.forceActiveFocus(Qt.MouseFocusReason)
         }
-        onPositionChanged: (mouse) => frame.pointerMoved(bodyMover, mouse)
+        // It hovers for the cursor: only a held button moves the card.
+        onPositionChanged: (mouse) => {
+            if (bodyMover.pressed)
+                frame.pointerMoved(bodyMover, mouse)
+        }
         onReleased: frame.pointerReleased(true)
         onCanceled: frame.pointerReleased(false)
         onWheel: (wheel) => wheel.accepted = false

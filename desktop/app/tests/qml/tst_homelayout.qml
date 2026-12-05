@@ -179,6 +179,9 @@ Item {
             root.nothingPlays = false
             root.gridWidth = 960
             Preferences.resetHomeStub()
+            // A sheet a test left open fades out: let it go before the next
+            // test aims at the cards under it.
+            tryVerify(() => !gallery.visible && !chooser.visible, 2000)
             toastSpy.clear()
             menuSpy.clear()
             chooseSpy.clear()
@@ -330,6 +333,18 @@ Item {
             drag(typeCard, p.x, p.y, -grid.step * 0.6, 0)
             compare(span("typeOnPhone"), "6,5")
             compare(typeCard.x, grid.edge(6))
+        }
+
+        function test_hovering_after_a_click_doesnt_lift_a_card() {
+            ctl.startEditing()
+            settle()
+            const p = at(chatCard, chatCard.width / 2, chatCard.height - 40)
+            mouseClick(root, p.x, p.y)
+            mouseMove(root, p.x - 60, p.y)
+            mouseMove(root, p.x - 120, p.y + 10)
+            compare(grid.heldId, "", "no button, no drag")
+            verify(!ctl.holding)
+            compare(Preferences.homeOps.length, 0)
         }
 
         function test_dropping_where_it_started_changes_nothing() {
