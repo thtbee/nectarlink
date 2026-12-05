@@ -84,9 +84,15 @@ ListModel {
         remembered = device + "|" + player
     }
 
-    function phoneSoundState(device) { return "off" }
+    // Phone sound by device ID ("playing", "asking"); missing is "off".
+    property var phoneSoundStates: ({})
+    // What Play on phone and Phone sound were last asked, for tests to read.
+    property var lastPlayOnPhone: null
+    property var lastPhoneSound: null
+
+    function phoneSoundState(device) { return phoneSoundStates[device] || "off" }
     function phoneSoundVolume() { return 100 }
-    function setPlayOnPhone(on) {}
-    function setPhoneSound(device, on) {}
+    function setPlayOnPhone(on) { lastPlayOnPhone = on }
+    function setPhoneSound(device, on) { lastPhoneSound = { device: device, on: on } }
     function setPhoneSoundVolume(level, done) {}
 }

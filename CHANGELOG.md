@@ -79,7 +79,9 @@ change things that need a step from you, and its notes say so.
   **Add cards**, which also lists what's on Home. Each phone keeps its own Home, and **Use for all
   phones** shares one. Everything works from the keyboard and with a screen reader. Now playing is
   its own card that steps aside while nothing plays, the camera tiles moved into Quick actions, and
-  calls and transfers stay at the top. Thanks to [@jed84](https://github.com/jed84) for asking
+  calls and transfers stay at the top. In Phone controls, **Phone as speaker**, **Play on phone**
+  and **Phone sound on this PC** are small toggles beside the phone's own. Thanks to
+  [@jed84](https://github.com/jed84) for asking
   ([#476](https://github.com/thtbee/nectarlink/issues/476)).
 - **Mac notifications with buttons.** Notifications on a Mac come through macOS's own
   notification center now: a call rings with **Answer** and **Decline**, messages have **Reply**

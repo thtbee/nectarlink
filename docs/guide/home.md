@@ -33,6 +33,17 @@ The menu has what that card can do:
 - **Medium** shows a tile for each action, with its side action (such as **Send a folder**) in the corner.
 - **Large** adds **Open an app** and **Send a folder** as tiles of their own.
 
+## Phone controls
+
+Phone controls shows small toggles, all the same size, in the order you chose: the phone's **DND**, **Torch**, **Wi-Fi**, **BT**, **Location** and **Hotspot**, and this PC's **Speaker** (**Phone as speaker**), **Video** (**Play on phone**) and **Phone sound** (**Phone sound on this PC**). A toggle that's on is lit. When the card is too narrow for them all in one row, they fold evenly onto a second row.
+
+- A phone setting the phone doesn't allow shows a lock. Click it to see why.
+- **Video** stays dimmed until a video plays on this PC. Hover over it to see why.
+- Hover over **Speaker**, **Video** or **Phone sound** while it's on to see what it's doing, such as "Watching on Pixel". When the phone needs you to tap a notification or allow something, it says so under the toggles.
+- **Phone sound** shows while the phone can send its sound. While it plays, a **Phone sound volume** slider shows under the toggles.
+- **Small** shows only the phone's toggles. **Large** adds **Ring**, **Vibrate** and **Silent**, **Volume** and **Brightness**.
+- `Tab` moves between the toggles and `Space` or `Enter` turns one on or off. Screen readers hear each one's full name, whether it's on, and why it can't be used.
+
 ## Customizing
 
 Click **Customize** at the top of Home, press `Ctrl+E`, or run **Customize Home** from the Command Palette. A bar replaces the top of the page with **Undo**, **Redo**, **Reset**, **Add cards** and **Done**. Each card shows its size choices, **Wide** where it has it, and **Hide**. The cards stay as they are but don't react to clicks while you arrange them.

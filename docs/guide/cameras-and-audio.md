@@ -77,7 +77,7 @@ If your desktop PC lacks speakers, or you want to walk around the room while lis
 </p>
 
 1. Toggle **Phone as speaker** on from either side:
-   - **On your PC**: Click **Phone as speaker** on the Home screen, or turn on **Stream PC audio to phone** in **Settings › Sound and media**.
+   - **On your PC**: Click **Speaker** in **Phone controls** on the Home screen, or turn on **Stream PC audio to phone** in **Settings › Sound and media**.
    - **On your phone**: Tap **Use phone as speaker** in the **PC audio** card on the Android Home screen.
      The first time a phone asks, the PC asks you first, since everything it plays, calls included, would go to that phone: **Allow** for this time, or **Allow for this device**.
 2. Both switches stay synchronized in real time. Your PC captures system playback via Windows WASAPI loopback and streams it as uncompressed 16-bit PCM in small QUIC datagrams. The phone plays it through a regular media `AudioTrack`, so its own speaker tuning and sound effects still apply, and keeps about 40 ms buffered to absorb Wi-Fi jitter.
@@ -87,9 +87,9 @@ If your desktop PC lacks speakers, or you want to walk around the room while lis
 
 #### The other way: your phone's sound on the PC
 
-To hear what your phone plays (music, videos, app sounds) through your PC's speakers or headphones without opening a mirror window, turn on **Phone sound on this PC** on the PC's Home screen.
+To hear what your phone plays (music, videos, app sounds) through your PC's speakers or headphones without opening a mirror window, turn on **Phone sound** in **Phone controls** on the PC's Home screen.
 
-- If several phones are connected, select the phone’s tab on Home first. The switch shows and controls that phone’s sound. Turning it on for another phone stops the previous phone’s sound.
+- If several phones are connected, select the phone’s tab on Home first. The toggle shows and controls that phone’s sound. Turning it on for another phone stops the previous phone’s sound.
 - With `Elevated` it starts right away. Otherwise your phone asks first, as it does for mirroring: tap the notification, then allow it. Android's prompt talks about sharing your screen, but only the sound goes to the PC.
 - It's the same sound mirroring sends: on Android 10 and newer, apps that allow their audio to be captured (most media and games). Calls aren't included.
 - Your phone goes quiet while its sound plays on the PC. Without `Elevated` it turns its media volume down to 0 and back up when you turn this off (if you turned the volume up yourself meanwhile, yours stays).

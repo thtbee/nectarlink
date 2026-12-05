@@ -1307,8 +1307,9 @@ Item {
                 }
             }
 
-            // Quick settings on the phone: toggles, the switches, and Large
-            // opens Sound & display (ringer, volume, brightness).
+            // Quick settings on the phone: the phone's toggles and this PC's
+            // (Phone as speaker, Play on phone, Phone sound on this PC) side by
+            // side, and Large opens Sound & display (ringer, volume, brightness).
             HomeCardFrame {
                 id: phoneControls
                 cardId: "phoneControls"
@@ -1372,6 +1373,14 @@ Item {
                 }
                 onVisibleChanged: if (!visible) confirmWifiOff = false
 
+                MediaHandoffToggles {
+                    id: mediaHandoff
+                    deviceId: home.deviceId
+                    deviceName: home.name
+                    online: home.online
+                    soundFeatureState: home.feature("mirroring.sound").state || ""
+                }
+
                 Shortcut {
                     sequence: "Esc"
                     enabled: page.active && phoneControls.confirmWifiOff
@@ -1379,18 +1388,26 @@ Item {
                 }
 
                 function toggleIcon(t) {
+                    if (mediaHandoff.owns(t))
+                        return mediaHandoff.icon(t)
                     return t === "dnd" ? Icons.moon : t === "torch" ? Icons.flashlight : t === "wifi" ? Icons.wifi
                         : t === "bt" ? Icons.bluetooth : t === "loc" ? Icons.location : Icons.globe
                 }
                 function toggleShortTitle(t) {
+                    if (mediaHandoff.owns(t))
+                        return mediaHandoff.shortTitle(t)
                     return t === "dnd" ? qsTr("DND") : t === "torch" ? qsTr("Torch") : t === "wifi" ? qsTr("Wi‑Fi")
                         : t === "bt" ? qsTr("BT") : t === "loc" ? qsTr("Location") : qsTr("Hotspot")
                 }
                 function toggleLabel(t) {
+                    if (mediaHandoff.owns(t))
+                        return mediaHandoff.label(t)
                     return t === "dnd" ? qsTr("Do Not Disturb") : t === "torch" ? qsTr("Flashlight") : t === "wifi" ? qsTr("Wi‑Fi")
                         : t === "bt" ? qsTr("Bluetooth") : t === "loc" ? qsTr("Location") : qsTr("Instant Hotspot")
                 }
                 function toggleOn(t) {
+                    if (mediaHandoff.owns(t))
+                        return mediaHandoff.on(t)
                     if (t === "hotspot")
                         return hotspotActive
                     if (state === null)
@@ -1399,11 +1416,15 @@ Item {
                         : t === "wifi" ? Boolean(state.wifi) : t === "bt" ? Boolean(state.bluetooth) : state.location === true
                 }
                 function toggleFeature(t) {
+                    if (mediaHandoff.owns(t))
+                        return ({ state: "available" })
                     return t === "dnd" ? dndFeature : t === "torch" ? flashlightFeature : t === "bt" ? bluetoothFeature
                         : t === "loc" ? locationFeature : wifiFeature
                 }
                 function runToggle(t, on) {
-                    if (t === "wifi") {
+                    if (mediaHandoff.owns(t)) {
+                        mediaHandoff.set(t, !on)
+                    } else if (t === "wifi") {
                         if (on)
                             confirmWifiOff = true
                         else
@@ -1421,34 +1442,7 @@ Item {
                     width: parent.width
                     spacing: 12
 
-                    // The toggles chosen, in the order chosen; the ones this
-                    // phone can't switch are left out.
-                    Row {
-                        id: toggleRow
-                        width: parent.width
-                        spacing: 6
-                        readonly property var toggles: phoneControls.chosen.filter(t =>
-                            ["dnd", "torch", "wifi", "bt", "loc", "hotspot"].indexOf(t) >= 0
-                            && (t !== "torch" || phoneControls.hasFlashlight)
-                            && (t !== "loc" || phoneControls.hasLocation))
-                        readonly property real buttonWidth: (width - spacing * (toggles.length - 1)) / Math.max(1, toggles.length)
-                        visible: phoneControls.connected && toggles.length > 0
-                        Repeater {
-                            model: toggleRow.toggles
-                            delegate: QuickToggleButton {
-                                required property string modelData
-                                width: toggleRow.buttonWidth
-                                iconPath: phoneControls.toggleIcon(modelData)
-                                shortTitle: phoneControls.toggleShortTitle(modelData)
-                                label: phoneControls.toggleLabel(modelData)
-                                active: phoneControls.toggleOn(modelData)
-                                feature: phoneControls.toggleFeature(modelData)
-                                onLockedClicked: phoneControls.hoveredLockedFeature = (phoneControls.hoveredLockedFeature === feature ? ({}) : feature)
-                                onClicked: phoneControls.runToggle(modelData, active)
-                            }
-                        }
-                    }
-                    // Offline, the toggles' place says so, and nothing jumps when it connects.
+                    // Offline, the phone's toggles' place says so, and nothing jumps when it connects.
                     Item {
                         width: parent.width
                         height: 52
@@ -1463,46 +1457,48 @@ Item {
                         }
                     }
 
-                    SwitchBar {
+                    // The toggles chosen, in the order chosen, all the same
+                    // size on one grid: the phone's while it's connected (the
+                    // ones it can't switch are left out), and this PC's from
+                    // Medium up. When they don't fit in one row they fold
+                    // evenly (8 that fit 5 a row make two rows of 4).
+                    QuickActionStrip {
+                        id: toggleRow
                         width: parent.width
-                        visible: phoneControls.size !== "s" && phoneControls.shows("speaker")
-                        iconPath: Icons.speaker
-                        title: qsTr("Phone as speaker")
-                        caption: checked ? qsTr("Streaming PC audio") : ""
-                        checked: Preferences.streamPcAudioToPhone
-                        onToggled: (on) => Preferences.streamPcAudioToPhone = on
+                        minTileWidth: Math.round(60 * Math.max(1, Theme.textScale))
+                        readonly property var toggles: phoneControls.chosen.filter(t => mediaHandoff.owns(t)
+                            ? phoneControls.size !== "s" && mediaHandoff.shows(t)
+                            : phoneControls.connected
+                              && ["dnd", "torch", "wifi", "bt", "loc", "hotspot"].indexOf(t) >= 0
+                              && (t !== "torch" || phoneControls.hasFlashlight)
+                              && (t !== "loc" || phoneControls.hasLocation))
+                        visible: toggles.length > 0
+                        model: toggles
+                        delegate: QuickToggleButton {
+                            required property string modelData
+                            width: toggleRow.tileWidth
+                            height: toggleRow.tileHeight
+                            iconPath: phoneControls.toggleIcon(modelData)
+                            shortTitle: phoneControls.toggleShortTitle(modelData)
+                            label: phoneControls.toggleLabel(modelData)
+                            active: phoneControls.toggleOn(modelData)
+                            feature: phoneControls.toggleFeature(modelData)
+                            reason: mediaHandoff.reason(modelData)
+                            detail: mediaHandoff.detail(modelData)
+                            onLockedClicked: phoneControls.hoveredLockedFeature = (phoneControls.hoveredLockedFeature === feature ? ({}) : feature)
+                            onClicked: phoneControls.runToggle(modelData, active)
+                        }
                     }
 
-                    // Play on phone: the video playing on this PC, on the phone.
-                    // Greyed out until a video plays.
-                    SwitchBar {
-                        readonly property string watch: MediaList.playOnPhoneState
+                    // A prompt waiting on the phone, such as Play on phone's
+                    // notification, stays in sight.
+                    Txt {
                         width: parent.width
-                        visible: phoneControls.size !== "s" && phoneControls.shows("playOnPhone")
-                        iconPath: Icons.video
-                        title: qsTr("Play on phone")
-                        enabled: watch !== "off" || MediaList.canPlayOnPhone
-                        checked: watch !== "off"
-                        caption: watch === "watching" ? qsTr("Watching on %1").arg(MediaList.playOnPhoneName)
-                            : watch === "asking" ? qsTr("Tap the notification on %1").arg(MediaList.playOnPhoneName)
-                            : MediaList.canPlayOnPhone ? ""
-                            : qsTr("Play a video on this PC first")
-                        onToggled: (on) => MediaList.setPlayOnPhone(on)
-                    }
-
-                    // The phone's sound out of this PC's speakers, without a mirror window.
-                    SwitchBar {
-                        readonly property string sound: MediaList.revision >= 0 ? MediaList.phoneSoundState(home.deviceId) : "off"
-                        width: parent.width
-                        visible: phoneControls.size !== "s" && phoneControls.shows("phoneSound")
-                                 && (sound !== "off" || (home.online && home.feature("mirroring.sound").state === "available"))
-                        iconPath: Icons.music
-                        title: qsTr("Phone sound on this PC")
-                        checked: sound !== "off"
-                        caption: sound === "playing" ? qsTr("Playing %1's sound").arg(home.name)
-                            : sound === "asking" ? qsTr("Allow it on %1").arg(home.name)
-                            : ""
-                        onToggled: (on) => MediaList.setPhoneSound(home.deviceId, on)
+                        visible: phoneControls.size !== "s" && text.length > 0
+                        role: "bodySmall"
+                        muted: true
+                        wrapMode: Text.WordWrap
+                        text: mediaHandoff.prompt
                     }
 
                     // How loud it plays here, apart from the PC's own volume (#577).
@@ -3480,107 +3476,6 @@ Item {
             iconColor: tile.ink
             onClicked: tile.sideClicked()
         }
-    }
-
-    // Compact icon button for a phone quick toggle (DND, Flashlight, Wi-Fi, Bluetooth, Location).
-    component QuickToggleButton: FocusScope {
-        id: qbtn
-        property string iconPath
-        property string shortTitle
-        property string label
-        property bool active: false
-        property var feature: ({})
-        readonly property bool available: feature.state === "available"
-        readonly property alias hovered: qhover.hovered
-        signal clicked
-        signal lockedClicked
-
-        height: 52
-        activeFocusOnTab: available
-
-        Accessible.role: Accessible.CheckBox
-        Accessible.name: label
-        Accessible.checked: active
-        Accessible.onPressAction: if (qbtn.available) qbtn.clicked(); else qbtn.lockedClicked()
-        Keys.onPressed: (event) => {
-            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                if (qbtn.available)
-                    qbtn.clicked()
-                else
-                    qbtn.lockedClicked()
-                event.accepted = true
-            }
-        }
-
-        readonly property color fillColor: {
-            if (active && available)
-                return Theme.graphite ? Theme.surfaceContent : Theme.primary
-            if (active && !available)
-                return Theme.graphite ? Theme.surfaceContainerHigh : Theme.secondaryContainer
-            return Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
-        }
-        readonly property color contentColor: {
-            if (active && available)
-                return Theme.graphite ? Theme.surface : Theme.primaryContent
-            if (active && !available)
-                return Theme.graphite ? Theme.surfaceContent : Theme.secondaryContainerContent
-            return available ? Theme.surfaceContent : Theme.surfaceContentVariant
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            radius: Theme.radiusMd
-            color: qbtn.fillColor
-            border.width: Theme.focusVisible(qbtn) ? 2 : (Theme.graphite || Theme.glass || (qbtn.active && !qbtn.available) ? 1 : 0)
-            border.color: Theme.focusVisible(qbtn) ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
-            opacity: qbtn.available || qbtn.active ? 1 : 0.55
-            scale: qtap.pressed && qbtn.available ? Theme.pressScale : 1
-            Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 170; easing.type: Easing.OutBack } }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: parent.radius
-                color: qbtn.contentColor
-                opacity: qtap.pressed ? 0.09 : 0
-            }
-
-            Column {
-                anchors.centerIn: parent
-                width: parent.width - 4
-                spacing: 3
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    size: Theme.iconMd
-                    name: qbtn.iconPath
-                    filled: qbtn.active
-                    color: qbtn.contentColor
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    role: "caption"
-                    size: Theme.graphite ? 9 : 11
-                    font.letterSpacing: Theme.graphite ? 0 : (graphiteLabel ? Theme.labelStyle.tracking : spec.tracking) * size
-                    color: qbtn.contentColor
-                    text: qbtn.shortTitle
-                    elide: Text.ElideRight
-                }
-            }
-
-            Icon {
-                visible: !qbtn.available
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: 4
-                size: 12
-                name: Icons.lock
-                color: qbtn.contentColor
-                opacity: 0.7
-            }
-        }
-
-        HoverHandler { id: qhover; cursorShape: Qt.PointingHandCursor }
-        TapHandler { id: qtap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: qbtn.available ? qbtn.clicked() : qbtn.lockedClicked() }
     }
 
     // Debounced 0..=100 slider for a phone setting (media volume, screen brightness).
