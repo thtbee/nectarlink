@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.diag.Reports
+import app.nectarlink.android.ui.StoreLinks
 import app.nectarlink.core.ReportOutcome
 import app.nectarlink.core.ReportPeer
 import app.nectarlink.core.reportGuessArea
@@ -289,12 +290,20 @@ fun ReportScreen(
             }
             if (copied) {
                 Text(
-                    stringResource(R.string.report_copied),
+                    // The Play build has no GitHub page to paste it on.
+                    stringResource(if (StoreLinks.ISSUES.isEmpty()) R.string.report_copied_play else R.string.report_copied),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            SendStatus(send, onView = { issue -> runCatching { uriHandler.openUri(issueUrl(issue)) } })
+            SendStatus(
+                send,
+                // Not in the Google Play build, which doesn't link GitHub.
+                onView = { issue: ULong ->
+                    issueUrl(issue)?.let { url -> runCatching { uriHandler.openUri(url) } }
+                    Unit
+                }.takeIf { StoreLinks.ISSUES.isNotEmpty() },
+            )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 modifier = Modifier.fillMaxWidth(),
@@ -305,12 +314,15 @@ fun ReportScreen(
                 }) {
                     Text(stringResource(R.string.report_copy))
                 }
-                FilledTonalButton(enabled = ready, onClick = {
-                    copyReport(context, preview)
-                    copied = true
-                    reportIssueUrl()?.let { url -> runCatching { uriHandler.openUri(url) } }
-                }) {
-                    Text(stringResource(R.string.report_open_github))
+                // The Google Play build doesn't link GitHub: Send is the way there.
+                if (StoreLinks.ISSUES.isNotEmpty()) {
+                    FilledTonalButton(enabled = ready, onClick = {
+                        copyReport(context, preview)
+                        copied = true
+                        reportIssueUrl()?.let { url -> runCatching { uriHandler.openUri(url) } }
+                    }) {
+                        Text(stringResource(R.string.report_open_github))
+                    }
                 }
                 val canSend = when (val s = send) {
                     SendState.Idle -> true
@@ -334,7 +346,7 @@ fun ReportScreen(
 }
 
 @Composable
-private fun SendStatus(send: SendState, onView: (ULong) -> Unit) {
+private fun SendStatus(send: SendState, onView: ((ULong) -> Unit)?) {
     val (message, warn) = when (send) {
         SendState.Idle -> return
         SendState.Sending -> stringResource(R.string.report_sending) to false
@@ -342,8 +354,9 @@ private fun SendStatus(send: SendState, onView: (ULong) -> Unit) {
             is ReportOutcome.Filed -> stringResource(R.string.report_filed, o.issue.toLong()) to false
             ReportOutcome.Queued -> stringResource(R.string.report_queued) to false
             ReportOutcome.Later -> stringResource(R.string.report_later) to false
-            ReportOutcome.Limited -> stringResource(R.string.report_limited) to true
-            ReportOutcome.Failed -> stringResource(R.string.report_failed) to true
+            // The Google Play build has no Open on GitHub to point to.
+            ReportOutcome.Limited -> stringResource(if (StoreLinks.ISSUES.isEmpty()) R.string.report_limited_play else R.string.report_limited) to true
+            ReportOutcome.Failed -> stringResource(if (StoreLinks.ISSUES.isEmpty()) R.string.report_failed_play else R.string.report_failed) to true
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -354,13 +367,14 @@ private fun SendStatus(send: SendState, onView: (ULong) -> Unit) {
             modifier = Modifier.weight(1f),
         )
         val filed = (send as? SendState.Done)?.outcome as? ReportOutcome.Filed
-        if (filed != null) {
+        if (filed != null && onView != null) {
             TextButton(onClick = { onView(filed.issue) }) { Text(stringResource(R.string.report_view)) }
         }
     }
 }
 
-private fun issueUrl(issue: ULong) = "https://github.com/thtbee/nectarlink/issues/$issue"
+/** A filed report's issue on GitHub; none in the Google Play build, which doesn't link GitHub. */
+private fun issueUrl(issue: ULong): String? = StoreLinks.ISSUES.takeIf { it.isNotEmpty() }?.let { "$it$issue" }
 
 /**
  * Puts the report on the clipboard, marked sensitive so it isn't shown in

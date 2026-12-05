@@ -827,6 +827,12 @@ fn session_locked(session: u32) -> bool {
     session_info(session).0 == SessionState::Locked
 }
 
+/// Whether Windows says this app's own session is locked: the lock screen,
+/// rather than a UAC prompt, holds the secure desktop.
+pub fn this_session_locked() -> bool {
+    this_session().is_some_and(session_locked)
+}
+
 /// Whether the pipe's client is LogonUI in `session`: running as SYSTEM (as
 /// the pipe's ACL already demands), in this session, from `logonui.exe`. This
 /// app runs as the user, so it can't open LogonUI's process to read its path;

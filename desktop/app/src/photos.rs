@@ -38,6 +38,7 @@ pub const ACTION_COPY: &str = "copy";
 const PAGE: u32 = 80;
 const THUMB_BATCH: usize = 24;
 const MAX_THUMB_IN_FLIGHT: usize = 4;
+pub const GALLERY_SELECTION_LIMIT: usize = 500;
 
 /// What the user wants done with a transfer bringing one or more photos/videos.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,16 +49,21 @@ enum Intent {
     Open { item_id: Option<String> },
     /// Put on the clipboard; not kept in Downloads.
     Copy { item_id: Option<String>, notify_ui: bool },
+    #[cfg(windows)]
+    GalleryClipboard(ClipboardTransfer),
     /// Downloaded for the in-app viewer (moved into the gallery cache).
     /// `to_show`: asked only to show it, so it may come as a JPEG of it.
     View { device: DeviceId, item_id: String, to_show: bool },
     /// Saved from the gallery to `Downloads\Nectarlink` or a user-chosen folder.
-    GallerySave { ids: Vec<String>, folder: Option<PathBuf> },
+    GallerySave(GalleryDownload),
     /// Handed to the system's share sheet; not kept in Downloads.
     Share,
     /// Picked in the Messages composer's phone picker: staged as the
     /// attachment (`crate::phone_picker`), not kept.
     Attach { token: u64 },
+    /// Brought over to be dragged out of a mirror window onto the PC
+    /// (`crate::mirror_drag`): moved to its staging folder, not kept here.
+    DragOut { token: u64 },
 }
 
 #[derive(Debug, Default)]
@@ -72,7 +78,25 @@ struct State {
     private: HashMap<String, Instant>,
     /// Incoming transfers that finished lately, in case one finishes
     /// before the phone's answer says which it was.
-    finished: HashMap<String, (Instant, Vec<PathBuf>)>,
+    finished: HashMap<String, (Instant, DeviceId, Ended)>,
+}
+
+/// How an incoming transfer ended.
+#[derive(Debug, Clone)]
+enum Ended {
+    Saved(Vec<PathBuf>),
+    Failed,
+    /// Cancelled on either side: a gallery save stops instead of going on.
+    Cancelled,
+}
+
+impl Ended {
+    fn files(&self) -> Option<&[PathBuf]> {
+        match self {
+            Ended::Saved(files) => Some(files),
+            Ended::Failed | Ended::Cancelled => None,
+        }
+    }
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -134,11 +158,13 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::DeviceRemoved(device) => {
             if Some(*device) == page_device {
                 gallery_state(|g| {
+                    let download = g.download.take();
                     let save_folder = g.save_folder.take();
                     let generation = g.generation.wrapping_add(1);
                     let in_flight_thumbs = g.in_flight_thumbs;
                     let active_thumb_rpcs = g.active_thumb_rpcs;
                     *g = GalleryState {
+                        download,
                         save_folder,
                         generation,
                         in_flight_thumbs,
@@ -258,13 +284,27 @@ pub(crate) fn attach_requested(transfer: String, token: u64) {
     asked(transfer, Intent::Attach { token });
 }
 
+/// A photo or video to drag out of a mirror window (`crate::mirror_drag`)
+/// is coming as `transfer`.
+pub(crate) fn drag_requested(transfer: String, token: u64) {
+    asked(transfer, Intent::DragOut { token });
+}
+
 fn asked(transfer: String, intent: Intent) {
-    let private =
-        matches!(intent, Intent::View { .. } | Intent::Copy { .. } | Intent::Share | Intent::Attach { .. });
+    let private = matches!(
+        intent,
+        Intent::View { .. }
+            | Intent::Copy { .. }
+            | Intent::Share
+            | Intent::Attach { .. }
+            | Intent::DragOut { .. }
+    );
+    #[cfg(windows)]
+    let private = private || matches!(intent, Intent::GalleryClipboard(_));
     let id = transfer.clone();
     let done = state(|s| {
         let now = Instant::now();
-        s.finished.retain(|_, (at, _)| now.duration_since(*at) < KEEP_FINISHED);
+        s.finished.retain(|_, (at, _, _)| now.duration_since(*at) < KEEP_FINISHED);
         s.handled.retain(|_, at| now.duration_since(*at) < KEEP_FINISHED);
         s.private.retain(|_, at| now.duration_since(*at) < KEEP_PRIVATE);
         if intent != Intent::ToastSave {
@@ -274,7 +314,7 @@ fn asked(transfer: String, intent: Intent) {
             s.private.insert(transfer.clone(), now);
         }
         match s.finished.remove(&transfer) {
-            Some((_, saved)) => Some(saved),
+            Some((_, device, ended)) => Some((device, ended)),
             None => {
                 s.pending.insert(transfer, intent.clone());
                 None
@@ -289,30 +329,19 @@ fn asked(transfer: String, intent: Intent) {
         }
     }
     // Already here: the usual notification came first.
-    if let Some(saved) = done {
-        if let (true, Some(first)) = (intent != Intent::ToastSave, saved.first()) {
+    if let Some((device, ended)) = done {
+        if let (true, Some(first)) = (intent != Intent::ToastSave, ended.files().and_then(<[_]>::first)) {
             toast::remove(crate::transfers::TOAST_GROUP, &first.to_string_lossy());
         }
-        deliver(&id, intent, &saved);
+        deliver(&id, device, intent, &ended);
     }
 }
 
 fn finished(t: &Transfer) {
-    let saved = match &t.state {
-        TransferState::Done { saved } => saved.clone(),
-        TransferState::Failed(_) | TransferState::Cancelled => {
-            let removed = state(|s| s.pending.remove(&t.id));
-            if let Some(Intent::Attach { token }) = removed {
-                crate::phone_picker::failed(token, &nectarlink_core::Error::Internal(String::new()));
-            } else if removed.is_some() {
-                gallery_state(|g| {
-                    g.saving = false;
-                    g.busy_item = None;
-                });
-                gallery_changed();
-            }
-            return;
-        }
+    let ended = match &t.state {
+        TransferState::Done { saved } => Ended::Saved(saved.clone()),
+        TransferState::Failed(_) => Ended::Failed,
+        TransferState::Cancelled => Ended::Cancelled,
         _ => return,
     };
     let intent = state(|s| {
@@ -326,20 +355,38 @@ fn finished(t: &Transfer) {
                 Some(intent)
             }
             None => {
-                s.finished.insert(t.id.clone(), (now, saved.clone()));
+                s.finished.insert(t.id.clone(), (now, t.device, ended.clone()));
                 None
             }
         }
     });
     if let Some(intent) = intent {
-        deliver(&t.id, intent, &saved);
+        deliver(&t.id, t.device, intent, &ended);
     }
 }
 
-fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
+fn deliver(transfer_id: &str, device: DeviceId, intent: Intent, ended: &Ended) {
+    if ended.files().is_none()
+        && let Intent::Attach { token } = intent
+    {
+        crate::phone_picker::failed(token, &nectarlink_core::Error::Internal(String::new()));
+        return;
+    }
+    let saved = ended.files().unwrap_or_default();
+    if let Intent::GallerySave(job) = intent {
+        complete_gallery_batch(transfer_id, device, job, saved, matches!(ended, Ended::Cancelled));
+        return;
+    }
+    #[cfg(windows)]
+    if let Intent::GalleryClipboard(transfer) = intent {
+        complete_clipboard_batch(transfer, device, saved);
+        return;
+    }
     let Some(first) = saved.first() else {
         if let Intent::Attach { token } = intent {
             crate::phone_picker::failed(token, &nectarlink_core::Error::NotFound);
+        } else if let Intent::DragOut { token } = intent {
+            crate::mirror_drag::photo_failed(token);
         }
         gallery_state(|g| {
             g.saving = false;
@@ -349,6 +396,8 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
         return;
     };
     match intent {
+        #[cfg(windows)]
+        Intent::GalleryClipboard(_) => unreachable!("handled before single-file intents"),
         Intent::ToastSave => {}
         Intent::Open { item_id } => {
             if let Some(id) = item_id {
@@ -418,6 +467,12 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
             }
             crate::phone_picker::downloaded(token, first.clone());
         }
+        Intent::DragOut { token } => {
+            if let Some(node) = core_host::node() {
+                node.delete_timeline_by_ref(transfer_id);
+            }
+            crate::mirror_drag::photo_arrived(token, first.clone());
+        }
         Intent::Share => {
             if let Some(node) = core_host::node() {
                 node.delete_timeline_by_ref(transfer_id);
@@ -425,88 +480,141 @@ fn deliver(transfer_id: &str, intent: Intent, saved: &[PathBuf]) {
             let files = saved.iter().map(|p| (p.clone(), file_name_of(p))).collect();
             share_ready(stage_for_share(&share_dir(), files, false));
         }
-        Intent::GallerySave { ids, folder } => {
-            let mut final_paths = Vec::with_capacity(saved.len());
-            // Ones that couldn't be moved to the chosen folder stay where they came in.
-            let mut not_moved = 0usize;
-            let received_in = core_host::folder_label(
-                saved
-                    .first()
-                    .and_then(|p| p.parent())
-                    .map_or_else(core_host::downloads_dir, Path::to_path_buf)
-                    .as_path(),
-            );
-            let dest_label = match &folder {
-                Some(dir) => {
-                    let _ = std::fs::create_dir_all(dir);
-                    for src in saved {
-                        let name = src.file_name().and_then(|n| n.to_str()).unwrap_or("photo.jpg");
-                        let dst = free_path(dir, name);
-                        if dst == *src || move_or_copy(src, &dst).is_ok() {
-                            final_paths.push(dst);
-                        } else {
-                            not_moved += 1;
-                            final_paths.push(src.clone());
-                        }
-                    }
-                    core_host::folder_label(dir)
+        Intent::GallerySave(_) => unreachable!("handled before single-file intents"),
+    }
+}
+
+fn complete_gallery_batch(
+    transfer_id: &str,
+    device: DeviceId,
+    mut job: GalleryDownload,
+    saved: &[PathBuf],
+    cancelled: bool,
+) {
+    let batch_size = job.next_batch().len();
+    // Cancelling a batch stops the whole job; a Move goes on only with every item.
+    if device != job.phone || cancelled || (job.moving && saved.len() != batch_size) {
+        stop_gallery_download(&job);
+        return;
+    }
+    if saved.is_empty() || saved.len() > batch_size {
+        job.processed += batch_size;
+        continue_gallery_save(job);
+        return;
+    }
+    // A short batch (an item gone from the phone meanwhile) is still saved,
+    // though which file is which item isn't known then.
+    let whole = saved.len() == batch_size;
+    let mut final_paths = Vec::with_capacity(saved.len());
+    // Files that cannot be placed in the chosen folder stay where they were received.
+    let mut not_moved = 0usize;
+    let received_in =
+        saved.first().and_then(|path| path.parent()).map_or_else(core_host::downloads_dir, Path::to_path_buf);
+    let received_label = core_host::folder_label(&received_in);
+    let dest_label = match &job.folder {
+        Some(dir) => {
+            let _ = std::fs::create_dir_all(dir);
+            let target = dir.canonicalize().ok();
+            for src in saved {
+                // An item already received in the chosen folder has its final name.
+                if let (Some(parent), Some(target)) = (src.parent(), &target)
+                    && (parent == dir || parent.canonicalize().is_ok_and(|path| path == *target))
+                {
+                    final_paths.push(src.clone());
+                    continue;
                 }
-                None => {
-                    final_paths.extend(saved.iter().cloned());
-                    received_in.clone()
+                let dst = free_path(dir, &file_name_of(src));
+                let placed = if job.moving { save_for_move(src, &dst) } else { move_or_copy(src, &dst) };
+                if placed.is_ok() {
+                    final_paths.push(dst);
+                } else {
+                    not_moved += 1;
+                    final_paths.push(src.clone());
                 }
-            };
-            if let Some(node) = core_host::node() {
-                let target = final_paths
-                    .iter()
-                    .map(|p| p.to_string_lossy().into_owned())
-                    .collect::<Vec<_>>()
-                    .join("\n");
-                let title = match final_paths.as_slice() {
-                    [one] => one.file_name().and_then(|n| n.to_str()).unwrap_or("Photo").to_owned(),
-                    many => format!("{} photos", many.len()),
-                };
-                let size: u64 =
-                    final_paths.iter().filter_map(|p| std::fs::metadata(p).ok().map(|m| m.len())).sum();
-                node.update_timeline_by_ref(
-                    transfer_id,
-                    nectarlink_core::TimelineKind::Photo,
-                    &title,
-                    &dest_label,
-                    &target,
-                    size,
-                );
             }
-            gallery_state(|g| {
-                if ids.len() == final_paths.len() {
-                    for (id, path) in ids.into_iter().zip(final_paths.iter().cloned()) {
-                        g.full_files.insert(id, path);
-                    }
-                }
-                g.saving = false;
-                g.busy_item = None;
-            });
-            gallery_changed();
-            match final_paths.as_slice() {
-                _ if not_moved > 0 => show_message(tr!(
-                    "Photos",
-                    "%1 of %2 couldn't be moved to %3. They're in %4.",
-                    not_moved,
-                    final_paths.len(),
-                    dest_label,
-                    received_in
-                )),
-                [one] => {
-                    let name = one.file_name().and_then(|n| n.to_str()).unwrap_or("Photo");
-                    show_message(tr!("Photos", "Saved %1 to %2.", name, dest_label));
-                }
-                many if !many.is_empty() => {
-                    show_message(tr!("Photos", "Saved %1 items to %2.", many.len(), dest_label));
-                }
-                _ => {}
+            core_host::folder_label(dir)
+        }
+        None => {
+            final_paths.extend(saved.iter().cloned());
+            received_label.clone()
+        }
+    };
+    if let Some(node) = core_host::node() {
+        let target =
+            final_paths.iter().map(|p| p.to_string_lossy().into_owned()).collect::<Vec<_>>().join("\n");
+        let title = match final_paths.as_slice() {
+            [one] => one.file_name().and_then(|n| n.to_str()).unwrap_or("Photo").to_owned(),
+            many => format!("{} photos", many.len()),
+        };
+        let size: u64 = final_paths.iter().filter_map(|p| std::fs::metadata(p).ok().map(|m| m.len())).sum();
+        node.update_timeline_by_ref(
+            transfer_id,
+            nectarlink_core::TimelineKind::Photo,
+            &title,
+            &dest_label,
+            &target,
+            size,
+        );
+    }
+    let end = job.processed + batch_size;
+    gallery_state(|g| {
+        if whole && g.device == Some(job.phone) {
+            for (id, path) in job.ids[job.processed..end].iter().zip(&final_paths) {
+                g.full_files.insert(id.clone(), path.clone());
             }
         }
+    });
+    job.processed = end;
+    job.completed += saved.len() - not_moved;
+    if !job.moving {
+        continue_gallery_save(job);
+        return;
     }
+    if not_moved > 0 {
+        stop_gallery_download(&job);
+        return;
+    }
+    job.moved_paths.extend(final_paths);
+    if !job.next_batch().is_empty() {
+        request_gallery_batch(job);
+    } else if job.moved_paths.iter().any(|path| sync_photo(path).is_err()) {
+        stop_gallery_download(&job);
+    } else {
+        gallery_state(|s| s.download = Some(job.progress("")));
+        gallery_changed();
+        trash_after_save(job.phone, job.ids, dest_label);
+    }
+}
+
+fn continue_gallery_save(job: GalleryDownload) {
+    if !job.next_batch().is_empty() {
+        request_gallery_batch(job);
+    } else if job.completed != job.ids.len() {
+        stop_gallery_download(&job);
+    } else {
+        let folder = job.folder.unwrap_or_else(core_host::downloads_dir);
+        let label = core_host::folder_label(&folder);
+        finish_gallery_download(if job.completed == 1 {
+            tr!("Photos", "Saved 1 item to %1.", label)
+        } else {
+            tr!("Photos", "Saved %1 items to %2.", job.completed, label)
+        });
+    }
+}
+
+fn sync_photo(path: &Path) -> std::io::Result<()> {
+    std::fs::OpenOptions::new().write(true).open(path)?.sync_all()
+}
+
+fn save_for_move(src: &Path, dst: &Path) -> std::io::Result<()> {
+    // Reserve the name before copying so another save cannot be overwritten.
+    std::fs::OpenOptions::new().write(true).create_new(true).open(dst)?;
+    if let Err(error) = std::fs::copy(src, dst).and_then(|_| sync_photo(dst)) {
+        let _ = std::fs::remove_file(dst);
+        return Err(error);
+    }
+    let _ = std::fs::remove_file(src);
+    Ok(())
 }
 
 pub(crate) fn move_or_copy(src: &Path, dst: &Path) -> std::io::Result<()> {
@@ -645,6 +753,7 @@ pub struct View {
     pub saving: bool,
     pub busy_item: String,
     pub save_folder: String,
+    pub download: Value,
 }
 
 #[derive(Debug, Default)]
@@ -676,7 +785,10 @@ struct GalleryState {
     busy_item: Option<String>,
     /// Files waiting for Qt's thread to open the share sheet.
     share_ready: Option<Vec<PathBuf>>,
+    #[cfg(windows)]
+    clipboard_ready: Option<GalleryClipboard>,
     save_folder: Option<PathBuf>,
+    download: Option<Value>,
     generation: u64,
 }
 
@@ -695,7 +807,10 @@ fn gallery_changed() {
 pub fn release_idle_resources() {
     let mut released = false;
     gallery_state(|g| {
-        if !g.saving && (g.device.is_some() || !g.items.is_empty() || !g.albums.is_empty()) {
+        if !g.saving
+            && g.download.is_none()
+            && (g.device.is_some() || !g.items.is_empty() || !g.albums.is_empty())
+        {
             let save_folder = g.save_folder.take();
             let generation = g.generation.wrapping_add(1);
             let in_flight_thumbs = g.in_flight_thumbs;
@@ -1054,7 +1169,8 @@ pub fn view_since(shown: &[ItemRow]) -> View {
             photo_count: s.items.len(),
             more: s.more,
             loading_older: s.loading_older,
-            saving: s.saving,
+            saving: s.saving || s.download.is_some(),
+            download: s.download.clone().unwrap_or(Value::Null),
             busy_item: s.busy_item.clone().unwrap_or_default(),
             save_folder,
         }
@@ -1219,11 +1335,13 @@ pub fn open_device(device: DeviceId) {
     let (same, already_loaded) = gallery_state(|s| {
         let same = s.device == Some(device);
         if !same {
+            let download = s.download.take();
             let save_folder = s.save_folder.take();
             let in_flight_thumbs = s.in_flight_thumbs;
             let active_thumb_rpcs = s.active_thumb_rpcs;
             *s = GalleryState {
                 device: Some(device),
+                download,
                 save_folder,
                 generation: s.generation + 1,
                 in_flight_thumbs,
@@ -1921,7 +2039,161 @@ pub fn open_latest_photo(device: DeviceId) {
     });
 }
 
+#[cfg(windows)]
+#[derive(Debug)]
+struct GalleryClipboard {
+    downloaded: Vec<PathBuf>,
+    directory: tempfile::TempDir,
+    paths: Vec<PathBuf>,
+    image: Option<Vec<u8>>,
+}
+
+#[cfg(windows)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ClipboardTransfer {
+    phone: DeviceId,
+    ids: Vec<String>,
+    downloaded: Vec<PathBuf>,
+}
+
+#[cfg(windows)]
+impl ClipboardTransfer {
+    fn next_batch(&self) -> &[String] {
+        let remaining = &self.ids[self.downloaded.len()..];
+        let limit = nectarlink_protocol::messages::photos::MAX_GET_ITEMS;
+        &remaining[..remaining.len().min(limit)]
+    }
+}
+
+#[cfg(windows)]
+pub fn copy_items(ids: Vec<String>) {
+    let mut unique = HashSet::new();
+    if ids.is_empty()
+        || ids.len() > GALLERY_SELECTION_LIMIT
+        || !ids
+            .iter()
+            .all(|id| nectarlink_protocol::messages::is_valid_photo_id(id) && unique.insert(id.as_str()))
+    {
+        return;
+    }
+    let Some(phone) = gallery_state(|g| {
+        let phone = g.device.filter(|_| !g.saving && g.download.is_none())?;
+        g.saving = true;
+        Some(phone)
+    }) else {
+        return;
+    };
+    gallery_changed();
+    fetch_clipboard_batch(ClipboardTransfer { phone, ids, downloaded: Vec::new() });
+}
+
+#[cfg(windows)]
+fn fetch_clipboard_batch(transfer: ClipboardTransfer) {
+    core_host::spawn(async move {
+        let result = match core_host::node() {
+            Some(node) => node.fetch_photos_quietly(transfer.phone, transfer.next_batch().to_vec()).await,
+            None => Err(Error::Offline),
+        };
+        match result {
+            Ok(id) => asked(id, Intent::GalleryClipboard(transfer)),
+            Err(error) => finish_clipboard_copy(transfer.phone, describe(&error)),
+        }
+    });
+}
+
+#[cfg(windows)]
+fn complete_clipboard_batch(mut transfer: ClipboardTransfer, device: DeviceId, saved: &[PathBuf]) {
+    let phone = transfer.phone;
+    if device != phone || saved.len() != transfer.next_batch().len() {
+        finish_clipboard_copy(
+            phone,
+            tr!("Photos", "Couldn't download all selected items. The phone originals were kept."),
+        );
+        return;
+    }
+    transfer.downloaded.extend_from_slice(saved);
+    if !transfer.next_batch().is_empty() {
+        fetch_clipboard_batch(transfer);
+        return;
+    }
+    let staged = stage_clipboard_files(&transfer.downloaded);
+    gallery_state(|g| {
+        if g.device == Some(phone) {
+            g.saving = false;
+        }
+        if g.device == Some(phone) {
+            g.clipboard_ready = staged.map(|(directory, paths, image)| GalleryClipboard {
+                directory,
+                paths,
+                image,
+                downloaded: transfer.downloaded,
+            });
+        }
+    });
+    gallery_changed();
+}
+
+#[cfg(windows)]
+fn stage_clipboard_files(files: &[PathBuf]) -> Option<(tempfile::TempDir, Vec<PathBuf>, Option<Vec<u8>>)> {
+    let result = (|| -> std::io::Result<_> {
+        let directory = tempfile::Builder::new().prefix("nectarlink-photos-").tempdir()?;
+        let mut paths = Vec::with_capacity(files.len());
+        // Leave Downloads intact until every file is staged successfully.
+        for source in files {
+            let target = free_path(directory.path(), &file_name_of(source));
+            if std::fs::hard_link(source, &target).is_err() {
+                if crate::win::free_space(directory.path()).is_some_and(|available| {
+                    std::fs::metadata(source).is_ok_and(|file| file.len() > available)
+                }) {
+                    return Err(std::io::ErrorKind::StorageFull.into());
+                }
+                std::fs::copy(source, &target)?;
+            }
+            paths.push(target);
+        }
+        let image = match paths.as_slice() {
+            [single] if std::fs::metadata(single)?.len() <= 32 * 1024 * 1024 => {
+                std::fs::read(single).ok().and_then(|bytes| {
+                    crate::win::image::decode(&bytes).ok().map(|bitmap| crate::win::image::dibv5(&bitmap))
+                })
+            }
+            _ => None,
+        };
+        Ok((directory, paths, image))
+    })();
+    match result {
+        Ok(staged) => Some(staged),
+        Err(error) => {
+            tracing::warn!(%error, "can't stage photos for the clipboard");
+            show_message(tr!("Photos", "Couldn't prepare the clipboard. Downloaded items are in Downloads."));
+            None
+        }
+    }
+}
+
+#[cfg(windows)]
+pub fn publish_clipboard() {
+    let Some(GalleryClipboard { directory, paths, image, downloaded }) =
+        gallery_state(|g| g.clipboard_ready.take())
+    else {
+        return;
+    };
+    match crate::win::clipboard::photos::publish(directory, &paths, image) {
+        Ok(()) => {
+            for path in downloaded {
+                let _ = std::fs::remove_file(path);
+            }
+            show_message(tr!("Photos", "Copied to clipboard."));
+        }
+        Err(error) => {
+            tracing::warn!(%error, "can't publish photos to the clipboard");
+            show_message(tr!("Photos", "Couldn't set the clipboard. The phone originals were kept."));
+        }
+    }
+}
+
 /// Copies one image `id` to the PC clipboard, downloading it first if needed.
+#[cfg(not(windows))]
 pub fn copy_item(id: String) {
     if id.is_empty() {
         return;
@@ -1961,25 +2233,21 @@ pub fn set_save_folder(folder: Option<PathBuf>) {
     gallery_changed();
 }
 
-/// Downloads and saves `ids` to `folder` (or the remembered `save_folder`, or
-/// default `Downloads\Nectarlink`).
 /// Moves photos and videos to the phone's trash.
 pub fn delete_items(ids: Vec<String>) {
     let asked = ids.len();
     let Some(device) = gallery_state(|s| s.device) else { return };
     let Some(node) = core_host::node() else { return };
+    // A phone from Google Play asks before anything goes (photos.delete.ask).
+    let asks = node.peer_offers(device, nectarlink_protocol::messages::photos::DELETE_ASKS);
     core_host::spawn(async move {
         match node.photos_delete(device, ids.clone()).await {
             Ok(count) if count as usize >= asked => {
                 // A refresh reads the first page again and keeps the older ones
                 // loaded: what was deleted from those leaves the list here.
-                gallery_state(|s| {
-                    if s.device == Some(device) {
-                        s.items.retain(|i| !ids.contains(&i.id));
-                    }
-                });
-                gallery_changed();
+                remove_trashed_from_gallery(device, &ids);
             }
+            Ok(0) if asks => show_message(tr!("Photos", "Confirm on your phone to move them to the trash.")),
             Ok(0) => show_message(tr!(
                 "Photos",
                 "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."
@@ -1994,41 +2262,222 @@ pub fn delete_items(ids: Vec<String>) {
     });
 }
 
-pub fn save_items(ids: Vec<String>, folder: Option<PathBuf>) {
-    let ids: Vec<String> = ids.into_iter().filter(|id| !id.is_empty()).collect();
-    if ids.is_empty() {
-        return;
-    }
-    let Some((device, target_folder)) = gallery_state(|s| {
-        if folder.is_some() {
-            s.save_folder = folder.clone();
-        }
-        s.saving = true;
-        s.device.map(|d| (d, folder.or_else(|| s.save_folder.clone())))
-    }) else {
-        return;
-    };
-    gallery_changed();
-    let Some(node) = core_host::node() else { return };
-    core_host::spawn(async move {
-        match node.fetch_photos(device, ids.clone()).await {
-            Ok(transfer) => asked(transfer, Intent::GallerySave { ids, folder: target_folder }),
-            Err(e) => {
-                gallery_state(|s| {
-                    s.saving = false;
-                    s.busy_item = None;
-                });
-                gallery_changed();
-                show_photo_error(&e);
-            }
+fn remove_trashed_from_gallery(phone: DeviceId, ids: &[String]) {
+    let ids: HashSet<_> = ids.iter().collect();
+    gallery_state(|s| {
+        if s.device == Some(phone) {
+            s.items.retain(|i| !ids.contains(&i.id));
         }
     });
+    gallery_changed();
+}
+
+/// Saves to the chosen folder, the remembered folder, or the receive folder.
+pub fn save_items(ids: Vec<String>, folder: Option<PathBuf>) {
+    download_items(ids, folder, None);
+}
+
+pub fn move_items(ids: Vec<String>, phone: DeviceId) -> bool {
+    let Some(node) = core_host::node() else { return false };
+    // A phone from Google Play asks before it moves them to the trash (photos.delete.ask):
+    // the copies are saved first, then the phone asks.
+    let asks = node.peer_offers(phone, nectarlink_protocol::messages::photos::DELETE_ASKS);
+    if node.peer_offers(phone, "photos.trash-check") {
+        if !node.peer_offers(phone, "photos.trash") && !asks {
+            show_message(tr!(
+                "Photos",
+                "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."
+            ));
+            return false;
+        }
+    } else {
+        show_message(tr!(
+            "Photos",
+            "Update NectarLink on the phone to move originals. You can still save a copy."
+        ));
+        return false;
+    }
+    download_items(ids, None, Some(phone))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct GalleryDownload {
+    phone: DeviceId,
+    ids: Vec<String>,
+    completed: usize,
+    processed: usize,
+    folder: Option<PathBuf>,
+    moving: bool,
+    moved_paths: Vec<PathBuf>,
+}
+
+impl GalleryDownload {
+    fn next_batch(&self) -> &[String] {
+        let limit = nectarlink_protocol::messages::photos::MAX_GET_ITEMS;
+        &self.ids[self.processed..(self.processed + limit).min(self.ids.len())]
+    }
+
+    fn progress(&self, transfer: &str) -> Value {
+        let limit = nectarlink_protocol::messages::photos::MAX_GET_ITEMS;
+        let folder = self.folder.clone().unwrap_or_else(core_host::downloads_dir);
+        json!({
+            "device": self.phone.to_string(),
+            "id": transfer,
+            "folder": core_host::folder_label(&folder),
+            "batch": (self.processed / limit + 1).min(self.ids.len().div_ceil(limit)),
+            "batches": self.ids.len().div_ceil(limit),
+            "completed": self.completed,
+            "total": self.ids.len(),
+            "moving": self.moving,
+            "queued": self.ids.len() - self.processed - self.next_batch().len(),
+        })
+    }
+}
+
+fn download_items(ids: Vec<String>, folder: Option<PathBuf>, move_from: Option<DeviceId>) -> bool {
+    if ids.len() > GALLERY_SELECTION_LIMIT {
+        show_message(tr!("Photos", "Select at most %1 items at once.", GALLERY_SELECTION_LIMIT));
+        return false;
+    }
+    let mut unique = HashSet::new();
+    if ids.is_empty()
+        || !ids
+            .iter()
+            .all(|id| nectarlink_protocol::messages::is_valid_photo_id(id) && unique.insert(id.as_str()))
+    {
+        return false;
+    }
+    let Some(job) = gallery_state(|s| {
+        let phone = s.device?;
+        if s.saving || s.download.is_some() || move_from.is_some_and(|expected| expected != phone) {
+            return None;
+        }
+        let job = GalleryDownload {
+            phone,
+            ids,
+            completed: 0,
+            processed: 0,
+            folder: folder.or_else(|| s.save_folder.clone()),
+            moving: move_from.is_some(),
+            moved_paths: Vec::new(),
+        };
+        s.download = Some(job.progress(""));
+        Some(job)
+    }) else {
+        return false;
+    };
+    request_gallery_batch(job);
+    true
+}
+
+fn request_gallery_batch(job: GalleryDownload) {
+    gallery_state(|s| s.download = Some(job.progress("")));
+    gallery_changed();
+    core_host::spawn(async move {
+        let result = match core_host::node() {
+            Some(node) => node.fetch_photos(job.phone, job.next_batch().to_vec()).await,
+            None => Err(Error::Offline),
+        };
+        match result {
+            Ok(id) => {
+                gallery_state(|s| s.download = Some(job.progress(&id)));
+                gallery_changed();
+                asked(id, Intent::GallerySave(job));
+            }
+            Err(_) => stop_gallery_download(&job),
+        }
+    });
+}
+
+fn stop_gallery_download(job: &GalleryDownload) {
+    let message = if job.moving {
+        tr!(
+            "Photos",
+            "Move stopped after saving %1 of %2 items. The phone originals were kept.",
+            job.completed,
+            job.ids.len()
+        )
+    } else {
+        tr!(
+            "Photos",
+            "%1 saved · %2 failed to save · %3 not fetched",
+            job.completed,
+            job.processed - job.completed,
+            job.ids.len() - job.processed
+        )
+    };
+    finish_gallery_download(message);
+}
+
+fn finish_gallery_download(message: String) {
+    gallery_state(|s| s.download = None);
+    gallery_changed();
+    show_message(message);
+}
+
+fn trash_after_save(phone: DeviceId, ids: Vec<String>, folder: String) {
+    core_host::spawn(async move {
+        let asked = ids.len();
+        let asks = core_host::node()
+            .is_some_and(|node| node.peer_offers(phone, nectarlink_protocol::messages::photos::DELETE_ASKS));
+        let result = match core_host::node() {
+            Some(node) => node.photos_delete(phone, ids.clone()).await,
+            None => Err(Error::Offline),
+        };
+        let message = match result {
+            Ok(0) if asks => tr!(
+                "Photos",
+                "Saved to %1. Confirm on your phone to move the originals to the trash.",
+                folder
+            ),
+            Ok(count) if count as usize == asked => {
+                remove_trashed_from_gallery(phone, &ids);
+                if count == 1 {
+                    tr!("Photos", "Moved 1 item to %1.", folder)
+                } else {
+                    tr!("Photos", "Moved %1 items to %2.", count, folder)
+                }
+            }
+            Ok(count) => tr!(
+                "Photos",
+                "Saved to %1. Moved %2 of %3 originals to the phone's trash.",
+                folder,
+                count,
+                asked
+            ),
+            Err(_) => tr!(
+                "Photos",
+                "Saved to %1. Check the phone's trash to confirm which originals were moved.",
+                folder
+            ),
+        };
+        finish_gallery_download(message);
+        if gallery_state(|s| s.device == Some(phone)) {
+            reload_quiet();
+        }
+    });
+}
+
+#[cfg(windows)]
+fn finish_clipboard_copy(phone: DeviceId, message: String) {
+    gallery_state(|s| {
+        if s.device == Some(phone) {
+            s.saving = false;
+        }
+    });
+    gallery_changed();
+    show_message(message);
 }
 
 /// Opens the system's share sheet for these photos or videos, bringing them from
 /// the phone first unless they're all here already.
 pub fn share_items(ids: Vec<String>) {
     let ids: Vec<String> = ids.into_iter().filter(|id| !id.is_empty()).collect();
+    let limit = nectarlink_protocol::messages::photos::MAX_GET_ITEMS;
+    if ids.len() > limit {
+        show_message(tr!("Photos", "Select at most %1 items to share at once.", limit));
+        return;
+    }
     if ids.is_empty() {
         return;
     }
@@ -2138,22 +2587,27 @@ fn show_photo_error(error: &Error) {
     }
 }
 
-/// Sanitizes a photo's display name into a safe Windows filename for drag-and-drop.
-pub(crate) fn sanitize_drag_filename(raw_name: &str, fallback_ext: &str) -> String {
+/// `raw_name`'s last part as a file name every PC accepts (Windows' reserved
+/// names and characters taken out), or "" when nothing of it is left.
+pub(crate) fn safe_file_name(raw_name: &str) -> String {
     let leaf = raw_name.rsplit(['/', '\\']).next().unwrap_or(raw_name);
     let cleaned: String =
         leaf.chars().map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { '_' } else { c }).collect();
-    let mut name = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
-    name = name.trim_matches(['.', ' ']).chars().take(120).collect();
+    let name = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let name: String = name.trim_matches(['.', ' ']).chars().take(120).collect();
     let stem = name.split('.').next().unwrap_or_default().to_ascii_uppercase();
     let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
         || ((stem.starts_with("COM") || stem.starts_with("LPT"))
             && stem.len() == 4
             && stem.as_bytes()[3].is_ascii_digit());
+    if reserved { format!("_{name}") } else { name }
+}
+
+/// Sanitizes a photo's display name into a safe Windows filename for drag-and-drop.
+pub(crate) fn sanitize_drag_filename(raw_name: &str, fallback_ext: &str) -> String {
+    let mut name = safe_file_name(raw_name);
     if name.is_empty() {
         name = "photo".into();
-    } else if reserved {
-        name = format!("_{name}");
     }
     let ext = fallback_ext.trim_start_matches('.');
     let ext = if ext.is_empty() { "jpg" } else { ext };
@@ -2237,6 +2691,17 @@ fn stage_for_drag_in(id: &str, drag_dir: &Path) -> Option<PathBuf> {
     Some(dst)
 }
 
+/// The photo or video `id` from `device` as it came, if the gallery already
+/// brought it over (opened in the viewer, say): a mirror window's drag-out
+/// (`crate::mirror_drag`) takes it from here instead of asking again.
+pub(crate) fn cached_full(device: DeviceId, id: &str) -> Option<PathBuf> {
+    let dir = thumbs_dir(device);
+    let prefix = format!("full-{:016x}.", fingerprint(id));
+    std::fs::read_dir(&dir).ok()?.flatten().map(|e| e.path()).find(|p| {
+        p.is_file() && p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(&prefix))
+    })
+}
+
 /// Stages a gallery photo on disk under `<data_dir>/cache/photos/drag/<name>`
 /// so dragging a tile out to the Desktop or File Explorer drops the photo with
 /// its real filename. Prefers the full-resolution image (waiting up to ~2.5s
@@ -2285,6 +2750,48 @@ mod tests {
         s.shown_files.insert("media:1".into(), shown.clone());
         assert_eq!(full_url_of(&s, "media:1"), crate::icons::file_url(&shown));
         assert_eq!(s.full_files["media:1"], photo);
+    }
+
+    #[test]
+    fn gallery_download_batches_all_items_without_truncation() {
+        let mut job = GalleryDownload {
+            phone: DeviceId([0; 32]),
+            ids: (0..350).map(|index| format!("photo:{index}")).collect(),
+            completed: 0,
+            processed: 0,
+            folder: None,
+            moving: false,
+            moved_paths: Vec::new(),
+        };
+        assert_eq!(job.next_batch(), &job.ids[..200]);
+        // A failed placement does not change the next request's starting point.
+        job.completed = 199;
+        job.processed = 200;
+        assert_eq!(job.next_batch(), &job.ids[200..]);
+        assert_eq!(job.progress("")["completed"], 199);
+        job.completed = 349;
+        job.processed = 350;
+        assert!(job.next_batch().is_empty());
+    }
+
+    #[test]
+    fn move_save_preserves_source_and_existing_destination_on_failure() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source.jpg");
+        let target = dir.path().join("target.jpg");
+        std::fs::write(&source, b"photo").unwrap();
+        std::fs::write(&target, b"existing").unwrap();
+
+        assert!(save_for_move(&source, &target).is_err());
+        assert_eq!(std::fs::read(&source).unwrap(), b"photo");
+        assert_eq!(std::fs::read(&target).unwrap(), b"existing");
+
+        let target = dir.path().join("target (2).jpg");
+        assert!(save_for_move(&dir.path().join("missing.jpg"), &target).is_err());
+        assert!(!target.exists());
+        save_for_move(&source, &target).unwrap();
+        assert_eq!(std::fs::read(target).unwrap(), b"photo");
+        assert!(!source.exists());
     }
 
     fn all_rows(v: &View) -> &[ItemRow] {

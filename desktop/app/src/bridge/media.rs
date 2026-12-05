@@ -50,6 +50,9 @@ pub mod qobject {
         #[qproperty(bool, can_open_app, cxx_name = "canOpenApp")]
         /// Play on phone: "off", "asking" (the phone's notification is up) or "watching".
         #[qproperty(QString, play_on_phone_state, cxx_name = "playOnPhoneState")]
+        /// The player the tray acts on when nothing plays (#1083), as
+        /// "device|player" ("local" for this PC), or "".
+        #[qproperty(QString, remembered)]
         type MediaList = super::MediaListRust;
     }
 
@@ -119,6 +122,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "isPlaying"]
         fn is_playing(self: &MediaList, row: i32) -> bool;
+        /// A player picked in Now playing ("local" for this PC): the tray
+        /// acts on it too (#1083).
+        #[qinvokable]
+        fn remember(self: &MediaList, device: &QString, player: &QString);
         /// The Play on phone toggle.
         #[qinvokable]
         #[cxx_name = "setPlayOnPhone"]
@@ -156,6 +163,7 @@ pub struct MediaListRust {
     can_play_on_phone: bool,
     can_open_app: bool,
     play_on_phone_state: QString,
+    remembered: QString,
     rows: Vec<PlayerView>,
 }
 
@@ -194,7 +202,17 @@ fn of_device(row: &PlayerView, device: &str) -> bool {
 
 /// A row's device as QML names it: "local" for this PC, else the phone's ID.
 fn device_key(row: &PlayerView) -> String {
-    if row.device == media::LOCAL_DEVICE { "local".to_owned() } else { row.device.to_string() }
+    device_name(row.device)
+}
+
+/// A device as QML names it: "local" for this PC, else the phone's ID.
+fn device_name(device: DeviceId) -> String {
+    if device == media::LOCAL_DEVICE { "local".to_owned() } else { device.to_string() }
+}
+
+/// [`qobject::MediaList::remembered`]: "device|player", or "".
+fn remembered_key(remembered: Option<&(DeviceId, String)>) -> String {
+    remembered.map(|(device, player)| format!("{}|{player}", device_name(*device))).unwrap_or_default()
 }
 
 /// A row's artwork as a `file:` URL, or "".
@@ -336,6 +354,10 @@ impl qobject::MediaList {
         if *self.play_on_phone_state() != watch {
             self.as_mut().set_play_on_phone_state(watch);
         }
+        let remembered = QString::from(&remembered_key(media::remembered().as_ref()));
+        if *self.remembered() != remembered {
+            self.as_mut().set_remembered(remembered);
+        }
         let revision = self.revision.wrapping_add(1);
         self.set_revision(revision);
     }
@@ -391,6 +413,20 @@ impl qobject::MediaList {
 
     pub fn is_playing(&self, row: i32) -> bool {
         usize::try_from(row).ok().and_then(|r| self.rows.get(r)).is_some_and(|r| r.player.playing)
+    }
+
+    pub fn remember(&self, device: &QString, player: &QString) {
+        let device = if String::from(device) == "local" {
+            Some(media::LOCAL_DEVICE)
+        } else {
+            super::parse_device(device)
+        };
+        let player = String::from(player);
+        if let Some(device) = device
+            && !player.is_empty()
+        {
+            media::choose(device, &player);
+        }
     }
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
@@ -529,6 +565,27 @@ mod tests {
         assert_eq!(phones[0]["device"], phone.to_string());
         assert_eq!(phones[0]["deviceName"], "Pixel");
         assert_eq!(players_json(&rows, "nobody", names), "[]");
+    }
+
+    #[test]
+    fn the_remembered_player_is_named_as_qml_names_rows() {
+        let phone = DeviceId([4; 32]);
+        assert_eq!(remembered_key(None), "");
+        assert_eq!(
+            remembered_key(Some(&(media::LOCAL_DEVICE, "spotify.exe".to_owned()))),
+            "local|spotify.exe"
+        );
+        let key = remembered_key(Some(&(phone, "com.music".to_owned())));
+        assert_eq!(key, format!("{phone}|com.music"));
+        // QML splits at the first bar and looks the device up as it does a row's.
+        let (device, player) = key.split_once('|').unwrap();
+        assert_eq!(device, device_key(&player_row(phone)));
+        assert_eq!(device.parse::<DeviceId>().ok(), Some(phone));
+        assert_eq!(player, "com.music");
+    }
+
+    fn player_row(device: DeviceId) -> PlayerView {
+        player(device, "com.music", "Music", false)
     }
 
     #[test]

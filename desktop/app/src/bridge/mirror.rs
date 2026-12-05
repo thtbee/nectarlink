@@ -32,8 +32,8 @@ pub mod qobject {
         #[qml_singleton]
         /// The windows, as JSON: `[{ key, device, session, name, title,
         /// phase ("asking", "showing", "ended"), reason, online, canControl,
-        /// inputBlocked (the phone can't take input at all, #541), sound,
-        /// app }]`.
+        /// keyMapping, inputBlocked (the phone can't take input at all,
+        /// #541), sound, app }]`.
         #[qproperty(QString, windows)]
         /// The user turned the phones' sound off on this PC.
         #[qproperty(bool, muted)]
@@ -266,7 +266,7 @@ impl qobject::Mirror {
         let windows: Vec<serde_json::Value> = mirror::windows()
             .into_iter()
             .map(|(window, shown)| {
-                let (control, input_blocked, can_screen_off, name, online) = hub.read(|s| {
+                let (control, input_blocked, can_screen_off, key_mapping, name, online) = hub.read(|s| {
                     // The screen needs control turned on; app windows are Elevated already.
                     let feature = if window.session == MIRROR_SCREEN {
                         "mirroring.control"
@@ -281,12 +281,16 @@ impl qobject::Mirror {
                         && mirror::input_blocked(matrix.and_then(|m| m.state("mirroring.control")));
                     let can_screen_off = matrix.and_then(|m| m.state("mirroring.app_windows"))
                         == Some(FeatureState::Available);
+                    // Several fingers at once, for games (#739).
+                    let key_mapping = matrix.and_then(|m| m.state("mirroring.key_mapping"))
+                        == Some(FeatureState::Available);
                     let online =
                         s.device(&window.device).is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
                     (
                         control,
                         input_blocked,
                         can_screen_off,
+                        key_mapping,
                         s.name_of(&window.device).unwrap_or_default(),
                         online,
                     )
@@ -332,6 +336,7 @@ impl qobject::Mirror {
                     "online": online,
                     "reason": reason,
                     "canControl": control,
+                    "keyMapping": control && key_mapping,
                     "inputBlocked": input_blocked,
                     // An app window has the phone's sound while it plays here (#121).
                     "sound": if window.session == MIRROR_SCREEN {
@@ -481,6 +486,11 @@ impl qobject::Mirror {
             return;
         };
         let (pkg, label) = (String::from(pkg), String::from(label));
+        // A phone from Google Play asks first, in Android's own dialog (mirror.apps.uninstall.ask).
+        let asks = node.peer_offers(device, nectarlink_protocol::messages::mirror::APP_UNINSTALL_ASKS);
+        if asks {
+            crate::bridge::app::show_message(tr!("Apps", "Confirm on your phone to uninstall %1.", label));
+        }
         crate::core_host::spawn(async move {
             match node.uninstall_phone_app(device, pkg).await {
                 Ok(()) => {
@@ -489,7 +499,11 @@ impl qobject::Mirror {
                 }
                 Err(error) => {
                     tracing::info!(%error, "a phone app wasn't uninstalled");
-                    crate::bridge::app::show_message(tr!("Apps", "Couldn't uninstall %1.", label));
+                    crate::bridge::app::show_message(if asks {
+                        tr!("Apps", "Not uninstalled yet. If you confirm on the phone, %1 goes.", label)
+                    } else {
+                        tr!("Apps", "Couldn't uninstall %1.", label)
+                    });
                 }
             }
         });
@@ -624,7 +638,7 @@ impl qobject::Mirror {
             "up" => TouchAction::Up,
             _ => return,
         };
-        self.send(key, MirrorInput::Touch { action, x: fraction(x), y: fraction(y) });
+        self.send(key, MirrorInput::Touch { action, x: fraction(x), y: fraction(y), pointer: 0 });
     }
 
     pub fn scroll(&self, key: &QString, x: f64, y: f64, dx: f64, dy: f64) {

@@ -426,6 +426,7 @@ data class CoreState(
                 if (oldLink is Link.Online && newLink is Link.Online &&
                     oldLink.relayed == newLink.relayed &&
                     oldLink.usb == newLink.usb &&
+                    oldLink.usbNetwork == newLink.usbNetwork &&
                     oldLink.bluetooth == newLink.bluetooth &&
                     (oldLink.rttMs >= 1u) == (newLink.rttMs >= 1u) &&
                     kotlin.math.abs(oldLink.rttMs.toInt() - newLink.rttMs.toInt()) < 3 &&
@@ -535,6 +536,7 @@ data class CoreState(
         is Event.PcMirrorFrame,
         is Event.PcMirrorEnded,
         is Event.PcMirrorCaptureFailed,
+        is Event.PcMirrorSecureScreen,
         -> this
     }
 
@@ -626,6 +628,7 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.PcMirrorFrame,
     is Event.PcMirrorEnded,
     is Event.PcMirrorCaptureFailed,
+    is Event.PcMirrorSecureScreen,
     is Event.ProximityAsked,
     -> false
     else -> true
@@ -639,6 +642,9 @@ fun Transfer.isFinished(): Boolean =
         status !is app.nectarlink.core.TransferStatus.Running &&
         status !is app.nectarlink.core.TransferStatus.Waiting &&
         status !is app.nectarlink.core.TransferStatus.Paused
+
+/** The transfers left on Home after Clear: the ones still going or waiting for an answer. */
+fun List<Transfer>.withoutFinished(): List<Transfer> = filterNot { it.isFinished() }
 
 internal fun PairedDevice.toDevice() = Device(
     id = id,

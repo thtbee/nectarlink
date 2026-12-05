@@ -27,6 +27,14 @@ fn hide_laser() {
 }
 
 pub fn handle_input(peer: &DeviceId, input: RemoteInput) {
+    // Nothing from here reaches Windows' secure desktop (a UAC prompt, the
+    // lock screen, #1110): input waits, and carries on once it's gone.
+    #[cfg(windows)]
+    if !matches!(input, RemoteInput::Laser { on: false, .. } | RemoteInput::Pad { .. } | RemoteInput::PadOff)
+        && !win::input::desktop_ready()
+    {
+        return;
+    }
     let _ = crate::input_share::enter_remote(*peer);
     match input {
         RemoteInput::Move { dx, dy } => win::input::move_relative(dx, dy),

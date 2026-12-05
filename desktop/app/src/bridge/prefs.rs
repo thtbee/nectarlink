@@ -17,7 +17,7 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QString, QUrl};
 
 use crate::{
-    core_host,
+    core_host, home_layout,
     settings::{ColorMode, RecordingFormat, Settings, Theme},
 };
 
@@ -72,6 +72,14 @@ pub mod qobject {
         #[qproperty(bool, media_tray, cxx_name = "mediaTray")]
         /// The media tray icon stays when nothing plays.
         #[qproperty(bool, media_tray_keep, cxx_name = "mediaTrayKeep")]
+        /// What left-clicking the media tray icon does (a `TrayClickAction` key, #1100).
+        #[qproperty(QString, media_tray_left_click, cxx_name = "mediaTrayLeftClick")]
+        /// What double-clicking the media tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, media_tray_double_click, cxx_name = "mediaTrayDoubleClick")]
+        /// What middle-clicking the media tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, media_tray_middle_click, cxx_name = "mediaTrayMiddleClick")]
+        /// What a middle double-click on the media tray icon does (a `TrayClickAction` key).
+        #[qproperty(QString, media_tray_middle_double_click, cxx_name = "mediaTrayMiddleDoubleClick")]
         /// Log more (the USB cable, the connection, the call's sound).
         #[qproperty(bool, detailed_log, cxx_name = "detailedLog")]
         /// Use this computer's own contacts (the Mac's Contacts) as well as the phone's.
@@ -90,12 +98,19 @@ pub mod qobject {
         #[qproperty(bool, mark_read_on_phone)]
         /// Show mirrored chat-app conversations (WhatsApp, Telegram, etc.) in Messages (#865).
         #[qproperty(bool, show_chat_apps_in_messages)]
-        /// Pause PC media playback while a phone call is ringing or active.
-        #[qproperty(bool, pause_media_on_call)]
+        /// What PC media does during a phone call (#1090): "pause", "lower" or "nothing".
+        #[qproperty(QString, call_media, cxx_name = "callMedia")]
+        /// Leave PC media alone while a call rings that the phone keeps quiet (#1090).
+        #[qproperty(bool, call_media_skip_quiet, cxx_name = "callMediaSkipQuiet")]
         /// Play one at a time: Play in NectarLink pauses the other players (#867).
         #[qproperty(bool, exclusive_playback, cxx_name = "exclusivePlayback")]
-        /// Mute this PC while a phone watches its playback (Play on phone).
+        /// What's playing as the Discord status (#925).
+        #[qproperty(bool, discord_presence, cxx_name = "discordPresence")]
+        /// Mute this PC while a phone plays its sound (#1082): Stream PC audio
+        /// to phone, Play on phone or Sound on phone.
         #[qproperty(bool, mute_while_watched, cxx_name = "muteWhileWatched")]
+        #[qproperty(i32, pc_screen_resolution)]
+        #[qproperty(i32, pc_screen_fps, cxx_name = "pcScreenFps")]
         /// This PC's name on other devices, or "" for its hostname (#648).
         #[qproperty(QString, own_name, cxx_name = "ownName")]
         /// The app's language: "" for the system's, "en", "zh_CN".
@@ -134,6 +149,7 @@ pub mod qobject {
         /// No pop-ups for phone notifications while this PC is locked.
         #[qproperty(bool, quiet_when_locked)]
         #[qproperty(bool, hold_when_locked)]
+        #[qproperty(bool, notification_sound)]
         /// Paired phones in Explorer's "Send to" menu.
         #[qproperty(bool, send_to_menu)]
         /// Start when the user signs in.
@@ -171,6 +187,9 @@ pub mod qobject {
         #[qproperty(QString, font_family, cxx_name = "fontFamily")]
         /// How text is drawn (#785): "auto", "sharp" or "smooth".
         #[qproperty(QString, text_rendering, cxx_name = "textRendering")]
+        /// What the phone picture on Home shows: "theme", "wallpaper" (each
+        /// phone's own) or "custom" (see PhonePicture).
+        #[qproperty(QString, phone_picture, cxx_name = "phonePicture")]
         /// Whether Automatic draws text with the system's renderer, for the
         /// language the app shows, on this OS. Set by the app.
         #[qproperty(bool, default_native_text, cxx_name = "defaultNativeText")]
@@ -236,6 +255,8 @@ pub mod qobject {
         #[qproperty(bool, bluetooth_link)]
         /// How many days notification history is kept: 1, 3, 7 or 30 (#442).
         #[qproperty(i32, notification_history_days)]
+        /// The Notifications badge counts everything on the phones, not only what's new (#1104).
+        #[qproperty(bool, notification_badge_all, cxx_name = "notificationBadgeAll")]
         #[qproperty(QString, mirror_quality)]
         #[qproperty(i32, mirror_fps, cxx_name = "mirrorFps")]
         /// Send the clipboard to the phone when control moves to it.
@@ -262,6 +283,8 @@ pub mod qobject {
         #[qproperty(bool, nectar_island_step_aside, cxx_name = "nectarIslandStepAside")]
         /// How big the Island draws, in percent, on top of `ui_scale` (#785): 85, 100 or 125.
         #[qproperty(i32, nectar_island_size, cxx_name = "nectarIslandSize")]
+        /// On a Mac, the Island in the menu bar (on unless the floating pill is).
+        #[qproperty(bool, menu_bar_status, cxx_name = "menuBarStatus")]
         /// Stream PC system audio to the connected phone via WASAPI loopback.
         #[qproperty(bool, stream_pc_audio_to_phone)]
         /// Share PC user folders (Downloads, Documents, Desktop, Pictures) with phones.
@@ -325,6 +348,12 @@ pub mod qobject {
         #[qproperty(bool, hide_from_screen_capture)]
         /// Remove cached photo thumbnails and viewer previews as soon as a phone disconnects.
         #[qproperty(bool, clear_photo_thumbnails_on_disconnect)]
+        /// Goes up whenever a phone's Home layout changes (#476).
+        #[qproperty(i32, home_layout_revision, cxx_name = "homeLayoutRevision")]
+        /// The Home being arranged has a change to undo.
+        #[qproperty(bool, home_can_undo, cxx_name = "homeCanUndo")]
+        /// The Home being arranged has an undone change to redo.
+        #[qproperty(bool, home_can_redo, cxx_name = "homeCanRedo")]
         type Preferences = super::PreferencesRust;
 
         /// Resets the setup walkthrough to step 0 and opens it again.
@@ -335,7 +364,8 @@ pub mod qobject {
         #[qinvokable]
         fn languages(self: &Preferences) -> QString;
         /// The installed fonts with the letters for the language the app
-        /// shows, as a JSON array of family names, sorted (#733).
+        /// shows, as a JSON array of family names, sorted (#733): one for
+        /// each family, without its style-named faces or slanted ones.
         #[qinvokable]
         #[cxx_name = "fontFamilies"]
         fn font_families(self: &Preferences) -> QString;
@@ -381,6 +411,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "usbDebuggingAtStart"]
         fn usb_debugging_at_start(self: &Preferences) -> bool;
+        /// Whether the app has a Discord application for the Discord status
+        /// (#925); without one its switch stays out of Settings.
+        #[qinvokable]
+        #[cxx_name = "discordPresenceAvailable"]
+        fn discord_presence_available(self: &Preferences) -> bool;
 
         /// Sets the folder where voice recordings are saved (from a `file:` URL or path).
         #[qinvokable]
@@ -428,6 +463,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "localFolder"]
         fn local_folder(self: &Preferences, url: &QString) -> QString;
+        /// A folder's `file:` URL, for a folder picker to open in; empty for none.
+        #[qinvokable]
+        #[cxx_name = "folderUrl"]
+        fn folder_url(self: &Preferences, path: &QString) -> QString;
         /// Removes a folder sync rule by ID.
         #[qinvokable]
         fn remove_folder_sync_rule(self: Pin<&mut Preferences>, rule_id: &QString);
@@ -492,6 +531,72 @@ pub mod qobject {
         /// Sets or clears a custom nickname for a device.
         #[qinvokable]
         fn set_nickname(self: Pin<&mut Preferences>, device_id: &QString, nickname: &QString);
+
+        /// The cards a phone's Home can have, what each can do, and the
+        /// default layout, as JSON (#476).
+        #[qinvokable]
+        #[cxx_name = "homeCatalog"]
+        fn home_catalog(self: &Preferences) -> QString;
+        /// A phone's Home layout as JSON: its own, else the one every phone
+        /// uses, else the default.
+        #[qinvokable]
+        #[cxx_name = "homeLayout"]
+        fn home_layout(self: &Preferences, device_id: &QString) -> QString;
+        /// `layout` after `op` (both JSON) without saving anything, for a card
+        /// that's picked up; empty when the op changes nothing.
+        #[qinvokable]
+        #[cxx_name = "previewHomeLayout"]
+        fn preview_home_layout(self: &Preferences, layout: &QString, op: &QString) -> QString;
+        /// Makes `op` (JSON) on a phone's Home and saves it, as one undo step.
+        /// Whether it changed anything.
+        #[qinvokable]
+        #[cxx_name = "changeHomeLayout"]
+        fn change_home_layout(self: Pin<&mut Preferences>, device_id: &QString, op: &QString) -> bool;
+        /// Saves a whole layout (JSON, from `previewHomeLayout`) for a phone,
+        /// as one undo step: where a picked-up card was dropped.
+        #[qinvokable]
+        #[cxx_name = "setHomeLayout"]
+        fn set_home_layout(self: Pin<&mut Preferences>, device_id: &QString, layout: &QString) -> bool;
+        /// Undoes the last change to a phone's Home.
+        #[qinvokable]
+        #[cxx_name = "undoHomeLayout"]
+        fn undo_home_layout(self: Pin<&mut Preferences>, device_id: &QString) -> bool;
+        /// Redoes the last undone change to a phone's Home.
+        #[qinvokable]
+        #[cxx_name = "redoHomeLayout"]
+        fn redo_home_layout(self: Pin<&mut Preferences>, device_id: &QString) -> bool;
+        /// Puts a phone's Home back to the default, keeping how many columns
+        /// it wants, as one undo step.
+        #[qinvokable]
+        #[cxx_name = "resetHomeLayout"]
+        fn reset_home_layout(self: Pin<&mut Preferences>, device_id: &QString) -> bool;
+        /// Arranging a phone's Home started: a fresh undo stack.
+        #[qinvokable]
+        #[cxx_name = "beginHomeEdit"]
+        fn begin_home_edit(self: Pin<&mut Preferences>, device_id: &QString);
+        /// Arranging a phone's Home ended. Whether it changed anything, which
+        /// `revertHomeEdit` can put back.
+        #[qinvokable]
+        #[cxx_name = "endHomeEdit"]
+        fn end_home_edit(self: Pin<&mut Preferences>, device_id: &QString) -> bool;
+        /// Puts back the Home from before the last time it was arranged.
+        #[qinvokable]
+        #[cxx_name = "revertHomeEdit"]
+        fn revert_home_edit(self: Pin<&mut Preferences>, device_id: &QString) -> bool;
+        /// Makes a phone's Home every phone's; `others` (a JSON list of the
+        /// other phones' IDs) drop their own.
+        #[qinvokable]
+        #[cxx_name = "useHomeLayoutForAll"]
+        fn use_home_layout_for_all(self: Pin<&mut Preferences>, device_id: &QString, others: &QString);
+        /// Puts every phone's Home back to the default. Whether there was
+        /// anything to reset.
+        #[qinvokable]
+        #[cxx_name = "resetAllHomeLayouts"]
+        fn reset_all_home_layouts(self: Pin<&mut Preferences>) -> bool;
+        /// Brings back the layouts the last `resetAllHomeLayouts` reset.
+        #[qinvokable]
+        #[cxx_name = "undoResetAllHomeLayouts"]
+        fn undo_reset_all_home_layouts(self: Pin<&mut Preferences>) -> bool;
 
         #[qobject]
         #[qml_element]
@@ -581,6 +686,10 @@ pub struct PreferencesRust {
     tray_hover: QString,
     media_tray: bool,
     media_tray_keep: bool,
+    media_tray_left_click: QString,
+    media_tray_double_click: QString,
+    media_tray_middle_click: QString,
+    media_tray_middle_double_click: QString,
     detailed_log: bool,
     local_contacts_system: bool,
     auto_clipboard: bool,
@@ -590,9 +699,13 @@ pub struct PreferencesRust {
     clear_copied_otp: bool,
     mark_read_on_phone: bool,
     show_chat_apps_in_messages: bool,
-    pause_media_on_call: bool,
+    call_media: QString,
+    call_media_skip_quiet: bool,
     exclusive_playback: bool,
+    discord_presence: bool,
     mute_while_watched: bool,
+    pc_screen_resolution: i32,
+    pc_screen_fps: i32,
     own_name: QString,
     language: QString,
     ui_language: QString,
@@ -614,6 +727,7 @@ pub struct PreferencesRust {
     mirror_toolbar_layout: QString,
     quiet_when_locked: bool,
     hold_when_locked: bool,
+    notification_sound: bool,
     send_to_menu: bool,
     start_with_windows: bool,
     auto_update: bool,
@@ -626,11 +740,20 @@ pub struct PreferencesRust {
     battery_low_threshold: i32,
     phone_sound_buffer_ms: i32,
     pins_revision: i32,
+    home_layout_revision: i32,
+    home_can_undo: bool,
+    home_can_redo: bool,
+    /// Undo and redo for the Home being arranged, and whose Home that is.
+    home_history: crate::home_layout::History,
+    home_history_device: String,
+    /// What "Reset Home on all devices" reset, for its Undo.
+    home_reset_backup: Option<crate::home_layout::HomeLayouts>,
     rail_devices: QString,
     ui_scale: i32,
     text_size: i32,
     font_family: QString,
     text_rendering: QString,
+    phone_picture: QString,
     default_native_text: bool,
     system_font: QString,
     recordings_folder: QString,
@@ -664,6 +787,7 @@ pub struct PreferencesRust {
     usb_debugging: bool,
     bluetooth_link: bool,
     notification_history_days: i32,
+    notification_badge_all: bool,
     mirror_quality: QString,
     mirror_fps: i32,
     flow_follow_clipboard: bool,
@@ -678,6 +802,7 @@ pub struct PreferencesRust {
     nectar_island_pc_media: bool,
     nectar_island_step_aside: bool,
     nectar_island_size: i32,
+    menu_bar_status: bool,
     stream_pc_audio_to_phone: bool,
     share_pc_storage: bool,
     forward_pc_notifications_to_phone: bool,
@@ -745,6 +870,11 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_tray_hover(QString::from(&settings.tray_hover));
         self.as_mut().set_media_tray(settings.media_tray);
         self.as_mut().set_media_tray_keep(settings.media_tray_keep);
+        self.as_mut().set_media_tray_left_click(QString::from(&settings.media_tray_left_click));
+        self.as_mut().set_media_tray_double_click(QString::from(&settings.media_tray_double_click));
+        self.as_mut().set_media_tray_middle_click(QString::from(&settings.media_tray_middle_click));
+        self.as_mut()
+            .set_media_tray_middle_double_click(QString::from(&settings.media_tray_middle_double_click));
         self.as_mut().set_detailed_log(settings.detailed_log);
         self.as_mut().set_local_contacts_system(settings.local_contacts_system);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
@@ -761,10 +891,17 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::messages::set_mark_read_on_phone(settings.mark_read_on_phone);
         self.as_mut().set_show_chat_apps_in_messages(settings.show_chat_apps_in_messages);
         crate::messages::set_show_chat_apps(settings.show_chat_apps_in_messages);
-        self.as_mut().set_pause_media_on_call(settings.pause_media_on_call);
+        self.as_mut().set_call_media(QString::from(&settings.call_media));
+        self.as_mut().set_call_media_skip_quiet(settings.call_media_skip_quiet);
         self.as_mut().set_exclusive_playback(settings.exclusive_playback);
         crate::media::set_exclusive_playback(settings.exclusive_playback);
+        self.as_mut().set_discord_presence(settings.discord_presence);
+        crate::discord_presence::set_enabled(settings.discord_presence);
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
+        self.as_mut().set_pc_screen_resolution(crate::settings::sane_pc_screen_resolution(
+            settings.pc_screen_resolution,
+        ));
+        self.as_mut().set_pc_screen_fps(crate::settings::sane_pc_screen_fps(settings.pc_screen_fps));
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
         let shown = crate::i18n::effective(&settings.language);
@@ -780,8 +917,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_settings_layout(QString::from(&settings.settings_layout));
         self.as_mut().set_settings_layout_offer(settings.settings_layout_offer);
         self.as_mut().rust_mut().settings_layout_offer_done = settings.settings_layout_offer_done;
-        crate::pc_mirror::set_mute_while_watched(settings.mute_while_watched);
-        crate::calls::set_pause_media_on_call(settings.pause_media_on_call);
+        crate::pc_mute::set_wanted(settings.mute_while_watched);
+        crate::calls::set_call_media(&settings.call_media, settings.call_media_skip_quiet);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
         crate::notifications::set_sync_dnd(settings.sync_dnd);
         self.as_mut().set_enter_sends(settings.enter_sends);
@@ -795,6 +932,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::notifications::set_quiet_when_locked(settings.quiet_when_locked);
         self.as_mut().set_hold_when_locked(settings.hold_when_locked);
         crate::notifications::set_hold_when_locked(settings.hold_when_locked);
+        self.as_mut().set_notification_sound(settings.notification_sound);
         self.as_mut().set_send_to_menu(settings.send_to_menu);
         self.as_mut().set_auto_update(settings.auto_update);
         self.as_mut().set_install_updates(settings.install_updates);
@@ -809,8 +947,13 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_phone_sound_buffer_ms(i32::from(settings.phone_sound_buffer_ms));
         self.as_mut().set_ui_scale(i32::from(settings.ui_scale));
         self.as_mut().set_text_size(i32::from(settings.text_size));
-        self.as_mut().set_font_family(QString::from(&settings.font_family));
+        // A face picked before the list showed families only is its family (#733).
+        let font_family =
+            crate::fonts::family_of(&settings.font_family, crate::bridge::native::ffi::font_family_installed);
+        self.as_mut().set_font_family(QString::from(&font_family));
         self.as_mut().set_text_rendering(QString::from(&settings.text_rendering));
+        self.as_mut().set_phone_picture(QString::from(&settings.phone_picture));
+        crate::phone_picture::set_mode(&settings.phone_picture);
         self.as_mut().set_system_font(QString::from(&crate::bridge::native::ffi::system_ui_font()));
         self.as_mut().set_rail_devices(rail_devices_json(&settings.rail_devices));
         let start_effective = crate::startup::effective(settings.start_with_windows);
@@ -851,6 +994,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_usb_debugging(settings.usb_debugging);
         self.as_mut().set_bluetooth_link(settings.bluetooth_link);
         self.as_mut().set_notification_history_days(settings.notification_history_days as i32);
+        self.as_mut().set_notification_badge_all(settings.notification_badge_all);
         self.as_mut().set_mirror_quality(QString::from(crate::settings::mirror_quality().name()));
         self.as_mut().set_mirror_fps(crate::settings::sane_mirror_fps(settings.mirror_fps) as i32);
         self.as_mut().set_flow_follow_clipboard(settings.flow_follow_clipboard);
@@ -865,6 +1009,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().set_nectar_island_pc_media(settings.nectar_island_pc_media);
         self.as_mut().set_nectar_island_step_aside(settings.nectar_island_step_aside);
         self.as_mut().set_nectar_island_size(i32::from(settings.nectar_island_size));
+        self.as_mut().set_menu_bar_status(settings.menu_bar_status);
         self.as_mut().set_stream_pc_audio_to_phone(settings.stream_pc_audio_to_phone);
         self.as_mut().set_share_pc_storage(settings.share_pc_storage);
         self.as_mut().set_forward_pc_notifications_to_phone(settings.forward_pc_notifications_to_phone);
@@ -986,6 +1131,32 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
+            .on_media_tray_left_click_changed(|p| {
+                crate::settings::set_media_tray_left_click(&String::from(&p.media_tray_left_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_double_click_changed(|p| {
+                crate::settings::set_media_tray_double_click(&String::from(&p.media_tray_double_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_middle_click_changed(|p| {
+                crate::settings::set_media_tray_middle_click(&String::from(&p.media_tray_middle_click));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_middle_double_click_changed(|p| {
+                crate::settings::set_media_tray_middle_double_click(&String::from(
+                    &p.media_tray_middle_double_click,
+                ));
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_detailed_log_changed(|p| {
                 crate::logging::set_detailed(p.detailed_log);
                 p.save();
@@ -1069,7 +1240,19 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .release();
         self.as_mut()
             .on_mute_while_watched_changed(|p| {
-                crate::pc_mirror::set_mute_while_watched(p.mute_while_watched);
+                crate::pc_mute::set_wanted(p.mute_while_watched);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_pc_screen_resolution_changed(|p| {
+                crate::settings::set_pc_screen_quality(p.pc_screen_resolution, p.pc_screen_fps);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_pc_screen_fps_changed(|p| {
+                crate::settings::set_pc_screen_quality(p.pc_screen_resolution, p.pc_screen_fps);
                 p.save();
             })
             .release();
@@ -1080,14 +1263,32 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
-            .on_pause_media_on_call_changed(|p| {
-                crate::calls::set_pause_media_on_call(p.pause_media_on_call);
+            .on_discord_presence_changed(|p| {
+                crate::discord_presence::set_enabled(p.discord_presence);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_call_media_changed(|p| {
+                crate::calls::set_call_media(&String::from(&p.call_media), p.call_media_skip_quiet);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_call_media_skip_quiet_changed(|p| {
+                crate::calls::set_call_media(&String::from(&p.call_media), p.call_media_skip_quiet);
                 p.save();
             })
             .release();
         self.as_mut()
             .on_hold_when_locked_changed(|p| {
                 crate::notifications::set_hold_when_locked(p.hold_when_locked);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_notification_sound_changed(|p| {
+                crate::win::toast::set_sound(p.notification_sound);
                 p.save();
             })
             .release();
@@ -1171,6 +1372,14 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .release();
         self.as_mut().on_ui_scale_changed(|p| p.save()).release();
         self.as_mut().on_text_size_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_phone_picture_changed(|p| {
+                crate::phone_picture::set_mode(&crate::settings::normalize_phone_picture(&String::from(
+                    &p.phone_picture,
+                )));
+                p.save();
+            })
+            .release();
         self.as_mut().on_font_family_changed(|p| p.save()).release();
         self.as_mut()
             .on_text_rendering_changed(|p| {
@@ -1358,6 +1567,13 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
+            .on_notification_badge_all_changed(|p| {
+                crate::settings::set_notification_badge_all(p.notification_badge_all);
+                crate::badges::publish();
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_keep_popups_paused_changed(|p| {
                 crate::settings::set_keep_popups_paused(p.keep_popups_paused);
                 p.save();
@@ -1394,7 +1610,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
                 p.save();
             })
             .release();
-        self.as_mut().on_nectar_island_calls_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_nectar_island_calls_changed(|p| {
+                crate::settings::set_nectar_island_calls(p.nectar_island_calls);
+                p.save();
+            })
+            .release();
         self.as_mut().on_nectar_island_transfers_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_media_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_notifications_changed(|p| p.save()).release();
@@ -1404,6 +1625,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_nectar_island_pc_media_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_step_aside_changed(|p| p.save()).release();
         self.as_mut().on_nectar_island_size_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_menu_bar_status_changed(|p| {
+                crate::settings::set_menu_bar_status(p.menu_bar_status);
+                p.save();
+            })
+            .release();
         self.as_mut()
             .on_stream_pc_audio_to_phone_changed(|p| {
                 crate::settings::set_stream_pc_audio_to_phone(p.stream_pc_audio_to_phone);
@@ -1546,7 +1773,9 @@ impl qobject::Preferences {
     }
 
     pub fn font_families(&self) -> QString {
-        let families = crate::bridge::native::ffi::ui_font_families(&String::from(&self.rust().ui_language));
+        let families = crate::fonts::fold_families(crate::bridge::native::ffi::ui_font_families(
+            &String::from(&self.rust().ui_language),
+        ));
         QString::from(&serde_json::to_string(&families).unwrap_or_else(|_| "[]".into()))
     }
 
@@ -1633,6 +1862,10 @@ impl qobject::Preferences {
         crate::settings::usb_debugging()
     }
 
+    pub fn discord_presence_available(&self) -> bool {
+        crate::discord_presence::available()
+    }
+
     pub fn save_obs(self: Pin<&mut Self>, port: i32, password: &QString, replace_password: bool) {
         let (current_port, current_password) = crate::settings::obs_settings();
         let port = u16::try_from(port).ok().filter(|&p| p >= 1024).unwrap_or(current_port);
@@ -1709,8 +1942,195 @@ impl qobject::Preferences {
         core_host::host().hub.changed(crate::state::Changes::DEVICES);
     }
 
+    pub fn home_catalog(&self) -> QString {
+        QString::from(&home_layout::catalog_json(home_layout::phone_catalog()))
+    }
+
+    pub fn home_layout(&self, device_id: &QString) -> QString {
+        let device = String::from(device_id);
+        let layout = crate::settings::with_home_layouts(|all| all.get(&device, home_layout::phone_catalog()));
+        QString::from(&home_layout::to_json(&layout))
+    }
+
+    pub fn preview_home_layout(&self, layout: &QString, op: &QString) -> QString {
+        let catalog = home_layout::phone_catalog();
+        let (Some(layout), Some(op)) = (
+            home_layout::from_json(&String::from(layout), catalog),
+            home_layout::op_from_json(&String::from(op)),
+        ) else {
+            return QString::default();
+        };
+        layout.apply(&op, catalog).map(|next| QString::from(&home_layout::to_json(&next))).unwrap_or_default()
+    }
+
+    pub fn change_home_layout(self: Pin<&mut Self>, device_id: &QString, op: &QString) -> bool {
+        let Some(op) = home_layout::op_from_json(&String::from(op)) else {
+            tracing::warn!("a Home layout change that can't be read");
+            return false;
+        };
+        let catalog = home_layout::phone_catalog();
+        self.commit_home_layout(&String::from(device_id), |current| current.apply(&op, catalog))
+    }
+
+    pub fn set_home_layout(self: Pin<&mut Self>, device_id: &QString, layout: &QString) -> bool {
+        let Some(next) = home_layout::from_json(&String::from(layout), home_layout::phone_catalog()) else {
+            tracing::warn!("a Home layout that can't be read");
+            return false;
+        };
+        self.commit_home_layout(&String::from(device_id), |current| (next != *current).then_some(next))
+    }
+
+    pub fn undo_home_layout(self: Pin<&mut Self>, device_id: &QString) -> bool {
+        self.step_home_history(&String::from(device_id), home_layout::History::undo)
+    }
+
+    pub fn redo_home_layout(self: Pin<&mut Self>, device_id: &QString) -> bool {
+        self.step_home_history(&String::from(device_id), home_layout::History::redo)
+    }
+
+    pub fn reset_home_layout(self: Pin<&mut Self>, device_id: &QString) -> bool {
+        let catalog = home_layout::phone_catalog();
+        self.commit_home_layout(&String::from(device_id), |current| {
+            let next = current.reset(catalog);
+            (next != *current).then_some(next)
+        })
+    }
+
+    pub fn begin_home_edit(mut self: Pin<&mut Self>, device_id: &QString) {
+        let device = String::from(device_id);
+        let current =
+            crate::settings::with_home_layouts(|all| all.get(&device, home_layout::phone_catalog()));
+        {
+            let mut rust = self.as_mut().rust_mut();
+            rust.home_history_device = device;
+            rust.home_history.begin_session(current);
+        }
+        self.as_mut().set_home_can_undo(false);
+        self.as_mut().set_home_can_redo(false);
+    }
+
+    pub fn end_home_edit(mut self: Pin<&mut Self>, device_id: &QString) -> bool {
+        let device = String::from(device_id);
+        let current =
+            crate::settings::with_home_layouts(|all| all.get(&device, home_layout::phone_catalog()));
+        let changed = {
+            let mut rust = self.as_mut().rust_mut();
+            rust.home_history_device == device && rust.home_history.end_session(&current)
+        };
+        // Edit mode has shown the New pills.
+        if crate::settings::with_home_layouts(|all| all.clear_fresh(&device)) || changed {
+            self.home_layout_changed();
+        }
+        changed
+    }
+
+    pub fn revert_home_edit(mut self: Pin<&mut Self>, device_id: &QString) -> bool {
+        let device = String::from(device_id);
+        let current =
+            crate::settings::with_home_layouts(|all| all.get(&device, home_layout::phone_catalog()));
+        let start = {
+            let mut rust = self.as_mut().rust_mut();
+            if rust.home_history_device != device {
+                return false;
+            }
+            rust.home_history.revert_session(current)
+        };
+        let Some(start) = start else { return false };
+        crate::settings::with_home_layouts(|all| all.set(&device, start));
+        self.home_layout_changed();
+        true
+    }
+
+    pub fn use_home_layout_for_all(self: Pin<&mut Self>, device_id: &QString, others: &QString) {
+        let device = String::from(device_id);
+        let others: Vec<String> = serde_json::from_str(&String::from(others)).unwrap_or_default();
+        crate::settings::with_home_layouts(|all| {
+            all.use_for_all(&device, &others, home_layout::phone_catalog())
+        });
+        self.home_layout_changed();
+    }
+
+    pub fn reset_all_home_layouts(mut self: Pin<&mut Self>) -> bool {
+        let previous = crate::settings::with_home_layouts(|all| {
+            let previous = all.clone();
+            all.layouts.clear();
+            previous
+        });
+        if previous.layouts.is_empty() {
+            return false;
+        }
+        {
+            let mut rust = self.as_mut().rust_mut();
+            rust.home_reset_backup = Some(previous);
+            rust.home_history = home_layout::History::default();
+        }
+        self.home_layout_changed();
+        true
+    }
+
+    pub fn undo_reset_all_home_layouts(mut self: Pin<&mut Self>) -> bool {
+        let Some(backup) = self.as_mut().rust_mut().home_reset_backup.take() else { return false };
+        crate::settings::with_home_layouts(|all| all.layouts = backup.layouts);
+        self.home_layout_changed();
+        true
+    }
+
+    /// Makes `change` to a phone's Home as one undo step, saves it and tells the page.
+    fn commit_home_layout(
+        mut self: Pin<&mut Self>,
+        device: &str,
+        change: impl FnOnce(&home_layout::HomeLayout) -> Option<home_layout::HomeLayout>,
+    ) -> bool {
+        if device.is_empty() {
+            return false;
+        }
+        let current = crate::settings::with_home_layouts(|all| all.get(device, home_layout::phone_catalog()));
+        let Some(next) = change(&current) else { return false };
+        {
+            let mut rust = self.as_mut().rust_mut();
+            if rust.home_history_device != device {
+                rust.home_history = home_layout::History::default();
+                rust.home_history_device = device.to_owned();
+            }
+            rust.home_history.record(current);
+        }
+        crate::settings::with_home_layouts(|all| all.set(device, next));
+        self.home_layout_changed();
+        true
+    }
+
+    /// One step back or forward through the Home being arranged.
+    fn step_home_history(
+        mut self: Pin<&mut Self>,
+        device: &str,
+        step: fn(&mut home_layout::History, home_layout::HomeLayout) -> Option<home_layout::HomeLayout>,
+    ) -> bool {
+        let current = crate::settings::with_home_layouts(|all| all.get(device, home_layout::phone_catalog()));
+        let next = {
+            let mut rust = self.as_mut().rust_mut();
+            if rust.home_history_device != device {
+                return false;
+            }
+            step(&mut rust.home_history, current)
+        };
+        let Some(next) = next else { return false };
+        crate::settings::with_home_layouts(|all| all.set(device, next));
+        self.home_layout_changed();
+        true
+    }
+
+    /// The Home page reads the layout again, and it's saved.
+    fn home_layout_changed(mut self: Pin<&mut Self>) {
+        let (can_undo, can_redo) = (self.rust().home_history.can_undo(), self.rust().home_history.can_redo());
+        self.as_mut().set_home_can_undo(can_undo);
+        self.as_mut().set_home_can_redo(can_redo);
+        let next = self.home_layout_revision().wrapping_add(1);
+        self.as_mut().set_home_layout_revision(next);
+        self.save();
+    }
+
     pub fn choose_recordings_folder(mut self: Pin<&mut Self>, url: &QString) {
-        let Some(path) = folder_from_url(url) else {
+        let Some(path) = picked_folder(url, "recordings") else {
             return;
         };
         self.as_mut().rust_mut().custom_recordings_folder = Some(path.clone());
@@ -1721,16 +2141,9 @@ impl qobject::Preferences {
     }
 
     pub fn choose_received_folder(mut self: Pin<&mut Self>, url: &QString) {
-        let Some(path) = folder_from_url(url) else {
+        let Some(path) = picked_folder(url, "received files") else {
             return;
         };
-        if !crate::settings::folder_is_writable(&path) {
-            crate::bridge::app::show_message(tr!(
-                "Prefs",
-                "Files can't be saved in that folder. Choose another one."
-            ));
-            return;
-        }
         crate::settings::set_received_folder(Some(path));
         core_host::refresh_downloads_dir();
         self.as_mut().show_received_folder();
@@ -1859,6 +2272,13 @@ impl qobject::Preferences {
 
     pub fn local_folder(&self, url: &QString) -> QString {
         QString::from(&folder_from_url(url).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())
+    }
+
+    pub fn folder_url(&self, path: &QString) -> QString {
+        if String::from(path).trim().is_empty() {
+            return QString::default();
+        }
+        QUrl::from_local_file(path).to_qstring()
     }
 
     pub fn update_folder_sync_rule(
@@ -2023,6 +2443,18 @@ impl qobject::Preferences {
             tray_hover: crate::settings::normalize_tray_hover(&String::from(&p.tray_hover)),
             media_tray: p.media_tray,
             media_tray_keep: p.media_tray_keep,
+            media_tray_left_click: crate::settings::normalize_media_tray_left_click(&String::from(
+                &p.media_tray_left_click,
+            )),
+            media_tray_double_click: crate::settings::normalize_media_tray_double_click(&String::from(
+                &p.media_tray_double_click,
+            )),
+            media_tray_middle_click: crate::settings::normalize_media_tray_middle_click(&String::from(
+                &p.media_tray_middle_click,
+            )),
+            media_tray_middle_double_click: crate::settings::normalize_media_tray_middle_double_click(
+                &String::from(&p.media_tray_middle_double_click),
+            ),
             detailed_log: p.detailed_log,
             local_contacts_system: p.local_contacts_system,
             auto_clipboard: p.auto_clipboard,
@@ -2032,9 +2464,16 @@ impl qobject::Preferences {
             clear_copied_otp: p.clear_copied_otp,
             mark_read_on_phone: p.mark_read_on_phone,
             show_chat_apps_in_messages: p.show_chat_apps_in_messages,
-            pause_media_on_call: p.pause_media_on_call,
+            // Older versions read the switch: on for Pause.
+            pause_media_on_call: crate::settings::CallMedia::parse(&String::from(&p.call_media))
+                == crate::settings::CallMedia::Pause,
+            call_media: crate::settings::normalize_call_media(&String::from(&p.call_media)),
+            call_media_skip_quiet: p.call_media_skip_quiet,
             exclusive_playback: p.exclusive_playback,
+            discord_presence: p.discord_presence,
             mute_while_watched: p.mute_while_watched,
+            pc_screen_resolution: crate::settings::sane_pc_screen_resolution(p.pc_screen_resolution),
+            pc_screen_fps: crate::settings::sane_pc_screen_fps(p.pc_screen_fps),
             own_name: String::from(&p.own_name).trim().to_owned(),
             language: String::from(&p.language),
             media_time: String::from(&p.media_time),
@@ -2066,6 +2505,7 @@ impl qobject::Preferences {
             )),
             quiet_when_locked: p.quiet_when_locked,
             hold_when_locked: p.hold_when_locked,
+            notification_sound: p.notification_sound,
             send_to_menu: p.send_to_menu,
             auto_update: p.auto_update,
             install_updates: p.install_updates,
@@ -2080,9 +2520,11 @@ impl qobject::Preferences {
             text_size: u16::try_from(p.text_size).unwrap_or(100),
             font_family: crate::settings::normalize_font_family(&String::from(&p.font_family)),
             text_rendering: crate::settings::normalize_text_rendering(&String::from(&p.text_rendering)),
+            phone_picture: crate::settings::normalize_phone_picture(&String::from(&p.phone_picture)),
             keep_screen_off: crate::settings::keep_screen_off_phones(),
             device_nicknames: crate::settings::device_nicknames(),
             pinned_apps: crate::settings::pinned_apps_all(),
+            home_layouts: crate::settings::home_layouts_all(),
             rail_devices: crate::settings::rail_devices(),
             start_with_windows: p.start_choice,
             recordings_folder: p.custom_recordings_folder.clone(),
@@ -2125,6 +2567,7 @@ impl qobject::Preferences {
             usb_debugging: p.usb_debugging,
             bluetooth_link: p.bluetooth_link,
             notification_history_days: u32::try_from(p.notification_history_days).unwrap_or(1),
+            notification_badge_all: p.notification_badge_all,
             mirror_quality: String::from(&p.mirror_quality),
             mirror_fps: crate::settings::sane_mirror_fps(u32::try_from(p.mirror_fps).unwrap_or(60)),
             flow_follow_clipboard: p.flow_follow_clipboard,
@@ -2144,6 +2587,7 @@ impl qobject::Preferences {
             nectar_island_pc_media: p.nectar_island_pc_media,
             nectar_island_step_aside: p.nectar_island_step_aside,
             nectar_island_size: u16::try_from(p.nectar_island_size).unwrap_or(100),
+            menu_bar_status: p.menu_bar_status,
             automation_rules: crate::settings::automation_rules(),
             stream_pc_audio_to_phone: p.stream_pc_audio_to_phone,
             pc_audio_phones: crate::settings::pc_audio_phones(),
@@ -2245,11 +2689,12 @@ fn new_rule_id<'a>(prefix: &str, taken: impl Iterator<Item = &'a str>) -> String
 /// The folder a picker's `file:` URL (or a plain path) names, with this
 /// system's separators: Qt gives `C:/x`, and a network share keeps its `//`.
 fn folder_from_url(url: &QString) -> Option<PathBuf> {
-    let raw = QUrl::from(url)
-        .to_local_file()
-        .map(|p| String::from(&p))
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| String::from(url));
+    let raw = match QUrl::from(url).to_local_file().map(|p| String::from(&p)).filter(|s| !s.is_empty()) {
+        Some(local) => local,
+        // Not a `file:` URL: a plain path, or a place with no folder on disk
+        // behind it (Windows' Home or Gallery), which isn't one.
+        None => Some(String::from(url)).filter(|text| names_a_path(text))?,
+    };
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return None;
@@ -2259,9 +2704,62 @@ fn folder_from_url(url: &QString) -> Option<PathBuf> {
     Some(PathBuf::from(trimmed))
 }
 
+/// Whether `text` reads as a path rather than a URL: nothing before a colon
+/// that could be a URL's scheme, or a single letter, a Windows drive
+/// (`D:/Phone`).
+fn names_a_path(text: &str) -> bool {
+    let Some((scheme, _)) = text.trim().split_once(':') else {
+        return true;
+    };
+    let is_scheme = scheme.len() > 1
+        && scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+        && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+    !is_scheme
+}
+
+/// The folder a folder picker chose for `what` ("recordings", "received
+/// files"), when files can be saved in it. Otherwise the user hears why
+/// (#1102): a choice that just doesn't stick looks like a picker that's broken.
+fn picked_folder(url: &QString, what: &str) -> Option<PathBuf> {
+    let Some(path) = folder_from_url(url) else {
+        tracing::warn!(what, "the folder picker gave no folder on this PC");
+        crate::bridge::app::show_message(tr!(
+            "Prefs",
+            "That isn't a folder on this PC. Choose a folder on one of its drives."
+        ));
+        return None;
+    };
+    if !crate::settings::folder_is_writable(&path) {
+        tracing::warn!(what, "the folder picked can't take files");
+        crate::bridge::app::show_message(tr!(
+            "Prefs",
+            "Files can't be saved in that folder. Choose another one."
+        ));
+        return None;
+    }
+    tracing::info!(what, "a new folder was picked");
+    Some(path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::new_rule_id;
+
+    #[test]
+    fn only_paths_count_as_folders_without_a_file_url() {
+        use super::names_a_path;
+        assert!(names_a_path(r"D:\Phone"));
+        assert!(names_a_path("D:/plain"));
+        assert!(names_a_path(r"\\server\share"));
+        assert!(names_a_path("/home/me/Music"));
+        assert!(names_a_path("Relative folder"));
+        assert!(names_a_path("/home/me/a:b"), "a colon further on");
+        // Places the Windows picker can show that aren't folders on disk.
+        assert!(!names_a_path("shell:::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}"));
+        assert!(!names_a_path("clsid:{20D04FE0-3AEA-1069-A2D8-08002B30309D}"));
+        assert!(!names_a_path("file:"));
+        assert!(!names_a_path("https://example.com/folder"));
+    }
 
     #[cfg(windows)]
     #[test]

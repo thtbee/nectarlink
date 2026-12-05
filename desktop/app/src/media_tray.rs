@@ -2,20 +2,25 @@
 //! The media tray icon (#911): an optional second tray icon, beside
 //! NectarLink's own, for what's playing on a phone or this PC. Its tooltip
 //! says what plays and where, a left-click plays or pauses, a middle-click
-//! skips to the next track, and its right-click menu has Previous, Play or
-//! Pause, Next and Open Now playing. It goes away when nothing plays, unless
-//! the user keeps it.
+//! skips to the next track and a middle double-click goes back one (#1100),
+//! and its right-click menu has Previous, Play or Pause, Next and Open Now
+//! playing. Each click can be set to something else in Settings, from the
+//! main icon's list (#914), which also has Previous, Next and Open the
+//! player's app. On Windows, resting the pointer on it opens Now playing
+//! beside it in place of the tooltip (#1067), as the main icon's hover can.
+//! It goes away when nothing plays, unless the user keeps it.
 //!
 //! This file works out what the icon shows from the player the tray acts on
 //! (`media::current_player`, the same one the main tray icon's middle-click
 //! and wheel use). The platform icons draw it: `win::media_tray` on Windows
 //! and Linux; the menu bar on macOS has none. Their clicks go through a
-//! [`tray_clicks::Dispatcher`] of their own, as the main icon's do (#914), so
-//! a double-click never plays and pauses again at once.
+//! `tray_clicks::Dispatcher` of their own, with the media icon's choices
+//! (`tray_clicks::Actions::media`), so a double-click never plays and pauses
+//! again at once.
 
 use nectarlink_core::{DeviceId, MediaAction};
 
-use crate::{i18n::tr, state::PlayerView, tray_clicks};
+use crate::{i18n::tr, settings::TrayClickAction, state::PlayerView};
 
 /// The most of each part the tooltip shows, in characters: Windows cuts a
 /// tray tooltip at 127, and the last line, where it plays, must still fit.
@@ -115,6 +120,11 @@ pub struct View {
     /// Whether the icon is in the tray at all.
     pub visible: bool,
     pub tooltip: String,
+    /// Resting the pointer on the icon opens Now playing instead of showing
+    /// the tooltip (Windows, #1067): only while there's a player, so with
+    /// nothing playing the tooltip says so.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub hover: bool,
     pub glyph: Glyph,
     pub menu: Menu,
 }
@@ -126,6 +136,7 @@ pub fn view(now: Option<&NowPlaying>, keep: bool) -> View {
         return View {
             visible: keep,
             tooltip: tr!("MediaTray", "Nothing playing"),
+            hover: false,
             glyph: Glyph::Idle,
             menu: Menu {
                 previous: Item { label: tr!("MediaTray", "Previous"), enabled: false },
@@ -138,6 +149,7 @@ pub fn view(now: Option<&NowPlaying>, keep: bool) -> View {
     View {
         visible: true,
         tooltip: tooltip(now),
+        hover: true,
         glyph: if now.playing { Glyph::Playing } else { Glyph::Paused },
         menu: Menu {
             previous: Item { label: tr!("MediaTray", "Previous"), enabled: now.can_previous },
@@ -189,45 +201,44 @@ fn clip(text: &str, max: usize) -> String {
     out
 }
 
-/// What a click on the media icon does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MediaClick {
-    /// Never run: what [`tray_clicks::ClickAction::NONE`] needs.
-    None,
-    /// Play or pause.
-    PlayPause,
-    /// The next track.
-    Next,
-}
-
-impl tray_clicks::ClickAction for MediaClick {
-    const NONE: Self = MediaClick::None;
-}
-
-/// What each click on the media icon does, for its own
-/// [`tray_clicks::Dispatcher`]: a left-click plays or pauses and a
-/// middle-click skips to the next track. A double-click does the same as its
-/// click, so no click waits for a second one, and the second click of a
-/// double-click (or two quick clicks on a panel that never reports
-/// double-clicks) doesn't run it again: pause isn't undone by play straight
-/// away.
-pub const CLICKS: tray_clicks::Actions<MediaClick> = tray_clicks::Actions {
-    left: tray_clicks::Pair { single: MediaClick::PlayPause, double: MediaClick::PlayPause },
-    middle: tray_clicks::Pair { single: MediaClick::Next, double: MediaClick::Next },
-};
-
-/// What selecting the media icon with the keyboard does (Windows).
+/// What selecting the media icon with the keyboard does when its left-click
+/// is set to Nothing (Windows).
 #[cfg_attr(not(windows), allow(dead_code))]
-pub const KEYBOARD: MediaClick = MediaClick::PlayPause;
+pub const KEYBOARD_FALLBACK: TrayClickAction = TrayClickAction::PlayPause;
 
-/// What `click` asks of `now`'s player, if it can do it.
-pub fn click_action(now: Option<&NowPlaying>, click: MediaClick) -> Option<MediaAction> {
+/// What a click set to `click` asks of `now`'s player, if it's one of the
+/// clicks that act on the player (Play or pause, Previous, Next) and the
+/// player can do it. The others run as on the main icon, or open the
+/// player's app ([`player_app`]).
+pub fn click_action(now: Option<&NowPlaying>, click: TrayClickAction) -> Option<MediaAction> {
     let now = now?;
     match click {
-        MediaClick::PlayPause if now.playing && now.can_pause => Some(MediaAction::Pause),
-        MediaClick::PlayPause if !now.playing && now.can_play => Some(MediaAction::Play),
-        MediaClick::Next if now.can_next => Some(MediaAction::Next),
+        TrayClickAction::PlayPause if now.playing && now.can_pause => Some(MediaAction::Pause),
+        TrayClickAction::PlayPause if !now.playing && now.can_play => Some(MediaAction::Play),
+        TrayClickAction::Next if now.can_next => Some(MediaAction::Next),
+        TrayClickAction::Previous if now.can_previous => Some(MediaAction::Previous),
         _ => None,
+    }
+}
+
+/// Where Open the player's app goes (#1100).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlayerApp {
+    /// A player on this PC: its app opens or comes to the front.
+    Pc { player_id: String, title: String },
+    /// A phone's player, nothing to open, or a PC that can't open its
+    /// players' apps from here: Now playing opens instead.
+    NowPlaying,
+}
+
+/// Where Open the player's app goes for `now`. `can_open_app`: this PC can
+/// open its players' apps (`media::can_open_app`).
+pub fn player_app(now: Option<&NowPlaying>, can_open_app: bool) -> PlayerApp {
+    match now {
+        Some(now) if now.source == Source::Pc && can_open_app && !now.player_id.trim().is_empty() => {
+            PlayerApp::Pc { player_id: now.player_id.clone(), title: now.title.clone().unwrap_or_default() }
+        }
+        _ => PlayerApp::NowPlaying,
     }
 }
 
@@ -236,7 +247,7 @@ pub fn menu_action(now: Option<&NowPlaying>, item: MenuCommand) -> Option<MediaA
     let now = now?;
     match item {
         MenuCommand::Previous if now.can_previous => Some(MediaAction::Previous),
-        MenuCommand::PlayPause => click_action(Some(now), MediaClick::PlayPause),
+        MenuCommand::PlayPause => click_action(Some(now), TrayClickAction::PlayPause),
         MenuCommand::Next if now.can_next => Some(MediaAction::Next),
         _ => None,
     }
@@ -253,11 +264,20 @@ pub enum MenuCommand {
 /// What the user did with the media icon.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Event {
-    /// A click, once the icon's [`tray_clicks::Dispatcher`] decided it runs.
-    Click(MediaClick),
+    /// A click, once the icon's `tray_clicks::Dispatcher` decided it runs:
+    /// what that click is set to do.
+    Click(TrayClickAction),
     Menu(MenuCommand),
     /// Open Now playing, from the menu.
     OpenNowPlaying,
+    /// The pointer rested on the icon while it opens Now playing on hover
+    /// ([`View::hover`]); Windows waits its hover time first, so a pointer
+    /// passing by opens nothing.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    HoverOpen,
+    /// The pointer left the icon after a [`Event::HoverOpen`].
+    #[cfg_attr(not(windows), allow(dead_code))]
+    HoverClose,
 }
 
 /// The icon's picture, drawn in code like the app's mark (`mark.rs`), so it's
@@ -518,17 +538,41 @@ mod tests {
     }
 
     #[test]
+    fn hovering_opens_now_playing_only_with_a_player() {
+        // Something to show: the pointer on the icon opens Now playing.
+        let playing = NowPlaying::from_view(&player(phone(), true, ALL), Some("Pixel 9".into()));
+        assert!(view(Some(&playing), false).hover);
+        let paused = NowPlaying { playing: false, ..playing };
+        assert!(view(Some(&paused), true).hover, "a paused player opens it too");
+        // Nothing playing, the icon kept: the tooltip says so instead.
+        let idle = view(None, true);
+        assert!(!idle.hover);
+        assert_eq!(idle.tooltip, "Nothing playing");
+    }
+
+    #[test]
     fn clicks_play_pause_and_skip() {
         let playing = NowPlaying::from_view(&player(phone(), true, ALL), None);
-        assert_eq!(click_action(Some(&playing), MediaClick::PlayPause), Some(MediaAction::Pause));
-        assert_eq!(click_action(Some(&playing), MediaClick::Next), Some(MediaAction::Next));
+        assert_eq!(click_action(Some(&playing), TrayClickAction::PlayPause), Some(MediaAction::Pause));
+        assert_eq!(click_action(Some(&playing), TrayClickAction::Next), Some(MediaAction::Next));
+        assert_eq!(click_action(Some(&playing), TrayClickAction::Previous), Some(MediaAction::Previous));
         let paused = NowPlaying { playing: false, ..playing.clone() };
-        assert_eq!(click_action(Some(&paused), MediaClick::PlayPause), Some(MediaAction::Play));
-        assert_eq!(click_action(None, MediaClick::PlayPause), None);
+        assert_eq!(click_action(Some(&paused), TrayClickAction::PlayPause), Some(MediaAction::Play));
+        assert_eq!(click_action(None, TrayClickAction::PlayPause), None);
+        // The rest don't act on the player.
+        for other in [
+            TrayClickAction::Open,
+            TrayClickAction::Flyout,
+            TrayClickAction::PlayerApp,
+            TrayClickAction::None,
+        ] {
+            assert_eq!(click_action(Some(&playing), other), None, "{other:?}");
+        }
 
         let bare = NowPlaying::from_view(&player(phone(), true, &[]), None);
-        assert_eq!(click_action(Some(&bare), MediaClick::PlayPause), None);
-        assert_eq!(click_action(Some(&bare), MediaClick::Next), None);
+        assert_eq!(click_action(Some(&bare), TrayClickAction::PlayPause), None);
+        assert_eq!(click_action(Some(&bare), TrayClickAction::Next), None);
+        assert_eq!(click_action(Some(&bare), TrayClickAction::Previous), None);
 
         assert_eq!(menu_action(Some(&playing), MenuCommand::Previous), Some(MediaAction::Previous));
         assert_eq!(menu_action(Some(&playing), MenuCommand::PlayPause), Some(MediaAction::Pause));
@@ -539,35 +583,96 @@ mod tests {
     }
 
     #[test]
-    fn a_double_click_plays_or_pauses_once_and_no_click_waits() {
+    fn open_the_players_app_opens_a_pc_player_and_now_playing_for_a_phone() {
+        let pc = NowPlaying::from_view(&player(crate::media::LOCAL_DEVICE, true, ALL), None);
+        assert_eq!(
+            player_app(Some(&pc), true),
+            PlayerApp::Pc { player_id: "com.spotify.music".into(), title: "Clair de lune".into() }
+        );
+        // Where this PC can't open its players' apps (Linux, macOS): Now playing.
+        assert_eq!(player_app(Some(&pc), false), PlayerApp::NowPlaying);
+        let untitled = NowPlaying { title: None, ..pc.clone() };
+        assert_eq!(
+            player_app(Some(&untitled), true),
+            PlayerApp::Pc { player_id: "com.spotify.music".into(), title: String::new() }
+        );
+        let unnamed = NowPlaying { player_id: " ".into(), ..pc };
+        assert_eq!(player_app(Some(&unnamed), true), PlayerApp::NowPlaying);
+        // A phone's player: Now playing, which has its controls.
+        let phone_player = NowPlaying::from_view(&player(phone(), true, ALL), Some("Pixel 9".into()));
+        assert_eq!(player_app(Some(&phone_player), true), PlayerApp::NowPlaying);
+        assert_eq!(player_app(None, true), PlayerApp::NowPlaying);
+    }
+
+    /// The media icon's clicks as a new install has them.
+    fn default_clicks() -> crate::tray_clicks::Actions {
+        use crate::tray_clicks::{Actions, Pair};
+        let s = crate::settings::Settings::default();
+        let action = |key: &str| TrayClickAction::parse(key).unwrap();
+        Actions {
+            left: Pair {
+                single: action(&s.media_tray_left_click),
+                double: action(&s.media_tray_double_click),
+            },
+            middle: Pair {
+                single: action(&s.media_tray_middle_click),
+                double: action(&s.media_tray_middle_double_click),
+            },
+        }
+    }
+
+    #[test]
+    fn by_default_a_click_plays_or_pauses_once_and_never_waits() {
         use std::time::{Duration, Instant};
 
         use crate::tray_clicks::{Click, Dispatcher, Outcome};
 
+        let clicks = default_clicks();
         let t = Duration::from_millis(500);
         let t0 = Instant::now();
         let at = |ms: u64| t0 + Duration::from_millis(ms);
         let mut d = Dispatcher::default();
         // Windows: a click, the double-click, then the second press as a click.
         assert_eq!(
-            d.click(Click::Left, CLICKS, t, t0),
-            Outcome { run: vec![MediaClick::PlayPause], wait: None }
+            d.click(Click::Left, clicks, t, t0),
+            Outcome { run: vec![TrayClickAction::PlayPause], wait: None }
         );
-        assert_eq!(d.click(Click::Double, CLICKS, t, at(200)), Outcome::default());
-        assert_eq!(d.click(Click::Left, CLICKS, t, at(260)), Outcome::default());
+        assert_eq!(d.click(Click::Double, clicks, t, at(200)), Outcome::default());
+        assert_eq!(d.click(Click::Left, clicks, t, at(260)), Outcome::default());
         // A panel that never reports double-clicks: two quick clicks are one.
-        assert_eq!(d.click(Click::Left, CLICKS, t, at(2000)).run, [MediaClick::PlayPause]);
-        assert_eq!(d.click(Click::Left, CLICKS, t, at(2200)), Outcome::default());
-        // Middle-clicks skip the same way, and a slow second one skips again.
-        assert_eq!(d.click(Click::Middle, CLICKS, t, at(4000)).run, [MediaClick::Next]);
-        assert_eq!(d.click(Click::MiddleDouble, CLICKS, t, at(4200)), Outcome::default());
-        assert_eq!(d.click(Click::Middle, CLICKS, t, at(4250)), Outcome::default());
-        assert_eq!(d.click(Click::Middle, CLICKS, t, at(6000)).run, [MediaClick::Next]);
+        assert_eq!(d.click(Click::Left, clicks, t, at(2000)).run, [TrayClickAction::PlayPause]);
+        assert_eq!(d.click(Click::Left, clicks, t, at(2200)), Outcome::default());
         // Enter reported twice for one press plays or pauses once.
-        assert_eq!(d.key(KEYBOARD, t, at(8000)).run, [MediaClick::PlayPause]);
-        assert_eq!(d.key(KEYBOARD, t, at(8050)), Outcome::default());
-        // Nothing is ever left waiting, so the icons need no timer.
-        assert_eq!(d.wait(t, at(8050)), None);
+        let key = clicks.keyboard_or(KEYBOARD_FALLBACK);
+        assert_eq!(d.key(key, t, at(8000)).run, [TrayClickAction::PlayPause]);
+        assert_eq!(d.key(key, t, at(8050)), Outcome::default());
+        assert_eq!(d.wait(t, at(8050)), None, "no left-click is left waiting");
+    }
+
+    #[test]
+    fn by_default_a_middle_double_click_goes_back_a_track() {
+        use std::time::{Duration, Instant};
+
+        use crate::tray_clicks::{Click, Dispatcher, Outcome};
+
+        let clicks = default_clicks();
+        let t = Duration::from_millis(500);
+        let t0 = Instant::now();
+        let at = |ms: u64| t0 + Duration::from_millis(ms);
+        let mut d = Dispatcher::default();
+        // One middle-click waits to see if a second follows, then skips ahead.
+        assert_eq!(d.click(Click::Middle, clicks, t, t0), Outcome { run: vec![], wait: Some(t) });
+        assert_eq!(d.timer(clicks, t, at(500)).run, [TrayClickAction::Next]);
+        // Windows: the middle double-click goes back, and the late report of
+        // its second press does nothing more.
+        assert!(d.click(Click::Middle, clicks, t, at(2000)).run.is_empty());
+        assert_eq!(d.click(Click::MiddleDouble, clicks, t, at(2200)).run, [TrayClickAction::Previous]);
+        assert_eq!(d.click(Click::Middle, clicks, t, at(2250)), Outcome::default());
+        assert_eq!(d.wait(t, at(2250)), None);
+        // Linux reports no middle double-click: two quick middle-clicks are one.
+        assert!(d.click(Click::Middle, clicks, t, at(4000)).run.is_empty());
+        assert_eq!(d.click(Click::Middle, clicks, t, at(4200)).run, [TrayClickAction::Previous]);
+        assert_eq!(d.timer(clicks, t, at(4800)), Outcome::default(), "nothing else runs");
     }
 
     fn pixel(img: &[u8], size: usize, x: usize, y: usize) -> [u8; 4] {

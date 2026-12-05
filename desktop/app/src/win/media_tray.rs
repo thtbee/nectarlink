@@ -4,7 +4,14 @@
 //! what `crate::media_tray::view` works out; clicks and menu picks go to the
 //! handler as `crate::media_tray::Event`s. It shares the main icon's icon
 //! builder, dark menus, anchor maths and double-click time, and tells one
-//! click from two with a `tray_clicks::Dispatcher` of its own (#914).
+//! click from two with a `tray_clicks::Dispatcher` of its own (#914), with
+//! the media icon's choices of what each click does (#1100). A click set to
+//! the tray menu opens this icon's menu.
+//!
+//! While there's a player (`View::hover`), the icon leaves out the standard
+//! tooltip and Windows tells it when the pointer has rested on it and when
+//! it leaves (`NIN_POPUPOPEN`, `NIN_POPUPCLOSE`), which open and close Now
+//! playing beside it (#1067), as the main icon's hover setting does.
 //!
 //! Everything runs on the Qt GUI thread, which creates the window, so Qt's
 //! event loop dispatches its messages.
@@ -17,21 +24,21 @@ use std::{
 
 use windows::{
     Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
         System::LibraryLoader::GetModuleHandleW,
         UI::{
             Shell::{
                 NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION,
-                NIN_SELECT, NOTIFYICON_VERSION_4, NOTIFYICONDATAW, NOTIFYICONIDENTIFIER,
-                Shell_NotifyIconGetRect, Shell_NotifyIconW,
+                NIN_POPUPCLOSE, NIN_POPUPOPEN, NIN_SELECT, NOTIFYICON_VERSION_4, NOTIFYICONDATAW,
+                NOTIFYICONIDENTIFIER, Shell_NotifyIconGetRect, Shell_NotifyIconW,
             },
             WindowsAndMessaging::{
                 AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu,
-                DestroyWindow, HICON, HMENU, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
-                RegisterClassExW, RegisterWindowMessageW, SetForegroundWindow, TPM_BOTTOMALIGN,
-                TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx, WINDOW_EX_STYLE, WM_APP, WM_CONTEXTMENU,
-                WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_NULL, WM_SETTINGCHANGE, WNDCLASSEXW,
-                WS_EX_TOOLWINDOW, WS_POPUP,
+                DestroyWindow, GetCursorPos, HICON, HMENU, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING,
+                PostMessageW, RegisterClassExW, RegisterWindowMessageW, SetForegroundWindow, SetTimer,
+                TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx, WINDOW_EX_STYLE, WM_APP,
+                WM_CONTEXTMENU, WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_NULL, WM_SETTINGCHANGE,
+                WM_TIMER, WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_POPUP,
             },
         },
     },
@@ -41,7 +48,8 @@ use windows::{
 use super::tray::{self, TrayAnchor};
 use crate::{
     media_tray::{self, Event, Glyph, MenuCommand, View, glyph},
-    tray_clicks::{Click, Dispatcher, Outcome},
+    settings::TrayClickAction,
+    tray_clicks::{Actions, Click, Dispatcher, Outcome},
 };
 
 const CALLBACK_MESSAGE: u32 = WM_APP + 1;
@@ -54,6 +62,8 @@ const CMD_NEXT: u32 = 3;
 const CMD_OPEN: u32 = 4;
 /// NIN_SELECT | NINF_KEY (shellapi.h): the icon was activated with the keyboard.
 const NIN_KEYSELECT: u32 = NIN_SELECT | 0x1;
+/// Runs a click that waited to see if a second one followed.
+const TIMER_CLICK: usize = 1;
 
 type Handler = Box<dyn Fn(Event)>;
 
@@ -157,8 +167,9 @@ impl Drop for MediaTray {
         if ADDED.with(Cell::get) {
             remove_icon(self.hwnd);
         }
-        // SAFETY: destroying our own window and icon.
+        // SAFETY: destroying our own timer, window and icon.
         unsafe {
+            let _ = KillTimer(Some(self.hwnd), TIMER_CLICK);
             let _ = DestroyWindow(self.hwnd);
             let icon = ICON.with(|i| i.replace(HICON::default()));
             if !icon.is_invalid() {
@@ -175,6 +186,13 @@ impl Drop for MediaTray {
 /// The media icon's screen rectangle, monitor, work area and scale factor,
 /// while it's in the notification area.
 pub fn anchor() -> Option<TrayAnchor> {
+    tray::anchor_for_rect(icon_rect()?)
+}
+
+/// The media icon's screen rectangle in physical pixels, while it's in the
+/// notification area. A click there doesn't close an unfocused Now playing
+/// (`tray`'s mouse hook): it plays or pauses what the flyout shows.
+pub(super) fn icon_rect() -> Option<RECT> {
     let raw = MEDIA_HWND.load(Ordering::Acquire);
     if raw == 0 || !ADDED.with(Cell::get) {
         return None;
@@ -187,10 +205,12 @@ pub fn anchor() -> Option<TrayAnchor> {
     };
     // SAFETY: `id` is initialized for our media icon.
     let rect = unsafe { Shell_NotifyIconGetRect(&id) }.ok()?;
-    if rect.right <= rect.left || rect.bottom <= rect.top {
-        return None;
-    }
-    tray::anchor_for_rect(rect)
+    (rect.right > rect.left && rect.bottom > rect.top).then_some(rect)
+}
+
+/// Whether the icon opens Now playing on hover now (`View::hover`).
+fn hover_opens() -> bool {
+    VIEW.with(|v| v.borrow().as_ref().is_some_and(|view| view.hover))
 }
 
 /// Draws `glyph` in the taskbar's ink and makes it the icon; returns the old
@@ -214,11 +234,17 @@ fn tooltip_wide(text: &str, room: usize) -> Vec<u16> {
 }
 
 fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
+    // The tooltip text is always set (Narrator reads it); Windows shows it
+    // only when Now playing doesn't open on hover in its place.
+    let mut flags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+    if !hover_opens() {
+        flags |= NIF_SHOWTIP;
+    }
     let mut data = NOTIFYICONDATAW {
         cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
         hWnd: hwnd,
         uID: ICON_ID,
-        uFlags: NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP,
+        uFlags: flags,
         uCallbackMessage: CALLBACK_MESSAGE,
         hIcon: ICON.with(Cell::get),
         ..Default::default()
@@ -264,28 +290,51 @@ fn emit(event: Event) {
     });
 }
 
-/// Runs the clicks the dispatcher let through. None of the media icon's
-/// clicks waits for a second one (`media_tray::CLICKS`), so `outcome.wait` is
-/// never set and the icon needs no timer.
-fn finish_click(outcome: Outcome<media_tray::MediaClick>) {
-    debug_assert!(outcome.wait.is_none(), "a media icon click never waits");
+/// Runs the clicks the dispatcher let through, and arms the timer for a
+/// click waiting to see if a second one follows (a middle-click, while a
+/// middle double-click goes back a track).
+fn finish_click(hwnd: HWND, outcome: Outcome) {
+    // SAFETY: `hwnd` is the media icon's window on this thread.
+    unsafe {
+        let _ = KillTimer(Some(hwnd), TIMER_CLICK);
+        if let Some(wait) = outcome.wait {
+            let ms = u32::try_from(wait.as_millis()).unwrap_or(u32::MAX).max(1);
+            let _ = SetTimer(Some(hwnd), TIMER_CLICK, ms, None);
+        }
+    }
     for action in outcome.run {
+        run_click(hwnd, action);
+    }
+}
+
+/// A click set to the tray menu opens this icon's menu, where the pointer is;
+/// the rest go to the handler.
+fn run_click(hwnd: HWND, action: TrayClickAction) {
+    if action != TrayClickAction::Menu {
         emit(Event::Click(action));
+        return;
+    }
+    let mut at = POINT::default();
+    // SAFETY: `at` is a live POINT on the stack.
+    if unsafe { GetCursorPos(&mut at) }.is_ok() {
+        tray::dismiss_unfocused_flyout();
+        show_menu(hwnd, at.x, at.y);
     }
 }
 
 /// A click on the icon.
-fn on_click(click: Click) {
-    let outcome = CLICKS
-        .with(|c| c.borrow_mut().click(click, media_tray::CLICKS, tray::double_click_time(), Instant::now()));
-    finish_click(outcome);
+fn on_click(hwnd: HWND, click: Click) {
+    let actions = Actions::media();
+    let outcome =
+        CLICKS.with(|c| c.borrow_mut().click(click, actions, tray::double_click_time(), Instant::now()));
+    finish_click(hwnd, outcome);
 }
 
 /// The icon selected with the keyboard: runs at once, once per press of Enter.
-fn on_key() {
-    let outcome =
-        CLICKS.with(|c| c.borrow_mut().key(media_tray::KEYBOARD, tray::double_click_time(), Instant::now()));
-    finish_click(outcome);
+fn on_key(hwnd: HWND) {
+    let action = Actions::media().keyboard_or(media_tray::KEYBOARD_FALLBACK);
+    let outcome = CLICKS.with(|c| c.borrow_mut().key(action, tray::double_click_time(), Instant::now()));
+    finish_click(hwnd, outcome);
 }
 
 fn show_menu(hwnd: HWND, x: i32, y: i32) {
@@ -342,14 +391,29 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             let x = i32::from((wparam.0 & 0xFFFF) as i16);
             let y = i32::from(((wparam.0 >> 16) & 0xFFFF) as i16);
             match event {
-                NIN_SELECT => on_click(Click::Left),
-                NIN_KEYSELECT => on_key(),
-                WM_LBUTTONDBLCLK => on_click(Click::Double),
-                WM_MBUTTONUP => on_click(Click::Middle),
-                WM_MBUTTONDBLCLK => on_click(Click::MiddleDouble),
-                WM_CONTEXTMENU => show_menu(hwnd, x, y),
+                NIN_SELECT => on_click(hwnd, Click::Left),
+                NIN_KEYSELECT => on_key(hwnd),
+                WM_LBUTTONDBLCLK => on_click(hwnd, Click::Double),
+                WM_MBUTTONUP => on_click(hwnd, Click::Middle),
+                WM_MBUTTONDBLCLK => on_click(hwnd, Click::MiddleDouble),
+                // After Windows' hover time, so a pointer passing by opens nothing.
+                NIN_POPUPOPEN if hover_opens() => emit(Event::HoverOpen),
+                // Always passed on: Now playing may have opened on hover
+                // before the player went away.
+                NIN_POPUPCLOSE => emit(Event::HoverClose),
+                WM_CONTEXTMENU => {
+                    // The menu takes the place of a Now playing opened on hover.
+                    tray::dismiss_unfocused_flyout();
+                    show_menu(hwnd, x, y);
+                }
                 _ => {}
             }
+            LRESULT(0)
+        }
+        WM_TIMER if wparam.0 == TIMER_CLICK => {
+            let outcome = CLICKS
+                .with(|c| c.borrow_mut().timer(Actions::media(), tray::double_click_time(), Instant::now()));
+            finish_click(hwnd, outcome);
             LRESULT(0)
         }
         WM_SETTINGCHANGE => {

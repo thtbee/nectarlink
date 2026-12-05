@@ -18,7 +18,9 @@ mod battery;
 mod bridge;
 mod call_audio;
 mod call_audio_test;
+mod call_volume;
 mod calls;
+mod camera_window;
 mod chat;
 mod clipboard;
 mod command_palette;
@@ -27,14 +29,18 @@ mod core_host;
 mod crash_events;
 mod deck;
 mod deck_images;
+mod discord_presence;
 mod doctor;
 mod feed;
 mod folder_sync;
+mod fonts;
 mod gamepad;
+mod home_layout;
 mod hotspot;
 mod i18n;
 mod icons;
 mod input_share;
+mod keymap;
 mod launch;
 mod link_change;
 mod links;
@@ -44,11 +50,16 @@ mod logging;
 mod mark;
 mod media;
 mod media_file;
-#[cfg(any(windows, target_os = "linux"))]
+// The media icon's logic. macOS has no media icon, but its tray clicks
+// (#1100) use the click and player-app choices.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 mod media_tray;
+#[cfg(any(target_os = "macos", test))]
+mod menu_bar_island;
 mod messages;
 mod messages_local;
 mod mirror;
+mod mirror_drag;
 mod new_settings;
 mod notification_store;
 mod notifications;
@@ -58,11 +69,14 @@ mod palette;
 mod pc_audio_stream;
 mod pc_battery;
 mod pc_mirror;
+mod pc_mute;
 mod pc_notifications;
 mod pc_storage;
+mod phone_files;
 mod phone_install;
 mod phone_mic;
 mod phone_picker;
+mod phone_picture;
 mod phone_sound;
 mod photo_backup;
 mod photos;
@@ -129,10 +143,11 @@ use crate::{
     win::single_instance::{self, Instance},
 };
 
-/// How many fonts `build.rs` compiles in.
-const BUNDLED_FONTS: i32 = 4;
-/// The window icon's sizes, in pixels.
-const APP_ICON_SIZES: [i32; 8] = [16, 20, 24, 32, 40, 48, 64, 256];
+/// How many fonts `build.rs` compiles in: four text faces and the icon font.
+const BUNDLED_FONTS: i32 = 5;
+/// The window icon's sizes, in pixels: the same as the .exe icon's
+/// (`build.rs`), so title bars and Alt+Tab get an exact size at any scale.
+const APP_ICON_SIZES: [i32; 15] = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
 
 /// The mark at every window icon size, as straight-alpha RGBA.
 fn app_icons() -> Vec<(i32, Vec<u8>)> {
@@ -214,14 +229,24 @@ impl Platform for DesktopPlatform {
         Ok(())
     }
     #[cfg(windows)]
-    fn mirror_displays(&self) -> Vec<nectarlink_core::MirrorDisplay> {
+    fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
+        win::browser::shareable_windows(previews)
+    }
+
+    #[cfg(windows)]
+    fn mirror_displays(&self, want_previews: bool) -> Vec<nectarlink_core::MirrorDisplay> {
+        static SNAPSHOTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let capture = want_previews.then(|| SNAPSHOTS.try_lock().ok()).flatten();
+        win::browser::use_physical_pixels();
         win::displays::list()
             .into_iter()
+            .take(nectarlink_protocol::messages::mirror::MAX_DISPLAYS)
             .map(|d| nectarlink_core::MirrorDisplay {
-                id: d.id,
+                id: d.id(),
                 width: d.width(),
                 height: d.height(),
                 primary: d.primary,
+                preview: if capture.is_some() { pc_mirror::display_thumbnail(d) } else { Vec::new() },
             })
             .collect()
     }
@@ -391,6 +416,8 @@ struct Options {
     task: Option<String>,
     /// Windows call picker invocation: --tel <uri>.
     tel: Option<Result<String, ()>>,
+    /// A text link (`sms:`, `smsto:`) clicked in another app (Linux, #1057).
+    sms: Option<Result<launch::TextLink, ()>>,
     /// Ask the running app to quit (the installer, before an update).
     quit: bool,
     /// Quit the running app and undo what it set up in Windows (the
@@ -440,6 +467,16 @@ struct Options {
 /// How long `--ui-check` keeps the window open: long enough for the window
 /// to load, be restored and settle.
 const UI_CHECK_SECONDS: u64 = 8;
+
+/// [`UI_CHECK_SECONDS`], or longer with `NECTARLINK_UI_CHECK_SECONDS` (up to
+/// 10 minutes): time for a paired phone to connect and fill a page before a
+/// screenshot.
+fn ui_check_seconds() -> u64 {
+    std::env::var("NECTARLINK_UI_CHECK_SECONDS")
+        .ok()
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .map_or(UI_CHECK_SECONDS, |s| s.clamp(1, 600))
+}
 
 fn parse_options() -> Options {
     parse_options_from(std::env::args_os().skip(1))
@@ -599,14 +636,28 @@ fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(iter: I) -> Op
         let tel = launch::telephone_number(uri).ok_or(());
         return Options { tel: Some(tel), data_dir: options.data_dir, ..Options::default() };
     }
-    // Text links (sms:, mms:) from an older registration: never sent on to a
-    // phone as what's copied, which a web page could pick.
+    // A text link clicked in another app starts a text in Messages (#1057),
+    // instead of going to the phone as a link.
     #[cfg(target_os = "linux")]
     if options.send_to.is_none()
         && share_targets.is_empty()
         && let [uri] = paths.as_slice()
         && let Some(uri) = uri.to_str()
-        && ["sms:", "smsto:", "mms:", "mmsto:"]
+        && ["sms:", "smsto:"]
+            .iter()
+            .any(|scheme| uri.get(..scheme.len()).is_some_and(|start| start.eq_ignore_ascii_case(scheme)))
+    {
+        let sms = launch::text_link(uri).ok_or(());
+        return Options { sms: Some(sms), data_dir: options.data_dir, ..Options::default() };
+    }
+    // Picture message links (mms:) from an older registration: never sent on
+    // to a phone as what's copied, which a web page could pick.
+    #[cfg(target_os = "linux")]
+    if options.send_to.is_none()
+        && share_targets.is_empty()
+        && let [uri] = paths.as_slice()
+        && let Some(uri) = uri.to_str()
+        && ["mms:", "mmsto:"]
             .iter()
             .any(|scheme| uri.get(..scheme.len()).is_some_and(|start| start.eq_ignore_ascii_case(scheme)))
     {
@@ -680,12 +731,16 @@ fn uninstall() {
 
 /// Marks this run as started and logs how the last one ended. A run that
 /// ended badly without a crash record of its own may have crashed outside
-/// Rust; Windows' record of that is looked for in the background.
+/// Rust: its own note of that and Windows' record are looked for in the
+/// background. Then this run notes such a crash too (#1099).
 fn note_previous_run(diag_dir: &Path) {
     use nectarlink_core::diag::crash;
     let version = env!("CARGO_PKG_VERSION");
     use nectarlink_core::diag::health::{self, Code, Feature};
     health::init(diag_dir);
+    // Before this run can write its own; it goes even after a clean run.
+    let note = crash_events::take_note(diag_dir);
+    crash_events::install(diag_dir);
     let Some(previous) = crash::begin_run(diag_dir, version) else { return };
     if previous.clean {
         return;
@@ -697,7 +752,7 @@ fn note_previous_run(diag_dir: &Path) {
     }
     std::thread::Builder::new()
         .name("crash-events".into())
-        .spawn(move || match crash_events::native_crash_since(previous.started, &previous.version) {
+        .spawn(move || match crash_events::native_crash_since(previous.started, &previous.version, note) {
             Some(record) => {
                 tracing::warn!(sig = %record.sig, kind = %record.kind, version = %previous.version, "the last run crashed");
                 crash::record(&record);
@@ -758,7 +813,7 @@ fn main() -> ExitCode {
         return code;
     }
     let options = parse_options();
-    if matches!(options.tel, Some(Err(()))) {
+    if matches!(options.tel, Some(Err(()))) || matches!(options.sms, Some(Err(()))) {
         return ExitCode::FAILURE;
     }
     if options.version {
@@ -884,6 +939,8 @@ fn main() -> ExitCode {
         Request::Send { device, paths }
     } else if let Some(Ok(number)) = options.tel {
         Request::OpenDialer { number }
+    } else if let Some(Ok(launch::TextLink { to, body })) = options.sms {
+        Request::OpenMessages { to, body }
     } else if let Some(shared) = share_payload {
         Request::Share { files: shared.files, url: shared.url, text: shared.text }
     } else if let Some(action) = options.task.clone() {
@@ -931,6 +988,8 @@ fn main() -> ExitCode {
     if startup_settings.clear_photo_thumbnails_on_disconnect {
         photos::clear_cache_at(&data_dir);
     }
+    // Files staged to drag out of a mirror window last time (D845).
+    mirror_drag::clean_up_at(&data_dir);
     if let Err(e) = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform)) {
         tracing::error!(error = %e, "can't start the core runtime");
         return ExitCode::FAILURE;
@@ -977,6 +1036,11 @@ fn main() -> ExitCode {
     win::media_sessions::start(media::local_changed);
     deck::init(&data_dir);
     let settings = settings::Settings::load(&data_dir);
+    // Speakers muted for a phone when NectarLink last stopped come back (#1082).
+    pc_mute::recover();
+    pc_mute::set_wanted(settings.mute_while_watched);
+    // And a volume lowered for a call goes back to where it was (#1090).
+    call_volume::recover();
     settings.apply_runtime();
     clipboard::set_auto_send(settings.auto_clipboard);
     clipboard::set_history_enabled(settings.clipboard_history);
@@ -990,9 +1054,9 @@ fn main() -> ExitCode {
     notifications::set_sync_dnd(settings.sync_dnd);
     notifications::set_hold_when_locked(settings.hold_when_locked);
     notifications::start_lock_watch();
-    calls::set_pause_media_on_call(settings.pause_media_on_call);
+    calls::set_call_media(&settings.call_media, settings.call_media_skip_quiet);
     media::set_exclusive_playback(settings.exclusive_playback);
-    pc_mirror::set_mute_while_watched(settings.mute_while_watched);
+    discord_presence::set_enabled(settings.discord_presence);
     recordings::init(&settings);
     send_to::set_enabled(settings.send_to_menu);
     battery::set_enabled(settings.battery_alerts);
@@ -1000,6 +1064,7 @@ fn main() -> ExitCode {
     folder_sync::start_poller();
     photo_backup::start();
     webcam::init(&settings);
+    camera_window::init();
     phone_mic::init(&settings);
     call_audio::init(&settings);
     local_api::init(&settings);
@@ -1140,13 +1205,18 @@ fn main() -> ExitCode {
                 | Request::TaskNotify { .. }
                 | Request::Task { .. }
                 | Request::OpenDialer { .. }
+                | Request::OpenMessages { .. }
         ) {
             send_to::handle(waiting);
         }
     }
     if matches!(
         request,
-        Request::Send { .. } | Request::Share { .. } | Request::Task { .. } | Request::OpenDialer { .. }
+        Request::Send { .. }
+            | Request::Share { .. }
+            | Request::Task { .. }
+            | Request::OpenDialer { .. }
+            | Request::OpenMessages { .. }
     ) {
         send_to::handle(request);
     }
@@ -1168,7 +1238,7 @@ fn main() -> ExitCode {
         if let Some(page) = std::env::var("NECTARLINK_UI_CHECK_PAGE").ok().filter(|p| !p.is_empty()) {
             // Once the window is up, which a slow machine can take a while for.
             std::thread::spawn(move || {
-                for _ in 0..UI_CHECK_SECONDS * 5 {
+                for _ in 0..ui_check_seconds() * 5 {
                     std::thread::sleep(Duration::from_millis(200));
                     if bridge::app::show_page(&page) {
                         return;
@@ -1178,7 +1248,7 @@ fn main() -> ExitCode {
             });
         }
         std::thread::spawn(|| {
-            std::thread::sleep(Duration::from_secs(UI_CHECK_SECONDS));
+            std::thread::sleep(Duration::from_secs(ui_check_seconds()));
             bridge::app::request_quit();
         });
     }
@@ -1198,11 +1268,17 @@ fn main() -> ExitCode {
     mirror::stop_decoders();
     quit.at(Step::PcSound);
     pc_audio_stream::set_enabled(false);
+    pc_mute::close();
+    call_volume::close();
     quit.at(Step::PcMirror);
     pc_mirror::stop_all();
     quit.at(Step::Photos);
+    #[cfg(windows)]
+    win::clipboard::clear_photo_copy();
     photos::clear_shared_files();
     phone_picker::clean_up();
+    phone_files::clean_up();
+    mirror_drag::clean_up();
     quit.at(Step::LocalApi);
     local_api::stop();
     quit.at(Step::Agents);
@@ -1380,7 +1456,30 @@ mod tests {
             // Other links still go to the phone.
             let geo = parse_options_from(["geo:1,2"].into_iter().map(OsString::from));
             assert_eq!(geo.tel, None);
+            assert_eq!(geo.sms, None);
             assert!(geo.share.is_some());
+            // A clicked text link starts a text in Messages (#1057).
+            let sms = parse_options_from(
+                ["--data-dir", "preview", "sms:+15105550101?body=hi"].into_iter().map(OsString::from),
+            );
+            assert_eq!(
+                sms.sms,
+                Some(Ok(launch::TextLink { to: vec!["+15105550101".into()], body: Some("hi".into()) }))
+            );
+            assert_eq!(sms.data_dir, Some(PathBuf::from("preview")));
+            assert_eq!(sms.share, None);
+            let smsto = parse_options_from(["SMSTO:5550100:hi"].into_iter().map(OsString::from));
+            assert_eq!(
+                smsto.sms,
+                Some(Ok(launch::TextLink { to: vec!["5550100".into()], body: Some("hi".into()) }))
+            );
+            let bad = parse_options_from(["sms:5550100;x=1"].into_iter().map(OsString::from));
+            assert_eq!(bad.sms, Some(Err(())));
+            assert_eq!(bad.share, None);
+            // Picture message links go nowhere.
+            let mms = parse_options_from(["mms:5550100?body=hi"].into_iter().map(OsString::from));
+            assert_eq!(mms.sms, None);
+            assert_eq!(mms.share, None);
         }
     }
 }

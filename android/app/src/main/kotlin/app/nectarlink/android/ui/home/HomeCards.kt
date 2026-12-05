@@ -58,6 +58,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -159,7 +160,51 @@ internal fun PcDeviceCardBody(
         return
     }
 
+    // Two rows on one grid: name and battery, then the link and its button, both ending on
+    // the card's right edge.
     Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    device.name,
+                    style = MaterialTheme.typography.headlineMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+                device.model?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ink.copy(alpha = 0.80f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            device.battery?.let { battery ->
+                Text(
+                    text = if (battery.charging) {
+                        stringResource(R.string.battery_charging, battery.level.toInt())
+                    } else {
+                        stringResource(R.string.battery_level, battery.level.toInt())
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ink,
+                    modifier = Modifier
+                        .bentoWell(
+                            cornerRadius = 14.dp,
+                            fillColor = fillInk.copy(alpha = 0.10f),
+                        )
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
@@ -191,36 +236,6 @@ internal fun PcDeviceCardBody(
                 onWake = onWake,
                 onSetReconnect = onSetReconnect,
             )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(device.name, style = MaterialTheme.typography.headlineLarge)
-                device.model?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
-                }
-            }
-            device.battery?.let { battery ->
-                Text(
-                    text = if (battery.charging) {
-                        stringResource(R.string.battery_charging, battery.level.toInt())
-                    } else {
-                        stringResource(R.string.battery_level, battery.level.toInt())
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ink,
-                    modifier = Modifier
-                        .bentoWell(
-                            cornerRadius = 14.dp,
-                            fillColor = fillInk.copy(alpha = 0.10f),
-                        )
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                )
-            }
         }
         if (size == CardSize.L) {
             Spacer(Modifier.height(12.dp))

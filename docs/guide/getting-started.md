@@ -153,11 +153,13 @@ If you have USB debugging (`adb`) enabled on your phone, NectarLink detects the 
 3. Confirm that the 6-digit code matches on both screens and accept on both devices.
 4. Once paired, NectarLink uses the high-speed USB connection (`On USB`) whenever the cable is plugged in and switches to Wi-Fi automatically when you unplug it.
 
+If you turn on **USB tethering** on the phone, NectarLink connects through that network as well, and picks between it and `adb` as it connects. When the connection goes over the tethering, Home says **USB network**. Android's USB tethering also shares the phone's mobile data with the PC, so leave it off unless you want that. **Connection Doctor › Test the connection** shows the round trip and speed of the way you're connected, to compare the two.
+
 The phone pairs this way, without its pairing screen open, only with a PC that reached it through `adb`: the PC first hands it a one-time key over `adb`, which other apps on the phone can't do. If you decline or the pairing fails, the phone pairs over USB only with its pairing screen open for the next few minutes: open **Pair with your PC** on the phone and plug the cable in again, or pair by QR code. A PC on NectarLink 0.1.5 or older sends no key, so the phone pairs with it over USB only with its pairing screen open; update the PC, or pair by QR code or the 6-digit code.
 
 ### Several Devices
 
-The device at the bottom of the sidebar, above the **+** button, is the one the pages show; click it to pick another. To keep the ones you use most a click away, pin them: open that list and click the pin next to a device, or turn on **Pin to the sidebar** in **Settings › Devices**. Pinned devices stand in the sidebar in your order, each with a dot that shows whether it's connected and a count of what's new on it. Drag one to change the order, or focus it and press `Ctrl+Shift+Up` or `Ctrl+Shift+Down` (`Cmd` on a Mac). Right-click one, or press `Shift+F10`, to move or unpin it. Devices that aren't pinned are under **More**, which stands for the device the pages show when that one isn't pinned.
+The device at the bottom of the sidebar, above the **+** button, is the one the pages show; click it to pick another. To keep the ones you use most a click away, pin them: open that list and click the pin next to a device, or turn on **Pin to the sidebar** in **Settings › Devices**. Pinned devices stand in the sidebar in your order, each with a dot that shows whether it's connected and a count of what's new on it. A long name takes two lines when there's room, and the whole name is in its tooltip. Drag one to change the order, or focus it and press `Ctrl+Shift+Up` or `Ctrl+Shift+Down` (`Cmd` on a Mac). Right-click one, or press `Shift+F10`, to move or unpin it. Devices that aren't pinned are under **More**, which stands for the device the pages show when that one isn't pinned.
 
 In a shorter window the pinned devices drop their names (hover one to see its name and whether it's connected), and when even that doesn't fit, the last ones move to the top of the **More** list. Up to 8 devices can be pinned. Unpairing a device unpins it.
 
@@ -169,7 +171,7 @@ Android groups app capabilities into tiers of system access. NectarLink is desig
 
 | Feature or Capability | `Standard` (Default) | `Assist` (Accessibility) | `Elevated` (Wireless Debugging / ADB) |
 | :--- | :--- | :--- | :--- |
-| **Setup required** | Ordinary Android permissions | Turn on NectarLink in Android Accessibility | One-time Wireless Debugging pairing on phone (or USB `adb`) |
+| **Setup required** | Ordinary Android permissions | Turn on from NectarLink, which opens Android Accessibility | One-time Wireless Debugging pairing on phone (or USB `adb`) |
 | **Notifications, inline reply, actions, dismiss sync** | Yes | Yes | Yes |
 | **Sensitive notification text & OTPs on Android 15+** | Hidden by Android OS | Hidden by Android OS | **Enabled** (`RECEIVE_SENSITIVE_NOTIFICATIONS`) |
 | **SMS, MMS, Unified Conversations, Calls, Contacts, Photos** | Yes | Yes | Yes |
@@ -186,7 +188,7 @@ Android groups app capabilities into tiers of system access. NectarLink is desig
 ### Trade-Offs to Know
 
 - **`Standard`** requires the least setup and grants NectarLink zero input-injection or shell capabilities. Its only limits come from Android OS rules: background apps cannot read the clipboard automatically, Android shows a confirmation dialog each time screen mirroring starts, and mirroring is view-only.
-- **`Assist`** takes about 30 seconds to turn on in **Android Settings › Accessibility › NectarLink: control from your PC**. It lets your PC mouse and keyboard tap, swipe, and type on the mirrored screen. Because Android's Accessibility gesture API dispatches completed strokes rather than live pointer streams, dragging (such as long-press drag-and-drop) is discrete rather than continuous.
+- **`Assist`** takes about 30 seconds to turn on: tap **Allow** on **Use your PC's mouse and keyboard** in NectarLink's **Settings › Permissions › Control from your PC**, then turn on **NectarLink: control from your PC** in the Accessibility settings that open. Start from NectarLink: while `Assist` is off, NectarLink hides it from Android so other apps (banking apps, for one) don't see it, and Android's Accessibility settings list it only after NectarLink opens them. It lets your PC mouse and keyboard tap, swipe, and type on the mirrored screen. Because Android's Accessibility gesture API dispatches completed strokes rather than live pointer streams, dragging (such as long-press drag-and-drop) is discrete rather than continuous.
 - **`Elevated`** runs a small, open-source companion process (`app.nectarlink.android.elevated.InputServer`) inside Android's `shell` user (`UID 2000`) via Android's built-in Wireless Debugging. It gives NectarLink the same capabilities as desktop `scrcpy`, plus background clipboard sync and `app window` streaming, without needing a PC cable or root. Only NectarLink's own app process (presenting the one-time 192-bit session token over loopback) can talk to the helper.
 
 ### How to Enable `Elevated` on Your Phone (Wireless Debugging)

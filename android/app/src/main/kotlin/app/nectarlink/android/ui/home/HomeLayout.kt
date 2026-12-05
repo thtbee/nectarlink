@@ -117,7 +117,8 @@ data class HomeLayout(
     val cards: List<HomeCardEntry>,
 ) {
     companion object {
-        const val CURRENT_VERSION = 1
+        /** 2: Control comes before Now playing in the PC default (see [HomeLayoutRules.normalizeLoaded]). */
+        const val CURRENT_VERSION = 2
         const val MIN_COLUMNS = 1
         const val MAX_COLUMNS = 3
         const val DEFAULT_COLUMNS = 2
@@ -186,16 +187,6 @@ object HomeLayoutRules {
             hideable = false,
         ),
         CardSpec(
-            id = HomeCardIds.NOW_PLAYING,
-            sizes = listOf(CardSize.S, CardSize.M, CardSize.L),
-            defaultSize = CardSize.M,
-            defaultLane = 1,
-            allowWide = true,
-            hideable = true,
-            defaultAutoHide = true,
-            supportsAutoHide = true,
-        ),
-        CardSpec(
             id = HomeCardIds.CONTROL,
             sizes = listOf(CardSize.S, CardSize.M),
             defaultSize = CardSize.M,
@@ -208,6 +199,16 @@ object HomeLayoutRules {
                 HomeCardItemIds.DESK,
                 HomeCardItemIds.WEBCAM,
             ),
+        ),
+        CardSpec(
+            id = HomeCardIds.NOW_PLAYING,
+            sizes = listOf(CardSize.S, CardSize.M, CardSize.L),
+            defaultSize = CardSize.M,
+            defaultLane = 1,
+            allowWide = true,
+            hideable = true,
+            defaultAutoHide = true,
+            supportsAutoHide = true,
         ),
         CardSpec(
             id = HomeCardIds.SEND,
@@ -491,6 +492,10 @@ object HomeLayoutRules {
             )
         }
 
+        if (raw.v < 2 && kind == HomeDeviceKind.PC) {
+            moveControlAheadOfNowPlayingIfUnarranged(cleaned)
+        }
+
         val addedIds = LinkedHashSet<String>()
         for (defaultIndex in catalogue.indices) {
             val spec = catalogue[defaultIndex]
@@ -525,6 +530,51 @@ object HomeLayoutRules {
         )
         return normalizedLayout to addedIds
     }
+
+    /** The PC default's card order before version 2, when Now playing came before Control. */
+    private val LEGACY_V1_PC_ORDER = listOf(
+        HomeCardIds.PC,
+        HomeCardIds.NOW_PLAYING,
+        HomeCardIds.CONTROL,
+        HomeCardIds.SEND,
+        HomeCardIds.SOUND,
+        HomeCardIds.SYSTEM_POWER,
+        HomeCardIds.LOCAL_SEND,
+        HomeCardIds.CLIPBOARD,
+        HomeCardIds.TIMELINE,
+    )
+
+    /**
+     * A version 1 layout still in the old default order (cards missing from it are fine, they
+     * come back in their default place) gets Control ahead of Now playing like today's default.
+     * A layout whose order was changed is left as its owner arranged it.
+     */
+    private fun moveControlAheadOfNowPlayingIfUnarranged(cards: MutableList<HomeCardEntry>) {
+        val ids = cards.map { it.id }
+        val present = ids.toSet()
+        if (ids != LEGACY_V1_PC_ORDER.filter { it in present }) return
+        val nowPlaying = ids.indexOf(HomeCardIds.NOW_PLAYING)
+        val control = ids.indexOf(HomeCardIds.CONTROL)
+        if (nowPlaying < 0 || control < 0 || control < nowPlaying) return
+        val controlEntry = cards.removeAt(control)
+        cards.add(nowPlaying, controlEntry)
+    }
+
+    /**
+     * How many of the visible cards (in reading order) come before Home's setup prompts and
+     * transfers: the device card, then the Control and Now playing cards when they follow it
+     * directly. Arranged layouts keep their order; the prompts just sit under the device card
+     * and whatever of those two comes right after it. With no device card they go first.
+     */
+    fun leadCardCount(visibleIds: List<String>): Int {
+        val device = visibleIds.indexOfFirst { it == HomeCardIds.PC || it == HomeCardIds.PEER }
+        if (device < 0) return 0
+        var count = device + 1
+        while (count < visibleIds.size && visibleIds[count] in LEAD_FOLLOWERS) count++
+        return count
+    }
+
+    private val LEAD_FOLLOWERS = setOf(HomeCardIds.CONTROL, HomeCardIds.NOW_PLAYING)
 
     /**
      * Moves [cardId] to [targetIndex] (and optionally [targetLane]).

@@ -4,8 +4,9 @@ import app.nectarlink
 
 // The devices pinned to the navigation rail (#873), in the user's order, with
 // More under them for the rest. It fills the room it's given from the bottom:
-// items with names while they fit, then compact ones without (the names are in
-// their tooltips), and only then do the last pins fold into More.
+// items with names while they fit, a long name on two lines (#1066) and then
+// on one, then compact ones without (the names are in their tooltips), and
+// only then do the last pins fold into More.
 Item {
     id: stack
     // Pinned devices that are paired, by ID, in the user's order.
@@ -25,11 +26,34 @@ Item {
     readonly property int gap: 2
     readonly property int fullHeight: 52
     readonly property int compactHeight: 38
+    // Full items with room for a second line of name, all of them alike so
+    // the rail keeps its rhythm.
+    readonly property int tallHeight: fullHeight + Math.round(nameProbe.lineHeight)
 
     readonly property bool hasOthers: DeviceList.count > pinnedIds.length
     readonly property int wanted: pinnedIds.length + (hasOthers ? 1 : 0)
-    // The height all of it takes with names, and without: the rail gives it
-    // room from its gaps.
+    // Whether a name the rail may show needs a second line: a pin's, or the
+    // shown device's when it isn't pinned (More stands for it then). Read
+    // from all of them, not just the ones that fit, so what fits doesn't
+    // depend on itself.
+    readonly property bool namesWrap: {
+        if (DeviceList.revision < 0 || nameMetrics.height <= 0)
+            return false
+        const room = moreItem.labelWidth
+        const upper = nameProbe.font.capitalization === Font.AllUppercase
+        const ids = currentId.length > 0 && pinnedIds.indexOf(currentId) < 0
+            ? pinnedIds.concat([currentId]) : pinnedIds
+        for (const id of ids) {
+            const row = DeviceList.rowOf(id)
+            const name = row >= 0 ? DeviceList.deviceNameAt(row) : ""
+            if (name.length > 0 && nameMetrics.advanceWidth(upper ? name.toUpperCase() : name) > room)
+                return true
+        }
+        return false
+    }
+    // The height all of it takes with names (on two lines where one needs
+    // them, and on one), and without: the rail gives it room from its gaps.
+    readonly property int tallNeed: namesWrap ? need(wanted, tallHeight) : fullNeed
     readonly property int fullNeed: need(wanted, fullHeight)
     readonly property int compactNeed: need(wanted, compactHeight)
 
@@ -37,21 +61,24 @@ Item {
         return items > 0 ? items * itemHeight + (items - 1) * gap : 0
     }
 
-    // What fits in `room`: how many pins show, whether More does, and whether
-    // the items go without their names.
-    function fit(room, pinned, others) {
+    // What fits in `room`: how many pins show, whether More does, whether
+    // the items go without their names, and whether they're tall enough for
+    // names on two lines (only when `wraps`, a name needing them).
+    function fit(room, pinned, others, wraps) {
         const items = pinned + (others ? 1 : 0)
         if (items === 0)
-            return { pins: 0, more: false, compact: false }
+            return { pins: 0, more: false, compact: false, tall: false }
+        if (wraps && need(items, tallHeight) <= room)
+            return { pins: pinned, more: others, compact: false, tall: true }
         if (need(items, fullHeight) <= room)
-            return { pins: pinned, more: others, compact: false }
+            return { pins: pinned, more: others, compact: false, tall: false }
         if (need(items, compactHeight) <= room)
-            return { pins: pinned, more: others, compact: true }
+            return { pins: pinned, more: others, compact: true, tall: false }
         // Not all of them: one place goes to More, which holds the rest.
         const slots = Math.floor((room + gap) / (compactHeight + gap))
         if (slots <= 0)
-            return { pins: 0, more: false, compact: true }
-        return { pins: Math.min(pinned, slots - 1), more: true, compact: true }
+            return { pins: 0, more: false, compact: true, tall: false }
+        return { pins: Math.min(pinned, slots - 1), more: true, compact: true, tall: false }
     }
 
     // Where the item at `index` goes while the one at `from` is dragged over
@@ -71,9 +98,10 @@ Item {
         return Math.max(0, Math.min(count - 1, Math.round(y / pitch)))
     }
 
-    readonly property var fitted: fit(height, pinnedIds.length, hasOthers)
+    readonly property var fitted: fit(height, pinnedIds.length, hasOthers, namesWrap)
     readonly property bool compact: fitted.compact
-    readonly property int itemHeight: compact ? compactHeight : fullHeight
+    readonly property bool twoLines: fitted.tall
+    readonly property int itemHeight: compact ? compactHeight : (twoLines ? tallHeight : fullHeight)
     readonly property int pitch: itemHeight + gap
     readonly property var shownIds: pinnedIds.slice(0, fitted.pins)
     // Pinned but out of room: at the top of More's list.
@@ -208,6 +236,7 @@ Item {
             selected: row >= 0 && row === stack.currentIndex
             badge: selected ? 0 : (stack.badges[modelData] || 0)
             compact: stack.compact
+            twoLines: stack.twoLines
             movable: stack.shownCount > 1
             lifted: dragged
             active: menu.opened && stack.menuDeviceId === modelData
@@ -261,12 +290,26 @@ Item {
         selected: showsDevice
         badge: stack.moreBadge
         compact: stack.compact
+        twoLines: stack.twoLines
         active: stack.menuOpen || (menu.opened && stack.menuDeviceId === deviceId && showsDevice)
         onActivated: stack.moreRequested()
         onMenuRequested: (x, y, byKeyboard) => {
             if (moreItem.showsDevice)
                 stack.openMenu(moreItem, x, y, stack.currentId, byKeyboard)
         }
+    }
+
+    // Measures names as the items' labels draw them, at the bolder weight a
+    // selected one takes, so selecting a device doesn't change the fit.
+    Txt {
+        id: nameProbe
+        visible: false
+        role: "caption"
+        weight: Theme.graphite || Theme.fluent ? 400 : 600
+    }
+    FontMetrics {
+        id: nameMetrics
+        font: nameProbe.font
     }
 
     // Over the whole window, as the pages' own menus are.

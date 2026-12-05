@@ -524,7 +524,19 @@ fn generated<T: DeserializeOwned>(rng: &mut Rng) -> Result<Vec<T>, String> {
 fn mirror_inputs(rng: &mut Rng) -> Result<Vec<MirrorInput>, String> {
     let mut out = Vec::new();
     for _ in 0..3 {
-        out.push(MirrorInput::Touch { action: arb::<TouchAction>(rng)?, x: rng.f32(), y: rng.f32() });
+        // `pointer` 0 is left off the wire (#739); any other finger is written.
+        out.push(MirrorInput::Touch {
+            action: arb::<TouchAction>(rng)?,
+            x: rng.f32(),
+            y: rng.f32(),
+            pointer: 0,
+        });
+        out.push(MirrorInput::Touch {
+            action: arb::<TouchAction>(rng)?,
+            x: rng.f32(),
+            y: rng.f32(),
+            pointer: rng.unsigned(u8::MAX.into()) as u8,
+        });
         out.push(MirrorInput::Scroll { x: rng.f32(), y: rng.f32(), dx: rng.f32(), dy: rng.f32() });
         out.push(MirrorInput::Key { key: rng.text() });
         out.push(MirrorInput::Text { text: rng.text() });
@@ -612,6 +624,16 @@ fn toggle_values(rng: &mut Rng) -> Result<Vec<PhoneToggleValue>, String> {
     Ok(out)
 }
 
+/// Calls with and without `quiet` (#1058): a phone from before it sends
+/// none, a newer one `true` or `false`, and both kinds of PC read either.
+fn call_states(rng: &mut Rng) -> Result<Vec<crate::messages::CallState>, String> {
+    let mut out = generated::<crate::messages::CallState>(rng)?;
+    for (i, call) in out.iter_mut().enumerate() {
+        call.quiet = [None, Some(false), Some(true)][i % 3];
+    }
+    Ok(out)
+}
+
 fn toggle_sets(rng: &mut Rng) -> Result<Vec<PhoneToggleSet>, String> {
     let values = toggle_values(rng)?;
     Ok(values
@@ -669,14 +691,16 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         ChatDelete, NotifyHide, NotifyHold, NotifyKey, NotifyAction, MediaPlayer, MediaState, MediaCommand,
         WatchFile, MediaFileRead, MediaFileMeta, MediaWatch, PcPower, PcWakeInfo, WakeRelay, AudioPcmFrame,
         MirrorStart, MirrorPower, MirrorRotate, MirrorSound, MirrorVolume, MirrorSession, MirrorStop,
-        MirrorNotice, MirrorDisplay, MirrorDisplays, MirrorResize, PhoneApp, AppUninstall, AppManage, AppsQuery,
-        PhoneApps,
+        MirrorNotice, MirrorDisplay, MirrorDisplays, MirrorWindow, MirrorWindows, MirrorResize, PhoneApp,
+        AppUninstall, AppManage, AppsQuery, PhoneApps,
         MirrorInput => mirror_inputs,
         TouchAction, PointerEdge, PointerEnter, PointerScreen, PointerMove, PointerAt, MirrorConfig,
         MirrorAudioConfig, ElevatedUsbStart, ElevatedUsbReady, WebcamStart, WebcamConfig, CameraCaptureMode,
         CameraCaptureRequest, CameraCaptureOk, CameraCaptureCancel, CameraCaptureResultMeta, SmsThread, SmsPart,
         SmsMessage, SmsThreadsGet, SmsThreads, SmsMessagesGet, SmsMessages, SmsAttachment, SmsSend, SmsPartGet,
-        SmsPartData, SmsMarkRead, SmsChanged, CallControls, CallState, CallAction, CallLogEntry, CallLogGet,
+        SmsPartData, SmsMarkRead, SmsMarkUnread, SmsDelete, SmsChanged, CallControls,
+        CallState => call_states,
+        CallAction, CallLogEntry, CallLogGet,
         CallLog, CallLogChanged, CallDial, CallAudioStart, CallSim, CallSims, ContactNumber, Contact,
         ContactsListGet, ContactsList, ContactsChanged, PhotoNew, PhotoAlbum, PhotoAlbumsGet, PhotoAlbumsList,
         PhotoListGet, PhotoItem, PhotoItems, PhotoThumbsGet, PhotoDelete, PhotosDeleted, PhotoThumb,
@@ -693,7 +717,8 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         StorageRename, StorageDelete, StorageChanged, DiagAsk, DiagFacts, DiagDay, DiagCrash, DiagLogState,
         DiagPart, DiagLog, UnlockEnroll, UnlockWrapped, UnlockRequest, UnlockRelease, UnlockForget,
         LinuxUnlockEnroll, LinuxUnlockEnrolled, LinuxUnlockChallenge, LinuxUnlockSigned, LinuxUnlockForget,
-        ProximityGates, ProximityState, ProximityWatch, PcBeaconState,
+        ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone,
+        WallpaperWatch, Wallpaper,
     ]
 }
 

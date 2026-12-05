@@ -814,10 +814,12 @@ class NetworkMonitor(private val context: Context, private val onChange: (defaul
             val networkInterfaces = mutableSetOf<String>()
             val lanAddresses = mutableListOf<String>()
             var local = false
+            var wifi = false
             for (network in manager.allNetworks) {
                 val link = manager.getLinkProperties(network)
                 link?.interfaceName?.let(networkInterfaces::add)
                 val caps = manager.getNetworkCapabilities(network) ?: continue
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) wifi = true
                 if (LOCAL_TRANSPORTS.any(caps::hasTransport)) local = true
                 if (LAN_TRANSPORTS.any(caps::hasTransport)) {
                     link?.linkAddresses.orEmpty().mapNotNullTo(lanAddresses) {
@@ -829,6 +831,7 @@ class NetworkMonitor(private val context: Context, private val onChange: (defaul
             LocalLinks(
                 local = local || tether.isNotEmpty(),
                 mdnsAddresses = LocalLinks.mdnsAddresses(tether, lanAddresses),
+                wifi = wifi,
             )
         }.getOrDefault(LocalLinks.UNKNOWN)
     }

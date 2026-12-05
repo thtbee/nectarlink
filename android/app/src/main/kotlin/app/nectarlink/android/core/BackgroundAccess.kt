@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.net.toUri
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import java.util.Locale
 
@@ -48,11 +49,19 @@ object BackgroundAccess {
     fun isUnrestricted(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) ?: true
 
-    /** Android's prompt to let NectarLink run unrestricted. */
+    /**
+     * Android's prompt to let NectarLink run unrestricted. The Play build can't
+     * ask (Play keeps that for apps whose core function needs it), so it opens
+     * the list of apps' battery settings, where the user picks NectarLink.
+     */
     @SuppressLint("BatteryLife") // A companion that must stay reachable is the case this exists for.
     fun requestIntent(context: Context): Intent =
-        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri())
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (BuildConfig.PLAY) {
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        } else {
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
 
     /** Detects the phone's OEM family from `Build.MANUFACTURER` and `Build.BRAND`. */
     fun detectOem(
@@ -181,20 +190,38 @@ object BackgroundAccess {
     }
 
     /**
-     * Returns the first OEM battery/autostart settings intent that resolves on
-     * this phone, or falls back to NectarLink's App info screen (`ACTION_APPLICATION_DETAILS_SETTINGS`).
+     * Tries each candidate target in order and falls back to [fallback] if every
+     * candidate fails to launch (e.g. missing activity or [SecurityException]).
      */
-    fun oemSettingsIntent(context: Context, oem: OemBrand = detectOem()): Intent {
-        val pm = context.packageManager
-        for (intent in candidateOemIntents(context.packageName, oem)) {
-            val resolves = runCatching {
-                pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null
-            }.getOrDefault(false)
-            if (resolves) {
-                return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    internal fun <T> launchFirst(
+        candidates: List<T>,
+        fallback: T,
+        launch: (T) -> Unit,
+    ): Boolean {
+        for (candidate in candidates) {
+            if (runCatching { launch(candidate) }.isSuccess) {
+                return true
             }
         }
-        return appDetailsIntent(context)
+        return runCatching { launch(fallback) }.isSuccess
+    }
+
+    /**
+     * Opens the first launchable OEM battery/autostart settings screen, falling
+     * back to NectarLink's App info screen (`ACTION_APPLICATION_DETAILS_SETTINGS`).
+     *
+     * Launches candidates directly rather than gating on `PackageManager.resolveActivity`:
+     * on Android 11+, package visibility hides unqueried OEM system packages from
+     * `resolveActivity` even when `startActivity` works, while visible non-exported
+     * activities pass `resolveActivity` and throw `SecurityException` at launch.
+     */
+    fun openOemSettings(context: Context, oem: OemBrand = detectOem()): Boolean {
+        val candidates = candidateOemIntents(context.packageName, oem).map {
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return launchFirst(candidates, appDetailsIntent(context)) { intent ->
+            context.startActivity(intent)
+        }
     }
 
     fun appDetailsIntent(context: Context): Intent =

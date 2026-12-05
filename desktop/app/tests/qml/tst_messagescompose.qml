@@ -39,6 +39,8 @@ Item {
             Messages.messages = "[]"
             Messages.composeTo = ""
             Messages.composeName = ""
+            Messages.composeBody = ""
+            Messages.device = ""
             Messages.canGroup = true
             Messages.asked = []
             PhoneCall.contacts = JSON.stringify([
@@ -184,6 +186,40 @@ Item {
             verify(root.find(page, "toField").readOnly)
             page.removeRecipient(0)
             verify(!root.find(page, "toField").readOnly)
+        }
+
+        function test_a_clicked_text_link_starts_a_message_with_its_text() {
+            const bodyField = root.find(page, "composeBodyInput")
+            verify(bodyField)
+            bodyField.text = ""
+
+            // For another phone: left for its page.
+            Messages.device = "other"
+            Messages.composeTo = "+15550100"
+            Messages.composeBody = "See you at 6"
+            compare(bodyField.text, "")
+            compare(Messages.composeBody, "See you at 6")
+
+            // For this one: the people as chips, the text in the box, taken once.
+            Messages.composeBody = ""
+            Messages.composeTo = ""
+            Messages.device = "phone"
+            Messages.composeTo = "+15550100,+15550101"
+            Messages.composeBody = "See you at 6"
+            compare(page.composing, true)
+            compare(page.composeRecipients.length, 2)
+            compare(bodyField.text, "See you at 6")
+            compare(Messages.composeBody, "")
+
+            // What's typed stays.
+            page.closeChat()
+            Messages.composeTo = ""
+            bodyField.text = "On my way"
+            Messages.composeTo = "+15550100"
+            Messages.composeBody = "See you at 6"
+            compare(bodyField.text, "On my way")
+            compare(Messages.composeBody, "")
+            bodyField.text = ""
         }
 
         function test_replying_to_a_group_needs_group_texts_on_the_phone() {

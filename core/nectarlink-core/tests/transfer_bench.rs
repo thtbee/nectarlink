@@ -4,8 +4,8 @@
 //! alone and while a big file is on its way.
 //!
 //! Two real nodes on loopback, so it shows what the code costs, not what a
-//! network does. Opt-in, and meant for release builds:
-//! `cargo test --release -p nectarlink-core --test transfer_bench -- --ignored --nocapture --test-threads 1`.
+//! network does. Opt-in (the `perf-tests` feature), and meant for release builds:
+//! `cargo test --release -p nectarlink-core --features perf-tests --test transfer_bench -- --ignored --nocapture --test-threads 1`.
 //! `NECTARLINK_BENCH_MB` sets the big file's size (default 500).
 
 use std::{

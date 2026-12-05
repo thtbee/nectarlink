@@ -1,0 +1,1 @@
+First release on F-Droid: the same app as on GitHub, updated by F-Droid. Full notes: https://github.com/thtbee/nectarlink/blob/main/CHANGELOG.md

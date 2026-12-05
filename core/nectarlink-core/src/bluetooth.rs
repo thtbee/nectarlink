@@ -42,7 +42,7 @@ use crate::{
 pub const SERVICE_UUID: &str = "a3f6b0e2-5c1d-4b7e-9e2a-7d4c1f8b6e53";
 
 /// Message families that move bulk data or need a stream: screen and camera
-/// video, photos, phone storage, files, sound, the pointer.
+/// video, photos, phone storage, files, sound, the pointer, the wallpaper.
 const HEAVY_FAMILIES: &[&str] = &[
     "mirror.",
     "photos.",
@@ -55,6 +55,7 @@ const HEAVY_FAMILIES: &[&str] = &[
     "files.",
     "audio.",
     "elevated.",
+    "wallpaper.",
 ];
 
 /// Whether a message of type `t` may go over Bluetooth. Replies always may.
@@ -255,6 +256,8 @@ mod tests {
             types::SMS_PART,
             types::FILES_RESUME,
             types::AUDIO_PCM,
+            types::WALLPAPER_WATCH,
+            types::WALLPAPER_IMAGE,
         ] {
             assert!(!allows(t), "{t} shouldn't pass");
         }

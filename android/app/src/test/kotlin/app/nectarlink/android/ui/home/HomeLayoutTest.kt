@@ -44,8 +44,8 @@ class HomeLayoutTest {
         assertEquals(
             listOf(
                 HomeCardIds.PC,
-                HomeCardIds.NOW_PLAYING,
                 HomeCardIds.CONTROL,
+                HomeCardIds.NOW_PLAYING,
                 HomeCardIds.SEND,
                 HomeCardIds.SOUND,
                 HomeCardIds.SYSTEM_POWER,
@@ -352,11 +352,12 @@ class HomeLayoutTest {
         assertFalse(sound.wide)
         assertEquals(CardSize.M, sound.size)
 
-        // New ids inserted right after their default predecessor: NOW_PLAYING right after PC, SEND right after CONTROL.
+        // New ids inserted right after their default predecessor: NOW_PLAYING right after CONTROL,
+        // SEND right after NOW_PLAYING.
         assertTrue(HomeCardIds.NOW_PLAYING in newIds)
         assertTrue(HomeCardIds.SEND in newIds)
-        assertEquals(loaded.cards.indexOfFirst { it.id == HomeCardIds.PC } + 1, loaded.cards.indexOfFirst { it.id == HomeCardIds.NOW_PLAYING })
-        assertEquals(loaded.cards.indexOfFirst { it.id == HomeCardIds.CONTROL } + 1, loaded.cards.indexOfFirst { it.id == HomeCardIds.SEND })
+        assertEquals(loaded.cards.indexOfFirst { it.id == HomeCardIds.CONTROL } + 1, loaded.cards.indexOfFirst { it.id == HomeCardIds.NOW_PLAYING })
+        assertEquals(loaded.cards.indexOfFirst { it.id == HomeCardIds.NOW_PLAYING } + 1, loaded.cards.indexOfFirst { it.id == HomeCardIds.SEND })
     }
 
     @Test
@@ -503,5 +504,110 @@ class HomeLayoutTest {
         assertTrue(history.canRedo)
         history = history.record(HomeLayoutRules.hideCard(history.current, HomeCardIds.TIMELINE, HomeDeviceKind.PC))
         assertFalse(history.canRedo)
+    }
+
+    @Test
+    fun versionOneLayoutInTheOldDefaultOrderGetsControlBeforeNowPlaying() {
+        val oldDefault = listOf(
+            HomeCardIds.PC,
+            HomeCardIds.NOW_PLAYING,
+            HomeCardIds.CONTROL,
+            HomeCardIds.SEND,
+            HomeCardIds.SOUND,
+            HomeCardIds.SYSTEM_POWER,
+            HomeCardIds.LOCAL_SEND,
+            HomeCardIds.CLIPBOARD,
+            HomeCardIds.TIMELINE,
+        )
+        // Saved by 0.1.6 (v 1) without any reordering, but with a size and a fold of its own.
+        val json = HomeLayoutRules.toJson(
+            HomeLayout(
+                v = 1,
+                cards = oldDefault.map { id ->
+                    when (id) {
+                        HomeCardIds.SOUND -> HomeCardEntry(id, lane = 1, folded = true)
+                        HomeCardIds.PC -> HomeCardEntry(id, size = CardSize.L)
+                        else -> HomeCardEntry(id)
+                    }
+                },
+            ),
+        )
+        val loaded = HomeLayoutRules.fromJson(json, HomeDeviceKind.PC).layout
+        assertEquals(HomeLayoutRules.defaultLayout(HomeDeviceKind.PC).cards.map { it.id }, loaded.cards.map { it.id })
+        assertEquals(HomeLayout.CURRENT_VERSION, loaded.v)
+        assertEquals(CardSize.L, loaded.cards.first { it.id == HomeCardIds.PC }.size)
+        assertTrue(loaded.cards.first { it.id == HomeCardIds.SOUND }.folded)
+
+        // An older save missing a card that came later still counts as untouched.
+        val withoutTimeline = HomeLayout(v = 1, cards = oldDefault.dropLast(1).map { HomeCardEntry(it) })
+        val (migrated, added) = HomeLayoutRules.normalizeLoaded(withoutTimeline, HomeDeviceKind.PC)
+        assertEquals(setOf(HomeCardIds.TIMELINE), added)
+        assertEquals(HomeLayoutRules.defaultLayout(HomeDeviceKind.PC).cards.map { it.id }, migrated.cards.map { it.id })
+    }
+
+    @Test
+    fun arrangedLayoutsKeepTheirOrder() {
+        // Version 1, reordered by its owner: kept as it is.
+        val arranged = listOf(
+            HomeCardIds.PC,
+            HomeCardIds.NOW_PLAYING,
+            HomeCardIds.SEND,
+            HomeCardIds.CONTROL,
+            HomeCardIds.SOUND,
+            HomeCardIds.SYSTEM_POWER,
+            HomeCardIds.LOCAL_SEND,
+            HomeCardIds.CLIPBOARD,
+            HomeCardIds.TIMELINE,
+        )
+        val (v1, _) = HomeLayoutRules.normalizeLoaded(
+            HomeLayout(v = 1, cards = arranged.map { HomeCardEntry(it) }),
+            HomeDeviceKind.PC,
+        )
+        assertEquals(arranged, v1.cards.map { it.id })
+
+        // Version 2 with Now playing moved above Control on purpose: kept, and it survives a reload.
+        val chosen = HomeLayoutRules.moveStep(
+            HomeLayoutRules.defaultLayout(HomeDeviceKind.PC).let {
+                HomeLayoutRules.setAutoHide(it, HomeCardIds.NOW_PLAYING, false, HomeDeviceKind.PC)
+            },
+            HomeCardIds.NOW_PLAYING,
+            -1,
+            visibleLanes = 1,
+        )
+        val chosenIds = chosen.cards.map { it.id }
+        assertEquals(listOf(HomeCardIds.PC, HomeCardIds.NOW_PLAYING, HomeCardIds.CONTROL), chosenIds.take(3))
+        val reloaded = HomeLayoutRules.fromJson(HomeLayoutRules.toJson(chosen), HomeDeviceKind.PC).layout
+        assertEquals(chosenIds, reloaded.cards.map { it.id })
+
+        // Tablets and phones (peer layouts) aren't touched.
+        val peerOld = HomeLayoutRules.defaultLayout(HomeDeviceKind.PEER).copy(v = 1)
+        val (peer, _) = HomeLayoutRules.normalizeLoaded(peerOld, HomeDeviceKind.PEER)
+        assertEquals(peerOld.cards.map { it.id }, peer.cards.map { it.id })
+    }
+
+    @Test
+    fun setupPromptsGoAfterTheDeviceCardAndTheControlsRightAfterIt() {
+        val defaultIds = HomeLayoutRules.defaultLayout(HomeDeviceKind.PC).cards.map { it.id }
+        // Default with something playing: PC, Control, Now playing, then the prompts.
+        assertEquals(3, HomeLayoutRules.leadCardCount(defaultIds))
+        // Nothing playing (Now playing hides itself): PC, Control.
+        assertEquals(2, HomeLayoutRules.leadCardCount(defaultIds - HomeCardIds.NOW_PLAYING))
+        // Arranged with the PC card further down: the prompts still sit under it.
+        assertEquals(
+            3,
+            HomeLayoutRules.leadCardCount(
+                listOf(HomeCardIds.SEND, HomeCardIds.SOUND, HomeCardIds.PC, HomeCardIds.TIMELINE, HomeCardIds.CONTROL),
+            ),
+        )
+        // Only the PC card left.
+        assertEquals(1, HomeLayoutRules.leadCardCount(listOf(HomeCardIds.PC)))
+        // A phone or tablet's card works the same way.
+        assertEquals(
+            2,
+            HomeLayoutRules.leadCardCount(listOf(HomeCardIds.PEER, HomeCardIds.NOW_PLAYING, HomeCardIds.LOCAL_SEND)),
+        )
+        // No device card: prompts first.
+        assertEquals(0, HomeLayoutRules.leadCardCount(listOf(HomeCardIds.CONTROL, HomeCardIds.SEND)))
+        assertEquals(0, HomeLayoutRules.leadCardCount(emptyList()))
     }
 }

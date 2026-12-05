@@ -37,6 +37,10 @@ class PhoneStorageTest {
         assertFalse(PhoneStorage.isValidPath("DCIM/../secret"))
         assertFalse(PhoneStorage.isValidPath("DCIM/Camera/"))
         assertFalse(PhoneStorage.isValidPath("DCIM//Camera"))
+        assertTrue(PhoneStorage.isValidName("é".repeat(127)))
+        assertFalse(PhoneStorage.isValidName("é".repeat(128)))
+        assertFalse(PhoneStorage.isValidPath((1..33).joinToString("/") { "a" }))
+        assertTrue(PhoneStorage.isValidPath((1..32).joinToString("/") { "a" }))
     }
 
     @Test

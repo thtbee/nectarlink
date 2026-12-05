@@ -90,4 +90,12 @@ class AssistOfferTest {
         assertFalse(showCard(canChangeSettings = false))
         assertFalse(showCard(hideElevated = true))
     }
+
+    /** The Play build grants the permission once the feature is on, so the offer still comes before it's granted. */
+    @Test
+    fun playOffersBeforeTheSecureSettingsAreGranted() {
+        assertTrue(AssistOffer.settingsReachable(canChangeSettings = false, play = true))
+        assertTrue(AssistOffer.settingsReachable(canChangeSettings = true, play = false))
+        assertFalse(AssistOffer.settingsReachable(canChangeSettings = false, play = false))
+    }
 }

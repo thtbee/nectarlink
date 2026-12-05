@@ -43,6 +43,26 @@ Item {
             page.confirmDelete = false
             page.viewerIndex = -1
             page.confirmViewerDelete = false
+            PhoneFiles.section = "photos"
+        }
+
+        function test_the_files_view_takes_over_and_gives_back() {
+            AppController.featureStates = { "files.browse_phone": { state: "available" } }
+            AppController.capsRevision++
+            verify(page.filesOffered)
+            page.openViewer(0)
+            page.showSection("files")
+            verify(page.showingFiles)
+            verify(!page.photosActive, "the photo shortcuts rest")
+            compare(page.viewerIndex, -1, "the viewer closes")
+            verify(find(page, "photosFiles").visible)
+            page.showSection("photos")
+            verify(!page.showingFiles)
+            verify(page.photosActive)
+            verify(!find(page, "photosFiles").visible)
+            AppController.featureStates = ({})
+            AppController.capsRevision++
+            verify(!page.filesOffered, "a phone that doesn't offer files shows no switch")
         }
 
         function test_the_button_asks_then_deletes_and_shows_the_next() {
@@ -86,6 +106,47 @@ Item {
             verify(page.confirmViewerDelete)
             keyClick(Qt.Key_Delete)
             compare(Photos.deleted, ["p1"])
+        }
+
+        function test_the_context_menu_lists_its_actions() {
+            page.toggleSelect("p0", 0, false)
+            page.forceActiveFocus()
+            keyClick(Qt.Key_F10, Qt.ShiftModifier)
+            const menu = findChild(page, "photosContextMenu")
+            tryCompare(menu, "opened", true)
+            const keys = menu.entries.filter(e => !e.separator).map(e => e.key)
+            compare(keys, ["open", "copy", "save", "move", "saveToFolder", "share", "delete"])
+            compare(menu.entries.filter(e => e.separator).length, 2)
+            verify(menu.entries.find(e => e.key === "delete").danger)
+            keyClick(Qt.Key_Escape)
+            tryCompare(menu, "opened", false)
+        }
+
+        function test_more_holds_save_to_folder_and_lines_up() {
+            page.toggleSelect("p0", 0, false)
+            const more = find(page, "gridMore")
+            verify(more !== null)
+            tryCompare(more, "visible", true)
+            compare(more.height, find(page, "gridDelete").height, "one height for the toolbar's actions")
+            more.clicked()
+            const menu = findChild(page, "photosContextMenu")
+            tryCompare(menu, "opened", true)
+            verify(menu.entries.some(e => e.key === "saveToFolder"), "Save to folder is in More")
+            keyClick(Qt.Key_Escape)
+            tryCompare(menu, "opened", false)
+        }
+
+        function test_picking_delete_from_the_menu_asks_first() {
+            page.toggleSelect("p0", 0, false)
+            page.showPhotoMenu(page.selectedIds, null, page, 10, 10)
+            const menu = findChild(page, "photosContextMenu")
+            tryCompare(menu, "opened", true)
+            menu.chosen("delete")
+            menu.close()
+            compare(Photos.deleted.length, 0, "nothing goes before the question")
+            verify(page.actionDialogOpen, "it asks")
+            keyClick(Qt.Key_Escape)
+            tryCompare(page, "actionDialogOpen", false)
         }
 
         function test_moving_on_forgets_the_question() {
@@ -211,6 +272,14 @@ Item {
             button.clicked()
             compare(Photos.deleted, ["p0"])
             compare(page.viewerId, "p1")
+        }
+
+        function test_select_loaded_respects_the_gallery_limit() {
+            Photos.fill(520)
+            page.selectAllLoaded()
+            compare(page.selectedCount, Photos.selectionLimit())
+            verify(page.selectedIds.indexOf("p499") >= 0)
+            verify(page.selectedIds.indexOf("p500") < 0)
         }
     }
 }

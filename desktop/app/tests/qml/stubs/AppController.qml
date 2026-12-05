@@ -24,6 +24,8 @@ QtObject {
     property string continuityCameraStatus: ""
     property bool doctorBusy: false
     property var doctorChecks: []
+    property string linkTestResults: ""
+    property bool linkTestBusy: false
     property var commandPaletteResults: []
     property double commandPaletteOpenMs: 0
     property bool mediaFlyoutOpen: true
@@ -51,6 +53,22 @@ QtObject {
         return islandCoverForTest
     }
     function pointerInside(x, y, width, height) { return pointerInsideForTest }
+    // One surface per notification (macOS): what the Island last said.
+    property bool islandTakesAlerts: false
+    function setIslandTakesAlerts(on) { islandTakesAlerts = on }
+    // Nectar Island in the macOS menu bar.
+    signal islandPanelToggled()
+    signal islandPanelDismissed()
+    property var menuBarLive: null
+    property bool menuBarItemShownForTest: true
+    property var menuBarPanelAt: ({ x: 1030, y: 39 })
+    property bool menuBarPanelShown: false
+    function setMenuBarLive(kind, caller, seconds, percent, failed, tooltip) {
+        menuBarLive = { kind: kind, caller: caller, seconds: seconds, percent: percent, failed: failed, tooltip: tooltip }
+    }
+    function menuBarPanelPosition(width, height) { return menuBarPanelAt }
+    function menuBarItemShown() { return menuBarItemShownForTest }
+    function setMenuBarPanelShown(shown) { menuBarPanelShown = shown }
     // The app also matches Chinese names by pinyin (search.rs); here, only as typed.
     property var lastTextMatch: null
     function textMatches(query, plain, names) {
@@ -109,6 +127,7 @@ QtObject {
     function checkForUpdates() {}
     function runDoctor() {}
     function doctorFix(id) {}
+    function testConnection() {}
     // Quitting (#814): what's live, as quit.rs gathers it, and what was asked.
     property string liveWorkJson: "[]"
     property bool trayAvailable: true
@@ -147,4 +166,22 @@ QtObject {
     function askPeer(device, what) { asks = asks.concat([device + "|" + what]) }
     function openPhoneStorage(device) {}
     function unlockNeedsProgramFiles() { return false }
+    // Why a device can't unlock this PC, by device ID ("" when it can).
+    property var unlockUnavailableFor: ({})
+    property var unlockSetUpFor: ({})
+    property var unlockSetUpCalls: []
+    function unlockUnavailable(device) { return unlockUnavailableFor[device] || "" }
+    function unlockSetUp(device) { return Boolean(unlockSetUpFor[device]) }
+    function setUpUnlock(device, password) {
+        unlockSetUpCalls = unlockSetUpCalls.concat([{ device: device, password: password }])
+    }
+    signal unlockResult(string device, string result)
+
+    // Open a link on another PC (#731): what's copied, and "<device>|<link>"
+    // for each link sent. Web and geo: links count as links here.
+    property string copiedLinkForTest: ""
+    property var linksOpened: []
+    function copiedLink() { return copiedLinkForTest }
+    function isHandoffText(text) { return /^(https?:\/\/\S+|geo:\S+)$/i.test(String(text).trim()) }
+    function openLinkOn(device, text) { linksOpened = linksOpened.concat([device + "|" + text]) }
 }

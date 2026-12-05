@@ -912,11 +912,26 @@ mod imp {
             let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
         }
 
+        // However the sound stops going to a phone, a panic included, this
+        // PC's speakers come back (#1082).
+        let _unmute = Unmute;
         while is_enabled() {
             if let Err(e) = capture_and_stream_once() {
                 tracing::debug!(error = %e, "PC audio loopback stream cycle ended");
+                crate::pc_mute::release();
                 std::thread::sleep(Duration::from_millis(500));
             }
+        }
+    }
+
+    /// Gives this PC's speakers back when dropped (#1082).
+    #[cfg(windows)]
+    struct Unmute;
+
+    #[cfg(windows)]
+    impl Drop for Unmute {
+        fn drop(&mut self) {
+            crate::pc_mute::release();
         }
     }
 
@@ -1119,6 +1134,17 @@ mod imp {
             client.Start().map_err(|e| e.to_string())?;
             Ok(CaptureStream { client, capture, rate, channels, bits_per_sample, is_process_loopback: false })
         }
+    }
+
+    /// Whether `peer` is still online, as far as the app knows; one it doesn't
+    /// know (yet) counts as online.
+    #[cfg(windows)]
+    fn online(peer: &nectarlink_core::DeviceId) -> bool {
+        core_host::host().hub.read(|s| {
+            !s.devices
+                .iter()
+                .any(|d| d.id == *peer && !matches!(d.link, nectarlink_core::LinkState::Online { .. }))
+        })
     }
 
     #[cfg(windows)]
@@ -1411,12 +1437,28 @@ mod imp {
             .collect();
         let wanted = *TARGET.lock().unwrap_or_else(|e| e.into_inner());
         let Some(peer) = super::pick_target(wanted, &peers) else {
+            // No phone plays it: this PC's speakers do (#1082).
+            crate::pc_mute::release();
             std::thread::sleep(Duration::from_millis(500));
             return Ok(());
         };
 
         let without_own = crate::win::audio_out::playing();
-        let stream = open_capture(without_own)?;
+        // This PC goes quiet while the phone plays its sound (#1082), unless
+        // NectarLink plays a phone's sound or a call here just then. Muting the
+        // speakers can silence a capture of what they play: Windows taps it
+        // before their volume and mute by default, but some drivers only after.
+        // So it captures every program's sound instead (Windows 10 version 2004
+        // and later), which never passes through the speakers' mute. Without
+        // that capture, the speakers stay as they are.
+        let mute_wanted = crate::pc_mute::wanted();
+        let mute = mute_wanted && !without_own;
+        let stream = open_capture(without_own || mute)?;
+        if mute && stream.is_process_loopback {
+            crate::pc_mute::hold();
+        } else {
+            crate::pc_mute::release();
+        }
         let rate = stream.rate;
         let channels = stream.channels;
         let bits_per_sample = stream.bits_per_sample;
@@ -1441,6 +1483,7 @@ mod imp {
         // Keep sending zero-filled PCM for ~500 ms after audible audio stops so brief
         // pauses between words or beats never starve the phone's AudioTrack ringbuffer.
         let mut silence_tail_packets: u32 = 0;
+        let mut link_checked = std::time::Instant::now();
 
         'capture: while is_enabled() {
             std::thread::sleep(Duration::from_millis(2));
@@ -1453,6 +1496,18 @@ mod imp {
             // the other way from now on.
             if crate::win::audio_out::playing() != without_own {
                 break 'capture;
+            }
+            // Mute this PC changed: capture for that from now on.
+            if crate::pc_mute::wanted() != mute_wanted {
+                break 'capture;
+            }
+            // The phone went away: start over, which gives the speakers back
+            // now rather than at the next sound that fails to send (#1082).
+            if link_checked.elapsed() >= Duration::from_secs(1) {
+                link_checked = std::time::Instant::now();
+                if !online(&peer) {
+                    break 'capture;
+                }
             }
 
             if let Some(w) = watcher.as_mut() {

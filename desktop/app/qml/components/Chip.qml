@@ -2,16 +2,19 @@
 import QtQuick
 import app.nectarlink
 
-// A small pill with optional icon. `selected` uses the indicator colors.
+// A small pill with optional icon. `selected` uses the indicator colors and
+// the filled glyph.
 Rectangle {
     id: chip
     property string text
     property string iconPath
+    // Said by screen readers after the text, when the text alone is too short.
+    property string description
     property bool selected: false
     property bool interactive: false
     signal clicked()
 
-    implicitHeight: 30
+    implicitHeight: 32
     implicitWidth: row.implicitWidth + 24
     radius: Theme.pill(height)
     color: Theme.graphite
@@ -32,6 +35,7 @@ Rectangle {
     activeFocusOnTab: interactive && visible && enabled
     Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
     Accessible.name: chip.text
+    Accessible.description: chip.description
     Accessible.onPressAction: if (chip.interactive) chip.clicked()
     Keys.onPressed: (event) => {
         if (chip.interactive && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
@@ -65,8 +69,10 @@ Rectangle {
         Icon {
             visible: chip.iconPath.length > 0
             anchors.verticalCenter: parent.verticalCenter
-            width: 15; height: 15
-            path: chip.iconPath
+            // Graphite's mono chips are denser.
+            size: Theme.graphite ? Theme.iconXs : Theme.iconSm
+            name: chip.iconPath
+            filled: chip.selected
             color: label.color
         }
         Txt {

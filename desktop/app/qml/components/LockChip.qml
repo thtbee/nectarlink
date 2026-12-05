@@ -121,8 +121,8 @@ Rectangle {
         spacing: 5
         Icon {
             anchors.verticalCenter: parent.verticalCenter
-            width: 13; height: 13
-            path: Icons.lock
+            size: 16
+            name: Icons.lock
             color: Theme.surfaceContentVariant
         }
         Txt {

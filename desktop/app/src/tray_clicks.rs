@@ -20,8 +20,9 @@
 //!   double-click, whether or not the tray reports double-clicks.
 //!
 //! A dispatcher only holds the timing of the clicks it was given, so another
-//! tray icon (#911) gets its own [`Dispatcher`] and its own [`Actions`], of
-//! [`TrayClickAction`] or of any other [`ClickAction`].
+//! tray icon (#911) gets its own [`Dispatcher`] and its own [`Actions`]: the
+//! media icon's are its own choices of the same [`TrayClickAction`]s (#1100),
+//! [`Actions::media`].
 
 use std::time::{Duration, Instant};
 
@@ -85,13 +86,35 @@ impl Actions<TrayClickAction> {
         }
     }
 
+    /// The user's choices in Settings for the media tray icon (#1100).
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
+    pub fn media() -> Self {
+        Actions {
+            left: Pair {
+                single: crate::settings::media_tray_left_click(),
+                double: crate::settings::media_tray_double_click(),
+            },
+            middle: Pair {
+                single: crate::settings::media_tray_middle_click(),
+                double: crate::settings::media_tray_middle_double_click(),
+            },
+        }
+    }
+
     /// What selecting the icon with the keyboard does: the left-click's
     /// action, or opening NectarLink when that's Nothing, so the icon always
     /// does something from the keyboard. Only Windows tells a keyboard
     /// selection apart.
     #[cfg_attr(not(windows), allow(dead_code))]
     pub fn keyboard(self) -> TrayClickAction {
-        if self.left.single == TrayClickAction::None { TrayClickAction::Open } else { self.left.single }
+        self.keyboard_or(TrayClickAction::Open)
+    }
+
+    /// [`Actions::keyboard`] with `fallback` for a left-click set to Nothing:
+    /// the media icon plays or pauses.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn keyboard_or(self, fallback: TrayClickAction) -> TrayClickAction {
+        if self.left.single == TrayClickAction::None { fallback } else { self.left.single }
     }
 }
 
@@ -539,6 +562,9 @@ mod tests {
     fn the_keyboard_always_does_something() {
         assert_eq!(actions(A::Flyout, A::Open).keyboard(), A::Flyout);
         assert_eq!(actions(A::None, A::Mirror).keyboard(), A::Open);
+        // The media icon plays or pauses instead.
+        assert_eq!(actions(A::None, A::None).keyboard_or(A::PlayPause), A::PlayPause);
+        assert_eq!(actions(A::PlayerApp, A::None).keyboard_or(A::PlayPause), A::PlayerApp);
     }
 
     #[test]

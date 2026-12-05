@@ -7,8 +7,9 @@
 //! look does (#555). Clicks and menu picks come back as
 //! `crate::media_tray::Event`s on a thread of their own, which tells one
 //! click from two with a `tray_clicks::Dispatcher` of its own, as the main
-//! icon's thread does (#914). Qt reports clicks but not scrolling over tray
-//! icons on Linux.
+//! icon's thread does (#914), with the media icon's choices of what each
+//! click does (#1100). Qt reports clicks but not scrolling over tray icons on
+//! Linux.
 
 use std::{
     path::{Path, PathBuf},
@@ -21,8 +22,8 @@ use std::{
 };
 
 use crate::{
-    media_tray::{self, Event, Glyph, MenuCommand, View, glyph},
-    tray_clicks::{Click, Dispatcher},
+    media_tray::{Event, Glyph, MenuCommand, View, glyph},
+    tray_clicks::{Actions, Click, Dispatcher},
 };
 
 /// The glyphs' names in the icon theme, as the panel looks them up.
@@ -113,25 +114,25 @@ impl MediaTray {
             Some(std::thread::Builder::new().name("media-tray-actions".into()).spawn(move || {
                 let mut clicks = Dispatcher::default();
                 while !stop.load(Ordering::Acquire) {
-                    let action = crate::bridge::native::ffi::linux_media_tray_wait_action(200);
+                    // Wake for a click waiting to see if a second one follows.
+                    let timeout = clicks
+                        .wait(super::tray::double_click_time(), Instant::now())
+                        .map_or(200, |wait| u32::try_from(wait.as_millis()).unwrap_or(200).clamp(1, 200));
+                    let action = crate::bridge::native::ffi::linux_media_tray_wait_action(timeout);
                     if stop.load(Ordering::Acquire) {
                         break;
                     }
-                    let Some(click) = parse_click(&action) else {
-                        if let Some(event) = parse_action(&action) {
-                            handler(event);
+                    let (actions, interval, now) =
+                        (Actions::media(), super::tray::double_click_time(), Instant::now());
+                    let outcome = match parse_click(&action) {
+                        Some(click) => clicks.click(click, actions, interval, now),
+                        None => {
+                            if let Some(event) = parse_action(&action) {
+                                handler(event);
+                            }
+                            clicks.timer(actions, interval, now)
                         }
-                        continue;
                     };
-                    // None of the media icon's clicks waits for a second one
-                    // (`media_tray::CLICKS`), so there's never a click to run
-                    // later and this thread needs no timer.
-                    let outcome = clicks.click(
-                        click,
-                        media_tray::CLICKS,
-                        super::tray::double_click_time(),
-                        Instant::now(),
-                    );
                     for action in outcome.run {
                         handler(Event::Click(action));
                     }

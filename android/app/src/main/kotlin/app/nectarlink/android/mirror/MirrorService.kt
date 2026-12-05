@@ -76,6 +76,8 @@ class MirrorService : Service() {
     private var stayAwake: Boolean = false
     private var screenOff: Boolean = false
     private var soundOnly: Boolean = false
+    /** With [soundOnly]: go without the sound rather than ask for it (#1061). */
+    private var noPrompt: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -110,6 +112,7 @@ class MirrorService : Service() {
         stayAwake = intent.getBooleanExtra(EXTRA_STAY_AWAKE, false)
         screenOff = intent.getBooleanExtra(EXTRA_SCREEN_OFF, false)
         soundOnly = intent.getBooleanExtra(EXTRA_SOUND_ONLY, false)
+        noPrompt = soundOnly && intent.getBooleanExtra(EXTRA_NO_PROMPT, false)
 
         if (isElevated) {
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
@@ -461,11 +464,18 @@ class MirrorService : Service() {
                 return@post
             }
             var created: SoundCapture? = null
+            val quiet = noPrompt
+            val helperRun = app.nectarlink.android.elevated.Elevated.helperGeneration
             val capture = SoundCapture(running, stream) {
-                // Some phones refuse the helper's capture. Screen-capture consent
-                // still works. Not when this was stopped on purpose: `sound` is gone then.
+                // Some phones refuse the helper's capture (Android 17, #518). Screen-capture
+                // consent still works, but isn't asked for with every app window (#1061).
+                // Not when this was stopped on purpose: `sound` is gone then.
                 val current = sound
-                if (soundOnly && running == null && current != null && !current.sentSound) askForSound(pc)
+                if (soundOnly && running == null && current != null && !current.sentSound &&
+                    SoundFallback.failed(quiet, helperRun)
+                ) {
+                    askForSound(pc)
+                }
                 main.post {
                     if (sound === created) {
                         sound = null
@@ -522,6 +532,7 @@ class MirrorService : Service() {
         stayAwake = false
         screenOff = false
         soundOnly = false
+        noPrompt = false
         elevatedStarting = false
         _session.value = MirrorSession()
         StreamPower.set(this, StreamPower.SCREEN, streaming = false)
@@ -575,6 +586,7 @@ class MirrorService : Service() {
         private const val EXTRA_STAY_AWAKE = "stayAwake"
         private const val EXTRA_SCREEN_OFF = "screenOff"
         private const val EXTRA_SOUND_ONLY = "soundOnly"
+        private const val EXTRA_NO_PROMPT = "noPrompt"
 
         /** The service sharing the screen now, if any. */
         @Volatile private var current: MirrorService? = null
@@ -686,6 +698,7 @@ class MirrorService : Service() {
                 .putExtra(EXTRA_STAY_AWAKE, request.stayAwake)
                 .putExtra(EXTRA_SCREEN_OFF, request.screenOff)
                 .putExtra(EXTRA_SOUND_ONLY, request.soundOnly)
+                .putExtra(EXTRA_NO_PROMPT, request.noPrompt)
             return runCatching {
                 ContextCompat.startForegroundService(context, intent)
                 true

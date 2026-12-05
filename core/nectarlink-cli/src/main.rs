@@ -116,6 +116,15 @@ enum Command {
         #[arg(long)]
         off: bool,
     },
+    /// Measure the round trip and speed to a paired device on the way it's
+    /// connected now (about 5 seconds, at most 128 MiB each way).
+    LinkTest {
+        /// Paired device (omit when only one is paired).
+        device: Option<String>,
+        /// Test the speed through a relay too: that can use mobile data.
+        #[arg(long)]
+        over_relay: bool,
+    },
     /// Tell a device where to reach this one (when discovery is blocked).
     Connect {
         device: String,
@@ -2043,6 +2052,7 @@ impl Platform for TerminalPlatform {
                     snippet: body.clone(),
                     date: *date,
                     unread: u32::from(*incoming),
+                    fresh: None,
                     photo: None,
                 }),
             }
@@ -2227,6 +2237,7 @@ impl Platform for TerminalPlatform {
                 .load(std::sync::atomic::Ordering::Relaxed)
                 .then(|| nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
             app: None,
+            quiet: None,
         };
         *CALL.lock().unwrap() = Some(call.clone());
         CALL_LOG.lock().unwrap().push(nectarlink_core::CallLogEntry {
@@ -2942,6 +2953,23 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
             node.unpair(id).await?;
             println!("✓ Unpaired.");
         }
+        Command::LinkTest { device, over_relay } => {
+            let id = match device {
+                Some(device) => resolve(node, device)?,
+                None => match node.paired_devices()?.as_slice() {
+                    [one] => one.id,
+                    [] => bail!("no paired device; pair one first"),
+                    _ => bail!("more than one device is paired; name the one to test"),
+                },
+            };
+            wait_until_online(node, id).await?;
+            if *over_relay {
+                println!("Through a relay the speed test can use up to 256 MiB of mobile data.");
+            }
+            println!("Testing…");
+            let test = node.link_test(id, *over_relay).await.context("link test failed")?;
+            println!("{}", link_test_line(&test));
+        }
         Command::Caps { device, wait } => {
             let id = resolve(node, device)?;
             if *wait > 0
@@ -3095,7 +3123,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
             node.update_power(node_power(cli), with_base_caps(offers)).await;
             let id = resolve(node, device)?;
             wait_until_online(node, id).await?;
-            let touch = |action, x, y| MirrorInput::Touch { action, x, y };
+            let touch = |action, x, y| MirrorInput::Touch { action, x, y, pointer: 0 };
             let inputs = match action {
                 InputArg::Tap { x, y } => {
                     vec![touch(TouchAction::Down, *x, *y), touch(TouchAction::Up, *x, *y)]
@@ -3390,6 +3418,8 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 sound_only: false,
                 display: None,
                 app_user: None,
+                window: None,
+                no_prompt: false,
             };
             node.mirror_start(id, options).await.context("the phone didn't ask its user")?;
             println!(
@@ -3415,7 +3445,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 let (x, y): (f32, f32) = (x.trim().parse()?, y.trim().parse()?);
                 use nectarlink_core::{MirrorInput, TouchAction};
                 for action in [TouchAction::Down, TouchAction::Up] {
-                    node.mirror_input(id, session, MirrorInput::Touch { action, x, y })
+                    node.mirror_input(id, session, MirrorInput::Touch { action, x, y, pointer: 0 })
                         .await
                         .context("not sent")?;
                 }
@@ -3601,6 +3631,8 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 sound_only: false,
                 display: None,
                 app_user: None,
+                window: None,
+                no_prompt: false,
             };
             node.mirror_start(id, options).await.context("the PC didn't stream it")?;
             println!("Watching {player}; recording for {seconds} s after the first frame.");
@@ -3862,6 +3894,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 controls: (*answered && !*basic && app.is_none())
                     .then(|| nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
                 app: app.clone(),
+                quiet: None,
             };
             *CALL.lock().unwrap() = Some(call.clone());
             node.call_changed(call).await.context("can't tell PCs")?;
@@ -3982,6 +4015,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     since: Some(now - 83_000),
                     controls: Some(nectarlink_core::CallControls { can_hold: true, ..Default::default() }),
                     app: None,
+                    quiet: None,
                 };
                 *CALL.lock().unwrap() = Some(call.clone());
                 node.call_changed(call).await.context("can't tell PCs")?;
@@ -5467,6 +5501,43 @@ fn parse_id(s: &str) -> Result<DeviceId> {
     s.parse().with_context(|| format!("{s:?} is not a device ID"))
 }
 
+/// A link test in one line: "USB network, round trip 1.2 ms (p95 1.9 ms),
+/// 310 Mbit/s up, 290 Mbit/s down".
+fn link_test_line(test: &nectarlink_core::LinkTest) -> String {
+    use nectarlink_core::ThroughputSkipped;
+    let path = match test.path {
+        ConnectionPath::Lan => "local network",
+        ConnectionPath::Usb => "USB (adb)",
+        ConnectionPath::UsbNetwork => "USB network",
+        ConnectionPath::Relay => "relay",
+        ConnectionPath::Bluetooth => "Bluetooth",
+    };
+    let mut line = format!("{path}, round trip {:.1} ms (p95 {:.1} ms)", test.rtt_p50_ms, test.rtt_p95_ms);
+    if test.lost > 0 {
+        line.push_str(&format!(", {} of {} pings lost", test.lost, test.lost + test.samples));
+    }
+    let speed = |mbps: Option<f64>| mbps.map_or_else(|| "?".to_owned(), |m| format!("{m:.0}"));
+    match test.skipped {
+        None => line.push_str(&format!(
+            ", {} Mbit/s up, {} Mbit/s down",
+            speed(test.up_mbps),
+            speed(test.down_mbps)
+        )),
+        Some(ThroughputSkipped::Relay) => {
+            line.push_str("; speed not tested through a relay (add --over-relay)")
+        }
+        Some(ThroughputSkipped::Bluetooth) => line.push_str("; speed not tested over Bluetooth"),
+        Some(ThroughputSkipped::Unsupported) => line.push_str("; speed not tested: the other app is too old"),
+        Some(ThroughputSkipped::Busy) => line.push_str("; speed not tested: a test is already running"),
+        Some(ThroughputSkipped::Failed) => line.push_str(&format!(
+            "; the speed test broke off ({} Mbit/s up, {} Mbit/s down)",
+            speed(test.up_mbps),
+            speed(test.down_mbps)
+        )),
+    }
+    line
+}
+
 async fn wait_until_online(node: &Node, id: DeviceId) -> Result<()> {
     let mut events = node.events();
     let is_online = |node: &Node| {
@@ -6450,6 +6521,45 @@ mod tests {
             }
             other => panic!("unexpected command: {other:?}"),
         }
+    }
+
+    #[test]
+    fn link_test_parses_and_reads_in_one_line() {
+        match Cli::try_parse_from(["nectarlink", "link-test"]).unwrap().command {
+            Command::LinkTest { device, over_relay } => assert!(device.is_none() && !over_relay),
+            other => panic!("unexpected command: {other:?}"),
+        }
+        match Cli::try_parse_from(["nectarlink", "link-test", "pixel", "--over-relay"]).unwrap().command {
+            Command::LinkTest { device, over_relay } => {
+                assert_eq!(device.as_deref(), Some("pixel"));
+                assert!(over_relay);
+            }
+            other => panic!("unexpected command: {other:?}"),
+        }
+
+        let mut test = nectarlink_core::LinkTest {
+            path: ConnectionPath::UsbNetwork,
+            samples: 50,
+            lost: 0,
+            rtt_p50_ms: 1.23,
+            rtt_p95_ms: 1.91,
+            up_mbps: Some(310.2),
+            down_mbps: Some(289.7),
+            skipped: None,
+        };
+        assert_eq!(
+            link_test_line(&test),
+            "USB network, round trip 1.2 ms (p95 1.9 ms), 310 Mbit/s up, 290 Mbit/s down"
+        );
+        test.path = ConnectionPath::Relay;
+        test.lost = 1;
+        test.samples = 9;
+        (test.up_mbps, test.down_mbps) = (None, None);
+        test.skipped = Some(nectarlink_core::ThroughputSkipped::Relay);
+        assert_eq!(
+            link_test_line(&test),
+            "relay, round trip 1.2 ms (p95 1.9 ms), 1 of 10 pings lost; speed not tested through a relay (add --over-relay)"
+        );
     }
 
     #[test]

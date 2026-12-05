@@ -2,6 +2,7 @@
 package app.nectarlink.android.elevated
 
 import android.view.MotionEvent
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,6 +102,49 @@ class WindowWakeTest {
         assertFalse(WindowWake.keepPhoneActive(wokenForWindows = true, screenTurnedOff = false))
         assertFalse(WindowWake.keepPhoneActive(wokenForWindows = false, screenTurnedOff = true))
         assertFalse(WindowWake.keepPhoneActive(wokenForWindows = false, screenTurnedOff = false))
+    }
+
+    @Test
+    fun theFirstInputToAWindowCountsAsATouchAndWaitsForTheScreen() {
+        // #528: a screen dimmed for want of use took the first click only to light up.
+        assertEquals(WindowWake.Undim.TOUCH_AND_SETTLE, WindowWake.undim(now = 100_000L, lastTouch = null))
+    }
+
+    @Test
+    fun inputAfterAPauseWaitsForAScreenThatMayHaveDimmed() {
+        assertEquals(
+            WindowWake.Undim.TOUCH_AND_SETTLE,
+            WindowWake.undim(now = 100_000L, lastTouch = 100_000L - WindowWake.NO_DIM_BEFORE_MS),
+        )
+        assertEquals(WindowWake.Undim.TOUCH_AND_SETTLE, WindowWake.undim(now = 100_000L, lastTouch = 40_000L))
+    }
+
+    @Test
+    fun inputSoonAfterATouchCountsAgainWithoutWaiting() {
+        assertEquals(
+            WindowWake.Undim.TOUCH,
+            WindowWake.undim(now = 100_000L, lastTouch = 100_000L - WindowWake.UNDIM_REPEAT_MS),
+        )
+        assertEquals(
+            WindowWake.Undim.TOUCH,
+            WindowWake.undim(now = 100_000L, lastTouch = 100_000L - WindowWake.NO_DIM_BEFORE_MS + 1),
+        )
+    }
+
+    @Test
+    fun inputWithinASecondOfATouchDoesNothingMore() {
+        assertEquals(WindowWake.Undim.NONE, WindowWake.undim(now = 100_000L, lastTouch = 100_000L))
+        assertEquals(
+            WindowWake.Undim.NONE,
+            WindowWake.undim(now = 100_000L, lastTouch = 100_000L - WindowWake.UNDIM_REPEAT_MS + 1),
+        )
+    }
+
+    @Test
+    fun noScreenCanHaveDimmedBeforeTheWaitStops() {
+        // Android's shortest timeout, 15 s, dims for at most its last fifth: not before 12 s.
+        assertTrue(WindowWake.NO_DIM_BEFORE_MS <= 12_000L)
+        assertTrue(WindowWake.UNDIM_REPEAT_MS < WindowWake.NO_DIM_BEFORE_MS)
     }
 
     @Test

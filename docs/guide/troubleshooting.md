@@ -17,6 +17,8 @@ NectarLink includes a built-in diagnostic tool on Windows that automatically det
 
 No shared Wi-Fi at all? Connect the PC to the phone's hotspot or USB tethering. The phone looks for paired PCs there even with only mobile data, and the connection stays between the two devices.
 
+**Test the connection**, below the checks, measures how the PC reaches each connected phone right now: the way it's connected, the round trip, and the speed each way. It takes about five seconds and sends at most 128 MiB each way. Through a relay (**Connect over mobile data**) it measures only the round trip: the speed test could use the phone's mobile data. A slow round trip or speed on Wi-Fi usually means a weak signal or a busy network; try the same test with a USB cable to compare. `nectarlink link-test` does the same from the command line, and `--over-relay` lets it test the speed through a relay too.
+
 ## 2. Phone Disconnects When Its Screen Is Off (Per-OEM Battery Guides)
 
 If NectarLink stays connected while the Android app is open on screen, but drops its connection a few minutes after you lock your phone (causing inline replies, notifications, or file transfers from your PC to wait or time out), Android or your phone manufacturer's battery manager is putting NectarLink to sleep.
@@ -82,6 +84,8 @@ Many banking apps refuse to run while **Developer options**, USB or Wireless Deb
 2. Pick your banking and payment apps. NectarLink needs `Elevated` set up once, and usage access (tap **Allow** if it asks), to see which app is open.
 3. Open a banking app as usual. NectarLink turns off Developer options, debugging and its accessibility service while it's open, and turns back on exactly what was on when you leave. A notification shows while it's paused, with **Turn back on**.
 
+Whenever Assist is off, whether you turned it off, Pause did, or **Assist only while a PC uses the phone** did, NectarLink also hides its accessibility service from Android, so other apps don't see it installed. To turn Assist on again, start from NectarLink (**Use your PC's mouse and keyboard** in **Settings › Permissions › Control from your PC**): Android's Accessibility settings list it only after NectarLink opens them.
+
 If it still refuses, open it from a shortcut first. NectarLink only notices a banking app once it's on screen, and many check as they start, before that. Tap **Add shortcut** next to the app and open it from that home screen shortcut: NectarLink pauses first, then opens the app. If NectarLink paused for an app you opened another way, its notification says so too.
 
 The pause runs in NectarLink's background service. With **Run in the background** off, NectarLink can't see a banking app open, and the shortcut opens it without pausing; the card says so. Turn it on in **Settings › Background & battery**.
@@ -105,6 +109,15 @@ If plugging your phone into your PC with a USB cable does not trigger USB auto-p
 3. **Approve the RSA key prompt on the phone**: Wake your phone screen when plugging it into the PC, check **Always allow from this computer**, and tap **Allow** on Android's **Allow USB debugging?** dialog.
 4. **Check adb in the Connection Doctor**: The PC reaches a phone on a cable through Android's `adb`. The Doctor says whether it's running, with a **Start adb** button when it isn't, and whether it's missing. NectarLink finds `adb` from Android Studio's SDK folder, `ANDROID_HOME`, `ANDROID_SDK_ROOT` or your `PATH`; if there's none, install Google's platform-tools.
 5. **Declined or failed a moment ago**: after a pairing over USB is declined or fails, the phone pairs over USB only with its pairing screen open for a few minutes. Open **Pair with your PC** on the phone and plug the cable in again. A PC on NectarLink 0.1.5 or older needs that pairing screen open every time, so update it or pair by QR code.
+
+### Home says `USB network`
+
+The phone's **USB tethering** is on, and the connection goes over it rather than through `adb`. It's the same cable, so nothing needs fixing. A few things to know while it's on:
+
+- Android's USB tethering shares the phone's mobile data with the PC, and the PC may send its own internet traffic through the phone. Turn it off on the phone when you don't need it.
+- Windows usually marks the tethering network as **Public**, and the Connection Doctor may suggest making it Private. NectarLink still connects over it (the PC dials the phone), so you can leave it Public.
+- Pairing over USB, `Elevated` over USB and installing the phone app from the PC still need USB debugging.
+- A Mac shows the tethering as an ordinary network, since macOS doesn't say which networks are USB.
 
 ## 6. Troubleshooting Screen Mirroring and Audio
 

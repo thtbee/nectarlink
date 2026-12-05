@@ -92,6 +92,12 @@ Item {
             island.claimed = false
             island.peeking = false
             island.peekMs = 3000
+            island.notificationToastMs = 4200
+            island.transferDoneMs = 3200
+            island.toastLeaveMs = 400
+            island.notificationToastActive = false
+            island.notificationToastExpired = false
+            island.transferDoneExpired = false
             island.dismissedTransfers = ({})
             island.allTransfersDismissed = false
             island.recomputeTransfer()
@@ -100,6 +106,146 @@ Item {
             AppController.islandTransferMenuAction = ""
             ring(false)
             activateSpy.clear()
+            island.onMac = false
+            Preferences.nectarIsland = true
+            Preferences.nectarIslandNotifications = true
+            Preferences.menuBarStatus = true
+            island.closePanel()
+            AppController.menuBarItemShownForTest = true
+            AppController.menuBarPanelAt = ({ x: 1030, y: 39 })
+            PhoneCall.caller = ""
+            PhoneCall.since = 0
+            AppController.menuBarLive = null
+        }
+
+        // The Island in the macOS menu bar: the item shows what's live, and
+        // the window is the card under it.
+        function inTheMenuBar() {
+            island.onMac = true
+            Preferences.nectarIsland = false
+        }
+
+        function test_on_a_mac_the_island_lives_in_the_menu_bar_unless_the_pill_is_chosen() {
+            island.onMac = true
+            verify(!island.inMenuBar, "the floating pill is on")
+            Preferences.nectarIsland = false
+            verify(island.inMenuBar)
+            Preferences.menuBarStatus = false
+            verify(!island.inMenuBar, "the Island is off")
+            Preferences.menuBarStatus = true
+            island.onMac = false
+            verify(!island.inMenuBar, "only on a Mac")
+        }
+
+        function test_in_the_menu_bar_the_item_shows_a_transfer_and_the_card_waits_for_a_click() {
+            inTheMenuBar()
+            start("a", "holiday.mp4")
+            compare(island.mode, "transfer")
+            compare(AppController.menuBarLive.kind, "transfer")
+            compare(AppController.menuBarLive.percent, 50)
+            compare(AppController.menuBarLive.tooltip, island.primaryLabel + " · " + island.secondaryLabel)
+            verify(!island.visible, "no card until the item is clicked")
+            AppController.islandPanelToggled()
+            verify(island.visible)
+            verify(island.expanded, "the card is the open Island")
+            compare(island.x, 1030)
+            compare(island.y, 39)
+            verify(AppController.menuBarPanelShown)
+            AppController.islandPanelToggled()
+            verify(!island.visible, "a second click closes it")
+            verify(!AppController.menuBarPanelShown)
+        }
+
+        function test_a_click_outside_closes_the_card_and_so_does_the_end_of_whats_live() {
+            inTheMenuBar()
+            const row = start("a", "holiday.mp4")
+            AppController.islandPanelToggled()
+            verify(island.visible)
+            AppController.islandPanelDismissed()
+            verify(!island.visible)
+            AppController.islandPanelToggled()
+            verify(island.visible)
+            setStatus(row, "cancelled")
+            compare(island.mode, "idle")
+            verify(!island.visible)
+            verify(!island.panelOpen, "it doesn't come back with the next transfer")
+            compare(AppController.menuBarLive.kind, "idle")
+        }
+
+        function test_a_ringing_call_opens_the_card_by_itself_when_the_item_can_be_seen() {
+            inTheMenuBar()
+            PhoneCall.caller = "Ana"
+            ring(true)
+            try {
+                compare(AppController.menuBarLive.kind, "ringing")
+                compare(AppController.menuBarLive.caller, "Ana")
+                verify(island.visible)
+            } finally {
+                ring(false)
+            }
+            verify(!island.visible, "answered or over: the card goes")
+        }
+
+        function test_with_the_item_out_of_sight_a_ringing_call_leaves_the_card_closed() {
+            inTheMenuBar()
+            AppController.menuBarItemShownForTest = false
+            ring(true)
+            try {
+                verify(!island.visible, "the banner rings instead")
+                compare(AppController.menuBarLive.kind, "ringing")
+            } finally {
+                ring(false)
+            }
+        }
+
+        function test_an_answered_call_shows_its_time_on_the_item() {
+            inTheMenuBar()
+            PhoneCall.caller = "Ana"
+            PhoneCall.since = Date.now() - 65000
+            PhoneCall.active = true
+            try {
+                island.callNow = Date.now()
+                compare(AppController.menuBarLive.kind, "call")
+                verify(AppController.menuBarLive.seconds >= 65)
+            } finally {
+                PhoneCall.active = false
+            }
+        }
+
+        function test_in_the_menu_bar_notifications_stay_banners() {
+            inTheMenuBar()
+            NotificationList.latestTitle = "Lunch?"
+            NotificationList.count = 1
+            compare(island.mode, "idle")
+            verify(!island.takesAlerts)
+            verify(!AppController.islandTakesAlerts)
+        }
+
+        function test_the_floating_pill_leaves_the_menu_bar_item_alone() {
+            island.onMac = true
+            start("a", "holiday.mp4")
+            compare(island.mode, "transfer")
+            compare(AppController.menuBarLive.kind, "idle")
+        }
+
+        function test_on_a_mac_new_notifications_are_left_to_the_pill_while_it_shows_them() {
+            island.onMac = true
+            compare(island.mode, "idle")
+            verify(AppController.islandTakesAlerts)
+            Preferences.nectarIslandNotifications = false
+            verify(!AppController.islandTakesAlerts, "the pill doesn't show alerts")
+            Preferences.nectarIslandNotifications = true
+            verify(AppController.islandTakesAlerts)
+            // A transfer comes first, so a new notification gets its banner.
+            start("a", "holiday.mp4")
+            compare(island.mode, "transfer")
+            verify(!AppController.islandTakesAlerts)
+        }
+
+        function test_elsewhere_notifications_keep_their_banners() {
+            compare(island.mode, "idle")
+            verify(!island.takesAlerts)
+            verify(!AppController.islandTakesAlerts)
         }
 
         function test_a_finished_transfer_says_complete() {
@@ -375,7 +521,7 @@ Item {
                 const bottomEdge = pill.y + pill.height
                 verify(containsRect(island.inputRect, pill.x - 3, pill.y - 2, pill.width + 6, pill.height + 4),
                        "closed bottom pill inside input region")
-                compare(island.pillCut.y, pill.y - 4, "Windows pill cut follows bottom pill")
+                compare(island.pillCut.y, pill.y, "Windows pill cut follows bottom pill")
 
                 ring(true)
                 try {
@@ -403,25 +549,35 @@ Item {
             return null
         }
 
-        // On Windows the window is cut to the pill and its halo, so a PC that
-        // draws clear pixels black shows no box around it.
+        // On Windows the window is cut tight to the pill (no clear halo band
+        // around it), so a PC that draws clear pixels black shows no ring.
         function test_the_window_is_cut_to_the_pill_on_windows() {
             const pill = root.findByObjectName(island.contentItem, "islandPill")
+            const halo = root.findByObjectName(island.contentItem, "islandHalo")
+            const back = root.findByObjectName(island.contentItem, "islandBack")
             const region = regionOf(island)
             verify(region, "the InputRegion")
+            verify(halo !== null && back !== null)
             for (const open of [false, true]) {
                 ring(open)
                 const cut = island.pillCut
-                compare(cut.x, pill.x - 4)
-                compare(cut.y, pill.y - 4)
-                compare(cut.width, pill.width + 8)
-                compare(cut.height, pill.height + 8)
+                compare(cut.x, pill.x)
+                compare(cut.y, pill.y)
+                compare(cut.width, pill.width)
+                compare(cut.height, pill.height)
                 if (Qt.platform.os === "windows") {
                     compare(region.rect, cut, "follows the pill, open: " + open)
                     compare(region.radius, cut.height / 2, "a pill's round ends")
+                    verify(!halo.visible, "outer clear halo is hidden on Windows")
+                    if (open)
+                        verify(back.visible, "opaque backing sits behind the pill on Windows")
                 } else {
                     compare(region.rect, island.inputRect)
                     compare(region.radius, 0)
+                    if (open) {
+                        verify(halo.visible)
+                        verify(!back.visible)
+                    }
                 }
             }
             ring(false)
@@ -978,6 +1134,128 @@ Item {
                 compare(island.animating, true, "expanding from small restarts repaint clock")
             } finally {
                 AppController.reduceMotion = true
+            }
+        }
+
+        function test_hovering_a_notification_holds_it_until_the_pointer_leaves() {
+            island.notificationToastMs = 80
+            island.toastLeaveMs = 60
+            NotificationList.latestApp = "WhatsApp"
+            NotificationList.latestTitle = "Alice"
+            NotificationList.count = 1
+            try {
+                compare(island.mode, "notification")
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                mouseMove(pill, 2, 2)
+                mouseMove(pill, pill.width / 2, pill.height / 2)
+                tryCompare(island, "expanded", true, 1500)
+
+                // Wait well past the normal toast timeout while hovering: stays visible.
+                wait(180)
+                compare(island.mode, "notification", "notification stays while hovered")
+                verify(island.notificationToastExpired)
+
+                // Leaving hover dismisses it cleanly after the short leave grace.
+                mouseMove(island.contentItem, 0, 0)
+                tryCompare(island, "mode", "idle", 1500)
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+                NotificationList.count = 0
+            }
+        }
+
+        function test_hovering_a_finished_transfer_holds_it_until_the_pointer_leaves() {
+            island.transferDoneMs = 80
+            island.toastLeaveMs = 60
+            const row = start("t1", "report.pdf")
+            try {
+                setStatus(row, "done")
+                compare(island.mode, "transfer")
+                verify(island.transferJustFinished)
+                tryVerify(() => island.visible)
+                waitForRendering(island.contentItem)
+                const pill = root.findByObjectName(island.contentItem, "islandPill")
+                verify(pill !== null)
+                mouseMove(pill, 2, 2)
+                mouseMove(pill, pill.width / 2, pill.height / 2)
+                tryCompare(island, "expanded", true, 1500)
+
+                wait(180)
+                compare(island.mode, "transfer", "finished transfer banner stays while hovered")
+                verify(island.transferDoneExpired)
+
+                mouseMove(island.contentItem, 0, 0)
+                tryCompare(island, "mode", "idle", 1500)
+                verify(!island.transferJustFinished)
+            } finally {
+                mouseMove(island.contentItem, 0, 0)
+            }
+        }
+
+        function test_a_second_notification_re_peeks_under_step_aside() {
+            AppController.islandAwareForTest = true
+            AppController.islandCoverForTest = 1
+            island.peekMs = 80
+            island.notificationToastMs = 4000
+            NotificationList.latestApp = "WhatsApp"
+            NotificationList.latestTitle = "First"
+            NotificationList.count = 1
+            try {
+                tryCompare(island, "cover", 1)
+                island.peek()
+                compare(island.peeking, true)
+                tryCompare(island, "small", true, 1000)
+
+                // Second notification arrives while the first toast is still active: peeks again.
+                NotificationList.latestTitle = "Second"
+                NotificationList.count = 2
+                compare(island.peeking, true, "second notification peeks again")
+                verify(!island.small)
+            } finally {
+                NotificationList.count = 0
+            }
+        }
+
+        function test_small_pill_uses_a_concentric_icon_and_shows_a_label_when_it_fits() {
+            underAWindow()
+            verify(island.small)
+            waitForRendering(island.contentItem)
+
+            const pill = root.findByObjectName(island.contentItem, "islandPill")
+            const slot = root.findByObjectName(island.contentItem, "compactLeftSlot")
+            const titleClip = root.findByObjectName(island.contentItem, "compactTitleClip")
+            const titleTxt = root.findByObjectName(island.contentItem, "compactTitleTxt")
+            verify(pill !== null && slot !== null && titleClip !== null && titleTxt !== null)
+
+            // 22x22 icon centered with 4 px padding on left/top/bottom inside the 30 px pill.
+            compare(slot.width, 22)
+            compare(slot.height, 22)
+            const slotPos = slot.mapToItem(pill, 0, 0)
+            compare(slotPos.x, 4)
+            compare(slotPos.y, 4)
+
+            // Media shows its short song title calmly in the middle instead of blank space.
+            verify(titleClip.visible && titleClip.width >= 24)
+            compare(titleTxt.text, "Song")
+            verify(!titleClip.shouldMarquee, "no marquee in small pill")
+
+            // Notification shows its title in the small pill too.
+            MediaList.clear()
+            island.recomputeMedia()
+            island.peekMs = 50
+            NotificationList.latestApp = "WhatsApp"
+            NotificationList.latestTitle = "Alice"
+            NotificationList.count = 1
+            try {
+                tryCompare(island, "small", true, 1000)
+                waitForRendering(island.contentItem)
+                verify(titleClip.visible && titleClip.width >= 24)
+                compare(titleTxt.text, "Alice")
+            } finally {
+                NotificationList.count = 0
             }
         }
     }

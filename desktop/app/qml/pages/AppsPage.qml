@@ -68,12 +68,31 @@ Item {
     function launch(app) {
         Mirror.startApp(deviceId, appKey(app), app.label)
     }
-    // A tap: opens the app, or, where it can't open, offers what can be done with it.
+    // Why apps don't open in windows now, in a line (#528).
+    readonly property string whyNoWindows: {
+        const f = feature || {}
+        if (f.reason === "notOnThisDevice")
+            return qsTr("Opening apps in windows isn't supported on this phone.")
+        if (String(f.reason || "").startsWith("android:"))
+            return qsTr("Opening apps in windows needs Android %1 or newer on the phone.").arg(f.reason.slice(8))
+        if (f.action === "raisePower" && f.target === "elevated")
+            return qsTr("Opening apps in windows needs Elevated running on the phone.")
+        return f.reason || qsTr("Set up Wireless debugging in NectarLink on the phone to open its apps here.")
+    }
+    // How many times a tap was turned away since the page opened: the note says why.
+    property int windowsNoteNudges: 0
+    // A tap: opens the app; a turned-off app offers turning it on; where apps
+    // can't open in windows, the note above the apps says why (#528) rather
+    // than a tap turning into the app's menu.
     function activate(app) {
+        if (!app)
+            return
         if (opens(app))
             launch(app)
-        else if (canManage && app)
+        else if (app.off === true && canManage)
             showActions(app)
+        else if (!canOpen)
+            windowsNoteNudges++
     }
 
     // An app's other actions: right-click, the Menu key, or a long press.
@@ -159,9 +178,9 @@ Item {
         visible: page.deviceId.length === 0 || !page.available
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 40; height: 40
+            size: 40
+            name: Icons.apps
             stroke: 1.5
-            path: Icons.apps
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -179,11 +198,7 @@ Item {
             muted: true
             text: page.deviceId.length === 0
                 ? qsTr("Pair your phone to open its apps in windows on this PC.")
-                : page.feature.reason === "notOnThisDevice"
-                    ? qsTr("Opening apps in windows isn't supported on this phone.")
-                    : String(page.feature.reason || "").startsWith("android:")
-                        ? qsTr("Opening apps in windows needs Android %1 or newer on the phone.").arg(page.feature.reason.slice(8))
-                        : (page.feature.reason || qsTr("Set up Wireless debugging in NectarLink on the phone to open its apps here."))
+                : page.whyNoWindows
         }
         LockChip {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -219,8 +234,8 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18
-                    path: Icons.search
+                    size: 20
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -231,6 +246,7 @@ Item {
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(14)
                     renderType: Theme.textRenderType
                     color: Theme.surfaceContent
@@ -267,9 +283,71 @@ Item {
             }
         }
 
+        // The phone's apps are listed to look after, but don't open in windows
+        // now (#528): says why, and where the rest is. A tap on an app brings it
+        // to the eye instead of opening the app's menu.
+        Rectangle {
+            id: windowsNote
+            objectName: "windowsNote"
+            anchors.top: toolbar.bottom
+            anchors.topMargin: visible ? 12 : 0
+            width: parent.width
+            visible: !page.canOpen
+            height: visible ? noteRow.implicitHeight + 20 : 0
+            radius: Theme.radiusMd
+            color: Theme.surfaceContainerHigh
+            border.width: Theme.graphite ? 1 : 0
+            border.color: Theme.outlineVariant
+            Accessible.role: Accessible.StaticText
+            Accessible.name: noteText.text
+            Row {
+                id: noteRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 10
+                Icon {
+                    id: noteIcon
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 20
+                    name: Icons.info
+                    color: Theme.surfaceContentVariant
+                }
+                Txt {
+                    id: noteText
+                    objectName: "windowsNoteText"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: noteRow.width - noteIcon.width - noteRow.spacing
+                        - (noteChip.visible ? noteChip.width + noteRow.spacing : 0)
+                    wrapMode: Text.WordWrap
+                    role: "body"
+                    text: page.whyNoWindows + " "
+                        + qsTr("Right-click an app, or press and hold it, for what you can do with it.")
+                }
+                LockChip {
+                    id: noteChip
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: label.length > 0
+                    feature: page.feature
+                }
+            }
+            // A tap that couldn't open an app draws the eye here.
+            SequentialAnimation {
+                id: nudge
+                NumberAnimation { target: windowsNote; property: "opacity"; to: 0.55; duration: Theme.fadeFast }
+                NumberAnimation { target: windowsNote; property: "opacity"; to: 1; duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
+            }
+            Connections {
+                target: page
+                function onWindowsNoteNudgesChanged() { nudge.restart() }
+            }
+        }
+
         // Loading, failed or empty.
         Column {
-            anchors.top: toolbar.bottom
+            anchors.top: windowsNote.bottom
             anchors.topMargin: 48
             width: parent.width
             visible: page.loadState !== "ready" || page.shown.length === 0
@@ -302,7 +380,7 @@ Item {
         ScrollRail { flick: grid }
         GridView {
             id: grid
-            anchors.top: toolbar.bottom
+            anchors.top: windowsNote.bottom
             anchors.topMargin: 12
             anchors.bottom: parent.bottom
             width: parent.width
@@ -403,9 +481,9 @@ Item {
                 spacing: 8
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 40; height: 40
+                    name: Icons.download
                     stroke: 1.6
-                    path: Icons.download
+                    size: Theme.icon2xl
                     color: Theme.primaryContainerContent
                 }
                 Txt {
@@ -496,8 +574,8 @@ Item {
                     Accessible.name: qsTr("Clone")
                     Icon {
                         anchors.centerIn: parent
-                        width: 10; height: 10
-                        path: Icons.copy
+                        size: 12
+                        name: Icons.copy
                         color: Theme.graphite ? Theme.surface : Theme.primaryContent
                     }
                 }

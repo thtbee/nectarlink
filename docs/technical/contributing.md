@@ -91,4 +91,4 @@ Verify that:
 - `cargo test --workspace` passes all unit and integration tests.
 - `scripts/check-headers.ps1` reports `OK`.
 - `cargo xtask tokens --check` confirms generated design token files are in sync.
-- `android/gradlew.bat compileDebugKotlin` succeeds when Android or FFI code is touched.
+- `android/gradlew.bat compileGithubDebugKotlin` succeeds when Android or FFI code is touched.

@@ -18,7 +18,7 @@ use nectarlink_core::{
 
 /// Which parts of the state changed, so listeners refresh only what they show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Changes(u32);
+pub struct Changes(u64);
 
 impl Changes {
     pub const NONE: Changes = Changes(0);
@@ -77,6 +77,11 @@ impl Changes {
     pub const PHOTO_BACKUP: Changes = Changes(1 << 30);
     /// Installing the phone app over USB (kept by crate::phone_install).
     pub const PHONE_INSTALL: Changes = Changes(1 << 31);
+    /// The phone's files in the app (kept by crate::phone_files).
+    pub const PHONE_FILES: Changes = Changes(1 << 32);
+    /// The phone picture on Home: a phone's wallpaper, the custom picture
+    /// (kept by crate::phone_picture).
+    pub const PHONE_PICTURE: Changes = Changes(1 << 33);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
@@ -125,6 +130,17 @@ pub struct DeviceView {
 }
 
 impl DeviceView {
+    /// Whether it's another PC (a desktop or laptop) rather than a phone or
+    /// tablet. A kind this version doesn't know goes by its OS, as on Home.
+    pub fn is_pc(&self) -> bool {
+        use nectarlink_core::DeviceKind;
+        match self.info.kind {
+            DeviceKind::Desktop | DeviceKind::Laptop => true,
+            DeviceKind::Phone | DeviceKind::Tablet => false,
+            DeviceKind::Unknown => matches!(self.info.os.as_str(), "windows" | "macos" | "linux"),
+        }
+    }
+
     /// Whether copies here stop going to this phone by themselves: it limits
     /// clipboard sync to while it's near, and it isn't (#862). Sending a
     /// copy yourself still works.
@@ -667,7 +683,9 @@ impl AppState {
             // Automations act on it; a phone's own word shows by `Proximity`.
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
-            | NodeEvent::ProximityAsked { .. } => Changes::NONE,
+            | NodeEvent::ProximityAsked { .. }
+            // crate::phone_picture keeps it.
+            | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,
             NodeEvent::ClipboardHistoryChanged => Changes::CLIPBOARD | Changes::TIMELINE,
             NodeEvent::TimelineChanged => Changes::TIMELINE,
@@ -897,6 +915,27 @@ impl AppState {
         }
     }
 
+    /// Takes an app off the Settings list (#1063), with what was kept for it:
+    /// its name, its rule and whether its group was open. Its icon file stays,
+    /// shared with Apps and history. Its next notification brings it back as
+    /// a new app, shown normally.
+    pub fn forget_app(&mut self, app: &str) -> Changes {
+        let named = self.app_names.remove(app).is_some();
+        let rule = self.app_rules.remove(app);
+        let expanded = self.expanded_apps.remove(app);
+        let mut changes = Changes::NONE;
+        if named || rule.is_some() || expanded {
+            changes |= Changes::APPS;
+        }
+        if rule.is_some() {
+            changes |= Changes::NOTIFICATIONS | Changes::HISTORY | Changes::MESSAGES;
+        }
+        if expanded {
+            changes |= Changes::NOTIFICATIONS;
+        }
+        changes
+    }
+
     /// Whether an app's notification group is expanded in the PC feed.
     pub fn is_app_expanded(&self, app: &str) -> bool {
         self.expanded_apps.contains(app)
@@ -1086,7 +1125,7 @@ impl AppState {
             return Changes::NONE;
         }
         self.app_icons.insert(app.to_owned(), path);
-        Changes::NOTIFICATIONS
+        Changes::NOTIFICATIONS | Changes::APPS
     }
 
     fn update_device(&mut self, id: &DeviceId, f: impl FnOnce(&mut DeviceView)) -> Changes {
@@ -1247,6 +1286,24 @@ mod tests {
             can_wake: false,
             reconnect: true,
         }
+    }
+
+    #[test]
+    fn pcs_are_told_from_phones_by_kind_then_os() {
+        let view = |kind, os: &str| {
+            let mut d = paired(1, 10);
+            d.info.kind = kind;
+            d.info.os = os.into();
+            DeviceView::from(d)
+        };
+        assert!(view(DeviceKind::Desktop, "windows").is_pc());
+        assert!(view(DeviceKind::Laptop, "macos").is_pc());
+        assert!(!view(DeviceKind::Phone, "android").is_pc());
+        assert!(!view(DeviceKind::Tablet, "android").is_pc());
+        // A kind from a newer version: by its OS.
+        assert!(view(DeviceKind::Unknown, "linux").is_pc());
+        assert!(!view(DeviceKind::Unknown, "android").is_pc());
+        assert!(!view(DeviceKind::Unknown, "plan9").is_pc());
     }
 
     #[test]
@@ -1706,6 +1763,45 @@ mod tests {
         assert_eq!(s.set_app_rule(&app, AppRule::Hidden), Changes::NONE);
         s.set_app_rule(&app, AppRule::Show);
         assert!(s.app_rules.is_empty(), "the default isn't stored");
+    }
+
+    #[test]
+    fn a_removed_app_comes_back_new_with_its_next_notification() {
+        let phone = DeviceId([1; 32]);
+        let mut s = AppState::default();
+        s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("a", 10) });
+        let app = s.notifications[0].notification.app.clone();
+        s.set_app_rule(&app, AppRule::Hidden);
+        s.set_app_expanded(&app, true);
+
+        let removed = s.forget_app(&app);
+        assert!(removed.intersects(Changes::APPS), "Settings and the saved rules follow");
+        assert!(removed.intersects(Changes::MESSAGES), "a hidden app's chats come back to Messages");
+        assert!(!s.app_names.contains_key(&app));
+        assert_eq!(s.app_rule(&app), AppRule::Show, "its rule went with it");
+        assert!(!s.is_app_expanded(&app));
+        assert!(s.hidden_apps().is_empty(), "the phones are no longer told to keep it");
+        assert_eq!(s.forget_app(&app), Changes::NONE, "nothing left to remove");
+        assert_eq!(s.forget_app("com.never.seen"), Changes::NONE);
+
+        // It posts again: a new entry, shown normally.
+        let back = s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("b", 20) });
+        assert!(back.intersects(Changes::APPS));
+        assert_eq!(s.app_names.get(&app).map(String::as_str), Some("Chat"));
+        assert_eq!(s.app_rule(&app), AppRule::Show);
+
+        // A phone's whole list, when it reconnects, brings it back too.
+        s.forget_app(&app);
+        s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![note("c", 30)] });
+        assert!(s.app_names.contains_key(&app));
+    }
+
+    #[test]
+    fn removing_an_app_with_only_a_name_leaves_the_feed_alone() {
+        let mut s = AppState::default();
+        s.app_names.insert("com.gone".into(), "Gone".into());
+        assert_eq!(s.forget_app("com.gone"), Changes::APPS);
+        assert!(s.app_names.is_empty());
     }
 
     #[test]

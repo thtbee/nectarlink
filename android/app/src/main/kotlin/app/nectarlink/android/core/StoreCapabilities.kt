@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.core
+
+/** Capabilities that depend on the build and Android's version; kept apart from Android so they can be tested. */
+internal object StoreCapabilities {
+    /** Android 11, which brought `MediaStore.createTrashRequest`. */
+    const val TRASH_REQUEST_SDK = 30
+
+    /** Android 15, which hides sensitive notifications (one-time codes) from listeners without an app op. */
+    const val SENSITIVE_HIDDEN_SDK = 35
+
+    /**
+     * `photos.delete.ask`: the Play build moves photos a PC deletes to the
+     * trash only after Android asks on the phone, which needs Android's trash
+     * request. Below Android 11 nothing would ask, so the PC isn't told to
+     * look at the phone.
+     */
+    fun photosDeleteAsk(photoAccess: Boolean, play: Boolean, sdk: Int): Boolean =
+        photoAccess && play && sdk >= TRASH_REQUEST_SDK
+
+    /**
+     * `notify.sensitive`: the listener gets the notifications Android hides
+     * as sensitive ([readsSensitive]). The Play build never grants the app op
+     * that shows them from Android 15 on, and doesn't offer one a GitHub
+     * build granted before it was installed over it; below Android 15 nothing
+     * is hidden, so it's offered there as everywhere.
+     */
+    fun notifySensitive(notificationAccess: Boolean, readsSensitive: Boolean, play: Boolean, sdk: Int): Boolean =
+        notificationAccess && readsSensitive && (!play || sdk < SENSITIVE_HIDDEN_SDK)
+}

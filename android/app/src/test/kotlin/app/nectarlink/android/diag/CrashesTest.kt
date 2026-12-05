@@ -108,6 +108,7 @@ class CrashesTest {
             assertEquals("app.nectarlink.android.X.y:12", json.getString("frames"))
             assertEquals("app.nectarlink.android.X.y:12", json.getString("cause"))
             assertEquals(10_700L, json.getLong("build"))
+            assertFalse(json.has("memory"))
         } finally {
             dir.deleteRecursively()
         }
@@ -153,5 +154,61 @@ class CrashesTest {
         assertTrue(Crashes.systemDying(SystemGone(), dead))
         assertFalse(Crashes.systemDying(RuntimeException(IllegalStateException()), dead))
         assertFalse(Crashes.systemDying(IllegalStateException("android.os.DeadSystemException")))
+    }
+
+    @Test
+    fun memoryFactsAreWholeMegabytesAndLeaveOutWhatCouldntBeRead() {
+        val mb = 1024L * 1024L
+        assertEquals(
+            "max 256 MB, total 256 MB, free 0 MB, native 88 MB, binder proxies 6012, threads 143",
+            Crashes.memoryFacts(256 * mb, 256 * mb, mb - 1, 88 * mb + 5, 6012, 143),
+        )
+        // A ROM that throws from the binder count, and no thread group.
+        assertEquals(
+            "max 512 MB, total 300 MB, free 12 MB, native 40 MB",
+            Crashes.memoryFacts(512 * mb, 300 * mb, 12 * mb, 40 * mb, -1, -1),
+        )
+        assertEquals("", Crashes.memoryFacts(-1, -1, -1, -1, -1, -1))
+    }
+
+    @Test
+    fun memoryNowReadsWhatItCanAndNeverThrows() {
+        // Android's Debug isn't there in a unit test: those facts are left out, the rest stay.
+        val facts = Crashes.memoryNow()!!
+        assertTrue(facts, facts.startsWith("max "))
+        assertTrue(facts, facts.contains("threads "))
+        // Names and numbers, nothing else.
+        assertTrue(facts, Regex("[a-z ]+ \\d+( MB)?(, [a-z ]+ \\d+( MB)?)*").matches(facts))
+    }
+
+    @Test
+    fun runningOutOfMemoryIsFoundAsACauseToo() {
+        assertTrue(Crashes.outOfMemory(OutOfMemoryError()))
+        assertTrue(Crashes.outOfMemory(RuntimeException(IllegalStateException(OutOfMemoryError()))))
+        assertFalse(Crashes.outOfMemory(StackOverflowError()))
+        assertFalse(Crashes.outOfMemory(IllegalStateException("java.lang.OutOfMemoryError")))
+    }
+
+    @Test
+    fun anOutOfMemoryRecordCarriesItsMemoryOutsideTheSignature() {
+        val dir = java.nio.file.Files.createTempDirectory("crashes").toFile()
+        try {
+            val error = OutOfMemoryError("Failed to allocate a 24 byte allocation").apply {
+                stackTrace = arrayOf(
+                    StackTraceElement("android.os.BinderProxy", "getInstance", "BinderProxy.java", 1),
+                    StackTraceElement("app.nectarlink.android.X", "y", "X.kt", 12),
+                )
+            }
+            val plain = Crashes.exceptionRecord(error, "main", "0.1.7", 100)
+            val record = plain.copy(memory = "max 256 MB, free 0 MB, binder proxies 6012")
+            assertEquals(plain.sig, record.sig)
+            Crashes.save(dir, record)
+            val json = org.json.JSONObject(dir.listFiles()!!.single().readText())
+            assertEquals("max 256 MB, free 0 MB, binder proxies 6012", json.getString("memory"))
+            assertEquals("java.lang.OutOfMemoryError", json.getString("message"))
+            assertFalse(json.toString().contains("24 byte"))
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }

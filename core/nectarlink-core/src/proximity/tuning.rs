@@ -38,6 +38,15 @@ pub const OVERRIDE_MS: u64 = 60 * 60 * 1000;
 /// The phone's "Allow once?" prompt waits this long for an answer.
 pub const ALLOW_ONCE_TIMEOUT_MS: u64 = 60_000;
 
+/// After "Allow once?" goes unallowed (Not now, swiped away, no answer, or
+/// nowhere to ask), the phone asks that PC nothing for this long and refuses
+/// its trusted requests as away. Two minutes: long enough that a burst of
+/// reads, a retrying mounted drive or someone trying again at the PC can't
+/// bring the question straight back (asking until someone taps Allow is
+/// what this guards against), short enough that an owner who said no by
+/// mistake isn't kept waiting. The phone being near ends it sooner.
+pub const ALLOW_ONCE_QUIET_MS: u64 = 2 * 60 * 1000;
+
 /// "Lock PC" never runs within this many seconds of keyboard or mouse use on
 /// the PC: someone is at it, whatever the phone says.
 pub const LOCK_INPUT_GUARD_MS: u32 = 10_000;
