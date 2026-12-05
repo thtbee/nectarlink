@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -84,10 +85,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -207,6 +211,8 @@ fun HomeScreen(
     onPauseTransfer: (id: String) -> Unit = {},
     onResumeTransfer: (id: String) -> Unit = {},
     onAcceptTransfer: (id: String) -> Unit = {},
+    /** Takes the finished transfers off Home's Transfers card. */
+    onClearFinishedTransfers: () -> Unit = {},
     onCancelQueueItem: (id: String) -> Unit = {},
     onCancelAllQueueItems: () -> Unit = {},
     onRetryQueueItem: (id: String) -> Unit = {},
@@ -337,6 +343,19 @@ fun HomeScreen(
     val resetSnackbar = stringResource(R.string.home_reset_snackbar)
     val useAllPcsSnackbar = stringResource(R.string.home_use_all_pcs_snackbar)
     val useAllPeersSnackbar = stringResource(R.string.home_use_all_peers_snackbar)
+    val setupHiddenSnackbar = stringResource(R.string.permissions_setup_hidden_snackbar)
+    var setupHidden by remember(context) { mutableStateOf(HomeSetupPrompt.loadHidden(context)) }
+
+    fun hideSetupCard(missing: Set<String>) {
+        val previous = setupHidden
+        val next = HomeSetupPrompt.hide(missing, previous)
+        setupHidden = next
+        HomeSetupPrompt.saveHidden(context, next)
+        onShowUndoSnackbar(setupHiddenSnackbar, undoLabel) {
+            setupHidden = previous
+            HomeSetupPrompt.saveHidden(context, previous)
+        }
+    }
 
     fun enterEditMode() {
         val current = activeLayout ?: return
@@ -557,26 +576,15 @@ fun HomeScreen(
         if (!editState.editing) {
             homeStatusStack(
                 state = state,
-                appsShared = appsShared,
                 proximityAsks = proximityAsks,
-                crashCard = crashCard,
-                updater = updater,
                 mirrorSession = mirrorSession,
                 webcamSession = webcamSession,
                 recorderSession = recorderSession,
                 micStreamingTo = micStreamingTo,
-                showWhatsNewGuideBanner = showWhatsNewGuideBanner,
-                showHiveInvite = showHiveInvite,
-                communityInviteVisible = communityInviteVisible,
-                backgroundServiceEnabled = backgroundServiceEnabled,
                 pulsingTarget = pulsingTarget,
-                onDismissWhatsNewGuide = onDismissWhatsNewGuide,
                 onOpenFeaturesGuide = onOpenFeaturesGuide,
                 onOpenWalkthrough = onOpenWalkthrough,
-                onTryHive = onTryHive,
-                onDismissHiveInvite = onDismissHiveInvite,
-                onJoinDiscord = onJoinDiscord,
-                onDismissCommunityInvite = onDismissCommunityInvite,
+                onPairNew = onPairNew,
                 onStopRinging = onStopRinging,
                 onStopMirror = onStopMirror,
                 onOpenWebcam = onOpenWebcam,
@@ -590,18 +598,45 @@ fun HomeScreen(
                 onDeclineMicRequest = onDeclineMicRequest,
                 onAllowStorage = onAllowStorage,
                 onDismissStorageRequest = onDismissStorageRequest,
-                onTurnOnBackgroundService = onTurnOnBackgroundService,
-                onAccessChanged = onAccessChanged,
-                onPairNew = onPairNew,
-                onCancelQueueItem = onCancelQueueItem,
-                onCancelAllQueueItems = onCancelAllQueueItems,
-                onRetryQueueItem = onRetryQueueItem,
-                onClearFinishedQueueItems = onClearFinishedQueueItems,
-                onAcceptTransfer = onAcceptTransfer,
-                onCancelTransfer = onCancelTransfer,
-                onPauseTransfer = onPauseTransfer,
-                onResumeTransfer = onResumeTransfer,
             )
+        }
+
+        // Setup prompts, notices and transfers: under the device card and the controls after it.
+        val setupStack: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = if (editState.editing) {
+            null
+        } else {
+            {
+                homeSetupStack(
+                    state = state,
+                    appsShared = appsShared,
+                    setupHidden = setupHidden,
+                    crashCard = crashCard,
+                    updater = updater,
+                    showWhatsNewGuideBanner = showWhatsNewGuideBanner,
+                    showHiveInvite = showHiveInvite,
+                    communityInviteVisible = communityInviteVisible,
+                    backgroundServiceEnabled = backgroundServiceEnabled,
+                    pulsingTarget = pulsingTarget,
+                    onDismissWhatsNewGuide = onDismissWhatsNewGuide,
+                    onOpenFeaturesGuide = onOpenFeaturesGuide,
+                    onTryHive = onTryHive,
+                    onDismissHiveInvite = onDismissHiveInvite,
+                    onJoinDiscord = onJoinDiscord,
+                    onDismissCommunityInvite = onDismissCommunityInvite,
+                    onTurnOnBackgroundService = onTurnOnBackgroundService,
+                    onAccessChanged = onAccessChanged,
+                    onHideSetup = ::hideSetupCard,
+                    onCancelQueueItem = onCancelQueueItem,
+                    onCancelAllQueueItems = onCancelAllQueueItems,
+                    onRetryQueueItem = onRetryQueueItem,
+                    onClearFinishedQueueItems = onClearFinishedQueueItems,
+                    onAcceptTransfer = onAcceptTransfer,
+                    onCancelTransfer = onCancelTransfer,
+                    onPauseTransfer = onPauseTransfer,
+                    onResumeTransfer = onResumeTransfer,
+                    onClearFinishedTransfers = onClearFinishedTransfers,
+                )
+            }
         }
 
         if (activeDevice != null && activeLayout != null) {
@@ -707,30 +742,34 @@ fun HomeScreen(
                 onPickPcOutput = { pc, output ->
                     core?.setPcAudioOutput(pc, output)
                 },
+                afterLeadCards = setupStack,
             )
-        } else if (state.localsendEnabled) {
-            item(key = "home_card_${HomeCardIds.LOCAL_SEND}", contentType = "localsend") {
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                stringResource(R.string.localsend_card_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.weight(1f),
-                            )
-                            IconButton(onClick = onRefreshLocalSend, modifier = Modifier.size(32.dp)) {
-                                Icon(
-                                    painterResource(NectarIcons.Refresh),
-                                    contentDescription = stringResource(R.string.action_refresh),
-                                    modifier = Modifier.size(NectarIconSize.Md),
+        } else {
+            setupStack?.invoke(this)
+            if (state.localsendEnabled) {
+                item(key = "home_card_${HomeCardIds.LOCAL_SEND}", contentType = "localsend") {
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    stringResource(R.string.localsend_card_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f),
                                 )
+                                IconButton(onClick = onRefreshLocalSend, modifier = Modifier.size(32.dp)) {
+                                    Icon(
+                                        painterResource(NectarIcons.Refresh),
+                                        contentDescription = stringResource(R.string.action_refresh),
+                                        modifier = Modifier.size(NectarIconSize.Md),
+                                    )
+                                }
                             }
+                            LocalSendCardBody(peers = state.localsendPeers, onSendFiles = onSendFiles)
                         }
-                        LocalSendCardBody(peers = state.localsendPeers, onSendFiles = onSendFiles)
                     }
                 }
             }
@@ -1230,11 +1269,14 @@ internal fun PermissionsSetupCard(
     missingCount: Int,
     onAccessChanged: () -> Unit,
     appsShared: Boolean = true,
+    /** Hides the card until something new needs setting up ([HomeSetupPrompt]). */
+    onHide: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isGlass = LocalGlassTheme.current
     var expanded by remember { mutableStateOf(false) }
+    val hideLabel = stringResource(R.string.permissions_setup_hide)
     val reducedMotion = LocalReducedMotion.current
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
@@ -1252,35 +1294,64 @@ internal fun PermissionsSetupCard(
                 tintColor = MaterialTheme.colorScheme.primary,
                 outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
             )
-            .padding(20.dp),
+            // Same insets as Home's cards, so titles and right edges line up.
+            .padding(horizontal = 18.dp, vertical = 14.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button) { expanded = !expanded },
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(
-                    text = stringResource(R.string.permissions_setup_title, missingCount),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.permissions_setup_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .semantics {
+                        customActions = listOf(
+                            CustomAccessibilityAction(hideLabel) {
+                                onHide()
+                                true
+                            },
+                        )
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = stringResource(R.string.permissions_setup_title, missingCount),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.permissions_setup_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    painter = painterResource(NectarIcons.ExpandMore),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(NectarIconSize.Xs)
+                        .graphicsLayer { rotationZ = chevronRotation },
                 )
             }
-            Icon(
-                painter = painterResource(NectarIcons.ExpandMore),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            // The cross sits where the other cards' chevrons do: on the card's inset edge.
+            IconButton(
+                onClick = onHide,
                 modifier = Modifier
-                    .size(NectarIconSize.Md)
-                    .graphicsLayer { rotationZ = chevronRotation },
-            )
+                    .padding(start = 4.dp)
+                    .offset(x = 8.dp)
+                    .size(32.dp),
+            ) {
+                Icon(
+                    painter = painterResource(NectarIcons.Close),
+                    contentDescription = hideLabel,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(NectarIconSize.Xs),
+                )
+            }
         }
         AnimatedVisibility(
             visible = expanded,
@@ -2245,8 +2316,12 @@ internal fun TransfersCard(
     onCancel: (String) -> Unit,
     onPause: (String) -> Unit = {},
     onResume: (String) -> Unit = {},
+    /** Takes the finished ones off the card; the card goes once nothing is left. */
+    onClearFinished: () -> Unit = {},
 ) {
     val isGlass = LocalGlassTheme.current
+    val canClear = state.transfers.any { it.isFinished() }
+    val clearDescription = stringResource(R.string.transfers_clear_description)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -2257,10 +2332,41 @@ internal fun TransfersCard(
                 tintColor = MaterialTheme.colorScheme.primary,
                 outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
             )
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            // Same insets and title as Home's cards, so the edges line up.
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.transfers_title), style = MaterialTheme.typography.titleMedium)
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.transfers_title),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            if (canClear) {
+                TextButton(
+                    onClick = onClearFinished,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    // Its label ends on the card's inset edge, like the other cards' chevrons.
+                    modifier = Modifier
+                        .offset(x = 6.dp)
+                        .heightIn(min = 28.dp)
+                        .semantics { contentDescription = clearDescription },
+                ) {
+                    Text(
+                        stringResource(R.string.transfers_clear),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+        }
         state.transfers.forEach { transfer ->
             TransferRow(
                 transfer = transfer,

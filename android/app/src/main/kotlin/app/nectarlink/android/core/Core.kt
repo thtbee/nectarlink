@@ -1885,6 +1885,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         scope.launch(Dispatchers.IO) { runCatching { node?.acceptTransfer(id) } }
     }
 
+    /**
+     * Takes the sent, received, failed and cancelled transfers off Home. Only the list on Home:
+     * the files and the Timeline keep them.
+     */
+    fun clearFinishedTransfers() {
+        _state.update { s -> s.copy(transfers = s.transfers.withoutFinished()) }
+    }
+
     fun cancelTransfer(id: String) {
         scope.launch(Dispatchers.IO) { runCatching { node?.cancelTransfer(id) } }
     }

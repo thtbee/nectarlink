@@ -105,6 +105,11 @@ internal fun HomeCardFrame(
     totalVisible: Int,
     editing: Boolean,
     heroSurface: Boolean = false,
+    /**
+     * Whether the title row shows outside edit mode. The device card leaves it out: its name
+     * is its title. A folded card always shows it, so it can be unfolded.
+     */
+    showHeader: Boolean = true,
     highlighted: Boolean = false,
     flashTrigger: Int = 0,
     ghostNote: String? = null,
@@ -315,172 +320,175 @@ internal fun HomeCardFrame(
         Column(
             modifier = cardModifier.padding(horizontal = 18.dp, vertical = 14.dp),
         ) {
+            val headerShown = editing || showHeader || entry.folded
             // Card header row
-            Box(Modifier.fillMaxWidth()) {
-                val headerModifier = if (editing) {
-                    Modifier.fillMaxWidth()
-                } else {
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .combinedClickable(
-                            role = Role.Button,
-                            onClick = onToggleFold,
-                            onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                menuOpen = true
-                            },
-                        )
-                        .semantics {
-                            heading()
-                            if (entry.folded) {
-                                expand { onToggleFold(); true }
-                            } else {
-                                collapse { onToggleFold(); true }
+            if (headerShown) {
+                Box(Modifier.fillMaxWidth()) {
+                    val headerModifier = if (editing) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .combinedClickable(
+                                role = Role.Button,
+                                onClick = onToggleFold,
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    menuOpen = true
+                                },
+                            )
+                            .semantics {
+                                heading()
+                                if (entry.folded) {
+                                    expand { onToggleFold(); true }
+                                } else {
+                                    collapse { onToggleFold(); true }
+                                }
                             }
-                        }
-                        .padding(vertical = 2.dp)
-                }
+                            .padding(vertical = 2.dp)
+                    }
 
-                Row(
-                    modifier = headerModifier.heightIn(min = 28.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (editing) {
-                        Icon(
-                            painter = painterResource(NectarIcons.DragIndicator),
-                            contentDescription = null,
-                            tint = mutedColor,
-                            modifier = Modifier.size(NectarIconSize.Sm),
-                        )
-                    }
-                    val showFoldedSummary = !editing && entry.folded && !foldedSummary.isNullOrBlank()
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = mutedColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = if (showFoldedSummary) Modifier else Modifier.weight(1f),
-                    )
-                    if (showFoldedSummary && foldedSummary != null) {
-                        Text(
-                            text = foldedSummary,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = inkColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 6.dp),
-                        )
-                    }
-                    if (editing) {
-                        IconButton(
-                            onClick = {
-                                onMoveUp()
-                                announce(movedUpAnnouncement)
-                            },
-                            enabled = canMoveUp,
-                            modifier = Modifier.size(32.dp),
-                        ) {
+                    Row(
+                        modifier = headerModifier.heightIn(min = 28.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (editing) {
                             Icon(
-                                painter = painterResource(NectarIcons.ArrowUp),
-                                contentDescription = moveUpLabel,
-                                tint = if (canMoveUp) inkColor else mutedColor.copy(alpha = 0.35f),
-                                modifier = Modifier.size(NectarIconSize.Sm),
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                onMoveDown()
-                                announce(movedDownAnnouncement)
-                            },
-                            enabled = canMoveDown,
-                            modifier = Modifier.size(32.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(NectarIcons.ArrowDown),
-                                contentDescription = moveDownLabel,
-                                tint = if (canMoveDown) inkColor else mutedColor.copy(alpha = 0.35f),
-                                modifier = Modifier.size(NectarIconSize.Sm),
-                            )
-                        }
-                        IconButton(
-                            onClick = { menuOpen = true },
-                            modifier = Modifier.size(32.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(NectarIcons.MoreVertical),
-                                contentDescription = stringResource(R.string.home_more_options),
+                                painter = painterResource(NectarIcons.DragIndicator),
+                                contentDescription = null,
                                 tint = mutedColor,
                                 modifier = Modifier.size(NectarIconSize.Sm),
                             )
                         }
-                    } else {
-                        if (headerAction != null && !entry.folded) {
-                            headerAction()
-                        }
-                        Icon(
-                            painter = painterResource(NectarIcons.ExpandMore),
-                            contentDescription = null,
-                            tint = mutedColor,
-                            modifier = Modifier
-                                .size(NectarIconSize.Xs)
-                                .graphicsLayer { rotationZ = chevronRotation },
+                        val showFoldedSummary = !editing && entry.folded && !foldedSummary.isNullOrBlank()
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = mutedColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = if (showFoldedSummary) Modifier else Modifier.weight(1f),
                         )
+                        if (showFoldedSummary && foldedSummary != null) {
+                            Text(
+                                text = foldedSummary,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = inkColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 6.dp),
+                            )
+                        }
+                        if (editing) {
+                            IconButton(
+                                onClick = {
+                                    onMoveUp()
+                                    announce(movedUpAnnouncement)
+                                },
+                                enabled = canMoveUp,
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(NectarIcons.ArrowUp),
+                                    contentDescription = moveUpLabel,
+                                    tint = if (canMoveUp) inkColor else mutedColor.copy(alpha = 0.35f),
+                                    modifier = Modifier.size(NectarIconSize.Sm),
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    onMoveDown()
+                                    announce(movedDownAnnouncement)
+                                },
+                                enabled = canMoveDown,
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(NectarIcons.ArrowDown),
+                                    contentDescription = moveDownLabel,
+                                    tint = if (canMoveDown) inkColor else mutedColor.copy(alpha = 0.35f),
+                                    modifier = Modifier.size(NectarIconSize.Sm),
+                                )
+                            }
+                            IconButton(
+                                onClick = { menuOpen = true },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(NectarIcons.MoreVertical),
+                                    contentDescription = stringResource(R.string.home_more_options),
+                                    tint = mutedColor,
+                                    modifier = Modifier.size(NectarIconSize.Sm),
+                                )
+                            }
+                        } else {
+                            if (headerAction != null && !entry.folded) {
+                                headerAction()
+                            }
+                            Icon(
+                                painter = painterResource(NectarIcons.ExpandMore),
+                                contentDescription = null,
+                                tint = mutedColor,
+                                modifier = Modifier
+                                    .size(NectarIconSize.Xs)
+                                    .graphicsLayer { rotationZ = chevronRotation },
+                            )
+                        }
                     }
-                }
 
-                // Header context menu (opened by long-press in normal mode or ⋮ in edit mode)
-                CardOptionsMenu(
-                    expanded = menuOpen,
-                    onDismiss = { menuOpen = false },
-                    entry = entry,
-                    spec = spec,
-                    editing = editing,
-                    canMoveUp = canMoveUp,
-                    canMoveDown = canMoveDown,
-                    onMoveUp = {
-                        menuOpen = false
-                        onMoveUp()
-                        announce(movedUpAnnouncement)
-                    },
-                    onMoveDown = {
-                        menuOpen = false
-                        onMoveDown()
-                        announce(movedDownAnnouncement)
-                    },
-                    onResize = { size ->
-                        menuOpen = false
-                        onResize(size)
-                    },
-                    onToggleAutoHide = onToggleAutoHide?.let { toggle ->
-                        {
+                    // Header context menu (opened by long-press in normal mode or ⋮ in edit mode)
+                    CardOptionsMenu(
+                        expanded = menuOpen,
+                        onDismiss = { menuOpen = false },
+                        entry = entry,
+                        spec = spec,
+                        editing = editing,
+                        canMoveUp = canMoveUp,
+                        canMoveDown = canMoveDown,
+                        onMoveUp = {
                             menuOpen = false
-                            toggle()
-                        }
-                    },
-                    onChooseItems = onChooseItems?.let { choose ->
-                        {
+                            onMoveUp()
+                            announce(movedUpAnnouncement)
+                        },
+                        onMoveDown = {
                             menuOpen = false
-                            choose()
-                        }
-                    },
-                    onHide = if (spec.hideable && onHide != null) {
-                        {
+                            onMoveDown()
+                            announce(movedDownAnnouncement)
+                        },
+                        onResize = { size ->
                             menuOpen = false
-                            onHide()
-                        }
-                    } else {
-                        null
-                    },
-                    onEnterEdit = {
-                        menuOpen = false
-                        onEnterEdit()
-                    },
-                )
+                            onResize(size)
+                        },
+                        onToggleAutoHide = onToggleAutoHide?.let { toggle ->
+                            {
+                                menuOpen = false
+                                toggle()
+                            }
+                        },
+                        onChooseItems = onChooseItems?.let { choose ->
+                            {
+                                menuOpen = false
+                                choose()
+                            }
+                        },
+                        onHide = if (spec.hideable && onHide != null) {
+                            {
+                                menuOpen = false
+                                onHide()
+                            }
+                        } else {
+                            null
+                        },
+                        onEnterEdit = {
+                            menuOpen = false
+                            onEnterEdit()
+                        },
+                    )
+                }
             }
 
             // Inline size chips + Choose + Hide bar in edit mode
@@ -559,7 +567,12 @@ internal fun HomeCardFrame(
                     enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(tween(180)),
                     exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(tween(140)),
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth().padding(top = if (editing) 2.dp else 8.dp)) {
+                    val bodyTop = when {
+                        editing -> 2.dp
+                        headerShown -> 8.dp
+                        else -> 0.dp
+                    }
+                    Box(modifier = Modifier.fillMaxWidth().padding(top = bodyTop)) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()

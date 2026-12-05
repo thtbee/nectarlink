@@ -43,33 +43,22 @@ import app.nectarlink.android.webcam.WebcamRequest
 import app.nectarlink.android.webcam.WebcamSession
 
 /**
- * Fixed status stack above the customizable Home cards: live banners, requests, crash & update
- * cards, setup prompts, send queue, missing permissions, and active transfers.
- * Always stays in fixed order and hides while editing Home.
+ * Fixed status stack above the customizable Home cards: what needs an answer now (ringing,
+ * live sessions, requests from a PC) and the card to pair a PC when there's none. Fixed
+ * order; hidden while editing Home. Setup prompts and transfers come later, in
+ * [homeSetupStack], under the device card.
  */
 internal fun LazyListScope.homeStatusStack(
     state: CoreState,
-    /** Whether paired PCs may get the installed apps list (asked first in the Google Play build). */
-    appsShared: Boolean = true,
     proximityAsks: List<ProximityPrompts.Ask>,
-    crashCard: (@Composable () -> Unit)?,
-    updater: AppUpdater,
     mirrorSession: MirrorSession,
     webcamSession: WebcamSession,
     recorderSession: RecorderSession,
     micStreamingTo: String?,
-    showWhatsNewGuideBanner: Boolean,
-    showHiveInvite: Boolean,
-    communityInviteVisible: Boolean,
-    backgroundServiceEnabled: Boolean,
     pulsingTarget: GuideHighlightTarget?,
-    onDismissWhatsNewGuide: () -> Unit,
     onOpenFeaturesGuide: () -> Unit,
     onOpenWalkthrough: () -> Unit,
-    onTryHive: () -> Unit,
-    onDismissHiveInvite: () -> Unit,
-    onJoinDiscord: () -> Unit,
-    onDismissCommunityInvite: () -> Unit,
+    onPairNew: () -> Unit,
     onStopRinging: () -> Unit,
     onStopMirror: () -> Unit,
     onOpenWebcam: (String) -> Unit,
@@ -83,39 +72,7 @@ internal fun LazyListScope.homeStatusStack(
     onDeclineMicRequest: (String) -> Unit,
     onAllowStorage: (String) -> Unit,
     onDismissStorageRequest: () -> Unit,
-    onTurnOnBackgroundService: () -> Unit,
-    onAccessChanged: () -> Unit,
-    onPairNew: () -> Unit,
-    onCancelQueueItem: (String) -> Unit,
-    onCancelAllQueueItems: () -> Unit,
-    onRetryQueueItem: (String) -> Unit,
-    onClearFinishedQueueItems: () -> Unit,
-    onAcceptTransfer: (String) -> Unit,
-    onCancelTransfer: (String) -> Unit,
-    onPauseTransfer: (String) -> Unit,
-    onResumeTransfer: (String) -> Unit,
 ) {
-    if (showWhatsNewGuideBanner) {
-        item(key = "whats_new_guide_banner", contentType = "banner") {
-            WhatsNewFeaturesGuideCard(
-                onOpenGuide = {
-                    onDismissWhatsNewGuide()
-                    onOpenFeaturesGuide()
-                },
-                onDismiss = onDismissWhatsNewGuide,
-            )
-        }
-    }
-    if (showHiveInvite && !showWhatsNewGuideBanner) {
-        item(key = "hive_invite", contentType = "banner") {
-            HiveInviteCard(onTry = onTryHive, onDismiss = onDismissHiveInvite)
-        }
-    }
-    if (communityInviteVisible) {
-        item(key = "community_invite", contentType = "banner") {
-            CommunityInviteCard(onJoin = onJoinDiscord, onDismiss = onDismissCommunityInvite)
-        }
-    }
     state.ringingFrom?.let { from ->
         item(key = "ringing_banner", contentType = "banner") {
             RingingBanner(from, onStopRinging)
@@ -361,6 +318,77 @@ internal fun LazyListScope.homeStatusStack(
             }
         }
     }
+    if (state.devices.none { !it.isAndroid }) {
+        item(key = "no_paired_pc_card", contentType = "empty_pc") {
+            NoPairedPcCard(
+                onPairNew = onPairNew,
+                onOpenWalkthrough = onOpenWalkthrough,
+                onOpenFeaturesGuide = onOpenFeaturesGuide,
+                highlighted = pulsingTarget == GuideHighlightTarget.HOME_PAIR_PC ||
+                    pulsingTarget == GuideHighlightTarget.HOME_PC_CARD,
+            )
+        }
+    }
+}
+
+/**
+ * Home's setup prompts, notices and transfers, placed under the device card (and the Control
+ * and Now playing cards right after it) so the PC and its controls come first. Fixed order;
+ * hidden while editing Home.
+ */
+internal fun LazyListScope.homeSetupStack(
+    state: CoreState,
+    /** Whether paired PCs may get the installed apps list (asked first in the Google Play build). */
+    appsShared: Boolean = true,
+    /** What the user had listed on the setup card when they hid it ([HomeSetupPrompt]). */
+    setupHidden: Set<String>,
+    crashCard: (@Composable () -> Unit)?,
+    updater: AppUpdater,
+    showWhatsNewGuideBanner: Boolean,
+    showHiveInvite: Boolean,
+    communityInviteVisible: Boolean,
+    backgroundServiceEnabled: Boolean,
+    pulsingTarget: GuideHighlightTarget?,
+    onDismissWhatsNewGuide: () -> Unit,
+    onOpenFeaturesGuide: () -> Unit,
+    onTryHive: () -> Unit,
+    onDismissHiveInvite: () -> Unit,
+    onJoinDiscord: () -> Unit,
+    onDismissCommunityInvite: () -> Unit,
+    onTurnOnBackgroundService: () -> Unit,
+    onAccessChanged: () -> Unit,
+    onHideSetup: (missing: Set<String>) -> Unit,
+    onCancelQueueItem: (String) -> Unit,
+    onCancelAllQueueItems: () -> Unit,
+    onRetryQueueItem: (String) -> Unit,
+    onClearFinishedQueueItems: () -> Unit,
+    onAcceptTransfer: (String) -> Unit,
+    onCancelTransfer: (String) -> Unit,
+    onPauseTransfer: (String) -> Unit,
+    onResumeTransfer: (String) -> Unit,
+    onClearFinishedTransfers: () -> Unit,
+) {
+    if (showWhatsNewGuideBanner) {
+        item(key = "whats_new_guide_banner", contentType = "banner") {
+            WhatsNewFeaturesGuideCard(
+                onOpenGuide = {
+                    onDismissWhatsNewGuide()
+                    onOpenFeaturesGuide()
+                },
+                onDismiss = onDismissWhatsNewGuide,
+            )
+        }
+    }
+    if (showHiveInvite && !showWhatsNewGuideBanner) {
+        item(key = "hive_invite", contentType = "banner") {
+            HiveInviteCard(onTry = onTryHive, onDismiss = onDismissHiveInvite)
+        }
+    }
+    if (communityInviteVisible) {
+        item(key = "community_invite", contentType = "banner") {
+            CommunityInviteCard(onJoin = onJoinDiscord, onDismiss = onDismissCommunityInvite)
+        }
+    }
     if (crashCard != null) {
         item(key = "crash_card", contentType = "request") { crashCard() }
     }
@@ -399,17 +427,6 @@ internal fun LazyListScope.homeStatusStack(
             }
         }
     }
-    if (state.devices.none { !it.isAndroid }) {
-        item(key = "no_paired_pc_card", contentType = "empty_pc") {
-            NoPairedPcCard(
-                onPairNew = onPairNew,
-                onOpenWalkthrough = onOpenWalkthrough,
-                onOpenFeaturesGuide = onOpenFeaturesGuide,
-                highlighted = pulsingTarget == GuideHighlightTarget.HOME_PAIR_PC ||
-                    pulsingTarget == GuideHighlightTarget.HOME_PC_CARD,
-            )
-        }
-    }
     if (state.sendQueue.isNotEmpty()) {
         item(key = "send_queue", contentType = "send_queue") {
             Box(
@@ -428,19 +445,20 @@ internal fun LazyListScope.homeStatusStack(
         }
     }
     if (state.devices.isNotEmpty()) {
-        val missingCount = countMissingHomePermissions(state, appsShared)
-        if (missingCount > 0) {
+        val missing = HomeSetupPrompt.missing(state, appsShared)
+        // The features guide pointing at the card shows it even when it was hidden.
+        val guided = pulsingTarget == GuideHighlightTarget.HOME_SETUP_PERMISSIONS
+        if (missing.isNotEmpty() && (guided || HomeSetupPrompt.shouldShow(missing, setupHidden))) {
             item(key = "permissions_setup_card", contentType = "permissions") {
                 Box(
-                    modifier = Modifier.guideHighlightRing(
-                        highlighted = pulsingTarget == GuideHighlightTarget.HOME_SETUP_PERMISSIONS,
-                    ),
+                    modifier = Modifier.guideHighlightRing(highlighted = guided),
                 ) {
                     PermissionsSetupCard(
                         state = state,
-                        missingCount = missingCount,
+                        missingCount = missing.size,
                         appsShared = appsShared,
                         onAccessChanged = onAccessChanged,
+                        onHide = { onHideSetup(missing) },
                     )
                 }
             }
@@ -454,32 +472,8 @@ internal fun LazyListScope.homeStatusStack(
                 onCancel = onCancelTransfer,
                 onPause = onPauseTransfer,
                 onResume = onResumeTransfer,
+                onClearFinished = onClearFinishedTransfers,
             )
         }
     }
-}
-
-/**
- * What Home's setup card still lists. [appsShared]: whether paired PCs may get the
- * installed apps list (always outside the Play build, where it has its own disclosure).
- */
-internal fun countMissingHomePermissions(state: CoreState, appsShared: Boolean = true): Int {
-    var missingCount = 0
-    if (!appsShared) missingCount++
-    if (!state.backgroundUnrestricted) missingCount++
-    if (!state.notificationAccess) missingCount++
-    if (!state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)) {
-        missingCount++
-    }
-    // Nothing to turn on where the system won't run Assist (#541).
-    if (!state.inputAccess && !state.assistBlocked &&
-        !state.hasElevatedCapability(app.nectarlink.services.client.NectarlinkServiceContract.CAP_INPUT_INJECTION)
-    ) {
-        missingCount++
-    }
-    if (!state.smsAccess) missingCount++
-    if (!state.callAccess) missingCount++
-    if (!state.contactsAccess) missingCount++
-    if (!state.photoAccess) missingCount++
-    return missingCount
 }

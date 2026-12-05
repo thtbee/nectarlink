@@ -446,10 +446,13 @@ On Android, tap **Settings** in the floating bottom dock. You can view all setti
 
 #### Customizing Home on Android
 
-Each paired device keeps its own Home layout, while live banners, incoming requests, setup cards, the send queue and active transfers always stay in a fixed stack at the top.
+Each paired device keeps its own Home layout. The PC card comes first, with the PC's name as its title, then **Control** and **Now playing**. Live banners and incoming requests always show above the cards. Setup cards, the send queue and transfers sit under the PC card and the **Control** and **Now playing** cards right after it; on a Home you arranged, they sit under the PC card wherever you put it.
+
+- **Permissions & setup:** The **×** hides the card until something it hasn't listed before needs setting up, with **Undo**. **Settings › Permissions** always lists everything.
+- **Transfers:** **Clear** takes sent, received, failed and cancelled transfers off the card. Ones still going stay, and the card goes once nothing is left. Your files and the Timeline keep them.
 
 - **Device chips:** When two or more devices are paired, chips at the top of Home switch between them without losing each device's card order.
-- **Quick changes without edit mode:** Tap a card's header to fold or unfold it. Long-press a card's header to change its size (**S**, **M**, **L**), toggle **Hide when nothing plays** on **Now playing**, open **Choose what it shows** on **Control**, **Send** or **System & power**, **Hide from Home** (with **Undo**), or open **Edit Home**.
+- **Quick changes without edit mode:** Tap a card's header to fold or unfold it. Long-press a card's header to change its size (**S**, **M**, **L**), toggle **Hide when nothing plays** on **Now playing**, open **Choose what it shows** on **Control**, **Send** or **System & power**, **Hide from Home** (with **Undo**), or open **Edit Home**. The device's own card (the PC, phone or tablet) has no header outside **Edit Home**; change its size there.
 - **Edit Home:** Tap the pencil button at the top of Home to reorder cards with up/down buttons, resize them, choose which actions appear inside a card, hide or add cards from **Add cards** (which also lists every card on Home with Move up, Move down and Hide), undo or redo up to 50 steps, reset to the default layout, or apply the layout to all paired PCs (when two or more PCs are paired). Tap **Done** or press Back when finished; an **Undo** bar lets you revert the whole edit session.
 - **TalkBack:** In normal mode every card offers **Hide from Home** and **Edit Home** custom actions. In edit mode each card announces its position and size and offers **Move up**, **Move down**, **Make smaller**, **Make larger**, **Choose what it shows** and **Hide from Home** actions.
 

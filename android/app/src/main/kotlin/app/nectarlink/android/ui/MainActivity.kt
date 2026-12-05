@@ -1167,6 +1167,7 @@ private fun App(
                                     onPauseTransfer = core::pauseTransfer,
                                     onResumeTransfer = core::resumeTransfer,
                                     onAcceptTransfer = core::acceptTransfer,
+                                    onClearFinishedTransfers = core::clearFinishedTransfers,
                                     onCancelQueueItem = core::cancelQueueItem,
                                     onCancelAllQueueItems = { core.cancelAllQueueItems(null) },
                                     onRetryQueueItem = core::retryQueueItem,

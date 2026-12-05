@@ -62,8 +62,12 @@ change things that need a step from you, and its notes say so.
 - **Arrange Home on Android.** On the phone, the PC card now splits into **PC**, **Control**,
   **Send**, **Sound** and **System & power** cards alongside **Now playing**, **LocalSend**,
   **Clipboard history** and **Timeline**, with device chips at the top when two or more devices
-  are paired. Live banners, requests, setup prompts, the send queue and transfers stay in a fixed
-  stack above the cards. Tap the pencil button to open **Edit Home**, or long-press any card's
+  are paired. The PC card comes first, with the PC's name as its title, then **Control** and
+  **Now playing**. Live banners and requests stay above the cards; setup prompts, the send queue
+  and transfers sit under the PC card and the controls after it, also on a Home you already
+  arranged. The **×** on **Permissions & setup** hides it until something new needs setting up
+  (**Settings › Permissions** still lists everything), and **Clear** on **Transfers** takes off
+  the finished ones. Tap the pencil button to open **Edit Home**, or long-press any card's
   header to resize (**S** / **M** / **L**), hide (with **Undo**), choose which buttons appear on
   **Control**, **Send** or **System & power**, or toggle **Hide when nothing plays** on **Now
   playing** (on by default). **Add cards** also works as a full list editor, every device keeps

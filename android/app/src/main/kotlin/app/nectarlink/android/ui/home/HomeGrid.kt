@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
@@ -90,6 +91,11 @@ internal fun LazyListScope.homeCardsList(
     onPcMediaCommand: (pc: String, player: String, action: MediaAction, position: ULong?) -> Unit,
     onPhoneMediaCommand: (player: String, action: MediaAction, position: ULong?) -> Unit,
     onPickPcOutput: (pc: String, output: String) -> Unit,
+    /**
+     * Home's setup prompts and transfers, placed after the lead cards
+     * ([HomeLayoutRules.leadCardCount]); null while editing.
+     */
+    afterLeadCards: (LazyListScope.() -> Unit)? = null,
 ) {
     val autoHiddenIds = computeAutoHiddenIds(
         layout = layout,
@@ -100,13 +106,10 @@ internal fun LazyListScope.homeCardsList(
     val effectiveAutoHidden = if (editing) emptySet() else autoHiddenIds
     val visibleCards = HomeLayoutRules.visibleReadingOrder(layout, autoHiddenIds = effectiveAutoHidden)
     val totalVisible = visibleCards.size
+    val leadCount = HomeLayoutRules.leadCardCount(visibleCards.map { it.id })
 
-    itemsIndexed(
-        items = visibleCards,
-        key = { _, card -> "home_card_${card.id}" },
-        contentType = { _, card -> "home_card_${card.id}" },
-    ) { index, entry ->
-        val spec = HomeLayoutRules.specFor(kind, entry.id) ?: return@itemsIndexed
+    val cardItem: @Composable LazyItemScope.(index: Int, entry: HomeCardEntry) -> Unit = cardItem@{ index, entry ->
+        val spec = HomeLayoutRules.specFor(kind, entry.id) ?: return@cardItem
         val title = stringResource(homeCardTitleRes(entry.id))
         val isGhost = editing && entry.id in autoHiddenIds
         val ghostNote = if (isGhost) ghostNoteFor(entry.id) else null
@@ -169,6 +172,8 @@ internal fun LazyListScope.homeCardsList(
             totalVisible = totalVisible,
             editing = editing,
             heroSurface = entry.id == HomeCardIds.PC,
+            // The device card's own name is its title (as on the desktop).
+            showHeader = entry.id != HomeCardIds.PC && entry.id != HomeCardIds.PEER,
             highlighted = isHighlighted,
             flashTrigger = if (flashCardId == entry.id) flashTick else 0,
             ghostNote = ghostNote,
@@ -287,6 +292,20 @@ internal fun LazyListScope.homeCardsList(
             }
         }
     }
+
+    itemsIndexed(
+        items = visibleCards.subList(0, leadCount),
+        key = { _, card -> "home_card_${card.id}" },
+        contentType = { _, card -> "home_card_${card.id}" },
+    ) { index, entry -> cardItem(index, entry) }
+
+    afterLeadCards?.invoke(this)
+
+    itemsIndexed(
+        items = visibleCards.subList(leadCount, totalVisible),
+        key = { _, card -> "home_card_${card.id}" },
+        contentType = { _, card -> "home_card_${card.id}" },
+    ) { index, entry -> cardItem(leadCount + index, entry) }
 
     if (HomeLayoutRules.isEmptyHome(layout, kind)) {
         item(key = "home_empty_state", contentType = "empty_home") {

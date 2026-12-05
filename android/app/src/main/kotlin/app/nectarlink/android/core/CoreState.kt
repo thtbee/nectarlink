@@ -641,6 +641,9 @@ fun Transfer.isFinished(): Boolean =
         status !is app.nectarlink.core.TransferStatus.Waiting &&
         status !is app.nectarlink.core.TransferStatus.Paused
 
+/** The transfers left on Home after Clear: the ones still going or waiting for an answer. */
+fun List<Transfer>.withoutFinished(): List<Transfer> = filterNot { it.isFinished() }
+
 internal fun PairedDevice.toDevice() = Device(
     id = id,
     name = info.name,
