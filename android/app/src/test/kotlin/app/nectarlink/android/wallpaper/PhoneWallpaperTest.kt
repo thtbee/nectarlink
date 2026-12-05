@@ -3,6 +3,7 @@ package app.nectarlink.android.wallpaper
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,6 +11,35 @@ import org.junit.Test
 class PhoneWallpaperTest {
     private val android12 = 32
     private val android13 = 33
+
+    @Test
+    fun samsungLayeredAndImageWallpaperServicesAreNotTreatedAsLive() {
+        assertFalse(PhoneWallpaper.isLiveService(null, null))
+        assertFalse(
+            PhoneWallpaper.isLiveService(
+                "com.samsung.android.wallpaper.live",
+                "com.samsung.android.wallpaper.live.layered.LayeredWallpaperService",
+            ),
+        )
+        assertFalse(
+            PhoneWallpaper.isLiveService(
+                "com.android.systemui",
+                "com.android.systemui.wallpapers.ImageWallpaper",
+            ),
+        )
+        assertTrue(
+            PhoneWallpaper.isLiveService(
+                "io.wallpaperengine.weclient",
+                "io.wallpaperengine.weclient.WallpaperService",
+            ),
+        )
+        assertTrue(
+            PhoneWallpaper.isLiveService(
+                "net.nurik.roman.muzei",
+                "com.google.android.apps.muzei.MuzeiWallpaperService",
+            ),
+        )
+    }
 
     @Test
     fun aLiveWallpaperIsNeverSentWhateverTheAccess() {

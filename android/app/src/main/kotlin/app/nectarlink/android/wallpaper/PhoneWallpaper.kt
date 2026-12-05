@@ -111,6 +111,13 @@ class PhoneWallpaper(
     companion object {
         private const val TAG = "PhoneWallpaper"
 
+        /**
+         * Samsung One UI's system wallpaper host: wraps ordinary static Gallery
+         * photos (such as `LayeredWallpaperService`) while still serving the
+         * photo through `WallpaperManager.getWallpaperFile(FLAG_SYSTEM)`.
+         */
+        private const val SAMSUNG_WALLPAPER_PACKAGE = "com.samsung.android.wallpaper.live"
+
         /** Offered to PCs by every phone that answers `wallpaper.watch`. */
         const val CAPABILITY = "wallpaper.send"
 
@@ -131,6 +138,19 @@ class PhoneWallpaper(
         val QUALITIES = listOf(82, 72, 62, 52, 42)
 
         private const val CHANGE_SETTLE_MS = 1_000L
+
+        /**
+         * Whether a `WallpaperInfo` component is a live wallpaper with no static
+         * picture to read. Android's `ImageWallpaper` and Samsung One UI's
+         * `com.samsung.android.wallpaper.live` host static Gallery photos too,
+         * so they aren't rejected up front.
+         */
+        fun isLiveService(packageName: String?, serviceName: String?): Boolean {
+            if (packageName.isNullOrEmpty()) return false
+            if (packageName == SAMSUNG_WALLPAPER_PACKAGE) return false
+            if (serviceName == "ImageWallpaper" || serviceName?.endsWith(".ImageWallpaper") == true) return false
+            return true
+        }
 
         /**
          * Why the wallpaper can't be sent, or null when it can be read.
@@ -206,7 +226,14 @@ class PhoneWallpaper(
             val app = context.applicationContext
             val manager = runCatching { WallpaperManager.getInstance(app) }.getOrNull()
                 ?: return without(NONE)
-            val live = runCatching { manager.wallpaperInfo != null }.getOrDefault(false)
+            val info = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    manager.getWallpaperInfo(WallpaperManager.FLAG_SYSTEM)
+                } else {
+                    manager.wallpaperInfo
+                }
+            }.getOrNull()
+            val live = isLiveService(info?.packageName, info?.serviceName)
             val photosPermission = ContextCompat.checkSelfPermission(app, Manifest.permission.READ_EXTERNAL_STORAGE) ==
                 PackageManager.PERMISSION_GRANTED
             blockedBy(
@@ -229,7 +256,7 @@ class PhoneWallpaper(
             } catch (e: OutOfMemoryError) {
                 Log.w(TAG, "the wallpaper is too big to read", e)
                 null
-            } ?: return without(NONE)
+            } ?: return without(if (info != null) LIVE else NONE)
 
             val jpeg = try {
                 firstThatFits(QUALITIES.asSequence().map { quality -> encode(picture, quality) })
@@ -262,18 +289,33 @@ class PhoneWallpaper(
         /** The wallpaper's own file, decoded no bigger than needed; null when it has none (the built-in one). */
         private fun fromFile(manager: WallpaperManager, width: Int, height: Int): Bitmap? {
             val file = manager.getWallpaperFile(WallpaperManager.FLAG_SYSTEM) ?: return null
-            return file.use { descriptor ->
+            val options = BitmapFactory.Options()
+            var seeked = false
+            val decodedFromFirst = file.use { descriptor ->
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeFileDescriptor(descriptor.fileDescriptor, null, bounds)
                 if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-                val options = BitmapFactory.Options().apply {
-                    inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, width, height)
+                options.inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, width, height)
+                // Some OEMs (Samsung One UI's LayeredWallpaperService) serve
+                // the wallpaper over a pipe, where lseek fails with ESPIPE;
+                // open a fresh descriptor below when that happens.
+                seeked = runCatching {
+                    android.system.Os.lseek(descriptor.fileDescriptor, 0L, android.system.OsConstants.SEEK_SET)
+                }.isSuccess
+                if (seeked) {
+                    BitmapFactory.decodeFileDescriptor(descriptor.fileDescriptor, null, options)
+                } else {
+                    null
                 }
-                // The descriptor was read once already: back to the start.
-                android.system.Os.lseek(descriptor.fileDescriptor, 0L, android.system.OsConstants.SEEK_SET)
-                val decoded = BitmapFactory.decodeFileDescriptor(descriptor.fileDescriptor, null, options) ?: return null
-                fit(decoded, width, height)
             }
+            val decoded = if (seeked) {
+                decodedFromFirst
+            } else {
+                manager.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)?.use { descriptor ->
+                    BitmapFactory.decodeFileDescriptor(descriptor.fileDescriptor, null, options)
+                }
+            } ?: return null
+            return fit(decoded, width, height)
         }
 
         /** The wallpaper as Android draws it (the built-in one has no file). */
