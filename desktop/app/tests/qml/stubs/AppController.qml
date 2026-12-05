@@ -166,6 +166,12 @@ QtObject {
     function askPeer(device, what) { asks = asks.concat([device + "|" + what]) }
     function openPhoneStorage(device) {}
     function unlockNeedsProgramFiles() { return false }
+    // Why a device can't unlock this PC, by device ID ("" when it can).
+    property var unlockUnavailableFor: ({})
+    function unlockUnavailable(device) { return unlockUnavailableFor[device] || "" }
+    function unlockSetUp(device) { return false }
+    function setUpUnlock(device, password) {}
+    signal unlockResult(string device, string result)
 
     // Open a link on another PC (#731): what's copied, and "<device>|<link>"
     // for each link sent. Web and geo: links count as links here.

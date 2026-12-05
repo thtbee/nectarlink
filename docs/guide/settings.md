@@ -275,7 +275,7 @@ Per paired device:
 | Switch | Default | What It Controls |
 | :--- | :--- | :--- |
 | **Lock, sleep & wake PC** (`pc_actions`) | **On** | Allowing this phone to lock or sleep this PC and receive its MAC addresses for Wake-on-LAN. |
-| **Unlock this PC with the phone** *(Windows and Linux)* | **Off** | Unlocks the lock screen with your fingerprint on the phone, once the phone allows it for this PC too. On Windows it asks for the Windows password once and needs NectarLink in Program Files. |
+| **Unlock this PC with the phone** *(Windows and Linux)* | **Off** | Unlocks the lock screen with your fingerprint on the phone, once the phone allows it for this PC too. On Windows it asks for the Windows password once and needs NectarLink in Program Files. A phone that can't do it gets one line saying why instead, such as needing Android 11 or later and a fingerprint Android counts as strong. |
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |

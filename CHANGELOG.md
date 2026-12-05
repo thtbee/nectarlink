@@ -546,6 +546,11 @@ change things that need a step from you, and its notes say so.
   the phone app now checks that it still answers, and when it doesn't, starts it again or shows
   Try again. Thanks to [@MedAICodes](https://github.com/MedAICodes) for reporting it
   ([#528](https://github.com/thtbee/nectarlink/issues/528)).
+- **Unlock this PC with the phone is back in Settings.** Since Settings went by feature, the
+  row could go missing from **Lock, unlock and wake**, with a blank space left in the phone's card
+  where it should be. It shows again whenever the phone can unlock this PC. When it can't, the card
+  says why in one line instead, such as the phone needing Android 11 or later and a fingerprint
+  Android counts as strong.
 - **The Font list shows each font once, and a picked font is no longer italic.** Fonts such as
   Google Sans Flex were listed once for every face ("Black", "ExtraBold Italic" and so on), and
   picking the font could turn the whole app italic. The list now has one entry per font, without

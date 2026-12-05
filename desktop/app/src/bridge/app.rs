@@ -458,6 +458,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "unlockNeedsProgramFiles"]
         fn unlock_needs_program_files(self: &AppController) -> bool;
+        /// Why `device` can't unlock this PC, for the line Settings shows in
+        /// place of the Unlock row: "" when it can, "phone" when the phone
+        /// offers no key behind a strong biometric, "linux_setup" when this
+        /// Linux PC's screen-lock part isn't running, or "platform" off
+        /// Windows and Linux.
+        #[qinvokable]
+        #[cxx_name = "unlockUnavailable"]
+        fn unlock_unavailable(self: &AppController, device: &QString) -> QString;
         /// Unlock with phone: sets the signed-in Windows user up with `device`,
         /// checking `password` with Windows first. Answers with `unlockResult`.
         #[qinvokable]
@@ -828,6 +836,31 @@ enum ToastAction {
 }
 
 static LAST_TOAST_ACTION: OnceLock<Mutex<Option<ToastAction>>> = OnceLock::new();
+
+/// Why `peer` can't unlock this PC (#36), or `None` when it can: the phone
+/// keeps no key behind a strong biometric ("phone"), this Linux PC's
+/// screen-lock part isn't running ("linux_setup"), or this isn't Windows or
+/// Linux ("platform").
+#[cfg(windows)]
+fn why_no_unlock(node: &nectarlink_core::Node, peer: DeviceId) -> Option<&'static str> {
+    (!node.peer_offers(peer, nectarlink_core::unlock::KEY)).then_some("phone")
+}
+
+#[cfg(target_os = "linux")]
+fn why_no_unlock(node: &nectarlink_core::Node, peer: DeviceId) -> Option<&'static str> {
+    if !node.peer_offers(peer, nectarlink_core::linux_unlock::KEY) {
+        Some("phone")
+    } else if !crate::win::phone_unlock::available() {
+        Some("linux_setup")
+    } else {
+        None
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn why_no_unlock(_node: &nectarlink_core::Node, _peer: DeviceId) -> Option<&'static str> {
+    Some("platform")
+}
 
 fn set_last_toast_action(action: Option<ToastAction>) {
     *LAST_TOAST_ACTION.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = action;
@@ -2688,6 +2721,13 @@ impl qobject::AppController {
         needs
     }
 
+    pub fn unlock_unavailable(&self, device: &QString) -> QString {
+        let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else {
+            return QString::default();
+        };
+        QString::from(why_no_unlock(&node, id).unwrap_or_default())
+    }
+
     pub fn set_up_unlock(self: Pin<&mut Self>, device: &QString, password: &QString) {
         #[cfg(windows)]
         if let Some(id) = super::parse_device(device) {
@@ -2763,11 +2803,7 @@ impl qobject::AppController {
     pub fn device_toggles(&self, device: &QString) -> QList<QVariant> {
         let mut list = QList::default();
         let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return list };
-        #[cfg(target_os = "linux")]
-        let unlock_supported =
-            crate::win::phone_unlock::available() && node.peer_offers(id, nectarlink_core::linux_unlock::KEY);
-        #[cfg(not(target_os = "linux"))]
-        let unlock_supported = cfg!(windows) && node.peer_offers(id, nectarlink_core::unlock::KEY);
+        let unlock_supported = why_no_unlock(&node, id).is_none();
         for (name, on) in node.device_toggles(id).unwrap_or_default() {
             // Clipboard receive is controlled from the phone (#453).
             if name == "clipboard_receive" || (name == nectarlink_core::unlock::TOGGLE && !unlock_supported) {
