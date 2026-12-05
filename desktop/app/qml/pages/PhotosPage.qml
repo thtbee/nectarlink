@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import app.nectarlink
@@ -151,15 +150,53 @@ Item {
         return fileClipboard ? canTransfer : (ids.length === 1 && !ids[0].startsWith("video:"))
     }
 
-    function showPhotoMenu(ids, anchor) {
+    // The photos the menu acts on, and the phone they're on.
+    property var menuIds: []
+    property string menuPhone: ""
+    readonly property bool menuReady: menuPhone === page.deviceId && menuIds.length > 0 && !Photos.saving
+    readonly property bool menuConnected: menuReady && page.canTransfer
+
+    // Opens under `anchor` (from the keyboard), or at `x`, `y` in `source`
+    // (a right-click). The app's own menu: Qt's Controls need a style the
+    // Windows installer doesn't ship, and the page didn't load at all.
+    function showPhotoMenu(ids, anchor, source, x, y) {
         if (ids.length === 0 || page.actionDialogOpen)
             return
-        photoMenu.ids = ids.slice()
-        photoMenu.phone = page.deviceId
-        if (anchor) {
-            photoMenu.popup(anchor, 0, anchor.height)
-        } else {
-            photoMenu.popup()
+        page.menuIds = ids.slice()
+        page.menuPhone = page.deviceId
+        const share = Qt.platform.os === "windows" || Qt.platform.os === "osx"
+        const entries = [
+            { key: "open", label: qsTr("Open"), icon: Icons.openExternal,
+              enabled: page.menuReady && page.menuIds.length === 1 },
+            { key: "copy", label: qsTr("Copy"), icon: Icons.copy,
+              enabled: page.menuReady && page.canCopy(page.menuIds), hint: copyShortcut.nativeText },
+            { separator: true },
+            { key: "save", label: qsTr("Save"), icon: Icons.download, enabled: page.menuConnected },
+            { key: "move", label: qsTr("Move"), icon: Icons.send, enabled: page.menuConnected },
+            { key: "saveToFolder", label: qsTr("Save to folder…"), icon: Icons.folder, enabled: page.menuConnected },
+            { key: "share", label: qsTr("Share"), icon: Icons.share, enabled: page.menuConnected && share },
+            { separator: true },
+            { key: "delete", label: qsTr("Delete"), icon: Icons.trash, danger: true, enabled: page.menuConnected }
+        ]
+        if (anchor)
+            photoMenu.openAt(anchor, 0, anchor.height, entries, true)
+        else
+            photoMenu.openAt(source || page, x || 0, y || 0, entries, false)
+    }
+    function photoMenuChosen(key) {
+        const ids = page.menuIds
+        switch (key) {
+        case "open": Photos.openItem(ids[0]); break
+        case "copy": Photos.copyItems(ids); break
+        case "save": Photos.saveItems(ids, ""); break
+        case "move": moveSheet.ask(ids); break
+        case "saveToFolder": saveToFolderPicker.ask(ids); break
+        case "share": Photos.shareItems(ids); break
+        case "delete":
+            deleteSheet.ids = ids.slice()
+            deleteSheet.phone = page.menuPhone
+            deleteSheet.open()
+            break
         }
     }
 
@@ -528,145 +565,6 @@ Item {
         enabled: page.photosActive && page.actionIds.length > 0 && !page.actionDialogOpen
         onActivated: page.showPhotoMenu(page.actionIds,
                                        page.viewerIndex >= 0 ? viewerBar : toolbar)
-    }
-
-    component PhotoMenuItem: Controls.MenuItem {
-        id: action
-        property string iconPath
-        property Shortcut keyBinding: null
-        implicitWidth: implicitContentWidth + leftPadding + rightPadding
-        implicitHeight: Math.max(25, implicitContentHeight + 4)
-        height: visible ? implicitHeight : 0
-        leftPadding: 10
-        rightPadding: 10
-        topPadding: 0
-        bottomPadding: 0
-        hoverEnabled: true
-        background: Rectangle {
-            radius: Theme.radiusSm
-            color: action.highlighted && action.enabled ? Theme.menuHighlight : "transparent"
-            border.width: action.visualFocus ? 1 : 0
-            border.color: Theme.outline
-        }
-        readonly property color foreground: !enabled ? Theme.menuDisabled
-            : highlighted ? Theme.menuHighlightContent : Theme.surfaceContent
-        contentItem: RowLayout {
-            spacing: 8
-            Icon {
-                name: action.iconPath
-                color: action.foreground
-                size: Theme.iconXs
-            }
-            Txt {
-                Layout.fillWidth: true
-                role: "label"
-                size: 12
-                elide: Text.ElideRight
-                text: action.text
-                color: action.foreground
-            }
-            Txt {
-                visible: action.keyBinding !== null
-                role: "label"
-                size: 11
-                text: action.keyBinding ? action.keyBinding.nativeText : ""
-                color: action.foreground
-            }
-        }
-    }
-
-    Controls.Menu {
-        id: photoMenu
-        objectName: "photosContextMenu"
-        popupType: Controls.Popup.Item
-        leftPadding: 4
-        rightPadding: 4
-        topPadding: 4
-        bottomPadding: 4
-        // Qt styles can reserve shadow space outside the popup. This menu draws its own background.
-        leftInset: 0
-        rightInset: 0
-        topInset: 0
-        bottomInset: 0
-        width: Math.min(page.width, Math.max(168, leftPadding + rightPadding + Math.max(
-            photoOpen.implicitWidth, photoCopy.implicitWidth, photoSave.implicitWidth,
-            photoMove.implicitWidth, photoSaveToFolder.implicitWidth, photoShare.implicitWidth,
-            photoDelete.implicitWidth)))
-        background: Rectangle {
-            radius: Theme.radiusSm
-            color: Theme.menuSurface
-            border.width: 1
-            border.color: Theme.outlineVariant
-        }
-        property var ids: []
-        property string phone: ""
-        readonly property bool ready: phone === page.deviceId && ids.length > 0 && !Photos.saving
-        readonly property bool connected: ready && page.canTransfer
-
-        PhotoMenuItem {
-            id: photoOpen
-            iconPath: Icons.openExternal
-            text: qsTr("Open")
-            enabled: photoMenu.ready && photoMenu.ids.length === 1
-            onTriggered: Photos.openItem(photoMenu.ids[0])
-        }
-        PhotoMenuItem {
-            id: photoCopy
-            iconPath: Icons.copy
-            keyBinding: copyShortcut
-            text: qsTr("Copy")
-            enabled: photoMenu.ready && page.canCopy(photoMenu.ids)
-            onTriggered: Photos.copyItems(photoMenu.ids)
-        }
-        Controls.MenuSeparator {
-            topPadding: 2
-            bottomPadding: 2
-            contentItem: Rectangle { implicitHeight: 1; color: Theme.outlineVariant }
-        }
-        PhotoMenuItem {
-            id: photoSave
-            iconPath: Icons.download
-            text: qsTr("Save")
-            enabled: photoMenu.connected
-            onTriggered: Photos.saveItems(photoMenu.ids, "")
-        }
-        PhotoMenuItem {
-            id: photoMove
-            iconPath: Icons.send
-            text: qsTr("Move")
-            enabled: photoMenu.connected
-            onTriggered: moveSheet.ask(photoMenu.ids)
-        }
-        PhotoMenuItem {
-            id: photoSaveToFolder
-            iconPath: Icons.folder
-            text: qsTr("Save to folder…")
-            enabled: photoMenu.connected
-            onTriggered: saveToFolderPicker.ask(photoMenu.ids)
-        }
-        PhotoMenuItem {
-            id: photoShare
-            iconPath: Icons.share
-            text: qsTr("Share")
-            enabled: photoMenu.connected && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
-            onTriggered: Photos.shareItems(photoMenu.ids)
-        }
-        Controls.MenuSeparator {
-            topPadding: 2
-            bottomPadding: 2
-            contentItem: Rectangle { implicitHeight: 1; color: Theme.outlineVariant }
-        }
-        PhotoMenuItem {
-            id: photoDelete
-            iconPath: Icons.trash
-            text: qsTr("Delete")
-            enabled: photoMenu.connected
-            onTriggered: {
-                deleteSheet.ids = photoMenu.ids.slice()
-                deleteSheet.phone = photoMenu.phone
-                deleteSheet.open()
-            }
-        }
     }
 
     Sheet {
@@ -1456,12 +1354,6 @@ Item {
             contentWidth: width
             contentHeight: transferColumn.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
-            Controls.ScrollBar.vertical: Controls.ScrollBar {
-                parent: transferCard
-                y: transferViewport.y
-                height: transferViewport.height
-                x: transferCard.width - width - 2
-            }
 
             Column {
                 id: transferColumn
@@ -1511,8 +1403,29 @@ Item {
                             elide: Text.ElideMiddle
                             text: transferCard.job ? qsTr("To %1").arg(transferCard.job.folder) : ""
                             HoverHandler { id: pathHover }
-                            Controls.ToolTip.visible: truncated && pathHover.hovered
-                            Controls.ToolTip.text: text
+                            Accessible.description: transferCard.job ? transferCard.job.folder : ""
+                            // The whole path while the pointer is on a shortened one.
+                            Rectangle {
+                                visible: destination.truncated && pathHover.hovered
+                                z: 10
+                                x: 0
+                                y: destination.height + 4
+                                width: Math.min(fullPath.implicitWidth + 16, transferCard.width - 26)
+                                height: fullPath.implicitHeight + 10
+                                radius: Theme.radiusSm
+                                color: Theme.menuSurface
+                                border.width: 1
+                                border.color: Theme.outlineVariant
+                                Txt {
+                                    id: fullPath
+                                    x: 8
+                                    y: 5
+                                    width: parent.width - 16
+                                    role: "bodySmall"
+                                    elide: Text.ElideMiddle
+                                    text: destination.text
+                                }
+                            }
                         }
                     }
                 }
@@ -1612,6 +1525,7 @@ Item {
                 }
             }
         }
+        ScrollRail { flick: transferViewport; inset: 2 }
     }
 
     // ---- In-app Photo & Video Viewer Overlay ----
@@ -1794,7 +1708,8 @@ Item {
             clip: true
             TapHandler {
                 acceptedButtons: Qt.RightButton
-                onTapped: page.showPhotoMenu(page.actionIds)
+                onTapped: (point) => page.showPhotoMenu(page.actionIds, null, stage,
+                                                        point.position.x, point.position.y)
             }
             readonly property bool zoomable: page.viewedItem !== null && !page.viewedItem.isVideo
 
@@ -2256,12 +2171,13 @@ Item {
 
             TapHandler {
                 acceptedButtons: Qt.RightButton
-                onTapped: {
+                onTapped: (point) => {
                     if (!tile.selected) {
                         page.clearSelection()
                         page.toggleSelect(tile.itemId, tile.index, false)
                     }
-                    page.showPhotoMenu(page.selectedIds)
+                    page.showPhotoMenu(page.selectedIds, null, tile,
+                                       point.position.x, point.position.y)
                 }
             }
 
@@ -2343,5 +2259,11 @@ Item {
         visible: opacity > 0
         opacity: AppController.highlightTarget === "photos:main" ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
+    }
+
+    ContextMenu {
+        id: photoMenu
+        objectName: "photosContextMenu"
+        onChosen: (key) => page.photoMenuChosen(key)
     }
 }

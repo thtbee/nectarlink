@@ -77,3 +77,27 @@ fn only_links_qml_opens_the_projects_addresses() {
     walk(&dir().join("qml"), &mut found);
     assert!(found.is_empty(), "open these through Links.open: {found:?}");
 }
+
+/// The installed app leaves Qt Quick Controls' styles out (scripts/package.ps1),
+/// so a page that imports QtQuick.Controls loads in the tests, where Qt is whole,
+/// and comes up blank in the app (Photos in 0.1.7-nightly.1). Pages use the app's
+/// own components: ContextMenu, ScrollRail, IconButton's tip.
+#[test]
+fn qml_doesnt_import_qt_quick_controls() {
+    fn walk(dir: &Path, found: &mut Vec<String>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(&path, found);
+            } else if path.extension().is_some_and(|e| e == "qml") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                if text.lines().any(|l| l.trim_start().starts_with("import QtQuick.Controls")) {
+                    found.push(path.display().to_string());
+                }
+            }
+        }
+    }
+    let mut found = Vec::new();
+    walk(&dir().join("qml"), &mut found);
+    assert!(found.is_empty(), "these import QtQuick.Controls, which the app doesn't ship: {found:?}");
+}

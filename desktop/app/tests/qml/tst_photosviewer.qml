@@ -108,26 +108,28 @@ Item {
             compare(Photos.deleted, ["p1"])
         }
 
-        function test_the_context_menu_fits_its_actions() {
+        function test_the_context_menu_lists_its_actions() {
             page.toggleSelect("p0", 0, false)
             page.forceActiveFocus()
             keyClick(Qt.Key_F10, Qt.ShiftModifier)
             const menu = findChild(page, "photosContextMenu")
             tryCompare(menu, "opened", true)
-            const width = menu.width
-            const height = menu.height
-            const backgroundWidth = menu.background.width
-            const backgroundHeight = menu.background.height
-            const items = [0, 1, 3, 4, 5, 6, 8].map(index => menu.itemAt(index))
+            const keys = menu.entries.filter(e => !e.separator).map(e => e.key)
+            compare(keys, ["open", "copy", "save", "move", "saveToFolder", "share", "delete"])
+            compare(menu.entries.filter(e => e.separator).length, 2)
+            verify(menu.entries.find(e => e.key === "delete").danger)
             keyClick(Qt.Key_Escape)
             tryCompare(menu, "opened", false)
-            compare(backgroundWidth, width)
-            compare(backgroundHeight, height)
-            verify(width < 238, "menu width " + width)
-            verify(height < 215, "menu height " + height)
-            for (const action of items) {
-                verify(action.width >= action.implicitWidth, action.text + " fits")
-            }
+        }
+
+        function test_picking_delete_from_the_menu_asks_first() {
+            page.toggleSelect("p0", 0, false)
+            page.showPhotoMenu(page.selectedIds, null, page, 10, 10)
+            const menu = findChild(page, "photosContextMenu")
+            tryCompare(menu, "opened", true)
+            menu.chosen("delete")
+            menu.close()
+            compare(Photos.deleted.length, 0, "nothing goes before the question")
         }
 
         function test_moving_on_forgets_the_question() {
