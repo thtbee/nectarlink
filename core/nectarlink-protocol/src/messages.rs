@@ -2954,7 +2954,7 @@ impl SmsSend {
     pub fn is_valid(&self) -> bool {
         self.sim.as_deref().is_none_or(is_valid_sim_id)
             && (1..=sms::MAX_RECIPIENTS).contains(&self.to.len())
-            && self.to.iter().all(|a| (1..=64).contains(&a.trim().len()))
+            && self.to.iter().all(|a| (1..=64).contains(&a.trim().len()) && !a.chars().any(char::is_control))
             && (!self.body.trim().is_empty() || !self.attachments.is_empty())
             && self.body.len() <= sms::MAX_SEND_BYTES
             && self.attachments.len() <= sms::MAX_ATTACHMENTS
@@ -7523,6 +7523,9 @@ name"
         assert!(!SmsSend { body: "  ".into(), ..send.clone() }.is_valid());
         assert!(!SmsSend { body: "x".repeat(sms::MAX_SEND_BYTES + 1), ..send.clone() }.is_valid());
         assert!(!SmsSend { to: vec!["1".into(); sms::MAX_RECIPIENTS + 1], ..send.clone() }.is_valid());
+        // Control characters would corrupt the NUL-terminated MMS recipient headers.
+        assert!(!SmsSend { to: vec!["+1\u{0}555".into()], ..send.clone() }.is_valid());
+        assert!(!SmsSend { to: vec!["+1\n555".into()], ..send.clone() }.is_valid());
         let with_image = SmsSend {
             body: String::new(),
             attachments: vec![SmsAttachment { mime: "image/png".into(), data: vec![1, 2, 3] }],
