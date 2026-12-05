@@ -10,6 +10,16 @@ At **Medium** and **Large**, the phone card shows the phone's picture, its name,
 
 At **Small**, the phone card is one row, and Now playing gets a card of its own, in the place it had before, with its own sizes and **Hide when nothing plays**.
 
+### The phone's picture
+
+The phone's screen in the picture shows the theme's colors. To show a picture there instead, go to **Settings › Appearance › Phone picture**:
+
+- **Theme** (the default) keeps the theme's look.
+- **Phone's wallpaper** shows each phone's own home-screen wallpaper. The phone sends a small copy when it connects and again when you change its wallpaper. It needs NectarLink 0.1.7 on the phone, and **Photos** on for that phone, on this PC and on the phone. On Android 13 and later the phone needs **All files access** to read its wallpaper; before Android 13 the photos permission is enough. The Google Play version can't read it on Android 13 and later. A live wallpaper keeps the theme's look. Under the setting, each phone that can't show its wallpaper says why.
+- **Custom image…** lets you pick a picture on this PC. It's cut to a phone screen's shape and shown for every phone.
+
+The battery ring and the text on the screen stay readable on any picture, and a new one fades in.
+
 ## Each phone has its own Home
 
 The first time you change a phone's Home, that phone keeps its own layout. A phone you haven't changed uses the default. With two or more phones paired, **Use for all phones** (in the bar you see while customizing) gives every phone the layout you're looking at.

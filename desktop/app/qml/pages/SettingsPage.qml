@@ -3746,6 +3746,15 @@ Item {
                     }
                 }
 
+                // The phone on Home: the theme's look, the phone's own
+                // wallpaper, or a picture from this PC.
+                Card {
+                    width: parent.width
+                    PhonePictureRow {
+                        width: parent.width
+                    }
+                }
+
                 // #813: one section at a time, or all of them on one page.
                 Card {
                     width: parent.width

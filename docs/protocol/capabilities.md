@@ -98,6 +98,7 @@ capability is missing.
 | `beacon.proximity` | Judges whether it's near a PC by the PC's Bluetooth beacon ([proximity](proximity.md) §4) | app update |
 | `beacon.uuid` | Recognises a PC's beacon sent as a rotating service UUID ([proximity](proximity.md) §5) | app update |
 | `proximity.ask` | Offers its "When you're away" settings when a PC asks ([proximity](proximity.md) §2.4) | app update |
+| `wallpaper.send` | Sends its home-screen wallpaper to a PC that shows it on Home, or why it can't ([wallpaper](wallpaper.md)) | app update (reading it needs All files access on Android 13+, the photos permission before) |
 | `camera.capture` | Captures a photo or document scan on request ([Continuity Camera](v0.md#12-continuity-camera-cameracapture)) | camera permission |
 | `perm.ask` | Shows its user where to allow what a paired PC asks for (`perm.ask`, [v0 §7.5](v0.md#75-asking-for-permission-permask)) | app update (0.1.7) |
 | `os.harmony` | Runs on Huawei's HarmonyOS: the Android-based versions (4 and older), or the Android app layer of HarmonyOS 5 and later. Says what the phone is, unlocks nothing | always offered there (0.1.7) |

@@ -263,6 +263,9 @@ internal class GuardedPlatform internal constructor(
 
     override fun setPhoneToggle(id: String, value: PhoneToggleValue): Boolean = guard("setPhoneToggle", false) { inner.setPhoneToggle(id, value) }
 
+    override fun phoneWallpaper(): app.nectarlink.core.PhoneWallpaper =
+        guard("phoneWallpaper", app.nectarlink.core.PhoneWallpaper(jpeg = null, why = "none")) { inner.phoneWallpaper() }
+
     override fun unlockWrap(pc: String, pcName: String, userName: String, user: String, key: ByteArray): ByteArray = guardThrowing(
         "unlockWrap",
         isExpected = { it is UnlockRefusal },

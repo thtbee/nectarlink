@@ -17,6 +17,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("text-size", "appearance"),
     ("font", "appearance"),
     ("text-drawing", "appearance"),
+    ("phone-picture", "appearance"),
     ("island-size", "general"),
     ("toolbar-layout", "screen"),
     ("toolbar-beside", "screen"),

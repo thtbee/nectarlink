@@ -107,6 +107,11 @@ pub mod ffi {
         /// at `quality` (0 to 100); empty when Qt can't read or write it.
         fn shrink_image_jpeg(bytes: &[u8], max_side: i32, quality: i32) -> Vec<u8>;
 
+        /// Re-encodes an image as a `width` × `height` JPEG at `quality`,
+        /// scaled to cover that frame with its middle kept (the phone
+        /// picture's custom image); empty when Qt can't read or write it.
+        fn cover_image_jpeg(bytes: &[u8], width: i32, height: i32, quality: i32) -> Vec<u8>;
+
         /// The image formats Qt can read here, as lowercase file extensions.
         /// Run after the `QGuiApplication` exists.
         fn readable_image_formats() -> Vec<String>;

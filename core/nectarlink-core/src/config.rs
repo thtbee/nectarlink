@@ -642,6 +642,15 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no game controller".into())
     }
 
+    /// This phone's home-screen wallpaper for a PC's Home
+    /// (`docs/protocol/wallpaper.md`): a JPEG of [`crate::wallpaper::MAX_SIDE`]
+    /// pixels and [`crate::wallpaper::MAX_BYTES`] at most, or no picture and
+    /// why (`crate::wallpaper::LIVE` and the rest). Called off the async
+    /// runtime: reading and shrinking the picture may take a moment.
+    fn phone_wallpaper(&self) -> crate::Wallpaper {
+        crate::Wallpaper::without(crate::wallpaper::NONE)
+    }
+
     /// Change one of this phone's quick settings (`phone.toggle.set`,
     /// `docs/protocol/toggles.md`). `id` and `value` have been validated and
     /// checked against this phone's capabilities. `Err` holds a reason for logs.

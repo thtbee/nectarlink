@@ -1662,6 +1662,29 @@ pub struct SmsPart {
     pub size: u64,
 }
 
+/// This phone's home-screen wallpaper for a PC's Home
+/// (docs/protocol/wallpaper.md): a small JPEG, or none and why.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PhoneWallpaper {
+    /// At the screen's shape, within 360 by 780 pixels, and 80 KiB at most
+    /// (a bigger one isn't sent).
+    pub jpeg: Option<Vec<u8>>,
+    /// Without a picture: `"live"` (a live wallpaper), `"access"` (needs All
+    /// files access, or the photos permission before Android 13), `"store"`
+    /// (this build can't read it) or `"none"`. Empty with a picture.
+    pub why: String,
+}
+
+// The picture's bytes stay out of logs: only whether there is one and its size.
+impl std::fmt::Debug for PhoneWallpaper {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PhoneWallpaper")
+            .field("jpeg_len", &self.jpeg.as_ref().map(Vec::len))
+            .field("why", &self.why)
+            .finish()
+    }
+}
+
 /// An attachment's bytes.
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct SmsPartData {
@@ -2991,6 +3014,8 @@ impl Event {
             }
             // A PC's "moves away" rules: nothing for a phone.
             NodeEvent::PhoneWalked { .. } => return None,
+            // Another phone's wallpaper: only a PC shows one.
+            NodeEvent::Wallpaper { .. } => return None,
             NodeEvent::ProximityAsked { pc } => Event::ProximityAsked { id: pc.to_string() },
             NodeEvent::ReconnectChanged { device, on } => {
                 Event::ReconnectChanged { id: device.to_string(), on }
@@ -3405,6 +3430,10 @@ pub trait Platform: Send + Sync {
     /// `"ringer"`, `"flashlight"`, `"volume"`, `"brightness"`, `"wifi"`,
     /// `"bluetooth"`). False if the phone couldn't.
     fn set_phone_toggle(&self, id: String, value: PhoneToggleValue) -> bool;
+    /// A PC shows this phone's wallpaper on its Home: read the home-screen
+    /// wallpaper and shrink it to a JPEG (see [`PhoneWallpaper`]). Called off
+    /// the main thread.
+    fn phone_wallpaper(&self) -> PhoneWallpaper;
     /// Unlock the PC with this phone (ADR 0009), enrolling: ask the owner
     /// ("Let `pc_name` unlock with your fingerprint for `user_name`?"); after a
     /// strong biometric, encrypt `key` with a Keystore key for `pc` and `user`
@@ -4084,6 +4113,10 @@ impl core::Platform for PlatformAdapter {
             core::PhoneToggleValue::Mode(mode) => PhoneToggleValue::Mode { mode: mode.clone() },
         };
         if self.0.set_phone_toggle(id.to_owned(), value) { Ok(()) } else { Err("the phone couldn't".into()) }
+    }
+    fn phone_wallpaper(&self) -> core::Wallpaper {
+        let read = self.0.phone_wallpaper();
+        core::Wallpaper { jpeg: read.jpeg, why: read.why }
     }
     fn storage_list(&self, path: &str) -> Result<Vec<core::StorageEntry>, core::StorageError> {
         let items = self.0.storage_list(path.to_owned())?;
@@ -5850,6 +5883,14 @@ impl NectarlinkNode {
         let node = self.node.clone();
         let toggles: core::PhoneToggles = toggles.into();
         self.run(async move { Ok(node.toggles_changed(toggles).await?) }).await
+    }
+
+    /// This phone's home-screen wallpaper changed, or whether it can be read
+    /// (All files access came or went): the PCs that show it get it again,
+    /// read through `Platform::phone_wallpaper`.
+    pub async fn wallpaper_changed(&self) {
+        let node = self.node.clone();
+        self.run(async move { node.wallpaper_changed().await }).await;
     }
 
     // ---- Continuity Camera ----

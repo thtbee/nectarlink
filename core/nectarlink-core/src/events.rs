@@ -250,6 +250,13 @@ pub enum NodeEvent {
         device: DeviceId,
         options: crate::MirrorStart,
     },
+    /// A phone's home-screen wallpaper arrived (after
+    /// [`Node::watch_wallpaper`](crate::Node::watch_wallpaper), and again
+    /// when it changes): a checked JPEG, or no picture and why.
+    Wallpaper {
+        device: DeviceId,
+        wallpaper: crate::Wallpaper,
+    },
     /// A paired phone's quick settings state (on connect and on change).
     PhoneToggles {
         device: DeviceId,

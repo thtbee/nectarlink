@@ -760,6 +760,50 @@ rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t m
     return result;
 }
 
+rust::Vec<uint8_t> cover_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t width, int32_t height, int32_t quality)
+{
+    rust::Vec<uint8_t> result;
+    if (bytes.empty() || width <= 0 || height <= 0)
+        return result;
+    QByteArray source(reinterpret_cast<const char *>(bytes.data()), static_cast<qsizetype>(bytes.size()));
+    QBuffer input(&source);
+    if (!input.open(QIODevice::ReadOnly))
+        return result;
+    QImageReader reader(&input);
+    // A photo's orientation is in its metadata; the copy has none, so apply it.
+    reader.setAutoTransform(true);
+    // As decode_image: a compressed picture can describe far more pixels than
+    // its bytes suggest.
+    constexpr qint64 MAX_PIXELS = 100000000;
+    const QSize size = reader.size();
+    if (size.isValid() && static_cast<qint64>(size.width()) * size.height() > MAX_PIXELS)
+        return result;
+    QImage image = reader.read();
+    if (image.isNull())
+        return result;
+    // Scaled so it covers the frame, then its middle cut out.
+    image = image.scaled(width, height, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+    const int x = qMax(0, (image.width() - width) / 2);
+    const int y = qMax(0, (image.height() - height) / 2);
+    image = image.copy(x, y, width, height);
+    if (image.hasAlphaChannel()) {
+        QImage flat(image.size(), QImage::Format_RGB32);
+        flat.fill(Qt::black);
+        QPainter painter(&flat);
+        painter.drawImage(0, 0, image);
+        painter.end();
+        image = flat;
+    }
+    QByteArray encoded;
+    QBuffer output(&encoded);
+    if (!output.open(QIODevice::WriteOnly) || !image.save(&output, "JPEG", quality))
+        return result;
+    result.reserve(static_cast<size_t>(encoded.size()));
+    for (char byte : encoded)
+        result.push_back(static_cast<uint8_t>(byte));
+    return result;
+}
+
 rust::Vec<rust::String> readable_image_formats()
 {
     rust::Vec<rust::String> out;

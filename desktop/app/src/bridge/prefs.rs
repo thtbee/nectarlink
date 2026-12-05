@@ -187,6 +187,9 @@ pub mod qobject {
         #[qproperty(QString, font_family, cxx_name = "fontFamily")]
         /// How text is drawn (#785): "auto", "sharp" or "smooth".
         #[qproperty(QString, text_rendering, cxx_name = "textRendering")]
+        /// What the phone picture on Home shows: "theme", "wallpaper" (each
+        /// phone's own) or "custom" (see PhonePicture).
+        #[qproperty(QString, phone_picture, cxx_name = "phonePicture")]
         /// Whether Automatic draws text with the system's renderer, for the
         /// language the app shows, on this OS. Set by the app.
         #[qproperty(bool, default_native_text, cxx_name = "defaultNativeText")]
@@ -748,6 +751,7 @@ pub struct PreferencesRust {
     text_size: i32,
     font_family: QString,
     text_rendering: QString,
+    phone_picture: QString,
     default_native_text: bool,
     system_font: QString,
     recordings_folder: QString,
@@ -945,6 +949,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
             crate::fonts::family_of(&settings.font_family, crate::bridge::native::ffi::font_family_installed);
         self.as_mut().set_font_family(QString::from(&font_family));
         self.as_mut().set_text_rendering(QString::from(&settings.text_rendering));
+        self.as_mut().set_phone_picture(QString::from(&settings.phone_picture));
+        crate::phone_picture::set_mode(&settings.phone_picture);
         self.as_mut().set_system_font(QString::from(&crate::bridge::native::ffi::system_ui_font()));
         self.as_mut().set_rail_devices(rail_devices_json(&settings.rail_devices));
         let start_effective = crate::startup::effective(settings.start_with_windows);
@@ -1362,6 +1368,14 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .release();
         self.as_mut().on_ui_scale_changed(|p| p.save()).release();
         self.as_mut().on_text_size_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_phone_picture_changed(|p| {
+                crate::phone_picture::set_mode(&crate::settings::normalize_phone_picture(&String::from(
+                    &p.phone_picture,
+                )));
+                p.save();
+            })
+            .release();
         self.as_mut().on_font_family_changed(|p| p.save()).release();
         self.as_mut()
             .on_text_rendering_changed(|p| {
@@ -2495,6 +2509,7 @@ impl qobject::Preferences {
             text_size: u16::try_from(p.text_size).unwrap_or(100),
             font_family: crate::settings::normalize_font_family(&String::from(&p.font_family)),
             text_rendering: crate::settings::normalize_text_rendering(&String::from(&p.text_rendering)),
+            phone_picture: crate::settings::normalize_phone_picture(&String::from(&p.phone_picture)),
             keep_screen_off: crate::settings::keep_screen_off_phones(),
             device_nicknames: crate::settings::device_nicknames(),
             pinned_apps: crate::settings::pinned_apps_all(),

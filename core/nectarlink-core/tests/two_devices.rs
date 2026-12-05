@@ -121,6 +121,9 @@ struct RecordingPlatform {
     tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     storage: Mutex<Option<nectarlink_core::FolderStorage>>,
     pc_radio_changes: Mutex<Vec<(Option<bool>, Option<bool>)>>,
+    /// What `phone_wallpaper` reads (none when unset), and how often it's read.
+    wallpaper: Mutex<Option<nectarlink_core::Wallpaper>>,
+    wallpaper_reads: std::sync::atomic::AtomicU32,
 }
 
 impl Platform for RecordingPlatform {
@@ -776,6 +779,14 @@ impl Platform for RecordingPlatform {
     fn set_phone_toggle(&self, id: &str, value: &nectarlink_core::PhoneToggleValue) -> Result<(), String> {
         self.phone_toggles.lock().unwrap().push((id.to_owned(), value.clone()));
         Ok(())
+    }
+    fn phone_wallpaper(&self) -> nectarlink_core::Wallpaper {
+        self.wallpaper_reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.wallpaper
+            .lock()
+            .unwrap()
+            .clone()
+            .unwrap_or_else(|| nectarlink_core::Wallpaper::without(nectarlink_core::wallpaper::NONE))
     }
     fn unlock_from_phone(
         &self,
@@ -8082,6 +8093,96 @@ async fn continuity_camera_respects_photos_toggle() {
     assert_eq!(from, phone_id);
     assert_eq!(id, "req-denied-phone");
     assert!(reason.unwrap_or_default().contains("photos"));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_phones_wallpaper_comes_when_asked_again_on_change_and_respects_both_photos_toggles() {
+    use nectarlink_core::{Wallpaper, wallpaper};
+    use std::sync::atomic::Ordering;
+
+    fn jpeg(fill: u8) -> Vec<u8> {
+        let mut bytes = vec![0xFF, 0xD8, 0xFF, 0xE0];
+        bytes.resize(30_000, fill);
+        bytes
+    }
+    async fn next_wallpaper(pc: &mut TestDevice, phone: nectarlink_core::DeviceId, what: &str) -> Wallpaper {
+        wait_for(pc, what, |e| match e {
+            NodeEvent::Wallpaper { device, wallpaper } if *device == phone => Some(wallpaper.clone()),
+            _ => None,
+        })
+        .await
+    }
+
+    let mut pc = device("PC", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[wallpaper::SEND]).await;
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(1)));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 0, "not read before a PC asks");
+
+    // Asked: it comes right away.
+    with_timeout("watch the wallpaper", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "the wallpaper").await, Wallpaper::picture(jpeg(1)));
+
+    // Changed on the phone: read once and sent again.
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(2)));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "the new wallpaper").await, Wallpaper::picture(jpeg(2)));
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 2);
+
+    // Photos off for this PC on the phone: no picture, and it says why.
+    phone.node.set_device_toggle(pc_id, "photos", false).unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "photos off").await, Wallpaper::without(wallpaper::OFF));
+    phone.node.set_device_toggle(pc_id, "photos", true).unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "photos on again").await, Wallpaper::picture(jpeg(2)));
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 2, "the picture read last is kept");
+
+    // A live wallpaper: no picture, and why.
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::without(wallpaper::LIVE));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(
+        next_wallpaper(&mut pc, phone_id, "a live wallpaper").await,
+        Wallpaper::without(wallpaper::LIVE)
+    );
+
+    // A picture the phone's app made too big never goes out.
+    *phone.platform.wallpaper.lock().unwrap() =
+        Some(Wallpaper::picture(vec![0xFF; wallpaper::MAX_BYTES + 10]));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(
+        next_wallpaper(&mut pc, phone_id, "a picture too big").await,
+        Wallpaper::without(wallpaper::NONE)
+    );
+
+    // Stopped: a change isn't even read.
+    with_timeout("stop watching", pc.node.watch_wallpaper(phone_id, false)).await.unwrap();
+    let reads = phone.platform.wallpaper_reads.load(Ordering::SeqCst);
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(3)));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), reads, "nobody watches");
+
+    // Photos off for the phone on this PC: it doesn't ask.
+    pc.node.set_device_toggle(phone_id, "photos", false).unwrap();
+    assert!(matches!(pc.node.watch_wallpaper(phone_id, true).await, Err(Error::Denied)));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_phone_from_before_wallpapers_isnt_asked() {
+    // A 0.1.6 phone doesn't offer `wallpaper.send`: the PC doesn't send it
+    // a message it would only refuse, and keeps its own look.
+    let mut pc = device("PC", DeviceKind::Desktop).await;
+    let mut phone = device("Older phone", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    assert!(!pc.node.peer_offers(phone_id, nectarlink_core::wallpaper::SEND));
+    assert!(matches!(pc.node.watch_wallpaper(phone_id, true).await, Err(Error::Unsupported)));
+    assert_eq!(phone.platform.wallpaper_reads.load(std::sync::atomic::Ordering::SeqCst), 0);
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;

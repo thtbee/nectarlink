@@ -58,6 +58,7 @@ mod transfer;
 pub mod unlock;
 pub mod usb;
 mod usb_net;
+pub mod wallpaper;
 pub mod webcam;
 pub mod whats_new;
 
@@ -222,6 +223,7 @@ pub use transfer::{
     mark_from_elsewhere, outgoing_paths, safe_file_name, save_received, storable_name,
 };
 pub use usb::{DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, USB_PORT_COUNT};
+pub use wallpaper::Wallpaper;
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};
 
 pub(crate) fn device_id(key: &iroh::PublicKey) -> DeviceId {

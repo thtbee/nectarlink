@@ -501,6 +501,13 @@ change things that need a step from you, and its notes say so.
   card is too narrow for them all, they fold onto a second row. Thanks to
   [@jed84](https://github.com/jed84) for asking
   ([#1084](https://github.com/thtbee/nectarlink/issues/1084)).
+- **Your phone's wallpaper on the PC's Home.** In **Settings › Appearance › Phone picture**, the
+  phone picture on Home can show the theme's look as before, each phone's own home-screen
+  wallpaper, or a picture you pick on the PC. The phone sends a small copy only to a paired PC
+  that asks, and again when you change it. It needs NectarLink 0.1.7 on the phone and **Photos**
+  on for it. On Android 13 and later the phone needs **All files access** to read its wallpaper,
+  so the Google Play version can't send it there. The battery ring stays readable on any
+  picture, and a new one fades in.
 
 ### Fixed
 

@@ -74,6 +74,7 @@ mod phone_files;
 mod phone_install;
 mod phone_mic;
 mod phone_picker;
+mod phone_picture;
 mod phone_sound;
 mod photo_backup;
 mod photos;

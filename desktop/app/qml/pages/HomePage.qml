@@ -1173,6 +1173,9 @@ Item {
                                 animate: home.canAnimateHero
                                 deviceId: home.deviceId
                                 accent: home.accent
+                                // Settings › Appearance › Phone picture: the theme's
+                                // look (""), the phone's wallpaper, or a custom one.
+                                picture: PhonePicture.revision >= 0 ? PhonePicture.source(home.deviceId) : ""
                                 cellBars: home.cellBars
                                 cellType: home.cellType
                                 wifiBars: home.wifiBars

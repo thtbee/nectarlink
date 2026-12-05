@@ -282,6 +282,9 @@ pub(crate) struct Shared {
     pub(crate) calls: crate::calls::Current,
     /// This phone's quick settings state (docs/protocol/toggles.md).
     pub(crate) toggles: crate::toggles::Current,
+    /// Who watches this phone's wallpaper, and which phones this PC asked
+    /// for theirs (docs/protocol/wallpaper.md).
+    pub(crate) wallpaper: crate::wallpaper::State,
     /// This PC's Wake-on-LAN adapter addresses (docs/protocol/actions.md).
     pub(crate) wake_info: crate::actions::CurrentWakeInfo,
     /// This PC's beacon secret once read or made (`crate::beacon`).
@@ -2678,6 +2681,7 @@ impl Node {
             rings: Default::default(),
             calls: Default::default(),
             toggles: Default::default(),
+            wallpaper: Default::default(),
             wake_info: Default::default(),
             beacon_key: Mutex::new(None),
             proximity: Default::default(),
@@ -3482,6 +3486,9 @@ impl Node {
         }
         if toggle == crate::toggles::TOGGLE {
             self.shared.toggles_toggled(peer, enabled);
+        }
+        if toggle == crate::wallpaper::TOGGLE {
+            self.shared.wallpaper_toggled(peer);
         }
         if (toggle == crate::actions::POWER_TOGGLE || toggle == crate::deck::INPUT_TOGGLE)
             && let Some(session) = self.shared.session(&peer)
@@ -5555,6 +5562,25 @@ impl Node {
     ) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::toggles::set(&self.shared, &session, id, value).await
+    }
+
+    // ---- A phone's wallpaper on a PC's Home (docs/protocol/wallpaper.md) ----
+
+    /// PC: asks a connected phone that offers `wallpaper.send` for its
+    /// home-screen wallpaper now and after every change (`on`), or to stop.
+    /// What comes is [`NodeEvent::Wallpaper`]. Asked again on every
+    /// connection: the phone forgets when the session ends. `Denied` while
+    /// this PC's `photos` toggle for the phone is off.
+    pub async fn watch_wallpaper(&self, phone: DeviceId, on: bool) -> Result<()> {
+        let session = self.connected(&phone)?;
+        crate::wallpaper::watch(&self.shared, &session, on).await
+    }
+
+    /// Phone: the home-screen wallpaper changed, or what may be read of it
+    /// (All files access came or went). It's read again and sent to the
+    /// PCs that watch it.
+    pub async fn wallpaper_changed(&self) {
+        crate::wallpaper::changed(&self.shared).await
     }
 
     // ---- Deck (docs/protocol/deck.md) ----

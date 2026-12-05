@@ -93,6 +93,11 @@ rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes);
 // when it can't be read or written.
 rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t max_side, int32_t quality);
 
+// Re-encodes an image as a `width` x `height` JPEG at `quality`: scaled to
+// cover that frame, its middle kept, upright and on black where it was
+// transparent. Empty when it can't be read or written, or is too big to.
+rust::Vec<uint8_t> cover_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t width, int32_t height, int32_t quality);
+
 // The image formats Qt can read here, as lowercase file extensions (`jpg`,
 // `png`). Run after the QGuiApplication exists, so the plugins are found.
 rust::Vec<rust::String> readable_image_formats();

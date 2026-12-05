@@ -608,6 +608,10 @@ internal class PhonePlatform(
     override fun setPhoneToggle(id: String, value: PhoneToggleValue): Boolean =
         toggles().set(id, value)
 
+    // A PC shows this phone's wallpaper on its Home (docs/protocol/wallpaper.md).
+    override fun phoneWallpaper(): app.nectarlink.core.PhoneWallpaper =
+        app.nectarlink.android.wallpaper.PhoneWallpaper.read(context)
+
     override fun storageList(path: String): List<StorageEntry> = storage().list(path)
 
     override fun storageOpenRead(path: String): StorageReadFile = storage().openRead(path)

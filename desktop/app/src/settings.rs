@@ -982,6 +982,20 @@ pub fn normalize_text_rendering(value: &str) -> String {
     if TEXT_RENDERINGS.contains(&value) { value.into() } else { default_text_rendering() }
 }
 
+/// What the phone picture on Home shows (Settings › Appearance): the
+/// theme's own look, each phone's home-screen wallpaper, or one picture
+/// picked on this PC (see crate::phone_picture).
+pub const PHONE_PICTURES: [&str; 3] = ["theme", "wallpaper", "custom"];
+
+fn default_phone_picture() -> String {
+    "theme".into()
+}
+
+/// One of [`PHONE_PICTURES`]; anything else is `theme`.
+pub fn normalize_phone_picture(value: &str) -> String {
+    if PHONE_PICTURES.contains(&value) { value.into() } else { default_phone_picture() }
+}
+
 /// The longest font family name kept: real ones are far shorter.
 const MAX_FONT_FAMILY_CHARS: usize = 200;
 
@@ -1602,6 +1616,9 @@ pub struct Settings {
     /// How text is drawn: one of [`TEXT_RENDERINGS`].
     #[serde(default = "default_text_rendering")]
     pub text_rendering: String,
+    /// What the phone picture on Home shows: one of [`PHONE_PICTURES`].
+    #[serde(default = "default_phone_picture")]
+    pub phone_picture: String,
     /// The phones whose screen stays off for mirroring and app windows, by device ID.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "keep_screen_off")]
     pub keep_screen_off: Vec<String>,
@@ -2010,6 +2027,7 @@ impl Default for Settings {
             text_size: default_percent(),
             font_family: String::new(),
             text_rendering: default_text_rendering(),
+            phone_picture: default_phone_picture(),
             settings_layout: SETTINGS_LAYOUT_SIDEBAR.into(),
             settings_layout_offer: false,
             settings_layout_offer_done: false,
@@ -2124,6 +2142,7 @@ impl Settings {
         }
         self.font_family = normalize_font_family(&self.font_family);
         self.text_rendering = normalize_text_rendering(&self.text_rendering);
+        self.phone_picture = normalize_phone_picture(&self.phone_picture);
         if self.settings_layout != SETTINGS_LAYOUT_ONE_PAGE {
             self.settings_layout = SETTINGS_LAYOUT_SIDEBAR.into();
         }
@@ -2562,6 +2581,7 @@ mod tests {
             text_size: 112,
             font_family: "Microsoft YaHei UI".into(),
             text_rendering: "sharp".into(),
+            phone_picture: "wallpaper".into(),
             keep_screen_off: vec!["abc".to_owned()],
             device_nicknames: std::collections::HashMap::from([("abc".to_owned(), "Work phone".to_owned())]),
             pinned_apps: std::collections::HashMap::from([(
@@ -3246,6 +3266,22 @@ mod tests {
         assert_eq!(old.text_rendering, "auto", "settings saved before the choice existed");
         let odd = Settings { text_rendering: "native".into(), ..Settings::default() }.sanitized();
         assert_eq!(odd.text_rendering, "auto");
+    }
+
+    #[test]
+    fn the_phone_picture_is_the_themes_unless_one_of_the_others_is_chosen() {
+        for kind in PHONE_PICTURES {
+            assert_eq!(normalize_phone_picture(kind), kind);
+        }
+        assert_eq!(normalize_phone_picture("photo"), "theme");
+        assert_eq!(normalize_phone_picture("Wallpaper"), "theme");
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.phone_picture, "theme", "settings saved before the choice existed");
+        assert_eq!(Settings::default().phone_picture, "theme");
+        let odd = Settings { phone_picture: "../x".into(), ..Settings::default() }.sanitized();
+        assert_eq!(odd.phone_picture, "theme");
+        let picked: Settings = serde_json::from_str(r#"{ "phonePicture": "custom" }"#).unwrap();
+        assert_eq!(picked.sanitized().phone_picture, "custom");
     }
 
     #[test]

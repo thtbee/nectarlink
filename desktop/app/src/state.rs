@@ -79,6 +79,9 @@ impl Changes {
     pub const PHONE_INSTALL: Changes = Changes(1 << 31);
     /// The phone's files in the app (kept by crate::phone_files).
     pub const PHONE_FILES: Changes = Changes(1 << 32);
+    /// The phone picture on Home: a phone's wallpaper, the custom picture
+    /// (kept by crate::phone_picture).
+    pub const PHONE_PICTURE: Changes = Changes(1 << 33);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
@@ -680,7 +683,9 @@ impl AppState {
             // Automations act on it; a phone's own word shows by `Proximity`.
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
-            | NodeEvent::ProximityAsked { .. } => Changes::NONE,
+            | NodeEvent::ProximityAsked { .. }
+            // crate::phone_picture keeps it.
+            | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,
             NodeEvent::ClipboardHistoryChanged => Changes::CLIPBOARD | Changes::TIMELINE,
             NodeEvent::TimelineChanged => Changes::TIMELINE,
