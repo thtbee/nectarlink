@@ -317,8 +317,18 @@ Card {
 
         // ---- Compact header row: equalizer indicator + segmented Phone/PC switcher + app label + actions ----
         Item {
+            id: headerBar
+            objectName: "playerHeader"
             width: parent.width
             height: 24
+            // The Phone / PC words show only when they fit with the app's name
+            // beside them; otherwise the switch is its icons. A narrow player
+            // (Now playing beside the phone, a long language) ran the words
+            // over the app name and the buttons.
+            readonly property real room: width - rightHeaderActions.width - 6
+            readonly property real iconPill: Theme.iconXs * 2 + 24 + 2 + 6
+            readonly property bool sourceWords: !card.sourceSwitch
+                || room >= eqBars.width + 6 + iconPill + phoneSegLabel.implicitWidth + pcSegLabel.implicitWidth + 8 + 6 + 48
 
             Row {
                 anchors.left: parent.left
@@ -326,6 +336,7 @@ Card {
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
+                clip: true
 
                 // 3-bar equalizer indicator (settles cleanly without continuous 60fps loop)
                 Row {
@@ -424,6 +435,9 @@ Card {
                                     color: !card.isLocalPc ? Theme.primaryContent : Theme.surfaceContentVariant
                                 }
                                 Txt {
+                                    id: phoneSegLabel
+                                    objectName: "sourceWordPhone"
+                                    visible: headerBar.sourceWords
                                     anchors.verticalCenter: parent.verticalCenter
                                     role: "caption"
                                     size: 10
@@ -468,6 +482,8 @@ Card {
                                     color: card.isLocalPc ? Theme.primaryContent : Theme.surfaceContentVariant
                                 }
                                 Txt {
+                                    id: pcSegLabel
+                                    visible: headerBar.sourceWords
                                     anchors.verticalCenter: parent.verticalCenter
                                     role: "caption"
                                     size: 10
@@ -484,7 +500,10 @@ Card {
 
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(36, parent.width - eqBars.width - sourcePill.width - 16)
+                    // What's left, never more: it used to keep 36 px even with
+                    // none left and ran under the buttons.
+                    width: Math.max(0, parent.width - eqBars.width - sourcePill.width - 12)
+                    visible: width >= 24
                     role: "caption"
                     weight: 600
                     color: card.playing ? Theme.primary : Theme.surfaceContentVariant
