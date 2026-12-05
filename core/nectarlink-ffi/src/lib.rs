@@ -39,8 +39,6 @@ pub struct ScreenRect {
     pub h: f32,
 }
 
-impl Eq for ScreenRect {}
-
 #[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
 pub struct ScreenCorners {
     pub tl: f32,
@@ -48,8 +46,6 @@ pub struct ScreenCorners {
     pub br: f32,
     pub bl: f32,
 }
-
-impl Eq for ScreenCorners {}
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct ScreenShape {
@@ -64,9 +60,7 @@ pub struct ScreenShape {
     pub cutout_path: Option<String>,
 }
 
-impl Eq for ScreenShape {}
-
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct DeviceInfo {
     pub name: String,
     pub kind: DeviceKind,
@@ -127,11 +121,14 @@ pub enum Link {
         /// Over Bluetooth: only light messages go over it.
         #[uniffi(default = false)]
         bluetooth: bool,
+        /// Over the USB cable through the phone's USB tethering, not adb (#726).
+        #[uniffi(default = false)]
+        usb_network: bool,
         rtt_ms: u32,
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct PairedDevice {
     /// The device ID (z-base-32).
     pub id: String,
@@ -199,8 +196,8 @@ pub enum FeatureStatus {
     Locked {
         upgrade: Upgrade,
     },
-    /// `reason`: "deviceKinds", "android:<release>", "windows:<build>" or
-    /// "notOnThisDevice".
+    /// `reason`: "deviceKinds", "android:<release>", "windows:<build>",
+    /// "notOnThisDevice" or "harmonyos".
     Unsupported {
         reason: String,
     },
@@ -585,7 +582,7 @@ pub struct DeviceToggle {
 }
 
 /// Everything the UI needs to know about, as it happens.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum Event {
     DeviceAdded {
         device: PairedDevice,
@@ -839,6 +836,15 @@ pub enum Event {
     /// The PC couldn't start or continue sharing its screen.
     PcMirrorCaptureFailed {
         id: String,
+    },
+    /// Windows shows its secure desktop on the PC whose screen this phone
+    /// views (`on`): a UAC prompt or Ctrl+Alt+Del, or with `locked` the lock
+    /// screen. Its picture holds and input waits until it's answered on the
+    /// PC. `on: false` when the PC's own desktop is back (#1110).
+    PcMirrorSecureScreen {
+        id: String,
+        on: bool,
+        locked: bool,
     },
     /// The persistent outgoing send queue changed.
     QueueChanged,
@@ -1255,6 +1261,10 @@ pub enum MirrorInputEvent {
         action: TouchPhase,
         x: f32,
         y: f32,
+        /// Which finger (#739): 0 unless several are down at once, which only
+        /// a phone offering `mirror.touch.multi` is sent.
+        #[uniffi(default = 0)]
+        pointer: u8,
     },
     /// The mouse wheel, in notches (positive: down / right).
     Scroll {
@@ -1379,7 +1389,7 @@ pub enum TouchPhase {
 impl From<core::MirrorInput> for MirrorInputEvent {
     fn from(input: core::MirrorInput) -> Self {
         match input {
-            core::MirrorInput::Touch { action, x, y } => MirrorInputEvent::Touch {
+            core::MirrorInput::Touch { action, x, y, pointer } => MirrorInputEvent::Touch {
                 action: match action {
                     core::TouchAction::Down => TouchPhase::Down,
                     core::TouchAction::Move => TouchPhase::Move,
@@ -1387,6 +1397,7 @@ impl From<core::MirrorInput> for MirrorInputEvent {
                 },
                 x,
                 y,
+                pointer,
             },
             core::MirrorInput::Scroll { x, y, dx, dy } => MirrorInputEvent::Scroll { x, y, dx, dy },
             core::MirrorInput::Key { key } => MirrorInputEvent::Key { key },
@@ -1401,7 +1412,7 @@ impl From<core::MirrorInput> for MirrorInputEvent {
 impl From<MirrorInputEvent> for core::MirrorInput {
     fn from(input: MirrorInputEvent) -> Self {
         match input {
-            MirrorInputEvent::Touch { action, x, y } => core::MirrorInput::Touch {
+            MirrorInputEvent::Touch { action, x, y, pointer } => core::MirrorInput::Touch {
                 action: match action {
                     TouchPhase::Down => core::TouchAction::Down,
                     TouchPhase::Move => core::TouchAction::Move,
@@ -1409,6 +1420,7 @@ impl From<MirrorInputEvent> for core::MirrorInput {
                 },
                 x,
                 y,
+                pointer,
             },
             MirrorInputEvent::Scroll { x, y, dx, dy } => core::MirrorInput::Scroll { x, y, dx, dy },
             MirrorInputEvent::Key { key } => core::MirrorInput::Key { key },
@@ -1508,6 +1520,9 @@ pub struct MirrorOptions {
     pub sound_only: bool,
     /// Secondary Android user profile that runs `app` (`None` for the main user `0`).
     pub app_user: Option<u32>,
+    /// With `sound_only`: go without the sound rather than show Android's
+    /// screen-capture prompt for it (the PC's app windows, #1061).
+    pub no_prompt: bool,
 }
 
 /// The phone's screen as the pointer the PC's mouse moves sees it, and how
@@ -1539,6 +1554,10 @@ pub struct PhoneApp {
     pub user_id: Option<u32>,
     /// Secondary profile kind (`"work"` or `"clone"`), or `None` for the main user.
     pub profile_kind: Option<String>,
+    /// Turned off on the phone (main user only): listed only when the PC
+    /// asked for these, to turn them on again (#762).
+    #[uniffi(default = false)]
+    pub off: bool,
 }
 
 impl std::fmt::Debug for PhoneApp {
@@ -1547,8 +1566,25 @@ impl std::fmt::Debug for PhoneApp {
             .field("pkg", &self.pkg)
             .field("user_id", &self.user_id)
             .field("profile_kind", &self.profile_kind)
+            .field("off", &self.off)
             .finish_non_exhaustive()
     }
+}
+
+/// How a PC's request for one of the phone's apps went
+/// (`app_manage_requested`, #762).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum AppManageResult {
+    /// Done, and checked.
+    Done,
+    /// The phone's "Manage apps from this PC" switch is off for that PC.
+    SwitchOff,
+    /// The phone never does that to this app.
+    Protected,
+    /// Not on this phone, or not on its Android.
+    Unsupported,
+    /// It tried and it didn't work.
+    Failed,
 }
 
 /// The bytes of a config packet for 16-bit PCM sound.
@@ -1602,6 +1638,9 @@ pub struct SmsThread {
     /// Unix milliseconds.
     pub date: i64,
     pub unread: u32,
+    /// Of the unread, the new ones not yet seen on the phone (with a notification); None when
+    /// the phone can't tell them from the others.
+    pub fresh: Option<u32>,
     /// The contact's photo (one-person conversations): a JPEG of at most 16 KB.
     pub photo: Option<Vec<u8>>,
 }
@@ -1630,6 +1669,29 @@ pub struct SmsPart {
     pub id: String,
     pub mime: String,
     pub size: u64,
+}
+
+/// This phone's home-screen wallpaper for a PC's Home
+/// (docs/protocol/wallpaper.md): a small JPEG, or none and why.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PhoneWallpaper {
+    /// At the screen's shape, within 360 by 780 pixels, and 80 KiB at most
+    /// (a bigger one isn't sent).
+    pub jpeg: Option<Vec<u8>>,
+    /// Without a picture: `"live"` (a live wallpaper), `"access"` (needs All
+    /// files access, or the photos permission before Android 13), `"store"`
+    /// (this build can't read it) or `"none"`. Empty with a picture.
+    pub why: String,
+}
+
+// The picture's bytes stay out of logs: only whether there is one and its size.
+impl std::fmt::Debug for PhoneWallpaper {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PhoneWallpaper")
+            .field("jpeg_len", &self.jpeg.as_ref().map(Vec::len))
+            .field("why", &self.why)
+            .finish()
+    }
 }
 
 /// An attachment's bytes.
@@ -1670,6 +1732,14 @@ pub struct CallSim {
     pub is_default: bool,
 }
 
+/// A PC window that can be viewed on the phone.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PcWindow {
+    pub id: String,
+    pub title: String,
+    pub preview: Vec<u8>,
+}
+
 /// One of a PC's screens, for picking the one to view (`mirror.displays`, #442).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct PcDisplay {
@@ -1679,6 +1749,7 @@ pub struct PcDisplay {
     pub height: u32,
     /// The PC's main screen.
     pub primary: bool,
+    pub preview: Vec<u8>,
 }
 
 /// One call in this phone's call history (docs/protocol/calls.md).
@@ -1740,6 +1811,11 @@ pub struct Call {
     /// (#434): answered, declined and ended through that app's notification.
     #[uniffi(default = None)]
     pub app: Option<String>,
+    /// With `Ringing` and a missed `Ended`: whether this phone's Do Not
+    /// Disturb keeps the call from ringing (#1058); `Some(false)` when it
+    /// rings through. PCs following the phone's DND show no pop-up for it.
+    #[uniffi(default = None)]
+    pub quiet: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
@@ -2477,6 +2553,7 @@ impl From<LinkState> for Link {
                 relayed: path == ConnectionPath::Relay,
                 usb: path == ConnectionPath::Usb,
                 bluetooth: path == ConnectionPath::Bluetooth,
+                usb_network: path == ConnectionPath::UsbNetwork,
                 rtt_ms,
             },
         }
@@ -2922,6 +2999,17 @@ impl Event {
             {
                 Event::PcMirrorCaptureFailed { id: device.to_string() }
             }
+            NodeEvent::MirrorNotice { device, session: core::MIRROR_SCREEN, code }
+                if code == core::MIRROR_NOTICE_PC_SECURE_SCREEN
+                    || code == core::MIRROR_NOTICE_PC_LOCKED
+                    || code == core::MIRROR_NOTICE_PC_DESKTOP_BACK =>
+            {
+                Event::PcMirrorSecureScreen {
+                    id: device.to_string(),
+                    on: code != core::MIRROR_NOTICE_PC_DESKTOP_BACK,
+                    locked: code == core::MIRROR_NOTICE_PC_LOCKED,
+                }
+            }
             NodeEvent::Webcam { device, on } => Event::Webcam { id: device.to_string(), on },
             NodeEvent::CameraCaptureRequested { .. }
             | NodeEvent::CameraCaptureReceived { .. }
@@ -2946,6 +3034,8 @@ impl Event {
             }
             // A PC's "moves away" rules: nothing for a phone.
             NodeEvent::PhoneWalked { .. } => return None,
+            // Another phone's wallpaper: only a PC shows one.
+            NodeEvent::Wallpaper { .. } => return None,
             NodeEvent::ProximityAsked { pc } => Event::ProximityAsked { id: pc.to_string() },
             NodeEvent::ReconnectChanged { device, on } => {
                 Event::ReconnectChanged { id: device.to_string(), on }
@@ -3003,6 +3093,10 @@ pub enum UnlockRefusal {
     /// The key is gone (a fingerprint was added, or app data cleared).
     #[error("key gone")]
     KeyGone,
+    /// The prompt closed without the owner's answer: the system cancelled it,
+    /// or the screen went off or away. Not counted as a refusal (#929).
+    #[error("dismissed")]
+    Dismissed,
 }
 
 // An exception in the app's answer: declined, so nothing it keeps is undone.
@@ -3019,6 +3113,7 @@ impl From<UnlockRefusal> for core::unlock::KeyRefusal {
             UnlockRefusal::Declined => core::unlock::KeyRefusal::Declined,
             UnlockRefusal::Unsupported => core::unlock::KeyRefusal::Unsupported,
             UnlockRefusal::KeyGone => core::unlock::KeyRefusal::KeyGone,
+            UnlockRefusal::Dismissed => core::unlock::KeyRefusal::Dismissed,
         }
     }
 }
@@ -3231,6 +3326,11 @@ pub trait Platform: Send + Sync {
     fn mirror_requested(&self, pc_id: String, options: MirrorOptions) -> bool;
     /// A PC asked to uninstall `pkg` (D349): true once it's gone.
     fn app_uninstall_requested(&self, pc_id: String, pkg: String) -> bool;
+    /// A PC asked to do `action` (`info`, `force_stop`, `clear_data`, `off`
+    /// or `on`) to `pkg`, an app of this phone's main user (#762). The core
+    /// checked the PC may mirror; check the per-PC switch and the apps the
+    /// phone protects, do it, and check it's done. Never log `pkg`.
+    fn app_manage_requested(&self, pc_id: String, pkg: String, action: String) -> AppManageResult;
     /// The PC stopped watching the screen (session 0) or an app window.
     fn mirror_stop_requested(&self, pc_id: String, session: u32);
     /// The PC needs a keyframe.
@@ -3291,8 +3391,9 @@ pub trait Platform: Send + Sync {
     fn camera_capture_requested(&self, pc_id: String, request_id: String, mode: String) -> bool;
     /// The PC cancelled an in-flight Continuity Camera capture request.
     fn camera_capture_cancelled(&self, pc_id: String, request_id: String);
-    /// A PC asked for the apps it may open in windows (launchable ones).
-    fn phone_apps(&self) -> Vec<PhoneApp>;
+    /// A PC asked for the apps it may open in windows (launchable ones);
+    /// with `with_off`, also the launchable ones turned off, marked `off`.
+    fn phone_apps(&self, with_off: bool) -> Vec<PhoneApp>;
     /// A PC asked for the latest conversations, newest first.
     fn sms_threads(&self, limit: u32) -> Vec<SmsThread>;
     /// A PC asked for a conversation's messages before `before` (Unix ms;
@@ -3333,12 +3434,26 @@ pub trait Platform: Send + Sync {
     /// (the phone's number for it) read in the phone's own messages. False
     /// if the phone couldn't.
     fn sms_mark_read(&self, thread: String) -> bool;
+    /// A PC asked to mark the latest received text of the conversation
+    /// `thread` (or the received text `message` names) unread in the phone's
+    /// own messages. False if the phone couldn't.
+    fn sms_mark_unread(&self, thread: String, message: Option<String>) -> bool;
+    /// A PC asked, after its user chose to, to delete the conversation
+    /// `thread` (`messages` empty) or just those of its messages (ids from the
+    /// phone's message list) from the phone's own messages. For a whole
+    /// conversation `before` is the date (ms) of the newest message the PC
+    /// showed: later ones stay. False if the phone couldn't delete them all.
+    fn sms_delete(&self, thread: String, messages: Vec<String>, before: Option<i64>) -> bool;
     /// A PC asked for a message's attachment; null when it's gone.
     fn sms_part(&self, id: String) -> Option<SmsPartData>;
     /// A PC asked to change one of this phone's quick settings (`id`: `"dnd"`,
     /// `"ringer"`, `"flashlight"`, `"volume"`, `"brightness"`, `"wifi"`,
     /// `"bluetooth"`). False if the phone couldn't.
     fn set_phone_toggle(&self, id: String, value: PhoneToggleValue) -> bool;
+    /// A PC shows this phone's wallpaper on its Home: read the home-screen
+    /// wallpaper and shrink it to a JPEG (see [`PhoneWallpaper`]). Called off
+    /// the main thread.
+    fn phone_wallpaper(&self) -> PhoneWallpaper;
     /// Unlock the PC with this phone (ADR 0009), enrolling: ask the owner
     /// ("Let `pc_name` unlock with your fingerprint for `user_name`?"); after a
     /// strong biometric, encrypt `key` with a Keystore key for `pc` and `user`
@@ -3556,6 +3671,22 @@ impl core::Platform for PlatformAdapter {
             Err("the phone couldn't uninstall it".into())
         }
     }
+    fn app_manage_requested(
+        &self,
+        peer: &DeviceId,
+        pkg: &str,
+        action: &str,
+    ) -> Result<(), core::AppManageRefusal> {
+        match self.0.app_manage_requested(peer.to_string(), pkg.to_owned(), action.to_owned()) {
+            AppManageResult::Done => Ok(()),
+            AppManageResult::SwitchOff => Err(core::AppManageRefusal::SwitchOff),
+            AppManageResult::Protected => Err(core::AppManageRefusal::Protected),
+            AppManageResult::Unsupported => Err(core::AppManageRefusal::Unsupported),
+            AppManageResult::Failed => {
+                Err(core::AppManageRefusal::Failed("the phone said it didn't work".into()))
+            }
+        }
+    }
     fn mirror_requested(&self, peer: &DeviceId, options: &core::MirrorStart) -> Result<(), String> {
         let options = MirrorOptions {
             max_size: options.max_size,
@@ -3568,6 +3699,7 @@ impl core::Platform for PlatformAdapter {
             screen_off: options.screen_off,
             sound_only: options.sound_only,
             app_user: options.app_user,
+            no_prompt: options.no_prompt,
         };
         if self.0.mirror_requested(peer.to_string(), options) {
             Ok(())
@@ -3681,10 +3813,10 @@ impl core::Platform for PlatformAdapter {
     fn camera_capture_cancelled(&self, peer: &DeviceId, request_id: &str) {
         self.0.camera_capture_cancelled(peer.to_string(), request_id.to_owned());
     }
-    fn phone_apps(&self) -> Result<Vec<core::PhoneApp>, String> {
+    fn phone_apps(&self, with_off: bool) -> Result<Vec<core::PhoneApp>, String> {
         Ok(self
             .0
-            .phone_apps()
+            .phone_apps(with_off)
             .into_iter()
             .map(|a| core::PhoneApp {
                 pkg: a.pkg,
@@ -3692,6 +3824,7 @@ impl core::Platform for PlatformAdapter {
                 icon: a.icon,
                 user_id: a.user_id.filter(|&u| u > 0),
                 profile_kind: a.profile_kind,
+                off: with_off && a.off,
             })
             .collect())
     }
@@ -3707,6 +3840,7 @@ impl core::Platform for PlatformAdapter {
                 snippet: t.snippet,
                 date: t.date,
                 unread: t.unread,
+                fresh: t.fresh,
                 photo: t.photo,
             })
             .collect())
@@ -3798,6 +3932,20 @@ impl core::Platform for PlatformAdapter {
     }
     fn sms_mark_read(&self, thread: &str) -> Result<(), String> {
         if self.0.sms_mark_read(thread.to_owned()) { Ok(()) } else { Err("not marked read".into()) }
+    }
+    fn sms_mark_unread(&self, thread: &str, message: Option<&str>) -> Result<(), String> {
+        if self.0.sms_mark_unread(thread.to_owned(), message.map(str::to_owned)) {
+            Ok(())
+        } else {
+            Err("not marked unread".into())
+        }
+    }
+    fn sms_delete(&self, thread: &str, messages: &[String], before: Option<i64>) -> Result<(), String> {
+        if self.0.sms_delete(thread.to_owned(), messages.to_vec(), before) {
+            Ok(())
+        } else {
+            Err("not deleted".into())
+        }
     }
     fn sms_part(&self, id: &str) -> Result<(String, Vec<u8>), String> {
         let part = self.0.sms_part(id.to_owned()).ok_or("it's gone")?;
@@ -3985,6 +4133,10 @@ impl core::Platform for PlatformAdapter {
             core::PhoneToggleValue::Mode(mode) => PhoneToggleValue::Mode { mode: mode.clone() },
         };
         if self.0.set_phone_toggle(id.to_owned(), value) { Ok(()) } else { Err("the phone couldn't".into()) }
+    }
+    fn phone_wallpaper(&self) -> core::Wallpaper {
+        let read = self.0.phone_wallpaper();
+        core::Wallpaper { jpeg: read.jpeg, why: read.why }
     }
     fn storage_list(&self, path: &str) -> Result<Vec<core::StorageEntry>, core::StorageError> {
         let items = self.0.storage_list(path.to_owned())?;
@@ -4187,6 +4339,69 @@ impl NectarlinkNode {
     }
 }
 
+/// Events on their way to the app's listener, in order.
+enum Delivery {
+    One(Box<Event>),
+    /// The state of everything after the app fell behind.
+    Many(Vec<Event>),
+}
+
+/// How many deliveries can wait for a busy listener before the core's own
+/// event queue starts to fill (and the app is resynchronized when it lags).
+const DELIVERY_QUEUE: usize = 256;
+
+/// Starts the thread that hands events to the app's listener. The app's code
+/// (JNI on Android) runs there, never on the core's two async workers, so a
+/// slow listener can't hold up connections, and a listener may call back into
+/// blocking functions. The thread ends once the sender is dropped and what was
+/// queued has been delivered.
+fn spawn_event_delivery(
+    listener: Arc<dyn EventListener>,
+) -> std::io::Result<(tokio::sync::mpsc::Sender<Delivery>, std::thread::JoinHandle<()>)> {
+    let (tx, mut rx) = tokio::sync::mpsc::channel::<Delivery>(DELIVERY_QUEUE);
+    let thread = std::thread::Builder::new().name("nectarlink-events".into()).spawn(move || {
+        // An exception thrown by the app's listener comes back as a panic here. One
+        // bad event must not end this thread, or no event would reach the app again.
+        let deliver = |event: Event| {
+            let delivered =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener.on_event(event)));
+            if delivered.is_err() {
+                tracing::error!("the app's event listener failed on an event; carrying on");
+            }
+        };
+        while let Some(batch) = rx.blocking_recv() {
+            match batch {
+                Delivery::One(event) => deliver(*event),
+                Delivery::Many(events) => events.into_iter().for_each(deliver),
+            }
+        }
+    })?;
+    Ok((tx, thread))
+}
+
+/// What an app that fell behind needs to be up to date: every device's state
+/// as it is now, then what it missed that only ever comes as events
+/// (transfers, rings and pairing). Blocking: it reads the database.
+fn resync_events(node: &Node, missed: Vec<NodeEvent>) -> Vec<Event> {
+    let devices = node.paired_devices().unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "can't read paired devices to resynchronize");
+        Vec::new()
+    });
+    let mut events = Vec::with_capacity(devices.len() * 5 + 1 + missed.len());
+    for d in devices {
+        events.push(Event::LinkChanged { id: d.id.to_string(), link: d.link.into() });
+        events.push(Event::WakeInfoChanged { id: d.id.to_string(), can_wake: d.can_wake });
+        events.push(Event::ReconnectChanged { id: d.id.to_string(), on: d.reconnect });
+        events.push(Event::PeerInfoChanged { id: d.id.to_string(), info: d.info.into() });
+        if let Ok(matrix) = node.capabilities(d.id) {
+            events.push(Event::Capabilities { id: d.id.to_string(), features: features(&matrix) });
+        }
+    }
+    events.push(Event::QueueChanged);
+    events.extend(missed.into_iter().filter_map(Event::from_node));
+    events
+}
+
 #[uniffi::export]
 impl NectarlinkNode {
     /// Loads or creates this device's identity and trust store, starts
@@ -4221,53 +4436,41 @@ impl NectarlinkNode {
 
         let mut events = node.events();
         let node_for_events = node.clone();
+        // The thread runs on its own and ends when `delivery` goes.
+        let (delivery, _thread) = spawn_event_delivery(listener).map_err(|e| NectarlinkError::Internal {
+            reason: format!("can't start the event thread: {e}"),
+        })?;
         runtime.spawn(async move {
-            // An exception thrown by the app's listener comes back as a panic here. One
-            // bad event must not end this task, or no event would reach the app again.
-            let deliver = |event: Event| {
-                let delivered =
-                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener.on_event(event)));
-                if delivered.is_err() {
-                    tracing::error!("the app's event listener failed on an event; carrying on");
-                }
-            };
             // What the app was given, so after a lag it gets only what it missed.
             let mut given = core::Resync::new();
             loop {
-                match events.recv().await {
+                let batch = match events.recv().await {
                     Ok(event) => {
                         given.note(&event);
-                        if let Some(ev) = Event::from_node(event) {
-                            deliver(ev);
-                        }
+                        let Some(ev) = Event::from_node(event) else { continue };
+                        Delivery::One(Box::new(ev))
                     }
                     Err(RecvError::Lagged(missed)) => {
                         tracing::warn!(missed, "event listener fell behind; resynchronizing state");
-                        let devices = node_for_events.paired_devices().unwrap_or_else(|e| {
-                            tracing::warn!(error = %e, "can't read paired devices to resynchronize");
-                            Vec::new()
-                        });
-                        for d in devices {
-                            deliver(Event::LinkChanged { id: d.id.to_string(), link: d.link.into() });
-                            deliver(Event::WakeInfoChanged { id: d.id.to_string(), can_wake: d.can_wake });
-                            deliver(Event::ReconnectChanged { id: d.id.to_string(), on: d.reconnect });
-                            deliver(Event::PeerInfoChanged { id: d.id.to_string(), info: d.info.into() });
-                            if let Ok(matrix) = node_for_events.capabilities(d.id) {
-                                deliver(Event::Capabilities {
-                                    id: d.id.to_string(),
-                                    features: features(&matrix),
-                                });
-                            }
-                        }
-                        deliver(Event::QueueChanged);
-                        // Transfers, rings and pairing only ever come as events.
-                        for event in given.missed(node_for_events.latest_state()) {
-                            if let Some(ev) = Event::from_node(event) {
-                                deliver(ev);
+                        // Read here, before any later event is passed on, so the app
+                        // never gets an event older than the state it was just given.
+                        // Off the async workers: the devices come from the database.
+                        let missed = given.missed(node_for_events.latest_state());
+                        let node = node_for_events.clone();
+                        match tokio::task::spawn_blocking(move || resync_events(&node, missed)).await {
+                            Ok(events) => Delivery::Many(events),
+                            Err(e) => {
+                                tracing::warn!(error = %e, "can't read the state to resynchronize");
+                                continue;
                             }
                         }
                     }
                     Err(RecvError::Closed) => return,
+                };
+                // Waits while the app is busy (the broadcast then lags, and the
+                // app is brought up to date as above); ends with the app's thread.
+                if delivery.send(batch).await.is_err() {
+                    return;
                 }
             }
         });
@@ -5467,6 +5670,7 @@ impl NectarlinkNode {
         watch: Option<String>,
         display: Option<u32>,
         sound: bool,
+        window: Option<String>,
     ) -> Result<()> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
@@ -5483,21 +5687,43 @@ impl NectarlinkNode {
             sound_only: false,
             display,
             app_user: None,
+            window,
+            no_prompt: false,
         };
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
     }
 
-    /// A paired PC's screens, the main one first, to pick the one to view;
-    /// empty from a PC that only shares its main one (#442).
-    pub async fn pc_displays(&self, pc_id: String) -> Result<Vec<PcDisplay>> {
+    pub async fn pc_windows(&self, pc_id: String) -> Result<Vec<PcWindow>> {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
         self.run(async move {
             Ok(node
-                .mirror_displays(id)
+                .mirror_windows(id)
                 .await?
                 .into_iter()
-                .map(|d| PcDisplay { id: d.id, width: d.width, height: d.height, primary: d.primary })
+                .map(|w| PcWindow { id: w.id, title: w.title, preview: w.preview })
+                .collect())
+        })
+        .await
+    }
+
+    /// A paired PC's screens, the main one first, to pick the one to view;
+    /// empty from a PC that only shares its main one (#442).
+    pub async fn pc_displays(&self, pc_id: String, want_previews: bool) -> Result<Vec<PcDisplay>> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            Ok(node
+                .mirror_displays_with_previews(id, want_previews)
+                .await?
+                .into_iter()
+                .map(|d| PcDisplay {
+                    id: d.id,
+                    width: d.width,
+                    height: d.height,
+                    primary: d.primary,
+                    preview: d.preview,
+                })
                 .collect())
         })
         .await
@@ -5651,6 +5877,7 @@ impl NectarlinkNode {
                 can_hold: c.can_hold,
             }),
             app: call.app,
+            quiet: call.quiet,
         };
         self.run(async move { Ok(node.call_changed(call).await?) }).await
     }
@@ -5676,6 +5903,14 @@ impl NectarlinkNode {
         let node = self.node.clone();
         let toggles: core::PhoneToggles = toggles.into();
         self.run(async move { Ok(node.toggles_changed(toggles).await?) }).await
+    }
+
+    /// This phone's home-screen wallpaper changed, or whether it can be read
+    /// (All files access came or went): the PCs that show it get it again,
+    /// read through `Platform::phone_wallpaper`.
+    pub async fn wallpaper_changed(&self) {
+        let node = self.node.clone();
+        self.run(async move { node.wallpaper_changed().await }).await;
     }
 
     // ---- Continuity Camera ----
@@ -6150,6 +6385,7 @@ pub fn record_crash(kind: String, location: String, message: String, thread: Opt
         frames: None,
         cause: None,
         build: None,
+        memory: None,
     };
     crash::record(&record);
     core::diag::health::count(core::diag::health::Feature::Crash, core::diag::health::Code::Ok);
@@ -6740,6 +6976,40 @@ pub fn report_reply_max_chars() -> u32 {
 mod tests {
     use super::*;
 
+    /// Records what reaches it, and throws (as an app's exception would) on
+    /// the thread change it's told to.
+    struct Recorder {
+        seen: std::sync::Mutex<Vec<Event>>,
+        throw_on: &'static str,
+    }
+
+    impl EventListener for Recorder {
+        fn on_event(&self, event: Event) {
+            if matches!(&event, Event::SmsChanged { thread: Some(t), .. } if t == self.throw_on) {
+                panic!("the app threw");
+            }
+            self.seen.lock().unwrap().push(event);
+        }
+    }
+
+    fn sms(thread: &str) -> Event {
+        Event::SmsChanged { id: "pc".into(), thread: Some(thread.into()) }
+    }
+
+    #[test]
+    fn events_reach_the_app_in_order_on_their_own_thread_and_survive_an_exception() {
+        let recorder = Arc::new(Recorder { seen: std::sync::Mutex::default(), throw_on: "boom" });
+        let (tx, thread) = spawn_event_delivery(recorder.clone()).unwrap();
+        tx.blocking_send(Delivery::One(Box::new(sms("a")))).unwrap();
+        tx.blocking_send(Delivery::One(Box::new(sms("boom")))).unwrap();
+        tx.blocking_send(Delivery::Many(vec![Event::QueueChanged, sms("b")])).unwrap();
+        tx.blocking_send(Delivery::One(Box::new(sms("c")))).unwrap();
+        // Dropping the sender ends the thread once everything queued is delivered.
+        drop(tx);
+        thread.join().unwrap();
+        assert_eq!(*recorder.seen.lock().unwrap(), vec![sms("a"), Event::QueueChanged, sms("b"), sms("c")]);
+    }
+
     #[test]
     fn errors_map_to_actionable_variants() {
         assert_eq!(NectarlinkError::from(core::Error::Offline), NectarlinkError::Offline);
@@ -6851,6 +7121,25 @@ mod tests {
             modified: 1_700_000_000,
         };
         assert_eq!(entry.kind, "file");
+    }
+
+    #[test]
+    fn the_pcs_secure_desktop_comes_and_goes_on_its_screen_only() {
+        let id = DeviceId([9u8; 32]);
+        let notice = |session, code: &str| {
+            Event::from_node(NodeEvent::MirrorNotice { device: id, session, code: code.into() })
+        };
+        let secure = |on, locked| Some(Event::PcMirrorSecureScreen { id: id.to_string(), on, locked });
+        assert_eq!(notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_SECURE_SCREEN), secure(true, false));
+        assert_eq!(notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_LOCKED), secure(true, true));
+        assert_eq!(notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_DESKTOP_BACK), secure(false, false));
+        assert_eq!(
+            notice(core::MIRROR_SCREEN, core::MIRROR_NOTICE_PC_CAPTURE_FAILED),
+            Some(Event::PcMirrorCaptureFailed { id: id.to_string() })
+        );
+        // An app window's session, or a code this phone doesn't know, says nothing.
+        assert_eq!(notice(3, core::MIRROR_NOTICE_PC_SECURE_SCREEN), None);
+        assert_eq!(notice(core::MIRROR_SCREEN, "something_new"), None);
     }
 }
 

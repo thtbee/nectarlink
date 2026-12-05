@@ -8,13 +8,16 @@ NectarLink includes a built-in diagnostic tool on Windows that automatically det
 
 1. On your PC, open **Settings › Connection**.
 2. Next to **Connection Doctor**, click **Check**.
-3. The `Connection Doctor` inspects four things and shows plain-language results with action buttons:
+3. The `Connection Doctor` inspects these things and shows plain-language results with action buttons:
    - **Windows or Linux Firewall**: Checks whether `nectarlink-desktop` is allowed to receive incoming UDP (QUIC) and mDNS packets (Windows Firewall on Windows, or `ufw` / `firewalld` on Linux). If a firewall rule is missing or blocked, click **Fix** to register the rule (requires Administrator / Polkit approval).
    - **Network Profile and Local Discovery (`Public` vs. `Private` on Windows, `avahi-daemon` on Linux)**: Windows 11 often marks home Wi-Fi networks as **Public** by default, which blocks local device discovery and incoming connections. If your home Wi-Fi is set to **Public**, switch it to **Private** in **Windows Settings › Network & internet › Wi-Fi › `<Your Network>` properties › Network profile type**. On Linux, Connection Doctor also checks that `avahi-daemon` (mDNS), `fusermount3` (phone storage mount), and PipeWire / PulseAudio are available.
    - **Active VPN Interfaces**: Full-tunnel corporate or privacy VPNs often route local subnet traffic (`192.168.x.x` / `10.x.x.x`) into the VPN tunnel so your PC and phone cannot reach each other directly. Enable **Split tunneling** (or "Allow LAN traffic") in your VPN client's settings, or connect your phone over a USB cable (`On USB`), or turn on **Connect over mobile data** on both devices.
    - **Suspected Wi-Fi AP Isolation (Guest / Campus Wi-Fi)**: If your PC can hear your phone's multicast mDNS broadcasts (seen within the last 2 minutes) but every direct QUIC connection attempt times out, your Wi-Fi router has **AP Isolation** (Client Isolation) turned on. AP Isolation is common on hotel, campus, cafe, and "Guest" Wi-Fi networks. To connect on an isolated Wi-Fi network, either switch both devices to your main home Wi-Fi SSID, plug in a USB cable, or turn on **Connect over mobile data** on both devices.
+   - **Reconnecting turned off**: After **Disconnect** or **Stop reconnecting**, the two stay apart on purpose, and the network isn't what's in the way. If it was used on the PC, the Doctor shows **Not reconnecting to `<phone>`**: select **Reconnect** on Home. If it was used on the phone, the PC still reaches the phone but is turned away, and the Doctor shows **`<phone>` is turning this PC away**: on the phone, tap **Reconnect** for this PC.
 
 No shared Wi-Fi at all? Connect the PC to the phone's hotspot or USB tethering. The phone looks for paired PCs there even with only mobile data, and the connection stays between the two devices.
+
+**Test the connection**, below the checks, measures how the PC reaches each connected phone right now: the way it's connected, the round trip, and the speed each way. It takes about five seconds and sends at most 128 MiB each way. Through a relay (**Connect over mobile data**) it measures only the round trip: the speed test could use the phone's mobile data. A slow round trip or speed on Wi-Fi usually means a weak signal or a busy network; try the same test with a USB cable to compare. `nectarlink link-test` does the same from the command line, and `--over-relay` lets it test the speed through a relay too.
 
 ## 2. Phone Disconnects When Its Screen Is Off (Per-OEM Battery Guides)
 
@@ -81,13 +84,15 @@ Many banking apps refuse to run while **Developer options**, USB or Wireless Deb
 2. Pick your banking and payment apps. NectarLink needs `Elevated` set up once, and usage access (tap **Allow** if it asks), to see which app is open.
 3. Open a banking app as usual. NectarLink turns off Developer options, debugging and its accessibility service while it's open, and turns back on exactly what was on when you leave. A notification shows while it's paused, with **Turn back on**.
 
+Whenever Assist is off, whether you turned it off, Pause did, or **Assist only while a PC uses the phone** did, NectarLink also hides its accessibility service from Android, so other apps don't see it installed. To turn Assist on again, start from NectarLink (**Use your PC's mouse and keyboard** in **Settings › Permissions › Control from your PC**): Android's Accessibility settings list it only after NectarLink opens them.
+
 If it still refuses, open it from a shortcut first. NectarLink only notices a banking app once it's on screen, and many check as they start, before that. Tap **Add shortcut** next to the app and open it from that home screen shortcut: NectarLink pauses first, then opens the app. If NectarLink paused for an app you opened another way, its notification says so too.
 
 The pause runs in NectarLink's background service. With **Run in the background** off, NectarLink can't see a banking app open, and the shortcut opens it without pausing; the card says so. Turn it on in **Settings › Background & battery**.
 
 If the card says Android kept some settings on, or didn't let NectarLink turn them off, a banking app may still see them. Turn off **Developer options** and Assist by hand before you open it.
 
-Some apps only mind the accessibility service, and crash or close even when opened from the app drawer. With `Elevated` set up, turn on **Assist only while a PC uses the phone** in the same section: Assist is then on only while a PC shows the phone's screen, an app window, or types on it, and off again about 15 seconds after. That's all `Elevated` still needs Assist for (pressing Send in chat apps, and typing letters outside the basic Latin set).
+Some apps only mind the accessibility service, and crash or close even when opened from the app drawer. With `Elevated` set up, turn on **Assist only while a PC uses the phone** in the same section: Assist is then on only while a PC shows the phone's screen, an app window, or types on it, and off again about 15 seconds after. That's all `Elevated` still needs Assist for (pressing Send in chat apps, and typing letters outside the basic Latin set). The first time you add a banking app to Pause with `Elevated` ready, NectarLink also offers to turn this on with **Turn on** / **Not now** (never on its own, and only once on that phone; you can still change the switch in Settings later).
 
 Some banking apps also check things the pause can't switch off, and NectarLink can't change those:
 
@@ -104,6 +109,15 @@ If plugging your phone into your PC with a USB cable does not trigger USB auto-p
 3. **Approve the RSA key prompt on the phone**: Wake your phone screen when plugging it into the PC, check **Always allow from this computer**, and tap **Allow** on Android's **Allow USB debugging?** dialog.
 4. **Check adb in the Connection Doctor**: The PC reaches a phone on a cable through Android's `adb`. The Doctor says whether it's running, with a **Start adb** button when it isn't, and whether it's missing. NectarLink finds `adb` from Android Studio's SDK folder, `ANDROID_HOME`, `ANDROID_SDK_ROOT` or your `PATH`; if there's none, install Google's platform-tools.
 5. **Declined or failed a moment ago**: after a pairing over USB is declined or fails, the phone pairs over USB only with its pairing screen open for a few minutes. Open **Pair with your PC** on the phone and plug the cable in again. A PC on NectarLink 0.1.5 or older needs that pairing screen open every time, so update it or pair by QR code.
+
+### Home says `USB network`
+
+The phone's **USB tethering** is on, and the connection goes over it rather than through `adb`. It's the same cable, so nothing needs fixing. A few things to know while it's on:
+
+- Android's USB tethering shares the phone's mobile data with the PC, and the PC may send its own internet traffic through the phone. Turn it off on the phone when you don't need it.
+- Windows usually marks the tethering network as **Public**, and the Connection Doctor may suggest making it Private. NectarLink still connects over it (the PC dials the phone), so you can leave it Public.
+- Pairing over USB, `Elevated` over USB and installing the phone app from the PC still need USB debugging.
+- A Mac shows the tethering as an ordinary network, since macOS doesn't say which networks are USB.
 
 ## 6. Troubleshooting Screen Mirroring and Audio
 

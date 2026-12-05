@@ -25,6 +25,24 @@ sed -i.orig -e "s/^version = \"${pattern}\"/version = \"${new}\"/" \
     -e "/path = /s/version = \"${pattern}\"/version = \"${new}\"/" "${manifest}"
 rm -f "${manifest}.orig"
 grep -c "\"${new}\"" "${manifest}" >/dev/null
+# The phone app's version for F-Droid's update checker (android/app/version.properties),
+# which can't run build.gradle.kts: the same version and the code Gradle gives it.
+plain="${new%%+*}"
+IFS=. read -r major minor patch <<<"${plain%%-*}"
+case "${plain}" in
+    *-nightly.*) build="${plain##*-nightly.}" ;;
+    *) build=999 ;;
+esac
+code=$((major * 10000000 + minor * 100000 + patch * 1000 + 10#${build}))
+properties="$(dirname "$0")/../../android/app/version.properties"
+{
+    echo "# The phone app's version, written out for F-Droid's update checker"
+    echo "# (metadata/app.nectarlink.yml), which can't run build.gradle.kts. It follows"
+    echo "# Cargo.toml: .github/scripts/set-version.sh writes both, and the build stops"
+    echo "# when a release's don't match."
+    echo "versionName=${new}"
+    echo "versionCode=${code}"
+} >"${properties}"
 # Our own crates' entries in Cargo.lock follow, so `--locked` builds still
 # pass; no dependency changes version.
 (cd "$(dirname "${manifest}")" && { cargo update --workspace --offline 2>/dev/null || cargo update --workspace; })

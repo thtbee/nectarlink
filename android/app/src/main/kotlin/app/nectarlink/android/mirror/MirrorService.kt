@@ -32,8 +32,10 @@ import app.nectarlink.android.elevated.ElevatedDisplayStream
 import app.nectarlink.services.client.NectarlinkServiceContract
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,12 +68,16 @@ class MirrorService : Service() {
     /** When this session started sharing (elapsed realtime). */
     @Volatile private var startedAtMs = 0L
     private var elevatedDisplayListener: android.hardware.display.DisplayManager.DisplayListener? = null
+    private var resizeChannel: Channel<Triple<Int, Int, Int>>? = null
+    private var resizeJob: Job? = null
     private var sound: SoundCapture? = null
     private var audioDeviceCallback: AudioDeviceCallback? = null
-    private var pcId: String? = null
+    @Volatile private var pcId: String? = null
     private var stayAwake: Boolean = false
     private var screenOff: Boolean = false
     private var soundOnly: Boolean = false
+    /** With [soundOnly]: go without the sound rather than ask for it (#1061). */
+    private var noPrompt: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -106,6 +112,7 @@ class MirrorService : Service() {
         stayAwake = intent.getBooleanExtra(EXTRA_STAY_AWAKE, false)
         screenOff = intent.getBooleanExtra(EXTRA_SCREEN_OFF, false)
         soundOnly = intent.getBooleanExtra(EXTRA_SOUND_ONLY, false)
+        noPrompt = soundOnly && intent.getBooleanExtra(EXTRA_NO_PROMPT, false)
 
         if (isElevated) {
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
@@ -256,6 +263,16 @@ class MirrorService : Service() {
         if (elevatedSocket !== socket) return
         var curW = initW
         var curH = initH
+        resizeJob?.cancel()
+        resizeChannel?.close()
+        val pendingResizes = Channel<Triple<Int, Int, Int>>(Channel.CONFLATED)
+        resizeChannel = pendingResizes
+        resizeJob = scope.launch {
+            for ((nw, nh, ndpi) in pendingResizes) {
+                if (elevatedSocket !== socket) break
+                socket.resize(nw, nh, ndpi)
+            }
+        }
         val displays = getSystemService(android.hardware.display.DisplayManager::class.java)
         val listener = object : android.hardware.display.DisplayManager.DisplayListener {
             override fun onDisplayChanged(displayId: Int) {
@@ -264,10 +281,9 @@ class MirrorService : Service() {
                 if (nw != curW || nh != curH) {
                     curW = nw
                     curH = nh
-                    val sock = elevatedSocket ?: return
-                    Thread {
-                        sock.resize(nw, nh, ndpi)
-                    }.start()
+                    if (elevatedSocket === socket) {
+                        pendingResizes.trySend(Triple(nw, nh, ndpi))
+                    }
                 }
             }
             override fun onDisplayAdded(displayId: Int) {}
@@ -448,11 +464,18 @@ class MirrorService : Service() {
                 return@post
             }
             var created: SoundCapture? = null
+            val quiet = noPrompt
+            val helperRun = app.nectarlink.android.elevated.Elevated.helperGeneration
             val capture = SoundCapture(running, stream) {
-                // Some phones refuse the helper's capture. Screen-capture consent
-                // still works. Not when this was stopped on purpose: `sound` is gone then.
+                // Some phones refuse the helper's capture (Android 17, #518). Screen-capture
+                // consent still works, but isn't asked for with every app window (#1061).
+                // Not when this was stopped on purpose: `sound` is gone then.
                 val current = sound
-                if (soundOnly && running == null && current != null && !current.sentSound) askForSound(pc)
+                if (soundOnly && running == null && current != null && !current.sentSound &&
+                    SoundFallback.failed(quiet, helperRun)
+                ) {
+                    askForSound(pc)
+                }
                 main.post {
                     if (sound === created) {
                         sound = null
@@ -503,10 +526,13 @@ class MirrorService : Service() {
     }
 
     private fun stopSharing() {
+        val stoppedPc = pcId
+        stoppedPc?.let { SoftKeyboardHider.onSessionEnded(it) }
         releaseRotation()
         stayAwake = false
         screenOff = false
         soundOnly = false
+        noPrompt = false
         elevatedStarting = false
         _session.value = MirrorSession()
         StreamPower.set(this, StreamPower.SCREEN, streaming = false)
@@ -514,6 +540,10 @@ class MirrorService : Service() {
             getSystemService(android.hardware.display.DisplayManager::class.java)?.unregisterDisplayListener(it)
         }
         elevatedDisplayListener = null
+        resizeJob?.cancel()
+        resizeJob = null
+        resizeChannel?.close()
+        resizeChannel = null
         elevatedSocket?.let { runCatching { it.close() } }
         elevatedSocket = null
         encoder?.stop()
@@ -556,6 +586,7 @@ class MirrorService : Service() {
         private const val EXTRA_STAY_AWAKE = "stayAwake"
         private const val EXTRA_SCREEN_OFF = "screenOff"
         private const val EXTRA_SOUND_ONLY = "soundOnly"
+        private const val EXTRA_NO_PROMPT = "noPrompt"
 
         /** The service sharing the screen now, if any. */
         @Volatile private var current: MirrorService? = null
@@ -667,6 +698,7 @@ class MirrorService : Service() {
                 .putExtra(EXTRA_STAY_AWAKE, request.stayAwake)
                 .putExtra(EXTRA_SCREEN_OFF, request.screenOff)
                 .putExtra(EXTRA_SOUND_ONLY, request.soundOnly)
+                .putExtra(EXTRA_NO_PROMPT, request.noPrompt)
             return runCatching {
                 ContextCompat.startForegroundService(context, intent)
                 true

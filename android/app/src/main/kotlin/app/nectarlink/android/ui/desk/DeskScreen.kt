@@ -63,10 +63,15 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.remote.RemoteMode
 import app.nectarlink.core.Link
 import app.nectarlink.core.MediaAction
@@ -109,12 +114,15 @@ fun DeskScreen(
         }
     }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var minuteBucket by remember { mutableLongStateOf(System.currentTimeMillis() / 60_000L) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val now = System.currentTimeMillis()
-            minuteBucket = now / 60_000L
-            delay((60_000L - (now % 60_000L)).coerceIn(1_000L, 60_000L))
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                minuteBucket = now / 60_000L
+                delay((60_000L - (now % 60_000L)).coerceIn(1_000L, 60_000L))
+            }
         }
     }
 
@@ -308,10 +316,10 @@ fun DeskScreen(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
-                                            painter = painterResource(R.drawable.ic_music),
+                                            painter = painterResource(NectarIcons.Music),
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp),
+                                            modifier = Modifier.size(NectarIconSize.Md),
                                         )
                                     }
                                 }
@@ -355,9 +363,9 @@ fun DeskScreen(
                                         modifier = Modifier.size(38.dp),
                                     ) {
                                         Icon(
-                                            painterResource(R.drawable.ic_skip_previous),
+                                            painterResource(NectarIcons.SkipPrevious),
                                             contentDescription = stringResource(R.string.media_previous),
-                                            modifier = Modifier.size(18.dp),
+                                            modifier = Modifier.size(NectarIconSize.Sm),
                                         )
                                     }
                                     FilledTonalIconButton(
@@ -379,11 +387,9 @@ fun DeskScreen(
                                         modifier = Modifier.size(42.dp),
                                     ) {
                                         Icon(
-                                            painterResource(
-                                                if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
-                                            ),
+                                            painterResource(NectarIcons.forPlayback(isPlaying)),
                                             contentDescription = stringResource(R.string.deck_default_play_pause),
-                                            modifier = Modifier.size(20.dp),
+                                            modifier = Modifier.size(NectarIconSize.Md),
                                         )
                                     }
                                     FilledTonalIconButton(
@@ -401,9 +407,9 @@ fun DeskScreen(
                                         modifier = Modifier.size(38.dp),
                                     ) {
                                         Icon(
-                                            painterResource(R.drawable.ic_skip_next),
+                                            painterResource(NectarIcons.SkipNext),
                                             contentDescription = stringResource(R.string.media_next),
-                                            modifier = Modifier.size(18.dp),
+                                            modifier = Modifier.size(NectarIconSize.Sm),
                                         )
                                     }
                                 }
@@ -421,12 +427,10 @@ fun DeskScreen(
                                         modifier = Modifier.size(32.dp),
                                     ) {
                                         Icon(
-                                            painterResource(
-                                                if (deckState.muted) R.drawable.ic_sound_off else R.drawable.ic_speaker,
-                                            ),
+                                            painterResource(NectarIcons.forMute(deckState.muted)),
                                             contentDescription = null,
                                             tint = Color(0xFFD1D5DB),
-                                            modifier = Modifier.size(18.dp),
+                                            modifier = Modifier.size(NectarIconSize.Sm),
                                         )
                                     }
                                     val shownVol = (draggingVolume ?: deckState.volume.toFloat()).coerceIn(0f, 100f)
@@ -552,14 +556,17 @@ private fun DeskActionButton(
 
 @Composable
 private fun DeskClockDisplay(style: DeskStyle) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     // Without seconds shown, waking once a minute is enough.
     val step = if (style.seconds) 1_000L else 60_000L
-    LaunchedEffect(step) {
-        while (true) {
-            val current = System.currentTimeMillis()
-            nowMs = current
-            delay((step - (current % step)).coerceIn(100L, step))
+    LaunchedEffect(step, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val current = System.currentTimeMillis()
+                nowMs = current
+                delay((step - (current % step)).coerceIn(100L, step))
+            }
         }
     }
 

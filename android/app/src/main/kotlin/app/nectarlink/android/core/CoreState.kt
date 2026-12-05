@@ -217,6 +217,13 @@ data class CoreState(
     val inputAccess: Boolean = false,
     /** Whether a paired PC tried to inject mouse/keyboard input while input access is off. */
     val remoteInputRequested: Boolean = false,
+    /**
+     * Whether the phone's system won't run the accessibility service at all
+     * (HarmonyOS 5 and later, #541): nothing asks the user to turn it on.
+     */
+    val assistBlocked: Boolean = false,
+    /** Whether the phone runs HarmonyOS 5 or later, where Elevated can't be set up either. */
+    val harmonyNext: Boolean = false,
     /** Whether the user let NectarLink read and send texts (for PCs). */
     val smsAccess: Boolean = false,
     /** Whether the user let NectarLink follow and answer calls (to show them on PCs). */
@@ -419,6 +426,7 @@ data class CoreState(
                 if (oldLink is Link.Online && newLink is Link.Online &&
                     oldLink.relayed == newLink.relayed &&
                     oldLink.usb == newLink.usb &&
+                    oldLink.usbNetwork == newLink.usbNetwork &&
                     oldLink.bluetooth == newLink.bluetooth &&
                     (oldLink.rttMs >= 1u) == (newLink.rttMs >= 1u) &&
                     kotlin.math.abs(oldLink.rttMs.toInt() - newLink.rttMs.toInt()) < 3 &&
@@ -503,7 +511,7 @@ data class CoreState(
         is Event.RemoteInputRequested -> if (devices.any { it.id == event.id && it.isAndroid }) {
             this
         } else {
-            copy(remoteInputRequested = !inputAccess && !elevated)
+            copy(remoteInputRequested = !inputAccess && !elevated && !assistBlocked)
         }
         // PCs only: phones announce their own photos, calls, contacts, texts, toggles, storage, screen and webcam.
         // Live PC audio frames are played directly by PcSpeakerPlayer in Core.
@@ -528,6 +536,7 @@ data class CoreState(
         is Event.PcMirrorFrame,
         is Event.PcMirrorEnded,
         is Event.PcMirrorCaptureFailed,
+        is Event.PcMirrorSecureScreen,
         -> this
     }
 
@@ -619,6 +628,7 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.PcMirrorFrame,
     is Event.PcMirrorEnded,
     is Event.PcMirrorCaptureFailed,
+    is Event.PcMirrorSecureScreen,
     is Event.ProximityAsked,
     -> false
     else -> true
@@ -632,6 +642,9 @@ fun Transfer.isFinished(): Boolean =
         status !is app.nectarlink.core.TransferStatus.Running &&
         status !is app.nectarlink.core.TransferStatus.Waiting &&
         status !is app.nectarlink.core.TransferStatus.Paused
+
+/** The transfers left on Home after Clear: the ones still going or waiting for an answer. */
+fun List<Transfer>.withoutFinished(): List<Transfer> = filterNot { it.isFinished() }
 
 internal fun PairedDevice.toDevice() = Device(
     id = id,

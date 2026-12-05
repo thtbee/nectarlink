@@ -29,7 +29,7 @@ Tap **Control PC** on the Android Home screen. The first time you open it, click
 - **Left-click**: Tap with one finger, or tap the **Left** button below the pad.
 - **Right-click**: Tap with two fingers, or tap the **Right** button.
 - **Middle-click**: Tap the **Middle** button.
-- **Scroll**: Drag two fingers up, down, left, or right.
+- **Scroll**: Drag two fingers up, down, left, or right, or drag one finger on the scroll wheel strip at the pad's right edge. With TalkBack, the strip has **Scroll up** and **Scroll down** actions.
 - **Zoom**: Spread or pinch two fingers.
 - **Task View** and **show the desktop**: Swipe three fingers up or down.
 - **Switch apps**: Swipe three fingers left or right and keep them down to go through the app switcher; lift them to open the app picked.
@@ -41,9 +41,9 @@ Tap **Control PC** on the Android Home screen. The first time you open it, click
 
 #### Air Mouse Mode
 
-- Hold your thumb on the center pad and tilt your phone in the air. NectarLink reads your phone's gyroscope with hand-tremor filtering to move the PC cursor accurately where you point.
+- Hold your thumb on the center pad and tilt your phone in the air, or turn **Keep aiming** on below the pad so you can move the pointer and click **Left** and **Right** with one hand without holding the pad. NectarLink reads your phone's gyroscope with hand-tremor filtering to move the PC cursor accurately where you point, and turns **Keep aiming** off automatically when you leave the app or lock the phone.
 - Tap the pad while holding to left-click, and release the pad to park the cursor. Tap with two fingers to right-click.
-- Drag two fingers on the pad to scroll, up and down or sideways. The cursor holds still while you scroll. (If your phone does not have a gyroscope sensor, NectarLink lets you know and suggests Touchpad mode.)
+- Drag two fingers on the pad to scroll, up and down or sideways, or drag the scroll wheel strip beside the pad. The cursor holds still while you scroll. (If your phone does not have a gyroscope sensor, NectarLink lets you know and suggests Touchpad mode.)
 
 #### Keyboard and Voice Dictation
 
@@ -56,7 +56,7 @@ Switch to **Presentation** mode when giving a talk or slideshow:
 
 - Tap **Next slide** or **Previous** to step through slides. While the Presentation screen is open on your phone, your phone's physical **Volume Up** and **Volume Down** buttons also advance or go back a slide without looking at the screen.
 - Tap **Start show** (`F5`), **End show** (`Esc`), or **Black screen** (`B`) to control PowerPoint, Google Slides, Keynote Web, or PDF presenters.
-- **Hold for laser pointer**: Press and hold the laser button to project a bright, accent-colored laser dot overlay onto your PC monitor that follows how you tilt your phone (via gyroscope) or drag your finger.
+- **Hold for laser pointer**: Press and hold the laser button to project a bright, accent-colored laser dot overlay onto your PC monitor that follows how you tilt your phone (via gyroscope) or drag your finger. On Linux with Wayland the dot needs NectarLink running on X11 for now (see [Known Limitations](known-limitations.md#on-linux)).
 
 #### Screen Mode
 
@@ -66,8 +66,10 @@ With **Share PC screen to phone** and **Remote mouse, keyboard & Deck** on for t
 - In full screen, pick **Touch** to tap where you want to click, or **Mouse** to use a pointer: drag anywhere to move it, tap to click, hold then drag to select, and use two fingers to scroll, zoom the picture or right-click. **Left click** and **Right click** are beside the picture in Mouse mode. The **Touchpad** tab has Windows' three- and four-finger gestures.
 - The buttons stay out of the way: on most phones they sit beside the picture. Where there's no room, tap the small handle at the top edge to show them.
 - **Keyboard** opens a box above the phone's keyboard. What you type goes to the PC as you type it, **Send** presses Enter, and the key beside it deletes. In full screen, closing the phone's keyboard closes the box too.
-- The quality button changes the stream's resolution.
+- **Choose what to share** (on a Windows PC) opens a picker with a preview of each screen. Its **Applications** tab lists the PC's open app windows: pick one and the phone shows only that app, view-only and without sound. If an app closes while you watch, the phone asks you to pick again.
+- The quality button sets the resolution (480p, 720p or 1080p) and the frame rate (15, 30 or 60 fps). The phone's **Settings › Screen** sets what a new stream starts with. If the PC sets its own under **Settings › Screen › This PC's screen on your phones**, the PC's choice wins.
 - On a Windows PC with more than one screen, **Screen** goes to the next one. You can also swipe sideways on the picture with three fingers: left for the next screen, right for the one before. Let go before a quarter of the way to stay where you are. A small bar at the top of the picture shows one shape per screen, with the one on show lit.
+- On Windows, User Account Control prompts, the Ctrl+Alt+Del screen and the lock screen run on Windows' secure desktop, which an app running as your user cannot view or control. While one is up, the phone holds the last picture and says why; once you answer or unlock it on the PC, the picture and control come back on their own. Windows also blocks a normal app from clicking or typing into an elevated (administrator) window until focus moves to a normal window.
 
 #### Gamepad
 
@@ -89,6 +91,8 @@ When your phone is sitting on a stand next to your monitor and you just want to 
 2. While the **Type on phone** card is active on your PC, every keystroke you type (including letters, numbers, Unicode text, **Arrow keys**, **Backspace**, **Enter**, and `Ctrl+V` clipboard paste) goes straight into the focused text field on your phone.
 3. Your phone displays a top banner (**Typing from `<PC>`**) with a one-tap **Stop typing** button, and pressing **Escape** on your PC ends keyboard capture immediately.
 
+With `Assist` running on the phone (including with **Assist only while a PC uses the phone**), NectarLink hides the phone's on-screen keyboard while you type from the PC (through **Type on phone**, screen mirroring, or the mouse over the screen edge) so more of the screen stays visible. The keyboard comes back as soon as you stop typing, close mirroring, leave the phone's screen, disconnect, or after 30 seconds without keys from the PC. Turn off **Hide the phone's keyboard while typing from your PC** in Android **Settings › Permissions › Control from your PC** if you prefer to keep it showing.
+
 #### Your PC's mouse on the phone, over the screen edge (Windows)
 
 With the phone on a stand beside your monitor, the PC's mouse can go over the edge of the screen onto it, like a second screen, with a pointer of the phone's own.
@@ -98,7 +102,7 @@ With the phone on a stand beside your monitor, the PC's mouse can go over the ed
 3. Push the mouse past that edge of the screen. The phone shows a pointer where it came in, and the mouse and keyboard work there: click, scroll, type, Ctrl+C, Ctrl+X, Ctrl+A, and Ctrl+V types what's on the PC's clipboard. Esc is Back, the Windows key is Home, and a mouse's back button is Back.
 4. Move the pointer back past the phone's edge facing the PC to return. **Ctrl+Alt+Esc** brings the mouse back from anywhere, and it comes back by itself if the phone disconnects.
 
-While it's on the phone, Android's pointer acceleration is off (it's given back after), so the PC can follow the pointer. The PC's cursor waits in the middle of the screen it left.
+While it's on the phone, Android's pointer acceleration is off on Android 15 and newer (it's given back after), so the PC can follow the pointer. Older Android speeds the pointer up with fast moves, and Android 13 and older can't tell the PC where it is, so there the mouse comes back only once the pointer can't be anywhere but the edge facing the PC: if it doesn't come back at once, push a little more. The PC's cursor waits in the middle of the screen it left.
 
 #### One mouse and keyboard for two PCs, over the screen edge
 
@@ -141,6 +145,8 @@ When anything plays on your PCs or on the phone, the phone's Home shows **Now pl
 Tap the **Now playing** chevron to fold the card down to one row. To hide it completely, turn off **Show Now playing on Home** under **Settings › Appearance**. Both controls leave playback running.
 
 With **Volume buttons control your PC** on in the phone's Settings, the phone's volume buttons change a playing PC's volume, unless something plays on the phone itself. On Windows they press the PC's own volume keys, so Windows shows its volume pop-up as it would for a key on the PC. The volume slider on the phone sets the level without the pop-up. On Linux and macOS both set the level.
+
+What plays on your PCs also shows in the phone's notifications and media controls. To keep it out of them, turn off **Show PC media in notifications** under **Settings › Features & Data › Control your PC**. **Now playing** in the app and the home-screen widgets keep working. The volume buttons work through that notification's media controls, so with it off, **Volume buttons control your PC** turns off too and can't be changed. Your choice for the volume buttons comes back when you turn the notification on again.
 
 ### The PC's Wi-Fi and Bluetooth on the phone
 
@@ -191,11 +197,11 @@ When the PC is locked, pick **Unlock with phone** on the lock screen and touch t
 
 You can also start from the phone while the PC is locked: tap **Unlock PC** on the PC's card on the phone's Home, or **Power** on the **PC at a glance** widget and then **Unlock PC**. The PC brings up the same fingerprint prompt, without picking NectarLink on the lock screen first.
 
-Each unlock asks for your fingerprint on the phone, which names the PC and the account. It works while you're signed in and the PC is locked, not for the first sign-in after a restart, and only with the phone connected directly (the same network or USB), never through a relay. Your normal password and PIN keep working.
+Each unlock asks for your fingerprint on the phone, which names the PC, and the account too once the phone is unlocked. It works while you're signed in and the PC is locked, not for the first sign-in after a restart, and only with the phone connected directly (the same network or USB), never through a relay. Your normal password and PIN keep working.
 
 If **Unlock PC** doesn't bring up the prompt, the phone says why: unlocking is off on one side, the phone isn't on the PC's network, the PC isn't locked, the PC needs your password once (after a restart, or when nobody has signed in with it since NectarLink started), the account on the PC isn't set up for this phone, or an unlock is already on its way. If it says the PC isn't ready, restart NectarLink on the PC. A PC still on 0.1.6 only says to lock it and use the same network.
 
-How it's kept: the PC stores your password encrypted, and the key to it lives only on the phone, inside its secure hardware, where it needs your fingerprint for every use. A new fingerprint on the phone, turning the switch off on either side, or unpairing ends it; change your Windows password and you set it up again. Five failed tries in 15 minutes pause it for 15 minutes. Microsoft accounts that have no password (Windows Hello PIN only) can't use it.
+How it's kept: the PC stores your password encrypted, and the key to it lives only on the phone, inside its secure hardware, where it needs your fingerprint for every use. A new fingerprint on the phone, turning the switch off on either side, or unpairing ends it; change your Windows password and you set it up again. Five failed tries in 15 minutes pause it for 15 minutes: **Cancel** on the phone, too many wrong fingers, or a prompt nobody answered. A prompt the phone closed by itself doesn't count. Microsoft accounts that have no password (Windows Hello PIN only) can't use it.
 
 ## What the Options Do
 
@@ -205,6 +211,8 @@ How it's kept: the PC stores your password encrypted, and the key to it lives on
 - **Lock, sleep & wake PC** (`Settings › Lock, unlock and wake` on PC, default: **On**): Allows the selected phone to lock or sleep the PC and learn its MAC address for Wake-on-LAN.
 - **Beside this PC** (`Settings › Control` on PC, Windows, default: **Off**): Which side of the PC the phone sits on, for the mouse to go over that edge of the screen onto it. One phone at a time.
 - **Touchpad speed** (`Settings › Features & Data › Control your PC` on Android, default: `1.0x`): Adjusts pointer sensitivity from `0.5x` to `2.5x`.
+- **Show PC media in notifications** (`Settings › Features & Data › Control your PC` on Android, default: **On**): Shows what plays on your PCs in the phone's notifications and media controls. Off also turns off **Volume buttons control your PC**.
+- **Hide the phone's keyboard while typing from your PC** (`Settings › Permissions › Control from your PC` on Android, default: **On**): Uses `Assist` to keep Android's on-screen keyboard hidden while a PC is typing on the phone's screen, restoring it as soon as typing stops, mirroring ends, the connection drops, or after 30 seconds idle.
 
 ## Data and Privacy
 

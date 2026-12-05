@@ -5,24 +5,29 @@
 #![allow(linker_messages)]
 
 #[cfg(windows)]
-use std::sync::atomic::Ordering;
+use std::{
+    panic::{AssertUnwindSafe, catch_unwind},
+    sync::atomic::Ordering,
+};
 
 #[cfg(windows)]
 use windows::{
     Win32::{
-        Foundation::{CLASS_E_CLASSNOTAVAILABLE, E_INVALIDARG, E_POINTER, S_FALSE, S_OK},
+        Foundation::{CLASS_E_CLASSNOTAVAILABLE, E_INVALIDARG, E_POINTER, E_UNEXPECTED, S_FALSE, S_OK},
         Media::MediaFoundation::{MF_VERSION, MFSTARTUP_NOSOCKET, MFStartup},
         System::Com::IClassFactory,
     },
     core::{GUID, HRESULT, IUnknown, Interface},
 };
 
+pub mod channel;
 #[cfg(windows)]
 pub mod gpu;
 pub mod shm;
 #[cfg(windows)]
 pub mod source;
 
+pub use channel::CameraChannel;
 pub use shm::{
     DEFAULT_MAPPING_NAME, LOCAL_MAPPING_NAME, MAX_FRAME_BYTES, MAX_HEIGHT, MAX_WIDTH, SharedFrameMapping,
     bgrx_to_nv12, fit_bgrx_aspect, render_placeholder_bgrx,
@@ -48,24 +53,27 @@ pub unsafe extern "system" fn DllGetClassObject(
     riid: *const GUID,
     ppv: *mut *mut std::ffi::c_void,
 ) -> HRESULT {
-    if ppv.is_null() {
-        return E_POINTER;
-    }
-    unsafe { *ppv = std::ptr::null_mut() };
-    if rclsid.is_null() || riid.is_null() {
-        return E_INVALIDARG;
-    }
-    let clsid = unsafe { *rclsid };
-    if clsid != CLSID_NECTARLINK_VCAM {
-        return CLASS_E_CLASSNOTAVAILABLE;
-    }
-    let _ = unsafe { MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET) };
-    let factory: IClassFactory = VcamClassFactory::new().into();
-    let unk: IUnknown = match factory.cast() {
-        Ok(u) => u,
-        Err(e) => return e.code(),
-    };
-    unsafe { unk.query(riid, ppv) }
+    catch_unwind(AssertUnwindSafe(|| {
+        if ppv.is_null() {
+            return E_POINTER;
+        }
+        unsafe { *ppv = std::ptr::null_mut() };
+        if rclsid.is_null() || riid.is_null() {
+            return E_INVALIDARG;
+        }
+        let clsid = unsafe { *rclsid };
+        if clsid != CLSID_NECTARLINK_VCAM {
+            return CLASS_E_CLASSNOTAVAILABLE;
+        }
+        let _ = unsafe { MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET) };
+        let factory: IClassFactory = VcamClassFactory::new().into();
+        let unk: IUnknown = match factory.cast() {
+            Ok(u) => u,
+            Err(e) => return e.code(),
+        };
+        unsafe { unk.query(riid, ppv) }
+    }))
+    .unwrap_or(E_UNEXPECTED)
 }
 
 /// Standard COM DLL unload check.

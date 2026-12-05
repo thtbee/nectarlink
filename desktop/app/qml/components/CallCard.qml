@@ -8,11 +8,15 @@ Card {
     id: card
 
     // Ticks once a second for the call's clock.
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
     property real now: Date.now()
     Timer {
         interval: 1000
         repeat: true
-        running: card.visible && PhoneCall.since > 0
+        running: card.visible && card.windowShown && PhoneCall.since > 0
         triggeredOnStart: true
         onTriggered: card.now = Date.now()
     }
@@ -49,6 +53,8 @@ Card {
             width: 44; height: 44
             tonal: !control.on
             iconPath: control.iconPath
+            // On (muted, held, sound here): the filled glyph.
+            iconFilled: control.on
             label: control.label
             iconColor: control.on ? (Theme.graphite ? Theme.surface : Theme.primaryContent)
                                   : Theme.secondaryContainerContent
@@ -290,8 +296,8 @@ Card {
                     }
                     Icon {
                         anchors.centerIn: parent
-                        width: 22; height: 22
-                        path: Icons.callEnd
+                        size: 24
+                        name: Icons.callEnd
                         color: Theme.errorContent
                     }
                 }

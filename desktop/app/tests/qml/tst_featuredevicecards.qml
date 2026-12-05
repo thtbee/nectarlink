@@ -19,7 +19,10 @@ Item {
     readonly property var rows: [
         { toggle: "storage", feature: ["files.storage", "files.browse_phone"], title: "Show the phone in File Explorer",
           kinds: ["phone", "tablet"] },
-        { toggle: "files", feature: "files.send", pcFeature: "pc.files", title: "Files", kinds: ["phone", "tablet", "pc"] }
+        { toggle: "files", feature: "files.send", pcFeature: "pc.files", title: "Files", kinds: ["phone", "tablet", "pc"] },
+        // One switch, worded for each kind of device (#731).
+        { toggle: "links", feature: "device.links_to_pc", title: "Open links from this phone", kinds: ["phone", "tablet"] },
+        { toggle: "links", title: "Open links from this PC", kinds: ["pc"] }
     ]
 
     FeatureDeviceCards {
@@ -108,6 +111,16 @@ Item {
             verify(!storageToggle().visible)
         }
 
+        function test_a_harmony_phone_says_why() {
+            AppController.featureStates = {
+                "p1:files.storage": { state: "unsupported", reason: "harmonyos" },
+                "p1:files.send": { state: "available" }
+            }
+            AppController.capsRevision++
+            tryCompare(storageRow(), "reason", "Not on Pixel 9: HarmonyOS doesn't allow it")
+            verify(!storageToggle().visible)
+        }
+
         function test_a_blocked_switch_that_is_on_still_turns_off() {
             AppController.setDeviceToggle("p1", "storage", true)
             tryCompare(storageToggle(), "enabled", true)
@@ -158,6 +171,30 @@ Item {
             waitForRendering(cards)
             verify(findChild(cards, "row:files"))
             compare(findChild(cards, "row:storage"), null)
+        }
+
+        function test_a_phone_and_another_pc_each_get_their_own_links_switch() {
+            AppController.deviceTogglesFor = { p1: [{ name: "links", on: true }] }
+            AppController.featureStates = { "p1:device.links_to_pc": { state: "available" } }
+            AppController.capsRevision++
+            waitForRendering(cards)
+            compare(findChild(cards, "row:links").title, "Open links from this phone")
+
+            DeviceList.clear()
+            AppController.deviceTogglesFor = { pc1: [{ name: "links", on: true }] }
+            DeviceList.append({ deviceId: "pc1", name: "Studio PC", kind: "laptop", os: "macos", online: false,
+                                 proximity: "", awayControl: false })
+            tryVerify(() => logic.devices.length === 1 && logic.devices[0].role === "pc")
+            waitForRendering(cards)
+            const row = findChild(cards, "row:links")
+            compare(row.title, "Open links from this PC")
+            // No feature behind it: a plain switch, offline or not.
+            compare(row.reason, "")
+            verify(!row.dimmed)
+            const toggle = findChild(cards, "toggle:links")
+            verify(toggle.enabled)
+            mouseClick(toggle)
+            compare(AppController.deviceToggles("pc1")[0].on, false)
         }
 
         function test_no_devices_says_to_pair_one() {

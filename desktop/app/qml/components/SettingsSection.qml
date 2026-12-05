@@ -11,6 +11,8 @@ Column {
     // Read by the page's search and deep links.
     property string settingsSection
     property string iconPath
+    // The header icon in Appearance's lighter set (FoldHeader.lightIcon).
+    property bool lightIcon: false
     property string title
     property string subtitle
     // The group label above the section on one page ("Your devices"), or "".
@@ -37,7 +39,7 @@ Column {
         bottomPadding: 8
         leftPadding: 4
         role: "label"
-        font.family: Theme.graphite ? Theme.fontMono : Theme.fontUi
+        font.family: Theme.fontLabel
         font.capitalization: Theme.graphite ? Font.AllUppercase : Font.MixedCase
         font.letterSpacing: Theme.graphite ? 0.8 : 0
         muted: true
@@ -50,6 +52,7 @@ Column {
         visible: section.onePage
         width: parent.width
         iconPath: section.iconPath
+        lightIcon: section.lightIcon
         title: section.title
         subtitle: section.subtitle
         open: section.shown

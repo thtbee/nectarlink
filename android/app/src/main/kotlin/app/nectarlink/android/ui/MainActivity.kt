@@ -54,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -74,8 +73,10 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
+import app.nectarlink.android.core.HarmonyOs
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.PairingState
+import app.nectarlink.android.mirror.AssistListing
 import app.nectarlink.android.mirror.MirrorService
 import app.nectarlink.android.recorder.RecorderService
 import app.nectarlink.android.service.ConnectionService
@@ -83,6 +84,9 @@ import app.nectarlink.android.ui.deck.DeckScreen
 import app.nectarlink.android.ui.guide.FeaturesGuideScreen
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.home.HomeScreen
+import app.nectarlink.android.ui.icons.NavTabIcon
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.pairing.PairingScreen
 import app.nectarlink.android.ui.recorder.RecorderScreen
@@ -134,20 +138,26 @@ class MainActivity : ComponentActivity() {
         }
 
     /** The star ask was posted as the app opened: the Discord card waits for another time. */
-    private var starAskedNow = false
+    private var starAskedNow by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val core = (application as NectarlinkApplication).core
         val preferences = Preferences(this)
-        // One ask at a time: the Discord card waits while the star ask is new.
-        starAskedNow = StarNotification.onAppOpened(this)
-        runCatching {
-            val info = packageManager.getPackageInfo(packageName, 0)
-            preferences.armCommunityInvite(updated = info.lastUpdateTime > info.firstInstallTime)
+        // Defer startup PackageManager/SharedPreferences/AlarmManager checks off the main thread.
+        lifecycleScope.launch(Dispatchers.IO) {
+            // One ask at a time: the Discord card waits while the star ask is new.
+            val asked = StarNotification.onAppOpened(this@MainActivity)
+            runCatching {
+                val info = packageManager.getPackageInfo(packageName, 0)
+                preferences.armCommunityInvite(updated = info.lastUpdateTime > info.firstInstallTime)
+            }
+            withContext(Dispatchers.Main.immediate) {
+                starAskedNow = asked
+            }
+            WhatsNew.onAppOpened(this@MainActivity)
         }
-        lifecycleScope.launch { WhatsNew.onAppOpened(this@MainActivity) }
 
         // Notifications (transfers, calls, requests from PCs) and, on Android
         // 17, the local network, without which no PC can be reached.
@@ -231,6 +241,8 @@ class MainActivity : ComponentActivity() {
                         },
                         onActiveRemoteChanged = { activeRemotePcId = it },
                     )
+                    // What's shared, before Android's own prompt for it (Google Play build).
+                    DisclosureHost()
                     pendingPairingLink?.let { link ->
                         val pcName = remember(link) {
                             android.net.Uri.parse(link).getQueryParameter("n")?.trim()?.takeIf { it.isNotEmpty() }
@@ -268,7 +280,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         Preferences.applyHideFromRecents(this, Preferences.isHideFromRecents(this))
-        // Back from Settings, maybe with notification access changed.
+        // Back from Settings, maybe with notification access changed, or
+        // (HarmonyOS, #541) from the accessibility settings with Assist still off.
+        HarmonyOs.noteResumed(this)
+        // Back from turning Assist on, or not: hidden again if it's still off (#931).
+        AssistListing.onAppResumed(this)
         val app = application as NectarlinkApplication
         if (app.core.state.value.status is CoreStatus.Ready) {
             app.core.refreshNotificationAccess()
@@ -929,6 +945,8 @@ private fun App(
                 val dev = state.device(route.pcId) ?: return@AnimatedContent
                 BackHandler { remotePcId = null }
                 val sensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
+                val screenResolution by preferences.screenResolution.collectAsStateWithLifecycle()
+                val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
                 Scaffold(
                     contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
                     snackbarHost = { SnackbarHost(snackbar) },
@@ -938,6 +956,8 @@ private fun App(
                         core = core,
                         sensitivity = sensitivity,
                         initialMode = remoteInitialMode,
+                        defaultResolution = screenResolution,
+                        defaultFrameRate = screenFrameRate,
                         onBack = { remotePcId = null },
                         modifier = Modifier.fillMaxSize().padding(padding),
                     )
@@ -950,19 +970,50 @@ private fun App(
                     androidx.compose.runtime.derivedStateOf { state.devices.count { it.online } }
                 }
                 val pairedCount = state.devices.size
+                var homeEditing by remember { mutableStateOf(false) }
+                val undoSnackbarScope = rememberCoroutineScope()
+                val showUndoSnackbar: (String, String, () -> Unit) -> Unit = remember(snackbar, undoSnackbarScope) {
+                    { message, actionLabel, onUndo ->
+                        undoSnackbarScope.launch {
+                            snackbar.currentSnackbarData?.dismiss()
+                            val res = snackbar.showSnackbar(
+                                message = message,
+                                actionLabel = actionLabel,
+                                duration = androidx.compose.material3.SnackbarDuration.Short,
+                            )
+                            if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                                onUndo()
+                            }
+                        }
+                    }
+                }
                 Scaffold(
                     containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     snackbarHost = { SnackbarHost(snackbar) },
                     bottomBar = {
-                        FloatingBottomPillDock(
-                            selectedTab = tab,
-                            onSelectTab = { tab = it },
-                            onlineCount = onlineCount,
-                            pairedCount = pairedCount,
-                            isGlass = isGlass,
-                            reducedMotion = reducedMotion,
-                            backdrop = glassBackdrop,
-                        )
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = !(tab == Tab.Home && homeEditing),
+                            enter = if (reducedMotion) {
+                                EnterTransition.None
+                            } else {
+                                fadeIn(tween(180)) + androidx.compose.animation.slideInVertically { it }
+                            },
+                            exit = if (reducedMotion) {
+                                ExitTransition.None
+                            } else {
+                                fadeOut(tween(140)) + androidx.compose.animation.slideOutVertically { it }
+                            },
+                        ) {
+                            FloatingBottomPillDock(
+                                selectedTab = tab,
+                                onSelectTab = { tab = it },
+                                onlineCount = onlineCount,
+                                pairedCount = pairedCount,
+                                isGlass = isGlass,
+                                reducedMotion = reducedMotion,
+                                backdrop = glassBackdrop,
+                            )
+                        }
                     },
                 ) { padding ->
                     val context = LocalContext.current
@@ -980,8 +1031,11 @@ private fun App(
                     val recorderInitial = remember { RecorderService.currentSession() }
                     val recorderSession by recorderFlow.collectAsStateWithLifecycle(recorderInitial)
                     val touchpadSensitivity by preferences.touchpadSensitivity.collectAsStateWithLifecycle()
+                    val screenResolution by preferences.screenResolution.collectAsStateWithLifecycle()
+                    val screenFrameRate by preferences.screenFrameRate.collectAsStateWithLifecycle()
                     val suggestClipboardActions by preferences.suggestClipboardActions.collectAsStateWithLifecycle()
                     val showNowPlaying by preferences.showNowPlaying.collectAsStateWithLifecycle()
+                    val pcMediaNotification by preferences.pcMediaNotification.collectAsStateWithLifecycle()
                     val volumeKeysControlPc by preferences.volumeKeysControlPc.collectAsStateWithLifecycle()
                     val pcSoundBufferMs by preferences.pcSoundBufferMs.collectAsStateWithLifecycle()
                     val quietWhileUsingPc by preferences.quietWhileUsingPc.collectAsStateWithLifecycle()
@@ -1113,6 +1167,7 @@ private fun App(
                                     onPauseTransfer = core::pauseTransfer,
                                     onResumeTransfer = core::resumeTransfer,
                                     onAcceptTransfer = core::acceptTransfer,
+                                    onClearFinishedTransfers = core::clearFinishedTransfers,
                                     onCancelQueueItem = core::cancelQueueItem,
                                     onCancelAllQueueItems = { core.cancelAllQueueItems(null) },
                                     onRetryQueueItem = core::retryQueueItem,
@@ -1197,6 +1252,8 @@ private fun App(
                                     },
                                     highlightTarget = pendingHighlightTarget,
                                     onHighlightConsumed = { pendingHighlightTarget = null },
+                                    onEditingChange = { homeEditing = it },
+                                    onShowUndoSnackbar = showUndoSnackbar,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -1209,13 +1266,31 @@ private fun App(
                                         onDismiss = { relaySettingsOpen = false },
                                     )
                                 }
+                                val resetAllMessage = stringResource(R.string.settings_reset_home_all_snackbar)
+                                val homeUndoLabel = stringResource(R.string.home_undo)
+                                val knownDeviceKinds = remember(state.devices) {
+                                    state.devices.map { dev ->
+                                        dev.id to if (dev.isAndroid) {
+                                            app.nectarlink.android.ui.home.HomeDeviceKind.PEER
+                                        } else {
+                                            app.nectarlink.android.ui.home.HomeDeviceKind.PC
+                                        }
+                                    }
+                                }
                                 SettingsScreen(
                                     state = state,
                                     appearance = appearance,
                                     onAppearance = preferences::update,
                                     touchpadSensitivity = touchpadSensitivity,
                                     onTouchpadSensitivity = preferences::updateTouchpadSensitivity,
-                                    onUnpair = core::unpair,
+                                    screenResolution = screenResolution,
+                                    onScreenResolution = preferences::updateScreenResolution,
+                                    screenFrameRate = screenFrameRate,
+                                    onScreenFrameRate = preferences::updateScreenFrameRate,
+                                    onUnpair = { id ->
+                                        app.nectarlink.android.ui.home.HomeLayoutStore.removeDevice(context, id)
+                                        core.unpair(id)
+                                    },
                                     onPairNew = { pairing = true },
                                     onAccessChanged = core::refreshNotificationAccess,
                                     updater = (context.applicationContext as NectarlinkApplication).updater,
@@ -1232,7 +1307,33 @@ private fun App(
                                     suggestClipboardActions = suggestClipboardActions,
                                     onSetSuggestClipboardActions = preferences::updateSuggestClipboardActions,
                                     showNowPlaying = showNowPlaying,
-                                    onShowNowPlaying = preferences::updateShowNowPlaying,
+                                    onShowNowPlaying = { enabled ->
+                                        preferences.updateShowNowPlaying(enabled)
+                                        app.nectarlink.android.ui.home.HomeLayoutStore.setNowPlayingHidden(
+                                            context = context,
+                                            hidden = !enabled,
+                                            knownDevices = knownDeviceKinds,
+                                        )
+                                    },
+                                    onResetHomeAll = {
+                                        val snap = app.nectarlink.android.ui.home.HomeLayoutStore.resetAll(
+                                            context = context,
+                                            knownDevices = knownDeviceKinds,
+                                        )
+                                        preferences.updateShowNowPlaying(true)
+                                        showUndoSnackbar(resetAllMessage, homeUndoLabel) {
+                                            app.nectarlink.android.ui.home.HomeLayoutStore.restore(
+                                                context = context,
+                                                snapshot = snap,
+                                                knownDevices = knownDeviceKinds,
+                                            )
+                                            preferences.updateShowNowPlaying(
+                                                app.nectarlink.android.ui.home.HomeLayoutStore.isNowPlayingShown(context),
+                                            )
+                                        }
+                                    },
+                                    pcMediaNotification = pcMediaNotification,
+                                    onSetPcMediaNotification = preferences::updatePcMediaNotification,
                                     volumeKeysControlPc = volumeKeysControlPc,
                                     onSetVolumeKeysControlPc = preferences::updateVolumeKeysControlPc,
                                     pcSoundBufferMs = pcSoundBufferMs,
@@ -1345,7 +1446,7 @@ private fun FloatingBottomPillDock(
             FloatingDockTabPill(
                 selected = selectedTab == Tab.Home,
                 onClick = { onSelectTab(Tab.Home) },
-                iconRes = R.drawable.ic_home,
+                iconRes = NectarIcons.forTab(NavTabIcon.Home, selected = selectedTab == Tab.Home),
                 label = stringResource(R.string.home_title),
                 statusDotColor = when {
                     onlineCount > 0 -> scheme.primary
@@ -1357,7 +1458,7 @@ private fun FloatingBottomPillDock(
             FloatingDockTabPill(
                 selected = selectedTab == Tab.Settings,
                 onClick = { onSelectTab(Tab.Settings) },
-                iconRes = R.drawable.ic_settings,
+                iconRes = NectarIcons.forTab(NavTabIcon.Settings, selected = selectedTab == Tab.Settings),
                 label = stringResource(R.string.settings_title),
                 statusDotColor = null,
                 reducedMotion = reducedMotion,
@@ -1376,20 +1477,6 @@ private fun FloatingDockTabPill(
     reducedMotion: Boolean,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val scaleState = androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (selected) 1f else 0.95f,
-        animationSpec = if (reducedMotion) {
-            androidx.compose.animation.core.snap()
-        } else {
-            androidx.compose.animation.core.spring(
-                dampingRatio = 0.72f,
-                stiffness = androidx.compose.animation.core.Spring.StiffnessMedium,
-                visibilityThreshold = 0.005f,
-            )
-        },
-        visibilityThreshold = 0.005f,
-        label = "pill_scale",
-    )
     val bgColorState = androidx.compose.animation.animateColorAsState(
         targetValue = if (selected) scheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
         animationSpec = if (reducedMotion) {
@@ -1405,11 +1492,6 @@ private fun FloatingDockTabPill(
             .semantics {
                 role = Role.Tab
                 this.selected = selected
-            }
-            .graphicsLayer {
-                val s = scaleState.value
-                scaleX = s
-                scaleY = s
             }
             .drawWithCache {
                 val r = 24.dp.toPx()
@@ -1434,7 +1516,7 @@ private fun FloatingDockTabPill(
             painter = painterResource(iconRes),
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(NectarIconSize.Md),
         )
         Text(
             text = label,

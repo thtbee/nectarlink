@@ -77,6 +77,14 @@ impl LatestState {
         }
     }
 
+    /// How an incoming transfer that hasn't finished was last shown, if one was.
+    pub(crate) fn unfinished_incoming(&self, id: &str) -> Option<Transfer> {
+        self.transfers
+            .get(id)
+            .filter(|t| t.direction == crate::transfer::Direction::Incoming && !t.state.is_finished())
+            .cloned()
+    }
+
     /// The latest of each, as events.
     pub(crate) fn snapshot(&self) -> Vec<NodeEvent> {
         let mut out: Vec<NodeEvent> = self.transfers.values().cloned().map(NodeEvent::Transfer).collect();

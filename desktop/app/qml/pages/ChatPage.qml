@@ -143,9 +143,9 @@ Item {
             visible: ChatModel.count === 0
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 40; height: 40
+                size: 40
+                name: Icons.messages
                 stroke: 1.5
-                path: Icons.messages
                 color: Theme.surfaceContentVariant
             }
             Txt {
@@ -164,7 +164,7 @@ Item {
             }
         }
 
-        ScrollRail { flick: noteList }
+        ScrollRail { flick: noteList; wheel: false }
         WheelScroll {
             id: wheelScroll
             flick: noteList
@@ -319,8 +319,8 @@ Item {
                 id: editIcon
                 x: 16
                 anchors.verticalCenter: parent.verticalCenter
-                width: 14; height: 14
-                path: Icons.edit
+                size: 16
+                name: Icons.edit
                 color: Theme.primary
             }
             Txt {
@@ -393,7 +393,9 @@ Item {
                     wrapMode: TextEdit.Wrap
                     readOnly: !page.canWrite
                     font.family: Theme.fontUi
-                    font.pixelSize: 14
+                    font.variableAxes: Theme.fieldAxes
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
@@ -523,9 +525,9 @@ Item {
             spacing: 8
             Icon {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 40; height: 40
+                size: 40
+                name: Icons.attach
                 stroke: 1.6
-                path: Icons.attach
                 color: Theme.primaryContainerContent
             }
             Txt {

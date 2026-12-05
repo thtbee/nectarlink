@@ -19,6 +19,7 @@ object AppLanguage {
         "de" to "Deutsch",
         "ja" to "日本語",
         "zh-CN" to "简体中文",
+        "zh-TW" to "繁體中文",
         "tr" to "Türkçe",
         "pt-BR" to "Português (Brasil)",
         "vi" to "Tiếng Việt",
@@ -56,6 +57,8 @@ object AppLanguage {
         val lower = tag.lowercase()
         return when {
             lower.startsWith("zh") && ("hans" in lower || "-cn" in lower || "-sg" in lower) -> "zh-CN"
+            // Traditional: Taiwan, Hong Kong, Macau, or written as Hant.
+            lower.startsWith("zh") && ("hant" in lower || "-tw" in lower || "-hk" in lower || "-mo" in lower) -> "zh-TW"
             lower == "de" || lower.startsWith("de-") -> "de"
             lower == "en" || lower.startsWith("en-") -> "en"
             lower == "ja" || lower.startsWith("ja-") -> "ja"

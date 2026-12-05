@@ -9,6 +9,8 @@ import app.nectarlink
 // unactivated until clicked, so it never takes focus by itself.
 Window {
     id: flyoutWin
+    // Its size is fixed: its text keeps the design size whatever Text size says (#733).
+    readonly property bool fixedText: true
 
     title: qsTr("NectarLink Now playing")
     property bool initialNoActivate: false
@@ -246,9 +248,8 @@ Window {
 
                             Icon {
                                 anchors.centerIn: parent
-                                width: 18
-                                height: 18
-                                path: Icons.music
+                                size: 20
+                                name: Icons.music
                                 color: Theme.secondaryContainerContent
                             }
                         }

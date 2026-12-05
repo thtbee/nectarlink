@@ -40,6 +40,7 @@ import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.mic.MicService
 import app.nectarlink.android.mirror.MirrorService
+import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
@@ -92,6 +93,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -122,6 +124,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     val phoneMedia = PhoneMedia(this.context) { players ->
         // The phone's own playback keeps its volume buttons (#643).
         pcMedia.phonePlaying(players.any { it.playing })
+        // While the phone's sound plays on a PC, a player starting takes the keys back (#1043).
+        PcSoundVolume.phonePlaying(players.filter { it.playing }.map { it.id }.toSet())
         syncActiveMediaColor()
         enqueueNotificationOp { it.mediaChanged(players) }
     }
@@ -202,6 +206,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val sms = PhoneSms(this.context) {
         enqueueNotificationOp { it.smsChanged(null) }
     }
+    // A new home-screen wallpaper: the PCs that show it get it again (docs/protocol/wallpaper.md).
+    private val wallpaper = app.nectarlink.android.wallpaper.PhoneWallpaper(this.context) {
+        enqueueNotificationOp { it.wallpaperChanged() }
+    }
     private val calls = PhoneCalls(
         this.context,
         onChange = { call ->
@@ -243,7 +251,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         setPcAudio = { pc, volume, muted, keys -> setPcAudio(pc, volume, muted, byKeys = keys) },
     ) { pc, player, action, position ->
         command { it.mediaCommand(pc, player, action, position) }
-    }.also { it.volumeKeys(app.nectarlink.android.ui.Preferences.isVolumeKeysControlPcEnabled(this.context)) }
+    }.also {
+        it.volumeKeys(app.nectarlink.android.ui.Preferences.isVolumeKeysControlPcEnabled(this.context))
+        it.showNotification(app.nectarlink.android.ui.Preferences.isPcMediaNotificationEnabled(this.context))
+    }
 
     private fun syncActiveMediaColor() {
         val nextColor = phoneMedia.activeSeedColor ?: pcMedia.activeSeedColor
@@ -369,11 +380,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // Tethering alone is handled: applyDialing asked the core to look
             // again if its addresses changed.
             if (!defaultNetworkChanged.getAndSet(false)) return@launch
-            if (!rechecked && (lastSignal.wifiBars != null || _state.value.awayMode)) {
-                node?.networkChanged()
+            val currentLinks = links
+            val currentState = _state.value
+            if (LocalLinks.shouldRecheckNetwork(currentLinks, currentState.awayMode, rechecked)) {
+                runCatching { node?.networkChanged() }
             }
             // A new Wi-Fi network turns wireless debugging off; Elevated turns it back on.
-            if (!Elevated.running && lastSignal.wifiBars != null) Elevated.onNetworkChanged()
+            if (!Elevated.running && currentLinks.wifi) Elevated.onNetworkChanged()
         }
     }
 
@@ -458,10 +471,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val display: Int? = null,
     )
 
+    /** Windows' secure desktop is up on [pcId] (a UAC prompt or Ctrl+Alt+Del, or with [locked] the lock screen). */
+    data class PcMirrorSecureScreenState(
+        val pcId: String,
+        val locked: Boolean,
+    )
+
     private val _pcMirrorConfig = MutableStateFlow<PcMirrorConfigState?>(null)
     val pcMirrorConfig: StateFlow<PcMirrorConfigState?> = _pcMirrorConfig.asStateFlow()
     private val _pcMirrorCaptureFailed = MutableStateFlow<String?>(null)
     val pcMirrorCaptureFailed: StateFlow<String?> = _pcMirrorCaptureFailed.asStateFlow()
+    private val _pcMirrorSecureScreen = MutableStateFlow<PcMirrorSecureScreenState?>(null)
+    val pcMirrorSecureScreen: StateFlow<PcMirrorSecureScreenState?> = _pcMirrorSecureScreen.asStateFlow()
 
     @Volatile private var lastPcMirrorKeyframe: PcMirrorPacket? = null
     private val pcMirrorConfigCount = java.util.concurrent.atomic.AtomicLong(0)
@@ -636,8 +657,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 it.start(currentRunScope)
             }
             refreshDataRetention()
-            app.nectarlink.android.clipboard.DirectShareTargets.sync(context, _state.value.devices)
-            app.nectarlink.android.widget.Widgets.refreshAll(context, _state.value)
             currentRunScope.launch(Dispatchers.IO) {
                 // A rename in Android's settings reaches the PCs right away,
                 // not at the next start (#87).
@@ -661,27 +680,25 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             currentRunScope.launch(Dispatchers.IO) {
                 _state
                     .map { s ->
-                        s.devices.map { d -> listOf(d.id, d.name, d.online, d.canWake, d.wakeState) }
+                        s.devices.map { d -> Triple(d.id, d.name, d.online) }
                     }
                     .distinctUntilChanged()
                     .collect {
-                        val s = _state.value
-                        app.nectarlink.android.clipboard.DirectShareTargets.sync(context, s.devices)
-                        app.nectarlink.android.widget.Widgets.refreshAll(context, s)
+                        app.nectarlink.android.clipboard.DirectShareTargets.sync(context, _state.value.devices)
                     }
             }
             currentRunScope.launch(Dispatchers.IO) {
-                // The widgets also show a PC's battery, the last clip and the last file a PC sent.
+                // One collector for everything the widgets show; a burst of changes
+                // makes one redraw 120 ms after the first (the first one draws at once).
+                var first = true
                 _state
-                    .map { s ->
-                        listOf(
-                            s.devices.map { d -> listOf(d.battery?.level, d.battery?.charging) },
-                            s.clipboardHistory.filter { it.incoming }.maxByOrNull { it.timestamp }?.id,
-                            s.timeline.firstOrNull { it.incoming }?.id,
-                        )
-                    }
+                    .map { widgetInputs(it) }
                     .distinctUntilChanged()
-                    .collect { app.nectarlink.android.widget.Widgets.refreshAll(context, _state.value) }
+                    .collectLatest {
+                        if (!first) delay(120L)
+                        first = false
+                        app.nectarlink.android.widget.Widgets.refreshAll(context, _state.value)
+                    }
             }
             currentRunScope.launch(Dispatchers.Default) {
                 // The volume buttons reach a PC whose volume this phone may set.
@@ -695,19 +712,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     .distinctUntilChanged()
                     .collect { pcMedia.levels(it) }
             }
-            currentRunScope.launch(Dispatchers.IO) {
-                var first = true
-                _state
-                    .map { s ->
-                        s.devices.map { d -> listOf(d.id, d.online, d.deckState?.volume, d.deckState?.muted) }
-                    }
-                    .distinctUntilChanged()
-                    .collect {
-                        if (!first) delay(120L)
-                        first = false
-                        app.nectarlink.android.widget.Widgets.refreshAll(context, _state.value)
-                    }
-            }
             val initialInputEnabled = InputService.running || InputService.enabled(context)
             val initialElevated = Elevated.helperRunning
             val initialRomService = Elevated.romServiceActive
@@ -715,6 +719,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val initialInputAccess = InputService.running ||
                 Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION) ||
                 initialInputEnabled
+            val initialAssistBlocked = HarmonyOs.assistBlocked(context)
             _state.update {
                 it.copy(
                     companionAssociated = companionAssociated,
@@ -724,6 +729,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     contactsAccess = PhoneContacts.canRead(context),
                     smsAccess = PhoneSms.hasAll(context),
                     inputAccess = initialInputAccess,
+                    assistBlocked = initialAssistBlocked,
+                    harmonyNext = HarmonyOs.isNext,
                     elevated = initialElevated,
                     romServiceAvailable = initialRomService,
                     romServiceCapabilities = initialRomCaps,
@@ -744,22 +751,22 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 network.start()
                 if (NotificationListener.hasAccess(context)) phoneMedia.start()
                 if (PhoneCalls.canFollow(context) || PhoneCalls.canReadLog(context)) calls.start()
-                if (PhoneContacts.canRead(context)) contacts.start()
-                if (PhoneSms.canRead(context)) sms.start()
+                // smsAccess is in the key so a texts permission change looks again.
                 _state
-                    .map { s -> s.devices.any { it.online } to s.photoAccess }
+                    .map { s -> listOf(s.devices.any { it.online }, s.photoAccess, s.contactsAccess, s.smsAccess) }
                     .distinctUntilChanged()
-                    .collect { (anyOnline, hasPhotoAccess) ->
+                    .collect { (anyOnline, hasPhotoAccess, hasContactsAccess, _) ->
                         if (anyOnline) {
                             signal.start()
                             toggles.start()
-                            if (hasPhotoAccess) photos.start() else photos.stop()
+                            wallpaper.start()
                         } else {
                             signal.stop()
                             toggles.stop()
-                            photos.stop()
+                            wallpaper.stop()
                             NotificationListener.setPcActive(false)
                         }
+                        applyWatchers(PhoneWatchers.of(anyOnline, hasPhotoAccess, hasContactsAccess, PhoneSms.canRead(context)))
                     }
             }
             currentRunScope.launch {
@@ -813,6 +820,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 proximityMonitor = null
                 activeNode?.let { shutdownAndCloseNode(it) }
                 _state.value.devices.forEach { pcMedia.update(it.id, "", emptyList()) }
+                app.nectarlink.android.mirror.SoftKeyboardHider.onReset()
+                _state.value.keyboardFromPc.forEach { pcId ->
+                    app.nectarlink.android.banking.AssistOnDemand.typing(context, pcId, false)
+                }
+                app.nectarlink.android.banking.AssistOnDemand.noPointers(context)
                 runCatching { Elevated.stop() }
 
                 withContext(Dispatchers.Main) {
@@ -824,6 +836,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     sms.stop()
                     signal.stop()
                     toggles.stop()
+                    wallpaper.stop()
                     photos.stop()
                     NotificationListener.setPcActive(false)
                     phoneMedia.stop()
@@ -889,6 +902,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         enqueueNotificationOp { it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess)) }
     }
 
+    /** Starts or stops the photo, contact and text observers (on the main thread). */
+    private fun applyWatchers(watchers: PhoneWatchers) {
+        if (watchers.photos) photos.start() else photos.stop()
+        if (watchers.contacts) contacts.start() else contacts.stop()
+        if (watchers.sms) sms.start() else sms.stop()
+    }
+
     /**
      * Re-checks notification access and background restrictions (the user
      * may have changed them in Settings) and asks Android to reconnect the listener if it's allowed
@@ -924,6 +944,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     val inputAccess = InputService.running ||
                         Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION) ||
                         inputEnabled
+                    val assistBlocked = HarmonyOs.assistBlocked(context)
                     val dndAccess = PhoneToggles.hasDndAccess(context)
                     val writeSettingsAccess = PhoneToggles.hasWriteSettings(context)
                     val storageAllFilesAccess = PhoneStorage.hasAllFilesAccess(context)
@@ -935,6 +956,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         scope.launch { node?.networkChanged() }
                     }
                     val prevPhotos = _state.value.photoAccess
+                    val prevAllFiles = _state.value.storageAllFilesAccess
                     val currentNode = node
                     val pcToggles = currentNode?.let { perPcToggles(it, _state.value.devices.map { d -> d.id }) }
                     _state.update {
@@ -948,10 +970,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             contactsAccess = contactsAccess,
                             smsAccess = smsAccess,
                             inputAccess = inputAccess,
+                            assistBlocked = assistBlocked,
+                            harmonyNext = HarmonyOs.isNext,
                             elevated = elevated,
                             romServiceAvailable = romServiceAvailable,
                             romServiceCapabilities = romServiceCapabilities,
-                            remoteInputRequested = if (inputAccess) false else it.remoteInputRequested,
+                            remoteInputRequested = if (inputAccess || assistBlocked) false else it.remoteInputRequested,
                             dndAccess = dndAccess,
                             writeSettingsAccess = writeSettingsAccess,
                             storageAllFilesAccess = storageAllFilesAccess,
@@ -980,16 +1004,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     val currentScope = runScope
                     if (node != null && currentScope != null) {
                         currentScope.launch(Dispatchers.Main) {
+                            val anyOnline = _state.value.devices.any { it.online }
                             if (granted) phoneMedia.start() else phoneMedia.stop()
-                            if (_state.value.devices.any { it.online }) toggles.start() else toggles.stop()
-                            if (photoAccess) photos.start() else photos.stop()
+                            if (anyOnline) toggles.start() else toggles.stop()
+                            if (anyOnline) wallpaper.start() else wallpaper.stop()
                             if (PhoneCalls.canFollow(context) || PhoneCalls.canReadLog(context)) calls.start() else calls.stop()
-                            if (contactsAccess) contacts.start() else contacts.stop()
-                            if (PhoneSms.canRead(context)) sms.start() else sms.stop()
+                            applyWatchers(PhoneWatchers.of(anyOnline, photoAccess, contactsAccess, PhoneSms.canRead(context)))
                         }
                         enqueueNotificationOp {
                             it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess))
                             if (photoAccess && (!prevPhotos || photoPartialAccess)) it.photosChanged()
+                            // What may be read of the wallpaper follows these (PhoneWallpaper.blockedBy).
+                            if (photoAccess != prevPhotos || storageAllFilesAccess != prevAllFiles) it.wallpaperChanged()
                         }
                     }
                 }
@@ -1087,6 +1113,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.PcMirrorConfig -> {
                 val display = event.display?.toInt()
                 pcMirrorConfigDisplay = display
+                if (lastPcMirrorKeyframe?.pcId == event.id) lastPcMirrorKeyframe = null
                 _pcMirrorConfig.value = PcMirrorConfigState(
                     pcId = event.id,
                     codec = event.codec,
@@ -1117,14 +1144,30 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 if (lastPcMirrorKeyframe?.pcId == event.id) {
                     lastPcMirrorKeyframe = null
                 }
+                if (_pcMirrorSecureScreen.value?.pcId == event.id) {
+                    _pcMirrorSecureScreen.value = null
+                }
             }
             is Event.PcMirrorCaptureFailed -> {
+                if (_pcMirrorSecureScreen.value?.pcId == event.id) {
+                    _pcMirrorSecureScreen.value = null
+                }
                 _pcMirrorCaptureFailed.value = event.id
+            }
+            is Event.PcMirrorSecureScreen -> {
+                if (event.on) {
+                    _pcMirrorSecureScreen.value = PcMirrorSecureScreenState(pcId = event.id, locked = event.locked)
+                } else if (_pcMirrorSecureScreen.value?.pcId == event.id) {
+                    _pcMirrorSecureScreen.value = null
+                }
             }
             // A PC that's gone isn't playing for this phone anymore; it
             // sends what plays when it's back.
             is Event.LinkChanged -> {
                 if (event.link is Link.Offline) {
+                    app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
+                    app.nectarlink.android.banking.AssistOnDemand.pointer(context, event.id, false)
+                    app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(event.id)
                     scope.launch(Dispatchers.Default) {
                         pcMedia.update(event.id, "", emptyList())
                     }
@@ -1141,6 +1184,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     }
                     if (lastPcMirrorKeyframe?.pcId == event.id) {
                         lastPcMirrorKeyframe = null
+                    }
+                    if (_pcMirrorSecureScreen.value?.pcId == event.id) {
+                        _pcMirrorSecureScreen.value = null
                     }
                 }
                 // Only a link that came up, or moved to another path, starts the work of a
@@ -1180,6 +1226,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.UpdateHint -> (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)
                 ?.updater?.onHint(event.channel, event.version)
             is Event.DeviceRemoved -> {
+                app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
+                app.nectarlink.android.banking.AssistOnDemand.pointer(context, event.id, false)
+                app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(event.id)
                 sessionEpochs.remove(event.id)
                 wakeTimers.remove(event.id)?.cancel()
                 taskTimers.remove(event.id)?.cancel()
@@ -1439,9 +1488,26 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** A PC's available screens, default first. A portal can list them only while sharing. */
-    suspend fun pcDisplays(pcId: String): List<app.nectarlink.core.PcDisplay> {
+    suspend fun pcDisplays(pcId: String, wantPreviews: Boolean = false): List<app.nectarlink.core.PcDisplay>? {
         startJob?.join()
-        return runCatching { node?.pcDisplays(pcId) }.getOrNull().orEmpty()
+        return try {
+            node?.pcDisplays(pcId, wantPreviews)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun pcWindows(pcId: String): List<app.nectarlink.core.PcWindow>? {
+        startJob?.join()
+        return try {
+            node?.pcWindows(pcId)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** Accepted screen codecs from the connected PC; unknown receivers use H.264. */
@@ -1857,6 +1923,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         scope.launch(Dispatchers.IO) { runCatching { node?.acceptTransfer(id) } }
     }
 
+    /**
+     * Takes the sent, received, failed and cancelled transfers off Home. Only the list on Home:
+     * the files and the Timeline keep them.
+     */
+    fun clearFinishedTransfers() {
+        _state.update { s -> s.copy(transfers = s.transfers.withoutFinished()) }
+    }
+
     fun cancelTransfer(id: String) {
         scope.launch(Dispatchers.IO) { runCatching { node?.cancelTransfer(id) } }
     }
@@ -2050,18 +2124,31 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** A PC came online directly: the network the phone is on now is one where PCs are found. */
     private fun learnNetwork(link: Link) {
-        if (link is Link.Online && !link.relayed && !link.usb) {
+        // Not over the cable, through adb or USB tethering: that says nothing about the Wi-Fi.
+        if (link is Link.Online && !link.relayed && !link.usb && !link.usbNetwork) {
             reconnect.learn(reconnect.currentNetwork())
         }
     }
 
-    /** NectarLink was opened: look for PCs again, even after giving up. */
+    /** NectarLink was opened: look for PCs again, even after giving up or while backing off. */
     fun retryReconnecting() {
         onDialing {
             if (reconnect.gaveUp) {
                 reconnect.reset()
                 cancelGiveUpCheck()
                 applyDialing()
+            } else {
+                val currentState = _state.value
+                if (LocalLinks.shouldNudgeOnResume(
+                        hasOfflineReconnectingPeer = currentState.devices.any { !it.isAndroid && !it.online && it.reconnect },
+                        hasNetwork = currentState.hasNetwork,
+                        awayMode = currentState.awayMode,
+                        usbOnly = currentState.usbOnly,
+                        dialingPaused = currentState.dialingPause != null,
+                    )
+                ) {
+                    reconnectIfOffline()
+                }
             }
         }
     }
@@ -2793,12 +2880,19 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             listOf("media.watch") +
             // Shows a paired phone's or tablet's notifications.
             listOf("notify.show") +
+            // Sends its home-screen wallpaper to a PC that shows it, or says why it can't.
+            listOf(app.nectarlink.android.wallpaper.PhoneWallpaper.CAPABILITY) +
             // Phone as microphone: asks for the permission when a PC first wants it.
             (if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) listOf("mic.stream") else emptyList()) +
             toggles.capabilities() +
             (if (notificationAccess) NOTIFICATION_CAPABILITIES + MEDIA_CAPABILITIES else emptyList()) +
-            (if (notificationAccess && NotificationListener.canReadSensitive(context)) listOf("notify.sensitive") else emptyList()) +
+            // Not in the Play build where it would rest on an app op (StoreCapabilities).
+            (if (StoreCapabilities.notifySensitive(notificationAccess, NotificationListener.canReadSensitive(context), BuildConfig.PLAY, Build.VERSION.SDK_INT)) listOf("notify.sensitive") else emptyList()) +
             (if (_state.value.photoAccess) PHOTO_CAPABILITIES else emptyList()) +
+            (if (_state.value.photoAccess && RecentPhotos.canTrash()) listOf("photos.trash") else emptyList()) +
+            // The Play build moves photos a PC deletes to the trash only after Android asks on
+            // the phone (Android 11 and later): the PC says to look there instead of "needs All files access".
+            (if (StoreCapabilities.photosDeleteAsk(_state.value.photoAccess, BuildConfig.PLAY, Build.VERSION.SDK_INT)) listOf("photos.delete.ask") else emptyList()) +
             (if (PhoneCalls.canFollow(context)) listOf("call.state") else emptyList()) +
             (if (PhoneCalls.canControl(context)) listOf("call.control") else emptyList()) +
             (if (PhoneCalls.canControl(context) && CallCompanion.allowed(context)) listOf("call.incall") else emptyList()) +
@@ -2824,7 +2918,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (PhoneSms.canSendGroup(context)) listOf("sms.group") else emptyList()) +
             // Marking texts read goes through the messaging app's own notification button (notification access), and the Elevated helper
             // also writes the phone's messages: Android lets only the default SMS app (or the shell) change them, and the app keeps its own state.
-            (if (PhoneSms.canRead(context) && (Elevated.helperRunning || NotificationListener.hasAccess(context))) listOf("sms.mark_read") else emptyList()) +
+            // The Play build marks texts read only through the messaging app's own button.
+            (if (PhoneSms.canRead(context) && ((Elevated.helperRunning && !BuildConfig.PLAY) || NotificationListener.hasAccess(context))) listOf("sms.mark_read") else emptyList()) +
+            // Marking texts unread and deleting them only the Elevated helper can do, in the phone's messages: Android lets only the
+            // default SMS app (or the shell) change them. Deleting asks the PC's user each time.
+            // Not in the Play build, which doesn't write the phone's messages as the shell.
+            (if (PhoneSms.canRead(context) && Elevated.helperRunning && !BuildConfig.PLAY) listOf("sms.mark_unread", "sms.delete") else emptyList()) +
             PhoneStorage.capabilities(context) +
             // Unlock a Windows or Linux PC with a strong biometric.
             (if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {
@@ -2869,12 +2968,24 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
-            // A PC can uninstall an app through Elevated (D349).
-            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)) {
-                listOf("mirror.apps.uninstall")
+            // A PC can uninstall an app through Elevated (D349); in the Play build, through
+            // Android's own dialog on the phone, once its apps may go to PCs at all.
+            (if (if (BuildConfig.PLAY) {
+                    app.nectarlink.android.ui.Disclosures.appsShared(context)
+                } else {
+                    Elevated.hasCapability(NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES)
+                }
+            ) {
+                // The Play build also says the phone asks first, so a PC says to look there.
+                if (BuildConfig.PLAY) listOf("mirror.apps.uninstall", "mirror.apps.uninstall.ask") else listOf("mirror.apps.uninstall")
             } else {
                 emptyList()
             }) +
+            // ...and look after its apps through the shell helper (#762); the
+            // system service has no calls for it.
+            (if (Elevated.supportsAppManage) listOf("mirror.apps.manage") else emptyList()) +
+            // Several of the PC's fingers at once, for key mapping in games (#739).
+            (if (Elevated.supportsMultiTouch) listOf("mirror.touch.multi") else emptyList()) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) listOf("mirror.pointer") else emptyList()) +
             // Asked for when a PC wants the sound, or streamed via Elevated helper.
@@ -2891,7 +3002,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
-            (if (app.nectarlink.android.mirror.ScreenEncoder.supportsHevcDecoder()) listOf("mirror.decode.hevc") else emptyList())
+            (if (app.nectarlink.android.mirror.ScreenEncoder.supportsHevcDecoder()) listOf("mirror.decode.hevc") else emptyList()) +
+            // What the phone runs on, and whether its system refuses Assist (#541):
+            // a PC then shows the screen view-only and says why.
+            HarmonyOs.capabilities(context)
 
     /**
      * The phone was unlocked: redial a paired PC that's offline now instead
@@ -2901,10 +3015,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         // Not only when a device shows offline: while the phone slept, its own
         // timers stood still, so a PC that already dropped it still shows online
         // here. networkChanged pings the live sessions (2 s) and redials the rest.
+        val currentNode = node ?: return
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastReconnectCheck < RECONNECT_CHECK_EVERY_MS) return
         lastReconnectCheck = now
-        scope.launch { runCatching { node?.networkChanged() } }
+        scope.launch { runCatching { currentNode.networkChanged() } }
     }
 
     private var lastReconnectCheck = Long.MIN_VALUE / 2
@@ -3463,8 +3578,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         display: Int? = null,
         clearCachedVideo: Boolean = false,
         sound: Boolean = false,
+        window: String? = null,
     ): Job? = enqueuePcMirrorRequest { node ->
         _pcMirrorCaptureFailed.compareAndSet(id, null)
+        if (_pcMirrorSecureScreen.value?.pcId == id) _pcMirrorSecureScreen.value = null
         if (clearCachedVideo) clearPcMirrorVideo(id)
         try {
             node.startPcMirror(
@@ -3473,10 +3590,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 fps.coerceIn(10, 60).toUInt(),
                 bitrate.coerceIn(500_000, 20_000_000).toUInt(),
                 watch,
-                display?.takeIf { it >= 0 }?.toUInt(),
-                sound,
+                display?.takeIf { window == null }?.toUInt(),
+                sound && window == null,
+                window,
             )
         } catch (e: NectarlinkException) {
+            if (window != null) _pcMirrorCaptureFailed.value = id
             _messages.tryEmit(describe(e))
         }
     }
@@ -3484,6 +3603,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). */
     fun stopPcMirror(id: String) {
         _pcMirrorCaptureFailed.compareAndSet(id, null)
+        if (_pcMirrorSecureScreen.value?.pcId == id) _pcMirrorSecureScreen.value = null
         clearPcMirrorVideo(id)
         enqueuePcMirrorRequest { node ->
             node.mirrorStop(id, 0u)
@@ -3839,12 +3959,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             it.copy(keyboardFromPc = if (on) it.keyboardFromPc + pcId else it.keyboardFromPc - pcId)
         }
         app.nectarlink.android.banking.AssistOnDemand.typing(context, pcId, on)
+        app.nectarlink.android.mirror.SoftKeyboardHider.onKeyboardSession(pcId, on)
     }
 
     /** Stops remote keyboard typing from `pcId` and notifies the PC. */
     fun stopKeyboardFromPc(pcId: String) {
         _state.update { it.copy(keyboardFromPc = it.keyboardFromPc - pcId) }
         app.nectarlink.android.banking.AssistOnDemand.typing(context, pcId, false)
+        app.nectarlink.android.mirror.SoftKeyboardHider.onKeyboardSession(pcId, false)
         val currentNode = node ?: return
         scope.launch(Dispatchers.IO) {
             runCatching { currentNode.mirrorStop(pcId, 0u) }
@@ -3910,7 +4032,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
         val CLIPBOARD_CAPABILITIES = listOf("clip.write", "clip.share", "mirror.capture", "mirror.view")
         /** With access to the phone's photos. */
-        val PHOTO_CAPABILITIES = listOf("photos.read")
+        val PHOTO_CAPABILITIES = listOf("photos.read", "photos.trash-check")
     }
 }
 

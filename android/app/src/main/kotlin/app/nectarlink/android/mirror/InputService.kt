@@ -64,9 +64,13 @@ class InputService : AccessibilityService() {
     /** Drops what was typed into a password field once the screen goes off. */
     private var screenOff: BroadcastReceiver? = null
 
+    /** True while this service instance has set [SHOW_MODE_HIDDEN] (main thread only). */
+    private var keyboardHidden = false
+
     override fun onServiceConnected() {
         instance = this
         listenForScreenOff()
+        SoftKeyboardHider.onServiceConnected()
         (application as NectarlinkApplication).core.refreshNotificationAccess()
     }
 
@@ -75,7 +79,9 @@ class InputService : AccessibilityService() {
         gestureInFlight = false
         stopListeningForScreenOff()
         forgetFields()
-        instance = null
+        restoreSoftKeyboard()
+        if (instance === this) instance = null
+        SoftKeyboardHider.onServiceDisconnected()
         (application as NectarlinkApplication).core.refreshNotificationAccess()
         return super.onUnbind(intent)
     }
@@ -85,7 +91,11 @@ class InputService : AccessibilityService() {
         gestureInFlight = false
         stopListeningForScreenOff()
         forgetFields()
-        if (instance === this) instance = null
+        restoreSoftKeyboard()
+        if (instance === this) {
+            instance = null
+            SoftKeyboardHider.onServiceDisconnected()
+        }
         super.onDestroy()
     }
 
@@ -93,7 +103,10 @@ class InputService : AccessibilityService() {
         if (screenOff != null) return
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (intent.action == Intent.ACTION_SCREEN_OFF) forgetFields()
+                if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                    forgetFields()
+                    SoftKeyboardHider.onReset()
+                }
             }
         }
         runCatching {
@@ -115,7 +128,40 @@ class InputService : AccessibilityService() {
         if (focus == null || !secret.isFor(focus)) forgetSecret()
     }
 
+    /**
+     * Android asks to stop spoken feedback, which this service gives none of.
+     * Any app can ask (`AccessibilityManager.interrupt()`), so it isn't the PC's
+     * typing ending: the keyboard stays hidden until typing ends, the idle
+     * timeout passes, or this service stops (#892). Bringing it back here
+     * would show it again mid-typing whenever something asks.
+     */
     override fun onInterrupt() {}
+
+    /** Applies [hidden] to Android's soft keyboard controller (main thread only). */
+    private fun setSoftKeyboardHidden(hidden: Boolean) {
+        if (hidden) {
+            if (keyboardHidden) return
+            val ok = runCatching {
+                softKeyboardController.setShowMode(SHOW_MODE_HIDDEN)
+            }.onFailure {
+                Log.w(TAG, "couldn't hide the soft keyboard", it)
+            }.getOrDefault(false)
+            if (ok) keyboardHidden = true
+        } else {
+            restoreSoftKeyboard()
+        }
+    }
+
+    /** Restores `SHOW_MODE_AUTO` if this service hid the soft keyboard (main thread only). */
+    private fun restoreSoftKeyboard() {
+        if (!keyboardHidden) return
+        keyboardHidden = false
+        runCatching {
+            softKeyboardController.setShowMode(SHOW_MODE_AUTO)
+        }.onFailure {
+            Log.w(TAG, "couldn't restore the soft keyboard", it)
+        }
+    }
 
     private fun handle(input: MirrorInputEvent) {
         when (input) {
@@ -550,6 +596,11 @@ class InputService : AccessibilityService() {
             service.main.post { service.forgetFields() }
         }
 
+        /** Applies [hidden] on the running service (must be called on the main thread). */
+        internal fun setSoftKeyboardHidden(hidden: Boolean) {
+            instance?.setSoftKeyboardHidden(hidden)
+        }
+
         /** Whether it's turned on in Settings (it may not be running yet). */
         fun enabled(context: Context): Boolean {
             val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
@@ -560,6 +611,19 @@ class InputService : AccessibilityService() {
         /** Android's accessibility settings, where the user turns it on. */
         fun settingsIntent(): android.content.Intent =
             android.content.Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        /**
+         * Opens [settingsIntent]. NectarLink keeps the service hidden from
+         * Android while it's off (#931), so it's listed first: Android's
+         * settings only show a listed one. On HarmonyOS the visit is noted, so
+         * coming back with it still off counts towards "the system won't run
+         * it" (#541).
+         */
+        fun openSettings(context: Context) {
+            AssistListing.beforeSetup(context)
+            app.nectarlink.android.core.HarmonyOs.noteSettingsOpened(context)
+            runCatching { context.startActivity(settingsIntent()) }
+        }
     }
 }
 

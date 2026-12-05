@@ -81,6 +81,7 @@ mod imp {
         force_keyframe: Arc<AtomicBool>,
         /// Play on phone: the phone watches a player, and its input is ignored.
         watching: bool,
+        window: Option<String>,
         video_ready: bool,
         /// The screen shown, when it isn't the main one (#442): taps land there.
         #[cfg(windows)]
@@ -95,6 +96,15 @@ mod imp {
     /// the screen instead.
     #[cfg(any(windows, target_os = "linux"))]
     const FIND_WINDOW: Duration = Duration::from_secs(5);
+
+    /// How often sharing the screen looks whether Windows shows its secure
+    /// desktop (#1110), and how long it waits between looks while it does.
+    #[cfg(windows)]
+    const DESKTOP_LOOK_EVERY: Duration = Duration::from_millis(200);
+
+    /// How long the capture thread waits for a status to go out to the phone.
+    #[cfg(windows)]
+    const NOTICE_TIMEOUT: Duration = Duration::from_secs(2);
 
     /// The lowest bitrate the stream backs off to on a slow link (encoders
     /// go no lower).
@@ -176,8 +186,27 @@ mod imp {
         }
     }
 
+    fn apply_screen_quality(options: &mut MirrorStart, resolution: i32, fps: i32) {
+        if options.watch.is_some() || options.sound_only {
+            return;
+        }
+        if fps != 0 {
+            options.fps = fps as u32;
+        }
+        let (max_size, bitrate) = match resolution {
+            480 => (854, 2_000_000),
+            720 => (1280, 4_000_000),
+            1080 => (1920, 8_000_000),
+            _ => return,
+        };
+        options.max_size = max_size;
+        options.bitrate = if options.fps > 30 { bitrate * 3 / 2 } else { bitrate };
+    }
+
     /// Starts or replaces the active PC-to-phone screen mirror stream for `peer`.
-    pub fn start(peer: DeviceId, options: MirrorStart) {
+    pub fn start(peer: DeviceId, mut options: MirrorStart) {
+        let (resolution, fps) = crate::settings::pc_screen_quality();
+        apply_screen_quality(&mut options, resolution, fps);
         let stop = Arc::new(AtomicBool::new(false));
         let force_keyframe = Arc::new(AtomicBool::new(false));
         let previous = {
@@ -190,6 +219,7 @@ mod imp {
                 stop: Arc::clone(&stop),
                 force_keyframe: Arc::clone(&force_keyframe),
                 watching: options.watch.is_some(),
+                window: options.window.clone(),
                 video_ready: false,
                 #[cfg(windows)]
                 area: None,
@@ -288,7 +318,9 @@ mod imp {
         let input_portal;
         {
             let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-            let Some(active) = guard.as_ref().filter(|s| s.peer == *peer && !s.watching && s.video_ready)
+            let Some(active) = guard
+                .as_ref()
+                .filter(|s| s.peer == *peer && !s.watching && s.window.is_none() && s.video_ready)
             else {
                 return;
             };
@@ -304,11 +336,19 @@ mod imp {
         if !remote_input_allowed(*peer) {
             return;
         }
+        // Nothing from here reaches Windows' secure desktop (a UAC prompt, the
+        // lock screen, #1110): input waits, and carries on once it's gone.
+        #[cfg(windows)]
+        if !win::input::desktop_ready() {
+            return;
+        }
         let _ = crate::input_share::enter_remote(*peer);
         let inject = || match input {
-            MirrorInput::Touch { action, x, y } => {
+            MirrorInput::Touch { action, x, y, pointer: 0 } => {
                 win::input::mirror_touch(action, x, y);
             }
+            // This PC has one pointer, and offers no more (`mirror.touch.multi`).
+            MirrorInput::Touch { .. } => {}
             MirrorInput::Scroll { x, y, dx, dy } => {
                 win::input::move_absolute(x, y);
                 win::input::scroll(dx, dy);
@@ -2540,6 +2580,29 @@ mod imp {
         capture_rect(region.map(|r| (r, false)), dst_w, dst_h, bgra)
     }
 
+    /// One scaled frame for the source picker, without starting a video stream.
+    #[cfg(windows)]
+    pub(crate) fn display_thumbnail(display: win::displays::Display) -> Vec<u8> {
+        let scale = (144.0 / f64::from(display.width())).min(96.0 / f64::from(display.height())).min(1.0);
+        let width = ((f64::from(display.width()) * scale).round() as u32).max(1);
+        let height = ((f64::from(display.height()) * scale).round() as u32).max(1);
+        let mut bgra = Vec::new();
+        if display.current_area() != Some(display.rect)
+            || capture_screen(Some(display.rect), width, height, &mut bgra).is_none()
+            || display.current_area() != Some(display.rect)
+        {
+            return Vec::new();
+        }
+        for pixel in bgra.as_chunks_mut::<4>().0 {
+            pixel[3] = 255;
+        }
+        let bitmap = win::image::Bitmap { width, height, bgra };
+        win::image::encode_png(&bitmap)
+            .ok()
+            .filter(|bytes| bytes.len() <= nectarlink_protocol::messages::mirror::MAX_PREVIEW_BYTES)
+            .unwrap_or_default()
+    }
+
     /// What the phone views: the screen at `area` (another screen than the
     /// main one, #442) or else the main one, with the pointer.
     #[cfg(windows)]
@@ -2594,6 +2657,12 @@ mod imp {
                 return None;
             }
             let old = SelectObject(hdc_mem, hbm.into());
+            if old.is_invalid() {
+                let _ = DeleteDC(hdc_mem);
+                let _ = DeleteObject(hbm.into());
+                let _ = ReleaseDC(None, hdc_screen);
+                return None;
+            }
             let _ = SetStretchBltMode(hdc_mem, HALFTONE);
             let ok = StretchBlt(
                 hdc_mem,
@@ -2642,22 +2711,26 @@ mod imp {
                 ..Default::default()
             };
 
-            let lines = GetDIBits(
-                hdc_mem,
-                hbm,
-                0,
-                dst_h,
-                Some(bgra.as_mut_ptr().cast()),
-                &mut bmi,
-                windows::Win32::Graphics::Gdi::DIB_RGB_COLORS,
-            );
-
-            let _ = SelectObject(hdc_mem, old);
-            let _ = DeleteObject(hbm.into());
+            // GetDIBits requires the captured bitmap to be detached from the drawing DC.
+            let detached = SelectObject(hdc_mem, old) == hbm.into();
             let _ = DeleteDC(hdc_mem);
+            let lines = if ok && detached {
+                GetDIBits(
+                    hdc_screen,
+                    hbm,
+                    0,
+                    dst_h,
+                    Some(bgra.as_mut_ptr().cast()),
+                    &mut bmi,
+                    windows::Win32::Graphics::Gdi::DIB_RGB_COLORS,
+                )
+            } else {
+                0
+            };
+            let _ = DeleteObject(hbm.into());
             let _ = ReleaseDC(None, hdc_screen);
 
-            if ok && lines > 0 { Some((src_w, src_h)) } else { None }
+            if lines == dst_h as i32 { Some((src_w, src_h)) } else { None }
         }
     }
 
@@ -3361,6 +3434,17 @@ mod imp {
         // Declared before every other local, so it is the last thing dropped.
         #[cfg(target_os = "linux")]
         let _runtime_guard = runtime.enter();
+        #[cfg(windows)]
+        let chosen_window = if let Some(id) = options.window.as_deref() {
+            win::browser::use_physical_pixels();
+            let Some(hwnd) = win::browser::shareable_window(id) else {
+                finish_failed_capture(peer, &stop, &"the selected window is unavailable");
+                return;
+            };
+            Some(hwnd)
+        } else {
+            None
+        };
         let fps = options.fps.clamp(10, 60);
         let max_bitrate = options.bitrate.clamp(500_000, 20_000_000);
         let mut codec = if node.mirror_codecs(peer).is_ok_and(|codecs| codecs.iter().any(|c| c == "h265")) {
@@ -3431,7 +3515,7 @@ mod imp {
                 #[cfg(target_os = "linux")]
                 if wayland_dims.is_some() {
                     drop(wayland);
-                    finish_failed_capture(peer, &stop, &error.into());
+                    finish_failed_capture(peer, &stop, &error);
                     return;
                 }
                 cleanup_session(&stop);
@@ -3439,31 +3523,18 @@ mod imp {
             }
         };
 
-        // The screen the phone picked (#442), when it isn't the main one: its
-        // taps land there too, until this sharing ends. Looked up again now
-        // and then, as screens come, go and change size.
+        // Pin the monitor for the life of the stream, including default requests.
         #[cfg(windows)]
-        let shown_area = || {
-            options
-                .display
-                .filter(|_| options.watch.is_none())
-                .and_then(win::displays::by_id)
-                .filter(|d| !d.primary)
-                .map(|d| d.rect)
-        };
-        // The screen streaming, as `mirror.displays` numbers it: the one
-        // picked, or the main one when none was or it's gone. None for a
-        // player (Play on phone).
-        #[cfg(windows)]
-        let shown_display = || {
-            if options.watch.is_some() {
-                return None;
-            }
-            options
-                .display
-                .and_then(win::displays::by_id)
-                .or_else(|| win::displays::list().into_iter().find(|d| d.primary))
-                .map(|d| d.id)
+        let selected_display = if chosen_window.is_none() && options.watch.is_none() {
+            win::browser::use_physical_pixels();
+            let Some(display) = win::displays::for_capture(options.display) else {
+                sender.close();
+                finish_failed_capture(peer, &stop, &"the selected screen is unavailable");
+                return;
+            };
+            Some(display)
+        } else {
+            None
         };
         #[cfg(windows)]
         let set_area = |area: Option<RECT>| {
@@ -3473,7 +3544,7 @@ mod imp {
             }
         };
         #[cfg(windows)]
-        let mut screen_area = shown_area();
+        let mut screen_area = selected_display.map(|display| display.rect);
         #[cfg(windows)]
         let screen_size = |area: Option<RECT>| {
             area.map_or_else(primary_screen_dimensions, |r| {
@@ -3484,8 +3555,6 @@ mod imp {
         let mut screen_dims = screen_size(screen_area);
         #[cfg(windows)]
         set_area(screen_area);
-        #[cfg(windows)]
-        let mut screens_checked = Instant::now();
         #[cfg(target_os = "linux")]
         let screen_area: Option<()> = None;
 
@@ -3544,17 +3613,55 @@ mod imp {
         let mut gpu_nv12: Option<GpuFrameConverter> = None;
         #[cfg(windows)]
         let mut gpu_pipeline_disabled = false;
+        // Windows' secure desktop (#1110): whether it's up, which status the
+        // phone has for it (the lock screen or not), and when it was last
+        // looked for (`None`: look now, as when duplication was just lost).
+        #[cfg(windows)]
+        let mut secure_desktop = win::secure_desktop::Watch::new();
+        #[cfg(windows)]
+        let mut told_locked: Option<bool> = None;
+        #[cfg(windows)]
+        let mut desktop_looked: Option<Instant> = None;
+        #[cfg(windows)]
+        let mut dxgi_lost_at: Option<Instant> = None;
+        // Statuses go out in order, from this thread: "back" never overtakes
+        // the prompt it ends.
+        #[cfg(windows)]
+        let tell_viewer = |code: &'static str| {
+            let sent = runtime.block_on(async {
+                tokio::time::timeout(
+                    NOTICE_TIMEOUT,
+                    node.mirror_notice(peer, nectarlink_core::MIRROR_SCREEN, code),
+                )
+                .await
+            });
+            if !matches!(sent, Ok(Ok(()))) {
+                tracing::debug!(peer = %peer.short(), code, "couldn't tell the phone about the PC's desktop");
+            }
+        };
         #[cfg(target_os = "linux")]
         let mut capture_failed = None;
         #[cfg(target_os = "linux")]
         let mut last_video = None;
+        #[cfg(windows)]
+        let mut window_has_video = false;
         while !stop.load(Ordering::Relaxed) && !sender.is_closed() {
             let tick_start = Instant::now();
+            #[cfg(windows)]
+            if chosen_window.is_some() && !window_has_video && started.elapsed() >= Duration::from_secs(12) {
+                sender.close();
+                finish_failed_capture(peer, &stop, &"the selected window did not produce video");
+                return;
+            }
 
             #[cfg(windows)]
-            if watched.is_none() && screens_checked.elapsed() >= Duration::from_secs(2) {
-                screens_checked = Instant::now();
-                let now = shown_area();
+            if let Some(display) = selected_display {
+                let Some(area) = display.current_area() else {
+                    sender.close();
+                    finish_failed_capture(peer, &stop, &"the selected screen was disconnected");
+                    return;
+                };
+                let now = Some(area);
                 let dims = screen_size(now);
                 if now != screen_area || dims != screen_dims {
                     // Refresh the stream config when the selected screen or its dimensions change.
@@ -3570,7 +3677,75 @@ mod imp {
                 }
             }
 
+            // Windows' secure desktop (a UAC prompt, Ctrl+Alt+Del, the lock
+            // screen) can be neither captured nor controlled from here (#1110).
+            // While it's up, nothing goes out: the phone keeps the last picture
+            // and says why, instead of a black one, and capture doesn't drop to
+            // GDI and another encoder for it. Once the user's own desktop is
+            // back, a new duplication and a keyframe pick the picture up again;
+            // input carries on through `desktop_ready`, which lets go of
+            // anything held from before.
+            #[cfg(windows)]
+            if chosen_window.is_none() && watched.is_none() {
+                if desktop_looked.is_none_or(|at| at.elapsed() >= DESKTOP_LOOK_EVERY) {
+                    desktop_looked = Some(Instant::now());
+                    let shown = !win::input::desktop_ready();
+                    match secure_desktop.observe(shown) {
+                        Some(win::secure_desktop::Change::Shown) => {
+                            tracing::info!(peer = %peer.short(), "Windows shows its secure desktop; sharing waits for it");
+                            dxgi_capture = None;
+                            dxgi_wait_started = None;
+                            gpu_nv12 = None;
+                        }
+                        Some(win::secure_desktop::Change::Gone) => {
+                            tracing::info!(peer = %peer.short(), "the desktop is back; sharing it again");
+                            told_locked = None;
+                            tell_viewer(nectarlink_core::MIRROR_NOTICE_PC_DESKTOP_BACK);
+                            dxgi_capture = None;
+                            dxgi_retry_after = None;
+                            dxgi_wait_started = None;
+                            gpu_nv12 = None;
+                            force_keyframe.store(true, Ordering::SeqCst);
+                        }
+                        None => {}
+                    }
+                    if secure_desktop.shown() {
+                        // Asked at each look: Windows can mark the session
+                        // locked a moment after the lock screen shows.
+                        let locked = win::unlock::this_session_locked();
+                        if told_locked != Some(locked) {
+                            told_locked = Some(locked);
+                            tell_viewer(if locked {
+                                nectarlink_core::MIRROR_NOTICE_PC_LOCKED
+                            } else {
+                                nectarlink_core::MIRROR_NOTICE_PC_SECURE_SCREEN
+                            });
+                        }
+                    }
+                }
+                if secure_desktop.shown() {
+                    std::thread::sleep(DESKTOP_LOOK_EVERY);
+                    continue;
+                }
+            }
+
             let place = watched.as_ref().and_then(crate::play_on_phone::Watched::place);
+            #[cfg(windows)]
+            let place = if let Some(hwnd) = chosen_window {
+                if win::browser::shareable_id(hwnd).as_deref() != options.window.as_deref() {
+                    sender.close();
+                    finish_failed_capture(peer, &stop, &"the selected window closed or was minimized");
+                    return;
+                }
+                let Some(place) = crate::play_on_phone::Place::whole_window(hwnd) else {
+                    sender.close();
+                    finish_failed_capture(peer, &stop, &"the selected window has no visible bounds");
+                    return;
+                };
+                Some(place)
+            } else {
+                place
+            };
             if watched.is_some() && place.is_none() && started.elapsed() < FIND_WINDOW {
                 // Not found yet: nothing to show.
                 std::thread::sleep(frame_interval);
@@ -3603,15 +3778,20 @@ mod imp {
                         gpu_nv12 = None;
                     }
                     window_capture = win::window_capture::WindowCapture::new(place.window())
-                        .inspect_err(
-                            |e| tracing::info!(error = %e, "can't capture the window; capturing the screen"),
-                        )
+                        .inspect_err(|e| tracing::info!(error = %e, "can't capture window pixels"))
                         .ok();
+                    #[cfg(windows)]
+                    if chosen_window.is_some() && window_capture.is_none() {
+                        sender.close();
+                        finish_failed_capture(peer, &stop, &"Windows could not capture the selected window");
+                        return;
+                    }
                 }
             }
 
             #[cfg(windows)]
-            if watched.is_none()
+            if chosen_window.is_none()
+                && watched.is_none()
                 && !gpu_pipeline_disabled
                 && dxgi_capture.is_none()
                 && dxgi_retry_after.is_none_or(|at| Instant::now() >= at)
@@ -3625,6 +3805,12 @@ mod imp {
                     Err(error) => {
                         tracing::debug!(%error, "DXGI desktop duplication unavailable; using GDI fallback");
                         dxgi_retry_after = Some(Instant::now() + Duration::from_secs(3));
+                        // Refused on the secure desktop: a look at it first,
+                        // which holds sharing instead of falling back.
+                        if win::secure_desktop::may_be_desktop_switch(error.code()) {
+                            desktop_looked = None;
+                            continue;
+                        }
                     }
                 }
             }
@@ -3632,7 +3818,7 @@ mod imp {
             #[cfg(windows)]
             let gpu_device = if gpu_pipeline_disabled {
                 None
-            } else if watched.is_some() {
+            } else if place.is_some() {
                 window_capture.as_ref().and_then(|c| c.adapter_luid().map(|luid| (c.device().clone(), luid)))
             } else {
                 dxgi_capture.as_ref().map(|c| (c.device().clone(), c.adapter_luid()))
@@ -3740,7 +3926,7 @@ mod imp {
                             session: nectarlink_core::MIRROR_SCREEN,
                             // Which screen, so a phone that swiped on can drop it (#826).
                             #[cfg(windows)]
-                            display: shown_display(),
+                            display: selected_display.map(win::displays::Display::id),
                             #[cfg(not(windows))]
                             display: None,
                         });
@@ -3830,6 +4016,23 @@ mod imp {
                                 wait_for_frame = true;
                             }
                         }
+                        Err(error)
+                            if win::secure_desktop::may_be_desktop_switch(error.code())
+                                && dxgi_lost_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(2)) =>
+                        {
+                            // The desktop switched (Windows' secure desktop,
+                            // #1110) or its display mode changed: a look at the
+                            // desktop, then a new duplication, not GDI. Lost
+                            // again straight away, it falls back as below.
+                            tracing::info!(%error, "DXGI screen capture lost; starting it again");
+                            dxgi_lost_at = Some(Instant::now());
+                            dxgi_capture = None;
+                            dxgi_wait_started = None;
+                            dxgi_retry_after = None;
+                            gpu_nv12 = None;
+                            desktop_looked = None;
+                            wait_for_frame = true;
+                        }
                         Err(error) => {
                             tracing::info!(%error, "DXGI screen capture unavailable; falling back to GDI");
                             // An adapter without rotation support will not recover on retry.
@@ -3865,6 +4068,7 @@ mod imp {
             } else {
                 let captured = match (place, window_capture.as_mut()) {
                     (Some(place), Some(capture)) => capture.capture(place.in_window, dst_w, dst_h, &mut bgra),
+                    _ if chosen_window.is_some() => false,
                     (Some(place), None) => {
                         capture_screen(Some(place.on_screen), dst_w, dst_h, &mut bgra).is_some()
                     }
@@ -3925,6 +4129,15 @@ mod imp {
             {
                 match result {
                     Ok(packets) => {
+                        #[cfg(windows)]
+                        if !packets.is_empty() {
+                            // A topology change during GDI capture can invalidate its desktop coordinates.
+                            if selected_display.is_some_and(|display| display.current_area() != screen_area) {
+                                force_keyframe.store(true, Ordering::SeqCst);
+                                continue;
+                            }
+                            window_has_video = true;
+                        }
                         #[cfg(target_os = "linux")]
                         if !packets.is_empty() {
                             last_video = Some(Instant::now());
@@ -4099,10 +4312,9 @@ mod imp {
         cleanup_session(&stop);
     }
 
-    #[cfg(target_os = "linux")]
-    fn finish_failed_capture(peer: DeviceId, stop: &Arc<AtomicBool>, error: &anyhow::Error) {
+    fn finish_failed_capture(peer: DeviceId, stop: &Arc<AtomicBool>, error: &dyn std::fmt::Display) {
         if cleanup_session(stop) && !stop.load(Ordering::Acquire) {
-            tracing::warn!(peer = %peer.short(), error = %format_args!("{error:#}"), "Wayland screen sharing stopped");
+            tracing::warn!(peer = %peer.short(), error = %format_args!("{error:#}"), "PC screen capture failed");
             if let Some(node) = core_host::node() {
                 core_host::spawn(async move {
                     // A retry can take over while resources from the old attempt close.
@@ -4127,29 +4339,19 @@ mod imp {
         options.watch.is_some() || options.audio
     }
 
-    /// Mute this PC's speakers while a phone watches or listens (the setting).
-    static MUTE_WHILE_WATCHED: AtomicBool = AtomicBool::new(true);
-
-    pub fn set_mute_while_watched(on: bool) {
-        MUTE_WHILE_WATCHED.store(on, Ordering::Relaxed);
-    }
-
     /// The PC's sound going to a phone that watches one of its players, or
-    /// views the screen with Sound on phone (as Phone speaker sends it), with
-    /// the PC's speakers muted if the user wants
-    /// (capturing the sound doesn't depend on them), for as long as this lives;
-    /// then as before.
-    /// The PC's sound goes to the phone while it watches, and comes back
-    /// afterwards. A restart starts a new one before the old one ends, so
-    /// the settings from before the first are kept here, and only the newest
-    /// puts them back.
+    /// views the screen with Sound on phone (as Phone speaker sends it), for
+    /// as long as this lives; then as before. The PC's speakers go quiet
+    /// meanwhile if the user wants (#1082): on Windows the sound to the phone
+    /// mutes them, as for Phone speaker (`pc_audio_stream`); on Linux, this.
+    /// A restart starts a new one before the old one ends, so the settings
+    /// from before the first are kept here, and only the newest puts them back.
     struct SoundToPhone {
         generation: u64,
     }
 
-    /// Whether the sound went to the phone, and where, before any of this;
-    /// and whether this muted the speakers (they weren't already).
-    static BEFORE: Mutex<Option<(bool, Option<DeviceId>, bool)>> = Mutex::new(None);
+    /// Whether the sound went to the phone, and where, before any of this.
+    static BEFORE: Mutex<Option<(bool, Option<DeviceId>)>> = Mutex::new(None);
     static NEWEST: AtomicU64 = AtomicU64::new(0);
 
     impl SoundToPhone {
@@ -4157,11 +4359,9 @@ mod imp {
             let generation = NEWEST.fetch_add(1, Ordering::AcqRel) + 1;
             let mut before = BEFORE.lock().unwrap_or_else(|e| e.into_inner());
             if before.is_none() {
-                let muted = MUTE_WHILE_WATCHED.load(Ordering::Relaxed)
-                    && win::audio::speaker_state().is_some_and(|(_, muted)| !muted)
-                    && win::audio::set_speaker_mute(true).is_ok();
-                *before =
-                    Some((crate::pc_audio_stream::is_enabled(), crate::pc_audio_stream::target(), muted));
+                #[cfg(target_os = "linux")]
+                crate::pc_mute::hold();
+                *before = Some((crate::pc_audio_stream::is_enabled(), crate::pc_audio_stream::target()));
             }
             crate::pc_audio_stream::set_target(Some(peer));
             crate::pc_audio_stream::set_enabled(true);
@@ -4174,16 +4374,14 @@ mod imp {
             if NEWEST.load(Ordering::Acquire) != self.generation {
                 return;
             }
-            let Some((was_on, was_target, muted)) = BEFORE.lock().unwrap_or_else(|e| e.into_inner()).take()
-            else {
+            let Some((was_on, was_target)) = BEFORE.lock().unwrap_or_else(|e| e.into_inner()).take() else {
                 return;
             };
             crate::pc_audio_stream::set_target(was_target);
             crate::pc_audio_stream::set_enabled(was_on);
-            // Unmuted only if this muted it.
-            if muted {
-                let _ = win::audio::set_speaker_mute(false);
-            }
+            // Unmuted only if this muted them.
+            #[cfg(target_os = "linux")]
+            crate::pc_mute::release();
         }
     }
 
@@ -4211,9 +4409,8 @@ mod imp {
     mod tests {
         use super::*;
 
-        #[test]
-        fn the_pcs_sound_goes_with_a_player_or_when_the_phone_asks() {
-            let screen = MirrorStart {
+        fn screen_request() -> MirrorStart {
+            MirrorStart {
                 max_size: 1280,
                 fps: 30,
                 bitrate: 4_000_000,
@@ -4226,7 +4423,32 @@ mod imp {
                 sound_only: false,
                 display: None,
                 app_user: None,
-            };
+                window: None,
+                no_prompt: false,
+            }
+        }
+
+        #[test]
+        fn pc_screen_quality_follows_the_phone_until_set() {
+            let mut screen = screen_request();
+            apply_screen_quality(&mut screen, 0, 0);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (1280, 30, 4_000_000));
+            apply_screen_quality(&mut screen, 0, 15);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (1280, 15, 4_000_000));
+            apply_screen_quality(&mut screen, 480, 0);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (854, 15, 2_000_000));
+            screen.window = Some("123:456:789".into());
+            apply_screen_quality(&mut screen, 1080, 60);
+            assert_eq!((screen.max_size, screen.fps, screen.bitrate), (1920, 60, 12_000_000));
+
+            let mut player = MirrorStart { watch: Some("chrome".into()), ..screen_request() };
+            apply_screen_quality(&mut player, 1080, 60);
+            assert_eq!((player.max_size, player.fps, player.bitrate), (1280, 30, 4_000_000));
+        }
+
+        #[test]
+        fn the_pcs_sound_goes_with_a_player_or_when_the_phone_asks() {
+            let screen = screen_request();
             assert!(!sends_sound(&screen), "the screen alone, as before");
             assert!(sends_sound(&MirrorStart { audio: true, ..screen.clone() }), "Sound on phone");
             assert!(sends_sound(&MirrorStart { watch: Some("chrome".into()), ..screen }), "Play on phone");
@@ -5236,6 +5458,49 @@ mod imp {
             assert!(decoded_any, "decoder must reconstruct at least one frame from ScreenEncoder");
         }
 
+        #[cfg(windows)]
+        #[test]
+        fn display_thumbnail_rejects_missing_or_moved_monitors() {
+            win::browser::use_physical_pixels();
+            let missing = win::displays::Display {
+                monitor: Default::default(),
+                rect: RECT { left: 0, top: 0, right: 1920, bottom: 1080 },
+                primary: false,
+            };
+            assert!(display_thumbnail(missing).is_empty());
+            for display in win::displays::list() {
+                let mut moved = display;
+                moved.rect.left += 1;
+                assert!(display_thumbnail(moved).is_empty());
+            }
+        }
+
+        #[cfg(windows)]
+        #[test]
+        #[ignore = "needs an interactive Windows desktop"]
+        fn display_thumbnails_capture_connected_monitors() {
+            win::browser::use_physical_pixels();
+            let displays = win::displays::list();
+            assert!(!displays.is_empty());
+            for display in displays {
+                let bytes = display_thumbnail(display);
+                let bitmap = win::image::decode(&bytes).expect("a PNG from the connected monitor");
+                assert!((1..=144).contains(&bitmap.width));
+                assert!((1..=96).contains(&bitmap.height));
+                assert!(
+                    bitmap.width == bitmap.height
+                        || (bitmap.width < bitmap.height) == (display.width() < display.height())
+                );
+                eprintln!(
+                    "{} × {} → {} × {}",
+                    display.width(),
+                    display.height(),
+                    bitmap.width,
+                    bitmap.height
+                );
+            }
+        }
+
         /// With a Chromium browser showing a video on a page whose title has
         /// `NECTARLINK_TEST_TAB` in it, in view: captures just the video, as
         /// Play on phone does.
@@ -5586,8 +5851,6 @@ mod imp {
     pub fn handle_input(_peer: &DeviceId, _session: u32, _input: MirrorInput) {}
 
     pub fn on_event(_event: &NodeEvent) {}
-
-    pub fn set_mute_while_watched(_on: bool) {}
 }
 
 pub use imp::*;

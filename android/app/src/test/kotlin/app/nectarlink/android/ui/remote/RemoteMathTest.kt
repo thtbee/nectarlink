@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.remote
 
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,6 +9,18 @@ import org.junit.Test
 import kotlin.math.abs
 
 class RemoteMathTest {
+    @Test
+    fun theScrollWheelStripSendsANotchPerStepTheWayTwoFingersDo() {
+        // Less than a step builds up without scrolling.
+        assertEquals(0f, scrollWheelNotches(35.9f), 0f)
+        assertEquals(0f, scrollWheelNotches(-35.9f), 0f)
+        // A drag down scrolls up (dy < 0), a drag up scrolls down.
+        assertEquals(-1f, scrollWheelNotches(SCROLL_WHEEL_STEP_PX), 0f)
+        assertEquals(1f, scrollWheelNotches(-SCROLL_WHEEL_STEP_PX), 0f)
+        // A quick drag keeps its remainder instead of rounding to one notch.
+        assertEquals(-2.5f, scrollWheelNotches(90f), 0.0001f)
+    }
+
     @Test
     fun slowMovesAreFineAndQuickOnesCoverGround() {
         val slow = TouchpadBallistics().gain(distance = 1f, dtMs = 8)
@@ -94,6 +107,16 @@ class RemoteMathTest {
     }
 
     @Test
+    fun airMouseAimingFollowsHoldOrToggleAndPausesForGestures() {
+        assertFalse(airMouseAiming(hasGyro = false, padHeld = true, airLocked = true, pausedForGesture = false))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = false, airLocked = false, pausedForGesture = false))
+        assertTrue(airMouseAiming(hasGyro = true, padHeld = true, airLocked = false, pausedForGesture = false))
+        assertTrue(airMouseAiming(hasGyro = true, padHeld = false, airLocked = true, pausedForGesture = false))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = true, airLocked = false, pausedForGesture = true))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = false, airLocked = true, pausedForGesture = true))
+    }
+
+    @Test
     fun utteranceJoinerSeparatesUtterancesWithSingleSpaceAndPreservesPunctuation() {
         val joiner = UtteranceJoiner()
         assertFalse(joiner.hasTypedUtterance)
@@ -175,6 +198,24 @@ class RemoteMathTest {
         val bottomRight = PcMirrorMath.mapTouchToNormalized(2160f, 1080f, vp, clampOutside = false)!!
         assertEquals(1f, bottomRight.first, 1e-5f)
         assertEquals(1f, bottomRight.second, 1e-5f)
+    }
+
+    @Test
+    fun appControlsFitTheRightMarginAndFallBackWhenItIsTooNarrow() {
+        assertEquals(80.dp, PcMirrorMath.appRailWidth(90.dp, 10.dp))
+        assertEquals(132.dp, PcMirrorMath.appRailWidth(180.dp, 0.dp))
+        assertEquals(56.dp, PcMirrorMath.appRailWidth(58.dp, 0.dp))
+        assertEquals(0.dp, PcMirrorMath.appRailWidth(58.dp, 40.dp))
+        assertEquals(0.dp, PcMirrorMath.appRailWidth(0.dp, 0.dp))
+    }
+
+    @Test
+    fun pcMirrorMatchingAspectFillsTheViewport() {
+        val viewport = PcMirrorMath.computeVideoViewport(1920f, 1080f, 16f / 9f)
+        assertEquals(0f, viewport.left, 1e-3f)
+        assertEquals(0f, viewport.top, 1e-3f)
+        assertEquals(1920f, viewport.width, 1e-3f)
+        assertEquals(1080f, viewport.height, 1e-3f)
     }
 
     @Test

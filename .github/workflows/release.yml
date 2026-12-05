@@ -94,5 +94,8 @@ jobs:
           python3 ../source/.github/scripts/release-notes.py changelog "${GITHUB_REF_NAME#v}" \
             ../source/CHANGELOG.md > notes.md || true
           if [ -s notes.md ]; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk *-symbols.zip install.sh SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk install.sh SHA256SUMS.txt \
             --repo "${{ github.repository }}" --draft "${notes[@]}" --title "$title"
+          # The debug symbols and the R8 mapping, which read crash reports from this
+          # release (#532), stay off the release: they're in this run's windows,
+          # windows-arm64 and android artifacts for 90 days. Keep a copy before then.

@@ -56,6 +56,7 @@ pub mod qobject {
         #[qproperty(bool, more)]
         #[qproperty(bool, loading_older, cxx_name = "loadingOlder")]
         #[qproperty(bool, saving)]
+        #[qproperty(QString, download_progress, cxx_name = "downloadProgress")]
         #[qproperty(QString, busy_item, cxx_name = "busyItem")]
         #[qproperty(QString, save_folder, cxx_name = "saveFolder")]
         #[qproperty(i32, revision)]
@@ -135,8 +136,11 @@ pub mod qobject {
         #[cxx_name = "openItem"]
         fn open_item(self: &Photos, id: &QString);
         #[qinvokable]
-        #[cxx_name = "copyItem"]
-        fn copy_item(self: &Photos, id: &QString);
+        #[cxx_name = "selectionLimit"]
+        fn selection_limit(self: &Photos) -> i32;
+        #[qinvokable]
+        #[cxx_name = "copyItems"]
+        fn copy_items(self: &Photos, ids: &QStringList);
         #[qinvokable]
         #[cxx_name = "shareItems"]
         fn share_items(self: &Photos, ids: &QStringList);
@@ -146,6 +150,9 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "saveItems"]
         fn save_items(self: &Photos, ids: &QStringList, folder_url: &QString);
+        #[qinvokable]
+        #[cxx_name = "moveItems"]
+        fn move_items(self: &Photos, ids: &QStringList, phone: &QString) -> bool;
         #[qinvokable]
         #[cxx_name = "chooseSaveFolder"]
         fn choose_save_folder(self: &Photos, folder_url: &QString);
@@ -192,6 +199,7 @@ pub struct PhotosRust {
     more: bool,
     loading_older: bool,
     saving: bool,
+    download_progress: QString,
     busy_item: QString,
     save_folder: QString,
     revision: i32,
@@ -266,6 +274,8 @@ impl cxx_qt::Initialize for qobject::Photos {
 
 impl qobject::Photos {
     fn update_view(mut self: Pin<&mut Self>) {
+        #[cfg(windows)]
+        photos::publish_clipboard();
         if let Some(files) = photos::take_share_ready()
             && let Err(reason) = crate::win::share::show(&files)
         {
@@ -284,6 +294,7 @@ impl qobject::Photos {
         self.as_mut().set_more(view.more);
         self.as_mut().set_loading_older(view.loading_older);
         self.as_mut().set_saving(view.saving);
+        self.as_mut().set_download_progress(QString::from(&view.download.to_string()));
         self.as_mut().set_busy_item(QString::from(&view.busy_item));
         self.as_mut().set_save_folder(QString::from(&view.save_folder));
 
@@ -438,8 +449,18 @@ impl qobject::Photos {
         photos::open_item(String::from(id));
     }
 
-    pub fn copy_item(&self, id: &QString) {
-        photos::copy_item(String::from(id));
+    pub fn selection_limit(&self) -> i32 {
+        photos::GALLERY_SELECTION_LIMIT as i32
+    }
+
+    pub fn copy_items(&self, ids: &QStringList) {
+        let ids: Vec<String> = QList::<QString>::from(ids).iter().map(String::from).collect();
+        #[cfg(windows)]
+        photos::copy_items(ids);
+        #[cfg(not(windows))]
+        if let [id] = ids.as_slice() {
+            photos::copy_item(id.clone());
+        }
     }
 
     pub fn share_items(&self, ids: &QStringList) {
@@ -459,6 +480,12 @@ impl qobject::Photos {
             QList::<QString>::from(ids).iter().map(String::from).filter(|id| !id.is_empty()).collect();
         let folder = folder_from_url(folder_url);
         photos::save_items(list, folder);
+    }
+
+    pub fn move_items(&self, ids: &QStringList, phone: &QString) -> bool {
+        let Ok(phone) = String::from(phone).parse() else { return false };
+        let ids = QList::<QString>::from(ids).iter().map(String::from).collect();
+        photos::move_items(ids, phone)
     }
 
     pub fn choose_save_folder(&self, folder_url: &QString) {

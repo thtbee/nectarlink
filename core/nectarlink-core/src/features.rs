@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use nectarlink_protocol::{
     DeviceId,
-    messages::{DeviceInfo, DeviceKind, PowerLevel},
+    messages::{DeviceInfo, DeviceKind, PowerLevel, platform::ASSIST_BLOCKED},
 };
 
 use crate::events::ConnectionPath;
@@ -172,6 +172,7 @@ impl UpgradeAction {
             UpgradeAction::EnablePath(ConnectionPath::Lan) => ("enablePath", "lan".into()),
             UpgradeAction::EnablePath(ConnectionPath::Usb) => ("enablePath", "usb".into()),
             UpgradeAction::EnablePath(ConnectionPath::Bluetooth) => ("enablePath", "bluetooth".into()),
+            UpgradeAction::EnablePath(ConnectionPath::UsbNetwork) => ("enablePath", "usbnet".into()),
             UpgradeAction::EnableDeviceToggle(toggle) => ("enableToggle", toggle.into()),
             UpgradeAction::AllowOnPhone(toggle) => ("allowOnPhone", toggle.into()),
             UpgradeAction::UpdateApp(Role::Phone) => ("updateApp", "phone".into()),
@@ -223,17 +224,21 @@ pub enum UnsupportedReason {
     /// The phone has the needed power level but still doesn't offer the
     /// capability (hardware or OEM limitation).
     NotOnThisDevice,
+    /// The phone runs on HarmonyOS 5 or later, which doesn't let Android apps
+    /// control its screen: it announces `input.assist_blocked` (#541).
+    HarmonyOs,
 }
 
 impl UnsupportedReason {
     /// A stable key for UIs and bindings: `deviceKinds`, `android:<release>`,
-    /// `windows:<build>` or `notOnThisDevice`.
+    /// `windows:<build>`, `notOnThisDevice` or `harmonyos`.
     pub fn describe(self) -> String {
         match self {
             UnsupportedReason::DeviceKinds => "deviceKinds".into(),
             UnsupportedReason::AndroidTooOld { needs } => format!("android:{needs}"),
             UnsupportedReason::WindowsTooOld { needs_build } => format!("windows:{needs_build}"),
             UnsupportedReason::NotOnThisDevice => "notOnThisDevice".into(),
+            UnsupportedReason::HarmonyOs => "harmonyos".into(),
         }
     }
 }
@@ -493,6 +498,11 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
                 return Check::Met;
             }
             match unlock {
+                // Assist is the phone's accessibility service, which the
+                // phone says its system won't run (HarmonyOS 5 and later).
+                Unlock::Power(PowerLevel::Assist) if ctx.phone.caps.contains(ASSIST_BLOCKED) => {
+                    Check::Impossible(UnsupportedReason::HarmonyOs)
+                }
                 Unlock::Power(level) if power_rank(ctx.phone.power) < power_rank(level) => {
                     Check::Unlockable(Upgrade::new(UpgradeAction::RaisePower(level)))
                 }
@@ -726,8 +736,8 @@ pub const ANDROID_PAIR_FEATURES: &[FeatureDef] = &[
     },
 ];
 /// What two PCs do for each other (#432), from this PC's side: the other
-/// one's battery, ringing it, and sending it the clipboard and files. Like
-/// [`ANDROID_PAIR_FEATURES`], the requirements name the other PC.
+/// one's battery, ringing it, and sending it the clipboard, files and links
+/// (#731). Like [`ANDROID_PAIR_FEATURES`], the requirements name the other PC.
 pub const DESKTOP_PAIR_FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "pc.battery",
@@ -753,6 +763,9 @@ pub const DESKTOP_PAIR_FEATURES: &[FeatureDef] = &[
         requires: &[peer("files.transfer"), DeviceToggle("files")],
         partial: None,
     },
+    // The other PC opens it in its browser, unless its user turned links
+    // off for this PC there (its `links` toggle, checked when it arrives).
+    FeatureDef { id: "pc.links", group: FeatureGroup::Device, requires: &[peer("link.open")], partial: None },
 ];
 const ASSIST: Unlock = Unlock::Power(PowerLevel::Assist);
 const UPDATE: Unlock = Unlock::UpdateApp;
@@ -1106,6 +1119,12 @@ pub const FEATURES: &[FeatureDef] = &[
         partial: None,
     },
     FeatureDef {
+        id: "mirror.windows",
+        group: FeatureGroup::Mirroring,
+        requires: &[desktop("mirror.windows", UPDATE), phone("mirror.view", UPDATE)],
+        partial: None,
+    },
+    FeatureDef {
         id: "mirroring.control",
         group: FeatureGroup::Mirroring,
         requires: &[
@@ -1150,6 +1169,29 @@ pub const FEATURES: &[FeatureDef] = &[
         id: "mirroring.app_uninstall",
         group: FeatureGroup::Mirroring,
         requires: &[phone("mirror.apps.uninstall", ELEVATED), DeviceToggle("mirroring")],
+        partial: None,
+    },
+    // Looking after a phone's apps from the PC (#762): App info, force stop,
+    // clear storage, turn off and on. No app windows needed (Android Go).
+    // Clearing and turning off also wait for the phone's own switch, which
+    // the phone checks each time.
+    FeatureDef {
+        id: "mirroring.app_manage",
+        group: FeatureGroup::Mirroring,
+        requires: &[phone("mirror.apps.manage", ELEVATED), DeviceToggle("mirroring")],
+        partial: None,
+    },
+    // Keys and mouse buttons as fingers on a mirrored game (#739): several at
+    // once, which only the Elevated shell helper can hold down.
+    FeatureDef {
+        id: "mirroring.key_mapping",
+        group: FeatureGroup::Mirroring,
+        requires: &[
+            phone("mirror.capture", UPDATE),
+            phone("mirror.touch.multi", ELEVATED),
+            desktop("mirror.view", UPDATE),
+            DeviceToggle("mirroring"),
+        ],
         partial: None,
     },
     // Started from the phone (#398).
@@ -1525,6 +1567,47 @@ mod tests {
     }
 
     #[test]
+    fn app_management_needs_the_phones_offer_and_mirroring() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("mirror.apps.manage");
+        // Android 9, and no app windows (an Android Go phone): still there.
+        let phone = facts(DeviceKind::Phone, "android", "9", PowerLevel::Elevated, &caps);
+        let m = matrix(&phone);
+        assert_eq!(m.state("mirroring.app_manage"), Some(FeatureState::Available));
+        assert_ne!(m.state("mirroring.app_windows"), Some(FeatureState::Available));
+
+        let off = HashMap::from([("mirroring".to_owned(), false)]);
+        assert_eq!(
+            matrix_with(&phone, &pc(), &off).state("mirroring.app_manage"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("mirroring"), Effort::Instant))
+        );
+
+        // A phone that doesn't offer it (before 0.1.7, or Elevated through the
+        // system service) gets nothing new.
+        let older = facts(DeviceKind::Phone, "android", "16", PowerLevel::Elevated, BASIC_PHONE);
+        assert_ne!(matrix(&older).state("mirroring.app_manage"), Some(FeatureState::Available));
+    }
+
+    #[test]
+    fn key_mapping_needs_several_fingers_from_the_phone() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("mirror.touch.multi");
+        let phone = facts(DeviceKind::Phone, "android", "14", PowerLevel::Elevated, &caps);
+        assert_eq!(matrix(&phone).state("mirroring.key_mapping"), Some(FeatureState::Available));
+
+        let off = HashMap::from([("mirroring".to_owned(), false)]);
+        assert_eq!(
+            matrix_with(&phone, &pc(), &off).state("mirroring.key_mapping"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("mirroring"), Effort::Instant))
+        );
+
+        // Elevated through the system service, Assist, or a phone before 0.1.7:
+        // no extra fingers, so no key mapping.
+        let older = facts(DeviceKind::Phone, "android", "14", PowerLevel::Elevated, BASIC_PHONE);
+        assert_ne!(matrix(&older).state("mirroring.key_mapping"), Some(FeatureState::Available));
+    }
+
+    #[test]
     fn old_systems_are_unsupported() {
         let phone =
             facts(DeviceKind::Phone, "android", "10", PowerLevel::Elevated, &["mirror.virtual_display"]);
@@ -1804,7 +1887,7 @@ mod tests {
     fn two_pcs_get_the_pc_pair_features() {
         // What every PC offers (BASE_CAPABILITIES and the desktop app's own).
         let caps: Vec<&str> =
-            PC.iter().copied().chain(["device.battery", "device.ring", "clip.write"]).collect();
+            PC.iter().copied().chain(["device.battery", "device.ring", "clip.write", "link.open"]).collect();
         let windows = facts(DeviceKind::Desktop, "windows", "10.0.26200", PowerLevel::NotApplicable, &caps);
         let mac = facts(DeviceKind::Laptop, "macos", "15.0", PowerLevel::NotApplicable, &caps);
         let paths = [ConnectionPath::Lan];
@@ -1818,7 +1901,7 @@ mod tests {
                 peer_allows: None,
             },
         );
-        for id in ["pc.battery", "pc.ring", "pc.clipboard", "pc.files"] {
+        for id in ["pc.battery", "pc.ring", "pc.clipboard", "pc.files", "pc.links"] {
             assert_eq!(on_windows.state(id), Some(FeatureState::Available), "{id}");
         }
         // Phone features and phone-pair features don't apply between PCs.
@@ -1853,6 +1936,46 @@ mod tests {
             with_old.state("pc.clipboard"),
             Some(FeatureState::Locked { upgrade }) if upgrade.action == UpgradeAction::UpdateApp(Role::Desktop)
         ));
+        // Links (#731): what the other PC offers decides, not a switch here.
+        // Its own `links` switch for this PC is checked when a link arrives.
+        let off = HashMap::from([("links".to_owned(), false)]);
+        let links_off_here = compute(
+            DeviceId([3; 32]),
+            MatrixInputs { local: &windows, peer: &mac, paths: &paths, toggles: &off, peer_allows: None },
+        );
+        assert_eq!(links_off_here.state("pc.links"), Some(FeatureState::Available));
+        let no_links: Vec<&str> = caps.iter().copied().filter(|c| *c != "link.open").collect();
+        let no_links_mac = facts(DeviceKind::Laptop, "macos", "15.0", PowerLevel::NotApplicable, &no_links);
+        let without_links = compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &windows,
+                peer: &no_links_mac,
+                paths: &paths,
+                toggles: &HashMap::new(),
+                peer_allows: None,
+            },
+        );
+        assert!(matches!(
+            without_links.state("pc.links"),
+            Some(FeatureState::Locked { upgrade }) if upgrade.action == UpgradeAction::UpdateApp(Role::Desktop)
+        ));
+        // A phone paired with a PC has no PC-pair links: it uses its own.
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
+        let with_phone = compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &windows,
+                peer: &phone,
+                paths: &paths,
+                toggles: &HashMap::new(),
+                peer_allows: None,
+            },
+        );
+        assert_eq!(
+            with_phone.state("pc.links"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds })
+        );
     }
 
     #[test]
@@ -2058,5 +2181,69 @@ mod tests {
                 assert_eq!(unlocked_by, Some(*perm), "{id}");
             }
         }
+    }
+
+    /// A HarmonyOS 5+ phone whose system won't run Assist (#541): control
+    /// from the PC is explained, not offered as an upgrade.
+    #[test]
+    fn assist_blocked_phone_says_why_it_cant_be_controlled() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.extend(["os.harmony", "input.assist_blocked"]);
+        let m = matrix(&facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps));
+        assert_eq!(
+            m.state("mirroring.control"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::HarmonyOs })
+        );
+        assert_eq!(UnsupportedReason::HarmonyOs.describe(), "harmonyos");
+        // Viewing still works, and features that don't need Assist are untouched.
+        assert_eq!(m.state("mirroring.view"), Some(FeatureState::Available));
+        assert_eq!(
+            m.state("mirroring.app_windows"),
+            Some(locked(UpgradeAction::RaisePower(PowerLevel::Elevated), Effort::Minutes(2)))
+        );
+        // The phone's own matrix agrees.
+        let phone = facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps);
+        let paths = [ConnectionPath::Lan];
+        let toggles = HashMap::new();
+        let own = compute(
+            DeviceId([8; 32]),
+            MatrixInputs { local: &phone, peer: &pc(), paths: &paths, toggles: &toggles, peer_allows: None },
+        );
+        assert_eq!(own.state("mirroring.control"), m.state("mirroring.control"));
+    }
+
+    /// The HarmonyOS cap alone changes nothing (HarmonyOS 4 runs Assist as
+    /// Android does), and input that works anyway (Elevated) wins.
+    #[test]
+    fn harmony_phone_keeps_control_where_it_works() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("os.harmony");
+        let m = matrix(&facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps));
+        assert_eq!(
+            m.state("mirroring.control"),
+            Some(locked(UpgradeAction::RaisePower(PowerLevel::Assist), Effort::Minutes(1)))
+        );
+
+        caps.extend(["input.assist_blocked", "mirror.input"]);
+        let m = matrix(&facts(DeviceKind::Phone, "android", "12", PowerLevel::Elevated, &caps));
+        assert_eq!(m.state("mirroring.control"), Some(FeatureState::Available));
+    }
+
+    /// Mirroring switched off for the phone: still Unsupported, since turning
+    /// the switch on wouldn't make control work.
+    #[test]
+    fn assist_blocked_wins_over_a_switch_that_is_off() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("input.assist_blocked");
+        let toggles = HashMap::from([("mirroring".to_owned(), false)]);
+        let m = matrix_with(
+            &facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps),
+            &pc(),
+            &toggles,
+        );
+        assert_eq!(
+            m.state("mirroring.control"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::HarmonyOs })
+        );
     }
 }

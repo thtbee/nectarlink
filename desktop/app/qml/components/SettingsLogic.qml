@@ -156,6 +156,9 @@ Item {
             return qsTr("Not on %1: needs Android %2").arg(deviceName).arg(r.slice(8))
         if (r.indexOf("windows:") === 0)
             return qsTr("Not on this PC: needs a newer Windows")
+        // HarmonyOS 5 and later won't let Android apps control the screen (#541).
+        if (r === "harmonyos")
+            return qsTr("Not on %1: HarmonyOS doesn't allow it").arg(deviceName)
         return qsTr("Not on %1").arg(deviceName)
     }
 

@@ -20,11 +20,15 @@ pub mod devices;
 #[allow(unsafe_code)]
 pub mod history;
 #[allow(unsafe_code)]
+pub mod keymap;
+#[allow(unsafe_code)]
 pub mod media;
 #[allow(unsafe_code)]
 pub mod messages;
 #[allow(unsafe_code)]
 pub mod mirror;
+#[allow(unsafe_code)]
+pub mod mirror_drag;
 #[allow(unsafe_code)]
 pub mod native;
 #[allow(unsafe_code)]
@@ -32,11 +36,15 @@ pub mod notifications;
 #[allow(unsafe_code)]
 pub mod pairing;
 #[allow(unsafe_code)]
+pub mod phone_files;
+#[allow(unsafe_code)]
 pub mod phone_install;
 #[allow(unsafe_code)]
 pub mod phone_mic;
 #[allow(unsafe_code)]
 pub mod phone_picker;
+#[allow(unsafe_code)]
+pub mod phone_picture;
 #[allow(unsafe_code)]
 pub mod photo_backup;
 #[allow(unsafe_code)]

@@ -122,6 +122,20 @@ Item {
 
         // A source with no progress bar keeps the same height as one with it,
         // so the buttons don't move when switching between them (#864).
+        function test_a_narrow_player_keeps_the_source_switch_to_its_icons() {
+            card.hasMultipleSources = true
+            const word = findByObjectName("sourceWordPhone")
+            const header = findByObjectName("playerHeader")
+            card.width = 900
+            waitForRendering(card)
+            verify(header.sourceWords && word.visible, "room for the words")
+            card.width = 250
+            waitForRendering(card)
+            verify(!header.sourceWords && !word.visible, "icons only, nothing runs under the buttons")
+            card.width = 440
+            card.hasMultipleSources = false
+        }
+
         function test_no_progress_bar_keeps_the_layout_data() {
             return [{ tag: "compact", expanded: false }, { tag: "expanded", expanded: true }]
         }

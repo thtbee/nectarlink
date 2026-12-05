@@ -2,6 +2,8 @@
 
 Throwaway code. What we keep is the knowledge below.
 
+Not a workspace member: run it from this folder (`cd spikes/s1-qt-rust`).
+
 Run (needs Qt 6.12 on PATH and `QMAKE` set):
 `cargo run --release -p s1-qt-rust` · `-- --autotest` (self-driving measurement) · `-- --tray-test`
 (open, close, measure tray mode) · `-- --mica` · `-- --video` · `-- --no-window`

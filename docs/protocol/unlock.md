@@ -55,22 +55,29 @@ forgets `key`.
 Sent when the user picks "Unlock with <phone>" on the lock screen. `request` is
 random and single use; the phone must answer within 30 seconds. `user` names
 the Keystore key to use; `pc_name` and `user_name` are what the prompt shows. The phone
-shows its biometric prompt ("Unlock <pc_name> for <user_name>?"), unwraps
-`wrapped`, and answers `unlock.release` with the same `request` and `key`.
-Errors: `DENIED` when the owner declined or didn't answer, `UNSUPPORTED` when
+shows its biometric prompt ("Unlock <pc_name> for <user_name>?", with the
+account left out while the phone's lock screen is up), unwraps `wrapped`, and
+answers `unlock.release` with the same `request` and `key`.
+Errors: `DENIED` when the owner declined (Cancel, backing out of the prompt, or
+too many wrong fingers) or didn't answer, `UNLOCK_DISMISSED` when the prompt
+closed without the owner's answer (the phone's system cancelled it, or its
+screen went away), `UNSUPPORTED` when
 unlocking is off for this PC, `UNLOCK_AWAY` when the phone doesn't see the
 connection as local, `UNLOCK_RESTING` when the phone has stopped asking its
 owner for a while after too many unconfirmed prompts, `NOT_FOUND` when the
 Keystore key is gone (for example after a new fingerprint: the PC asks the user
 to enroll again). Phones before 0.1.7 send `DENIED` for all but the last, with
-the message `unlocking is off` or `too many tries` for the two that aren't a
+the message `unlocking is off` or `too many tries` for two that aren't a
 decline; a PC treats those two exactly as `UNSUPPORTED`.
 
 The PC opens the sealed password with `key`. Only `DENIED`, no answer in time,
 or a key that doesn't open the password count as failures; five failures in 15
 minutes lock the feature for 15 minutes. For any other answer the PC goes on to
-its next enrolled phone. `UNLOCK_AWAY` and `UNLOCK_RESTING` are codes of this
-feature only; a receiver that doesn't know them treats them as any other error.
+its next enrolled phone; after `UNLOCK_DISMISSED` with none left, it says the
+unlock wasn't confirmed. The phone's own count of unconfirmed prompts leaves out
+the same answers. `UNLOCK_AWAY`, `UNLOCK_RESTING` and `UNLOCK_DISMISSED` are
+codes of this feature only; a receiver that doesn't know them treats them as
+any other error.
 
 ### 2.3 `unlock.forget` (either way)
 

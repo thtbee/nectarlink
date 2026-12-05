@@ -246,6 +246,59 @@ impl cxx_qt::Initialize for qobject::TransferList {
     }
 }
 
+fn role_id(name: &str) -> i32 {
+    ROLES.iter().position(|r| *r == name).map_or(USER_ROLE, |i| USER_ROLE + i as i32)
+}
+
+/// Returns only the Qt roles that actually changed between two transfer snapshots,
+/// so progress ticks only update `done`/`progress`/`rate`.
+fn changed_roles(old: &Row, new: &Row) -> QList<i32> {
+    let mut roles = QList::<i32>::default();
+    let mut push = |name: &str| roles.append(role_id(name));
+    let (ot, nt) = (&old.view.transfer, &new.view.transfer);
+    if ot.id != nt.id {
+        push("transferId");
+    }
+    if ot.device != nt.device {
+        push("deviceId");
+    }
+    if old.device_name != new.device_name {
+        push("deviceName");
+    }
+    if ot.direction != nt.direction {
+        push("incoming");
+    }
+    if ot.recording != nt.recording {
+        push("recording");
+    }
+    if ot.names != nt.names {
+        push("title");
+    }
+    if ot.files != nt.files {
+        push("fileCount");
+    }
+    if ot.total != nt.total {
+        push("total");
+    }
+    if ot.done != nt.done {
+        push("done");
+    }
+    if ot.total != nt.total || ot.done != nt.done {
+        push("progress");
+    }
+    if old.view.rate != new.view.rate {
+        push("rate");
+    }
+    if ot.state != nt.state {
+        push("status");
+        push("reason");
+        if saved_path(old) != saved_path(new) {
+            push("savedPath");
+        }
+    }
+    roles
+}
+
 impl qobject::TransferList {
     fn refresh(mut self: Pin<&mut Self>) {
         let localsend_peers = core_host::node().map(|n| n.localsend_peers()).unwrap_or_default();
@@ -288,9 +341,12 @@ impl qobject::TransferList {
                     }
                 }
                 Edit::Change(row) => {
+                    let roles = changed_roles(&self.rows[row], &new[row]);
                     self.as_mut().rust_mut().rows[row] = new[row].clone();
-                    let index = self.index(row as i32, 0, &root);
-                    self.as_mut().data_changed(&index, &index, &QList::default());
+                    if !roles.is_empty() {
+                        let index = self.index(row as i32, 0, &root);
+                        self.as_mut().data_changed(&index, &index, &roles);
+                    }
                 }
             }
         }
@@ -448,5 +504,65 @@ mod tests {
         row.view.transfer.state = TransferState::Failed(TransferFailure::Integrity);
         assert_eq!(text(&row, "status"), "failed");
         assert_eq!(text(&row, "reason"), "integrity");
+    }
+
+    #[test]
+    fn a_progress_tick_updates_only_the_progress_roles_and_no_change_is_missed() {
+        let running = Row {
+            view: TransferView {
+                transfer: Transfer {
+                    id: "t".into(),
+                    device: DeviceId([3; 32]),
+                    direction: Direction::Outgoing,
+                    names: vec!["a.jpg".into()],
+                    files: 1,
+                    total: 400,
+                    done: 100,
+                    state: TransferState::Running,
+                    recording: false,
+                    markers: Vec::new(),
+                    open_on_arrival: false,
+                },
+                rate: 1000.0,
+                sampled: Instant::now(),
+            },
+            device_name: "Pixel".into(),
+        };
+        let mut tick = running.clone();
+        tick.view.transfer.done = 200;
+        tick.view.rate = 1200.0;
+        let roles = changed_roles(&running, &tick);
+        let names: Vec<&str> = ROLES.iter().copied().filter(|r| roles.contains(&role_id(r))).collect();
+        assert_eq!(names, ["done", "progress", "rate"]);
+
+        type Change = Box<dyn Fn(&mut Row)>;
+        let changes: Vec<Change> = vec![
+            Box::new(|r: &mut Row| r.view.transfer.id = "u".into()),
+            Box::new(|r: &mut Row| r.view.transfer.device = DeviceId([4; 32])),
+            Box::new(|r: &mut Row| r.device_name = "Tablet".into()),
+            Box::new(|r: &mut Row| r.view.transfer.direction = Direction::Incoming),
+            Box::new(|r: &mut Row| r.view.transfer.recording = true),
+            Box::new(|r: &mut Row| r.view.transfer.names.push("b.jpg".into())),
+            Box::new(|r: &mut Row| r.view.transfer.files = 2),
+            Box::new(|r: &mut Row| r.view.transfer.total = 800),
+            Box::new(|r: &mut Row| r.view.transfer.state = TransferState::Paused),
+            Box::new(|r: &mut Row| r.view.transfer.state = TransferState::Failed(TransferFailure::NoSpace)),
+            Box::new(|r: &mut Row| {
+                r.view.transfer.state = TransferState::Done { saved: vec![PathBuf::from("a.jpg")] }
+            }),
+        ];
+        for change in &changes {
+            let mut other = running.clone();
+            change(&mut other);
+            for (old, new) in [(&running, &other), (&other, &running)] {
+                let roles = changed_roles(old, new);
+                for role in ROLES {
+                    if role_value(old, role) != role_value(new, role) {
+                        assert!(roles.contains(&role_id(role)), "{role} changed but wasn't reported");
+                    }
+                }
+            }
+        }
+        assert!(changed_roles(&running, &running.clone()).is_empty());
     }
 }

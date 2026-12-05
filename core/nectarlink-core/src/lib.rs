@@ -29,6 +29,7 @@ mod events;
 pub mod features;
 pub mod handoff;
 mod identity;
+mod link_test;
 pub mod linux_unlock;
 pub mod localsend;
 mod media;
@@ -56,6 +57,8 @@ pub mod toggles;
 mod transfer;
 pub mod unlock;
 pub mod usb;
+mod usb_net;
+pub mod wallpaper;
 pub mod webcam;
 pub mod whats_new;
 
@@ -94,13 +97,14 @@ pub use handoff::{
     with_video_timestamp,
 };
 pub use identity::{KeyProtector, PlainKeyProtector, default_protector, install_id_from};
+pub use link_test::{LinkTest, ThroughputSkipped};
 pub use localsend::{
     LOCALSEND_DEFAULT_PORT, LOCALSEND_MULTICAST_ADDR, LOCALSEND_PROTOCOL_VERSION, LocalSendPeer,
     peer_device_id as localsend_peer_device_id,
 };
 pub use media::{MediaAction, MediaError};
 pub use mic::{MicSink, TOGGLE as MIC_TOGGLE};
-pub use mirror::{MirrorSend, MirrorSink, MirrorStream, PC_MIRROR_TOGGLE};
+pub use mirror::{AppManageError, AppManageRefusal, MirrorSend, MirrorSink, MirrorStream, PC_MIRROR_TOGGLE};
 pub use nectarlink_adb::{
     configured_server as configured_adb_server, locate_adb, server_answers as adb_server_answers,
     start_server as start_adb_server,
@@ -115,14 +119,14 @@ pub use nectarlink_protocol::{
         CameraCaptureCancel, CameraCaptureMode, CameraCaptureOk, CameraCaptureRequest,
         CameraCaptureResultMeta, Contact, ContactNumber, DeviceInfo, DeviceKind, LivePoint, LiveSegment,
         MediaPlayer, MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorInput, MirrorPower, MirrorResize,
-        MirrorRotate, MirrorStart, Notification, NotificationAction, NotificationChatMessage,
+        MirrorRotate, MirrorStart, MirrorWindow, Notification, NotificationAction, NotificationChatMessage,
         NotificationConversation, NotificationLive, PcAudioSet, PcRadioSet, PcWakeInfo, PhoneApp,
         PhoneToggleSet, PhoneToggleValue, PhoneToggles, PhotoAlbum, PhotoItem, PhotoNew as Photo, PhotoThumb,
         PointerAt, PointerEdge, PointerMove, PointerScreen, PowerLevel, ScreenCorners, ScreenRect,
         ScreenShape, SmsAttachment, SmsMessage, SmsPart, SmsThread, StorageChanged, StorageDelete,
         StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead, StorageReadMeta, StorageRename,
         StorageWriteAccept, StorageWriteDone, StorageWriteOffer, TaskNotify, TouchAction, WatchFile,
-        WebcamConfig, WebcamStart, app_key,
+        WebcamConfig, WebcamStart, app_key, app_manage,
         calls::{
             AUDIO as CALLS_AUDIO, AUDIO_RATE as CALLS_AUDIO_RATE, AUDIO_TEST as CALLS_AUDIO_TEST,
             CONTROL as CALLS_CONTROL, DIAL as CALLS_DIAL, IN_CALL as CALLS_IN_CALL, LOG as CALLS_LOG,
@@ -138,15 +142,20 @@ pub use nectarlink_protocol::{
         media_watch::{MAX_READ as MEDIA_WATCH_MAX_READ, STREAM as MEDIA_STREAM, WATCH as MEDIA_WATCH},
         mic::{LISTEN as MIC_LISTEN, STREAM as MIC_STREAM},
         mirror::{
-            APP_PROFILES as MIRROR_APP_PROFILES, AUDIO as MIRROR_AUDIO,
+            APP_MANAGE as MIRROR_APP_MANAGE, APP_PROFILES as MIRROR_APP_PROFILES, AUDIO as MIRROR_AUDIO,
             AUDIO_PLAYBACK as MIRROR_AUDIO_PLAYBACK, AV1 as MIRROR_AV1, CAPTURE as MIRROR_CAPTURE,
             CAPTURE_SOUND as MIRROR_CAPTURE_SOUND, DISPLAYS as MIRROR_DISPLAYS, H264 as MIRROR_H264,
             H265 as MIRROR_H265, HEVC as MIRROR_HEVC, INPUT as MIRROR_INPUT, LISTEN as MIRROR_LISTEN,
             LISTEN_ASK as MIRROR_LISTEN_ASK, MAX_APP_USER as MIRROR_MAX_APP_USER,
-            MAX_TEXT_BYTES as MIRROR_MAX_TEXT_BYTES, NOTICE_INPUT_BLOCKED as MIRROR_NOTICE_INPUT_BLOCKED,
-            NOTICE_PC_CAPTURE_FAILED as MIRROR_NOTICE_PC_CAPTURE_FAILED, PCM as MIRROR_PCM,
-            POINTER as MIRROR_POINTER, SCREEN as MIRROR_SCREEN, SOUND as MIRROR_SOUND, VIEW as MIRROR_VIEW,
-            VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME,
+            MAX_POINTER as MIRROR_MAX_POINTER, MAX_TEXT_BYTES as MIRROR_MAX_TEXT_BYTES,
+            NOTICE_INPUT_BLOCKED as MIRROR_NOTICE_INPUT_BLOCKED,
+            NOTICE_PC_CAPTURE_FAILED as MIRROR_NOTICE_PC_CAPTURE_FAILED,
+            NOTICE_PC_DESKTOP_BACK as MIRROR_NOTICE_PC_DESKTOP_BACK,
+            NOTICE_PC_LOCKED as MIRROR_NOTICE_PC_LOCKED,
+            NOTICE_PC_SECURE_SCREEN as MIRROR_NOTICE_PC_SECURE_SCREEN, PCM as MIRROR_PCM,
+            POINTER as MIRROR_POINTER, SCREEN as MIRROR_SCREEN, SOUND as MIRROR_SOUND,
+            TOUCH_MULTI as MIRROR_TOUCH_MULTI, VIEW as MIRROR_VIEW,
+            VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
         },
         mirror_keys, notify_limits, parse_app_key, parse_mac,
         photos::{
@@ -154,11 +163,13 @@ pub use nectarlink_protocol::{
             MAX_THUMB_BATCH as PHOTO_MAX_THUMB_BATCH, MAX_THUMB_BYTES as PHOTO_MAX_THUMB_BYTES,
             READ as PHOTOS_READ, SHOW as PHOTOS_SHOW,
         },
+        platform::{ASSIST_BLOCKED as INPUT_ASSIST_BLOCKED, HARMONY as OS_HARMONY},
         ringer_modes, screen_limits,
         sms::{
-            GROUP as SMS_GROUP, MARK_READ as SMS_MARK_READ, MAX_ATTACHMENT_BYTES as SMS_MAX_ATTACHMENT_BYTES,
-            MAX_ATTACHMENTS as SMS_MAX_ATTACHMENTS, READ as SMS_READ, SEND as SMS_SEND, SHOW as SMS_SHOW,
-            SIMS as SMS_SIMS,
+            DELETE as SMS_DELETE, GROUP as SMS_GROUP, MARK_READ as SMS_MARK_READ,
+            MARK_UNREAD as SMS_MARK_UNREAD, MAX_ATTACHMENT_BYTES as SMS_MAX_ATTACHMENT_BYTES,
+            MAX_ATTACHMENTS as SMS_MAX_ATTACHMENTS, MAX_DELETE as SMS_MAX_DELETE, READ as SMS_READ,
+            SEND as SMS_SEND, SHOW as SMS_SHOW, SIMS as SMS_SIMS,
         },
         storage::{MOUNT as STORAGE_MOUNT, READ as STORAGE_READ, WRITE as STORAGE_WRITE},
         task_notify, toggle_ids,
@@ -212,9 +223,10 @@ pub use timeline::{
 };
 pub use transfer::{
     Direction, FileSource, OutgoingFile, RECORDER, RecordingMarker, Transfer, TransferFailure, TransferState,
-    outgoing_paths, safe_file_name, save_received, storable_name,
+    mark_from_elsewhere, outgoing_paths, safe_file_name, save_received, storable_name,
 };
 pub use usb::{DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, USB_PORT_COUNT};
+pub use wallpaper::Wallpaper;
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};
 
 pub(crate) fn device_id(key: &iroh::PublicKey) -> DeviceId {

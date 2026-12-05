@@ -2,10 +2,30 @@
 package app.nectarlink.android.ui.settings
 
 import androidx.annotation.StringRes
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 
 /** A setting search can find (#522): the section it's in and its title. */
 internal data class SettingsSearchEntry(val section: String, @StringRes val title: Int)
+
+/**
+ * What the Google Play build leaves out of Settings, so search doesn't find it either:
+ * All files access, the GitHub and donation rows, starting the camera and microphone
+ * without a tap, and looking after apps from a PC.
+ */
+private val PLAY_HIDDEN = setOf(
+    R.string.storage_all_files_title,
+    R.string.community_github_title,
+    R.string.support_title,
+    R.string.start_without_asking_toggle,
+    R.string.manage_apps_toggle,
+)
+
+/** What the Play build made without Assist on demand and Pause for banking apps leaves out. */
+private val BANKING_PAUSE_ONLY = setOf(R.string.settings_assist_on_demand, R.string.banking_title)
+
+/** Rows only the Google Play build has. */
+private val PLAY_ONLY = setOf(R.string.disclosure_apps_title, R.string.disclosure_privacy_policy)
 
 /**
  * Every setting's title, by section. Built from the titles SettingsScreen
@@ -25,6 +45,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("appearance", R.string.settings_dynamic_color),
     SettingsSearchEntry("appearance", R.string.settings_home_card_color),
     SettingsSearchEntry("appearance", R.string.settings_show_now_playing),
+    SettingsSearchEntry("appearance", R.string.settings_reset_home_all),
     SettingsSearchEntry("devices", R.string.settings_devices),
     SettingsSearchEntry("devices", R.string.settings_own_name),
     SettingsSearchEntry("devices", R.string.storage_pc_toggle),
@@ -32,6 +53,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("devices", R.string.unlock_pc_toggle),
     SettingsSearchEntry("devices", R.string.start_without_asking_toggle),
     SettingsSearchEntry("devices", R.string.mirror_ask_toggle),
+    SettingsSearchEntry("devices", R.string.manage_apps_toggle),
     SettingsSearchEntry("devices", R.string.clip_share_toggle),
     SettingsSearchEntry("devices", R.string.clip_accept_toggle),
     SettingsSearchEntry("devices", R.string.links_device_toggle),
@@ -50,7 +72,9 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("control", R.string.elevated_method_root),
     SettingsSearchEntry("control", R.string.write_settings_title),
     SettingsSearchEntry("control", R.string.settings_assist_on_demand),
+    SettingsSearchEntry("control", R.string.settings_hide_phone_keyboard),
     SettingsSearchEntry("control", R.string.control_title),
+    SettingsSearchEntry("control", R.string.disclosure_apps_title),
     SettingsSearchEntry("background", R.string.settings_background_title),
     SettingsSearchEntry("background", R.string.settings_run_in_background),
     SettingsSearchEntry("background", R.string.settings_hide_from_recents),
@@ -76,8 +100,12 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("clipboard", R.string.settings_clipboard_screenshots),
     SettingsSearchEntry("remote", R.string.settings_remote),
     SettingsSearchEntry("remote", R.string.settings_touchpad_sensitivity),
+    SettingsSearchEntry("remote", R.string.settings_pc_media_notification),
     SettingsSearchEntry("remote", R.string.settings_volume_keys_control_pc),
     SettingsSearchEntry("remote", R.string.settings_pc_sound_buffer),
+    SettingsSearchEntry("screen", R.string.remote_mode_screen),
+    SettingsSearchEntry("screen", R.string.webcam_resolution_label),
+    SettingsSearchEntry("screen", R.string.pc_mirror_frame_rate),
     SettingsSearchEntry("localsend", R.string.settings_localsend_title),
     SettingsSearchEntry("localsend", R.string.settings_localsend_subtitle),
     SettingsSearchEntry("data_storage", R.string.settings_data_storage_title),
@@ -96,13 +124,19 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("data_storage", R.string.data_clear_everything_button),
     SettingsSearchEntry("about", R.string.settings_about),
     SettingsSearchEntry("about", R.string.guide_title),
+    SettingsSearchEntry("about", R.string.disclosure_privacy_policy),
     SettingsSearchEntry("support", R.string.community_title),
     SettingsSearchEntry("support", R.string.community_discord_title),
     SettingsSearchEntry("support", R.string.community_x_title),
     SettingsSearchEntry("support", R.string.community_github_title),
     SettingsSearchEntry("support", R.string.support_title),
     SettingsSearchEntry("support", R.string.report_title),
-)
+).filter { entry ->
+    // Per build: the Google Play build has no All files access, GitHub or donation rows,
+    // and only it has the installed apps switch and the privacy page link.
+    (if (BuildConfig.PLAY) entry.title !in PLAY_HIDDEN else entry.title !in PLAY_ONLY) &&
+        (BuildConfig.BANKING_PAUSE || entry.title !in BANKING_PAUSE_ONLY)
+}
 
 /** Which category chip shows [section], and its place in that category's list. */
 internal fun settingsSectionPlace(section: String): Pair<String, Int> = when (section) {
@@ -115,10 +149,11 @@ internal fun settingsSectionPlace(section: String): Pair<String, Int> = when (se
     "photos" -> "permissions" to 5
     "clipboard" -> "features" to 1
     "remote" -> "features" to 2
-    "localsend" -> "features" to 3
-    "data_storage" -> "features" to 4
-    "about" -> "features" to 5
-    "support" -> "features" to 6
+    "screen" -> "features" to 3
+    "localsend" -> "features" to 4
+    "data_storage" -> "features" to 5
+    "about" -> "features" to 6
+    "support" -> "features" to 7
     else -> "all" to 0
 }
 

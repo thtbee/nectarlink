@@ -39,16 +39,20 @@ use super::tray::{WM_FLYOUT_DISMISS, WM_TRAY_WHEEL};
 pub struct Watch {
     /// The wheel over the icon.
     pub wheel: bool,
-    /// A click outside the flyout and the icon.
+    /// A click outside the flyout and the icons.
     pub outside: bool,
     pub icon: RECT,
     pub flyout: RECT,
+    /// The media tray icon (#911), if it's showing: a click there plays or
+    /// pauses, and leaves the flyout open (#1067).
+    pub media_icon: RECT,
 }
 
-const NO_RECT: RECT = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+pub const NO_RECT: RECT = RECT { left: 0, top: 0, right: 0, bottom: 0 };
 
 impl Watch {
-    pub const NONE: Watch = Watch { wheel: false, outside: false, icon: NO_RECT, flyout: NO_RECT };
+    pub const NONE: Watch =
+        Watch { wheel: false, outside: false, icon: NO_RECT, flyout: NO_RECT, media_icon: NO_RECT };
 
     fn any(&self) -> bool {
         self.wheel || self.outside
@@ -100,7 +104,10 @@ pub fn classify(watch: &Watch, msg: u32, pt: POINT, mouse_data: u32) -> Option<H
             Some(Hit::Wheel(i32::from((mouse_data >> 16) as i16)))
         }
         WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN
-            if watch.outside && !point_in_rect(pt, watch.flyout) && !point_in_rect(pt, watch.icon) =>
+            if watch.outside
+                && !point_in_rect(pt, watch.flyout)
+                && !point_in_rect(pt, watch.icon)
+                && !point_in_rect(pt, watch.media_icon) =>
         {
             Some(Hit::Outside)
         }
@@ -266,6 +273,23 @@ mod tests {
         assert_eq!(classify(&watch, WM_MOUSEWHEEL, away, wheel_data(120)), None);
         let off = Watch { outside: false, ..watch };
         assert_eq!(classify(&off, WM_LBUTTONDOWN, away, 0), None);
+    }
+
+    #[test]
+    fn clicks_on_the_media_icon_leave_the_flyout_open() {
+        let media = RECT { left: 130, top: 100, right: 154, bottom: 124 };
+        let on_media = POINT { x: 140, y: 110 };
+        // Not showing (or not asked): a click there is outside like any other.
+        let without = Watch { outside: true, icon: ICON, flyout: FLYOUT, ..Watch::NONE };
+        assert_eq!(classify(&without, WM_LBUTTONDOWN, on_media, 0), Some(Hit::Outside));
+        let with = Watch { media_icon: media, ..without };
+        for msg in [WM_LBUTTONDOWN, WM_RBUTTONDOWN, WM_MBUTTONDOWN] {
+            assert_eq!(classify(&with, msg, on_media, 0), None);
+        }
+        assert_eq!(classify(&with, WM_LBUTTONDOWN, POINT { x: 154, y: 110 }, 0), Some(Hit::Outside));
+        // The wheel there isn't the main icon's.
+        let wheel = Watch { wheel: true, ..with };
+        assert_eq!(classify(&wheel, WM_MOUSEWHEEL, on_media, wheel_data(120)), None);
     }
 
     #[test]

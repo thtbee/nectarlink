@@ -109,9 +109,8 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: 18
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 18
-                    height: 18
-                    path: Icons.search
+                    size: 20
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
 
@@ -136,7 +135,9 @@ Item {
                         anchors.fill: parent
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: Theme.fontUi
-                        font.pixelSize: 15
+                        font.variableAxes: Theme.fieldAxes
+                        font.pixelSize: Theme.textPx(15)
+                        renderType: Theme.textRenderType
                         color: Theme.surfaceContent
                         selectionColor: Theme.primaryContainer
                         selectedTextColor: Theme.primaryContainerContent
@@ -237,6 +238,7 @@ Item {
                 width: parent.width
                 height: palette.items.length > 0 ? Math.min(resultsList.contentHeight + 12, 360) : 72
 
+                WheelScroll { flick: resultsList }
                 ListView {
                     id: resultsList
                     anchors.fill: parent
@@ -298,9 +300,8 @@ Item {
 
                             Icon {
                                 anchors.centerIn: parent
-                                width: 16
-                                height: 16
-                                path: (row.modelData.icon && Icons[row.modelData.icon])
+                                size: 18
+                                name: (row.modelData.icon && Icons[row.modelData.icon])
                                     ? Icons[row.modelData.icon]
                                     : Icons.terminal
                                 color: row.selected ? Theme.primaryContainerContent : Theme.surfaceContent

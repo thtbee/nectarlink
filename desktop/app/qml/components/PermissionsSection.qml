@@ -63,8 +63,8 @@ Column {
                     spacing: 12
                     bottomPadding: 4
                     Avatar {
-                        iconPath: card.role === "tablet" ? Icons.settingsTablet
-                            : card.role === "pc" ? Icons.settingsPc : Icons.settingsPhone
+                        strokeIconPath: card.role === "tablet" ? StrokeIcons.settingsTablet
+                            : card.role === "pc" ? StrokeIcons.settingsPc : StrokeIcons.settingsPhone
                         emphasized: card.online
                     }
                     Column {
@@ -94,7 +94,7 @@ Column {
                     Divider { width: parent.width }
                     ListRow {
                         width: parent.width
-                        iconPath: Icons.settingsShield
+                        iconPath: StrokeIcons.settingsShield
                         title: qsTr("Power level")
                         description: section.logic.powerName(card.perms.power || "")
                         reason: card.askNote("power")
@@ -120,7 +120,7 @@ Column {
                         ListRow {
                             objectName: "missing:" + missingRow.modelData.id
                             width: parent.width
-                            iconPath: Icons.settingsWarning
+                            iconPath: StrokeIcons.settingsWarning
                             title: section.logic.permissionName(missingRow.modelData.id)
                             description: qsTr("Not allowed on %1").arg(card.deviceName)
                             reason: card.askNote("permission:" + missingRow.modelData.id)
@@ -156,7 +156,7 @@ Column {
                             required property string modelData
                             objectName: "off:" + modelData
                             width: parent.width
-                            iconPath: Icons.settingsLock
+                            iconPath: StrokeIcons.settingsLock
                             title: section.logic.allowName(modelData)
                             description: qsTr("Off on %1").arg(card.deviceName)
                             reason: card.askNote("allow:" + modelData)
@@ -182,7 +182,7 @@ Column {
                     ListRow {
                         id: allowedRow
                         width: parent.width
-                        iconPath: Icons.check
+                        iconPath: StrokeIcons.check
                         title: parent.count === 1 ? qsTr("1 more allowed") : qsTr("%1 more allowed").arg(parent.count)
                         Button {
                             variant: "text"
@@ -229,7 +229,7 @@ Column {
                 width: parent.width
                 spacing: 12
                 bottomPadding: 4
-                Avatar { iconPath: Icons.settingsLaptop }
+                Avatar { strokeIconPath: StrokeIcons.settingsLaptop }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 48
@@ -244,7 +244,7 @@ Column {
                 Divider { width: parent.width }
                 ListRow {
                     width: parent.width
-                    iconPath: Icons.settingsCamera
+                    iconPath: StrokeIcons.settingsCamera
                     title: qsTr("Virtual camera add-on")
                     description: Webcam.addonRegistered
                         ? qsTr("Registered for Zoom, Teams & Meet.")
@@ -280,7 +280,7 @@ Column {
                 Divider { width: parent.width }
                 ListRow {
                     width: parent.width
-                    iconPath: Icons.settingsLock
+                    iconPath: StrokeIcons.settingsLock
                     title: qsTr("Unlock this PC with the phone")
                     description: qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
                 }

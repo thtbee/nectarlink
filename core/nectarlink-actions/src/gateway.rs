@@ -15,7 +15,7 @@ use std::{
 use nectarlink_core::{DeviceId, Node};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
-use tokio::sync::watch;
+use tokio::{sync::watch, time::Instant as TokioInstant};
 
 use crate::{
     deck::TileEffects,
@@ -138,6 +138,7 @@ struct Pending {
     action: &'static str,
     args_hash: String,
     decision: watch::Receiver<Option<Decision>>,
+    expires: TokioInstant,
 }
 
 #[derive(Debug)]
@@ -272,7 +273,7 @@ impl Gateway {
             confirm: "none",
             started,
         };
-        let outcome = self.run(&client, def, args, confirmation_id, &mut record).await;
+        let outcome = self.run(&caller.token, &client, def, args, confirmation_id, &mut record).await;
         self.audit(&record, &outcome);
         self.store.touch(&client.id);
         self.host.agent_called();
@@ -281,27 +282,14 @@ impl Gateway {
 
     async fn run(
         &self,
+        token: &str,
         client: &Client,
         def: &'static ActionDef,
         args: Value,
         confirmation_id: Option<String>,
         record: &mut Record<'_>,
     ) -> Result<Value, ActionError> {
-        if !client.holds(def.grant()) {
-            return Err(ActionError::new(
-                Code::ScopeDenied,
-                format!("This agent doesn't have the {} permission.", def.grant().to_text()),
-            )
-            .user_action(format!(
-                "In NectarLink, Settings > AI agents, give this agent {} if you want it to do this.",
-                def.grant().to_text()
-            ))
-            .details(json!({ "scope": def.grant().to_text() })));
-        }
-        if def.access == Access::Write && (self.switches().read_only || client.read_only) {
-            return Err(ActionError::new(Code::ReadOnly, "Agents are read-only in NectarLink right now.")
-                .user_action("Turn off read-only in NectarLink: Settings > AI agents."));
-        }
+        self.check_grant(client, def)?;
         let node = self.node.read().unwrap_or_else(|e| e.into_inner()).clone();
         let mut device_name = None;
         let named = args.get("device").and_then(Value::as_str).is_some_and(|d| !d.trim().is_empty());
@@ -332,9 +320,29 @@ impl Gateway {
         record.confirm = self
             .confirm(client, def, &args, review.as_ref(), device_name.as_deref(), confirmation_id)
             .await?;
+        // Access can change while the user is deciding: turning agent access
+        // off, removing or pausing the agent, a new key, narrower scopes or
+        // devices, read-only mode, or the device's own permission must win
+        // over an approval that was already open.
+        let current = self.authenticate(token)?;
+        if current.id != client.id {
+            return Err(ActionError::new(Code::Unauthenticated, "This agent isn't known to NectarLink.")
+                .user_action("Add the agent in NectarLink: Settings > AI agents."));
+        }
+        self.check_grant(&current, def)?;
+        if let Some(id) = device {
+            if current.devices.as_ref().is_some_and(|set| !set.contains(&id.to_string())) {
+                return Err(ActionError::new(Code::DeviceNotAllowed, "This agent may not use this device."));
+            }
+            let node = node
+                .as_ref()
+                .ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+            check_toggle(node, id, def.scope)?;
+        }
         // The user may have edited the tile while the window was open: what
-        // runs must still be what they approved.
-        if review.is_some() && self.review(client, def, &args, node.as_deref())? != review {
+        // runs must still be what they approved. Check it with the access the
+        // agent has now, not the access it had when the window opened.
+        if review.is_some() && self.review(&current, def, &args, node.as_deref())? != review {
             return Err(ActionError::new(
                 Code::InvalidArguments,
                 "The tile changed while waiting for the user. Ask again.",
@@ -344,15 +352,36 @@ impl Gateway {
             node,
             host: self.host.clone(),
             device,
-            show_codes: client.holds(Grant::new(Scope::NotificationsSensitive, Access::Read)),
-            grants: client.grants.clone(),
-            devices: client.devices.clone(),
+            show_codes: current.holds(Grant::new(Scope::NotificationsSensitive, Access::Read)),
+            grants: current.grants.clone(),
+            devices: current.devices.clone(),
             events: self.events.clone(),
         };
         let out = tokio::time::timeout(RUN_TIMEOUT, (def.run)(ctx, args))
             .await
             .map_err(|_| ActionError::new(Code::Timeout, "It took too long and was stopped."))??;
         Ok(wrap(def, out))
+    }
+
+    /// Whether `client` holds what `def` needs, and isn't held back by
+    /// read-only for a write.
+    fn check_grant(&self, client: &Client, def: &ActionDef) -> Result<(), ActionError> {
+        if !client.holds(def.grant()) {
+            return Err(ActionError::new(
+                Code::ScopeDenied,
+                format!("This agent doesn't have the {} permission.", def.grant().to_text()),
+            )
+            .user_action(format!(
+                "In NectarLink, Settings > AI agents, give this agent {} if you want it to do this.",
+                def.grant().to_text()
+            ))
+            .details(json!({ "scope": def.grant().to_text() })));
+        }
+        if def.access == Access::Write && (self.switches().read_only || client.read_only) {
+            return Err(ActionError::new(Code::ReadOnly, "Agents are read-only in NectarLink right now.")
+                .user_action("Turn off read-only in NectarLink: Settings > AI agents."));
+        }
+        Ok(())
     }
 
     /// Looks at what the call acts on, for actions whose risk depends on
@@ -434,7 +463,8 @@ impl Gateway {
         };
         let mut decision = match confirmation_id {
             Some(id) => {
-                let pending = lock(&self.pending);
+                let mut pending = lock(&self.pending);
+                prune_expired(&mut pending);
                 let p = pending.get(&id).ok_or_else(|| {
                     ActionError::new(
                         Code::NotFound,
@@ -464,13 +494,16 @@ impl Gateway {
                 tokio::spawn(async move {
                     let _ = tx.send(Some(answer.await));
                 });
-                lock(&self.pending).insert(
+                let mut pending = lock(&self.pending);
+                prune_expired(&mut pending);
+                pending.insert(
                     id.clone(),
                     Pending {
                         client_id: client.id.clone(),
                         action: def.id,
                         args_hash: hash,
                         decision: rx.clone(),
+                        expires: TokioInstant::now() + Duration::from_secs(CONFIRM_EXPIRES_S),
                     },
                 );
                 (id, rx)
@@ -773,6 +806,11 @@ fn summarize(args: &Value) -> String {
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn prune_expired(pending: &mut HashMap<String, Pending>) {
+    let now = TokioInstant::now();
+    pending.retain(|_, p| p.expires > now);
 }
 
 #[cfg(test)]

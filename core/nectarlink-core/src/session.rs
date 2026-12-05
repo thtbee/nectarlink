@@ -13,8 +13,9 @@ use std::{
 
 use iroh::endpoint::{Connection, PathEventStream, RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
-    DeviceId, Envelope, ErrorCode, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION, ProtocolError, messages::*,
-    negotiate_version, read_frame, write_frame,
+    DeviceId, Envelope, ErrorCode, MAX_FRAME_PREFIX_LEN, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION,
+    ProtocolError, encode_frame_prefix, messages::*, negotiate_version, read_frame, read_frame_buf,
+    write_frame,
 };
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
@@ -98,6 +99,29 @@ pub(crate) fn is_on_own_link(ip: std::net::IpAddr, own_nets: &[netdev::ipnet::Ip
             };
             plausible && net.contains(&ip)
         })
+}
+
+/// A router this device's default interface sends through: its address and
+/// its link-layer address (all zero when the OS didn't resolve it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Gateway {
+    pub(crate) ip: std::net::IpAddr,
+    pub(crate) mac: [u8; 6],
+}
+
+/// The router among `gateways` that `ip` is, if it's one of them.
+pub(crate) fn gateway_at(ip: std::net::IpAddr, gateways: &[Gateway]) -> Option<Gateway> {
+    let ip = ip.to_canonical();
+    gateways.iter().find(|g| g.ip == ip).copied()
+}
+
+/// Whether `seen`, a router a peer was found at, is still one this device
+/// sends through: the same address and, when both are known, the same
+/// link-layer address, so another network whose router has that address
+/// doesn't count.
+pub(crate) fn is_current_gateway(seen: &Gateway, gateways: &[Gateway]) -> bool {
+    const UNKNOWN: [u8; 6] = [0; 6];
+    gateways.iter().any(|g| g.ip == seen.ip && (g.mac == seen.mac || g.mac == UNKNOWN || seen.mac == UNKNOWN))
 }
 
 /// What kind of address a path goes to, for logs, without the address itself.
@@ -291,6 +315,8 @@ pub(crate) struct Session {
     usb_bridge_ports: Arc<Mutex<HashMap<u16, DeviceId>>>,
     usb_peers: Arc<Mutex<HashMap<DeviceId, (std::net::SocketAddr, CancellationToken)>>>,
     bt_bridge_ports: Arc<Mutex<HashSet<u16>>>,
+    /// This device's networks, to tell a USB network path ([`Session::path`]).
+    local_nets: Arc<crate::usb_net::LocalNetworks>,
     /// Apps whose notification icon this peer already got.
     sent_icons: crate::notifications::SentIcons,
     /// Serializes media snapshots and remembers the artwork queued for this device.
@@ -379,6 +405,7 @@ impl Session {
             usb_bridge_ports: shared.usb_bridge_ports.clone(),
             usb_peers: shared.usb_peers.clone(),
             bt_bridge_ports: shared.bt_bridge_ports.clone(),
+            local_nets: shared.local_nets.clone(),
             sent_icons: Default::default(),
             sent_art: Default::default(),
             notifications_held: Default::default(),
@@ -506,12 +533,35 @@ impl Session {
     /// Whether the connection runs over Bluetooth now: only light messages,
     /// no streams and no datagrams.
     pub fn on_bluetooth(&self) -> bool {
-        self.path() == ConnectionPath::Bluetooth
+        // Asked for every stream and datagram: no need to tell a USB network from the LAN.
+        self.classify(false) == ConnectionPath::Bluetooth
     }
 
-    /// The path the connection currently uses.
+    /// The path the connection currently uses. With the USB tunnel up it's
+    /// USB, unless QUIC picked the phone's USB tethering over it (#726).
     pub fn path(&self) -> ConnectionPath {
+        self.classify(true)
+    }
+
+    /// Whether `addr`, a path's remote address, is reached over one of this
+    /// device's USB network adapters (the phone's USB tethering).
+    fn on_usb_network(&self, addr: &iroh::TransportAddr) -> bool {
+        matches!(addr, iroh::TransportAddr::Ip(addr) if self.local_nets.on_usb_network(*addr))
+    }
+
+    /// [`Session::path`]; `usb_network` false reads a USB network as the LAN.
+    fn classify(&self, usb_network: bool) -> ConnectionPath {
         if self.has_usb_tunnel() {
+            if usb_network
+                && self
+                    .conn
+                    .paths()
+                    .iter()
+                    .find(|p| p.is_selected())
+                    .is_some_and(|p| self.on_usb_network(p.remote_addr()))
+            {
+                return ConnectionPath::UsbNetwork;
+            }
             return ConnectionPath::Usb;
         }
         let paths = self.conn.paths();
@@ -535,6 +585,8 @@ impl Session {
                     )
                 {
                     ConnectionPath::Bluetooth
+                } else if usb_network && selected.is_some_and(|p| self.on_usb_network(p.remote_addr())) {
+                    ConnectionPath::UsbNetwork
                 } else {
                     ConnectionPath::Lan
                 }
@@ -546,6 +598,26 @@ impl Session {
     /// (not a relay, not the USB tunnel). `None` while no path is selected.
     pub(crate) fn selected_direct_addr(&self) -> Option<std::net::SocketAddr> {
         self.selected_ip_path().filter(|(_, usb)| !usb).map(|(addr, _)| addr)
+    }
+
+    /// Waits, up to `max`, until iroh has selected a path for the connection. For a
+    /// moment after it opens, and after the path in use is dropped, none is, and a
+    /// check of the path in use ([`crate::unlock::on_local_network`]) would take that
+    /// moment for "not on this network".
+    pub(crate) async fn wait_for_selected_path(&self, max: Duration) {
+        use n0_future::StreamExt;
+        if self.has_usb_tunnel() {
+            return;
+        }
+        let mut snapshots = self.conn.paths_stream();
+        let _ = tokio::time::timeout(max, async {
+            while let Some(paths) = snapshots.next().await {
+                if paths.iter().any(|p| p.is_selected()) {
+                    return;
+                }
+            }
+        })
+        .await;
     }
 
     /// The selected direct address and whether it belongs to this peer's USB bridge.
@@ -716,31 +788,66 @@ const _: () = assert!(
     CONTROL_PRIORITY > crate::mirror::AUDIO_PRIORITY && CONTROL_PRIORITY > crate::mirror::VIDEO_PRIORITY
 );
 
+/// Control-stream buffers are reused from frame to frame. One that grew past
+/// this for a large message (a notification with a big icon, a long file
+/// offer) is let go, so a session doesn't keep up to 1 MiB pinned.
+const FRAME_SCRATCH_SHRINK_CAP: usize = 64 * 1024;
+const FRAME_SCRATCH_INIT_CAP: usize = 4096;
+
 async fn writer(mut send: SendStream, mut outbox: mpsc::Receiver<Envelope>) {
     let _ = send.set_priority(CONTROL_PRIORITY);
+    let mut buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     while let Some(env) = outbox.recv().await {
-        let Some(frame) = outgoing_frame(&env) else { continue };
-        if let Err(e) = write_frame(&mut send, &frame).await {
+        if let Some(start) = encode_outgoing_into(&env, &mut buf)
+            && let Err(e) = send.write_all(&buf[start..]).await
+        {
             tracing::debug!(error = %e, "control stream write failed");
             return;
+        }
+        if buf.capacity() > FRAME_SCRATCH_SHRINK_CAP {
+            buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
         }
     }
     let _ = send.finish();
 }
 
-/// What goes out for `env`. One too large for a frame would be refused
-/// before a byte is written, and ending the writer for it would drop the
-/// whole session: it's left out instead, and a reply becomes an error the
-/// asker hears at once.
-fn outgoing_frame(env: &Envelope) -> Option<Vec<u8>> {
-    let frame = env.to_cbor();
-    if frame.len() <= nectarlink_protocol::MAX_FRAME_LEN {
-        return Some(frame);
+/// Puts the frame that goes out for `env` into `buf` and returns where in
+/// `buf` it starts. One too large for a frame would be refused before a byte
+/// is written, and ending the writer for it would drop the whole session:
+/// it's left out instead (`None`), and a reply becomes an error the asker
+/// hears at once.
+fn encode_outgoing_into(env: &Envelope, buf: &mut Vec<u8>) -> Option<usize> {
+    if let Some(start) = frame_in_place(env, buf) {
+        return Some(start);
     }
-    tracing::warn!(t = %env.t, size = frame.len(), "a message too large to send was left out");
-    env.re.map(|re| {
-        Envelope::error(ErrorCode::FrameTooLarge, "the answer is too large").reply_to(Some(re)).to_cbor()
-    })
+    let size = buf.len() - MAX_FRAME_PREFIX_LEN;
+    tracing::warn!(t = %env.t, size, "a message too large to send was left out");
+    let reply = Envelope::error(ErrorCode::FrameTooLarge, "the answer is too large").reply_to(Some(env.re?));
+    frame_in_place(&reply, buf)
+}
+
+/// Writes `env` into `buf` behind room for the longest length prefix, then
+/// writes its prefix just in front of it, so the frame goes out in one write.
+/// Returns where the frame starts, or `None` if it's too large for a frame.
+fn frame_in_place(env: &Envelope, buf: &mut Vec<u8>) -> Option<usize> {
+    buf.clear();
+    buf.resize(MAX_FRAME_PREFIX_LEN, 0);
+    env.write_cbor(buf);
+    let mut prefix = [0u8; MAX_FRAME_PREFIX_LEN];
+    let prefix_len = encode_frame_prefix(buf.len() - MAX_FRAME_PREFIX_LEN, &mut prefix).ok()?;
+    let start = MAX_FRAME_PREFIX_LEN - prefix_len;
+    buf[start..MAX_FRAME_PREFIX_LEN].copy_from_slice(&prefix[..prefix_len]);
+    Some(start)
+}
+
+/// The payload of the frame that goes out for `env`.
+#[cfg(test)]
+fn outgoing_frame(env: &Envelope) -> Option<Vec<u8>> {
+    let mut buf = Vec::new();
+    let start = encode_outgoing_into(env, &mut buf)?;
+    let (payload, used) = nectarlink_protocol::decode_frame(&buf[start..]).ok()??;
+    assert_eq!(start + used, buf.len(), "exactly one frame");
+    Some(payload.to_vec())
 }
 
 fn direct_ip_addr(addr: &iroh::TransportAddr) -> Option<std::net::SocketAddr> {
@@ -750,16 +857,15 @@ fn direct_ip_addr(addr: &iroh::TransportAddr) -> Option<std::net::SocketAddr> {
     }
 }
 
-async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shared>) {
+async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>) {
     let background = Arc::new(tokio::sync::Semaphore::new(MAX_BACKGROUND_RPCS));
     let unlock_cleanup = Arc::new(tokio::sync::Semaphore::new(1));
+    let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
+    let mut frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     loop {
-        let frame = match read_frame(&mut recv).await {
-            Ok(Some(frame)) => {
-                session.touch_rx();
-                frame
-            }
-            Ok(None) => return,
+        match read_frame_buf(&mut recv, &mut frame).await {
+            Ok(true) => session.touch_rx(),
+            Ok(false) => return,
             Err(ProtocolError::FrameTooLarge(len)) => {
                 tracing::warn!(peer = %session.peer.short(), len, "peer sent an oversized frame");
                 session.close(ErrorCode::FrameTooLarge.close_code(), b"frame too large");
@@ -770,7 +876,11 @@ async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shar
                 return;
             }
         };
-        let env = match Envelope::from_cbor(&frame) {
+        let decoded = Envelope::from_cbor(&frame);
+        if frame.capacity() > FRAME_SCRATCH_SHRINK_CAP {
+            frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
+        }
+        let env = match decoded {
             Ok(env) => env,
             Err(e) => {
                 tracing::warn!(peer = %session.peer.short(), error = %e, "dropping malformed message");
@@ -866,6 +976,8 @@ fn is_background_rpc(t: &str) -> bool {
             | types::MIRROR_APPS
             // The phone waits up to 8 s for the app to be gone.
             | types::MIRROR_APP_UNINSTALL
+            // The phone runs a command and checks it worked.
+            | types::MIRROR_APP_MANAGE
             | types::WEBCAM_START
             | types::CAMERA_CAPTURE_REQUEST
             | types::STORAGE_LIST
@@ -988,6 +1100,7 @@ async fn handle(
             && crate::continuity_camera::handle(shared, session, &env).await? => {}
         t if t.starts_with("remote.") && crate::remote::handle(shared, session, &env).await? => {}
         t if t.starts_with("phone.toggle") && crate::toggles::handle(shared, session, &env).await? => {}
+        t if t.starts_with("wallpaper.") && crate::wallpaper::handle(shared, session, &env).await? => {}
         t if (t.starts_with("proximity.") || t == nectarlink_protocol::messages::proximity::BEACON_STATE)
             && crate::proximity::handle(shared, session, &env).await? => {}
         t if (t.starts_with("deck.") || t == types::PC_AUDIO_SET || t == types::PC_RADIO_SET)
@@ -1256,8 +1369,9 @@ fn received_bytes(session: &Session) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::{
-        address_kind, asks_when_unsure, is_background_rpc, is_lan_ip, is_lan_peer_ip, is_on_own_link,
-        is_private_lan_ip, is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
+        Gateway, address_kind, asks_when_unsure, encode_outgoing_into, gateway_at, is_background_rpc,
+        is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip,
+        is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
     };
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 
@@ -1296,6 +1410,33 @@ mod tests {
     }
 
     #[test]
+    fn frames_built_in_place_match_encode_frame_up_to_the_limit() {
+        use nectarlink_protocol::{
+            Envelope, ErrorCode, MAX_FRAME_LEN, decode_frame, encode_frame,
+            messages::{ErrorBody, types},
+        };
+        let message = |len: usize| Envelope::new(types::NOTIFY_POSTED, &"x".repeat(len)).unwrap().with_id(3);
+        // A text body takes a 5-byte head past 65,535 bytes, and 1 byte when empty.
+        let at_limit = MAX_FRAME_LEN - (message(0).to_cbor().len() - 1 + 5);
+        assert_eq!(message(at_limit).to_cbor().len(), MAX_FRAME_LEN);
+        let mut buf = Vec::new();
+        for len in [0usize, 100, 16_000, 70_000, at_limit] {
+            let env = message(len);
+            let start = encode_outgoing_into(&env, &mut buf).expect("it fits");
+            assert_eq!(&buf[start..], &encode_frame(&env.to_cbor()).unwrap()[..], "len {len}");
+        }
+        // One byte more is left out, or answered with an error if it was a reply.
+        assert_eq!(encode_outgoing_into(&message(at_limit + 1), &mut buf), None);
+        let start = encode_outgoing_into(&message(at_limit + 1).reply_to(Some(9)), &mut buf)
+            .expect("an error in its place");
+        let (payload, used) = decode_frame(&buf[start..]).unwrap().unwrap();
+        assert_eq!(start + used, buf.len());
+        let error = Envelope::from_cbor(payload).unwrap();
+        assert_eq!((error.t.as_str(), error.re), (types::ERROR, Some(9)));
+        assert_eq!(error.body::<ErrorBody>().unwrap().code, ErrorCode::FrameTooLarge);
+    }
+
+    #[test]
     fn a_message_too_large_to_send_fails_alone() {
         use nectarlink_protocol::{Envelope, ErrorCode, messages::types};
         let small = Envelope::empty(types::OK).reply_to(Some(4));
@@ -1312,7 +1453,9 @@ mod tests {
     #[test]
     fn slow_phone_requests_run_beside_the_control_stream() {
         use nectarlink_protocol::messages::types;
-        for t in [types::MIRROR_APPS, types::MIRROR_APP_UNINSTALL, types::UNLOCK_REQUEST] {
+        for t in
+            [types::MIRROR_APPS, types::MIRROR_APP_UNINSTALL, types::MIRROR_APP_MANAGE, types::UNLOCK_REQUEST]
+        {
             assert!(is_background_rpc(t), "{t}");
         }
         // Order matters for these.
@@ -1362,6 +1505,35 @@ mod tests {
         // Implausibly wide prefixes (a VPN's) don't make the internet local.
         assert!(!is_on_own_link(ip("8.8.8.8"), &[net("10.2.0.2/1")]));
         assert!(!is_on_own_link(ip("2a00::1"), &[net("2a00::5/16")]));
+    }
+
+    /// A PC on the phone's hotspot: the phone is its router, at its hotspot
+    /// address, and its mobile addresses (CLAT's 192.0.0.4, the carrier's
+    /// IPv6) are reached through it too (#945).
+    #[test]
+    fn a_peer_found_at_the_default_gateway_stays_this_devices_router_only_on_that_network() {
+        let ip = |s: &str| -> IpAddr { s.parse().unwrap() };
+        let hotspot = [
+            Gateway { ip: ip("192.168.43.1"), mac: [0x2a, 1, 2, 3, 4, 5] },
+            Gateway { ip: ip("fe80::28:1ff:fe02:304"), mac: [0x2a, 1, 2, 3, 4, 5] },
+        ];
+        // Found at the hotspot address, as IPv4 or IPv4-mapped; the mobile ones aren't routers.
+        let seen = gateway_at(ip("192.168.43.1"), &hotspot).expect("the phone is the router");
+        assert_eq!(gateway_at(ip("::ffff:192.168.43.1"), &hotspot), Some(seen));
+        assert_eq!(gateway_at(ip("192.0.0.4"), &hotspot), None);
+        assert_eq!(gateway_at(ip("2409:4060:2e8a:51c4::1a"), &hotspot), None);
+        assert!(is_current_gateway(&seen, &hotspot));
+
+        // Another network whose router has the same address isn't the phone.
+        let other_router = [Gateway { ip: ip("192.168.43.1"), mac: [0x70, 9, 8, 7, 6, 5] }];
+        assert!(!is_current_gateway(&seen, &other_router));
+        // Off the hotspot, at home: no longer its router.
+        let home = [Gateway { ip: ip("192.168.1.1"), mac: [0x70, 9, 8, 7, 6, 5] }];
+        assert!(!is_current_gateway(&seen, &home));
+        assert!(!is_current_gateway(&seen, &[]));
+        // A link-layer address the OS didn't resolve compares by address alone.
+        let unresolved = [Gateway { ip: ip("192.168.43.1"), mac: [0; 6] }];
+        assert!(is_current_gateway(&seen, &unresolved));
     }
 
     #[test]

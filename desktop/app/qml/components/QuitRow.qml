@@ -2,9 +2,9 @@
 import QtQuick
 import app.nectarlink
 
-// Quit NectarLink, as Settings shows it (#814): pinned at the foot of the
-// category rail, or after the last section in a narrow window. A quiet
-// button, never red, with the keyboard shortcut beside it.
+// Quit NectarLink, as Settings shows it (#814): at the foot of General, away
+// from the sidebar category list. A quiet button, never red, with the keyboard
+// shortcut beside it.
 Rectangle {
     id: quitRow
     readonly property string shortcutText: Qt.platform.os === "osx" ? "⌘Q" : "Ctrl+Q"
@@ -47,13 +47,12 @@ Rectangle {
         spacing: 12
         Icon {
             anchors.verticalCenter: parent.verticalCenter
-            width: 18
-            height: 18
-            path: Icons.power
+            size: 20
+            name: Icons.power
             color: quitRow.fg
         }
         Txt {
-            width: parent.width - 30
+            width: parent.width - 32
             anchors.verticalCenter: parent.verticalCenter
             role: "label"
             size: 13

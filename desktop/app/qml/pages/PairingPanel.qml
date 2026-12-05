@@ -52,12 +52,16 @@ Item {
     }
 
     // Seconds left on the current code, for the "refreshes in" hint.
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
     property int secondsLeft: 0
     Timer {
         interval: 1000
         repeat: true
         triggeredOnStart: true
-        running: panel.running && panel.state_ === "hosting"
+        running: panel.running && panel.visible && panel.windowShown && panel.state_ === "hosting"
         onTriggered: panel.secondsLeft = Math.max(0, Math.round((Pairing.expiresAt - Date.now()) / 1000))
     }
 

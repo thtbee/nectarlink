@@ -845,7 +845,8 @@ pub fn preview_json() -> String {
     let Some(node) = core_host::node() else {
         return "[]".into();
     };
-    let Ok(page) = node.timeline_page(&TimelineQuery { limit: 4, ..TimelineQuery::default() }) else {
+    // Home's Timeline card shows up to 8 (#476).
+    let Ok(page) = node.timeline_page(&TimelineQuery { limit: 8, ..TimelineQuery::default() }) else {
         return "[]".into();
     };
     let rows = build_rows(&page.entries, None);

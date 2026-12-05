@@ -16,6 +16,13 @@ Item {
         iconPath: Icons.bell
         text: "Notifications"
     }
+    NavItem {
+        id: glyphNav
+        y: 60
+        anchors.horizontalCenter: parent.horizontalCenter
+        iconPath: Icons.gamepad
+        text: "Games"
+    }
 
     function find(item, name) {
         if (!item) return null
@@ -41,6 +48,45 @@ Item {
             verify(label !== null)
             verify(label.width <= nav.implicitWidth - 8, "label keeps 4 px inner margin each side")
             verify(label.width >= 76, "label keeps room for Notifications")
+        }
+
+        // A stroke icon shows selection as the rail always did: the pill,
+        // the indicator colour and a touch bigger (1.05, 1.02 on hover).
+        function test_a_selected_stroke_grows_a_touch() {
+            const icon = root.find(nav, "navIcon")
+            verify(icon !== null)
+            verify(icon.stroked, "bell has its stroke drawing")
+            nav.selected = false
+            const settlesAt = want => tryVerify(() => Math.abs(icon.scale - want) < 1e-6, 2000,
+                                                "scale " + want + ", got " + icon.scale)
+            mouseMove(root, root.width - 1, root.height - 1)
+            settlesAt(1)
+            compare(icon.pixelSize, Theme.iconLg)
+            nav.selected = true
+            settlesAt(1.05)
+            tryVerify(() => Qt.colorEqual(icon.color, Theme.indicatorContent), 2000, "the indicator's ink")
+            compare(icon.pixelSize, Theme.iconLg, "the size stays on the ramp")
+            nav.selected = false
+            mouseMove(nav, nav.width / 2, 10)
+            settlesAt(1.02)
+            mouseMove(root, root.width - 1, root.height - 1)
+            settlesAt(1)
+        }
+
+        // A glyph (an icon added since) fills instead and never grows, so
+        // it's never resampled.
+        function test_a_selected_glyph_fills_without_scaling() {
+            const icon = root.find(glyphNav, "navIcon")
+            verify(!icon.stroked)
+            glyphNav.selected = false
+            compare(icon.filled, false)
+            compare(icon.scale, 1)
+            glyphNav.selected = true
+            compare(icon.filled, true)
+            compare(icon.scale, 1)
+            mouseMove(glyphNav, glyphNav.width / 2, 10)
+            compare(icon.scale, 1)
+            glyphNav.selected = false
         }
     }
 }

@@ -18,6 +18,10 @@ on:
         description: "What this nightly brings, in a short paragraph (written from the commits when empty)"
         type: string
         default: ""
+      skip_ci_check:
+        description: "Urgent fix: build before CI on main has passed (the builds still have to succeed)"
+        type: boolean
+        default: false
 
 # Each job asks for what it needs; nothing by default.
 permissions: {}
@@ -56,6 +60,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force || 'false' }}
+          SKIP_CI_CHECK: ${{ inputs.skip_ci_check || 'false' }}
           SUMMARY: ${{ inputs.summary || '' }}
         run: |
           set -euo pipefail
@@ -84,7 +89,11 @@ jobs:
           # tested commit (a failure, or a run still going, waits for the
           # next slot).
           tested=""
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=50" \
+          if [ "$SKIP_CI_CHECK" = "true" ]; then
+            echo "::warning::building ${commit:0:7} before CI on main has passed (skip_ci_check)"
+            tested="$commit"
+          fi
+          [ -n "$tested" ] || for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=50" \
             --jq '.workflow_runs[] | "\(.id):\(.head_sha)"'); do
             built_here=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${run%%:*}/jobs?per_page=100" \
               --jq '[.jobs[] | select(.name == "Windows app (x64)" and .conclusion == "success")] | length')
@@ -110,6 +119,10 @@ jobs:
           # The next number on the way to it (Android takes up to 998).
           last=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName \
             --jq "[.[].tagName | select(startswith(\"v$base-nightly.\")) | ltrimstr(\"v$base-nightly.\") | tonumber] | max // 0")
+          # A withdrawn nightly's release is gone but its tag stays: installs of
+          # it only update to a higher number, so never hand that one out again.
+          tagged=$(git ls-remote --tags origin "refs/tags/v$base-nightly.*" | sed -n "s|.*refs/tags/v$base-nightly\.\([0-9]*\)$|\1|p" | sort -n | tail -1)
+          [ -n "$tagged" ] && [ "$tagged" -gt "$last" ] && last=$tagged
           number=$((last + 1))
           [ "$number" -le 998 ] || { echo "::error::998 nightlies on the way to $base; release it first"; exit 1; }
           version="$base-nightly.$number"
@@ -192,9 +205,12 @@ jobs:
             "$compare" \
             "" \
             "Trying it out? Tell us how it goes in the Hive on Discord: https://discord.gg/AA2Dp8PYqf" > notes.md
-          gh release create "v$VERSION" *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.apk *-symbols.zip install.sh SHA256SUMS.txt \
+          gh release create "v$VERSION" *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.apk install.sh SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease \
             --title "Nightly $NUMBER · $NAME ($VERSION)" --notes-file notes.md
+          # The debug symbols and the R8 mapping, which read crash reports from this
+          # build (#532), stay off the release: they're in this run's windows,
+          # windows-arm64 and android artifacts for 90 days.
       - name: Point the nightly feed at it
         env:
           FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}

@@ -211,6 +211,22 @@ unsafe extern "C" {
     /// `mac_window.mm`: makes the window titled `title` an overlay (above
     /// others, on every Space, kept when the app isn't active).
     pub(crate) fn nl_mac_style_overlay_window(title: *const std::ffi::c_char);
+    /// `mac_status_item.mm`: what the menu bar item shows while something is
+    /// live (`glyph` is a `menu_bar_island::Glyph`), and its tooltip.
+    pub(crate) fn nl_mac_status_item_set_live(
+        glyph: i32,
+        full: *const std::ffi::c_char,
+        short_text: *const std::ffi::c_char,
+        tooltip: *const std::ffi::c_char,
+        cap: f64,
+    );
+    /// `mac_status_item.mm`: the item, its screen and that screen below the
+    /// menu bar, 12 values in points; false while not known.
+    pub(crate) fn nl_mac_status_item_anchor(out: *mut f64) -> bool;
+    /// `mac_status_item.mm`: whether the item can be seen.
+    pub(crate) fn nl_mac_status_item_in_sight() -> bool;
+    /// `mac_status_item.mm`: the Island's card is open under the item.
+    pub(crate) fn nl_mac_status_item_set_panel_open(open: bool);
 }
 
 /// The primary display's work area, the screen minus the menu bar and the

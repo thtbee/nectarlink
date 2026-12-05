@@ -9,6 +9,8 @@ Sheet {
     cardWidth: 520
 
     readonly property var checks: { try { return JSON.parse(AppController.doctorChecks) } catch (e) { return [] } }
+    // Test the connection (#726): one row per connected device, [{ title, detail, ok }].
+    readonly property var linkResults: { try { return JSON.parse(AppController.linkTestResults) } catch (e) { return [] } }
     readonly property bool allWell: checks.length > 0 && checks.every(c => c.outcome === "ok")
     // Checks for features that need setup (ids "linux-..."), as opposed to
     // what stands between the phone and this PC.
@@ -96,8 +98,8 @@ Sheet {
                                  : Qt.alpha(Theme.error, 0.16)
                             Icon {
                                 anchors.centerIn: parent
-                                width: 16; height: 16
-                                path: row.modelData.outcome === "ok" ? Icons.check : Icons.warning
+                                size: 18
+                                name: row.modelData.outcome === "ok" ? Icons.check : Icons.warning
                                 color: row.modelData.outcome === "ok" ? Theme.secondaryContainerContent
                                      : row.modelData.outcome === "warn" ? Theme.warning : Theme.error
                             }
@@ -154,6 +156,83 @@ Sheet {
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        Divider { width: parent.width }
+
+        Item {
+            width: parent.width
+            height: Math.max(testWords.height, testButton.height)
+            Column {
+                id: testWords
+                anchors.left: parent.left
+                anchors.leftMargin: 8
+                anchors.right: testButton.left
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 3
+                Txt { width: parent.width; text: qsTr("Round trip and speed"); role: "title"; size: 14; wrapMode: Text.WordWrap }
+                Txt {
+                    width: parent.width
+                    text: AppController.linkTestBusy
+                          ? qsTr("Measuring. This takes a few seconds.")
+                          : qsTr("Measures the connection to your phone, the way it's connected now.")
+                    role: "bodySmall"
+                    muted: true
+                    wrapMode: Text.WordWrap
+                }
+            }
+            Button {
+                id: testButton
+                anchors.right: parent.right
+                anchors.rightMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "tonal"
+                size: "sm"
+                text: qsTr("Test the connection")
+                busy: AppController.linkTestBusy
+                onClicked: AppController.testConnection()
+            }
+        }
+
+        Column {
+            width: parent.width
+            spacing: 10
+            visible: sheet.linkResults.length > 0
+            opacity: AppController.linkTestBusy ? 0.55 : 1
+            Repeater {
+                model: sheet.linkResults
+                delegate: Item {
+                    id: result
+                    required property var modelData
+                    width: parent.width
+                    height: Math.max(resultIcon.height, resultWords.height)
+                    Icon {
+                        id: resultIcon
+                        x: 8
+                        y: 2
+                        size: 16
+                        name: result.modelData.ok ? Icons.check : Icons.warning
+                        color: result.modelData.ok ? Theme.primary : Theme.warning
+                    }
+                    Column {
+                        id: resultWords
+                        anchors.left: resultIcon.right
+                        anchors.leftMargin: 12
+                        anchors.right: parent.right
+                        anchors.rightMargin: 8
+                        spacing: 2
+                        Txt { width: parent.width; text: result.modelData.title; role: "label"; wrapMode: Text.WordWrap }
+                        Txt {
+                            width: parent.width
+                            text: result.modelData.detail
+                            role: "bodySmall"
+                            muted: true
+                            wrapMode: Text.WordWrap
                         }
                     }
                 }

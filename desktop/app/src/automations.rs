@@ -102,7 +102,10 @@ pub fn sync_watch() {
     let Some(node) = crate::core_host::node() else { return };
     let walk_away = wants_walk_away(&settings::automation_rules());
     let calibrating = *CALIBRATING.lock().unwrap_or_else(|e| e.into_inner());
-    crate::core_host::spawn(async move { node.set_proximity_watch(walk_away, calibrating).await });
+    crate::core_host::spawn(async move {
+        node.set_proximity_watch(walk_away, calibrating).await;
+        crate::win::ble_beacon::wake();
+    });
 }
 
 /// A phone confirmed it moved away (`away`) or came back: runs those rules.

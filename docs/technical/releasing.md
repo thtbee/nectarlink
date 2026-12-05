@@ -17,8 +17,20 @@ by the `Release` workflow's draft job:
 | `Nectarlink-<version>-linux-aarch64-cli.tar.gz` | The `linux-arm64-cli` job runs `desktop/packaging/linux/build-cli-tarball.sh` on Ubuntu 24.04 ARM, checks the extracted binary, and includes its GPL-3.0-or-later license |
 | `install.sh` | The one-line Linux install, from `desktop/packaging/linux/install.sh` |
 | `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM, signed with the release key and checked with `apksigner verify` |
-| `Nectarlink-<version>-windows-x64-symbols.zip`, `-windows-arm64-symbols.zip`, `-android-symbols.zip` | The Windows and Android jobs: debug symbols and the R8 mapping, so crash dumps and stack traces can be read |
-| `SHA256SUMS.txt` | The draft job, over every file above except the symbols |
+| `SHA256SUMS.txt` | The draft job, over every file above |
+
+The Windows and Android jobs also make `Nectarlink-<version>-windows-x64-symbols.zip`,
+`-windows-arm64-symbols.zip` and `-android-symbols.zip`: debug symbols and the R8 mapping, so crash
+dumps and stack traces from that build can be read. They aren't on the release: they stay in
+the run's `windows`, `windows-arm64` and `android` artifacts for 90 days, so keep a copy of a
+stable release's before then.
+
+A Windows crash outside Rust shows in a problem report as `native at <module>+0x<offset>`, with
+`frames:` (each `<module>+0x<offset>`, innermost first) when the app could note them as it
+crashed. `scripts/resolve-crash.ps1 -Run <run id> -Frames "<those lines>"` downloads that
+run's symbols and names the function and line of each place in NectarLink's own modules
+(`-Symbols <zip or folder>` for symbols already at hand, `-Arm64` for the Arm build). The
+report's version says which run: the Nightly or release run that published it.
 
 Each app's updater needs its own file and `SHA256SUMS.txt`: it only
 accepts an installer that `SHA256SUMS.txt` lists with a matching hash.
@@ -35,6 +47,9 @@ Linux install takes its own kind of package.
    change the `version` of the path dependencies in
    `[workspace.dependencies]`, and add a `<release>` line for it to
    `desktop/packaging/linux/org.nectarlink.desktop.metainfo.xml`.
+   `.github/scripts/set-version.sh <version>` does the Cargo.toml part and also
+   writes `android/app/version.properties`, the copy F-Droid's update checker
+   reads; the Android build stops if a release's two don't match.
 2. **Changelog.** Give the version's heading in CHANGELOG.md its date, a
    summary paragraph before the first `###`, and a `### Downloads` table
    like the last release's.
@@ -119,10 +134,10 @@ update signed with the same key as the installed app, so:
 - Keep an offline backup of the keystore and its password. If the key is
   lost, no existing install can ever be updated again; everyone would have to
   uninstall and reinstall.
-- Builds signed with the debug key (local `assembleRelease` without
+- Builds signed with the debug key (local `assembleGithubRelease` without
   `NECTARLINK_KEYSTORE`) can't update to or from official releases.
 - To sign locally: set `NECTARLINK_KEYSTORE` to the `.jks` path and
-  `NECTARLINK_KEYSTORE_PASSWORD`, then `./gradlew assembleRelease`.
+  `NECTARLINK_KEYSTORE_PASSWORD`, then `./gradlew assembleGithubRelease`.
 
 **Windows.** The installer and the app aren't Authenticode-signed yet, so
 SmartScreen warns on first download until the files build reputation. Options

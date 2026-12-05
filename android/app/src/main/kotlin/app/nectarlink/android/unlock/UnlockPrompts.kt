@@ -30,9 +30,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.systemDialog
 import app.nectarlink.core.LinuxUnlockAttempt
+import app.nectarlink.core.UnlockRefusal
 import java.security.Signature
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -90,6 +92,19 @@ object UnlockPrompts {
         val showing = AtomicBoolean(false)
         val cancellationSignal = CancellationSignal()
         @Volatile var close: (() -> Unit)? = null
+
+        /** How it ended without a key, once [end] ended it. */
+        @Volatile var ending: UnlockPromptRules.Ending? = null
+            private set
+
+        /** Ends the request without a key, noting [how]; false when it had already ended. */
+        fun end(how: UnlockPromptRules.Ending): Boolean {
+            synchronized(this) {
+                if (result.isDone) return false
+                ending = how
+                return result.complete(null)
+            }
+        }
     }
 
     private val pending = ConcurrentHashMap<Int, Pending>()
@@ -99,12 +114,14 @@ object UnlockPrompts {
     internal fun pending(id: Int): Pending? = pending[id]
 
     /**
-     * Asks, and waits up to [timeoutMs]: the cipher, now authorized for one use, or null when
-     * the owner declined or didn't answer.
+     * Asks, and waits up to [timeoutMs]: the cipher, now authorized for one use. Throws
+     * [UnlockRefusal.Declined] when the owner said no or didn't answer, and
+     * [UnlockRefusal.Dismissed] when the prompt closed without their answer (#929).
      */
     @RequiresApi(Build.VERSION_CODES.R)
-    fun ask(context: Context, pcName: String, userName: String, enroll: Boolean, cipher: Cipher, timeoutMs: Long): Cipher? =
-        ask(context, Pending(pcName, userName, enroll, BiometricPrompt.CryptoObject(cipher), null), timeoutMs)?.cipher
+    fun ask(context: Context, pcName: String, userName: String, enroll: Boolean, cipher: Cipher, timeoutMs: Long): Cipher =
+        ask(context, Pending(pcName, userName, enroll, BiometricPrompt.CryptoObject(cipher), null), timeoutMs).cipher
+            ?: throw UnlockRefusal.Declined()
 
     @RequiresApi(Build.VERSION_CODES.R)
     fun askToSign(
@@ -115,12 +132,12 @@ object UnlockPrompts {
         timeoutMs: Long,
         attempt: LinuxUnlockAttempt?,
         confirmed: CompletableFuture<String?>? = null,
-    ): Signature? = ask(
+    ): Signature = ask(
         context,
         Pending(pcName, userName, confirmed != null, BiometricPrompt.CryptoObject(signature), confirmed),
         timeoutMs,
         attempt,
-    )?.signature
+    ).signature ?: throw UnlockRefusal.Declined()
 
     @RequiresApi(Build.VERSION_CODES.R)
     private fun ask(
@@ -128,24 +145,28 @@ object UnlockPrompts {
         request: Pending,
         timeoutMs: Long,
         attempt: LinuxUnlockAttempt? = null,
-    ): BiometricPrompt.CryptoObject? {
-        if (attempt?.isCancelled() == true) return null
+    ): BiometricPrompt.CryptoObject {
+        if (attempt?.isCancelled() == true) throw UnlockRefusal.Declined()
         val id = ids.incrementAndGet()
         pending[id] = request
-        try {
+        val authorized = try {
             show(context, id, request)
-            if (attempt == null) return runCatching { request.result.get(timeoutMs, TimeUnit.MILLISECONDS) }.getOrNull()
-            // This runs on the core's thread, inside its call into the app. Waiting for
-            // cancellation is a call back into the core: made from this thread, the
-            // bridge finished it by detaching the thread from Java while the outer
-            // call was still running here, and Android aborted the app (#629). So
-            // the wait happens on a thread of the app's own.
-            return runBlocking(Dispatchers.IO) {
-                withTimeoutOrNull(timeoutMs) { awaitUnlockResult(request.result, attempt::waitCancelled) }
+            if (attempt == null) {
+                runCatching { request.result.get(timeoutMs, TimeUnit.MILLISECONDS) }.getOrNull()
+            } else {
+                // This runs on the core's thread, inside its call into the app. Waiting for
+                // cancellation is a call back into the core: made from this thread, the
+                // bridge finished it by detaching the thread from Java while the outer
+                // call was still running here, and Android aborted the app (#629). So
+                // the wait happens on a thread of the app's own.
+                runBlocking(Dispatchers.IO) {
+                    withTimeoutOrNull(timeoutMs) { awaitUnlockResult(request.result, attempt::waitCancelled) }
+                }
             }
         } finally {
             pending.remove(id)
-            if (request.result.complete(null)) {
+            // Still open: nobody answered in time, or the PC took it back.
+            if (request.end(UnlockPromptRules.Ending.UNANSWERED)) {
                 Handler(Looper.getMainLooper()).post {
                     request.cancellationSignal.cancel()
                     request.close?.invoke()
@@ -153,6 +174,7 @@ object UnlockPrompts {
             }
             runCatching { NotificationManagerCompat.from(context).cancel(TAG, id) }
         }
+        return authorized ?: throw UnlockPromptRules.refusal(request.ending)
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -168,7 +190,11 @@ object UnlockPrompts {
         // otherwise. Android drops a blocked start silently, so when it may well have worked the
         // notification waits a moment and only comes if the prompt didn't show.
         runCatching { context.startActivity(open) }
-        if (Settings.canDrawOverlays(context)) {
+        // The Play build can't draw over other apps; as the PC's companion app it may still
+        // open the prompt straight away.
+        val mayOpen = Settings.canDrawOverlays(context) ||
+            (BuildConfig.PLAY && app.nectarlink.android.companion.PcCompanion.isAssociated(context))
+        if (mayOpen) {
             Handler(Looper.getMainLooper()).postDelayed({
                 if (pending[id] === request && !request.showing.get()) notify(context, id, request, open)
             }, 1_500L)
@@ -214,6 +240,7 @@ object UnlockPrompts {
         }
         createChannel(context)
         val tap = PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val showsAccount = UnlockPromptRules.showsAccount(keyguardLocked(context))
         val title = if (request.enroll) {
             context.getString(R.string.unlock_enroll_title, request.pcName)
         } else {
@@ -222,27 +249,54 @@ object UnlockPrompts {
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(context.getString(R.string.unlock_request_text, request.userName))
+            .apply { if (showsAccount) setContentText(context.getString(R.string.unlock_request_text, request.userName)) }
             .setContentIntent(tap)
-            .setFullScreenIntent(tap, true)
+            // Not on Play, which allows full-screen intents only to calling and alarm apps.
+            .apply { if (!BuildConfig.PLAY) setFullScreenIntent(tap, true) }
             .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_CALL)
+            // Not a call: a request the user answers (calls are the only CATEGORY_CALL).
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(TAG, id, notification) }
     }
+
+    /** Whether the phone's lock screen is up; when that can't be told, as if it were. */
+    internal fun keyguardLocked(context: Context): Boolean =
+        context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != false
 }
 
 /**
- * When [UnlockPromptActivity] retries its prompt behind the phone's own unlock
- * (#929). Some lock screens close a biometric prompt opened over them at once
- * with `BIOMETRIC_ERROR_CANCELED`; asking Android to dismiss the lock screen
- * first costs the user a phone unlock, but beats a prompt that never stays.
+ * What [UnlockPromptActivity] decides about its prompt (#929), kept apart to test.
+ *
+ * When it retries the prompt behind the phone's own unlock: some lock screens
+ * close a biometric prompt opened over them at once with
+ * `BIOMETRIC_ERROR_CANCELED`; asking Android to dismiss the lock screen first
+ * costs the user a phone unlock, but beats a prompt that never stays. And what
+ * a prompt's end tells the PC, and whether the prompt names the account.
  */
 internal object UnlockPromptRules {
+    /** `BiometricPrompt.BIOMETRIC_ERROR_TIMEOUT`: the sensor gave up waiting for a finger. */
+    const val ERROR_TIMEOUT = 3
+
     /** `BiometricPrompt.BIOMETRIC_ERROR_CANCELED`: the system closed the prompt. */
     const val ERROR_CANCELED = 5
+
+    /** `BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT`: too many wrong fingers for now. */
+    const val ERROR_LOCKOUT = 7
+
+    /** `BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT_PERMANENT`: too many, until the phone's PIN is used. */
+    const val ERROR_LOCKOUT_PERMANENT = 9
+
+    /** `BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED`: the owner backed out of the prompt. */
+    const val ERROR_USER_CANCELED = 10
+
+    /**
+     * `BIOMETRIC_ERROR_NEGATIVE_BUTTON`, not public in the platform's prompt, whose Cancel
+     * button calls its own listener; taken as the no it is should a phone send it.
+     */
+    const val ERROR_NEGATIVE_BUTTON = 13
 
     /** How soon after the prompt opened a system cancel counts as the lock screen's doing. */
     const val QUICK_CANCEL_MS = 1_000L
@@ -267,6 +321,45 @@ internal object UnlockPromptRules {
         keyguardLocked &&
         !cancelledHere &&
         !retriedAlready
+
+    /**
+     * How a prompt ended without the owner's fingerprint. Five refusals in 15 minutes
+     * stop the PC asking for a while; only the owner's no, or no answer at all, may
+     * count toward that, never a prompt the phone closed by itself (#929).
+     */
+    enum class Ending {
+        /** The owner said no: Cancel, backing out of the prompt, or too many wrong fingers. */
+        REFUSED,
+
+        /** Nobody answered in time. */
+        UNANSWERED,
+
+        /**
+         * Closed without the owner's answer: the system cancelled it, the screen went off or
+         * away, or the sensor couldn't be used.
+         */
+        DISMISSED,
+    }
+
+    /** What a prompt that ended with BiometricPrompt's [errorCode] says about its owner. */
+    fun ending(errorCode: Int): Ending = when (errorCode) {
+        ERROR_USER_CANCELED, ERROR_NEGATIVE_BUTTON, ERROR_LOCKOUT, ERROR_LOCKOUT_PERMANENT -> Ending.REFUSED
+        ERROR_TIMEOUT -> Ending.UNANSWERED
+        else -> Ending.DISMISSED
+    }
+
+    /**
+     * What the PC hears: a decline, which counts toward its lockout, or a closed prompt,
+     * which doesn't. A request that ended without a noted [ending] wasn't answered in time.
+     */
+    fun refusal(ending: Ending?): UnlockRefusal =
+        if (ending == Ending.DISMISSED) UnlockRefusal.Dismissed() else UnlockRefusal.Declined()
+
+    /**
+     * Whether the prompt names the PC's account: not over the lock screen, where anyone
+     * holding the phone can read it, only once the phone is unlocked.
+     */
+    fun showsAccount(keyguardLocked: Boolean): Boolean = !keyguardLocked
 }
 
 internal class EnrollmentComparison : ViewModel() {
@@ -317,10 +410,7 @@ class UnlockPromptActivity : ComponentActivity() {
         setTurnScreenOn(true)
         request.close = ::finish
         cancelPrompt = {
-            if (!request.result.isDone) {
-                request.cancellationSignal.cancel()
-                request.result.complete(null)
-            }
+            if (request.end(UnlockPromptRules.Ending.DISMISSED)) request.cancellationSignal.cancel()
         }
         waiting = request
         awaitFocus()
@@ -360,16 +450,20 @@ class UnlockPromptActivity : ComponentActivity() {
             else -> getString(R.string.unlock_prompt_text)
         }
         val executor = ContextCompat.getMainExecutor(this)
+        // Over the lock screen the prompt names the PC only (#929).
+        val showsAccount = UnlockPromptRules.showsAccount(UnlockPrompts.keyguardLocked(this))
         val prompt = BiometricPrompt.Builder(this)
             .setTitle(title)
-            .setSubtitle(getString(R.string.unlock_request_text, request.userName))
+            .apply { if (showsAccount) setSubtitle(getString(R.string.unlock_request_text, request.userName)) }
             .setDescription(description)
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .setConfirmationRequired(true)
-            .setNegativeButton(getString(R.string.action_cancel), executor) { _, _ -> done(request, null) }
+            .setNegativeButton(getString(R.string.action_cancel), executor) { _, _ ->
+                end(request, UnlockPromptRules.Ending.REFUSED)
+            }
             .build()
         if (request.result.isDone || request.cancellationSignal.isCanceled) {
-            request.result.complete(null)
+            request.end(UnlockPromptRules.Ending.DISMISSED)
             finish()
             return
         }
@@ -381,11 +475,17 @@ class UnlockPromptActivity : ComponentActivity() {
                 executor,
                 object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        done(request, result.cryptoObject)
+                        val crypto = result.cryptoObject
+                        if (crypto != null) {
+                            done(request, crypto)
+                        } else {
+                            end(request, UnlockPromptRules.Ending.DISMISSED)
+                        }
                     }
 
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        Log.i(LOG_TAG, "prompt ended: $errorCode")
+                        val ending = UnlockPromptRules.ending(errorCode)
+                        Log.i(LOG_TAG, "prompt ended: $errorCode ($ending)")
                         val retry = UnlockPromptRules.retryAfterUnlock(
                             errorCode,
                             sinceShownMs = SystemClock.elapsedRealtime() - shownAt,
@@ -393,22 +493,23 @@ class UnlockPromptActivity : ComponentActivity() {
                             cancelledHere = request.cancellationSignal.isCanceled || request.result.isDone,
                             retriedAlready = retried,
                         )
-                        if (retry) dismissKeyguardThenPrompt(request) else done(request, null)
+                        if (retry) dismissKeyguardThenPrompt(request) else end(request, ending)
                     }
                 },
             )
-        }.onFailure { done(request, null) }
+        }.onFailure { end(request, UnlockPromptRules.Ending.DISMISSED) }
     }
 
     /**
      * Asks the phone's owner to unlock the phone first, then opens the prompt
-     * again; once per request. Giving up on the phone's unlock declines.
+     * again; once per request. A phone unlock that doesn't happen ends it as
+     * closed: the owner never saw the prompt to say no to it.
      */
     @RequiresApi(Build.VERSION_CODES.R)
     private fun dismissKeyguardThenPrompt(request: UnlockPrompts.Pending) {
         val keyguard = getSystemService(KeyguardManager::class.java)
         if (keyguard == null) {
-            done(request, null)
+            end(request, UnlockPromptRules.Ending.DISMISSED)
             return
         }
         retried = true
@@ -429,22 +530,28 @@ class UnlockPromptActivity : ComponentActivity() {
 
                 override fun onDismissCancelled() {
                     dismissingKeyguard = false
-                    done(request, null)
+                    end(request, UnlockPromptRules.Ending.DISMISSED)
                 }
 
                 override fun onDismissError() {
                     dismissingKeyguard = false
-                    done(request, null)
+                    end(request, UnlockPromptRules.Ending.DISMISSED)
                 }
             },
         )
     }
 
+    /** Ends [request] without a key, as [how] says, and closes. */
     @RequiresApi(Build.VERSION_CODES.R)
-    private fun done(request: UnlockPrompts.Pending, crypto: BiometricPrompt.CryptoObject?) {
+    private fun end(request: UnlockPrompts.Pending, how: UnlockPromptRules.Ending) {
+        if (request.end(how)) finish()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun done(request: UnlockPrompts.Pending, crypto: BiometricPrompt.CryptoObject) {
         if (!request.result.complete(crypto)) return
         val confirmed = request.confirmed
-        if (crypto?.signature != null && confirmed != null) {
+        if (crypto.signature != null && confirmed != null) {
             // A recreated activity can resume waiting without canceling the phone's confirmation.
             val presentation = EnrollmentComparison.Presentation(
                 request.pcName, request.userName, confirmed.asDeferred(),

@@ -102,7 +102,7 @@ Item {
         item.text
     ].filter(s => s.length > 0).join(", ")
     Accessible.description: item.canOpenApp ? qsTr("Open %1 in an app window").arg(item.appName) : ""
-    Accessible.onPressAction: if (item.canOpenApp && !item.replying) item.openAppRequested()
+    Accessible.onPressAction: if (item.canOpenApp && !item.replying) item.openApp()
     Keys.onPressed: (event) => {
         if (item.replying)
             return
@@ -124,7 +124,7 @@ Item {
         }
         if (item.canOpenApp
                 && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
-            item.openAppRequested()
+            item.openApp()
             event.accepted = true
         }
     }
@@ -182,6 +182,12 @@ Item {
         return date.toLocaleDateString(Qt.locale(), Locale.ShortFormat)
     }
 
+    // Opened here: the Notifications badge stops counting it (#1104).
+    function openApp() {
+        NotificationList.markSeen(item.deviceId, item.key)
+        item.openAppRequested()
+    }
+
     function send() {
         if (input.text.trim().length === 0)
             return
@@ -197,7 +203,7 @@ Item {
         hoverEnabled: true
         acceptedButtons: item.canOpenApp && !item.replying ? Qt.LeftButton : Qt.NoButton
         cursorShape: item.canOpenApp && !item.replying ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: if (item.canOpenApp && !item.replying) item.openAppRequested()
+        onClicked: if (item.canOpenApp && !item.replying) item.openApp()
     }
 
     // Stacked card visual depth behind collapsed notification groups.
@@ -278,6 +284,7 @@ Item {
             anchors.fill: parent
             source: item.iconUrl
             sourceSize: Qt.size(64, 64)
+            asynchronous: true
             smooth: true
             mipmap: true
             visible: status === Image.Ready
@@ -538,13 +545,13 @@ Item {
                 opacity: modelData.pending ? 0.55 : 1
                 Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal } }
                 Icon {
-                    width: 14; height: 14
+                    size: 16
                     anchors.verticalCenter: parent.verticalCenter
-                    path: modelData.pending ? Icons.send : Icons.check
+                    name: modelData.pending ? Icons.send : Icons.check
                     color: Theme.primary
                 }
                 Txt {
-                    width: parent.width - 20
+                    width: parent.width - 22
                     role: "bodySmall"
                     muted: true
                     wrapMode: Text.Wrap
@@ -606,7 +613,9 @@ Item {
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.fontUi
-                font.pixelSize: 14
+                font.variableAxes: Theme.fieldAxes
+                font.pixelSize: Theme.textPx(14)
+                renderType: Theme.textRenderType
                 color: Theme.surfaceContent
                 selectionColor: Theme.primaryContainer
                 selectedTextColor: Theme.primaryContainerContent

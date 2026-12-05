@@ -1,18 +1,46 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import QtQuick.Window
 import QtTest
 import app.nectarlink
 
 // Text in Chinese, Japanese or Korean has no tracking (#857), and follows a
-// language switch without a restart.
+// language switch without a restart. Text size, the font and how text is
+// drawn follow Settings live (#733, #785), except in windows of a fixed size.
 TestCase {
     name: "Txt"
 
     Txt { id: heading; role: "headline"; text: "Heading" }
     Txt { id: body; role: "body"; text: "Body" }
+    Txt { id: sized; role: "body"; size: 20; text: "Sized" }
+    Txt { id: label; role: "label"; text: "Label" }
+    Txt { id: code; role: "code"; text: "123456" }
+
+    // The app's own Figtree, so the test never depends on what fonts this
+    // machine has (the offscreen platform may list none).
+    FontLoader { id: figtree; source: Qt.resolvedUrl("../../../../assets/fonts/Figtree.ttf") }
+
+    // Like the Island: a fixed size, and its own way of drawing text.
+    Window {
+        id: fixedWindow
+        readonly property bool fixedText: true
+        property int textRenderType: Text.CurveRendering
+        Txt { id: fixedBody; role: "body"; text: "Fixed" }
+    }
+
+    // A window that says nothing about text: it follows Settings.
+    Window {
+        id: plainWindow
+        Txt { id: plainBody; role: "body"; text: "Plain" }
+    }
 
     function cleanup() {
         Preferences.uiLanguage = "en"
+        Preferences.theme = "bloom"
+        Preferences.textSize = 100
+        Preferences.fontFamily = ""
+        Preferences.textRendering = "auto"
+        Preferences.defaultNativeText = false
     }
 
     function test_headings_are_tracked_tight_in_latin_languages() {
@@ -37,5 +65,125 @@ TestCase {
         compare(heading.font.letterSpacing, 0)
         Preferences.uiLanguage = "en"
         verify(heading.font.letterSpacing < 0)
+    }
+
+    function test_default_text_size_draws_the_design_size() {
+        compare(body.font.pixelSize, 14)
+        compare(body.lineHeight, 21)
+        compare(sized.font.pixelSize, 20)
+        compare(Theme.textPx(14), 14)
+    }
+
+    function test_text_size_scales_text_and_its_line_height() {
+        Preferences.textSize = 125
+        compare(body.font.pixelSize, 18, "14 at 125% is 17.5, drawn at 18")
+        compare(body.lineHeight, 27)
+        compare(sized.font.pixelSize, 25, "a size set on the item scales too")
+        compare(Theme.textPx(14), 18, "text outside Txt")
+        Preferences.textSize = 112
+        compare(body.font.pixelSize, 16)
+        const before = heading.font.letterSpacing
+        Preferences.textSize = 125
+        verify(heading.font.letterSpacing < before, "tracking grows with the size")
+    }
+
+    function test_a_window_of_a_fixed_size_keeps_its_text_size() {
+        Preferences.textSize = 125
+        compare(fixedBody.font.pixelSize, 14)
+        compare(fixedBody.lineHeight, 21)
+        compare(plainBody.font.pixelSize, 18, "a window without fixedText follows")
+    }
+
+    function test_the_theme_font_until_another_is_picked() {
+        compare(body.font.family, "Figtree")
+        compare(heading.font.family, "Figtree")
+        verify(!Theme.fontPicked)
+    }
+
+    function test_system_font_is_used_everywhere_but_codes() {
+        Preferences.fontFamily = "system"
+        verify(Theme.systemFont.length > 0)
+        verify(Theme.fontPicked)
+        compare(body.font.family, Theme.systemFont)
+        compare(heading.font.family, Theme.systemFont)
+        compare(code.font.family, "Space Mono", "codes keep the mono")
+    }
+
+    function test_a_font_that_isnt_installed_falls_back_to_the_theme() {
+        Preferences.fontFamily = "No Such Font 7f3a"
+        verify(!Theme.fontPicked)
+        compare(body.font.family, "Figtree")
+    }
+
+    function test_an_installed_font_is_used() {
+        tryCompare(figtree, "status", FontLoader.Ready)
+        const family = figtree.name
+        verify(Qt.fontFamilies().indexOf(family) >= 0)
+        Preferences.theme = "graphite"
+        Preferences.fontFamily = family
+        compare(Theme.pickedFont, family)
+        compare(heading.font.family, family)
+        compare(label.font.family, family)
+    }
+
+    function test_graphite_keeps_its_fonts_only_with_the_theme_font() {
+        Preferences.theme = "graphite"
+        compare(heading.font.family, "Instrument Serif")
+        compare(label.font.family, "Space Mono")
+        compare(code.font.family, "Space Mono")
+        Preferences.fontFamily = "system"
+        compare(heading.font.family, Theme.systemFont, "headings follow a picked font")
+        compare(label.font.family, Theme.systemFont, "labels follow a picked font")
+        compare(code.font.family, "Space Mono", "codes keep the mono")
+        compare(label.font.capitalization, Font.AllUppercase, "labels keep Graphite's capitals")
+    }
+
+    function test_the_weight_axis_is_set_only_on_the_themes_variable_fonts() {
+        verify(Theme.variableFont("Figtree"))
+        verify(Theme.variableFont("Segoe UI Variable Text"))
+        verify(Theme.variableFont("Segoe UI Variable Display"))
+        verify(!Theme.variableFont("Segoe UI"))
+        verify(!Theme.variableFont("Microsoft YaHei UI"))
+        compare(body.font.variableAxes["wght"], body.weight, "Figtree at its exact weight")
+        compare(Object.keys(Theme.fontAxes("Segoe UI", 400)).length, 0)
+        compare(Object.keys(Theme.fieldAxes).length, 0, "fields keep the theme's font as it is")
+    }
+
+    // A variable font with a slant axis, like Google Sans Flex, could come
+    // out in a slanted instance and put the whole app in italics (#733).
+    function test_a_picked_font_is_drawn_upright() {
+        tryCompare(figtree, "status", FontLoader.Ready)
+        Preferences.fontFamily = figtree.name
+        verify(Theme.fontPicked)
+        for (const text of [body, heading, label]) {
+            verify(!text.font.italic, text.text)
+            compare(text.font.variableAxes["ital"], 0, text.text)
+            compare(text.font.variableAxes["slnt"], 0, text.text)
+            compare(text.font.variableAxes["wght"], text.weight, text.text)
+        }
+        compare(Object.keys(code.font.variableAxes).length, 0, "codes keep the mono as it is")
+        compare(Theme.fieldAxes["ital"], 0)
+        compare(Theme.fieldAxes["slnt"], 0)
+        compare(Theme.fieldAxes["wght"], 400)
+    }
+
+    function test_text_drawing_follows_the_setting() {
+        const mac = Qt.platform.os === "osx"
+        Preferences.textRendering = "sharp"
+        compare(body.renderType, mac ? Text.QtRendering : Text.NativeRendering)
+        Preferences.textRendering = "smooth"
+        compare(body.renderType, Text.QtRendering)
+        Preferences.textRendering = "auto"
+        Preferences.defaultNativeText = false
+        compare(body.renderType, Text.QtRendering)
+        Preferences.defaultNativeText = true
+        compare(body.renderType, mac ? Text.QtRendering : Text.NativeRendering,
+                "Automatic is what the app decided for its language")
+        compare(plainBody.renderType, body.renderType)
+    }
+
+    function test_a_window_can_draw_its_text_its_own_way() {
+        Preferences.textRendering = "sharp"
+        compare(fixedBody.renderType, Text.CurveRendering)
     }
 }

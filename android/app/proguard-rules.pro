@@ -47,5 +47,5 @@
 -keep class org.conscrypt.** { *; }
 -dontwarn org.conscrypt.**
 
-# Custom ROM Nectarlink Services AIDL contract
--keep class app.nectarlink.services.** { *; }
+# The custom ROM's Nectarlink Services contract is kept in the builds that look
+# for it (proguard-services.pro, GitHub and F-Droid), not in the Play build.

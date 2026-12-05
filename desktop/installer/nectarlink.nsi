@@ -474,6 +474,13 @@ Section "Install"
   FileWriteUTF16LE $0 '</Task>$\r$\n'
   FileClose $0
   nsExec::Exec 'schtasks /Create /TN "Nectarlink Update" /XML "$PLUGINSDIR\update-task.xml" /F'
+  ; Where each account keeps its "off" for updates that install by
+  ; themselves: HKLM\Software\${APP}\UpdateOff, to which every account may
+  ; add a key of its own that only it and administrators can delete
+  ; (desktop/app/src/win/update_off.rs). Run from this folder, which only
+  ; administrators can change. Without it the task installs nothing and
+  ; updates ask for an administrator.
+  nsExec::Exec '"$INSTDIR\${EXE}" --set-up-update-choices'
   updates_done:
 
   !insertmacro Progress "step shortcuts"

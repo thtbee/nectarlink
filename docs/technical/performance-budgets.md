@@ -24,7 +24,7 @@ NectarLink treats startup latency, idle resource consumption, UI frame pacing, a
 The scale benchmarks move gigabytes of data and hold timing limits, so they are opt-in rather than part of every CI run. Measured with a release build on Windows 11 x64 (DPAPI key protection) on 2026-10-14:
 
 ```powershell
-cargo test -p nectarlink-core --release --test scale_tests -- --ignored --nocapture
+cargo test -p nectarlink-core --release --features perf-tests --test scale_tests -- --ignored --nocapture
 ```
 
 | Benchmark (`tests/scale_tests.rs`) | Limit in the test | Measured |

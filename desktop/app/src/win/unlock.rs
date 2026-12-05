@@ -91,23 +91,64 @@ const PUBLIC_KEY_VALUE: &str = "UnlockKey";
 pub const REGISTER_ARG: &str = "--register-unlock";
 pub const UNREGISTER_ARG: &str = "--unregister-unlock";
 
-/// Where the elevated step leaves why it failed, for the app to log (#567).
-/// The same user's temp folder, unless another account approved the prompt.
-fn failure_note() -> PathBuf {
-    std::env::temp_dir().join("nectarlink-unlock-setup-error.txt")
+/// Which part of the elevated step failed, for the app to log (#567). The app
+/// learns it from the exit code alone: nothing is written for it to read,
+/// since a file both could reach is one the account that asked could also
+/// put there or replace first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SetupFailure {
+    /// The sign-in DLL isn't next to the app in Program Files.
+    NotInProgramFiles,
+    /// The machine key couldn't be made, opened or protected.
+    MachineKey,
+    /// The registry couldn't be changed.
+    Registry,
 }
 
-/// Elevated side: keeps `reason` for the app that asked.
-pub fn note_failure(reason: &str) {
-    let _ = std::fs::write(failure_note(), reason);
+impl SetupFailure {
+    const ALL: [SetupFailure; 3] =
+        [SetupFailure::NotInProgramFiles, SetupFailure::MachineKey, SetupFailure::Registry];
+
+    /// The elevated step's exit code. Clear of 0 (done) and 1 (any other failure).
+    pub fn exit_code(self) -> u8 {
+        match self {
+            SetupFailure::NotInProgramFiles => 10,
+            SetupFailure::MachineKey => 11,
+            SetupFailure::Registry => 12,
+        }
+    }
+
+    pub fn from_exit_code(code: u32) -> Option<Self> {
+        Self::ALL.into_iter().find(|failure| u32::from(failure.exit_code()) == code)
+    }
+
+    /// For the log.
+    pub fn reason(self) -> &'static str {
+        match self {
+            SetupFailure::NotInProgramFiles => "the sign-in DLL isn't next to the app in Program Files",
+            SetupFailure::MachineKey => "the machine key couldn't be set up",
+            SetupFailure::Registry => "the registry couldn't be changed",
+        }
+    }
 }
 
-/// Why the last elevated step failed, if it said; read once.
-pub fn take_failure() -> Option<String> {
-    let path = failure_note();
-    let reason = std::fs::read_to_string(&path).ok();
-    let _ = std::fs::remove_file(&path);
-    reason.map(|r| r.trim().to_owned()).filter(|r| !r.is_empty())
+/// Why the elevated step failed: which part, and what Windows said.
+#[derive(Debug)]
+pub struct SetupError {
+    pub failure: SetupFailure,
+    pub detail: String,
+}
+
+impl SetupError {
+    fn new(failure: SetupFailure, detail: impl Into<String>) -> Self {
+        SetupError { failure, detail: detail.into() }
+    }
+}
+
+impl std::fmt::Display for SetupError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.failure.reason(), self.detail)
+    }
 }
 
 const CLASSES: &str = r"SOFTWARE\Classes\CLSID";
@@ -196,87 +237,238 @@ fn from_hex(hex: &str) -> Option<Vec<u8>> {
     (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok()).collect()
 }
 
+trait KeyStore {
+    type Key;
+
+    fn open(&mut self) -> Option<Self::Key>;
+    fn create(&mut self) -> Result<Self::Key, String>;
+    fn read_dacl(&mut self, key: &Self::Key) -> Option<Vec<u8>>;
+    fn apply_target_dacl(&mut self, key: &Self::Key) -> Result<(), String>;
+    fn restore_dacl(&mut self, key: &Self::Key, dacl: &[u8]);
+    fn finalize(&mut self, key: &Self::Key) -> Result<(), String>;
+    fn export_public(&mut self, key: &Self::Key) -> Result<Vec<u8>, String>;
+    fn delete(&mut self, key: Self::Key);
+    fn free(&mut self, key: Self::Key);
+}
+
+/// Creates or opens the machine key, ensures its access list restricts access
+/// to SYSTEM and administrators, and exports its public half.
+///
+/// For a new key, the access list is applied before finalizing so the key is
+/// never persisted with a wider access list, and the key is deleted if export
+/// fails afterwards. For an existing key, the previous access list is saved and
+/// restored if export fails after updating it.
+fn provision_machine_key<S: KeyStore>(store: &mut S) -> Result<Vec<u8>, String> {
+    if let Some(key) = store.open() {
+        let previous = store.read_dacl(&key);
+        if let Err(err) = store.apply_target_dacl(&key) {
+            store.free(key);
+            return Err(err);
+        }
+        return match store.export_public(&key) {
+            Ok(public) => {
+                store.free(key);
+                Ok(public)
+            }
+            Err(err) => {
+                if let Some(prev) = previous {
+                    store.restore_dacl(&key, &prev);
+                }
+                store.free(key);
+                Err(err)
+            }
+        };
+    }
+
+    let key = store.create()?;
+    if let Err(err) = store.apply_target_dacl(&key) {
+        store.free(key);
+        return Err(err);
+    }
+    if let Err(err) = store.finalize(&key) {
+        store.free(key);
+        return Err(err);
+    }
+    match store.export_public(&key) {
+        Ok(public) => {
+            store.free(key);
+            Ok(public)
+        }
+        Err(err) => {
+            store.delete(key);
+            Err(err)
+        }
+    }
+}
+
 /// Opens the machine key, or makes it: RSA, not exportable, usable only by SYSTEM
 /// and administrators. Returns its public half. Run elevated.
 fn machine_key_public() -> Result<Vec<u8>, String> {
     use windows::Win32::Security::Cryptography::{
         BCRYPT_RSA_ALGORITHM, BCRYPT_RSAPUBLIC_BLOB, MS_KEY_STORAGE_PROVIDER, NCRYPT_FLAGS, NCRYPT_HANDLE,
         NCRYPT_KEY_HANDLE, NCRYPT_LENGTH_PROPERTY, NCRYPT_MACHINE_KEY_FLAG, NCRYPT_PROV_HANDLE,
-        NCRYPT_SILENT_FLAG, NCryptCreatePersistedKey, NCryptExportKey, NCryptFinalizeKey, NCryptFreeObject,
-        NCryptOpenKey, NCryptOpenStorageProvider, NCryptSetProperty,
+        NCRYPT_SILENT_FLAG, NCryptCreatePersistedKey, NCryptDeleteKey, NCryptExportKey, NCryptFinalizeKey,
+        NCryptFreeObject, NCryptOpenKey, NCryptOpenStorageProvider, NCryptSetProperty,
     };
-    let mut provider = NCRYPT_PROV_HANDLE::default();
-    // SAFETY: valid out pointer; freed below.
-    unsafe { NCryptOpenStorageProvider(&mut provider, MS_KEY_STORAGE_PROVIDER, 0) }
-        .map_err(|e| e.message())?;
-    let name = HSTRING::from(system_seal::KEY_NAME);
-    let mut key = NCRYPT_KEY_HANDLE::default();
-    let flags = NCRYPT_MACHINE_KEY_FLAG | NCRYPT_SILENT_FLAG;
-    // SAFETY: valid out pointer.
-    let existing = unsafe { NCryptOpenKey(provider, &mut key, &name, Default::default(), flags) }.is_ok();
-    // SAFETY (below): `key` is made here and freed at the end; the inputs outlive the calls.
-    let made = existing
-        || (unsafe {
-            NCryptCreatePersistedKey(
-                provider,
-                &mut key,
-                BCRYPT_RSA_ALGORITHM,
-                &name,
-                Default::default(),
-                flags,
-            )
+
+    struct CngKeyStore {
+        provider: NCRYPT_PROV_HANDLE,
+        name: HSTRING,
+        flags: NCRYPT_FLAGS,
+    }
+
+    impl Drop for CngKeyStore {
+        fn drop(&mut self) {
+            // SAFETY: `provider` was opened in `machine_key_public` and is freed once here.
+            let _ = unsafe { NCryptFreeObject(NCRYPT_HANDLE(self.provider.0)) };
         }
-        .is_ok()
-            && unsafe {
+    }
+
+    impl KeyStore for CngKeyStore {
+        type Key = NCRYPT_KEY_HANDLE;
+
+        fn open(&mut self) -> Option<Self::Key> {
+            let mut key = NCRYPT_KEY_HANDLE::default();
+            // SAFETY: valid out pointer; freed by caller via `free` or `delete`.
+            unsafe { NCryptOpenKey(self.provider, &mut key, &self.name, Default::default(), self.flags) }
+                .ok()
+                .map(|()| key)
+        }
+
+        fn create(&mut self) -> Result<Self::Key, String> {
+            let mut key = NCRYPT_KEY_HANDLE::default();
+            // SAFETY: valid out pointer; freed below on error or by caller on success.
+            unsafe {
+                NCryptCreatePersistedKey(
+                    self.provider,
+                    &mut key,
+                    BCRYPT_RSA_ALGORITHM,
+                    &self.name,
+                    Default::default(),
+                    self.flags,
+                )
+            }
+            .map_err(|e| e.message())?;
+            // SAFETY: `key` is open and the byte slice outlives the call.
+            if let Err(e) = unsafe {
                 NCryptSetProperty(
                     NCRYPT_HANDLE(key.0),
                     NCRYPT_LENGTH_PROPERTY,
                     &system_seal::KEY_BITS.to_le_bytes(),
                     NCRYPT_FLAGS(0),
                 )
+            } {
+                // SAFETY: `key` was created above and not finalized.
+                let _ = unsafe { NCryptFreeObject(NCRYPT_HANDLE(key.0)) };
+                return Err(e.message());
             }
-            .is_ok()
-            && unsafe { NCryptFinalizeKey(key, NCRYPT_SILENT_FLAG) }.is_ok()
-            && only_system_and_admins(key).is_ok());
-    let public = if made {
-        let mut len = 0u32;
-        // SAFETY: a size query, then an export into a buffer of that size.
-        let sized = unsafe {
-            NCryptExportKey(key, None, BCRYPT_RSAPUBLIC_BLOB, None, None, &mut len, NCRYPT_FLAGS(0))
+            Ok(key)
         }
-        .is_ok();
-        let mut public = vec![0u8; len as usize];
-        let exported = sized
-            && unsafe {
+
+        fn read_dacl(&mut self, key: &Self::Key) -> Option<Vec<u8>> {
+            read_key_dacl(*key)
+        }
+
+        fn apply_target_dacl(&mut self, key: &Self::Key) -> Result<(), String> {
+            only_system_and_admins(*key)
+        }
+
+        fn restore_dacl(&mut self, key: &Self::Key, dacl: &[u8]) {
+            let _ = set_key_dacl(*key, dacl);
+        }
+
+        fn finalize(&mut self, key: &Self::Key) -> Result<(), String> {
+            // SAFETY: `key` is an open unfinalized persisted key.
+            unsafe { NCryptFinalizeKey(*key, NCRYPT_SILENT_FLAG) }.map_err(|e| e.message())
+        }
+
+        fn export_public(&mut self, key: &Self::Key) -> Result<Vec<u8>, String> {
+            let mut len = 0u32;
+            // SAFETY: size query against a valid finalized key handle.
+            unsafe {
+                NCryptExportKey(*key, None, BCRYPT_RSAPUBLIC_BLOB, None, None, &mut len, NCRYPT_FLAGS(0))
+            }
+            .map_err(|e| e.message())?;
+            let mut public = vec![0u8; len as usize];
+            // SAFETY: `public` has `len` bytes for the exported public key blob.
+            unsafe {
                 NCryptExportKey(
-                    key,
+                    *key,
                     None,
                     BCRYPT_RSAPUBLIC_BLOB,
                     None,
-                    Some(&mut public),
+                    Some(public.as_mut_slice()),
                     &mut len,
                     NCRYPT_FLAGS(0),
                 )
             }
-            .is_ok();
-        public.truncate(len as usize);
-        exported.then_some(public)
-    } else {
-        None
-    };
-    // SAFETY: freed once each; a key that was never made is skipped.
-    unsafe {
-        if key.0 != 0 {
-            let _ = NCryptFreeObject(NCRYPT_HANDLE(key.0));
+            .map_err(|e| e.message())?;
+            public.truncate(len as usize);
+            Ok(public)
         }
-        let _ = NCryptFreeObject(NCRYPT_HANDLE(provider.0));
+
+        fn delete(&mut self, key: Self::Key) {
+            // SAFETY: `key` is an open handle; `NCryptDeleteKey` frees it on success.
+            if unsafe { NCryptDeleteKey(key, NCRYPT_SILENT_FLAG.0) }.is_err() {
+                // SAFETY: `NCryptDeleteKey` leaves the handle open if deletion fails.
+                let _ = unsafe { NCryptFreeObject(NCRYPT_HANDLE(key.0)) };
+            }
+        }
+
+        fn free(&mut self, key: Self::Key) {
+            // SAFETY: `key` is an open handle freed once here.
+            let _ = unsafe { NCryptFreeObject(NCRYPT_HANDLE(key.0)) };
+        }
     }
-    public.ok_or_else(|| "couldn't make the unlock key".into())
+
+    let mut provider = NCRYPT_PROV_HANDLE::default();
+    // SAFETY: valid out pointer; owned and freed by `CngKeyStore`.
+    unsafe { NCryptOpenStorageProvider(&mut provider, MS_KEY_STORAGE_PROVIDER, 0) }
+        .map_err(|e| e.message())?;
+    let mut store = CngKeyStore {
+        provider,
+        name: HSTRING::from(system_seal::KEY_NAME),
+        flags: NCRYPT_MACHINE_KEY_FLAG | NCRYPT_SILENT_FLAG,
+    };
+    provision_machine_key(&mut store).map_err(|_| "couldn't make the unlock key".into())
 }
 
-/// Lets only SYSTEM and administrators use `key`.
-fn only_system_and_admins(
+/// Reads the current DACL security descriptor bytes of `key`, if available.
+fn read_key_dacl(key: windows::Win32::Security::Cryptography::NCRYPT_KEY_HANDLE) -> Option<Vec<u8>> {
+    use windows::Win32::Security::{
+        Cryptography::{
+            NCRYPT_HANDLE, NCRYPT_SECURITY_DESCR_PROPERTY, NCRYPT_SILENT_FLAG, NCryptGetProperty,
+        },
+        DACL_SECURITY_INFORMATION, OBJECT_SECURITY_INFORMATION,
+    };
+    let flags = OBJECT_SECURITY_INFORMATION(DACL_SECURITY_INFORMATION.0 | NCRYPT_SILENT_FLAG.0);
+    let mut len = 0u32;
+    // SAFETY: size query against a valid key handle.
+    unsafe { NCryptGetProperty(NCRYPT_HANDLE(key.0), NCRYPT_SECURITY_DESCR_PROPERTY, None, &mut len, flags) }
+        .ok()?;
+    if len == 0 {
+        return None;
+    }
+    let mut buf = vec![0u8; len as usize];
+    // SAFETY: `buf` has `len` bytes for the self-relative security descriptor.
+    unsafe {
+        NCryptGetProperty(
+            NCRYPT_HANDLE(key.0),
+            NCRYPT_SECURITY_DESCR_PROPERTY,
+            Some(buf.as_mut_slice()),
+            &mut len,
+            flags,
+        )
+    }
+    .ok()?;
+    buf.truncate(len as usize);
+    Some(buf)
+}
+
+/// Applies raw self-relative DACL security descriptor `bytes` to `key`.
+fn set_key_dacl(
     key: windows::Win32::Security::Cryptography::NCRYPT_KEY_HANDLE,
+    bytes: &[u8],
 ) -> Result<(), String> {
     use windows::Win32::Security::{
         Cryptography::{
@@ -285,6 +477,22 @@ fn only_system_and_admins(
         },
         DACL_SECURITY_INFORMATION,
     };
+    // SAFETY: `bytes` outlives the call.
+    unsafe {
+        NCryptSetProperty(
+            NCRYPT_HANDLE(key.0),
+            NCRYPT_SECURITY_DESCR_PROPERTY,
+            bytes,
+            NCRYPT_FLAGS(DACL_SECURITY_INFORMATION.0) | NCRYPT_SILENT_FLAG,
+        )
+    }
+    .map_err(|e| e.message())
+}
+
+/// Lets only SYSTEM and administrators use `key`.
+fn only_system_and_admins(
+    key: windows::Win32::Security::Cryptography::NCRYPT_KEY_HANDLE,
+) -> Result<(), String> {
     let sddl = HSTRING::from("D:P(A;;GA;;;SY)(A;;GA;;;BA)");
     let mut descriptor = PSECURITY_DESCRIPTOR::default();
     let mut size = 0u32;
@@ -300,18 +508,10 @@ fn only_system_and_admins(
     .map_err(|e| e.message())?;
     // SAFETY: `descriptor` is `size` bytes, self-relative, alive until LocalFree.
     let bytes = unsafe { std::slice::from_raw_parts(descriptor.0.cast::<u8>(), size as usize) };
-    // SAFETY: `bytes` outlives the call.
-    let set = unsafe {
-        NCryptSetProperty(
-            NCRYPT_HANDLE(key.0),
-            NCRYPT_SECURITY_DESCR_PROPERTY,
-            bytes,
-            NCRYPT_FLAGS(DACL_SECURITY_INFORMATION.0) | NCRYPT_SILENT_FLAG,
-        )
-    };
+    let set = set_key_dacl(key, bytes);
     // SAFETY: allocated by ConvertStringSecurityDescriptorToSecurityDescriptorW.
     unsafe { LocalFree(Some(HLOCAL(descriptor.0))) };
-    set.map_err(|e| e.message())
+    set
 }
 
 /// Deletes the machine key, if there is one. Run elevated.
@@ -339,29 +539,38 @@ fn delete_machine_key() {
 }
 
 /// Registers the credential provider (run elevated, with [`REGISTER_ARG`]).
-pub fn register_hklm() -> Result<(), String> {
-    let dll = dll_path().ok_or("can't find nectarlink_credprov.dll")?;
+pub fn register_hklm() -> Result<(), SetupError> {
+    let dll = dll_path().ok_or_else(|| {
+        SetupError::new(SetupFailure::NotInProgramFiles, "can't find nectarlink_credprov.dll")
+    })?;
     if !protected(&dll) {
-        return Err(format!("{} isn't in Program Files; not registering it", dll.display()));
+        return Err(SetupError::new(
+            SetupFailure::NotInProgramFiles,
+            format!("{} isn't in Program Files; not registering it", dll.display()),
+        ));
     }
     let dll = dll.to_string_lossy();
-    let public = to_hex(&machine_key_public()?);
+    let public = to_hex(&machine_key_public().map_err(|e| SetupError::new(SetupFailure::MachineKey, e))?);
     let class = format!(r"{CLASSES}\{CLSID_TEXT}");
+    let registry = |e: String| SetupError::new(SetupFailure::Registry, e);
     crate::win::vcam::create_and_set(
         HKEY_LOCAL_MACHINE,
         &class,
         &[(None, "NectarLink unlock with phone"), (Some(PUBLIC_KEY_VALUE), &public)],
-    )?;
+    )
+    .map_err(registry)?;
     crate::win::vcam::create_and_set(
         HKEY_LOCAL_MACHINE,
         &format!(r"{class}\InprocServer32"),
         &[(None, dll.as_ref()), (Some("ThreadingModel"), "Apartment")],
-    )?;
+    )
+    .map_err(registry)?;
     crate::win::vcam::create_and_set(
         HKEY_LOCAL_MACHINE,
         &format!(r"{PROVIDERS}\{CLSID_TEXT}"),
         &[(None, "NectarLink")],
     )
+    .map_err(registry)
 }
 
 /// A local, paired phone requested a fresh biometric prompt. No credential is held here.
@@ -426,13 +635,16 @@ fn requested_phone(session: u32, take: bool) -> Option<DeviceId> {
 
 /// Removes the credential provider (run elevated, with [`UNREGISTER_ARG`]; the
 /// uninstaller does it too).
-pub fn unregister_hklm() -> Result<(), String> {
+pub fn unregister_hklm() -> Result<(), SetupError> {
     delete_machine_key();
     for subkey in [format!(r"{PROVIDERS}\{CLSID_TEXT}"), format!(r"{CLASSES}\{CLSID_TEXT}")] {
         // SAFETY: deleting a key by name.
         let status = unsafe { RegDeleteTreeW(HKEY_LOCAL_MACHINE, &HSTRING::from(subkey.as_str())) };
         if status != ERROR_SUCCESS && status != ERROR_FILE_NOT_FOUND && status != ERROR_PATH_NOT_FOUND {
-            return Err(format!("RegDeleteTreeW({subkey}) failed: {}", status.0));
+            return Err(SetupError::new(
+                SetupFailure::Registry,
+                format!("RegDeleteTreeW({subkey}) failed: {}", status.0),
+            ));
         }
     }
     Ok(())
@@ -482,6 +694,36 @@ pub fn current_user_name() -> String {
         .unwrap_or_default()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LogonOutcome {
+    Success,
+    WrongPassword,
+    Unavailable,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PasswordVerdict {
+    Accepted,
+    Rejected,
+    Unknown,
+}
+
+/// What a set of logon attempts says about a password. A Microsoft account's
+/// password can be refused for a network logon yet accepted for an interactive
+/// one, so one `ERROR_LOGON_FAILURE` is not enough to call it wrong.
+fn password_verdict(outcomes: &[LogonOutcome]) -> PasswordVerdict {
+    let mut wrong = false;
+    let mut unavailable = false;
+    for outcome in outcomes {
+        match outcome {
+            LogonOutcome::Success => return PasswordVerdict::Accepted,
+            LogonOutcome::WrongPassword => wrong = true,
+            LogonOutcome::Unavailable => unavailable = true,
+        }
+    }
+    if wrong && !unavailable { PasswordVerdict::Rejected } else { PasswordVerdict::Unknown }
+}
+
 /// Checks `password` with Windows for the signed-in user. `Ok(false)` when
 /// it's wrong; `Err` when Windows couldn't say (the lock screen will).
 pub fn password_ok(password: &str) -> Result<bool, String> {
@@ -490,6 +732,7 @@ pub fn password_ok(password: &str) -> Result<bool, String> {
     let (domain, user) = (HSTRING::from(domain), HSTRING::from(user));
     let mut wide: Vec<u16> = password.encode_utf16().chain(std::iter::once(0)).collect();
     let mut last = String::new();
+    let mut outcomes = Vec::new();
     // A network check first (no session made); Microsoft accounts may only take
     // an interactive one.
     for kind in [LOGON32_LOGON_NETWORK, LOGON32_LOGON_INTERACTIVE] {
@@ -502,18 +745,24 @@ pub fn password_ok(password: &str) -> Result<bool, String> {
             Ok(()) => {
                 // SAFETY: a token LogonUserW returned.
                 let _ = unsafe { CloseHandle(token) };
-                wide.fill(0);
-                return Ok(true);
+                outcomes.push(LogonOutcome::Success);
+                break;
             }
             Err(e) if e.code() == ERROR_LOGON_FAILURE.to_hresult() => {
-                wide.fill(0);
-                return Ok(false);
+                outcomes.push(LogonOutcome::WrongPassword);
             }
-            Err(e) => last = e.message(),
+            Err(e) => {
+                last = e.message();
+                outcomes.push(LogonOutcome::Unavailable);
+            }
         }
     }
     wide.fill(0);
-    Err(last)
+    match password_verdict(&outcomes) {
+        PasswordVerdict::Accepted => Ok(true),
+        PasswordVerdict::Rejected => Ok(false),
+        PasswordVerdict::Unknown => Err(last),
+    }
 }
 
 // ---- The pipe the credential provider asks on ----
@@ -576,6 +825,12 @@ fn session_info(session: u32) -> (SessionState, i64) {
 
 fn session_locked(session: u32) -> bool {
     session_info(session).0 == SessionState::Locked
+}
+
+/// Whether Windows says this app's own session is locked: the lock screen,
+/// rather than a UAC prompt, holds the secure desktop.
+pub fn this_session_locked() -> bool {
+    this_session().is_some_and(session_locked)
 }
 
 /// Whether the pipe's client is LogonUI in `session`: running as SYSTEM (as
@@ -1047,6 +1302,9 @@ fn answer(user: &str, requested: Option<DeviceId>) -> (wire::Status, Vec<u8>) {
             // Not connected, or only away from this network: the next phone may be here.
             Ok(Err(Error::Offline)) => last = wire::Status::PhoneAway,
             Ok(Err(Error::NotFound)) => last = wire::Status::NotEnrolled,
+            // The phone's prompt closed without its owner's answer (#929): not a no, so
+            // the next phone may still answer; with none, it wasn't confirmed.
+            Ok(Err(Error::Declined)) => last = wire::Status::Declined,
             Ok(Err(Error::Denied)) if node.unlock_locked_out() => {
                 return (wire::Status::LockedOut, Vec::new());
             }
@@ -1171,6 +1429,16 @@ mod tests {
     // No test tries a wrong password: each failed check counts toward Windows'
     // account lockout on the PC running the tests.
 
+    #[test]
+    fn a_network_logon_refusal_does_not_end_the_password_check() {
+        use LogonOutcome::{Success, Unavailable, WrongPassword};
+        use PasswordVerdict::{Accepted, Rejected, Unknown};
+        assert_eq!(password_verdict(&[WrongPassword, Success]), Accepted);
+        assert_eq!(password_verdict(&[WrongPassword, WrongPassword]), Rejected);
+        assert_eq!(password_verdict(&[WrongPassword, Unavailable]), Unknown);
+        assert_eq!(password_verdict(&[Unavailable]), Unknown);
+    }
+
     const SID: &str = "S-1-5-21-1004336348-1177238915-682003330-1001";
     const LOGON: i64 = 134_090_000_000_000_000;
 
@@ -1293,5 +1561,147 @@ mod tests {
 
         // SAFETY: a valid wide string.
         let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(base.as_str())) };
+    }
+
+    struct FakeKeyStore {
+        existing: bool,
+        current_dacl: Vec<u8>,
+        fail_apply: bool,
+        fail_finalize: bool,
+        fail_export: bool,
+        steps: Vec<&'static str>,
+        persisted: bool,
+        freed: usize,
+    }
+
+    impl FakeKeyStore {
+        fn new(existing: bool, initial_dacl: &[u8]) -> Self {
+            Self {
+                existing,
+                current_dacl: initial_dacl.to_vec(),
+                fail_apply: false,
+                fail_finalize: false,
+                fail_export: false,
+                steps: Vec::new(),
+                persisted: existing,
+                freed: 0,
+            }
+        }
+    }
+
+    impl KeyStore for FakeKeyStore {
+        type Key = u32;
+
+        fn open(&mut self) -> Option<Self::Key> {
+            self.steps.push("open");
+            self.existing.then_some(1)
+        }
+
+        fn create(&mut self) -> Result<Self::Key, String> {
+            self.steps.push("create");
+            Ok(2)
+        }
+
+        fn read_dacl(&mut self, _key: &Self::Key) -> Option<Vec<u8>> {
+            self.steps.push("read_dacl");
+            Some(self.current_dacl.clone())
+        }
+
+        fn apply_target_dacl(&mut self, _key: &Self::Key) -> Result<(), String> {
+            self.steps.push("apply_dacl");
+            if self.fail_apply {
+                return Err("dacl failed".into());
+            }
+            self.current_dacl = b"target".to_vec();
+            Ok(())
+        }
+
+        fn restore_dacl(&mut self, _key: &Self::Key, dacl: &[u8]) {
+            self.steps.push("restore_dacl");
+            self.current_dacl = dacl.to_vec();
+        }
+
+        fn finalize(&mut self, _key: &Self::Key) -> Result<(), String> {
+            self.steps.push("finalize");
+            if self.fail_finalize {
+                return Err("finalize failed".into());
+            }
+            self.persisted = true;
+            Ok(())
+        }
+
+        fn export_public(&mut self, _key: &Self::Key) -> Result<Vec<u8>, String> {
+            self.steps.push("export");
+            if self.fail_export {
+                return Err("export failed".into());
+            }
+            Ok(vec![1, 2, 3])
+        }
+
+        fn delete(&mut self, _key: Self::Key) {
+            self.steps.push("delete");
+            self.persisted = false;
+            self.freed += 1;
+        }
+
+        fn free(&mut self, _key: Self::Key) {
+            self.steps.push("free");
+            self.freed += 1;
+        }
+    }
+
+    #[test]
+    fn new_key_sets_acl_before_finalize_and_cleans_up_on_failure() {
+        let mut ok_store = FakeKeyStore::new(false, b"default");
+        assert_eq!(provision_machine_key(&mut ok_store).unwrap(), vec![1, 2, 3]);
+        assert_eq!(ok_store.steps, ["open", "create", "apply_dacl", "finalize", "export", "free"]);
+        assert_eq!(ok_store.current_dacl, b"target");
+        assert!(ok_store.persisted);
+        assert_eq!(ok_store.freed, 1);
+
+        let mut acl_fail = FakeKeyStore::new(false, b"default");
+        acl_fail.fail_apply = true;
+        assert!(provision_machine_key(&mut acl_fail).is_err());
+        assert_eq!(acl_fail.steps, ["open", "create", "apply_dacl", "free"]);
+        assert!(!acl_fail.persisted);
+        assert_eq!(acl_fail.freed, 1);
+
+        let mut export_fail = FakeKeyStore::new(false, b"default");
+        export_fail.fail_export = true;
+        assert!(provision_machine_key(&mut export_fail).is_err());
+        assert_eq!(export_fail.steps, ["open", "create", "apply_dacl", "finalize", "export", "delete"]);
+        assert!(!export_fail.persisted);
+        assert_eq!(export_fail.freed, 1);
+    }
+
+    #[test]
+    fn existing_key_updates_acl_and_restores_previous_on_export_failure() {
+        let mut ok_store = FakeKeyStore::new(true, b"old");
+        assert_eq!(provision_machine_key(&mut ok_store).unwrap(), vec![1, 2, 3]);
+        assert_eq!(ok_store.steps, ["open", "read_dacl", "apply_dacl", "export", "free"]);
+        assert_eq!(ok_store.current_dacl, b"target");
+        assert_eq!(ok_store.freed, 1);
+
+        let mut export_fail = FakeKeyStore::new(true, b"old");
+        export_fail.fail_export = true;
+        assert!(provision_machine_key(&mut export_fail).is_err());
+        assert_eq!(export_fail.steps, ["open", "read_dacl", "apply_dacl", "export", "restore_dacl", "free"]);
+        assert_eq!(export_fail.current_dacl, b"old");
+        assert_eq!(export_fail.freed, 1);
+    }
+
+    #[test]
+    fn a_failed_setup_says_which_part_by_its_exit_code() {
+        for failure in SetupFailure::ALL {
+            let code = failure.exit_code();
+            // Never "done", nor the code any other failure ends with.
+            assert!(code > 1, "{failure:?}");
+            assert_eq!(SetupFailure::from_exit_code(u32::from(code)), Some(failure));
+        }
+        for other in [0, 1, 2, 259, u32::MAX] {
+            assert_eq!(SetupFailure::from_exit_code(other), None, "{other}");
+        }
+        let error = SetupError::new(SetupFailure::Registry, "RegDeleteTreeW(x) failed: 5");
+        assert_eq!(error.to_string(), "the registry couldn't be changed: RegDeleteTreeW(x) failed: 5");
     }
 }

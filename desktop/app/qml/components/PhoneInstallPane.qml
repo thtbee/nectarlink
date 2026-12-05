@@ -21,7 +21,11 @@ Column {
     readonly property bool phoneReady: readyPhones.length > 0
     readonly property bool installed: job.kind === "done"
         || readyPhones.some(p => p.installed && !p.outdated)
-    readonly property bool motion: !Theme.reduceMotion
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+    readonly property bool motion: !Theme.reduceMotion && pane.windowShown
     // How long it's been waiting for a phone, for the "not showing up?" tips.
     property int waitedSeconds: 0
 
@@ -31,8 +35,8 @@ Column {
     Timer {
         interval: 1000
         repeat: true
-        running: pane.toolsReady && pane.phones.length === 0
-        onRunningChanged: if (!running) pane.waitedSeconds = 0
+        running: pane.toolsReady && pane.phones.length === 0 && pane.visible && pane.windowShown
+        onRunningChanged: if (!pane.toolsReady || pane.phones.length > 0) pane.waitedSeconds = 0
         onTriggered: pane.waitedSeconds++
     }
 
@@ -60,8 +64,8 @@ Column {
                     color: Theme.secondaryContainer
                     Icon {
                         anchors.centerIn: parent
-                        width: 30; height: 30
-                        path: Icons.laptop
+                        size: 32
+                        name: Icons.laptop
                         color: Theme.secondaryContainerContent
                     }
                 }
@@ -75,8 +79,8 @@ Column {
                     Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
                     Icon {
                         anchors.centerIn: parent
-                        width: 30; height: 30
-                        path: pane.installed ? Icons.check : Icons.phone
+                        size: 32
+                        name: pane.installed ? Icons.check : Icons.phone
                         color: pane.installed ? Theme.primaryContent : Theme.secondaryContainerContent
                     }
                     // A gentle pulse while it waits for the phone.
@@ -390,8 +394,8 @@ Column {
                 id: tick
                 anchors.centerIn: parent
                 visible: step.done
-                width: 16; height: 16
-                path: Icons.check
+                size: 18
+                name: Icons.check
                 color: Theme.primaryContent
             }
             // A small pop when the step is done.
@@ -496,8 +500,8 @@ Column {
             spacing: 12
             Icon {
                 id: hintIcon
-                width: 20; height: 20
-                path: hint.iconPath
+                size: 24
+                name: hint.iconPath
                 color: hint.attention ? Theme.primaryContainerContent : Theme.surfaceContentVariant
                 SequentialAnimation on opacity {
                     running: hint.attention && hint.visible && pane.motion
@@ -681,8 +685,8 @@ Column {
                     color: Theme.primary
                     Icon {
                         anchors.centerIn: parent
-                        width: 18; height: 18
-                        path: Icons.check
+                        size: 20
+                        name: Icons.check
                         color: Theme.primaryContent
                     }
                     scale: 1

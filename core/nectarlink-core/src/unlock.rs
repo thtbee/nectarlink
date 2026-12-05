@@ -27,7 +27,7 @@ use ring::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{ConnectionPath, Error, Result, node::Shared, session::Session};
+use crate::{Error, Result, node::Shared, session::Session};
 
 /// Bytes in `K`.
 pub const KEY_LEN: usize = 32;
@@ -35,6 +35,9 @@ pub const KEY_LEN: usize = 32;
 pub const REQUEST_TTL: Duration = Duration::from_secs(30);
 /// How long the phone's owner has to agree to enrolling.
 pub const ENROLL_TTL: Duration = Duration::from_secs(90);
+/// How long a check of the connection's path waits for iroh to select one when
+/// none is selected ([`Session::wait_for_selected_path`]).
+const PATH_SETTLE: Duration = Duration::from_secs(2);
 /// Capability a phone offers when it can hold a key behind a biometric.
 pub const KEY: &str = unlock::CAP_KEY;
 /// Capability a PC offers when it can unlock its locked session with a phone.
@@ -301,6 +304,10 @@ pub enum KeyRefusal {
     /// cleared): the PC must enroll again.
     #[error("the phone's key is gone; turn unlocking on again")]
     KeyGone,
+    /// The prompt closed without the owner's answer: the phone's system
+    /// cancelled it, or its screen went away. Not a no, so not counted (#929).
+    #[error("the phone's prompt closed without an answer")]
+    Dismissed,
 }
 
 impl KeyRefusal {
@@ -309,6 +316,9 @@ impl KeyRefusal {
             KeyRefusal::Declined => Envelope::error(ErrorCode::Denied, "declined"),
             KeyRefusal::Unsupported => Envelope::error(ErrorCode::Unsupported, "no strong biometric"),
             KeyRefusal::KeyGone => Envelope::error(ErrorCode::NotFound, "key gone"),
+            KeyRefusal::Dismissed => {
+                Envelope::error(ErrorCode::Other(unlock::ERR_DISMISSED.into()), "closed without an answer")
+            }
         }
     }
 }
@@ -448,11 +458,12 @@ fn not_allowed(shared: &Shared, session: &Session) -> Envelope {
     }
 }
 
-/// Whether `session` runs over the USB cable or a direct path to an address on this
-/// network (`Shared::is_unlock_local_ip`). Never a relay, a tailnet or an internet
+/// Whether `session` runs over the USB cable (adb's tunnel or the phone's USB
+/// tethering) or a direct path to an address on this network
+/// (`Shared::is_unlock_local_ip`). Never a relay, a tailnet or an internet
 /// address, even with away mode on, and not while no path is selected.
 pub(crate) fn on_local_network(shared: &Shared, session: &Session) -> bool {
-    if session.path() == ConnectionPath::Usb {
+    if session.path().is_cable() {
         return true;
     }
     session.selected_direct_addr().is_some_and(|addr| shared.is_unlock_local_ip(&session.peer, addr.ip()))
@@ -478,6 +489,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         // Phone side: wrap a key for this PC.
         types::UNLOCK_ENROLL => match env.body::<UnlockEnroll>() {
             Ok(enroll) if enroll.is_valid() => {
+                session.wait_for_selected_path(PATH_SETTLE).await;
                 // Unsupported, not Denied: the PC then says to turn it on here,
                 // rather than that the phone's owner said no (#579).
                 if !shared.toggle_on(&session.peer, TOGGLE) {
@@ -506,6 +518,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             enrolled(shared, &session.peer, FORGET_UNLOCK, &user);
                             Envelope::new(types::UNLOCK_WRAPPED, &UnlockWrapped { wrapped })?
                         }
+                        // Nothing counts enrollments: a closed prompt reads as not agreed,
+                        // to PCs of every version alike.
+                        Ok(Ok(Err(KeyRefusal::Dismissed))) => KeyRefusal::Declined.reply(),
                         Ok(Ok(Err(refusal))) => refusal.reply(),
                         _ => KeyRefusal::Declined.reply(),
                     }
@@ -520,6 +535,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 let prompts_locked = lock(&shared.unlock_prompts)
                     .get(&session.peer)
                     .is_some_and(|p| p.locked_out(now).is_some());
+                session.wait_for_selected_path(PATH_SETTLE).await;
                 if !allowed(shared, session) {
                     not_allowed(shared, session)
                 } else if prompts_locked {
@@ -538,6 +554,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         tokio::task::spawn_blocking(move || platform.unlock_unwrap(&pc, &ask, &wrapped)),
                     )
                     .await;
+                    session.wait_for_selected_path(PATH_SETTLE).await;
                     let mut prompts = lock(&shared.unlock_prompts);
                     let counted = prompts.entry(session.peer).or_default();
                     match key {
@@ -556,6 +573,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             counted.failed(Instant::now());
                             KeyRefusal::Declined.reply()
                         }
+                        // Closed without the owner's answer (#929), unsupported or gone: no
+                        // prompt the owner turned down, so not counted here or on the PC.
                         Ok(Ok(Err(refusal))) => refusal.reply(),
                         _ => KeyRefusal::Declined.reply(),
                     }
@@ -564,11 +583,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             _ => Envelope::error(ErrorCode::BadMessage, "invalid unlock.request"),
         },
         types::UNLOCK_FROM_PHONE => {
-            if env.b.is_some() {
+            if env.has_body() {
                 Envelope::error(ErrorCode::BadMessage, "invalid unlock.from-phone")
             } else {
                 // Still DENIED, so phones before 0.1.7 show what they always did;
                 // the message says which check failed.
+                session.wait_for_selected_path(PATH_SETTLE).await;
                 let started = match not_allowed_because(shared, session) {
                     Some(refusal) => Err(refusal),
                     None => shared.platform.unlock_from_phone(session.peer).map_err(PcUnlockRefusal::from),
@@ -614,6 +634,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 /// or on a PC from 0.1.7, says why ([`Error::PcUnlockRefused`]); an older PC's
 /// refusal is [`Error::Denied`].
 pub(crate) async fn request_from_phone(shared: &Shared, session: &Session) -> Result<()> {
+    session.wait_for_selected_path(PATH_SETTLE).await;
     if let Some(refusal) = not_allowed_because(shared, session) {
         return Err(Error::PcUnlockRefused(refusal));
     }
@@ -641,6 +662,7 @@ pub(crate) async fn enroll(
     if !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Denied);
     }
+    session.wait_for_selected_path(PATH_SETTLE).await;
     if !on_local_network(shared, session) {
         return Err(Error::Offline);
     }
@@ -689,6 +711,7 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
     if !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Unsupported);
     }
+    session.wait_for_selected_path(PATH_SETTLE).await;
     if !on_local_network(shared, session) {
         return Err(Error::Offline);
     }
@@ -709,7 +732,8 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
             // The request is used up; a key that's gone means enrolling again. A
             // declined or unanswered prompt counts toward the lockout, so the lock
             // screen can't keep asking the phone's owner. A phone with unlocking
-            // off, away or resting said nothing about the owner: not counted.
+            // off, away or resting, or whose prompt closed without an answer, said
+            // nothing about the owner: not counted.
             let now = Instant::now();
             let mut requests = lock(&shared.unlock_requests);
             let _ = requests.answer(&id, session.peer, now);
@@ -726,6 +750,7 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
         .store
         .unlock_entry(&session.peer, user)?
         .is_some_and(|now| now.enrolled_at == entry.enrolled_at && now.wrapped == entry.wrapped);
+    session.wait_for_selected_path(PATH_SETTLE).await;
     // Not counted, and not a decline either: say what changed.
     let changed = if !still_enrolled {
         Some(Error::NotFound)
@@ -761,9 +786,10 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
 
 /// What a phone's error answer to `unlock.request` means here. Only the owner's
 /// no stays [`Error::Denied`], which counts toward the lockout; unlocking off
-/// on the phone and the phone resting are [`Error::Unsupported`], and a phone
-/// that doesn't see the connection as local is [`Error::Offline`]. Then the PC
-/// goes on to its other phones.
+/// on the phone and the phone resting are [`Error::Unsupported`], a phone
+/// that doesn't see the connection as local is [`Error::Offline`], and a
+/// prompt that closed without the owner's answer is [`Error::Declined`]. Then
+/// the PC goes on to its other phones.
 fn refusal(error: ProtocolError) -> Error {
     if let ProtocolError::Remote { code, msg } = &error {
         match code {
@@ -772,6 +798,7 @@ fn refusal(error: ProtocolError) -> Error {
             ErrorCode::Denied if msg == OFF || msg == RESTING => return Error::Unsupported,
             ErrorCode::Other(code) if code == unlock::ERR_AWAY => return Error::Offline,
             ErrorCode::Other(code) if code == unlock::ERR_RESTING => return Error::Unsupported,
+            ErrorCode::Other(code) if code == unlock::ERR_DISMISSED => return Error::Declined,
             _ => {}
         }
     }
@@ -978,6 +1005,9 @@ mod tests {
         assert!(matches!(away, Error::Offline) && !counted(&away));
         let resting = refusal(remote(ErrorCode::Other(unlock::ERR_RESTING.into()), RESTING));
         assert!(matches!(resting, Error::Unsupported) && !counted(&resting));
+        // The phone's system closed the prompt before its owner answered (#929).
+        let dismissed = refusal(remote(ErrorCode::Other(unlock::ERR_DISMISSED.into()), "closed"));
+        assert!(matches!(dismissed, Error::Declined) && !counted(&dismissed));
         assert!(matches!(refusal(remote(ErrorCode::NotFound, "key gone")), Error::NotFound));
 
         // An unknown code isn't counted.
@@ -1005,6 +1035,24 @@ mod tests {
             unlock::ERR_RESTING.parse::<ErrorCode>().unwrap(),
             ErrorCode::Other("UNLOCK_RESTING".into())
         );
+        assert_eq!(
+            unlock::ERR_DISMISSED.parse::<ErrorCode>().unwrap(),
+            ErrorCode::Other("UNLOCK_DISMISSED".into())
+        );
+    }
+
+    #[test]
+    fn a_dismissed_prompt_goes_out_as_its_own_code_and_reads_back_uncounted() {
+        let reply = KeyRefusal::Dismissed.reply();
+        let Err(error) = reply.expect(types::UNLOCK_RELEASE) else { panic!("an error reply") };
+        let ProtocolError::Remote { code, .. } = &error else { panic!("a remote error: {error:?}") };
+        assert_eq!(*code, ErrorCode::Other(unlock::ERR_DISMISSED.into()));
+        assert!(matches!(refusal(error), Error::Declined));
+        // A real no keeps its code, which the PC counts.
+        let Err(error) = KeyRefusal::Declined.reply().expect(types::UNLOCK_RELEASE) else {
+            panic!("an error reply")
+        };
+        assert!(matches!(refusal(error), Error::Denied));
     }
 
     const PC_REFUSALS: [PcUnlockRefusal; 7] = [

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! macOS menu bar tray integration backed by Qt `QSystemTrayIcon` + `QMenu`.
+//! macOS menu bar item: a native `NSStatusItem` (`mac_status_item.mm`) with
+//! the Qt `QMenu` as its menu, falling back to Qt's `QSystemTrayIcon` when it
+//! can't be made. Nectar Island shows what's live on it (`menu_bar_island`).
 
 use std::{
     path::PathBuf,
@@ -33,6 +35,11 @@ pub enum TrayEvent {
     Quit,
     Resumed,
     AppearanceChanged,
+    /// A left-click on the item while something is live: the Island's card
+    /// opens under it, or closes.
+    IslandPanel,
+    /// A click outside NectarLink while the Island's card is open.
+    PanelDismiss,
 }
 
 #[allow(dead_code)]
@@ -47,7 +54,6 @@ pub struct TrayAnchor {
 #[derive(Debug, Clone)]
 pub struct MenuLabels {
     pub open: String,
-    #[allow(dead_code)]
     pub now_playing: String,
     pub command_palette: String,
     pub shelf: String,
@@ -140,6 +146,9 @@ pub fn set_one_colour(on: bool) {
 fn parse_tray_action(action: &str) -> Option<TrayEvent> {
     match action {
         "OPEN" => Some(TrayEvent::Open),
+        "NOW_PLAYING" => Some(TrayEvent::NowPlaying),
+        "ISLAND_PANEL" => Some(TrayEvent::IslandPanel),
+        "PANEL_DISMISS" => Some(TrayEvent::PanelDismiss),
         "COMMAND_PALETTE" => Some(TrayEvent::CommandPalette),
         "SHELF" => Some(TrayEvent::Shelf),
         "TAKE_PHOTO" => Some(TrayEvent::TakePhoto),
@@ -165,7 +174,7 @@ impl Tray {
             &icon_path,
             tooltip,
             &labels.open,
-            "",
+            &labels.now_playing,
             &labels.command_palette,
             &labels.shelf,
             &labels.take_photo,
@@ -260,8 +269,59 @@ pub fn is_fullscreen_app_active() -> bool {
     false
 }
 
+/// Where the menu bar item is, its screen, and that screen below the menu
+/// bar, in points from the top left of the main screen (what Qt places
+/// windows by, so `dpr` is 1).
+#[allow(unsafe_code)]
 pub fn tray_anchor() -> Option<TrayAnchor> {
-    None
+    let mut v = [0f64; 12];
+    // SAFETY: room for the 12 values the call writes.
+    if !unsafe { super::nl_mac_status_item_anchor(v.as_mut_ptr()) } {
+        return None;
+    }
+    Some(anchor_from(&v))
+}
+
+fn anchor_from(v: &[f64; 12]) -> TrayAnchor {
+    let rect = |i: usize| {
+        (v[i].round() as i32, v[i + 1].round() as i32, v[i + 2].round() as i32, v[i + 3].round() as i32)
+    };
+    TrayAnchor { anchor: rect(0), monitor: rect(4), work: rect(8), dpr: 1.0 }
+}
+
+/// Shows what's live on the menu bar item, or its own icon again for
+/// [`Glyph::App`](crate::menu_bar_island::Glyph::App).
+#[allow(unsafe_code)]
+pub fn show_live(look: &crate::menu_bar_island::Look, tooltip: &str) {
+    let c = |s: &str| std::ffi::CString::new(s.replace('\0', "")).unwrap_or_default();
+    let (full, short, tip) = (c(&look.full), c(&look.short), c(tooltip));
+    // SAFETY: NUL-terminated strings that outlive the call, which copies them.
+    unsafe {
+        super::nl_mac_status_item_set_live(
+            look.glyph as i32,
+            full.as_ptr(),
+            short.as_ptr(),
+            tip.as_ptr(),
+            crate::menu_bar_island::LIVE_WIDTH_CAP,
+        );
+    }
+}
+
+/// Whether the menu bar item can be seen: shown, the menu bar on screen (not
+/// behind a full-screen app, nor set to hide), and not behind the camera
+/// housing. False without the native item.
+#[allow(unsafe_code)]
+pub fn item_in_sight() -> bool {
+    // SAFETY: reads a flag; no arguments.
+    unsafe { super::nl_mac_status_item_in_sight() }
+}
+
+/// The Island's card is open under the item, or closed: the item stays
+/// highlighted while it's open, and a click outside NectarLink closes it.
+#[allow(unsafe_code)]
+pub fn set_panel_shown(shown: bool) {
+    // SAFETY: a plain value; the call hops to the main thread.
+    unsafe { super::nl_mac_status_item_set_panel_open(shown) }
 }
 
 pub fn position_flyout_window(_title: &str, _phys_x: i32, _phys_y: i32, _no_activate: bool) {}
@@ -277,6 +337,9 @@ mod tests {
     #[test]
     fn tray_actions_map_to_events() {
         assert_eq!(parse_tray_action("OPEN"), Some(TrayEvent::Open));
+        assert_eq!(parse_tray_action("NOW_PLAYING"), Some(TrayEvent::NowPlaying));
+        assert_eq!(parse_tray_action("ISLAND_PANEL"), Some(TrayEvent::IslandPanel));
+        assert_eq!(parse_tray_action("PANEL_DISMISS"), Some(TrayEvent::PanelDismiss));
         assert_eq!(parse_tray_action("COMMAND_PALETTE"), Some(TrayEvent::CommandPalette));
         assert_eq!(parse_tray_action("SHELF"), Some(TrayEvent::Shelf));
         assert_eq!(parse_tray_action("TAKE_PHOTO"), Some(TrayEvent::TakePhoto));
@@ -287,5 +350,23 @@ mod tests {
         assert_eq!(parse_tray_action("QUIT"), Some(TrayEvent::Quit));
         assert_eq!(parse_tray_action(""), None);
         assert_eq!(parse_tray_action("unknown"), None);
+    }
+
+    #[test]
+    fn without_the_menu_bar_item_its_place_is_unknown_and_out_of_sight() {
+        // No item in the tests: nothing made one.
+        assert_eq!(tray_anchor(), None);
+        assert!(!item_in_sight());
+        set_panel_shown(false);
+    }
+
+    #[test]
+    fn the_anchor_is_in_whole_points() {
+        let v = [1200.4, 0.0, 61.6, 37.0, 0.0, 0.0, 1512.0, 982.0, 0.0, 37.0, 1512.0, 945.0];
+        let anchor = anchor_from(&v);
+        assert_eq!(anchor.anchor, (1200, 0, 62, 37));
+        assert_eq!(anchor.monitor, (0, 0, 1512, 982));
+        assert_eq!(anchor.work, (0, 37, 1512, 945));
+        assert_eq!(anchor.dpr, 1.0);
     }
 }

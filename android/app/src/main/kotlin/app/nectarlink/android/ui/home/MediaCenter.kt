@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.os.Build
@@ -38,12 +37,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -58,16 +59,23 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.media.ACTION_STREAM_DEVICES_CHANGED
 import app.nectarlink.android.media.ACTION_VOLUME_CHANGED
 import app.nectarlink.android.media.EXTRA_VOLUME_STREAM_TYPE
 import app.nectarlink.android.media.PcMedia
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.core.DeckState
 import app.nectarlink.core.MediaAction
 import app.nectarlink.core.MediaPlayer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * One place for everything that plays (#536): every PC's players and this
@@ -113,6 +121,77 @@ internal fun mediaEntries(
         pc.map { MediaEntry.OnPc(it, deckStates[it.pc], unique("pc/${it.pc}/${it.player.id}")) } +
             phone.players.map { MediaEntry.OnPhone(it, phone.atElapsedMs, unique("phone/${it.id}")) }
         ).sortedByDescending { it.player.playing }
+}
+
+@Composable
+internal fun NowPlayingCardContent(
+    size: CardSize,
+    entries: List<MediaEntry>,
+    pcs: List<PcSound>,
+    soundOnPcId: String?,
+    soundOnPcName: String?,
+    onPcCommand: (pc: String, player: String, action: MediaAction, position: ULong?) -> Unit,
+    onPhoneCommand: (player: String, action: MediaAction, position: ULong?) -> Unit,
+    onSetPcAudio: (pc: String, volume: Int?, muted: Boolean?) -> Unit,
+    onPickPcOutput: (pc: String, output: String) -> Unit,
+    onPhoneSoundOnPc: (pc: String) -> Unit,
+    onStopSound: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (entries.isEmpty()) {
+        Text(
+            text = stringResource(R.string.home_now_playing_idle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
+        )
+        return
+    }
+    val pager = rememberPagerState(pageCount = { entries.size })
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalPager(state = pager, key = { entries[it].key }, pageSpacing = 12.dp) { page ->
+            val entry = entries[page]
+            MediaPage(
+                entry = entry,
+                size = size,
+                pcs = pcs,
+                soundOnPcId = soundOnPcId,
+                soundOnPcName = soundOnPcName,
+                onCommand = { action, position ->
+                    when (entry) {
+                        is MediaEntry.OnPc -> onPcCommand(entry.pc.pc, entry.player.id, action, position)
+                        is MediaEntry.OnPhone -> onPhoneCommand(entry.player.id, action, position)
+                    }
+                },
+                onSetPcAudio = onSetPcAudio,
+                onPickPcOutput = onPickPcOutput,
+                onPhoneSoundOnPc = onPhoneSoundOnPc,
+                onStopSound = onStopSound,
+            )
+        }
+        if (entries.size > 1) {
+            val pageText = stringResource(R.string.media_center_page, pager.currentPage + 1, entries.size)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = pageText },
+            ) {
+                repeat(entries.size) { i ->
+                    Box(
+                        Modifier
+                            .size(if (i == pager.currentPage) 8.dp else 6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (i == pager.currentPage) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                },
+                            ),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -187,9 +266,9 @@ internal fun MediaCenterCard(
                     },
                 ) {
                     Icon(
-                        imageVector = ChevronDownIcon,
+                        painter = painterResource(NectarIcons.ExpandMore),
                         contentDescription = title,
-                        modifier = Modifier.size(16.dp).graphicsLayer {
+                        modifier = Modifier.size(NectarIconSize.Xs).graphicsLayer {
                             rotationZ = if (expanded) 0f else -90f
                         },
                     )
@@ -233,44 +312,135 @@ private fun MediaPage(
     onPhoneSoundOnPc: (pc: String) -> Unit,
     onStopSound: () -> Unit,
     modifier: Modifier = Modifier,
+    size: CardSize = CardSize.M,
 ) {
     val player = entry.player
-    val artwork: Bitmap? = when (entry) {
-        is MediaEntry.OnPc -> entry.pc.artwork
-        is MediaEntry.OnPhone -> remember(player.artKey) {
-            player.art?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
+    val artwork: ImageBitmap? = when (entry) {
+        is MediaEntry.OnPc -> remember(entry.pc.artwork) { entry.pc.artwork?.asImageBitmap() }
+        is MediaEntry.OnPhone -> {
+            val decoded by produceState<ImageBitmap?>(initialValue = null, player.artKey, player.art != null) {
+                val bytes = player.art
+                value = if (bytes == null) {
+                    null
+                } else {
+                    withContext(Dispatchers.Default) {
+                        runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
+                    }
+                }
+            }
+            decoded
         }
     }
     val where = when (entry) {
         is MediaEntry.OnPc -> entry.pc.pcName
         is MediaEntry.OnPhone -> stringResource(R.string.media_center_on_phone)
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    if (size == CardSize.S) {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Box(
                 Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {
                 if (artwork != null) {
                     Image(
-                        artwork.asImageBitmap(),
+                        artwork,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(64.dp),
+                        modifier = Modifier.size(44.dp),
                     )
                 } else {
                     Icon(
-                        painterResource(R.drawable.ic_music),
+                        painterResource(NectarIcons.Music),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(NectarIconSize.Md),
                     )
                 }
             }
             Column(Modifier.weight(1f)) {
-                Text(player.title ?: player.app, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    player.title ?: player.app,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val sub = listOfNotNull(player.artist?.takeIf { it.isNotBlank() }, stringResource(R.string.media_on, player.app, where))
+                    .joinToString(" · ")
+                Text(
+                    sub,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val playing = player.playing
+            FilledTonalIconButton(
+                onClick = { onCommand(if (playing) MediaAction.PAUSE else MediaAction.PLAY, null) },
+                enabled = (if (playing) MediaAction.PAUSE else MediaAction.PLAY) in player.actions,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Icon(
+                    painterResource(NectarIcons.forPlayback(playing)),
+                    stringResource(if (playing) R.string.media_pause else R.string.media_play),
+                )
+            }
+            IconButton(
+                onClick = { onCommand(MediaAction.NEXT, null) },
+                enabled = MediaAction.NEXT in player.actions,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(painterResource(NectarIcons.SkipNext), stringResource(R.string.media_next))
+            }
+        }
+        return
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (size == CardSize.L) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(144.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (artwork != null) {
+                        Image(
+                            artwork,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(144.dp),
+                        )
+                    } else {
+                        Icon(
+                            painterResource(NectarIcons.Music),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(44.dp),
+                        )
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    player.title ?: player.app,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 player.artist?.let {
                     Text(
                         it,
@@ -288,6 +458,50 @@ private fun MediaPage(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (artwork != null) {
+                        Image(
+                            artwork,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(64.dp),
+                        )
+                    } else {
+                        Icon(
+                            painterResource(NectarIcons.Music),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(player.title ?: player.app, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    player.artist?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.media_on, player.app, where),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
         Position(player, entry.atElapsedMs, onSeek = { onCommand(MediaAction.SEEK, it.toULong()) })
         Row(
@@ -299,7 +513,7 @@ private fun MediaPage(
                 onClick = { onCommand(MediaAction.PREVIOUS, null) },
                 enabled = MediaAction.PREVIOUS in player.actions,
             ) {
-                Icon(painterResource(R.drawable.ic_skip_previous), stringResource(R.string.media_previous))
+                Icon(painterResource(NectarIcons.SkipPrevious), stringResource(R.string.media_previous))
             }
             val playing = player.playing
             FilledTonalIconButton(
@@ -308,7 +522,7 @@ private fun MediaPage(
                 modifier = Modifier.size(52.dp),
             ) {
                 Icon(
-                    painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
+                    painterResource(NectarIcons.forPlayback(playing)),
                     stringResource(if (playing) R.string.media_pause else R.string.media_play),
                 )
             }
@@ -316,7 +530,7 @@ private fun MediaPage(
                 onClick = { onCommand(MediaAction.NEXT, null) },
                 enabled = MediaAction.NEXT in player.actions,
             ) {
-                Icon(painterResource(R.drawable.ic_skip_next), stringResource(R.string.media_next))
+                Icon(painterResource(NectarIcons.SkipNext), stringResource(R.string.media_next))
             }
         }
         when (entry) {
@@ -337,11 +551,16 @@ private fun MediaPage(
 @Composable
 private fun Position(player: MediaPlayer, atElapsedMs: Long, onSeek: (Long) -> Unit) {
     val duration = player.duration?.toLong()?.takeIf { it > 0 } ?: return
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(player.playing, atElapsedMs) {
-        while (player.playing) {
-            now = SystemClock.elapsedRealtime()
-            delay(500)
+    LaunchedEffect(player.playing, atElapsedMs, lifecycle) {
+        now = SystemClock.elapsedRealtime()
+        if (!player.playing) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (player.playing) {
+                now = SystemClock.elapsedRealtime()
+                delay(500)
+            }
         }
     }
     val base = player.position?.toLong() ?: 0L

@@ -61,6 +61,10 @@ pub struct CrashRecord {
     /// The version code (the phone's): builds with one version name told apart.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build: Option<u64>,
+    /// How the phone's memory looked when it ran out (an `OutOfMemoryError`):
+    /// sizes in MB and counts, never contents. Not part of the signature.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory: Option<String>,
 }
 
 /// How the previous run ended.
@@ -178,9 +182,10 @@ fn panic_record(
 ) -> CrashRecord {
     let message = match (fixed, formatted) {
         (Some(text), _) => text.to_owned(),
-        (None, Some(text)) => match text.split_once(": ") {
-            Some((head, _)) => format!("{}: <details hidden>", fixed_head(head)),
-            None => "<details hidden>".to_owned(),
+        (None, Some(text)) => match (ffi_panic(text), text.split_once(": ")) {
+            (Some(kept), _) => kept.to_owned(),
+            (None, Some((head, _))) => format!("{}: <details hidden>", fixed_head(head)),
+            (None, None) => "<details hidden>".to_owned(),
         },
         (None, None) => "<no message>".to_owned(),
     };
@@ -199,7 +204,22 @@ fn panic_record(
         frames: None,
         cause: None,
         build: None,
+        memory: None,
     }
+}
+
+/// The whole of cxx's "panic in ffi function `label`, aborting.", the
+/// second panic when one unwinds out of a Rust function that C++ (Qt)
+/// called. Its label is that function's path in the code, such as
+/// `nectarlink_desktop::bridge::app::ffi::AppController::trim_working_set`,
+/// so it's kept: it's what says which call failed (#851). Anything else in
+/// that place is not a label and is hidden like any formatted message.
+fn ffi_panic(text: &str) -> Option<&str> {
+    let label = text.strip_prefix("panic in ffi function ")?.strip_suffix(", aborting.")?;
+    let code_path = !label.is_empty()
+        && label.len() <= 160
+        && label.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | ':' | '<' | '>' | ' '));
+    code_path.then_some(text)
 }
 
 /// The fixed part of a formatted panic message before its first `: `. Some
@@ -443,6 +463,36 @@ mod tests {
     }
 
     #[test]
+    fn a_panic_out_of_a_qt_call_says_which_function() {
+        // #851: a thread that couldn't start, inside a function Qt called.
+        let label = "nectarlink_desktop::bridge::app::ffi::AppController::trim_working_set";
+        let r = panic_record(
+            Some("/rustc/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cxx-1.0.202/src/unwind.rs:37:9"),
+            None,
+            Some(&format!("panic in ffi function {label}, aborting.")),
+            None,
+            "0.1.7",
+            1,
+        );
+        assert_eq!(r.message, format!("panic in ffi function {label}, aborting."));
+        // cxx's own operator shims have this form too.
+        let operator = "panic in ffi function <nectarlink_desktop::ffi::Size as PartialEq>::eq, aborting.";
+        assert_eq!(panic_record(None, None, Some(operator), None, "0.1.7", 1).message, operator);
+        // Anything that isn't a path in the code is hidden as before.
+        for other in [
+            "panic in ffi function Mum's phone, aborting.",
+            "panic in ffi function C:\\Users\\mum\\a.txt, aborting.",
+            "panic in ffi function , aborting.",
+            "panic in ffi function a::b",
+        ] {
+            assert!(
+                panic_record(None, None, Some(other), None, "0.1.7", 1).message.ends_with("<details hidden>"),
+                "{other}"
+            );
+        }
+    }
+
+    #[test]
     fn a_value_quoted_before_the_first_colon_stays_out() {
         // A string slicing panic quotes the text before any ": ".
         let r = panic_record(
@@ -523,6 +573,7 @@ mod tests {
             frames: None,
             cause: None,
             build: None,
+            memory: None,
         };
         fs::create_dir_all(dir.path().join(CRASH_DIR)).unwrap();
         for c in [
@@ -564,7 +615,7 @@ mod tests {
         .unwrap();
         fs::write(
             crashes.join("00000000002-aaaaaaaaaaaa.json"),
-            r#"{"sig":"aaaaaaaaaaaa","kind":"exception","location":"app.nectarlink.android.X.y","message":"java.lang.IllegalStateException","version":"0.1.7","at":2,"thread":"main","frames":"app.nectarlink.android.X.y:12","cause":"android.widget.Toast.<init>:3","build":10700}"#,
+            r#"{"sig":"aaaaaaaaaaaa","kind":"exception","location":"app.nectarlink.android.X.y","message":"java.lang.IllegalStateException","version":"0.1.7","at":2,"thread":"main","frames":"app.nectarlink.android.X.y:12","cause":"android.widget.Toast.<init>:3","build":10700,"memory":"max 256 MB, total 256 MB, free 0 MB, native 88 MB, binder proxies 6012, threads 143"}"#,
         )
         .unwrap();
         let kept = records(dir.path());
@@ -572,10 +623,17 @@ mod tests {
         assert_eq!(kept[0].frames.as_deref(), Some("app.nectarlink.android.X.y:12"));
         assert_eq!(kept[0].cause.as_deref(), Some("android.widget.Toast.<init>:3"));
         assert_eq!(kept[0].build, Some(10_700));
-        assert_eq!((&kept[1].frames, &kept[1].cause, kept[1].build), (&None, &None, None));
+        assert_eq!(
+            kept[0].memory.as_deref(),
+            Some("max 256 MB, total 256 MB, free 0 MB, native 88 MB, binder proxies 6012, threads 143")
+        );
+        assert_eq!(
+            (&kept[1].frames, &kept[1].cause, kept[1].build, &kept[1].memory),
+            (&None, &None, None, &None)
+        );
         // A record without them is written as before.
         let json = serde_json::to_string(&kept[1]).unwrap();
-        assert!(!json.contains("frames") && !json.contains("build"), "{json}");
+        assert!(!json.contains("frames") && !json.contains("build") && !json.contains("memory"), "{json}");
     }
 
     #[test]
@@ -593,6 +651,7 @@ mod tests {
             frames: None,
             cause: None,
             build: None,
+            memory: None,
         };
         fs::create_dir_all(dir.path().join(CRASH_DIR)).unwrap();
         fs::write(dir.path().join(CRASH_DIR).join("caught.json"), serde_json::to_vec(&caught).unwrap())

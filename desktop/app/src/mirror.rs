@@ -148,6 +148,8 @@ const OPTIONS: MirrorStart = MirrorStart {
     sound_only: false,
     display: None,
     app_user: None,
+    window: None,
+    no_prompt: false,
 };
 /// A short burst, rather than seconds of old frames behind the user's input.
 const BACKLOG: usize = 8;
@@ -224,6 +226,9 @@ pub struct App {
     pub user_id: Option<u32>,
     /// Secondary profile kind (`"work"` or `"clone"`), or `None` for main user.
     pub profile_kind: Option<String>,
+    /// Turned off on the phone: it only turns on again (#762). Never saved,
+    /// and never offered to open.
+    pub off: bool,
 }
 
 impl App {
@@ -1869,9 +1874,16 @@ pub fn load_apps(device: DeviceId) {
     });
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
+    // Turned-off apps too where the PC may turn them on again (#762).
+    let with_off = core_host::host().hub.read(|s| {
+        s.matrices.get(&device).and_then(|m| m.state("mirroring.app_manage"))
+            == Some(nectarlink_core::FeatureState::Available)
+    });
     core_host::spawn(async move {
         let started = Instant::now();
-        let loaded = match node.mirror_apps(device).await {
+        let listed =
+            if with_off { node.mirror_apps_with_off(device).await } else { node.mirror_apps(device).await };
+        let loaded = match listed {
             Ok(apps) => {
                 let apps = tokio::task::spawn_blocking(move || {
                     let mut apps: Vec<App> = apps
@@ -1884,6 +1896,7 @@ pub fn load_apps(device: DeviceId) {
                                 icon: a.icon.and_then(|png| crate::icons::save(&data_dir, &key, &png).ok()),
                                 pkg: a.pkg,
                                 label: a.label,
+                                off: a.off && user_id.is_none(),
                                 user_id,
                                 profile_kind,
                             }
@@ -1895,8 +1908,10 @@ pub fn load_apps(device: DeviceId) {
                 })
                 .await
                 .unwrap_or_default();
+                // Counts only: which apps a phone has is its user's business.
                 tracing::info!(
                     apps = apps.len(),
+                    off = apps.iter().filter(|a| a.off).count(),
                     ms = started.elapsed().as_millis() as u64,
                     "loaded a phone's apps"
                 );
@@ -1981,16 +1996,20 @@ fn saved_apps(data_dir: &Path, device: &DeviceId) -> Option<Vec<App>> {
                 label: a.label,
                 user_id,
                 profile_kind,
+                off: false,
             })
         })
         .collect();
     (!apps.is_empty()).then_some(apps)
 }
 
+/// Keeps the apps that open for the next run; turned-off ones live only as
+/// long as the list on screen (#762).
 fn save_apps(data_dir: &Path, device: &DeviceId, apps: &[App]) {
     let path = saved_apps_path(data_dir, device);
     let saved: Vec<SavedApp> = apps
         .iter()
+        .filter(|a| !a.off)
         .map(|a| SavedApp {
             pkg: a.pkg.clone(),
             label: a.label.clone(),
@@ -2028,9 +2047,13 @@ pub fn palette_apps(device: DeviceId) -> Vec<(String, String, Option<String>)> {
         load_apps(device);
     }
 
-    let ready_list = match current {
-        Some(Apps::Ready(list)) => list,
-        _ => Vec::new(),
+    // Turned-off apps don't open (#762).
+    let (ready_list, off_keys): (Vec<App>, std::collections::HashSet<String>) = match current {
+        Some(Apps::Ready(list)) => {
+            let off = list.iter().filter(|a| a.off).map(App::key).collect();
+            (list.into_iter().filter(|a| !a.off).collect(), off)
+        }
+        _ => (Vec::new(), std::collections::HashSet::new()),
     };
 
     let mut seen = std::collections::HashSet::new();
@@ -2038,7 +2061,7 @@ pub fn palette_apps(device: DeviceId) -> Vec<(String, String, Option<String>)> {
 
     for key in &recent {
         let key_trim = key.trim();
-        if key_trim.is_empty() {
+        if key_trim.is_empty() || off_keys.contains(key_trim) {
             continue;
         }
         let raw_pkg = nectarlink_core::parse_app_key(key_trim).map_or(key_trim, |(pkg, _)| pkg);
@@ -2118,6 +2141,15 @@ fn dropped_paths(urls: &QStringList) -> Vec<PathBuf> {
         .collect()
 }
 
+/// The Android apps (.apk files) among dropped or picked files, which a
+/// phone offers to install (#442, #762); anything else is left out.
+pub fn apk_paths(urls: &QStringList) -> Vec<PathBuf> {
+    dropped_paths(urls)
+        .into_iter()
+        .filter(|path| path.is_file() && path.extension().is_some_and(|e| e.eq_ignore_ascii_case("apk")))
+        .collect()
+}
+
 /// Sends files to the phone shown in the window that received the drop.
 pub fn drop_files(window: Window, urls: &QStringList) -> bool {
     let paths = dropped_paths(urls);
@@ -2141,16 +2173,46 @@ pub fn drop_files(window: Window, urls: &QStringList) -> bool {
     true
 }
 
+/// Whether the phone said its system won't take this PC's taps and keys
+/// (`input.assist_blocked`, HarmonyOS 5 and later, #541), from the state of
+/// its `mirroring.control`. Its whole-screen window then shows it view-only,
+/// says why, and never asks the phone to turn control on.
+pub fn input_blocked(control: Option<nectarlink_core::FeatureState>) -> bool {
+    matches!(
+        control,
+        Some(nectarlink_core::FeatureState::Unsupported {
+            reason: nectarlink_core::features::UnsupportedReason::HarmonyOs
+        })
+    )
+}
+
+/// [`input_blocked`] for a paired phone, as this PC last heard from it.
+fn phone_input_blocked(device: &DeviceId) -> bool {
+    core_host::host()
+        .hub
+        .read(|s| input_blocked(s.matrices.get(device).and_then(|m| m.state("mirroring.control"))))
+}
+
 /// Requests remote input control from the phone for `key` and shows a guidance banner.
 pub fn request_control(key: &str) {
     let Some(window) = Window::parse(key) else { return };
+    // The phone can't turn control on (#541): no notice that says it can, and
+    // no touch to wake a prompt it never shows.
+    if window.session == MIRROR_SCREEN && phone_input_blocked(&window.device) {
+        return;
+    }
     set_notice(
         window,
         tr!("Mirror", "On your phone, tap Allow / turn on Control from your PC in NectarLink"),
     );
     input(
         window,
-        nectarlink_core::MirrorInput::Touch { action: nectarlink_core::TouchAction::Up, x: 0.5, y: 0.5 },
+        nectarlink_core::MirrorInput::Touch {
+            action: nectarlink_core::TouchAction::Up,
+            x: 0.5,
+            y: 0.5,
+            pointer: 0,
+        },
     );
 }
 
@@ -3367,6 +3429,64 @@ mod adaptive {
 
 #[cfg(test)]
 mod tests {
+    /// The control state of a phone that announces `caps`, as this PC works it out.
+    fn control_state(
+        caps: &[&str],
+        power: nectarlink_core::PowerLevel,
+    ) -> Option<nectarlink_core::FeatureState> {
+        use nectarlink_core::{
+            ConnectionPath, DeviceId, DeviceKind, PowerLevel,
+            features::{DeviceFacts, MatrixInputs, compute},
+        };
+        let phone = DeviceFacts {
+            kind: DeviceKind::Phone,
+            os: "android".into(),
+            os_ver: "12".into(),
+            caps: caps.iter().map(|c| (*c).to_owned()).collect(),
+            power,
+        };
+        let pc = DeviceFacts {
+            kind: DeviceKind::Desktop,
+            os: "windows".into(),
+            os_ver: "10.0.26200".into(),
+            caps: ["mirror.view".to_owned()].into(),
+            power: PowerLevel::NotApplicable,
+        };
+        let toggles = std::collections::HashMap::new();
+        compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &pc,
+                peer: &phone,
+                paths: &[ConnectionPath::Lan],
+                toggles: &toggles,
+                peer_allows: None,
+            },
+        )
+        .state("mirroring.control")
+    }
+
+    #[test]
+    fn a_phone_that_cant_run_assist_is_view_only() {
+        use super::input_blocked;
+        use nectarlink_core::{INPUT_ASSIST_BLOCKED, MIRROR_CAPTURE, MIRROR_INPUT, OS_HARMONY, PowerLevel};
+        // HarmonyOS 5 and later: no Notify phone, no wake touch.
+        assert!(input_blocked(control_state(
+            &[MIRROR_CAPTURE, OS_HARMONY, INPUT_ASSIST_BLOCKED],
+            PowerLevel::Basic
+        )));
+        // HarmonyOS 4, and any other Android phone at Basic: asked as before.
+        assert!(!input_blocked(control_state(&[MIRROR_CAPTURE, OS_HARMONY], PowerLevel::Basic)));
+        assert!(!input_blocked(control_state(&[MIRROR_CAPTURE], PowerLevel::Basic)));
+        // Taps that work anyway (Elevated) win.
+        assert!(!input_blocked(control_state(
+            &[MIRROR_CAPTURE, OS_HARMONY, INPUT_ASSIST_BLOCKED, MIRROR_INPUT],
+            PowerLevel::Elevated
+        )));
+        // A phone app before 0.1.7 never says so, and a phone not heard from yet has no state.
+        assert!(!input_blocked(None));
+    }
+
     #[test]
     fn a_phones_end_reason_shows_as_one_plain_line() {
         use super::{END_REASON_CHARS, end_reason};
@@ -3452,9 +3572,9 @@ Error type 3
     }
 
     use super::{
-        App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, dropped_paths,
-        merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps, saved_apps_path, saved_label,
-        sort_apps,
+        App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, apk_paths,
+        dropped_paths, merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps, saved_apps_path,
+        saved_label, sort_apps,
     };
 
     #[test]
@@ -3537,6 +3657,34 @@ Error type 3
     }
 
     #[test]
+    fn only_apps_go_to_the_phones_installer() {
+        use cxx_qt_lib::{QList, QString, QStringList, QUrl};
+
+        let dir = tempfile::tempdir().unwrap();
+        let app = dir.path().join("Some App 2.1.apk");
+        let shouty = dir.path().join("OTHER.APK");
+        let photo = dir.path().join("photo.jpg");
+        let folder = dir.path().join("folder.apk");
+        std::fs::write(&app, b"PK").unwrap();
+        std::fs::write(&shouty, b"PK").unwrap();
+        std::fs::write(&photo, b"jpg").unwrap();
+        std::fs::create_dir(&folder).unwrap();
+        let file_url = |path: &std::path::Path| {
+            QUrl::from_local_file(&QString::from(path.to_str().unwrap())).to_qstring()
+        };
+        let mut urls = QList::<QString>::default();
+        for path in [&photo, &app, &folder, &shouty] {
+            urls.append(file_url(path));
+        }
+        urls.append(file_url(&dir.path().join("missing.apk")));
+        assert_eq!(apk_paths(&QStringList::from(&urls)), [app, shouty]);
+
+        let mut only_photo = QList::<QString>::default();
+        only_photo.append(file_url(&photo));
+        assert!(apk_paths(&QStringList::from(&only_photo)).is_empty());
+    }
+
+    #[test]
     fn a_phones_apps_sort_by_name_with_chinese_names_by_pinyin() {
         let app = |label: &str, user_id: Option<u32>| App {
             pkg: format!("org.example.{}", label.len()),
@@ -3544,6 +3692,7 @@ Error type 3
             icon: None,
             user_id,
             profile_kind: None,
+            off: false,
         };
         // In the phone's code point order.
         let mut apps = vec![
@@ -3590,6 +3739,7 @@ Error type 3
                 icon: Some(icon.clone()),
                 user_id: None,
                 profile_kind: None,
+                off: false,
             },
             App {
                 pkg: "org.example.maps".into(),
@@ -3597,6 +3747,7 @@ Error type 3
                 icon: Some(clone_icon.clone()),
                 user_id: Some(999),
                 profile_kind: Some("clone".into()),
+                off: false,
             },
             App {
                 pkg: "org.example.notes".into(),
@@ -3604,9 +3755,19 @@ Error type 3
                 icon: None,
                 user_id: None,
                 profile_kind: None,
+                off: false,
             },
         ];
-        save_apps(dir.path(), &phone, &apps);
+        // A turned-off app shows while the list is on screen, and is never saved (#762).
+        let radio = App {
+            pkg: "org.example.radio".into(),
+            label: "Radio".into(),
+            icon: None,
+            user_id: None,
+            profile_kind: None,
+            off: true,
+        };
+        save_apps(dir.path(), &phone, &[apps.clone(), vec![radio]].concat());
         assert_eq!(saved_apps(dir.path(), &phone), Some(apps));
         assert_eq!(saved_label(dir.path(), &phone, "org.example.maps.999").as_deref(), Some("Maps"));
 

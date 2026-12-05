@@ -259,7 +259,7 @@ pub(crate) async fn sims(shared: &Shared, session: &Session) -> Result<CallSims>
     if !peer_offers(shared, session, calls::SIMS) {
         return Ok(CallSims::default());
     }
-    let env = Envelope::new(types::CALL_SIMS, &CallSims::default())?;
+    let env = Envelope::empty(types::CALL_SIMS);
     let sims: CallSims =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::CALL_SIMS)?;
     if !sims.is_valid() {
@@ -467,6 +467,7 @@ mod tests {
             since: None,
             controls: None,
             app: None,
+            quiet: None,
         };
         current.set(&call);
         assert_eq!(current.get().map(|c| c.id), Some("7".into()));
@@ -488,6 +489,7 @@ mod tests {
             since: None,
             controls: None,
             app: None,
+            quiet: None,
         };
         let start = Instant::now();
         current.set(&ringing);

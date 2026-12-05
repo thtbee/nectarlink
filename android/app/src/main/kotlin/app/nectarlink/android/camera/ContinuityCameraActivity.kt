@@ -894,7 +894,7 @@ private fun imageProxyToBitmap(image: ImageProxy, mirrorHorizontally: Boolean): 
     val rawBitmap = if (image.format == ImageFormat.JPEG || image.planes.size == 1) {
         val buf = image.planes[0].buffer
         val bytes = ByteArray(buf.remaining()).also { buf.get(it) }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        decodeCapturedJpeg(bytes)
     } else {
         yuv420ToBitmap(image)
     } ?: return null
@@ -905,16 +905,41 @@ private fun imageProxyToBitmap(image: ImageProxy, mirrorHorizontally: Boolean): 
             if (rot != 0) postRotate(rot.toFloat())
             if (mirrorHorizontally) postScale(-1f, 1f)
         }
-        Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true)
+        Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true).also {
+            if (it !== rawBitmap) rawBitmap.recycle()
+        }
     } else {
         rawBitmap
     }
-    scaleDownIfNeeded(rotated, MAX_OUTPUT_PX)
+    val scaled = scaleDownIfNeeded(rotated, MAX_OUTPUT_PX)
+    if (scaled !== rotated) rotated.recycle()
+    scaled
 }.getOrNull()
+
+/** BitmapFactory sample size that decodes a camera JPEG close to the output size. */
+internal fun cameraJpegSampleSize(width: Int, height: Int, maxSide: Int): Int {
+    var sample = 1
+    while (maxOf(width, height) / (sample * 2) >= maxSide) sample *= 2
+    return sample
+}
+
+/** Decodes a captured JPEG no sharper than the output needs: camera sensors can be tens or hundreds of megapixels. */
+private fun decodeCapturedJpeg(bytes: ByteArray): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = cameraJpegSampleSize(bounds.outWidth, bounds.outHeight, MAX_OUTPUT_PX)
+    }
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+}
 
 private fun yuv420ToBitmap(image: ImageProxy): Bitmap? {
     val w = image.width
     val h = image.height
+    val sample = cameraJpegSampleSize(w, h, MAX_OUTPUT_PX)
+    val outW = ((w + sample - 1) / sample).coerceAtLeast(1)
+    val outH = ((h + sample - 1) / sample).coerceAtLeast(1)
     val yPlane = image.planes[0]
     val uPlane = image.planes[1]
     val vPlane = image.planes[2]
@@ -925,12 +950,15 @@ private fun yuv420ToBitmap(image: ImageProxy): Bitmap? {
     val yPixStride = yPlane.pixelStride
     val uvRowStride = uPlane.rowStride
     val uvPixStride = uPlane.pixelStride
-    val pixels = IntArray(w * h)
+    val bitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+    val row = IntArray(outW)
 
-    for (y in 0 until h) {
+    for (outY in 0 until outH) {
+        val y = (outY * sample).coerceAtMost(h - 1)
         val yRow = y * yRowStride
         val uvRow = (y ushr 1) * uvRowStride
-        for (x in 0 until w) {
+        for (outX in 0 until outW) {
+            val x = (outX * sample).coerceAtMost(w - 1)
             val yVal = (yBuf.get(yRow + x * yPixStride).toInt() and 0xFF)
             val uvIdx = uvRow + (x ushr 1) * uvPixStride
             val uVal = (uBuf.get(uvIdx).toInt() and 0xFF) - 128
@@ -938,10 +966,11 @@ private fun yuv420ToBitmap(image: ImageProxy): Bitmap? {
             val r = (yVal + (1.370705f * vVal).toInt()).coerceIn(0, 255)
             val g = (yVal - (0.698001f * vVal).toInt() - (0.337633f * uVal).toInt()).coerceIn(0, 255)
             val b = (yVal + (1.732446f * uVal).toInt()).coerceIn(0, 255)
-            pixels[y * w + x] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            row[outX] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
         }
+        bitmap.setPixels(row, 0, outW, 0, outY, outW, 1)
     }
-    return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
+    return bitmap
 }
 
 private fun scaleDownIfNeeded(bitmap: Bitmap, maxSide: Int): Bitmap {

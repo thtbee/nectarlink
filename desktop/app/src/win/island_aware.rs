@@ -54,7 +54,7 @@ struct Search {
 unsafe extern "system" fn visit(hwnd: HWND, search: LPARAM) -> BOOL {
     // SAFETY: `search` is the Search passed to EnumWindows in `cover`, alive for the call.
     let search = unsafe { &mut *(search.0 as *mut Search) };
-    if app_window_rect(hwnd).is_some_and(|rect| overlaps(&rect, &search.area)) {
+    if app_window_rect(hwnd, Some(&search.area)).is_some_and(|rect| overlaps(&rect, &search.area)) {
         search.found = true;
         return BOOL(0);
     }
@@ -65,7 +65,10 @@ unsafe extern "system" fn visit(hwnd: HWND, search: LPARAM) -> BOOL {
 /// not hidden by the shell (cloaked), and not a tool window, an overlay that
 /// lets clicks through, or the desktop and taskbar themselves. The Island and
 /// NectarLink's other small windows are tool windows, so they don't count.
-fn app_window_rect(hwnd: HWND) -> Option<RECT> {
+///
+/// When `near_area` is given, rejects windows whose outer `GetWindowRect`
+/// doesn't come near it before issuing cross-process DWM queries.
+fn app_window_rect(hwnd: HWND, near_area: Option<&RECT>) -> Option<RECT> {
     // SAFETY: plain queries on a window handle; a stale one just fails.
     unsafe {
         if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
@@ -76,6 +79,27 @@ fn app_window_rect(hwnd: HWND) -> Option<RECT> {
         if tool || ex & (WS_EX_TRANSPARENT.0 | WS_EX_NOACTIVATE.0) != 0 {
             return None;
         }
+        let mut rough = RECT::default();
+        if let Some(area) = near_area
+            && GetWindowRect(hwnd, &mut rough).is_ok()
+        {
+            // Extended frame bounds are inset inside GetWindowRect, so if the
+            // padded outer rect misses `area`, the drawn frame cannot overlap.
+            let padded = RECT {
+                left: rough.left.saturating_sub(16),
+                top: rough.top.saturating_sub(16),
+                right: rough.right.saturating_add(16),
+                bottom: rough.bottom.saturating_add(16),
+            };
+            if !overlaps(&padded, area) {
+                return None;
+            }
+        }
+        let mut class = [0u16; 64];
+        let len = GetClassNameW(hwnd, &mut class).max(0) as usize;
+        if is_shell_class_utf16(&class[..len]) {
+            return None;
+        }
         let mut cloaked = 0u32;
         let _ = DwmGetWindowAttribute(
             hwnd,
@@ -84,11 +108,6 @@ fn app_window_rect(hwnd: HWND) -> Option<RECT> {
             size_of::<u32>() as u32,
         );
         if cloaked != 0 {
-            return None;
-        }
-        let mut class = [0u16; 64];
-        let len = GetClassNameW(hwnd, &mut class).max(0) as usize;
-        if is_shell_class(&String::from_utf16_lossy(&class[..len])) {
             return None;
         }
         let mut rect = RECT::default();
@@ -106,9 +125,23 @@ fn app_window_rect(hwnd: HWND) -> Option<RECT> {
     }
 }
 
+fn eq_ascii_utf16(wide: &[u16], ascii: &str) -> bool {
+    wide.len() == ascii.len() && wide.iter().zip(ascii.bytes()).all(|(&w, b)| w == u16::from(b))
+}
+
+/// The desktop, its wallpaper layer and the taskbars (zero-allocation UTF-16 check).
+fn is_shell_class_utf16(class: &[u16]) -> bool {
+    eq_ascii_utf16(class, "Progman")
+        || eq_ascii_utf16(class, "WorkerW")
+        || eq_ascii_utf16(class, "Shell_TrayWnd")
+        || eq_ascii_utf16(class, "Shell_SecondaryTrayWnd")
+}
+
 /// The desktop, its wallpaper layer and the taskbars.
+#[cfg(test)]
 fn is_shell_class(class: &str) -> bool {
-    matches!(class, "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd")
+    let wide: Vec<u16> = class.encode_utf16().collect();
+    is_shell_class_utf16(&wide)
 }
 
 /// A borderless window over its whole monitor in front: a game or a video
@@ -120,14 +153,19 @@ fn foreground_is_full_screen() -> bool {
         if hwnd.is_invalid() {
             return false;
         }
-        let Some(rect) = app_window_rect(hwnd) else { return false };
+        // Check WS_CAPTION first: normal titled windows can't be borderless
+        // full-screen, avoiding cross-process DWM queries on every poll.
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
+        if style & WS_CAPTION.0 == WS_CAPTION.0 {
+            return false;
+        }
+        let Some(rect) = app_window_rect(hwnd, None) else { return false };
         let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
         let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
         if !GetMonitorInfoW(monitor, &mut info).as_bool() {
             return false;
         }
-        let style = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32;
-        fills_without_frame(&rect, &info.rcMonitor, style & WS_CAPTION.0 == WS_CAPTION.0)
+        fills_without_frame(&rect, &info.rcMonitor, false)
     }
 }
 

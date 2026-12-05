@@ -39,9 +39,9 @@ pub mod ffi {
         /// made. `QT_SCALE_FACTOR` set by hand wins.
         fn set_ui_scale(percent: i32);
         /// Draws text with the system's own renderer (hinted to whole pixels)
-        /// instead of Qt's: crisper for small Chinese and Japanese (#460).
-        /// Before any window is made.
-        fn use_native_text_rendering();
+        /// when `native`, else with Qt's (#460, #785). For windows and items
+        /// made from then on.
+        fn set_text_render_type(native: bool);
         /// How many QML warnings and errors there were since
         /// `prepare_qt_for_ui_check`.
         fn qml_problem_count() -> i32;
@@ -66,6 +66,14 @@ pub mod ffi {
         /// Registers the fonts compiled in under `:/fonts/`; returns how
         /// many loaded.
         fn load_bundled_fonts() -> i32;
+        /// The family of the system's UI font (#733). After the app is made.
+        fn system_ui_font() -> String;
+        /// The installed font families that have the letters for `language`
+        /// (a locale name such as "zh_CN"), sorted for it, without symbol
+        /// and icon fonts or the app's own mono and serif (#733).
+        fn ui_font_families(language: &str) -> Vec<String>;
+        /// Whether a font family of that name is installed (#733).
+        fn font_family_installed(family: &str) -> bool;
         /// Clears Qt pixmap caches and trims the process working set.
         fn trim_memory_caches();
         /// Records the active QML engine so `trim_memory_caches` can run GC and
@@ -98,6 +106,11 @@ pub mod ffi {
         /// Re-encodes an image as a JPEG of at most `max_side` pixels a side
         /// at `quality` (0 to 100); empty when Qt can't read or write it.
         fn shrink_image_jpeg(bytes: &[u8], max_side: i32, quality: i32) -> Vec<u8>;
+
+        /// Re-encodes an image as a `width` × `height` JPEG at `quality`,
+        /// scaled to cover that frame with its middle kept (the phone
+        /// picture's custom image); empty when Qt can't read or write it.
+        fn cover_image_jpeg(bytes: &[u8], width: i32, height: i32, quality: i32) -> Vec<u8>;
 
         /// The image formats Qt can read here, as lowercase file extensions.
         /// Run after the `QGuiApplication` exists.
@@ -159,11 +172,43 @@ pub mod ffi {
         #[allow(dead_code)]
         fn linux_tray_wait_action(timeout_ms: u32) -> String;
 
+        /// The desktop's double-click time in milliseconds, for telling one
+        /// click on the tray icon from two (#914).
+        #[allow(dead_code)]
+        fn linux_tray_double_click_ms() -> u32;
+
         #[allow(dead_code)]
         fn linux_tray_is_available() -> bool;
 
         #[allow(dead_code)]
         fn linux_tray_anchor() -> Vec<i32>;
+
+        /// Shows or updates the media tray icon (#911): the theme icon
+        /// `icon_name` (the SVG at `icon_path` if the theme lacks it), its
+        /// tooltip and its menu. Linux; nothing elsewhere.
+        #[allow(dead_code)]
+        #[allow(clippy::too_many_arguments)]
+        fn linux_media_tray_show(
+            icon_name: &str,
+            icon_path: &str,
+            tooltip: &str,
+            previous_label: &str,
+            previous_enabled: bool,
+            play_pause_label: &str,
+            play_pause_enabled: bool,
+            next_label: &str,
+            next_enabled: bool,
+            open_label: &str,
+        );
+
+        /// Removes the media tray icon.
+        #[allow(dead_code)]
+        fn linux_media_tray_hide();
+
+        /// The media tray icon's next click or menu pick ("" after
+        /// `timeout_ms` without one).
+        #[allow(dead_code)]
+        fn linux_media_tray_wait_action(timeout_ms: u32) -> String;
 
         #[allow(dead_code)]
         fn linux_work_area(x: &mut i32, y: &mut i32, w: &mut i32, h: &mut i32) -> bool;

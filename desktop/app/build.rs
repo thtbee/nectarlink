@@ -17,6 +17,8 @@ mod mark;
 
 const QML: &[&str] = &[
     "qml/App.qml",
+    "qml/CameraWindow.qml",
+    "qml/EdgeDropWindow.qml",
     "qml/IslandWindow.qml",
     "qml/LaserOverlay.qml",
     "qml/MainWindow.qml",
@@ -47,33 +49,64 @@ const QML: &[&str] = &[
     "qml/components/DoctorSheet.qml",
     "qml/components/WhatsNewPanel.qml",
     "qml/components/HistoryItem.qml",
+    "qml/components/HomeCardFrame.qml",
+    "qml/components/HomeChooseSheet.qml",
+    "qml/components/HomeDeviceLayout.qml",
+    "qml/components/HomeEditBar.qml",
+    "qml/components/HomeGallerySheet.qml",
+    "qml/components/HomeGrid.qml",
+    "qml/components/HomeLayoutController.qml",
+    "qml/components/HomePlayerPanel.qml",
     "qml/components/Icon.qml",
+    "qml/components/PathIcon.qml",
+    "qml/components/StrokeIcon.qml",
+    "qml/components/SettingsIcon.qml",
     "qml/components/IconButton.qml",
+    "qml/components/ToolbarIconButton.qml",
+    "qml/components/KeymapEditor.qml",
+    "qml/components/KeymapOverlay.qml",
     "qml/components/ListRow.qml",
+    "qml/components/MediaTrayRows.qml",
+    "qml/components/MediaHandoffToggles.qml",
+    "qml/components/PhoneControlsSections.qml",
     "qml/components/LockChip.qml",
     "qml/components/NavItem.qml",
     "qml/components/NewPill.qml",
+    "qml/components/NotificationAppRow.qml",
     "qml/components/NotificationAppSheet.qml",
     "qml/components/NotificationImageSheet.qml",
     "qml/components/NotificationItem.qml",
     "qml/components/NotificationUndoBar.qml",
     "qml/components/NowPlaying.qml",
     "qml/components/NowPlayingSelection.qml",
+    "qml/components/OpenLinkSheet.qml",
+    "qml/components/PhoneFilesPane.qml",
     "qml/components/PhoneFront.qml",
+    "qml/components/PhonePictureRow.qml",
     "qml/components/PhoneInstallPane.qml",
     "qml/components/PhonePickerSheet.qml",
+    "qml/components/MirrorDragTray.qml",
     "qml/components/QrCode.qml",
+    "qml/components/QuickActionStrip.qml",
+    "qml/components/QuickActionTile.qml",
+    "qml/components/QuickToggleButton.qml",
     "qml/components/QuitFlow.qml",
     "qml/components/QuitRow.qml",
     "qml/components/QuitSheet.qml",
     "qml/components/FirstCloseSheet.qml",
     "qml/components/CloseChoiceRow.qml",
+    "qml/components/TrayClickRows.qml",
+    "qml/components/TrayActionSheet.qml",
+    "qml/components/CallMediaRows.qml",
     "qml/components/RelaySheet.qml",
     "qml/components/ReportSheet.qml",
     "qml/components/YourReportsSheet.qml",
     "qml/components/CrashCard.qml",
     "qml/components/DeviceMenu.qml",
+    "qml/components/DeviceMenuRow.qml",
     "qml/components/DevicePillBar.qml",
+    "qml/components/RailDevice.qml",
+    "qml/components/RailDeviceStack.qml",
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
     "qml/components/ScrollRail.qml",
@@ -82,6 +115,7 @@ const QML: &[&str] = &[
     "qml/components/Spinner.qml",
     "qml/components/SyncModel.qml",
     "qml/components/StarPrompt.qml",
+    "qml/components/DiscordPresenceRow.qml",
     "qml/components/DiscordPrompt.qml",
     "qml/components/StatusDot.qml",
     "qml/components/Toast.qml",
@@ -100,6 +134,7 @@ const QML: &[&str] = &[
     "qml/components/SettingsLogic.qml",
     "qml/components/SettingsSection.qml",
     "qml/components/StatusChip.qml",
+    "qml/components/UnlockExtra.qml",
     "qml/pages/AppsPage.qml",
     "qml/pages/CallsPage.qml",
     "qml/pages/ChatPage.qml",
@@ -121,11 +156,19 @@ const QML: &[&str] = &[
 ];
 
 /// QML singletons.
-const QML_SINGLETONS: &[&str] = &["qml/Tokens.qml", "qml/Theme.qml", "qml/Icons.qml", "qml/Links.qml"];
+const QML_SINGLETONS: &[&str] =
+    &["qml/Tokens.qml", "qml/Theme.qml", "qml/Icons.qml", "qml/StrokeIcons.qml", "qml/Links.qml"];
 
-/// Bundled fonts (in `assets/fonts`), compiled in under `:/fonts/`.
-const FONTS: &[&str] =
-    &["Figtree.ttf", "InstrumentSerif-Regular.ttf", "SpaceMono-Regular.ttf", "SpaceMono-Bold.ttf"];
+/// Bundled fonts (under `assets`), compiled in under `:/fonts/`: the text
+/// faces, and the icon font `cargo xtask icons` cuts from Material Symbols.
+const FONTS: &[&str] = &[
+    "fonts/Figtree.ttf",
+    "fonts/InstrumentSerif-Regular.ttf",
+    "fonts/SpaceMono-Regular.ttf",
+    "fonts/SpaceMono-Bold.ttf",
+    ICON_FONT,
+];
+const ICON_FONT: &str = "icons/MaterialSymbolsRounded-NL.ttf";
 
 fn write_if_changed(path: &Path, content: impl AsRef<[u8]>) {
     let bytes = content.as_ref();
@@ -137,14 +180,20 @@ fn write_if_changed(path: &Path, content: impl AsRef<[u8]>) {
 /// Writes a resource file listing the fonts (they live outside this crate,
 /// so each needs an alias) and returns its path.
 fn fonts_qrc() -> PathBuf {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
     let mut qrc = String::from("<RCC>\n  <qresource prefix=\"/fonts\">\n");
     for font in FONTS {
-        let path = dir.join(font).canonicalize().unwrap_or_else(|e| panic!("missing font {font}: {e}"));
+        let path = dir.join(font).canonicalize().unwrap_or_else(|e| {
+            if *font == ICON_FONT {
+                panic!("missing the icon font assets/{font} ({e}): run `cargo xtask icons`")
+            }
+            panic!("missing font {font}: {e}")
+        });
         println!("cargo::rerun-if-changed={}", path.display());
         // rcc takes forward slashes; strip the verbatim prefix canonicalize adds.
         let path = path.display().to_string().trim_start_matches(r"\\?\").replace('\\', "/");
-        qrc.push_str(&format!("    <file alias=\"{font}\">{path}</file>\n"));
+        let alias = font.rsplit('/').next().unwrap_or(font);
+        qrc.push_str(&format!("    <file alias=\"{alias}\">{path}</file>\n"));
     }
     qrc.push_str("  </qresource>\n</RCC>\n");
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR")).join("fonts.qrc");
@@ -152,16 +201,21 @@ fn fonts_qrc() -> PathBuf {
     out
 }
 
-/// Icon sizes in the .exe: what Explorer, the taskbar and Start ask for at
-/// 100–200% scale.
-const ICON_SIZES: &[u32] = &[16, 20, 24, 32, 40, 48, 64, 256];
+/// Icon sizes in the .exe: every size Explorer, the taskbar, Start and
+/// Alt+Tab ask for at 100 to 200% scale. Windows takes an exact match, or
+/// scales down the next size up, so each missing one comes out soft.
+const ICON_SIZES: &[u32] = &[16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
 
-/// An .ico file with the mark at every size, as 32-bit bitmaps (alpha used,
-/// AND mask empty).
+/// An .ico file with the mark at every size: 32-bit bitmaps (alpha used,
+/// AND mask empty), and the 256 px frame as a PNG, which Windows reads since
+/// Vista and which keeps the file small.
 fn icon_file() -> Vec<u8> {
     let images: Vec<Vec<u8>> = ICON_SIZES
         .iter()
         .map(|&size| {
+            if size >= 256 {
+                return mark::render_png(size as usize);
+            }
             let rgba = mark::render(size as usize);
             let mask_row = size.div_ceil(32) * 4;
             let mut image = Vec::new();
@@ -464,14 +518,18 @@ fn main() {
             "src/bridge/chat.rs",
             "src/bridge/devices.rs",
             "src/bridge/history.rs",
+            "src/bridge/keymap.rs",
             "src/bridge/media.rs",
             "src/bridge/messages.rs",
             "src/bridge/mirror.rs",
+            "src/bridge/mirror_drag.rs",
             "src/bridge/notifications.rs",
             "src/bridge/pairing.rs",
+            "src/bridge/phone_files.rs",
             "src/bridge/phone_install.rs",
             "src/bridge/phone_mic.rs",
             "src/bridge/phone_picker.rs",
+            "src/bridge/phone_picture.rs",
             "src/bridge/photo_backup.rs",
             "src/bridge/photos.rs",
             "src/bridge/prefs.rs",
@@ -512,6 +570,8 @@ fn main() {
         build_macos_contacts();
         build_macos_share();
         build_macos_window();
+        build_macos_status_item();
+        build_macos_notify();
         build_macos_beacon();
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
@@ -524,6 +584,7 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=AVFoundation");
         println!("cargo:rustc-link-lib=framework=Contacts");
         println!("cargo:rustc-link-lib=framework=CoreBluetooth");
+        println!("cargo:rustc-link-lib=framework=UserNotifications");
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
@@ -574,6 +635,24 @@ fn build_macos_window() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_window");
+}
+
+fn build_macos_status_item() {
+    println!("cargo::rerun-if-changed=cpp/mac_status_item.mm");
+    cc::Build::new()
+        .file("cpp/mac_status_item.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_status_item");
+}
+
+fn build_macos_notify() {
+    println!("cargo::rerun-if-changed=cpp/mac_notify.mm");
+    cc::Build::new()
+        .file("cpp/mac_notify.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_notify");
 }
 
 fn build_macos_beacon() {

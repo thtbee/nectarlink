@@ -175,9 +175,9 @@ Item {
         visible: page.phoneOffline
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 40; height: 40
+            size: 40
+            name: Icons.call
             stroke: 1.5
-            path: Icons.call
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -249,8 +249,8 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16; height: 16
-                path: Icons.search
+                size: 18
+                name: Icons.search
                 color: Theme.surfaceContentVariant
             }
             TextInput {
@@ -260,7 +260,9 @@ Item {
                 anchors.right: clearSearch.left
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.fontUi
-                font.pixelSize: 14
+                font.variableAxes: Theme.fieldAxes
+                font.pixelSize: Theme.textPx(14)
+                renderType: Theme.textRenderType
                 color: Theme.surfaceContent
                 selectionColor: Theme.primaryContainer
                 selectedTextColor: Theme.primaryContainerContent
@@ -312,9 +314,9 @@ Item {
                 visible: page.callLog.length === 0 && PhoneCall.logStatus !== "loading" && PhoneCall.logStatus !== "ready"
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 32; height: 32
+                    size: 40
+                    name: Icons.call
                     stroke: 1.5
-                    path: Icons.call
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
@@ -356,6 +358,8 @@ Item {
                 visible: page.callLog.length > 0 || PhoneCall.logStatus === "ready"
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                reuseItems: true
+                cacheBuffer: 480
                 model: page.shownCalls
                 onAtYEndChanged: if (atYEnd && PhoneCall.moreLog && count > 0) PhoneCall.loadOlder()
                 delegate: CallRow {
@@ -399,9 +403,9 @@ Item {
                 visible: page.contacts.length === 0 && PhoneCall.contactsStatus !== "loading" && PhoneCall.contactsStatus !== "ready"
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 32; height: 32
+                    size: 40
+                    name: Icons.person
                     stroke: 1.5
-                    path: Icons.person
                     color: Theme.surfaceContentVariant
                 }
                 Txt {
@@ -442,6 +446,8 @@ Item {
                 visible: page.contacts.length > 0 || PhoneCall.contactsStatus === "ready"
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                reuseItems: true
+                cacheBuffer: 480
                 model: page.shownContacts
                 delegate: ContactRow {
                     width: contactList.width
@@ -533,8 +539,8 @@ Item {
                                 Icon {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: !!(page.selectedContact && page.selectedContact.starred)
-                                    width: 14; height: 14
-                                    path: Icons.star
+                                    size: 16
+                                    name: Icons.star
                                     color: Theme.primary
                                 }
                             }
@@ -645,7 +651,8 @@ Item {
                                 width: parent.width
                                 horizontalAlignment: TextInput.AlignHCenter
                                 font.family: Theme.fontMono
-                                font.pixelSize: 20
+                                font.pixelSize: Theme.textPx(20)
+                                renderType: Theme.textRenderType
                                 font.weight: 600
                                 color: Theme.surfaceContent
                                 selectionColor: Theme.primaryContainer
@@ -882,8 +889,8 @@ Item {
                         spacing: 8
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 16; height: 16
-                            path: Icons.speaker
+                            size: 18
+                            name: Icons.speaker
                             color: PhoneCall.hfpConnected ? Theme.primary : Theme.surfaceContentVariant
                         }
                         Txt {
@@ -925,7 +932,9 @@ Item {
         property var previous: null
         readonly property bool newDay: !previous || new Date(previous.date).toDateString() !== new Date(entry.date).toDateString()
         readonly property bool missed: entry.direction === "missed"
-        readonly property string displayName: (entry.name && entry.name.length > 0) ? entry.name : entry.number
+        // A withheld number comes with no number at all.
+        readonly property string displayName: (entry.name && entry.name.length > 0) ? entry.name
+            : entry.number.length > 0 ? entry.number : qsTr("Unknown caller")
         readonly property bool named: !!(entry.name && entry.name.length > 0 && !/^[\d+(#*]/.test(entry.name))
         readonly property string durText: page.formatDuration(entry.duration)
         readonly property string dirLabel: entry.direction === "missed" ? qsTr("Missed")
@@ -1025,15 +1034,15 @@ Item {
                     spacing: 5
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 13; height: 13
-                        stroke: 2
-                        path: row.missed ? Icons.callMissed
+                        size: 16
+                        name: row.missed ? Icons.callMissed
                             : row.entry.direction === "outgoing" ? Icons.callOutgoing
                             : Icons.callIncoming
+                        stroke: 2
                         color: row.missed ? Theme.error : Theme.surfaceContentVariant
                     }
                     Txt {
-                        width: parent.width - 18
+                        width: parent.width - 21
                         role: "bodySmall"
                         color: row.missed ? Theme.error : Theme.surfaceContentVariant
                         elide: Text.ElideRight
@@ -1057,6 +1066,7 @@ Item {
                 IconButton {
                     width: 34; height: 34
                     iconPath: Icons.messages
+                    enabled: row.entry.number.length > 0
                     label: qsTr("Text %1").arg(row.displayName)
                     onClicked: page.startText(row.entry.number, row.entry.name || "")
                 }
@@ -1119,8 +1129,8 @@ Item {
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !!crow.contact.starred
-                width: 13; height: 13
-                path: Icons.star
+                size: 16
+                name: Icons.star
                 color: Theme.primary
             }
             Txt {
@@ -1191,8 +1201,8 @@ Item {
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !!crow.contact.starred
-                        width: 13; height: 13
-                        path: Icons.star
+                        size: 16
+                        name: Icons.star
                         color: Theme.primary
                     }
                 }

@@ -17,7 +17,7 @@ void prepare_qt(rust::Str log_dir);
 void prepare_qt_without_log();
 void prepare_qt_for_ui_check();
 void set_ui_scale(int32_t percent);
-void use_native_text_rendering();
+void set_text_render_type(bool native);
 int32_t qml_problem_count();
 
 // Adds one size of the app icon (straight-alpha RGBA, size x size).
@@ -34,6 +34,15 @@ void stay_out_of_session_restore();
 // Registers every font compiled in under :/fonts/ and returns how many
 // loaded. Call after QGuiApplication is created.
 int32_t load_bundled_fonts();
+
+// The family of the system's UI font (Segoe UI, Cantarell, .AppleSystemUIFont).
+rust::String system_ui_font();
+// The installed families with the letters for `language` (a locale name),
+// sorted for that language, without vertical CJK aliases, private, symbol
+// and icon fonts, or the bundled Space Mono and Instrument Serif.
+rust::Vec<rust::String> ui_font_families(rust::Str language);
+// Whether a font family of that name is installed.
+bool font_family_installed(rust::Str family);
 
 class QQmlEngine;
 class QQmlApplicationEngine;
@@ -84,6 +93,11 @@ rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes);
 // when it can't be read or written.
 rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t max_side, int32_t quality);
 
+// Re-encodes an image as a `width` x `height` JPEG at `quality`: scaled to
+// cover that frame, its middle kept, upright and on black where it was
+// transparent. Empty when it can't be read or written, or is too big to.
+rust::Vec<uint8_t> cover_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t width, int32_t height, int32_t quality);
+
 // The image formats Qt can read here, as lowercase file extensions (`jpg`,
 // `png`). Run after the QGuiApplication exists, so the plugins are found.
 rust::Vec<rust::String> readable_image_formats();
@@ -117,8 +131,23 @@ void linux_tray_set_pause_label(rust::Str label);
 void linux_tray_set_find_phone_enabled(bool enabled);
 void linux_tray_teardown();
 rust::String linux_tray_wait_action(uint32_t timeout_ms);
+uint32_t linux_tray_double_click_ms();
 bool linux_tray_is_available();
 rust::Vec<int32_t> linux_tray_anchor();
+// The media tray icon (#911), a second QSystemTrayIcon on Linux; nothing elsewhere.
+void linux_media_tray_show(
+    rust::Str icon_name,
+    rust::Str icon_path,
+    rust::Str tooltip,
+    rust::Str previous_label,
+    bool previous_enabled,
+    rust::Str play_pause_label,
+    bool play_pause_enabled,
+    rust::Str next_label,
+    bool next_enabled,
+    rust::Str open_label);
+void linux_media_tray_hide();
+rust::String linux_media_tray_wait_action(uint32_t timeout_ms);
 
 bool linux_work_area(int32_t &x, int32_t &y, int32_t &w, int32_t &h);
 bool linux_screen_geometry(int32_t &x, int32_t &y, int32_t &w, int32_t &h);

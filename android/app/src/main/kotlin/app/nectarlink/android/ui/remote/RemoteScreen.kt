@@ -29,6 +29,11 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -42,9 +47,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -52,11 +59,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -70,13 +79,15 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,6 +107,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -117,14 +130,23 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.WakeState
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 enum class RemoteMode { Touchpad, AirMouse, Presentation, Screen }
 
@@ -137,6 +159,8 @@ fun RemoteScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     initialMode: RemoteMode = RemoteMode.Touchpad,
+    defaultResolution: Int,
+    defaultFrameRate: Int,
 ) {
     val view = LocalView.current
     val context = LocalContext.current
@@ -161,6 +185,18 @@ fun RemoteScreen(
 
     var mode by rememberSaveable(initialMode) { mutableStateOf(initialMode) }
     var screenFullScreen by rememberSaveable { mutableStateOf(false) }
+    var sharedDisplay by rememberSaveable(device.id) { mutableStateOf<Int?>(null) }
+    var sharedWindowId by rememberSaveable(device.id) { mutableStateOf<String?>(null) }
+    var sharedWindowTitle by rememberSaveable(device.id) { mutableStateOf("") }
+    var showWindowPicker by rememberSaveable(device.id) { mutableStateOf(false) }
+    var sourceSelectionTick by rememberSaveable(device.id) { mutableIntStateOf(0) }
+    val canShareWindows = device.has("mirror.windows")
+    // Only a PC that can list its screens or windows gets the picker: elsewhere it would offer a
+    // single "Entire screen" card, and picking it restarts the share for nothing.
+    val canChooseSource = !device.isAndroid && (device.has("mirror.displays") || canShareWindows)
+    var showStreamQuality by rememberSaveable(device.id) { mutableStateOf(false) }
+    var streamResolution by rememberSaveable(device.id, defaultResolution) { mutableIntStateOf(defaultResolution) }
+    var streamFrameRate by rememberSaveable(device.id, defaultFrameRate) { mutableIntStateOf(defaultFrameRate) }
     var access by remember(device.id) { mutableStateOf(Core.RemoteAccess.Allowed) }
     // In landscape the touchpad takes the screen, with its buttons under it.
     var touchpadOnlyChosen by rememberSaveable { mutableStateOf(true) }
@@ -187,17 +223,20 @@ fun RemoteScreen(
         }
     }
 
-    // Check access on entry and poll while denied so the prompt banner clears
-    // as soon as the user clicks Allow on the PC.
-    LaunchedEffect(device.id, device.online) {
+    // Check access on entry and poll while denied (only while visible) so the
+    // prompt banner clears as soon as the user clicks Allow on the PC.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(device.id, device.online, lifecycle) {
         if (!device.online) {
             access = Core.RemoteAccess.Offline
             return@LaunchedEffect
         }
-        access = core.remoteCheck(device.id)
-        while (access == Core.RemoteAccess.Denied && device.online) {
-            delay(1_500)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             access = core.remoteCheck(device.id)
+            while (access == Core.RemoteAccess.Denied && device.online) {
+                delay(1_500)
+                access = core.remoteCheck(device.id)
+            }
         }
     }
 
@@ -225,7 +264,7 @@ fun RemoteScreen(
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_back),
+                        painter = painterResource(NectarIcons.Back),
                         contentDescription = stringResource(R.string.action_back),
                     )
                 }
@@ -238,7 +277,7 @@ fun RemoteScreen(
                 if (device.has("input.gamepad")) {
                     IconButton(onClick = { gamepadOpen = true }) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_gamepad),
+                            painter = painterResource(NectarIcons.Gamepad),
                             contentDescription = stringResource(R.string.gamepad_open),
                         )
                     }
@@ -390,19 +429,66 @@ fun RemoteScreen(
                     modifier = Modifier.fillMaxSize().imePadding(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    if (!screenFullScreen && canChooseSource) {
+                        OutlinedButton(onClick = { showWindowPicker = true }) {
+                            Text(
+                                sharedWindowTitle.ifEmpty { stringResource(R.string.pc_mirror_choose_source) },
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (showWindowPicker && canChooseSource) {
+                        PcWindowPicker(
+                            device.id,
+                            core,
+                            canShareWindows = canShareWindows,
+                            qualityLabel = pcMirrorQualityLabel(streamResolution, streamFrameRate),
+                            onStreamQuality = { showStreamQuality = true },
+                            onDismiss = { showWindowPicker = false },
+                        ) { window, display, label ->
+                            sourceSelectionTick++
+                            sharedDisplay = display
+                            sharedWindowId = window?.id
+                            sharedWindowTitle = label
+                            showWindowPicker = false
+                        }
+                    }
+                    if (showStreamQuality) {
+                        PcMirrorQualityPicker(
+                            streamResolution,
+                            streamFrameRate,
+                            onDismiss = { showStreamQuality = false },
+                        ) { resolution, frameRate ->
+                            streamResolution = resolution
+                            streamFrameRate = frameRate
+                            showStreamQuality = false
+                        }
+                    }
                     PcMirrorView(
                         pcId = device.id,
+                        window = sharedWindowId,
+                        selectedDisplay = sharedDisplay,
+                        onDisplayChange = { sharedDisplay = it; sharedWindowTitle = "" },
+                        onChooseSource = if (canChooseSource) ({ showWindowPicker = true }) else null,
+                        sourceSelectionTick = sourceSelectionTick,
                         pcName = device.name,
                         core = core,
                         isFullScreen = screenFullScreen,
                         onFullScreenChange = { screenFullScreen = it },
                         touchpadSensitivity = sensitivity,
                         onStatus = onStatus,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        resolution = streamResolution,
+                        frameRate = streamFrameRate,
+                        onStreamQuality = { showStreamQuality = true },
+                        modifier = Modifier.weight(1f, fill = false).align(Alignment.CenterHorizontally),
                     )
                     // The touchpad under the screen: watch the PC and move its pointer together.
                     // While typing, the room goes to the screen and the field.
-                    if (!screenFullScreen && !WindowInsets.isImeVisible) {
+                    val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
+                    if (!screenFullScreen && sharedWindowId == null && failedPc != device.id &&
+                        !WindowInsets.isImeVisible
+                    ) {
                         TouchpadSurface(
                             pcId = device.id,
                             core = core,
@@ -413,6 +499,170 @@ fun RemoteScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PcWindowPicker(
+    pcId: String,
+    core: Core,
+    canShareWindows: Boolean,
+    qualityLabel: String,
+    onStreamQuality: () -> Unit,
+    onDismiss: () -> Unit,
+    onChoose: (app.nectarlink.core.PcWindow?, Int?, String) -> Unit,
+) {
+    var screens by rememberSaveable(pcId, canShareWindows) { mutableStateOf(true) }
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val compactCards = with(LocalDensity.current) { windowHeight.toDp() < 480.dp }
+    var displays by remember(pcId) { mutableStateOf<List<app.nectarlink.core.PcDisplay>?>(null) }
+    var displaysFailed by remember(pcId) { mutableStateOf(false) }
+    var displayRetry by remember(pcId) { mutableIntStateOf(0) }
+    LaunchedEffect(pcId, screens, displayRetry) {
+        if (screens && displays == null && !displaysFailed) {
+            displays = core.pcDisplays(pcId, wantPreviews = true)
+            displaysFailed = displays == null
+        }
+    }
+    var windows by remember(pcId) { mutableStateOf<List<app.nectarlink.core.PcWindow>?>(null) }
+    var failed by remember(pcId) { mutableStateOf(false) }
+    var windowRetry by remember(pcId) { mutableIntStateOf(0) }
+    LaunchedEffect(pcId, screens, canShareWindows, windowRetry) {
+        if (screens || !canShareWindows || windows != null || failed) return@LaunchedEffect
+        windows = core.pcWindows(pcId)
+        failed = windows == null
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pc_mirror_choose_source)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (canShareWindows) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf(R.string.pc_mirror_entire_screen, R.string.pc_mirror_applications).forEachIndexed { i, label ->
+                        SegmentedButton(
+                            selected = screens == (i == 0),
+                            onClick = { screens = i == 0 },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2),
+                        ) { Text(stringResource(label)) }
+                    }
+                }
+                if (screens) {
+                    val available = displays
+                    if (displaysFailed) {
+                        Text(stringResource(R.string.pc_mirror_displays_error))
+                        TextButton(onClick = {
+                            displaysFailed = false
+                            displayRetry++
+                        }) { Text(stringResource(R.string.action_try_again)) }
+                    } else if (available == null) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    } else {
+                        PcSourceGrid(maxOf(1, available.size)) { index ->
+                            val display = available.getOrNull(index)
+                            val label = if (display != null) {
+                                stringResource(R.string.pc_mirror_screen, index + 1)
+                            } else {
+                                stringResource(
+                                    if (canShareWindows) R.string.pc_mirror_primary_screen else R.string.pc_mirror_entire_screen,
+                                )
+                            }
+                            val detail = display?.let { "${it.width} × ${it.height}" }
+                            PcSourceCard(label, detail, compactCards, onClick = { onChoose(null, display?.id?.toInt(), label) }) {
+                                PcSourcePreview(display?.preview)
+                            }
+                        }
+                    }
+                } else {
+                    val available = windows
+                    when {
+                        failed -> {
+                            Text(stringResource(R.string.pc_mirror_windows_error))
+                            TextButton(onClick = {
+                                failed = false
+                                windowRetry++
+                            }) { Text(stringResource(R.string.action_try_again)) }
+                        }
+                        available == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        available.isEmpty() -> Text(stringResource(R.string.pc_mirror_no_windows))
+                        else -> PcSourceGrid(available.size, key = { available[it].id }) { index ->
+                            val window = available[index]
+                            PcSourceCard(window.title, detail = null, compact = compactCards, onClick = { onChoose(window, null, window.title) }) {
+                                PcSourcePreview(window.preview)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onStreamQuality) { Text(qualityLabel) }
+        },
+    )
+}
+
+@Composable
+private fun PcSourceGrid(count: Int, key: ((Int) -> Any)? = null, item: @Composable (Int) -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(112.dp),
+        modifier = Modifier.heightIn(max = 320.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(count, key = key) { item(it) }
+    }
+}
+
+@Composable
+private fun PcSourceCard(
+    title: String,
+    detail: String?,
+    compact: Boolean,
+    onClick: () -> Unit,
+    preview: @Composable () -> Unit,
+) {
+    val previewSize = if (compact) Modifier.height(44.dp) else Modifier.aspectRatio(1.6f)
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        ) {
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer) {
+                Box(Modifier.fillMaxWidth().then(previewSize)) { preview() }
+            }
+            Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+// The PC's preview limits: `mirror::MAX_PREVIEW_BYTES`, and thumbnails fit 192 x 120 (`win/browser.rs`).
+private const val PC_SOURCE_PREVIEW_MAX_BYTES = 48 * 1024
+private const val PC_SOURCE_PREVIEW_MAX_WIDTH = 192
+private const val PC_SOURCE_PREVIEW_MAX_HEIGHT = 120
+
+@Composable
+private fun PcSourcePreview(bytes: ByteArray?) {
+    val image = remember(bytes) {
+        if (bytes == null || bytes.size !in 1..PC_SOURCE_PREVIEW_MAX_BYTES) null
+        else {
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth in 1..PC_SOURCE_PREVIEW_MAX_WIDTH && bounds.outHeight in 1..PC_SOURCE_PREVIEW_MAX_HEIGHT) {
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            } else null
+        }
+    }
+    if (image != null) {
+        Image(image, null, Modifier.fillMaxSize())
+    } else {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(R.drawable.ic_widget_pc),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -508,56 +758,74 @@ private fun TouchpadSurface(
 ) {
     var dragging by remember { mutableStateOf(false) }
     var touchPoint by remember { mutableStateOf<Offset?>(null) }
-    val gestures = core.state.collectAsState().value.devices.firstOrNull { it.id == pcId }?.has("input.gestures") == true
+    val initialGestures = remember(core, pcId) {
+        core.state.value.device(pcId)?.has("input.gestures") == true
+    }
+    val gestures by remember(core, pcId) {
+        core.state
+            .map { it.device(pcId)?.has("input.gestures") == true }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialGestures)
     val primaryColor = MaterialTheme.colorScheme.primary
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
     val touchpadDesc = stringResource(R.string.remote_mode_touchpad)
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(
-            width = if (dragging) 2.dp else 1.dp,
-            color = if (dragging) primaryColor else outlineColor,
-        ),
-        modifier = modifier
-            .semantics { contentDescription = touchpadDesc }
-            .pointerInput(pcId, sensitivity, gestures) {
-                touchpadGestures(
-                    pcId = pcId,
-                    core = core,
-                    sensitivity = sensitivity,
-                    onStatus = onStatus,
-                    onTouch = { touchPoint = it },
-                    onDragging = { dragging = it },
-                    gestures = gestures,
-                )
-            },
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.fillMaxSize()) {
-            Canvas(Modifier.fillMaxSize()) {
-                touchPoint?.let { pt ->
-                    drawCircle(
-                        color = primaryColor.copy(alpha = 0.22f),
-                        radius = 28.dp.toPx(),
-                        center = pt,
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(
+                width = if (dragging) 2.dp else 1.dp,
+                color = if (dragging) primaryColor else outlineColor,
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .semantics { contentDescription = touchpadDesc }
+                .pointerInput(pcId, sensitivity, gestures) {
+                    touchpadGestures(
+                        pcId = pcId,
+                        core = core,
+                        sensitivity = sensitivity,
+                        onStatus = onStatus,
+                        onTouch = { touchPoint = it },
+                        onDragging = { dragging = it },
+                        gestures = gestures,
                     )
-                    drawCircle(
-                        color = primaryColor.copy(alpha = 0.65f),
-                        radius = 6.dp.toPx(),
-                        center = pt,
-                    )
+                },
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                Canvas(Modifier.fillMaxSize()) {
+                    touchPoint?.let { pt ->
+                        drawCircle(
+                            color = primaryColor.copy(alpha = 0.22f),
+                            radius = 28.dp.toPx(),
+                            center = pt,
+                        )
+                        drawCircle(
+                            color = primaryColor.copy(alpha = 0.65f),
+                            radius = 6.dp.toPx(),
+                            center = pt,
+                        )
+                    }
                 }
+                Text(
+                    stringResource(R.string.remote_touchpad_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                )
             }
-            Text(
-                stringResource(R.string.remote_touchpad_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-            )
         }
+        ScrollWheelStrip(
+            pcId = pcId,
+            core = core,
+            modifier = Modifier.fillMaxHeight().width(34.dp),
+        )
     }
 }
 
@@ -818,12 +1086,37 @@ private fun AirMouseView(
     val hasGyro = gyroSensor != null
 
     var padHeld by remember { mutableStateOf(false) }
+    var airLocked by remember(pcId) { mutableStateOf(false) }
+    var pausedForGesture by remember { mutableStateOf(false) }
     var aimOffset by remember { mutableStateOf(Offset.Zero) }
     val filter = remember { AirMouseFilter() }
     val currentSensitivity by rememberUpdatedState(sensitivity)
+    val currentAirLocked by rememberUpdatedState(airLocked)
+    val aiming = airMouseAiming(
+        hasGyro = hasGyro,
+        padHeld = padHeld,
+        airLocked = airLocked,
+        pausedForGesture = pausedForGesture,
+    )
+    val currentAiming by rememberUpdatedState(aiming)
 
-    DisposableEffect(padHeld, pcId, hasGyro) {
-        if (!padHeld || gyroSensor == null || sensorManager == null) {
+    // Turn Keep aiming off if the user leaves the app or locks the phone so a
+    // phone in a pocket or on a desk never drifts the PC pointer.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                airLocked = false
+                padHeld = false
+                pausedForGesture = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    DisposableEffect(aiming, pcId, hasGyro) {
+        if (!aiming || gyroSensor == null || sensorManager == null) {
             filter.reset()
             aimOffset = Offset.Zero
             return@DisposableEffect onDispose {}
@@ -832,7 +1125,7 @@ private fun AirMouseView(
         filter.reset()
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                if (!padHeld || event.sensor.type != Sensor.TYPE_GYROSCOPE || event.values.size < 3) return
+                if (!currentAiming || event.sensor.type != Sensor.TYPE_GYROSCOPE || event.values.size < 3) return
                 val (dx, dy) = filter.onSample(
                     wx = event.values[0],
                     wy = event.values[1],
@@ -873,148 +1166,217 @@ private fun AirMouseView(
         val primaryColor = MaterialTheme.colorScheme.primary
         val outlineColor = MaterialTheme.colorScheme.outlineVariant
         val airDesc = stringResource(R.string.remote_mode_air)
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = if (padHeld) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = if (padHeld) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(
-                width = if (padHeld) 2.dp else 1.dp,
-                color = if (padHeld) primaryColor else outlineColor,
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .semantics { contentDescription = airDesc }
-                .pointerInput(pcId, hasGyro) {
-                    val tapSlop = viewConfiguration.touchSlop
-                    val tapTimeoutMs = 240L
-                    val toReference = TOUCHPAD_REFERENCE_DENSITY / density
+        Row(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = if (aiming) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = if (aiming) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                border = BorderStroke(
+                    width = if (aiming) 2.dp else 1.dp,
+                    color = if (aiming) primaryColor else outlineColor,
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { contentDescription = airDesc }
+                    .pointerInput(pcId, hasGyro) {
+                        val tapSlop = viewConfiguration.touchSlop
+                        val tapTimeoutMs = 240L
+                        val toReference = TOUCHPAD_REFERENCE_DENSITY / density
 
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
-                        val downTime = System.currentTimeMillis()
-                        var maxPointers = 1
-                        var totalMoved = 0f
-                        // Two fingers dragging scroll, up and down or sideways (#442),
-                        // like on the touchpad; the pointer holds still meanwhile.
-                        var scrolled = false
-                        var twoFingerMoved = 0f
-                        var scrollAccumX = 0f
-                        var scrollAccumY = 0f
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            val downTime = System.currentTimeMillis()
+                            var maxPointers = 1
+                            var totalMoved = 0f
+                            // Two fingers dragging scroll, up and down or sideways (#442),
+                            // like on the touchpad; the pointer holds still meanwhile.
+                            var scrolled = false
+                            var twoFingerMoved = 0f
+                            var scrollAccumX = 0f
+                            var scrollAccumY = 0f
 
-                        filter.reset()
-                        aimOffset = Offset.Zero
-                        padHeld = hasGyro
-
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val changes = event.changes
-                            var pressedCount = 0
-                            var sumDx = 0f
-                            var sumDy = 0f
-                            for (i in 0 until changes.size) {
-                                val c = changes[i]
-                                if (c.pressed) {
-                                    pressedCount++
-                                    val d = c.positionChange()
-                                    totalMoved += hypot(d.x, d.y)
-                                    sumDx += d.x
-                                    sumDy += d.y
-                                }
+                            if (!currentAirLocked) {
+                                filter.reset()
+                                aimOffset = Offset.Zero
                             }
-                            if (pressedCount == 0) break
-                            if (pressedCount > maxPointers) maxPointers = pressedCount
-                            // Aim with one finger only: a second one stills the pointer.
-                            padHeld = hasGyro && pressedCount == 1 && !scrolled
+                            pausedForGesture = false
+                            padHeld = hasGyro
 
-                            if (pressedCount >= 2) {
-                                val avgDx = sumDx / pressedCount
-                                val avgDy = sumDy / pressedCount
-                                twoFingerMoved += hypot(avgDx, avgDy)
-                                if (!scrolled && twoFingerMoved > tapSlop) scrolled = true
-                                if (scrolled) {
-                                    scrollAccumX += avgDx * toReference
-                                    scrollAccumY += avgDy * toReference
-                                    if (abs(scrollAccumX) >= 18f || abs(scrollAccumY) >= 18f) {
-                                        core.remoteScroll(pcId, -(scrollAccumX / 48f), -(scrollAccumY / 36f), fast = true)
-                                        scrollAccumX = 0f
-                                        scrollAccumY = 0f
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val changes = event.changes
+                                var pressedCount = 0
+                                var sumDx = 0f
+                                var sumDy = 0f
+                                for (i in 0 until changes.size) {
+                                    val c = changes[i]
+                                    if (c.pressed) {
+                                        pressedCount++
+                                        val d = c.positionChange()
+                                        totalMoved += hypot(d.x, d.y)
+                                        sumDx += d.x
+                                        sumDy += d.y
                                     }
                                 }
-                                for (i in 0 until changes.size) changes[i].consume()
+                                if (pressedCount == 0) break
+                                if (pressedCount > maxPointers) maxPointers = pressedCount
+                                // Aim with one finger only: a second one stills the pointer,
+                                // even when Keep aiming is on.
+                                pausedForGesture = pressedCount >= 2 || scrolled
+                                padHeld = hasGyro && pressedCount == 1 && !scrolled
+
+                                if (pressedCount >= 2) {
+                                    val avgDx = sumDx / pressedCount
+                                    val avgDy = sumDy / pressedCount
+                                    twoFingerMoved += hypot(avgDx, avgDy)
+                                    if (!scrolled && twoFingerMoved > tapSlop) scrolled = true
+                                    if (scrolled) {
+                                        scrollAccumX += avgDx * toReference
+                                        scrollAccumY += avgDy * toReference
+                                        if (abs(scrollAccumX) >= 18f || abs(scrollAccumY) >= 18f) {
+                                            core.remoteScroll(pcId, -(scrollAccumX / 48f), -(scrollAccumY / 36f), fast = true)
+                                            scrollAccumX = 0f
+                                            scrollAccumY = 0f
+                                        }
+                                    }
+                                    for (i in 0 until changes.size) changes[i].consume()
+                                }
+                            }
+
+                            padHeld = false
+                            pausedForGesture = false
+                            if (!currentAirLocked) {
+                                filter.reset()
+                                aimOffset = Offset.Zero
+                            }
+
+                            val elapsed = System.currentTimeMillis() - downTime
+                            if (!scrolled && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
+                                if (maxPointers == 1) {
+                                    core.remoteButton(pcId, "left", "click", onStatus)
+                                } else if (maxPointers == 2) {
+                                    core.remoteButton(pcId, "right", "click", onStatus)
+                                }
                             }
                         }
-
-                        padHeld = false
-                        filter.reset()
-                        aimOffset = Offset.Zero
-
-                        val elapsed = System.currentTimeMillis() - downTime
-                        if (!scrolled && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
-                            if (maxPointers == 1) {
-                                core.remoteButton(pcId, "left", "click", onStatus)
-                            } else if (maxPointers == 2) {
-                                core.remoteButton(pcId, "right", "click", onStatus)
-                            }
-                        }
-                    }
-                },
-        ) {
-            Box(Modifier.fillMaxSize()) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    val ringColor = if (padHeld) primaryColor.copy(alpha = 0.35f) else outlineColor.copy(alpha = 0.5f)
-                    drawCircle(
-                        color = ringColor,
-                        radius = 44.dp.toPx(),
-                        center = center,
-                    )
-                    val dotCenter = Offset(
-                        x = (center.x + aimOffset.x.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.width - 24.dp.toPx()),
-                        y = (center.y + aimOffset.y.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.height - 24.dp.toPx()),
-                    )
-                    drawCircle(
-                        color = if (padHeld) primaryColor else primaryColor.copy(alpha = 0.45f),
-                        radius = if (padHeld) 10.dp.toPx() else 6.dp.toPx(),
-                        center = dotCenter,
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
-                ) {
-                    Text(
-                        text = if (!hasGyro) {
-                            stringResource(R.string.remote_air_no_gyro_title)
-                        } else if (padHeld) {
-                            stringResource(R.string.remote_air_active, pcName)
-                        } else {
-                            stringResource(R.string.remote_air_hold, pcName)
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                Text(
-                    stringResource(R.string.remote_air_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (padHeld) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val ringColor = if (aiming) primaryColor.copy(alpha = 0.35f) else outlineColor.copy(alpha = 0.5f)
+                        drawCircle(
+                            color = ringColor,
+                            radius = 44.dp.toPx(),
+                            center = center,
+                        )
+                        val dotCenter = Offset(
+                            x = (center.x + aimOffset.x.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.width - 24.dp.toPx()),
+                            y = (center.y + aimOffset.y.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.height - 24.dp.toPx()),
+                        )
+                        drawCircle(
+                            color = if (aiming) primaryColor else primaryColor.copy(alpha = 0.45f),
+                            radius = if (aiming) 10.dp.toPx() else 6.dp.toPx(),
+                            center = dotCenter,
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                    ) {
+                        Text(
+                            text = if (!hasGyro) {
+                                stringResource(R.string.remote_air_no_gyro_title)
+                            } else if (aiming) {
+                                stringResource(R.string.remote_air_active, pcName)
+                            } else {
+                                stringResource(R.string.remote_air_hold, pcName)
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+
+                    Text(
+                        stringResource(R.string.remote_air_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (aiming) {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                    )
+                }
+            }
+
+            ScrollWheelStrip(
+                pcId = pcId,
+                core = core,
+                modifier = Modifier.fillMaxHeight().width(34.dp),
+            )
+        }
+
+        // Hands-free toggle right above Left / Right so one hand can aim and click.
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = if (airLocked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = if (airLocked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (airLocked) primaryColor else outlineColor,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = airLocked,
+                    enabled = hasGyro,
+                    role = Role.Switch,
+                    onValueChange = { airLocked = it },
+                ),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.remote_air_keep_aiming),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.remote_air_keep_aiming_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (airLocked) {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Switch(
+                    checked = airLocked,
+                    onCheckedChange = null,
+                    enabled = hasGyro,
                 )
             }
         }
-
         // Left / Right click buttons under the air mouse pad
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1477,19 +1839,19 @@ private fun SpecialKeysBar(
 
         // Navigation & special keys row: 6 equal columns across the full width
         val keys = listOf(
-            Triple("escape", stringResource(R.string.remote_key_esc), stringResource(R.string.remote_key_esc_desc)),
-            Triple("tab", stringResource(R.string.remote_key_tab), stringResource(R.string.remote_key_tab)),
-            Triple("left", "←", stringResource(R.string.remote_key_left_desc)),
-            Triple("up", "↑", stringResource(R.string.remote_key_up_desc)),
-            Triple("down", "↓", stringResource(R.string.remote_key_down_desc)),
-            Triple("right", "→", stringResource(R.string.remote_key_right_desc)),
+            RemoteNavKey("escape", stringResource(R.string.remote_key_esc), null, stringResource(R.string.remote_key_esc_desc)),
+            RemoteNavKey("tab", stringResource(R.string.remote_key_tab), null, stringResource(R.string.remote_key_tab)),
+            RemoteNavKey("left", null, NectarIcons.ArrowLeft, stringResource(R.string.remote_key_left_desc)),
+            RemoteNavKey("up", null, NectarIcons.ArrowUp, stringResource(R.string.remote_key_up_desc)),
+            RemoteNavKey("down", null, NectarIcons.ArrowDown, stringResource(R.string.remote_key_down_desc)),
+            RemoteNavKey("right", null, NectarIcons.ArrowRight, stringResource(R.string.remote_key_right_desc)),
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for ((key, label, a11yLabel) in keys) {
+            for (navKey in keys) {
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.surface,
@@ -1500,16 +1862,24 @@ private fun SpecialKeysBar(
                         .height(36.dp)
                         .semantics(mergeDescendants = true) {
                             role = Role.Button
-                            contentDescription = a11yLabel
+                            contentDescription = navKey.a11yLabel
                         }
-                        .clickable(role = Role.Button) { onKey(key, null) },
+                        .clickable(role = Role.Button) { onKey(navKey.key, null) },
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 2.dp)) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                        )
+                        if (navKey.iconRes != null) {
+                            Icon(
+                                painter = painterResource(navKey.iconRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(NectarIconSize.Sm),
+                            )
+                        } else {
+                            Text(
+                                text = navKey.label.orEmpty(),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -1796,5 +2166,12 @@ private fun PresentationView(
         }
     }
 }
+
+private data class RemoteNavKey(
+    val key: String,
+    val label: String?,
+    val iconRes: Int?,
+    val a11yLabel: String,
+)
 
 /** The screen density (xxhdpi) the touchpad speeds and scroll steps were tuned at. */

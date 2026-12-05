@@ -10,8 +10,10 @@ import app.nectarlink.android.core.modelName
 import app.nectarlink.android.core.networkTypeLabel
 import app.nectarlink.android.core.rssiToWifiBars
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OemAndSignalTest {
@@ -124,5 +126,39 @@ class OemAndSignalTest {
         assertEquals(4.toUByte(), snapshot.cellBars)
         assertEquals("5G", snapshot.cellType)
         assertEquals(3.toUByte(), snapshot.wifiBars)
+    }
+
+    @Test
+    fun launchFirstFallsThroughErrorsToNextCandidateAndFallback() {
+        val tried = mutableListOf<String>()
+        val ok = BackgroundAccess.launchFirst(
+            candidates = listOf("autostart", "powerkeeper"),
+            fallback = "app_info",
+        ) { target ->
+            tried += target
+            if (target == "autostart") throw SecurityException("not exported")
+        }
+        assertTrue(ok)
+        assertEquals(listOf("autostart", "powerkeeper"), tried)
+
+        val fallbackTried = mutableListOf<String>()
+        val fallbackOk = BackgroundAccess.launchFirst(
+            candidates = listOf("missing", "restricted"),
+            fallback = "app_info",
+        ) { target ->
+            fallbackTried += target
+            when (target) {
+                "missing" -> throw IllegalStateException("activity not found")
+                "restricted" -> throw SecurityException("permission denial")
+            }
+        }
+        assertTrue(fallbackOk)
+        assertEquals(listOf("missing", "restricted", "app_info"), fallbackTried)
+
+        val allFailed = BackgroundAccess.launchFirst(
+            candidates = emptyList(),
+            fallback = "app_info",
+        ) { throw SecurityException("blocked") }
+        assertFalse(allFailed)
     }
 }

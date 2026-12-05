@@ -37,16 +37,22 @@ pub fn title(t: &Transfer) -> String {
 
 /// Sends files and folders to a device; the transfer list shows how it goes.
 pub fn send(device: DeviceId, paths: Vec<PathBuf>) {
-    send_with_mode(device, paths, false);
+    send_with_mode(device, paths, false, None);
+}
+
+/// Like [`send`], and once they're on their way to a device that's online,
+/// shows `sent`: what to do on the phone (apps to install, #762).
+pub fn send_saying(device: DeviceId, paths: Vec<PathBuf>, sent: String) {
+    send_with_mode(device, paths, false, Some(sent));
 }
 
 /// Hands off a document to a device and asks the receiver to open it with its
 /// default app once it arrives.
 pub fn send_handoff(device: DeviceId, paths: Vec<PathBuf>) {
-    send_with_mode(device, paths, true);
+    send_with_mode(device, paths, true, None);
 }
 
-fn send_with_mode(device: DeviceId, paths: Vec<PathBuf>, handoff: bool) {
+fn send_with_mode(device: DeviceId, paths: Vec<PathBuf>, handoff: bool, sent: Option<String>) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         let files = match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
@@ -65,7 +71,10 @@ fn send_with_mode(device: DeviceId, paths: Vec<PathBuf>, handoff: bool) {
         };
         match res {
             Ok(transfer_id) => {
-                crate::bridge::app::show_offline_queued_toast(device, Some(transfer_id));
+                let queued = crate::bridge::app::show_offline_queued_toast(device, Some(transfer_id));
+                if let Some(sent) = sent.filter(|_| !queued) {
+                    show_message(sent);
+                }
             }
             Err(Error::Denied) => show_message(tr!("Transfers", "Files are turned off for that device.")),
             Err(e) => show_message(describe(&e)),

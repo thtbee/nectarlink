@@ -169,6 +169,14 @@ QtObject {
     readonly property color errorContainer: Qt.tint(surfaceContainerHigh, Qt.rgba(error.r, error.g, error.b, dark ? 0.22 : 0.14))
     readonly property color errorContainerContent: surfaceContent
 
+    // Menus sit above content. Keep the Glass tint over an opaque surface so
+    // photos and the desktop wallpaper never bleed through the text.
+    readonly property color menuSurface: glass ? Qt.tint(surfaceContainerHigh, cardColor) : surfaceContainerHigh
+    readonly property color menuHighlight: primaryContainer
+    readonly property color menuHighlightContent: primaryContainerContent
+    readonly property color menuDisabled: Qt.tint(menuSurface, Qt.rgba(
+        surfaceContentVariant.r, surfaceContentVariant.g, surfaceContentVariant.b, 0.58))
+
     // ---- Component colors (docs/design/assets/nl.css) ----
     // Hive: nearly opaque, so the comb shows through as texture without
     // ever crossing text.
@@ -293,27 +301,123 @@ QtObject {
     readonly property bool cjk: /^(zh|ja|ko)/.test(Preferences.uiLanguage)
     // Bundled with the app (assets/fonts).
     // Fluent uses Windows' own Segoe UI Variable where it's installed.
+    readonly property var _fontFamilies: Qt.fontFamilies()
     function firstFont(names, fallback) {
-        const have = Qt.fontFamilies()
         for (let i = 0; i < names.length; i++) {
-            if (have.indexOf(names[i]) >= 0)
+            if (_fontFamilies.indexOf(names[i]) >= 0)
                 return names[i]
         }
         return fallback
     }
     readonly property string fluentText: firstFont(["Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI"], "Figtree")
     readonly property string fluentDisplay: firstFont(["Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI"], "Figtree")
-    readonly property string fontUi: fluent ? fluentText : "Figtree"
-    readonly property string fontDisplay: graphite ? "Instrument Serif" : (fluent ? fluentDisplay : "Figtree")
+    // The font picked in Settings (#733): "" for the theme's own, "system",
+    // or a family name.
+    readonly property string fontChoice: Preferences.fontFamily
+    // The system's UI font. Qt names Windows 11's Segoe UI, whose Variable
+    // cut is the one Windows' own apps draw with. Qt resolves its own name
+    // elsewhere (.AppleSystemUIFont on macOS), so it isn't looked up.
+    readonly property string systemFont: Qt.platform.os === "windows"
+        ? firstFont(["Segoe UI Variable Text", "Segoe UI"], Preferences.systemFont || "")
+        : (Preferences.systemFont || "")
+    // The picked family, or "" for the theme's: also when the picked one
+    // isn't installed any more.
+    readonly property string pickedFont: fontChoice === "" ? ""
+        : (fontChoice === "system" ? systemFont
+            : (Qt.fontFamilies().indexOf(fontChoice) >= 0 ? fontChoice : ""))
+    // A picked font replaces the theme's everywhere, Graphite's serif
+    // headings and mono labels included; only codes keep the mono.
+    readonly property bool fontPicked: pickedFont !== ""
+    readonly property string fontUi: fontPicked ? pickedFont : (fluent ? fluentText : "Figtree")
+    readonly property string fontDisplay: fontPicked ? pickedFont
+        : (graphite ? "Instrument Serif" : (fluent ? fluentDisplay : "Figtree"))
     readonly property string fontMono: "Space Mono"
+    // Graphite's labels: mono, unless a font is picked.
+    readonly property string fontLabel: graphite && !fontPicked ? fontMono : fontUi
+    // Fonts with a weight axis that Txt sets to its exact weight.
+    function variableFont(family) {
+        return family === "Figtree" || family.startsWith("Segoe UI Variable")
+    }
+    // Upright at `weight` (#733): a variable font with a slant axis, such as
+    // Google Sans Flex, can otherwise come out in one of its slanted
+    // instances, the whole app in italics. Fonts without these axes ignore
+    // them.
+    function uprightAxes(weight) {
+        return { "wght": weight, "ital": 0, "slnt": 0 }
+    }
+    // The variable axes for text in `family` at `weight`: a picked font
+    // upright, the theme's own at their exact weight.
+    function fontAxes(family, weight) {
+        if (fontPicked && family === pickedFont)
+            return uprightAxes(weight)
+        return variableFont(family) ? { "wght": weight } : {}
+    }
+    // The same for text at the regular weight outside Txt (text fields).
+    readonly property var fieldAxes: fontPicked ? uprightAxes(400) : ({})
+
+    // How text is drawn (#785): the system's renderer, lined up with the
+    // pixels ("sharp"), Qt's with exact shapes ("smooth"), or "auto": the
+    // system's for Chinese and Japanese on Windows, as decided in Rust.
+    // macOS has no choice.
+    readonly property int textRenderType: Qt.platform.os === "osx" ? Text.QtRendering
+        : (Preferences.textRendering === "sharp" ? Text.NativeRendering
+            : (Preferences.textRendering === "smooth" ? Text.QtRendering
+                : (Preferences.defaultNativeText ? Text.NativeRendering : Text.QtRendering)))
+
+    // Text size (#733), on top of App size: 1, 1.12 or 1.25.
+    readonly property real textScale: Preferences.textSize > 0 ? Preferences.textSize / 100 : 1
+    // A design size in pixels at the picked text size, for text outside Txt.
+    function textPx(size) { return Math.max(1, Math.round(size * textScale)) }
     // Caption button glyphs: Segoe Fluent Icons ships with Windows 11 only;
     // Windows 10's Segoe MDL2 Assets has the same code points.
-    readonly property string captionIconFont: Qt.fontFamilies().indexOf("Segoe Fluent Icons") >= 0
+    readonly property string captionIconFont: _fontFamilies.indexOf("Segoe Fluent Icons") >= 0
         ? "Segoe Fluent Icons" : "Segoe MDL2 Assets"
     readonly property var typography: Tokens.data.typography
     readonly property var labelStyle: graphite ? Tokens.data.themes.graphite.label
         : (hive ? Tokens.data.themes.hive.label
             : (fluent ? Tokens.data.themes.fluent.label : Tokens.data.themes.bloom.label))
+
+    // ---- Icons (tokens.json "icons"; drawn by Icon and PathIcon) ----
+    readonly property var iconTokens: Tokens.data.icons
+    // The size ramp, logical px. Nothing else: Icon snaps to it.
+    readonly property int icon2xs: iconTokens.sizes["2xs"]
+    readonly property int iconXs: iconTokens.sizes.xs
+    readonly property int iconSm: iconTokens.sizes.sm
+    readonly property int iconMd: iconTokens.sizes.md
+    readonly property int iconLg: iconTokens.sizes.lg
+    readonly property int iconXl: iconTokens.sizes.xl
+    readonly property int icon2xl: iconTokens.sizes["2xl"]
+    readonly property var iconRamp: [icon2xs, iconXs, iconSm, iconMd, iconLg, iconXl, icon2xl]
+    readonly property int iconWeight: iconTokens.weight
+    // Settings › Appearance's lighter, larger glyphs: their weight and the
+    // optical size they're drawn at, whatever their size.
+    readonly property int iconLightWeight: iconTokens.light.weight
+    readonly property int iconLightOpticalSize: iconTokens.light.opticalSize
+    // Grade: lighter strokes for light ink on a dark surface, which looks heavier.
+    readonly property int iconGradeLight: iconTokens.grade.light
+    readonly property int iconGradeDark: iconTokens.grade.dark
+    readonly property int iconGrade: dark ? iconGradeDark : iconGradeLight
+    // The ramp step nearest `px`; halfway goes to the larger step.
+    function iconSize(px) {
+        const ramp = iconRamp
+        let best = ramp[0]
+        for (let i = 1; i < ramp.length; i++) {
+            if (Math.abs(ramp[i] - px) <= Math.abs(best - px))
+                best = ramp[i]
+        }
+        return best
+    }
+    // The font's optical size for an icon of `px`: it thickens strokes at small sizes.
+    function iconOpticalSize(px) {
+        return Math.max(iconTokens.opticalSize.min, Math.min(iconTokens.opticalSize.max, px))
+    }
+    // The mark's honey, whatever the theme's seed (tokens.json "brand").
+    readonly property color brandMark: dark ? Tokens.data.brand.markDark : Tokens.data.brand.markLight
+    // Answer and end call: the one telephony exception to "no green".
+    readonly property color callAccept: Tokens.data.call.accept
+    readonly property color callAcceptContent: Tokens.data.call.onAccept
+    readonly property color callEnd: Tokens.data.call.end
+    readonly property color callEndContent: Tokens.data.call.onEnd
 
     // ---- Layout and spacing ----
     readonly property var layout: Tokens.data.layout.desktop

@@ -5,7 +5,10 @@ import app.nectarlink
 
 // Apps: every app on the phone, to open one in a window of its own on this PC
 // (Elevated: the phone runs it on a display of its own). Searchable; Enter
-// opens the first match. Apps already open here are marked.
+// opens the first match. Apps already open here are marked. With Elevated,
+// the same page looks after the phone's apps (#762): App info, Force stop,
+// Clear storage, Turn off and on, even on phones that can't open apps in
+// windows (Android Go). Dropping .apk files on it installs them.
 Item {
     id: page
     property bool active: false
@@ -14,7 +17,13 @@ Item {
 
     readonly property var feature: AppController.capsRevision >= 0 && deviceId.length > 0
         ? AppController.featureState(deviceId, "mirroring.app_windows") : ({})
-    readonly property bool available: feature.state === "available" || feature.state === "partial"
+    // Opening apps in windows of their own.
+    readonly property bool canOpen: feature.state === "available" || feature.state === "partial"
+    readonly property var manageFeature: AppController.capsRevision >= 0 && deviceId.length > 0
+        ? AppController.featureState(deviceId, "mirroring.app_manage") : ({})
+    // Looking after the phone's apps (#762).
+    readonly property bool canManage: manageFeature.state === "available"
+    readonly property bool available: canOpen || canManage
 
     readonly property var apps: {
         if (Mirror.appsDevice !== deviceId)
@@ -54,23 +63,87 @@ Item {
         : apps.filter(a => AppController.textMatches(query, a.pkg, a.label))
     readonly property string loadState: Mirror.appsDevice === deviceId ? Mirror.appsState : ""
 
+    // Whether `app` opens in a window: not where the phone can't, and not while it's turned off.
+    function opens(app) { return canOpen && !!app && app.off !== true }
     function launch(app) {
         Mirror.startApp(deviceId, appKey(app), app.label)
+    }
+    // Why apps don't open in windows now, in a line (#528).
+    readonly property string whyNoWindows: {
+        const f = feature || {}
+        if (f.reason === "notOnThisDevice")
+            return qsTr("Opening apps in windows isn't supported on this phone.")
+        if (String(f.reason || "").startsWith("android:"))
+            return qsTr("Opening apps in windows needs Android %1 or newer on the phone.").arg(f.reason.slice(8))
+        if (f.action === "raisePower" && f.target === "elevated")
+            return qsTr("Opening apps in windows needs Elevated running on the phone.")
+        return f.reason || qsTr("Set up Wireless debugging in NectarLink on the phone to open its apps here.")
+    }
+    // How many times a tap was turned away since the page opened: the note says why.
+    property int windowsNoteNudges: 0
+    // A tap: opens the app; a turned-off app offers turning it on; where apps
+    // can't open in windows, the note above the apps says why (#528) rather
+    // than a tap turning into the app's menu.
+    function activate(app) {
+        if (!app)
+            return
+        if (opens(app))
+            launch(app)
+        else if (app.off === true && canManage)
+            showActions(app)
+        else if (!canOpen)
+            windowsNoteNudges++
     }
 
     // An app's other actions: right-click, the Menu key, or a long press.
     property var actionApp: null
     // Whether that app already has a shortcut: then the menu takes it away (#370).
     property bool actionHasShortcut: false
-    property bool confirmUninstall: false
+    // The action waiting for its second press: "uninstall", "clear_data" or "off".
+    property string confirming: ""
     readonly property var uninstallFeature: AppController.capsRevision >= 0 && deviceId.length > 0
         ? AppController.featureState(deviceId, "mirroring.app_uninstall") : ({})
     readonly property bool canUninstall: uninstallFeature.state === "available"
+    // Looking after an app is for the phone's main user, like uninstalling.
+    readonly property bool actionManageable: canManage && !!actionApp && !(actionApp.userId > 0)
+    readonly property bool actionOff: !!actionApp && actionApp.off === true
     function showActions(app) {
         actionApp = app
-        actionHasShortcut = Mirror.appShortcutsSupported() && Mirror.hasAppShortcut(deviceId, appKey(app))
-        confirmUninstall = false
+        actionHasShortcut = canOpen && Mirror.appShortcutsSupported() && Mirror.hasAppShortcut(deviceId, appKey(app))
+        confirming = ""
         appActions.open()
+    }
+    // Does `action` to the app in the sheet; one that loses something waits for a second press.
+    function manage(action, needsConfirm) {
+        if (needsConfirm && confirming !== action) {
+            confirming = action
+            return
+        }
+        const app = actionApp
+        appActions.close()
+        Mirror.manageApp(deviceId, app.pkg, app.label, action)
+    }
+    // Android's own apps and Google's services, which other apps lean on.
+    function othersRelyOn(app) {
+        const pkg = app ? (app.pkg || "") : ""
+        return pkg === "com.android.vending" || pkg.indexOf("com.google.android.gms") === 0
+            || pkg.indexOf("com.android.") === 0
+    }
+
+    // Files from a drop or a picker, as strings, and whether any is an app.
+    function urlStrings(urls) {
+        const out = []
+        for (let i = 0; i < urls.length; i++)
+            out.push(urls[i].toString())
+        return out
+    }
+    function hasApk(urls) { return urlStrings(urls).some(u => /\.apk$/i.test(u)) }
+    // Sends the dropped files to the phone's installer when any is an app; false leaves the drop alone.
+    function installDropped(urls) {
+        if (deviceId.length === 0 || !hasApk(urls))
+            return false
+        Mirror.installApks(deviceId, urlStrings(urls))
+        return true
     }
 
     // Loads the list the first time the page shows for a phone; Refresh reloads it.
@@ -93,7 +166,7 @@ Item {
         nameFilters: [qsTr("Android apps (*.apk)")]
         onAccepted: {
             if (page.deviceId.length > 0 && selectedFiles.length > 0)
-                TransferList.send(page.deviceId, selectedFiles.map(url => url.toString()))
+                Mirror.installApks(page.deviceId, page.urlStrings(selectedFiles))
         }
     }
 
@@ -105,9 +178,9 @@ Item {
         visible: page.deviceId.length === 0 || !page.available
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 40; height: 40
+            size: 40
+            name: Icons.apps
             stroke: 1.5
-            path: Icons.apps
             color: Theme.surfaceContentVariant
         }
         Txt {
@@ -125,11 +198,7 @@ Item {
             muted: true
             text: page.deviceId.length === 0
                 ? qsTr("Pair your phone to open its apps in windows on this PC.")
-                : page.feature.reason === "notOnThisDevice"
-                    ? qsTr("Opening apps in windows isn't supported on this phone.")
-                    : String(page.feature.reason || "").startsWith("android:")
-                        ? qsTr("Opening apps in windows needs Android %1 or newer on the phone.").arg(page.feature.reason.slice(8))
-                        : (page.feature.reason || qsTr("Set up Wireless debugging in NectarLink on the phone to open its apps here."))
+                : page.whyNoWindows
         }
         LockChip {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -165,8 +234,8 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18
-                    path: Icons.search
+                    size: 20
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -177,14 +246,16 @@ Item {
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Theme.fontUi
-                    font.pixelSize: 14
+                    font.variableAxes: Theme.fieldAxes
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
                     clip: true
                     Accessible.name: qsTr("Search apps")
-                    Keys.onReturnPressed: if (page.shown.length > 0) page.launch(page.shown[0])
-                    Keys.onEnterPressed: if (page.shown.length > 0) page.launch(page.shown[0])
+                    Keys.onReturnPressed: if (page.shown.length > 0) page.activate(page.shown[0])
+                    Keys.onEnterPressed: if (page.shown.length > 0) page.activate(page.shown[0])
                     Keys.onEscapePressed: text = ""
                     Txt {
                         anchors.verticalCenter: parent.verticalCenter
@@ -212,9 +283,71 @@ Item {
             }
         }
 
+        // The phone's apps are listed to look after, but don't open in windows
+        // now (#528): says why, and where the rest is. A tap on an app brings it
+        // to the eye instead of opening the app's menu.
+        Rectangle {
+            id: windowsNote
+            objectName: "windowsNote"
+            anchors.top: toolbar.bottom
+            anchors.topMargin: visible ? 12 : 0
+            width: parent.width
+            visible: !page.canOpen
+            height: visible ? noteRow.implicitHeight + 20 : 0
+            radius: Theme.radiusMd
+            color: Theme.surfaceContainerHigh
+            border.width: Theme.graphite ? 1 : 0
+            border.color: Theme.outlineVariant
+            Accessible.role: Accessible.StaticText
+            Accessible.name: noteText.text
+            Row {
+                id: noteRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 10
+                Icon {
+                    id: noteIcon
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 20
+                    name: Icons.info
+                    color: Theme.surfaceContentVariant
+                }
+                Txt {
+                    id: noteText
+                    objectName: "windowsNoteText"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: noteRow.width - noteIcon.width - noteRow.spacing
+                        - (noteChip.visible ? noteChip.width + noteRow.spacing : 0)
+                    wrapMode: Text.WordWrap
+                    role: "body"
+                    text: page.whyNoWindows + " "
+                        + qsTr("Right-click an app, or press and hold it, for what you can do with it.")
+                }
+                LockChip {
+                    id: noteChip
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: label.length > 0
+                    feature: page.feature
+                }
+            }
+            // A tap that couldn't open an app draws the eye here.
+            SequentialAnimation {
+                id: nudge
+                NumberAnimation { target: windowsNote; property: "opacity"; to: 0.55; duration: Theme.fadeFast }
+                NumberAnimation { target: windowsNote; property: "opacity"; to: 1; duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
+            }
+            Connections {
+                target: page
+                function onWindowsNoteNudgesChanged() { nudge.restart() }
+            }
+        }
+
         // Loading, failed or empty.
         Column {
-            anchors.top: toolbar.bottom
+            anchors.top: windowsNote.bottom
             anchors.topMargin: 48
             width: parent.width
             visible: page.loadState !== "ready" || page.shown.length === 0
@@ -247,7 +380,7 @@ Item {
         ScrollRail { flick: grid }
         GridView {
             id: grid
-            anchors.top: toolbar.bottom
+            anchors.top: windowsNote.bottom
             anchors.topMargin: 12
             anchors.bottom: parent.bottom
             width: parent.width
@@ -321,27 +454,70 @@ Item {
                 width: grid.cellWidth
             }
         }
+
+        // .apk files dropped anywhere on the page go to the phone's installer (#762).
+        DropArea {
+            id: apkDrop
+            anchors.fill: parent
+            enabled: page.deviceId.length > 0 && page.available
+            onEntered: (drag) => drag.accepted = drag.hasUrls && page.hasApk(drag.urls)
+            onDropped: (drag) => {
+                if (drag.hasUrls && page.installDropped(drag.urls))
+                    drag.accept(Qt.CopyAction)
+            }
+        }
+        Rectangle {
+            id: dropHint
+            anchors.fill: parent
+            radius: Theme.radiusXl
+            visible: opacity > 0
+            opacity: apkDrop.containsDrag ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
+            color: Qt.rgba(Theme.primaryContainer.r, Theme.primaryContainer.g, Theme.primaryContainer.b, 0.92)
+            border.width: 2
+            border.color: Theme.primary
+            Column {
+                anchors.centerIn: parent
+                spacing: 8
+                Icon {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    name: Icons.download
+                    stroke: 1.6
+                    size: Theme.icon2xl
+                    color: Theme.primaryContainerContent
+                }
+                Txt {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    role: "headline"
+                    color: Theme.primaryContainerContent
+                    text: qsTr("Drop to install on %1").arg(page.deviceName)
+                }
+            }
+        }
     }
 
     component AppCell: Item {
         id: cell
         property var app: ({})
         readonly property bool isOpen: page.openPkgs[page.appKey(app)] === true
+        readonly property bool isOff: app.off === true
         readonly property string profileLabel: app.profileKind === "work"
             ? qsTr("%1 (Work)").arg(app.label || "")
             : (app.profileKind === "clone" || app.cloned === true ? qsTr("%1 (Clone)").arg(app.label || "") : (app.label || ""))
         height: grid.cellHeight
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
-        Accessible.name: isOpen
+        Accessible.name: isOff
+            ? qsTr("%1, turned off").arg(app.label || "")
+            : isOpen
             ? (app.profileKind === "work"
                 ? qsTr("%1 (Work), open").arg(app.label || "")
                 : (app.profileKind === "clone" || app.cloned === true ? qsTr("%1 (Clone), open").arg(app.label || "") : qsTr("%1, open").arg(app.label || "")))
             : profileLabel
-        Accessible.onPressAction: page.launch(app)
-        Keys.onReturnPressed: page.launch(app)
-        Keys.onEnterPressed: page.launch(app)
-        Keys.onSpacePressed: page.launch(app)
+        Accessible.onPressAction: page.activate(app)
+        Keys.onReturnPressed: page.activate(app)
+        Keys.onEnterPressed: page.activate(app)
+        Keys.onSpacePressed: page.activate(app)
 
         Rectangle {
             anchors.fill: parent
@@ -361,10 +537,12 @@ Item {
         Column {
             anchors.centerIn: parent
             width: parent.width - 12
-            spacing: 8
+            spacing: cell.isOff ? 6 : 8
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 48; height: 48
+                // A turned-off app is shown faded, as the phone shows it.
+                opacity: cell.isOff ? 0.45 : 1
                 Image {
                     id: icon
                     anchors.fill: parent
@@ -396,8 +574,8 @@ Item {
                     Accessible.name: qsTr("Clone")
                     Icon {
                         anchors.centerIn: parent
-                        width: 10; height: 10
-                        path: Icons.copy
+                        size: 12
+                        name: Icons.copy
                         color: Theme.graphite ? Theme.surface : Theme.primaryContent
                     }
                 }
@@ -418,18 +596,29 @@ Item {
                 role: "bodySmall"
                 text: cell.app.label || ""
                 elide: Text.ElideRight
-                maximumLineCount: 2
+                maximumLineCount: cell.isOff ? 1 : 2
                 wrapMode: Text.WordWrap
+                muted: cell.isOff
+            }
+            Txt {
+                objectName: "offTag"
+                width: parent.width
+                visible: cell.isOff
+                horizontalAlignment: Text.AlignHCenter
+                role: "caption"
+                muted: true
+                text: qsTr("Off")
             }
         }
         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
         Keys.onMenuPressed: page.showActions(app)
-        TapHandler { id: tap; onTapped: page.launch(cell.app); onLongPressed: page.showActions(cell.app) }
+        TapHandler { id: tap; onTapped: page.activate(cell.app); onLongPressed: page.showActions(cell.app) }
         TapHandler { acceptedButtons: Qt.RightButton; onTapped: page.showActions(cell.app) }
     }
 
     Sheet {
         id: appActions
+        objectName: "appActions"
         cardWidth: 380
         Column {
             width: parent.width
@@ -441,8 +630,18 @@ Item {
                 text: page.actionApp ? page.actionApp.label : ""
                 elide: Text.ElideRight
             }
-            Button {
+            Txt {
                 width: parent.width
+                visible: page.actionOff
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTr("Turned off on %1. Turn it on to open it.").arg(page.deviceName)
+            }
+            Button {
+                objectName: "openButton"
+                width: parent.width
+                visible: page.opens(page.actionApp)
                 variant: "tonal"
                 iconPath: Icons.window
                 text: qsTr("Open in a window")
@@ -452,7 +651,9 @@ Item {
                 }
             }
             Button {
+                objectName: "pinButton"
                 width: parent.width
+                visible: page.canOpen
                 variant: "tonal"
                 iconPath: Icons.pin
                 text: page.isPinned(page.actionApp) ? qsTr("Unpin") : qsTr("Pin to the top")
@@ -464,8 +665,9 @@ Item {
             }
             // A shortcut that opens it straight in a window (#370).
             Button {
+                objectName: "shortcutButton"
                 width: parent.width
-                visible: Mirror.appShortcutsSupported()
+                visible: page.opens(page.actionApp) && Mirror.appShortcutsSupported()
                 variant: "tonal"
                 iconPath: Icons.pin
                 text: page.actionHasShortcut
@@ -480,19 +682,96 @@ Item {
                         Mirror.addAppShortcut(page.deviceId, k, page.actionApp.label)
                 }
             }
+            // Looking after the app through Elevated (#762).
+            Button {
+                objectName: "infoButton"
+                width: parent.width
+                visible: page.actionManageable
+                variant: "tonal"
+                iconPath: Icons.info
+                text: qsTr("App info on the phone")
+                onClicked: page.manage("info", false)
+            }
+            Button {
+                objectName: "forceStopButton"
+                width: parent.width
+                visible: page.actionManageable && !page.actionOff
+                variant: "tonal"
+                iconPath: Icons.stopSquare
+                text: qsTr("Force stop")
+                onClicked: page.manage("force_stop", false)
+            }
+            Button {
+                objectName: "turnOnButton"
+                width: parent.width
+                visible: page.actionManageable && page.actionOff
+                variant: "tonal"
+                iconPath: Icons.toggleOn
+                text: qsTr("Turn on")
+                onClicked: page.manage("on", false)
+            }
+            Button {
+                objectName: "clearButton"
+                width: parent.width
+                visible: page.actionManageable
+                variant: page.confirming === "clear_data" ? "fill" : "outline"
+                iconPath: Icons.backspace
+                text: page.confirming === "clear_data"
+                    ? qsTr("Clear all of %1's data").arg(page.actionApp ? page.actionApp.label : "")
+                    : qsTr("Clear storage")
+                onClicked: page.manage("clear_data", true)
+            }
+            Txt {
+                width: parent.width
+                visible: page.confirming === "clear_data"
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTr("Its accounts, settings and files on the phone go. This can't be undone.")
+            }
+            Button {
+                objectName: "turnOffButton"
+                width: parent.width
+                visible: page.actionManageable && !page.actionOff
+                variant: page.confirming === "off" ? "fill" : "outline"
+                iconPath: Icons.toggleOff
+                text: page.confirming === "off"
+                    ? qsTr("Turn off %1").arg(page.actionApp ? page.actionApp.label : "")
+                    : qsTr("Turn off")
+                onClicked: page.manage("off", true)
+            }
+            Txt {
+                width: parent.width
+                visible: page.confirming === "off"
+                role: "bodySmall"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTr("It stays on the phone but won't run or show up until you turn it on again.")
+            }
+            // Android's own apps and Google's services: a word before they go (#762).
+            Txt {
+                objectName: "reliedOnWarning"
+                width: parent.width
+                visible: (page.confirming === "clear_data" || page.confirming === "off") && page.othersRelyOn(page.actionApp)
+                role: "bodySmall"
+                color: Theme.error
+                wrapMode: Text.WordWrap
+                text: qsTr("Android and other apps may rely on %1.").arg(page.actionApp ? page.actionApp.label : "")
+            }
             // Through Elevated, after a second press confirms it (D349).
             // Secondary profiles (Work/Clone/Twin) must not offer single-user pm uninstall without --user.
             Button {
+                objectName: "uninstallButton"
                 width: parent.width
                 visible: page.canUninstall && !!page.actionApp && !(page.actionApp.userId > 0)
-                variant: page.confirmUninstall ? "fill" : "outline"
+                variant: page.confirming === "uninstall" ? "fill" : "outline"
                 iconPath: Icons.trash
-                text: page.confirmUninstall
+                text: page.confirming === "uninstall"
                     ? qsTr("Uninstall it from %1").arg(page.deviceName)
                     : qsTr("Uninstall")
                 onClicked: {
-                    if (!page.confirmUninstall) {
-                        page.confirmUninstall = true
+                    if (page.confirming !== "uninstall") {
+                        page.confirming = "uninstall"
                         return
                     }
                     appActions.close()

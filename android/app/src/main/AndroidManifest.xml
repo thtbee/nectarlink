@@ -74,10 +74,9 @@
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
         android:usesPermissionFlags="neverForLocation" />
-    <!-- Installing its own updates from GitHub releases (the user allows it once). -->
+    <!-- Installing its own updates from GitHub releases (the user allows it once),
+         and an app sent from a PC's Apps page when it's tapped. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Updates of NectarLink itself without a prompt (Android 12+), when turned on in Settings. -->
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Calls, shown on paired PCs, with the caller's number and contact
          (asked for in the app). The call itself stays on the phone. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
@@ -122,10 +121,6 @@
          phone's speech recognizer for voice typing: Android hides other apps
          unless they're declared here. -->
     <queries>
-        <package android:name="sn.nectarlink.services" />
-        <intent>
-            <action android:name="sn.nectarlink.services.ACTION_BIND" />
-        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -223,11 +218,6 @@
             android:name=".notifications.PcNotificationPoster$DismissReceiver"
             android:exported="false" />
 
-        <!-- Android's answers while installing an update. -->
-        <receiver
-            android:name=".update.AppUpdater$InstallResult"
-            android:exported="false" />
-
         <!-- Reconnects after the phone restarts or NectarLink updates. -->
         <receiver
             android:name=".service.StartupReceiver"
@@ -269,7 +259,7 @@
         <service
             android:name=".clipboard.ClipboardTileService"
             android:exported="true"
-            android:icon="@drawable/ic_clipboard"
+            android:icon="@drawable/ic_qs_clipboard"
             android:label="@string/clip_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -280,7 +270,7 @@
         <service
             android:name=".service.UsbOnlyTileService"
             android:exported="true"
-            android:icon="@drawable/ic_usb"
+            android:icon="@drawable/ic_qs_usb"
             android:label="@string/usb_only_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
@@ -322,7 +312,10 @@
             android:exported="false" />
 
         <!-- The PC's mouse and keyboard on the mirrored screen (Assist); the
-             user turns it on in Android's accessibility settings. -->
+             user turns it on in Android's accessibility settings. Enabled here
+             so an update keeps it on for those who had it; while it's off,
+             mirror.AssistListing disables it so other apps don't see it (#931),
+             except in the Play build, which never hides it. -->
         <service
             android:name=".mirror.InputService"
             android:exported="true"
