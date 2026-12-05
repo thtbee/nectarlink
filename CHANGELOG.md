@@ -529,6 +529,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Choosing another Phone picture mode clears a previous custom-image error.** After picking an
+  over-sized or unreadable custom image in **Settings › Appearance › Phone picture**, switching to
+  **Theme** or **Phone's wallpaper** (or clicking the active option again) now clears the error
+  message instead of leaving it stuck for the rest of the session. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1120](https://github.com/thtbee/nectarlink/pull/1120)).
 - **Unlock this PC password setup no longer submits on an empty Enter press or keeps a stale
   status.** Pressing Enter with an empty Windows password field now does nothing instead of sending
   an empty password check, and toggling Unlock off and back on after setting it up keeps its setup

@@ -59,11 +59,14 @@ Column {
             filePicker.open()
             return
         }
+        if (PhonePicture.problem.length > 0)
+            PhonePicture.clearProblem()
         Preferences.phonePicture = value
     }
 
     ListRow {
         id: pictureRow
+        objectName: "phonePictureRow"
         width: parent.width
         iconPath: Icons.phone
         lightIcon: true
