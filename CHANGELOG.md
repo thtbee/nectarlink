@@ -529,6 +529,7 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Unlock this PC password setup no longer submits on an empty Enter press or keeps a stale status.** Pressing Enter with an empty Windows password field now does nothing instead of sending an empty password check, and toggling Unlock off and back on after setting it up keeps its setup state in sync.
 - **Long filenames no longer overlap the byte counter in Phone Files' transfer bar.** During an
   open, save, or upload in Files, the filename now elides cleanly before the `"X of Y"` progress
   label while the progress bar underneath keeps spanning the full row. Thanks to

@@ -168,9 +168,13 @@ QtObject {
     function unlockNeedsProgramFiles() { return false }
     // Why a device can't unlock this PC, by device ID ("" when it can).
     property var unlockUnavailableFor: ({})
+    property var unlockSetUpFor: ({})
+    property var unlockSetUpCalls: []
     function unlockUnavailable(device) { return unlockUnavailableFor[device] || "" }
-    function unlockSetUp(device) { return false }
-    function setUpUnlock(device, password) {}
+    function unlockSetUp(device) { return Boolean(unlockSetUpFor[device]) }
+    function setUpUnlock(device, password) {
+        unlockSetUpCalls = unlockSetUpCalls.concat([{ device: device, password: password }])
+    }
     signal unlockResult(string device, string result)
 
     // Open a link on another PC (#731): what's copied, and "<device>|<link>"
