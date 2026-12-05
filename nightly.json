@@ -1,64 +1,70 @@
 {
   "schema": 1,
   "channel": "nightly",
-  "version": "0.1.6-nightly.14",
-  "name": "Lilac Foxglove",
-  "published": "2026-11-28T19:15:26Z",
-  "notes": "https://github.com/thtbee/nectarlink/releases/tag/v0.1.6-nightly.14",
+  "version": "0.1.7-nightly.1",
+  "name": "Golden Lavender",
+  "published": "2026-12-05T00:40:32Z",
+  "notes": "https://github.com/thtbee/nectarlink/releases/tag/v0.1.7-nightly.1",
   "files": [
     {
-      "name": "Nectarlink-0.1.6-nightly.14-android.apk",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6-nightly.14/Nectarlink-0.1.6-nightly.14-android.apk",
-      "sha256": "d950158707d7adc18093bb128f15c7114a81d4f59ee183e4ddcbae8dc45a6829",
-      "size": 49584139
+      "name": "Nectarlink-0.1.7-nightly.1-android.apk",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.1/Nectarlink-0.1.7-nightly.1-android.apk",
+      "sha256": "832f55f52e55133ad781be21cef59dd1f7018379423bbdbcd8f4e59150bf766b",
+      "size": 55225336
     },
     {
-      "name": "Nectarlink-0.1.6-nightly.14-arm64-setup.exe",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6-nightly.14/Nectarlink-0.1.6-nightly.14-arm64-setup.exe",
-      "sha256": "2ad6e89a4e8cca302f7ab07622b90d9abee8dd06dff586c771775d27ef580d32",
-      "size": 42248349
+      "name": "Nectarlink-0.1.7-nightly.1-arm64-setup.exe",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.1/Nectarlink-0.1.7-nightly.1-arm64-setup.exe",
+      "sha256": "9c1d1aa31b959598957c7dc52996b217d0d5a4fe6cd6640f9fac462aa1a7cbbe",
+      "size": 47188573
     },
     {
-      "name": "Nectarlink-0.1.6-nightly.14-linux-x86_64.tar.gz",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6-nightly.14/Nectarlink-0.1.6-nightly.14-linux-x86_64.tar.gz",
-      "sha256": "c532712a2f9de0d257724b01ccbd638d807aab55b8205916caa43571c6ae2277",
-      "size": 76659799
+      "name": "Nectarlink-0.1.7-nightly.1-linux-aarch64-cli.tar.gz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.1/Nectarlink-0.1.7-nightly.1-linux-aarch64-cli.tar.gz",
+      "sha256": "706e6a2aa86a181cbaafae022319403b63979fc1c52bb95b873c41ac86980b0d",
+      "size": 12706346
     },
     {
-      "name": "Nectarlink-0.1.6-nightly.14-macos-arm64.dmg",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6-nightly.14/Nectarlink-0.1.6-nightly.14-macos-arm64.dmg",
-      "sha256": "0ce90a044cbaecd737943dedbe1519b331f13dc1ce3726d0a60c68bd259f1393",
-      "size": 87797347
+      "name": "Nectarlink-0.1.7-nightly.1-linux-x86_64.tar.gz",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.1/Nectarlink-0.1.7-nightly.1-linux-x86_64.tar.gz",
+      "sha256": "fb0ab77c7647b825d9c0b6cd44be1102fb40c23cee2f1c59328f2116bac59774",
+      "size": 83041138
     },
     {
-      "name": "Nectarlink-0.1.6-nightly.14-x64-setup.exe",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6-nightly.14/Nectarlink-0.1.6-nightly.14-x64-setup.exe",
-      "sha256": "ebdfd33e0cbb5ba0686285dbc0b55647e9b13919403021334f544df45e9e9a22",
-      "size": 46028929
+      "name": "Nectarlink-0.1.7-nightly.1-macos-arm64.dmg",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.1/Nectarlink-0.1.7-nightly.1-macos-arm64.dmg",
+      "sha256": "21de8de3df153ecc987dc993c912fa478165ae73208e91a1b664defca5cfa2a7",
+      "size": 95954614
     },
     {
-      "name": "Nectarlink-0.1.6-nightly.14-x86_64.AppImage",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6-nightly.14/Nectarlink-0.1.6-nightly.14-x86_64.AppImage",
-      "sha256": "9be2d6eadc21a12fdfac7589f2b78db061ee10adcd4cdc27db05af3834326dbe",
-      "size": 68401656
+      "name": "Nectarlink-0.1.7-nightly.1-x64-setup.exe",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.1/Nectarlink-0.1.7-nightly.1-x64-setup.exe",
+      "sha256": "2e81b6d1b7cab83b10d3f5077bb24d580827bd003f052c4ae64ed23b77100f67",
+      "size": 51431542
+    },
+    {
+      "name": "Nectarlink-0.1.7-nightly.1-x86_64.AppImage",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.1/Nectarlink-0.1.7-nightly.1-x86_64.AppImage",
+      "sha256": "4f0a8e5b0ec0b415134e4d6fb1a35a931d0aa6337ab8530afe80870838161e7e",
+      "size": 73456120
     },
     {
       "name": "install.sh",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6-nightly.14/install.sh",
-      "sha256": "9c327aa6c7c5d81d037ce0ad2466791d947d01f54c9f7466710977bd4b41c5a8",
-      "size": 23903
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.1/install.sh",
+      "sha256": "5ba19f55b857478fb6dfd27cc67e5e08b0d1e39dd7d28384f4ee48d21b2b9942",
+      "size": 24064
     },
     {
-      "name": "nectarlink-0.1.6-nightly.14-1.x86_64.rpm",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6-nightly.14/nectarlink-0.1.6-nightly.14-1.x86_64.rpm",
-      "sha256": "e1a2c91a88fe48f541119aece83f540a2ff7aed95c537e5362f1eda2779f696e",
-      "size": 75113212
+      "name": "nectarlink-0.1.7-nightly.1-1.x86_64.rpm",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.1/nectarlink-0.1.7-nightly.1-1.x86_64.rpm",
+      "sha256": "6b9ce3ab4075d8a8055201eded60f5c4d1f8b79d46c5eb1be44f0bfa1a328d77",
+      "size": 80808623
     },
     {
-      "name": "nectarlink_0.1.6-nightly.14_amd64.deb",
-      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.6-nightly.14/nectarlink_0.1.6-nightly.14_amd64.deb",
-      "sha256": "ded42551db0bc5a89d329ed55716ff7100cc383211cf358bb49f635d6b915eee",
-      "size": 54925530
+      "name": "nectarlink_0.1.7-nightly.1_amd64.deb",
+      "url": "https://github.com/thtbee/nectarlink/releases/download/v0.1.7-nightly.1/nectarlink_0.1.7-nightly.1_amd64.deb",
+      "sha256": "4dce8d4302bd72ff1d652b8b90566e76a6b106c1589f85c97be644239da844e7",
+      "size": 58875310
     }
   ]
 }
