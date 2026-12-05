@@ -178,6 +178,8 @@
     <string name="action_select_photos">Zezwól na wszystkie</string>
     <string name="transfer_too_many">Ten folder zawiera zbyt wiele plików, aby wysłać je jednocześnie.</string>
     <string name="transfers_title">Przesyłanie plików</string>
+    <string name="transfers_clear">Wyczyść</string>
+    <string name="transfers_clear_description">Wyczyść zakończone przesyłania</string>
     <string name="transfer_sending">Wysyłanie do %1$s</string>
     <string name="transfer_receiving">Odbieranie z %1$s</string>
     <string name="transfer_waiting">Oczekiwanie na %1$s</string>
@@ -921,6 +923,8 @@
     <string name="remote_input_requested_text">Włącz opcję „NectarLink: sterowanie z komputera” w ustawieniach ułatwień dostępu, aby używać myszy i klawiatury komputera na tym telefonie.</string>
     <string name="permissions_setup_title">Uprawnienia i konfiguracja (pozostało: %1$d)</string>
     <string name="permissions_setup_subtitle">Powiadomienia, rozmowy, wiadomości, zdjęcia i działanie w tle</string>
+    <string name="permissions_setup_hide">Ukryj kartę konfiguracji</string>
+    <string name="permissions_setup_hidden_snackbar">Karta konfiguracji ukryta. Ustawienia › Uprawnienia nadal pokazują wszystko.</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Pokaż</string>
     <string name="clipboard_preview_hide">Ukryj</string>

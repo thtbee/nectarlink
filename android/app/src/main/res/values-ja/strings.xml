@@ -175,6 +175,8 @@
     <string name="action_select_photos">すべて許可</string>
     <string name="transfer_too_many">そのフォルダには、一度に送信するにはファイルが多すぎます。</string>
     <string name="transfers_title">転送</string>
+    <string name="transfers_clear">クリア</string>
+    <string name="transfers_clear_description">完了した転送をクリア</string>
     <string name="transfer_sending">%1$s へ送信</string>
     <string name="transfer_receiving">%1$sから受信中</string>
     <string name="transfer_waiting">%1$s を待機中</string>
@@ -900,6 +902,8 @@
     <string name="remote_input_requested_text">「ユーザー補助」の「NectarLink：PCから操作」をオンにすると、このスマートフォンでPCのマウスとキーボードが使用できるようになります。</string>
     <string name="permissions_setup_title">権限と設定（残り %1$d）</string>
     <string name="permissions_setup_subtitle">通知、通話、テキストメッセージ、写真、およびバックグラウンドアクセス</string>
+    <string name="permissions_setup_hide">設定カードを非表示</string>
+    <string name="permissions_setup_hidden_snackbar">設定カードを非表示にしました。設定 › 権限 ではすべて確認できます。</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">表示</string>
     <string name="clipboard_preview_hide">非表示</string>

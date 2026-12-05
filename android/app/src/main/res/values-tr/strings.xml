@@ -176,6 +176,8 @@
     <string name="action_select_photos">Tümüne izin ver</string>
     <string name="transfer_too_many">Bu klasörde bir kerede gönderilemeyecek kadar çok dosya var.</string>
     <string name="transfers_title">Aktarımlar</string>
+    <string name="transfers_clear">Temizle</string>
+    <string name="transfers_clear_description">Tamamlanan aktarımları temizle</string>
     <string name="transfer_sending">%1$s cihazına gönderiliyor</string>
     <string name="transfer_receiving">%1$s cihazından alınıyor</string>
     <string name="transfer_waiting">%1$s bekleniyor</string>
@@ -907,6 +909,8 @@
     <string name="remote_input_requested_text">Bilgisayarınızın fare ve klavyesini bu telefonda kullanmak için Erişilebilirlik bölümünde “NectarLink: bilgisayarınızdan kontrol” seçeneğini açın.</string>
     <string name="permissions_setup_title">İzinler ve kurulum (%1$d kaldı)</string>
     <string name="permissions_setup_subtitle">Bildirimler, aramalar, mesajlar, fotoğraflar ve arka plan erişimi</string>
+    <string name="permissions_setup_hide">Kurulum kartını gizle</string>
+    <string name="permissions_setup_hidden_snackbar">Kurulum kartı gizlendi. Ayarlar › İzinler hâlâ her şeyi gösterir.</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Göster</string>
     <string name="clipboard_preview_hide">Gizle</string>

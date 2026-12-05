@@ -178,6 +178,8 @@
     <string name="action_select_photos">Дозволити всі</string>
     <string name="transfer_too_many">У цій папці забагато файлів, щоб надіслати за раз.</string>
     <string name="transfers_title">Передачі</string>
+    <string name="transfers_clear">Очистити</string>
+    <string name="transfers_clear_description">Очистити завершені передавання</string>
     <string name="transfer_sending">Надсилання на %1$s</string>
     <string name="transfer_receiving">Отримання з %1$s</string>
     <string name="transfer_waiting">Чекаємо на %1$s</string>
@@ -921,6 +923,8 @@
     <string name="remote_input_requested_text">Увімкніть «NectarLink: керування з ПК» у спеціальних можливостях, щоб користуватися мишею й клавіатурою ПК на цьому телефоні.</string>
     <string name="permissions_setup_title">Дозволи й налаштування (лишилося %1$d)</string>
     <string name="permissions_setup_subtitle">Сповіщення, дзвінки, SMS, фото й робота у фоні</string>
+    <string name="permissions_setup_hide">Сховати картку налаштування</string>
+    <string name="permissions_setup_hidden_snackbar">Картку налаштування сховано. У Налаштування › Дозволи досі видно все.</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Показати</string>
     <string name="clipboard_preview_hide">Сховати</string>

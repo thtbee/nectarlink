@@ -141,6 +141,8 @@
     <string name="mirror_allow_pc_control">Izinkan kendali mouse PC</string>
     <string name="permissions_setup_title">Izin &amp; penyiapan (%1$d tersisa)</string>
     <string name="permissions_setup_subtitle">Notifikasi, panggilan, pesan teks, foto, dan akses latar belakang</string>
+    <string name="permissions_setup_hide">Sembunyikan kartu penyiapan</string>
+    <string name="permissions_setup_hidden_snackbar">Kartu penyiapan disembunyikan. Setelan › Izin tetap menampilkan semuanya.</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Tampilkan</string>
     <string name="clipboard_preview_hide">Sembunyikan</string>
@@ -1428,6 +1430,8 @@
     <string name="action_select_photos">Izinkan semua</string>
     <string name="transfer_too_many">Folder tersebut berisi terlalu banyak file untuk dikirim sekaligus.</string>
     <string name="transfers_title">Transfer</string>
+    <string name="transfers_clear">Hapus</string>
+    <string name="transfers_clear_description">Hapus transfer yang selesai</string>
     <string name="transfer_sending">Mengirim ke %1$s</string>
     <string name="transfer_receiving">Menerima dari %1$s</string>
     <string name="transfer_waiting">Menunggu %1$s</string>

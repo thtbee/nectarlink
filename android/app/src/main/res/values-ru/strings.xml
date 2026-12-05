@@ -172,6 +172,8 @@
     <string name="action_select_photos">Разрешить все</string>
     <string name="transfer_too_many">В этой папке слишком много файлов, чтобы отправить за раз.</string>
     <string name="transfers_title">Передачи</string>
+    <string name="transfers_clear">Очистить</string>
+    <string name="transfers_clear_description">Очистить завершённые передачи</string>
     <string name="transfer_sending">Отправка на %1$s</string>
     <string name="transfer_receiving">Получение с %1$s</string>
     <string name="transfer_waiting">Ожидание %1$s</string>
@@ -863,6 +865,8 @@
     <string name="remote_input_requested_text">Включите «NectarLink: управление с ПК» в специальных возможностях, чтобы мышь и клавиатура ПК работали на этом телефоне.</string>
     <string name="permissions_setup_title">Разрешения и настройка (осталось: %1$d)</string>
     <string name="permissions_setup_subtitle">Уведомления, вызовы, сообщения, фото и работа в фоне</string>
+    <string name="permissions_setup_hide">Скрыть карточку настройки</string>
+    <string name="permissions_setup_hidden_snackbar">Карточка настройки скрыта. В Настройки › Разрешения по-прежнему видно всё.</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Показать</string>
     <string name="clipboard_preview_hide">Скрыть</string>

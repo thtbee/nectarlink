@@ -176,6 +176,8 @@
     <string name="action_select_photos">Alle erlauben</string>
     <string name="transfer_too_many">Dieser Ordner enthält zu viele Dateien, um sie auf einmal zu senden.</string>
     <string name="transfers_title">Übertragungen</string>
+    <string name="transfers_clear">Löschen</string>
+    <string name="transfers_clear_description">Abgeschlossene Übertragungen löschen</string>
     <string name="transfer_sending">Sende an %1$s</string>
     <string name="transfer_receiving">Empfange von %1$s</string>
     <string name="transfer_waiting">Warte auf %1$s</string>
@@ -908,6 +910,8 @@
     <string name="remote_input_requested_text">Aktiviere „NectarLink: Steuerung vom PC“ in den Bedienungshilfen, um Maus und Tastatur deines PCs auf diesem Gerät zu nutzen.</string>
     <string name="permissions_setup_title">Berechtigungen &amp; Einrichtung (%1$d offen)</string>
     <string name="permissions_setup_subtitle">Benachrichtigungen, Anrufe, SMS, Fotos und Hintergrundzugriff</string>
+    <string name="permissions_setup_hide">Einrichtungskarte ausblenden</string>
+    <string name="permissions_setup_hidden_snackbar">Einrichtungskarte ausgeblendet. Einstellungen › Berechtigungen zeigt weiter alles.</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Anzeigen</string>
     <string name="clipboard_preview_hide">Ausblenden</string>

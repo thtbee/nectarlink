@@ -179,6 +179,8 @@
     <string name="action_select_photos">Permitir todo</string>
     <string name="transfer_too_many">Esa carpeta tiene demasiados archivos para enviar a la vez.</string>
     <string name="transfers_title">Transferencias</string>
+    <string name="transfers_clear">Borrar</string>
+    <string name="transfers_clear_description">Borrar transferencias terminadas</string>
     <string name="transfer_sending">Enviando a %1$s</string>
     <string name="transfer_receiving">Recibiendo de %1$s</string>
     <string name="transfer_waiting">Esperando a %1$s</string>
@@ -916,6 +918,8 @@
     <string name="remote_input_requested_text">Activa “NectarLink: control desde tu PC” en Accesibilidad para usar el ratón y el teclado del PC en este teléfono.</string>
     <string name="permissions_setup_title">Permisos y configuración (quedan %1$d)</string>
     <string name="permissions_setup_subtitle">Notificaciones, llamadas, mensajes de texto, fotos y acceso en segundo plano</string>
+    <string name="permissions_setup_hide">Ocultar la tarjeta de configuración</string>
+    <string name="permissions_setup_hidden_snackbar">Tarjeta de configuración oculta. Ajustes › Permisos sigue mostrándolo todo.</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Mostrar</string>
     <string name="clipboard_preview_hide">Ocultar</string>

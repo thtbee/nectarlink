@@ -173,6 +173,8 @@
 <string name="action_select_photos">Cho phép tất cả</string>
 <string name="transfer_too_many">Thư mục đó có quá nhiều tệp để gửi cùng lúc.</string>
 <string name="transfers_title">Chuyển tệp</string>
+    <string name="transfers_clear">Xóa</string>
+    <string name="transfers_clear_description">Xóa các lần chuyển đã xong</string>
 <string name="transfer_sending">Đang gửi tới %1$s</string>
 <string name="transfer_receiving">Đang nhận từ %1$s</string>
 <string name="transfer_waiting">Đang chờ %1$s</string>
@@ -880,6 +882,8 @@
 <string name="remote_input_requested_text">Bật “NectarLink: control from your PC” trong Trợ năng để dùng chuột và bàn phím của PC trên điện thoại này.</string>
 <string name="permissions_setup_title">Quyền &amp; thiết lập (còn %1$d)</string>
 <string name="permissions_setup_subtitle">Thông báo, cuộc gọi, tin nhắn, ảnh và truy cập nền</string>
+    <string name="permissions_setup_hide">Ẩn thẻ thiết lập</string>
+    <string name="permissions_setup_hidden_snackbar">Đã ẩn thẻ thiết lập. Cài đặt › Quyền vẫn liệt kê mọi thứ.</string>
 <string name="clipboard_preview_hidden">••••••••••••</string>
 <string name="clipboard_preview_reveal">Hiện</string>
 <string name="clipboard_preview_hide">Ẩn</string>

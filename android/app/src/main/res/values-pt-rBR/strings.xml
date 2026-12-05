@@ -176,6 +176,8 @@
     <string name="action_select_photos">Permitir acesso a todas</string>
     <string name="transfer_too_many">Essa pasta tem muitos arquivos para enviar de uma vez.</string>
     <string name="transfers_title">Transferências</string>
+    <string name="transfers_clear">Limpar</string>
+    <string name="transfers_clear_description">Limpar transferências concluídas</string>
     <string name="transfer_sending">Enviando para %1$s</string>
     <string name="transfer_receiving">Recebendo de %1$s</string>
     <string name="transfer_waiting">Aguardando %1$s</string>
@@ -908,6 +910,8 @@
     <string name="remote_input_requested_text">Ative “NectarLink: controle pelo PC” em Acessibilidade para usar o mouse e o teclado do PC neste celular.</string>
     <string name="permissions_setup_title">Permissões e configuração (faltam %1$d)</string>
     <string name="permissions_setup_subtitle">Notificações, chamadas, mensagens, fotos e acesso em segundo plano</string>
+    <string name="permissions_setup_hide">Ocultar o cartão de configuração</string>
+    <string name="permissions_setup_hidden_snackbar">Cartão de configuração oculto. Configurações › Permissões continua mostrando tudo.</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Mostrar</string>
     <string name="clipboard_preview_hide">Ocultar</string>

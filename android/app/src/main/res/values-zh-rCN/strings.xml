@@ -170,6 +170,8 @@
     <string name="action_select_photos">允许全部</string>
     <string name="transfer_too_many">该文件夹中的文件太多，无法一次发送。</string>
     <string name="transfers_title">传输</string>
+    <string name="transfers_clear">清除</string>
+    <string name="transfers_clear_description">清除已完成的传输</string>
     <string name="transfer_sending">正在发送到 %1$s</string>
     <string name="transfer_receiving">正在接收来自 %1$s 的文件</string>
     <string name="transfer_waiting">正在等待 %1$s</string>
@@ -848,6 +850,8 @@
     <string name="remote_input_requested_text">在无障碍中开启“NectarLink：从电脑控制”，即可在此手机上使用电脑的鼠标和键盘。</string>
     <string name="permissions_setup_title">权限与设置（还剩 %1$d 项）</string>
     <string name="permissions_setup_subtitle">通知、通话、短信、照片和后台访问权限</string>
+    <string name="permissions_setup_hide">隐藏设置卡片</string>
+    <string name="permissions_setup_hidden_snackbar">已隐藏设置卡片。设置 › 权限 中仍会列出全部内容。</string>
     <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">显示</string>
     <string name="clipboard_preview_hide">隐藏</string>
