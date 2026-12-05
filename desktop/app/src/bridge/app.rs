@@ -1253,6 +1253,9 @@ impl cxx_qt::Initialize for qobject::AppController {
             .release();
         self.as_mut().set_can_update(crate::updater::can_update());
         self.as_mut().set_can_install_unattended(crate::updater::can_install_unattended());
+        if let Some(note) = crate::updater::external_update_note() {
+            self.as_mut().set_update_status(QString::from(&note));
+        }
         self.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
         // Nothing downloading yet (0 would show an empty bar).
         self.as_mut().set_update_progress(-1.0);

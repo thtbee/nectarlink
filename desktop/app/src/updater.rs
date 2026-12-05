@@ -370,11 +370,26 @@ pub fn set_machine_auto(on: bool, chosen: bool) {
 }
 
 /// Whether this copy updates itself (an installed one, not a build run
-/// from its folder). Not on macOS yet: nothing there picks a Mac build or
-/// installs one, so a check would always say it's up to date.
+/// from its folder or managed by an external Linux package manager). Not on
+/// macOS yet: nothing there picks a Mac build or installs one, so a check
+/// would always say it's up to date.
 pub fn can_update() -> bool {
+    #[cfg(target_os = "linux")]
+    if detect_linux_install_kind() == LinuxInstallKind::ExternallyManaged {
+        return false;
+    }
     cfg!(any(windows, target_os = "linux"))
         && std::env::current_exe().is_ok_and(|exe| autostart::is_installed(&exe))
+}
+
+/// Explanation shown in Settings when this Linux copy is owned by a package
+/// manager NectarLink doesn't update itself (such as AUR/pacman, Nix or Flatpak).
+pub fn external_update_note() -> Option<String> {
+    #[cfg(target_os = "linux")]
+    if detect_linux_install_kind() == LinuxInstallKind::ExternallyManaged {
+        return Some(tr!("Updater", "Updates for this copy come from your package manager."));
+    }
+    None
 }
 
 /// Whether an update can also install by itself at a quiet moment, with no
@@ -653,36 +668,88 @@ const TARBALL_SUFFIXES: &[&str] =
 const RPM_SUFFIXES: &[&str] =
     if cfg!(target_arch = "aarch64") { &[".aarch64.rpm"] } else { &[".x86_64.rpm"] };
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", test))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum LinuxInstallKind {
     AppImage,
     Deb,
     Rpm,
     Tarball,
+    /// Owned by a package manager we don't build packages for (AUR/pacman,
+    /// Nix, Flatpak, or another distro package under `/usr`). Installing a
+    /// tarball beside it would drop a second copy in `/opt/nectarlink` and
+    /// relaunch the old binary.
+    ExternallyManaged,
 }
 
-#[cfg(target_os = "linux")]
-fn detect_linux_install_kind() -> LinuxInstallKind {
-    if std::env::var_os("APPIMAGE").is_some() {
+#[cfg(any(target_os = "linux", test))]
+fn classify_linux_install(
+    has_appimage: bool,
+    resolved_exe: Option<&str>,
+    has_dpkg: bool,
+    has_rpm: bool,
+    pacman_owned: bool,
+    is_flatpak: bool,
+) -> LinuxInstallKind {
+    if has_appimage {
         return LinuxInstallKind::AppImage;
     }
-    if let Ok(exe) = std::env::current_exe() {
-        let resolved = std::fs::canonicalize(&exe).unwrap_or(exe);
-        if resolved.starts_with("/opt/nectarlink")
-            || resolved.parent().and_then(|p| p.file_name()).is_some_and(|n| n == "nectarlink-app")
+    if is_flatpak || pacman_owned {
+        return LinuxInstallKind::ExternallyManaged;
+    }
+    if let Some(path) = resolved_exe {
+        if path.starts_with("/nix/store/") {
+            return LinuxInstallKind::ExternallyManaged;
+        }
+        if path.starts_with("/opt/nectarlink")
+            || Path::new(path).parent().and_then(|p| p.file_name()).is_some_and(|n| n == "nectarlink-app")
         {
             return LinuxInstallKind::Tarball;
         }
     }
-    if Path::new("/var/lib/dpkg/info/nectarlink.list").is_file() {
+    if has_dpkg {
         return LinuxInstallKind::Deb;
     }
-    if rpm_installed() {
+    if has_rpm {
         return LinuxInstallKind::Rpm;
+    }
+    if let Some(path) = resolved_exe
+        && path.starts_with("/usr/")
+        && !path.starts_with("/usr/local/")
+    {
+        return LinuxInstallKind::ExternallyManaged;
     }
     // No package owns this copy: it came from the tarball, wherever it was unpacked.
     LinuxInstallKind::Tarball
+}
+
+#[cfg(target_os = "linux")]
+fn detect_linux_install_kind() -> LinuxInstallKind {
+    let resolved = std::env::current_exe().ok().map(|exe| std::fs::canonicalize(&exe).unwrap_or(exe));
+    let resolved_str = resolved.as_ref().map(|p| p.to_string_lossy());
+    let pacman_owned = resolved.as_deref().is_some_and(pacman_owns);
+    classify_linux_install(
+        std::env::var_os("APPIMAGE").is_some(),
+        resolved_str.as_deref(),
+        Path::new("/var/lib/dpkg/info/nectarlink.list").is_file(),
+        rpm_installed(),
+        pacman_owned,
+        Path::new("/.flatpak-info").is_file(),
+    )
+}
+
+/// Whether `pacman` owns `path` (e.g. an Arch / CachyOS AUR install like `nectarlink-bin`).
+#[cfg(target_os = "linux")]
+fn pacman_owns(path: &Path) -> bool {
+    Path::new("/var/lib/pacman").is_dir()
+        && std::process::Command::new("pacman")
+            .args(["-Qoq"])
+            .arg(path)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success())
 }
 
 /// Whether the `nectarlink` RPM package is installed.
@@ -704,6 +771,7 @@ fn linux_suffixes(kind: LinuxInstallKind) -> &'static [&'static str] {
         LinuxInstallKind::Deb => DEB_SUFFIXES,
         LinuxInstallKind::Rpm => RPM_SUFFIXES,
         LinuxInstallKind::Tarball => TARBALL_SUFFIXES,
+        LinuxInstallKind::ExternallyManaged => &[],
     }
 }
 
@@ -2010,7 +2078,120 @@ mod tests {
             let mut no_appimage = feed9();
             no_appimage.files.retain(|f| !f.name.ends_with(".AppImage"));
             assert!(pick(&no_appimage, LinuxInstallKind::AppImage).is_none());
+            // Externally managed packages (AUR/pacman, Nix, Flatpak) never pull a tarball.
+            assert!(pick(&feed9(), LinuxInstallKind::ExternallyManaged).is_none());
         }
+    }
+
+    #[test]
+    fn linux_install_kind_treats_aur_and_system_packages_as_externally_managed() {
+        // AUR nectarlink-bin unpacks the .deb into /usr/lib/nectarlink without dpkg.
+        assert_eq!(
+            classify_linux_install(
+                false,
+                Some("/usr/lib/nectarlink/nectarlink-desktop"),
+                false,
+                false,
+                true,
+                false
+            ),
+            LinuxInstallKind::ExternallyManaged
+        );
+        // Even without pacman, a /usr copy not owned by dpkg or rpm isn't a tarball.
+        assert_eq!(
+            classify_linux_install(
+                false,
+                Some("/usr/lib/nectarlink/nectarlink-desktop"),
+                false,
+                false,
+                false,
+                false
+            ),
+            LinuxInstallKind::ExternallyManaged
+        );
+        // A pacman-owned package placed in /opt/nectarlink still belongs to pacman.
+        assert_eq!(
+            classify_linux_install(
+                false,
+                Some("/opt/nectarlink/nectarlink-desktop"),
+                false,
+                false,
+                true,
+                false
+            ),
+            LinuxInstallKind::ExternallyManaged
+        );
+        assert_eq!(
+            classify_linux_install(
+                false,
+                Some("/nix/store/abc-nectarlink/bin/nectarlink-desktop"),
+                false,
+                false,
+                false,
+                false
+            ),
+            LinuxInstallKind::ExternallyManaged
+        );
+        assert_eq!(
+            classify_linux_install(false, Some("/app/bin/nectarlink-desktop"), false, false, false, true),
+            LinuxInstallKind::ExternallyManaged
+        );
+        // Official installs still pick their matching updater.
+        assert_eq!(
+            classify_linux_install(
+                true,
+                Some("/tmp/.mount_Nectar/usr/bin/nectarlink-desktop"),
+                false,
+                false,
+                false,
+                false
+            ),
+            LinuxInstallKind::AppImage
+        );
+        assert_eq!(
+            classify_linux_install(
+                false,
+                Some("/usr/lib/nectarlink/nectarlink-desktop"),
+                true,
+                false,
+                false,
+                false
+            ),
+            LinuxInstallKind::Deb
+        );
+        assert_eq!(
+            classify_linux_install(
+                false,
+                Some("/usr/lib/nectarlink/nectarlink-desktop"),
+                false,
+                true,
+                false,
+                false
+            ),
+            LinuxInstallKind::Rpm
+        );
+        assert_eq!(
+            classify_linux_install(
+                false,
+                Some("/opt/nectarlink/nectarlink-desktop"),
+                false,
+                false,
+                false,
+                false
+            ),
+            LinuxInstallKind::Tarball
+        );
+        assert_eq!(
+            classify_linux_install(
+                false,
+                Some("/home/user/.local/share/nectarlink-app/nectarlink-desktop"),
+                false,
+                false,
+                false,
+                false
+            ),
+            LinuxInstallKind::Tarball
+        );
     }
 
     #[test]
