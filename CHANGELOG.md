@@ -548,6 +548,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Dragging a photo out of Photos no longer crashes on the first try.** Starting an external file
+  drag now unwinds the tile's pointer handler first, guards against re-entrant drags, and decodes
+  only a small drag thumbnail instead of loading the full camera photo on the UI thread
+  ([#1143](https://github.com/thtbee/nectarlink/issues/1143)).
 - **Windows 11 backdrops in Fluent, Glass, Graphite and Bloom, plus Glass with AMOLED.** Turning
   on AMOLED with the Monochrome seed no longer leaks into Fluent or turns off Fluent's **Mica**,
   **Mica Alt** and **Acrylic** backdrops, and Fluent's page area no longer draws an extra tinted

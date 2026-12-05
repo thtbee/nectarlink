@@ -2220,7 +2220,11 @@ Item {
                             page.startBand(mapToItem(grid.contentItem, pressPos.x, pressPos.y))
                             page.moveBand(mapToItem(grid, ev.x, ev.y))
                         } else {
-                            Photos.startDrag(tile.itemId)
+                            // Unwind MouseArea::onPositionChanged before starting the nested
+                            // OS drag loop so a concurrent gallery refresh cannot recycle this
+                            // delegate mid-delivery (#1143).
+                            const dragId = tile.itemId
+                            Qt.callLater(() => Photos.startDrag(dragId))
                         }
                     }
                 }

@@ -500,6 +500,21 @@ void trim_memory_caches()
 
 bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
 {
+    QGuiApplication *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance());
+    if (!app || QThread::currentThread() != app->thread())
+        return false;
+    // QDrag::exec runs a nested OS event loop; refuse re-entrant calls so a
+    // second drag cannot tear down Qt's active QDragManager (#1143).
+    static bool inDrag = false;
+    if (inDrag)
+        return false;
+    struct DragGuard {
+        bool &flag;
+        ~DragGuard() { flag = false; }
+    };
+    inDrag = true;
+    DragGuard guard { inDrag };
+
     const QString path = QString::fromUtf8(file_path.data(), static_cast<qsizetype>(file_path.size())).trimmed();
     const QString text = QString::fromUtf8(text_fallback.data(), static_cast<qsizetype>(text_fallback.size()));
     if (path.isEmpty() && text.isEmpty())
@@ -509,10 +524,22 @@ bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
     QPixmap dragPixmap;
     if (!path.isEmpty() && QFileInfo::exists(path)) {
         mime->setUrls({QUrl::fromLocalFile(path)});
-        QImage img(path);
-        if (!img.isNull()) {
-            mime->setImageData(img);
-            dragPixmap = QPixmap::fromImage(img.scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        // Decode only a small drag preview instead of a full multi-megapixel
+        // camera image on the GUI thread; targets receive the original file URL.
+        QImageReader reader(path);
+        reader.setAutoTransform(true);
+        const QSize srcSize = reader.size();
+        if (srcSize.isValid()) {
+            QSize thumbSize = srcSize;
+            thumbSize.scale(96, 96, Qt::KeepAspectRatio);
+            if (!thumbSize.isEmpty())
+                reader.setScaledSize(thumbSize);
+        }
+        QImage preview = reader.read();
+        if (!preview.isNull()) {
+            if (preview.width() > 96 || preview.height() > 96)
+                preview = preview.scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            dragPixmap = QPixmap::fromImage(preview);
         }
     } else if (!text.isEmpty()) {
         mime->setText(text);
@@ -521,7 +548,10 @@ bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
         return false;
     }
 
-    QDrag drag(QGuiApplication::instance());
+    QObject *dragSource = QGuiApplication::focusWindow();
+    if (!dragSource)
+        dragSource = app;
+    QDrag drag(dragSource);
     drag.setMimeData(mime);
     if (!dragPixmap.isNull())
         drag.setPixmap(dragPixmap);
