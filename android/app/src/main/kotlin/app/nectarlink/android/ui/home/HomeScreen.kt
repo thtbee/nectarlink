@@ -1385,9 +1385,7 @@ internal fun PermissionsSetupCard(
                         text = stringResource(R.string.background_text),
                         guide = oemGuide,
                         secondaryLabel = stringResource(R.string.battery_open_oem_settings),
-                        onSecondary = {
-                            runCatching { context.startActivity(BackgroundAccess.oemSettingsIntent(context)) }
-                        },
+                        onSecondary = { BackgroundAccess.openOemSettings(context) },
                     ) {
                         runCatching { context.startActivity(BackgroundAccess.requestIntent(context)) }
                     }

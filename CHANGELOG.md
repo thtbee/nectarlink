@@ -529,6 +529,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Battery settings on the phone falls back reliably on Android 11+ and restricted OEM screens.**
+  Tapping **Battery settings** now tries each OEM screen directly and falls through to the next
+  candidate or App info if a screen isn't visible or isn't exported, instead of skipping working
+  screens or doing nothing. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1121](https://github.com/thtbee/nectarlink/pull/1121)).
 - **Choosing another Phone picture mode clears a previous custom-image error.** After picking an
   over-sized or unreadable custom image in **Settings › Appearance › Phone picture**, switching to
   **Theme** or **Phone's wallpaper** (or clicking the active option again) now clears the error

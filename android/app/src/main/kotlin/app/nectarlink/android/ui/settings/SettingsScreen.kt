@@ -1793,9 +1793,7 @@ private fun BackgroundBatteryAccess(unrestricted: Boolean) {
                     Text(stringResource(R.string.action_allow))
                 }
             } else {
-                OutlinedButton(onClick = {
-                    runCatching { context.startActivity(BackgroundAccess.oemSettingsIntent(context)) }
-                }) {
+                OutlinedButton(onClick = { BackgroundAccess.openOemSettings(context) }) {
                     Text(stringResource(R.string.battery_open_oem_settings))
                 }
             }
@@ -1808,9 +1806,7 @@ private fun BackgroundBatteryAccess(unrestricted: Boolean) {
             )
         }
         if (!unrestricted) {
-            OutlinedButton(onClick = {
-                runCatching { context.startActivity(BackgroundAccess.oemSettingsIntent(context)) }
-            }) {
+            OutlinedButton(onClick = { BackgroundAccess.openOemSettings(context) }) {
                 Text(stringResource(R.string.battery_open_oem_settings))
             }
         }
