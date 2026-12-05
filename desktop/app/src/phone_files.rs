@@ -533,11 +533,33 @@ struct State {
     untrashable: Vec<String>,
     /// Why the path typed in the path bar wasn't opened ("" for nothing to say).
     path_problem: String,
+    /// Bumped by each path typed and by opening another folder, so the answer
+    /// to a path typed earlier neither opens it nor says it's missing.
+    typed: u64,
     /// Copies Open brought over in this run: (phone, path) -> (size, modified, copy).
     opened: HashMap<(DeviceId, String), (u64, i64, PathBuf)>,
 }
 
 impl State {
+    /// A path was typed: its number, which answers to earlier ones no longer match.
+    fn ask_typed(&mut self) -> u64 {
+        self.typed = self.typed.wrapping_add(1);
+        self.typed
+    }
+
+    /// Another folder is being opened (a refresh of the one shown isn't):
+    /// a path typed before it is no longer wanted.
+    fn navigated(&mut self, path: &str, quiet: bool) {
+        if !(quiet && self.folder.path == path) {
+            self.typed = self.typed.wrapping_add(1);
+        }
+    }
+
+    /// Whether the answer to path `typed` asked on `generation` still counts.
+    fn typed_still_wanted(&self, generation: u64, typed: u64) -> bool {
+        self.generation == generation && self.typed == typed
+    }
+
     /// Lists the folder shown again from what's known.
     fn relist(&mut self) {
         let shown = shown_entries(&self.folder.path, &self.folder.entries, &self.options);
@@ -776,6 +798,7 @@ fn begin_listing(path: &str, quiet: bool) -> Option<(DeviceId, u64, u64)> {
         let device = s.device?;
         s.path_problem.clear();
         s.folder.visit += 1;
+        s.navigated(path, quiet);
         if quiet && s.folder.path == path {
             s.folder.refreshing = true;
         } else {
@@ -802,9 +825,10 @@ pub fn go_to_path(text: String) -> String {
     let Some(path) = typed_path(&text) else {
         return tr!("PhoneFiles", "That isn't a path on the phone. Try one like /DCIM/Camera.");
     };
-    let Some((device, generation, current)) = state(|s| {
+    let Some((device, generation, typed, current)) = state(|s| {
         s.path_problem.clear();
-        Some((s.device?, s.generation, s.folder.path.clone()))
+        let typed = s.ask_typed();
+        Some((s.device?, s.generation, typed, s.folder.path.clone()))
     }) else {
         return String::new();
     };
@@ -816,7 +840,8 @@ pub fn go_to_path(text: String) -> String {
     let Some(node) = core_host::node() else { return why(&Error::Offline) };
     core_host::spawn(async move {
         let result = node.storage_list(device, path.clone()).await;
-        if state(|s| s.generation) != generation {
+        // Another phone, another path typed or another folder opened since.
+        if !state(|s| s.typed_still_wanted(generation, typed)) {
             return;
         }
         match result {
@@ -834,7 +859,7 @@ pub fn go_to_path(text: String) -> String {
                     other => why(&other),
                 };
                 state(|s| {
-                    if s.generation == generation {
+                    if s.typed_still_wanted(generation, typed) {
                         s.path_problem = problem;
                     }
                 });
@@ -2118,6 +2143,23 @@ mod tests {
         assert_eq!(typed_path(&"a/".repeat(40)), None, "too deep");
         assert_eq!(shown_path("DCIM/Camera"), "/DCIM/Camera");
         assert_eq!(shown_path(""), "/");
+    }
+
+    #[test]
+    fn a_typed_path_answers_only_while_nothing_else_was_opened() {
+        let mut s =
+            State { folder: Folder { path: "/DCIM".into(), ..Folder::default() }, ..State::default() };
+        let first = s.ask_typed();
+        assert!(s.typed_still_wanted(0, first));
+        s.navigated("/DCIM", true);
+        assert!(s.typed_still_wanted(0, first), "a refresh of the folder shown leaves it");
+        let second = s.ask_typed();
+        assert!(!s.typed_still_wanted(0, first), "a second path typed replaces the first");
+        assert!(s.typed_still_wanted(0, second));
+        s.navigated("/Music", false);
+        assert!(!s.typed_still_wanted(0, second), "opening another folder replaces it");
+        let third = s.ask_typed();
+        assert!(!s.typed_still_wanted(1, third), "another phone drops it");
     }
 
     #[test]
