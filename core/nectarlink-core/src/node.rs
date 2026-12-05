@@ -3529,13 +3529,16 @@ impl Node {
                 drop(linux_cleanup);
             });
         }
-        if toggle == crate::storage::TOGGLE {
+        if toggle == crate::storage::TOGGLE && crate::storage::serves_phone_storage(&self.shared) {
             let mut st = self.shared.storage.lock().unwrap_or_else(|e| e.into_inner());
             if enabled {
                 st.clear_prompted(&peer);
             } else {
                 st.remove_peer(&peer);
             }
+        }
+        if toggle == crate::storage::REMOTE_FILES_TOGGLE && !enabled {
+            self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).remove_remote_peer(&peer);
         }
         if (toggle == crate::mirror::TOGGLE || toggle == crate::mirror::PC_MIRROR_TOGGLE) && !enabled {
             if toggle == crate::mirror::PC_MIRROR_TOGGLE {
