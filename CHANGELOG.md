@@ -529,6 +529,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Battery settings on the phone falls back reliably on Android 11+ and restricted OEM screens.**
+  Tapping **Battery settings** now tries each OEM screen directly and falls through to the next
+  candidate or App info if a screen isn't visible or isn't exported, instead of skipping working
+  screens or doing nothing.
 - **Long filenames no longer overlap the byte counter in Phone Files' transfer bar.** During an
   open, save, or upload in Files, the filename now elides cleanly before the `"X of Y"` progress
   label while the progress bar underneath keeps spanning the full row. Thanks to
