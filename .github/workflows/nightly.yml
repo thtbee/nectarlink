@@ -119,6 +119,10 @@ jobs:
           # The next number on the way to it (Android takes up to 998).
           last=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName \
             --jq "[.[].tagName | select(startswith(\"v$base-nightly.\")) | ltrimstr(\"v$base-nightly.\") | tonumber] | max // 0")
+          # A withdrawn nightly's release is gone but its tag stays: installs of
+          # it only update to a higher number, so never hand that one out again.
+          tagged=$(git ls-remote --tags origin "refs/tags/v$base-nightly.*" | sed -n "s|.*refs/tags/v$base-nightly\.\([0-9]*\)$|\1|p" | sort -n | tail -1)
+          [ -n "$tagged" ] && [ "$tagged" -gt "$last" ] && last=$tagged
           number=$((last + 1))
           [ "$number" -le 998 ] || { echo "::error::998 nightlies on the way to $base; release it first"; exit 1; }
           version="$base-nightly.$number"
