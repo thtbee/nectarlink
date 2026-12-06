@@ -555,6 +555,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Hardened Android native tombstone parser against corrupt protobuf lengths and symbol names.**
+  Malformed tombstones can no longer trigger an infinite loop in the varint length check or throw
+  uncaught integer-overflow and trailing-delimiter errors while demangling symbols.
 - **Dragging a photo out of Photos no longer crashes on the first try.** Starting an external file
   drag now unwinds the tile's pointer handler first, guards against re-entrant drags, and decodes
   only a small drag thumbnail instead of loading the full camera photo on the UI thread
