@@ -555,6 +555,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Lower Linux idle CPU and power draw from the virtual camera and Deck.** On Linux, the virtual
+  camera worker now pauses idle `v4l2loopback` placeholder writes when no app has the device open,
+  and Deck live-state refreshes only run when local media playback actually transitions instead of
+  on every metadata or position update. Thanks to [@Konakonai](https://github.com/Konakonai)
+  ([#1171](https://github.com/thtbee/nectarlink/pull/1171)).
 - **Opening Android's Accessibility settings from NectarLink now waits for Assist to be listed
   first.** Re-enabling the hidden `InputService` component and launching Accessibility settings in
   the same instant could race Android's `AccessibilityManager` reloading the service list (leaving
