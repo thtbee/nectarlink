@@ -555,9 +555,16 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Agent `devices.list` and `transfers.list` respect device allowlists and the Files toggle.**
+  Agents restricted to specific devices or devices with **Files** turned off no longer see other
+  paired devices or their file transfers through `devices.list` or `transfers.list`. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1148](https://github.com/thtbee/nectarlink/pull/1148)).
 - **Phone wallpaper JPEGs enforce pixel bounds before saving.** Incoming `wallpaper.image`
   payloads now verify their JPEG frame dimensions stay within `wallpaper::MAX_SIDE` (780 px) in
-  addition to the byte size cap, matching photo thumbnails and notification pictures.
+  addition to the byte size cap, matching photo thumbnails and notification pictures. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1147](https://github.com/thtbee/nectarlink/pull/1147)).
 - **Dragging a photo out of Photos no longer crashes on the first try.** Starting an external file
   drag now unwinds the tile's pointer handler first, guards against re-entrant drags, and decodes
   only a small drag thumbnail instead of loading the full camera photo on the UI thread
