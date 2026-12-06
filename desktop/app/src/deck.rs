@@ -300,14 +300,19 @@ pub async fn refresh_live_state() {
     }
 }
 
-/// Called by `crate::media::local_changed` when the PC's SMTC media sessions change.
-pub fn on_local_media_changed(players: &[nectarlink_core::MediaPlayer]) {
+fn update_local_media_playing(players: &[nectarlink_core::MediaPlayer]) -> bool {
     HAS_MEDIA_SESSION.store(!players.is_empty(), Ordering::Relaxed);
     let playing = players.iter().any(|p| p.playing);
-    MEDIA_PLAYING.store(playing, Ordering::Relaxed);
-    core_host::spawn(async {
-        refresh_live_state().await;
-    });
+    MEDIA_PLAYING.swap(playing, Ordering::Relaxed) != playing
+}
+
+/// Called by `crate::media::local_changed` when the PC's SMTC media sessions change.
+pub fn on_local_media_changed(players: &[nectarlink_core::MediaPlayer]) {
+    if update_local_media_playing(players) {
+        core_host::spawn(async {
+            refresh_live_state().await;
+        });
+    }
 }
 
 /// Returns the current [`DeckConfig`].
@@ -1117,5 +1122,33 @@ mod tests {
         assert_eq!(migrated, config);
         migrated.pages[0].tiles.remove(0);
         assert!(local_tile(&migrated, "tile_1").is_none());
+    }
+
+    #[test]
+    fn local_media_playing_change_only_triggers_on_transitions() {
+        let player = |playing| nectarlink_core::MediaPlayer {
+            id: "player.1".into(),
+            app: "Browser".into(),
+            title: Some("Track".into()),
+            artist: None,
+            album: None,
+            playing,
+            duration: None,
+            position: None,
+            actions: Vec::new(),
+            art_key: None,
+            art: None,
+        };
+
+        MEDIA_PLAYING.store(false, Ordering::Relaxed);
+        HAS_MEDIA_SESSION.store(false, Ordering::Relaxed);
+
+        assert!(!update_local_media_playing(&[player(false)]));
+        assert!(HAS_MEDIA_SESSION.load(Ordering::Relaxed));
+        assert!(update_local_media_playing(&[player(true)]));
+        assert!(!update_local_media_playing(&[player(true)]));
+        assert!(update_local_media_playing(&[player(false)]));
+        assert!(!update_local_media_playing(&[]));
+        assert!(!HAS_MEDIA_SESSION.load(Ordering::Relaxed));
     }
 }
