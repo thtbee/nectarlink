@@ -99,4 +99,27 @@ class NativeTombstoneTest {
         assertEquals("_RNvCs1234_7mycrate3foo", NativeTombstone.demangle("_RNvCs1234_7mycrate3foo"))
         assertEquals("abort", NativeTombstone.demangle("abort"))
     }
+
+    @Test(timeout = 1000)
+    fun malformedVarintAndSubmessageBoundsNeverLoopOrCrash() {
+        // 6-byte length-delimited field whose varint truncates to -6 in 32-bit Int: previously looped forever.
+        val looping = byteArrayOf(0x0A, 0xFA.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x0F)
+        assertEquals(emptyList<String>(), NativeTombstone.frames(looping))
+
+        // Int.MAX_VALUE length overflows next + length.toInt() negative.
+        val overflow = byteArrayOf(0x0A, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x07)
+        assertEquals(emptyList<String>(), NativeTombstone.frames(overflow))
+
+        // Truncated fixed64 (wire type 1) and fixed32 (wire type 5) stop cleanly.
+        assertEquals(emptyList<String>(), NativeTombstone.frames(byteArrayOf(0x09, 1, 2)))
+        assertEquals(emptyList<String>(), NativeTombstone.frames(byteArrayOf(0x0D, 1, 2)))
+    }
+
+    @Test
+    fun demangleLeavesMalformedOrOverflowingLengthsAsIs() {
+        assertEquals("_ZN99999999999aE", NativeTombstone.demangle("_ZN99999999999aE"))
+        assertEquals("_ZN2147483647aE", NativeTombstone.demangle("_ZN2147483647aE"))
+        assertEquals("_ZN2aE", NativeTombstone.demangle("_ZN2aE"))
+        assertEquals("_ZN0E", NativeTombstone.demangle("_ZN0E"))
+    }
 }
