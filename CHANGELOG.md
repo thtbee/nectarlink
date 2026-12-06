@@ -555,6 +555,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Hardened Android native tombstone parser against corrupt protobuf lengths and symbol names.**
+  Malformed tombstones can no longer trigger an infinite loop in the varint length check or throw
+  uncaught integer-overflow and trailing-delimiter errors while demangling symbols. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1150](https://github.com/thtbee/nectarlink/pull/1150)).
 - **Agent `devices.list` and `transfers.list` respect device allowlists and the Files toggle.**
   Agents restricted to specific devices or devices with **Files** turned off no longer see other
   paired devices or their file transfers through `devices.list` or `transfers.list`. Thanks to
