@@ -217,4 +217,12 @@ class PhoneClipboardTest {
         assertFalse(coercedCalled)
     }
 
+    @Test
+    fun `internal SendActivity launch flags exclude the trampoline task from Recents`() {
+        val flags = SendActivity.INTERNAL_LAUNCH_FLAGS
+        assertTrue((flags and android.content.Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+        assertTrue((flags and android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION) != 0)
+        assertTrue((flags and android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) != 0)
+    }
+
 }

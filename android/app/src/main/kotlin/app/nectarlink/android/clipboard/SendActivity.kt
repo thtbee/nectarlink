@@ -12,6 +12,8 @@ import android.os.Process
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.content.IntentCompat
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
@@ -41,7 +43,7 @@ class SendActivity : ComponentActivity() {
         androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris ->
         if (uris.isNullOrEmpty()) {
-            finish()
+            closeActivity()
         } else {
             sendFiles(uris, handoff = false)
         }
@@ -57,10 +59,10 @@ class SendActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val intent = intent ?: return finish()
+        val intent = intent ?: return closeActivity()
         if (intent.action == ACTION_SEND_CLIPBOARD) {
             if (!isTrustedInternalCall(intent)) {
-                finish()
+                closeActivity()
                 return
             }
             // The clipboard is read in onWindowFocusChanged.
@@ -68,7 +70,7 @@ class SendActivity : ComponentActivity() {
         }
         if (intent.action == ACTION_SEND_FILES) {
             if (!isTrustedInternalCall(intent)) {
-                finish()
+                closeActivity()
                 return
             }
             if (savedInstanceState == null) {
@@ -201,8 +203,8 @@ class SendActivity : ComponentActivity() {
             .setTitle(title)
             .setMessage(sharePreview(preview))
             .setPositiveButton(action) { _, _ -> onConfirm() }
-            .setNegativeButton(R.string.action_cancel) { _, _ -> finish() }
-            .setOnCancelListener { finish() }
+            .setNegativeButton(R.string.action_cancel) { _, _ -> closeActivity() }
+            .setOnCancelListener { closeActivity() }
             .show()
     }
 
@@ -262,7 +264,7 @@ class SendActivity : ComponentActivity() {
             else -> systemDialog()
                 .setTitle(R.string.transfer_pick_pc)
                 .setItems(pcs.map { it.name }.toTypedArray()) { _, which -> sendFilesTo(pcs[which], uris, handoff) }
-                .setOnCancelListener { finish() }
+                .setOnCancelListener { closeActivity() }
                 .show()
         }
     }
@@ -273,7 +275,7 @@ class SendActivity : ComponentActivity() {
      */
     private fun sendFilesTo(pc: Device, uris: List<Uri>, handoff: Boolean) {
         (application as NectarlinkApplication).core.sendFiles(pc.id, uris, handoff)
-        if (pc.online) finish() else finishWith(getString(R.string.send_queue_offline_toast, pc.name))
+        if (pc.online) closeActivity() else finishWith(getString(R.string.send_queue_offline_toast, pc.name))
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -281,21 +283,11 @@ class SendActivity : ComponentActivity() {
         val currentIntent = intent ?: return
         if (!hasFocus || sent || currentIntent.action != ACTION_SEND_CLIPBOARD) return
         if (!isTrustedInternalCall(currentIntent)) {
-            finish()
+            closeActivity()
             return
         }
-        when (val clip = PhoneClipboard.read(this)) {
-            is PhoneClipboard.Read.Text -> send(clip.text, clip.html)
-            is PhoneClipboard.Read.Image -> sendImage(clip.uri)
-            is PhoneClipboard.Read.Sensitive -> {
-                sent = true
-                val core = (application as NectarlinkApplication).core
-                val pcId = targetPcId()
-                scope.launch { finishWith(core.sendClipboardSensitive(clip.text, pcId)) }
-            }
-            PhoneClipboard.Read.Private -> finishWith(getString(R.string.clip_private))
-            PhoneClipboard.Read.Empty -> finishWith(getString(R.string.clip_empty))
-        }
+        sent = true
+        sendCurrentClipboard(this, scope, targetPcId()) { closeActivity() }
     }
 
     /**
@@ -331,7 +323,7 @@ class SendActivity : ComponentActivity() {
                 .setItems(pcs.map { it.name }.toTypedArray()) { _, which ->
                     scope.launch { finishWith(core.openLinkOnPc(pcs[which].id, url)) }
                 }
-                .setOnCancelListener { finish() }
+                .setOnCancelListener { closeActivity() }
                 .show()
         }
     }
@@ -343,17 +335,19 @@ class SendActivity : ComponentActivity() {
         scope.launch { finishWith(core.sendClipboard(text, pcId, html)) }
     }
 
-    private fun sendImage(uri: Uri) {
-        sent = true
-        val core = (application as NectarlinkApplication).core
-        val pcId = targetPcId()
-        scope.launch { finishWith(core.sendClipboardImage(uri, pcId)) }
-    }
-
     private fun finishWith(message: String) {
         sent = true
         Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
-        finish()
+        closeActivity()
+    }
+
+    /**
+     * Removes our standalone task from Recents when launched with [Intent.FLAG_ACTIVITY_NEW_TASK]
+     * (MIUI/HyperOS otherwise keeps a blank "Send with NectarLink" card, #1146), while leaving
+     * another app's task intact when started from the system share sheet.
+     */
+    private fun closeActivity() {
+        if (isTaskRoot) finishAndRemoveTask() else finish()
     }
 
     override fun onDestroy() {
@@ -401,6 +395,10 @@ class SendActivity : ComponentActivity() {
         const val ACTION_SEND_CLIPBOARD = "app.nectarlink.action.SEND_CLIPBOARD"
         const val ACTION_SEND_FILES = "app.nectarlink.action.SEND_FILES"
         const val EXTRA_PC_ID = "app.nectarlink.extra.PC_ID"
+        internal const val INTERNAL_LAUNCH_FLAGS =
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
         private const val EXTRA_INTERNAL_TOKEN = "app.nectarlink.extra.INTERNAL_TOKEN"
         private const val PREFS_INTERNAL = "send_activity_internal"
         private const val KEY_TOKEN = "token"
@@ -439,11 +437,40 @@ class SendActivity : ComponentActivity() {
             return generated
         }
 
+        /**
+         * Reads and sends the clipboard directly from an already-focused in-app screen
+         * (e.g. Home) so tapping Send clipboard never flashes a translucent trampoline
+         * activity or creates a second Recents task (#1146).
+         */
+        fun sendClipboardNow(context: Context, pcId: String? = null) {
+            sendCurrentClipboard(context, ProcessLifecycleOwner.get().lifecycleScope, pcId) {}
+        }
+
+        private fun sendCurrentClipboard(
+            context: Context,
+            scope: CoroutineScope,
+            pcId: String?,
+            onDone: () -> Unit,
+        ) {
+            val app = context.applicationContext as NectarlinkApplication
+            val done: (String) -> Unit = { message ->
+                Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
+                onDone()
+            }
+            when (val clip = PhoneClipboard.read(context)) {
+                is PhoneClipboard.Read.Text -> scope.launch { done(app.core.sendClipboard(clip.text, pcId, clip.html)) }
+                is PhoneClipboard.Read.Image -> scope.launch { done(app.core.sendClipboardImage(clip.uri, pcId)) }
+                is PhoneClipboard.Read.Sensitive -> scope.launch { done(app.core.sendClipboardSensitive(clip.text, pcId)) }
+                PhoneClipboard.Read.Private -> done(context.getString(R.string.clip_private))
+                PhoneClipboard.Read.Empty -> done(context.getString(R.string.clip_empty))
+            }
+        }
+
         fun sendClipboardIntent(context: Context, pcId: String? = null): Intent =
             Intent(context, SendActivity::class.java)
                 .setAction(ACTION_SEND_CLIPBOARD)
                 .putExtra(EXTRA_INTERNAL_TOKEN, internalToken(context))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .addFlags(INTERNAL_LAUNCH_FLAGS)
                 .apply {
                     if (!pcId.isNullOrEmpty()) putExtra(EXTRA_PC_ID, pcId)
                 }
@@ -452,7 +479,7 @@ class SendActivity : ComponentActivity() {
             Intent(context, SendActivity::class.java)
                 .setAction(ACTION_SEND_FILES)
                 .putExtra(EXTRA_INTERNAL_TOKEN, internalToken(context))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .addFlags(INTERNAL_LAUNCH_FLAGS)
                 .apply {
                     if (!pcId.isNullOrEmpty()) putExtra(EXTRA_PC_ID, pcId)
                 }

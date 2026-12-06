@@ -502,7 +502,7 @@ internal fun SendCardBody(
                 label = clipLabel,
                 icon = NectarIcons.Clipboard,
                 enabled = if (device.online) device.usable("clipboard.auto_phone_to_pc") else true,
-                onClick = { context.startActivity(SendActivity.sendClipboardIntent(context, device.id)) },
+                onClick = { SendActivity.sendClipboardNow(context, device.id) },
             )
             HomeCardItemIds.BROWSE_PC_FILES -> CardActionTile(
                 id = id,
@@ -880,7 +880,7 @@ internal fun PeerDeviceCardBody(
                 label = clipLabel,
                 icon = NectarIcons.Clipboard,
                 enabled = !device.online || device.has("pair.clipboard"),
-                onClick = { context.startActivity(SendActivity.sendClipboardIntent(context, device.id)) },
+                onClick = { SendActivity.sendClipboardNow(context, device.id) },
             )
             HomeCardItemIds.PEER_CHAT -> CardActionTile(
                 id = id,

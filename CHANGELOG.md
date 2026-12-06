@@ -555,6 +555,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Tapping Send clipboard on Android no longer flashes or leaves a blank card in Recents.** Home
+  now reads and sends the clipboard directly without opening `SendActivity` in a new task, and
+  launches from the Quick Settings tile, notification, or widget now exclude the task from Recents
+  and call `finishAndRemoveTask()` when done. Thanks to
+  [@HenryTaoTao](https://github.com/HenryTaoTao) for reporting
+  ([#1146](https://github.com/thtbee/nectarlink/issues/1146)).
 - **Android URI checks strip user-id authority prefixes and never coerce blocked clipboard URIs.**
   Authorities such as `0@sms` or `0@app.nectarlink.files` are now normalized before checking the
   share, clipboard, and notification URI blocklists, and blocked clipboard URIs no longer fall back
