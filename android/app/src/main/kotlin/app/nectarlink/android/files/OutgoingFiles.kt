@@ -28,9 +28,12 @@ internal object OutgoingFiles {
         "settings",
     )
 
+    internal fun stripAuthorityUserInfo(authority: String?): String? =
+        authority?.trim()?.lowercase()?.substringAfterLast('@')?.takeIf { it.isNotEmpty() }
+
     internal fun isAllowedShareUri(scheme: String?, authority: String?, appPackage: String): Boolean {
         if (!scheme.equals("content", ignoreCase = true)) return false
-        val cleanAuth = authority?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return false
+        val cleanAuth = stripAuthorityUserInfo(authority) ?: return false
         if (cleanAuth in BLOCKED_AUTHORITIES) return false
         if (cleanAuth == "${appPackage.lowercase()}.shizuku") return false
         return true
