@@ -516,6 +516,22 @@
     <string name="pc_mirror_mode_mouse_desc">Steuerung: Mauszeiger. Tippen, um direkt anzutippen</string>
     <string name="pc_mirror_mouse_hint">Ziehen bewegt den Zeiger. Tippen klickt, halten und ziehen markiert, zwei Finger scrollen oder zoomen.</string>
     <string name="pc_mirror_left_click">Linksklick</string>
+    <string name="screen_controls_edit">Bildschirmsteuerung anpassen</string>
+    <string name="screen_controls_normal">Normal</string>
+    <string name="screen_controls_actions">Steuerelemente</string>
+    <string name="screen_controls_left">Linke Leiste</string>
+    <string name="screen_controls_right">Rechte Leiste</string>
+    <string name="screen_controls_add">Aktion hinzufügen</string>
+    <string name="screen_controls_move_left">In die linke Leiste verschieben</string>
+    <string name="screen_controls_move_right">In die rechte Leiste verschieben</string>
+    <string name="screen_controls_touchpad">Touchpad anzeigen</string>
+    <string name="screen_controls_reset">Standard wiederherstellen</string>
+    <string name="screen_controls_builtin">Integrierte Aktion</string>
+    <string name="screen_controls_input_mode">Touch / Maus</string>
+    <string name="screen_controls_monitor">Bildschirm wechseln</string>
+    <string name="screen_controls_quality">Stream-Qualität</string>
+    <string name="screen_controls_missing_tile">Deck-Kachel nicht verfügbar</string>
+    <string name="screen_controls_update_deck">Aktualisiere NectarLink auf dem PC, um ältere Deck-Kacheln hinzuzufügen.</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Aufnehmen</string>

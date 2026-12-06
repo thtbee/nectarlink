@@ -94,15 +94,15 @@ pub fn init(data_dir: &Path) {
         let default = DeckConfig::default_deck();
         let _ = default.save(&path);
     }
-    let config = DeckConfig::load(&path);
-    let mtime = file_mtime(&path);
+    let mut mtime = file_mtime(&path);
+    let config = load_config(&path, &mut mtime);
     let initial_state = DeckState {
         volume: 50,
         muted: false,
         mic_muted: Some(false),
         playing: false,
         output_devices: Vec::new(),
-        toggles_on: Vec::new(),
+        toggles_on: config.toggles_on_list(),
         wifi: None,
         bluetooth: None,
     };
@@ -114,7 +114,7 @@ pub fn init(data_dir: &Path) {
     core_host::host().hub.update(|_| Changes::DECK);
 
     core_host::spawn(async move {
-        let sampled = tokio::task::spawn_blocking(sample_live_state).await.unwrap_or(DeckState {
+        let mut sampled = tokio::task::spawn_blocking(sample_live_state).await.unwrap_or(DeckState {
             volume: 50,
             muted: false,
             mic_muted: Some(false),
@@ -127,6 +127,7 @@ pub fn init(data_dir: &Path) {
         {
             let mut guard = lock(&DECK);
             if let Some(rt) = guard.as_mut() {
+                sampled.toggles_on = rt.config.toggles_on_list();
                 rt.state = sampled.clone();
             }
         }
@@ -182,17 +183,32 @@ pub fn init(data_dir: &Path) {
     });
 }
 
+fn load_config(path: &Path, mtime: &mut Option<SystemTime>) -> DeckConfig {
+    let config = DeckConfig::load(path);
+    let Some(migrated) = migrate_tile_ids(&config) else { return config };
+    if file_mtime(path) != *mtime {
+        return config;
+    }
+    // Phones can keep these IDs across connections. Only advertise them once saved.
+    if let Err(e) = migrated.save(path) {
+        tracing::warn!(error = %e, "failed to save migrated Deck tile IDs");
+        return config;
+    }
+    *mtime = file_mtime(path);
+    migrated
+}
+
 fn reload_from_disk_if_modified() {
     let updated_wire = {
         let mut guard = lock(&DECK);
         let Some(rt) = guard.as_mut() else { return };
         let Some(path) = rt.path.as_ref() else { return };
-        let mtime = file_mtime(path);
+        let mut mtime = file_mtime(path);
         if mtime.is_none() || mtime == rt.last_mtime {
             return;
         }
+        let fresh = load_config(path, &mut mtime);
         rt.last_mtime = mtime;
-        let fresh = DeckConfig::load(path);
         if fresh == rt.config {
             return;
         }
@@ -303,7 +319,7 @@ pub fn config() -> DeckConfig {
 /// does just before it runs.
 pub fn current_tile(tile_id: &str) -> Option<DeckTileConfig> {
     reload_from_disk_if_modified();
-    lock(&DECK).as_ref().and_then(|rt| rt.config.tile(tile_id).cloned())
+    lock(&DECK).as_ref().and_then(|rt| local_tile(&rt.config, tile_id).cloned())
 }
 
 /// Returns the current [`DeckState`].
@@ -345,15 +361,7 @@ fn commit_config(mutate: impl FnOnce(&mut DeckConfig)) {
 /// which can lag an edit of deck.json: a tile that runs a command now is
 /// checked again here, as it is about to run.
 pub fn handle_press(peer: &DeviceId, tile_id: &str) -> Result<(), String> {
-    reload_from_disk_if_modified();
-    let runs_command = lock(&DECK)
-        .as_ref()
-        .and_then(|rt| rt.config.tile(tile_id).map(|t| t.action.requires_commands_toggle()))
-        .unwrap_or(false);
-    if runs_command && !commands_allowed(peer) {
-        return Err("Deck commands are turned off for this device".to_owned());
-    }
-    execute_tile(tile_id)
+    run_tile(tile_id, Some(peer))
 }
 
 /// Whether `peer` may run Deck tiles with shell commands (its `commands` toggle).
@@ -469,28 +477,37 @@ pub fn handle_set_output(id: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Executes a tile's action by ID (used both for remote `deck.press` and the
-/// desktop Deck editor's "Test" button).
+/// Executes a tile on the PC (including the Deck editor's "Test" button and automations).
 pub fn execute_tile(tile_id: &str) -> Result<(), String> {
+    run_tile(tile_id, None)
+}
+
+fn run_tile(tile_id: &str, peer: Option<&DeviceId>) -> Result<(), String> {
     reload_from_disk_if_modified();
-    let (action, toggled) = {
+    let (id, needs_commands, action, toggled) = {
         let guard = lock(&DECK);
         let rt = guard.as_ref().ok_or_else(|| "deck not initialized".to_owned())?;
-        match rt.config.toggle_press(tile_id) {
-            Some((action, on_after)) => (action, Some(on_after)),
-            None => (
-                rt.config
-                    .tile(tile_id)
-                    .map(|t| t.action.clone())
-                    .ok_or_else(|| format!("unknown tile {tile_id:?}"))?,
-                None,
-            ),
+        let tile = match peer {
+            Some(_) => rt.config.tile(tile_id),
+            None => local_tile(&rt.config, tile_id),
         }
+        .ok_or_else(|| format!("unknown tile {tile_id:?}"))?;
+        let (action, toggled) = match rt.config.toggle_press(&tile.id) {
+            Some((action, on_after)) => (action, Some(on_after)),
+            None => (tile.action.clone(), None),
+        };
+        (tile.id.clone(), tile.action.requires_commands_toggle(), action, toggled)
     };
+    if let Some(peer) = peer
+        && needs_commands
+        && !commands_allowed(peer)
+    {
+        return Err("Deck commands are turned off for this device".to_owned());
+    }
     let res = execute_action(&action);
     // A toggle turns over only when its action ran (#640).
     if let (Ok(()), Some(on)) = (&res, toggled) {
-        set_toggle(tile_id, on);
+        set_toggle(&id, on);
     }
     core_host::spawn(async {
         refresh_live_state().await;
@@ -623,6 +640,62 @@ fn next_unique_id(prefix: &str, existing: &[String]) -> String {
         }
     }
     format!("{prefix}_x")
+}
+
+fn new_tile_id(existing: &mut HashSet<String>, legacy_id: Option<&str>) -> String {
+    loop {
+        let mut uuid: [u8; 16] = rand::random();
+        uuid[6] = (uuid[6] & 0x0f) | 0x40;
+        uuid[8] = (uuid[8] & 0x3f) | 0x80;
+        let uuid = nectarlink_core::beacon::uuid_string(&uuid);
+        let id = if let Some(old) = legacy_id { format!("{old}.{uuid}") } else { uuid };
+        if existing.insert(id.clone()) {
+            return id;
+        }
+    }
+}
+
+fn is_numbered_tile_id(id: &str) -> bool {
+    id.strip_prefix("tile_").is_some_and(|suffix| {
+        suffix == "x"
+            || ((1..=3).contains(&suffix.len())
+                && !suffix.starts_with('0')
+                && suffix.bytes().all(|b| b.is_ascii_digit()))
+    })
+}
+
+/// Existing Desktop automations and Local API callers can still refer to the ID
+/// before migration. Only the exact new ID is accepted from a paired phone.
+fn local_tile<'a>(config: &'a DeckConfig, id: &str) -> Option<&'a DeckTileConfig> {
+    let exact = config.tile(id);
+    if exact.is_some() || !is_numbered_tile_id(id) {
+        return exact;
+    }
+    let mut migrated = config.pages.iter().flat_map(|p| &p.tiles).filter(|tile| {
+        tile.id
+            .split_once('.')
+            .is_some_and(|(old, uuid)| old == id && uuid.len() == 36 && uuid.as_bytes()[14] == b'4')
+    });
+    let tile = migrated.next()?;
+    migrated.next().is_none().then_some(tile)
+}
+
+fn migrate_tile_ids(config: &DeckConfig) -> Option<DeckConfig> {
+    let mut ids: HashSet<_> = config.pages.iter().flat_map(|p| &p.tiles).map(|t| t.id.clone()).collect();
+    if !ids.iter().any(|id| is_numbered_tile_id(id)) {
+        return None;
+    }
+    let mut migrated = config.clone();
+    for tile in migrated.pages.iter_mut().flat_map(|p| &mut p.tiles) {
+        if is_numbered_tile_id(&tile.id) {
+            let id = new_tile_id(&mut ids, Some(&tile.id));
+            if migrated.toggles_on.remove(&tile.id) {
+                migrated.toggles_on.insert(id.clone());
+            }
+            tile.id = id;
+        }
+    }
+    Some(migrated)
 }
 
 /// Adds a new page and returns its ID.
@@ -900,7 +973,7 @@ pub fn save_tile(
     let mut saved_id = String::new();
     let mut err: Option<String> = None;
     commit_config(|cfg| {
-        let all_ids: Vec<String> =
+        let mut all_ids: HashSet<_> =
             cfg.pages.iter().flat_map(|p| p.tiles.iter().map(|t| t.id.clone())).collect();
         let Some(page) = cfg.pages.iter_mut().find(|p| p.id == page_id) else {
             err = Some(tr!("Deck", "Page not found."));
@@ -911,7 +984,7 @@ pub fn save_tile(
                 err = Some(tr!("Deck", "This page already has the maximum number of tiles (24)."));
                 return;
             }
-            let new_id = next_unique_id("tile", &all_ids);
+            let new_id = new_tile_id(&mut all_ids, None);
             let tile = DeckTileConfig {
                 id: new_id.clone(),
                 label: final_label.clone(),
@@ -1018,7 +1091,31 @@ mod tests {
 
     #[test]
     fn unique_ids_skip_existing_ones() {
-        let existing = vec!["tile_1".to_owned(), "tile_2".to_owned()];
-        assert_eq!(next_unique_id("tile", &existing), "tile_3");
+        let existing = vec!["page_1".to_owned(), "page_2".to_owned()];
+        assert_eq!(next_unique_id("page", &existing), "page_3");
+    }
+
+    #[test]
+    fn migrating_tile_ids_preserves_the_tile_and_its_toggle_state() {
+        let mut config = DeckConfig::default_deck();
+        let tile = &mut config.pages[0].tiles[0];
+        tile.id = "tile_1".into();
+        tile.action =
+            DeckAction::Toggle { on: Box::new(DeckAction::VolumeUp), off: Box::new(DeckAction::VolumeDown) };
+        config.set_toggle("tile_1", true);
+
+        let mut migrated = migrate_tile_ids(&config).unwrap();
+        let new_id = migrated.pages[0].tiles[0].id.clone();
+        assert!(new_id.starts_with("tile_1."));
+        assert!(migrated.tile("tile_1").is_none());
+        assert_eq!(local_tile(&migrated, "tile_1").unwrap().id, new_id);
+        assert!(migrated.is_valid());
+        assert!(migrate_tile_ids(&migrated).is_none());
+        config.pages[0].tiles[0].id = new_id.clone();
+        config.set_toggle("tile_1", false);
+        config.set_toggle(&new_id, true);
+        assert_eq!(migrated, config);
+        migrated.pages[0].tiles.remove(0);
+        assert!(local_tile(&migrated, "tile_1").is_none());
     }
 }

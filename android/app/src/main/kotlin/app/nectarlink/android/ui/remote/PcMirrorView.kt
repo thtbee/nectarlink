@@ -19,6 +19,7 @@ import android.view.OrientationEventListener
 import android.view.Surface
 import android.view.TextureView
 import android.view.accessibility.AccessibilityManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -50,11 +51,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -79,6 +83,8 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -98,6 +104,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -132,6 +139,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -145,10 +153,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
@@ -162,10 +172,20 @@ import app.nectarlink.android.R
 import app.nectarlink.android.ui.SCREEN_FRAME_RATES
 import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.deck.deckTileIcon
+import app.nectarlink.android.ui.deck.deckTileLabel
+import app.nectarlink.android.ui.deck.isLiveHighlighted
+import app.nectarlink.android.ui.deck.liveBadgeText
+import app.nectarlink.android.ui.deck.rememberDeckTilePress
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.remote.ScreenAction.Builtin
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.nectarSwitchColors
+import app.nectarlink.core.DeckLayout
+import app.nectarlink.core.DeckState
+import app.nectarlink.core.DeckTile
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.PcDisplay
 import app.nectarlink.core.TouchPhase
@@ -485,6 +505,16 @@ private val RAIL_TILE_MIN = 40.dp
 private val RAIL_TILE_MAX_WIDTH = 132.dp
 private val RAIL_GAP = 6.dp
 private val RAIL_SHAPE = RoundedCornerShape(12.dp)
+
+private data class ViewerButton(
+    val label: String,
+    val description: String = label,
+    @DrawableRes val icon: Int? = null,
+    val selected: Boolean? = null,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit,
+)
+
 /**
  * A column of full-screen controls in the space beside the picture. Both
  * columns share one tile size ([tiles] is the longer one's count), so the two
@@ -523,28 +553,32 @@ private fun FullScreenRail(
 
 @Composable
 private fun RailButton(
-    label: String,
+    button: ViewerButton,
     height: Dp,
-    selected: Boolean = false,
-    description: String = label,
-    @DrawableRes iconRes: Int? = null,
     iconOnly: Boolean = false,
     floating: Boolean = false,
-    onClick: () -> Unit,
+    onClick: () -> Unit = button.onClick,
 ) {
-    RailTile(height = height, selected = selected, description = description, onClick = onClick, floating = floating) {
-        if (iconOnly && iconRes != null) {
+    RailTile(
+        height = height,
+        selected = button.selected == true,
+        description = button.description,
+        onClick = onClick,
+        floating = floating,
+        enabled = button.enabled,
+    ) {
+        if (iconOnly && button.icon != null) {
             Icon(
-                painter = painterResource(iconRes),
+                painter = painterResource(button.icon),
                 contentDescription = null,
                 modifier = Modifier.size(NectarIconSize.Md),
             )
         } else {
             // One word stays whole on one line and shrinks to fit; two words may
             // take two lines, broken between them.
-            val words = label.trim().split(' ').count { it.isNotEmpty() }
+            val words = button.label.trim().split(' ').count { it.isNotEmpty() }
             Text(
-                label,
+                button.label,
                 style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center,
                 maxLines = if (words > 1) 2 else 1,
@@ -590,29 +624,78 @@ private fun OverlayHandle(
     }
 }
 
-/** A key in the full-screen overlay row: white text, its own description for TalkBack. */
 @Composable
-private fun OverlayKey(label: String, description: String = label, onClick: () -> Unit) {
+private fun OverlayKey(button: ViewerButton, showIcon: Boolean, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
-        colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+        enabled = button.enabled,
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = if (button.selected == true) MaterialTheme.colorScheme.primary else Color.White,
+        ),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
         modifier = Modifier
             .height(36.dp)
-            .semantics { contentDescription = description },
+            .then(if (showIcon) Modifier.widthIn(max = 220.dp) else Modifier)
+            .semantics {
+                contentDescription = button.description
+                button.selected?.let { selected = it }
+            },
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        if (showIcon) ViewerButtonIcon(button)
+        Text(button.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
+}
+
+@Composable
+private fun ViewerButtonIcon(button: ViewerButton) {
+    if (button.icon != null) {
+        Icon(painterResource(button.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm))
+        Spacer(Modifier.width(6.dp))
+    }
+}
+
+@Composable
+private fun HiddenScreenControls(buttons: List<ViewerButton>) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { expanded = true },
+            colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = 0.58f), contentColor = Color.White),
+            modifier = Modifier.size(38.dp),
+        ) {
+            Icon(painterResource(NectarIcons.MoreVertical), stringResource(R.string.remote_more_controls))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            for (button in buttons) {
+                DropdownMenuItem(
+                    text = { Text(button.label) },
+                    enabled = button.enabled,
+                    modifier = Modifier.semantics {
+                        contentDescription = button.description
+                        button.selected?.let { selected = it }
+                    },
+                    trailingIcon = {
+                        if (button.selected == true) Icon(painterResource(NectarIcons.Check), contentDescription = null)
+                    },
+                    onClick = {
+                        expanded = false
+                        button.onClick()
+                    },
+                )
+            }
+        }
     }
 }
 
 /** A button label on one line that shrinks to fit, rather than cut a word off, on narrow phones or with large fonts. */
 @Composable
-private fun FitLabel(text: String) {
+private fun FitLabel(text: String, overflow: TextOverflow = TextOverflow.Clip) {
     val size = LocalTextStyle.current.fontSize.takeIf { it.isSpecified } ?: 14.sp
     Text(
         text,
         maxLines = 1,
         softWrap = false,
+        overflow = overflow,
         autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = size, stepSize = 0.5.sp),
     )
 }
@@ -626,10 +709,12 @@ private fun RailTile(
     onClick: () -> Unit,
     emphasizeSelection: Boolean = false,
     floating: Boolean = false,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Surface(
         onClick = onClick,
+        enabled = enabled,
         shape = RAIL_SHAPE,
         color = when {
             !selected && floating -> Color(0xCC14161B)
@@ -638,6 +723,7 @@ private fun RailTile(
             else -> MaterialTheme.colorScheme.secondaryContainer
         },
         contentColor = when {
+            !enabled -> Color.White.copy(alpha = 0.5f)
             !selected -> Color.White
             emphasizeSelection -> Color.Black
             else -> MaterialTheme.colorScheme.onSecondaryContainer
@@ -660,7 +746,7 @@ private fun RailTile(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PcMirrorView(
+internal fun PcMirrorView(
     pcId: String,
     pcName: String,
     core: Core,
@@ -679,12 +765,22 @@ fun PcMirrorView(
     resolution: Int = if (watch != null) 1080 else 720,
     frameRate: Int = 30,
     onStreamQuality: () -> Unit = {},
+    screenControls: ScreenControls = ScreenControls.Default,
 ) {
     val context = LocalContext.current
+    val activeActions = if (isFullScreen) {
+        screenControls.fullscreen.leftActions + screenControls.fullscreen.rightActions
+    } else {
+        screenControls.normal.actions
+    }
+    val controlsEnabled = watch == null && window == null
+    val showDeckControls = controlsEnabled && activeActions.any { it is ScreenAction.Deck }
     // Only what this view uses of the PC, so other state changes don't recompose it.
-    val pcInfo by remember(core, pcId) {
-        core.state.map { PcViewInfo.of(it.device(pcId)) }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(remember(core, pcId) { PcViewInfo.of(core.state.value.device(pcId)) })
+    val pcInfo by remember(core, pcId, showDeckControls) {
+        core.state.map { PcViewInfo.of(it.device(pcId), showDeckControls) }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(remember(core, pcId, showDeckControls) {
+        PcViewInfo.of(core.state.value.device(pcId), showDeckControls)
+    })
     val view = LocalView.current
     val configuration = LocalConfiguration.current
     val reducedMotion = LocalReducedMotion.current
@@ -704,7 +800,6 @@ fun PcMirrorView(
     val soundOffered = PcViewerSound.offered(watching = watch != null || window != null, pcSends = pcSendsSound)
     var soundOn by remember { mutableStateOf(PcViewerSound.isOn(context)) }
     val withSound = PcViewerSound.asks(soundOn, watching = watch != null || window != null, pcSends = pcSendsSound)
-    val controlsEnabled = watch == null && window == null
     val secureScreen = secureScreenState?.takeIf { it.pcId == pcId && controlsEnabled }
     val inlineWindow = window != null && !isFullScreen
     var showKeyboardBar by rememberSaveable { mutableStateOf(false) }
@@ -753,6 +848,11 @@ fun PcMirrorView(
     var hasRenderedFrame by remember(attempt) { mutableStateOf(false) }
     var initialRequestFinished by remember(attempt) { mutableStateOf(false) }
     var reconnectTick by remember { mutableIntStateOf(0) }
+    fun setSoundOn(on: Boolean) {
+        soundOn = on
+        PcViewerSound.setOn(context, on)
+        reconnectTick++
+    }
     // Portal IDs are scoped to the current grant, not to the Activity or the PC.
     var displays by remember(attempt) { mutableStateOf<List<PcDisplay>>(emptyList()) }
     var display by remember(attempt) { mutableStateOf(selectedDisplay) }
@@ -1499,10 +1599,109 @@ fun PcMirrorView(
     val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame && secureScreen == null
     val currentCanSendInput by rememberUpdatedState(canSendInput)
 
+    val qualityButton = ViewerButton(qualityShortLabel, qualityA11yLabel, onClick = onStreamQuality)
+    val buttons = mutableMapOf<ScreenAction, ViewerButton>(
+        Builtin.Mode to ViewerButton(
+            modeLabel, modeDescription, NectarIcons.forMirrorMode(mouseActive), selected = mouseActive,
+            onClick = ::toggleControlMode,
+        ),
+        Builtin.RightClick to ViewerButton(rightClickLabel, icon = Builtin.RightClick.icon) {
+            rightClick(if (isFullScreen) onStatus else null)
+        },
+        Builtin.TaskView to ViewerButton(taskViewLabel, icon = Builtin.TaskView.icon) {
+            core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("recents"))
+        },
+        Builtin.Keyboard to ViewerButton(keyboardLabel, icon = NectarIcons.forKeyboard(showKeyboardBar), selected = showKeyboardBar) {
+            showKeyboardBar = !showKeyboardBar
+        },
+        Builtin.Escape to ViewerButton(escLabel, escDescription) { core.remoteKey(pcId, "escape", onStatus = onStatus) },
+        Builtin.Copy to ViewerButton(copyLabel, icon = Builtin.Copy.icon) { core.remoteKey(pcId, "copy", onStatus = onStatus) },
+        Builtin.Paste to ViewerButton(pasteLabel, icon = Builtin.Paste.icon) { core.remoteKey(pcId, "paste", onStatus = onStatus) },
+        Builtin.SwitchWindow to ViewerButton(switchWindowLabel, icon = Builtin.SwitchWindow.icon) {
+            core.remoteKey(pcId, "tab", listOf("alt"), onStatus)
+        },
+        Builtin.Undo to ViewerButton(undoLabel, icon = Builtin.Undo.icon) { core.remoteKey(pcId, "undo", onStatus = onStatus) },
+        Builtin.Quality to qualityButton,
+    )
+    if (mouseActive) buttons[Builtin.LeftClick] = ViewerButton(leftClickLabel, icon = Builtin.LeftClick.icon, onClick = ::leftClick)
+    if (showScreens) buttons[Builtin.Monitor] = ViewerButton(screenLabel, screenA11yLabel, Builtin.Monitor.icon, onClick = nextScreen)
+
+    if (showDeckControls && !captureFailed) {
+        val resources = LocalResources.current
+        val deckTiles = remember(pcInfo.deckLayout) {
+            pcInfo.deckLayout?.pages.orEmpty().flatMap { it.tiles }.associateBy { it.id }
+        }
+        val canPress: (DeckTile) -> Boolean = { tile ->
+            currentCanSendInput && session != null && viewingSession === session &&
+                core.state.value.device(pcId)?.takeIf { it.online }?.deckLayout?.pages?.any { tile in it.tiles } == true
+        }
+        val pressDeck = rememberDeckTilePress(pcId, pcName, attempt, canPress) { tile ->
+            swipeScope.launch {
+                if (!canPress(tile)) return@launch
+                val message = when (core.deckPress(pcId, tile.id)) {
+                    Core.DeckPressResult.Ok, Core.DeckPressResult.Failed -> null
+                    Core.DeckPressResult.NotFound -> resources.getString(R.string.screen_controls_missing_tile)
+                    Core.DeckPressResult.Offline -> resources.getString(R.string.remote_offline_text, pcName)
+                    Core.DeckPressResult.Denied -> {
+                        val access = core.remoteCheck(pcId)
+                        onStatus(access)
+                        val text = when (access) {
+                            Core.RemoteAccess.Allowed -> R.string.deck_commands_denied_title
+                            Core.RemoteAccess.Denied -> R.string.remote_denied_title
+                            Core.RemoteAccess.Offline -> R.string.remote_offline_text
+                            Core.RemoteAccess.Unsupported -> R.string.remote_unsupported_text
+                        }
+                        resources.getString(text, pcName)
+                    }
+                }
+                if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+        val state = pcInfo.deckState
+        for (ref in activeActions.filterIsInstance<ScreenAction.Deck>()) {
+            val tile = deckTiles[ref.id]?.takeUnless { isNumberedDeckTileId(it.id) } ?: continue
+            key(ref) {
+                val label = deckTileLabel(tile)
+                val badge = state?.let { liveBadgeText(tile, it) }
+                buttons[ref] = ViewerButton(
+                    label = label,
+                    description = if (badge == null) label else stringResource(R.string.deck_tile_with_badge, label, badge),
+                    icon = deckTileIcon(tile, state),
+                    selected = state != null && isLiveHighlighted(tile, state),
+                    enabled = canSendInput,
+                ) { pressDeck(tile) }
+            }
+        }
+    }
+
+    val customFullscreen = screenControls.fullscreen != ScreenControls.Default.fullscreen
+    val normalActions = screenControls.normal.actions.filter { it in buttons }
+    val leftActions = screenControls.fullscreen.leftActions.filter { it in buttons }
+    val rightActions = screenControls.fullscreen.rightActions.filter { it in buttons }
+    val (startActions, endActions) = if (customFullscreen && layoutDirection == LayoutDirection.Rtl) {
+        rightActions to leftActions
+    } else {
+        leftActions to rightActions
+    }
+    val overlayActions = (if (customFullscreen) activeActions else ScreenControls.defaultOverlay).filter { it in buttons }
+    val showOverlayControls = isFullScreen && controlsEnabled && !captureFailed && !useRails && overlayActions.isNotEmpty()
+    val hideSoundRow = normalActions.isEmpty() && !screenControls.normal.touchpadVisible
+    val hiddenActions = if (controlsEnabled && !captureFailed) {
+        val defaults = if (isFullScreen) ScreenControls.defaultOverlay else ScreenControls.Default.normal.actions
+        val hidden = defaults.filterNot { it in activeActions }.mapNotNull { buttons[it] }
+        if (!isFullScreen && hideSoundRow && soundOffered) {
+            hidden + ViewerButton(stringResource(R.string.pc_mirror_sound_on_phone), selected = soundOn) { setSoundOn(!soundOn) }
+        } else {
+            hidden
+        }
+    } else {
+        emptyList()
+    }
+
     // Unified Box -> Row -> Column so AndroidView(TextureView) stays in the exact same
     // composition slot across portrait, overlay full-screen, and rail full-screen transitions,
     // while keeping full-screen side rails at full height beside the video and keys row.
-    val railTiles = maxOf(if (mouseActive) 7 else 6, if (showScreens) 6 else 5)
+    val railTiles = maxOf(startActions.size, endActions.size + if (customFullscreen) 0 else 1)
     Box(
         modifier = modifier
             .then(if (inlineWindow) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
@@ -1511,54 +1710,11 @@ fun PcMirrorView(
             .then(if (isFullScreen) Modifier.imePadding() else Modifier),
     ) {
         Row(modifier = if (inlineWindow) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
-            if (useRails) {
+            if (useRails && startActions.isNotEmpty()) {
                 FullScreenRail(width = railWidth, tiles = railTiles) { h ->
-                    RailButton(
-                        label = modeLabel,
-                        height = h,
-                        selected = mouseActive,
-                        description = modeDescription,
-                        iconRes = NectarIcons.forMirrorMode(mouseActive),
-                        iconOnly = compactRail,
-                    ) { toggleControlMode() }
-                    if (mouseActive) {
-                        RailButton(
-                            label = leftClickLabel,
-                            height = h,
-                            iconRes = NectarIcons.LeftClick,
-                            iconOnly = compactRail,
-                        ) { leftClick() }
+                    for (id in startActions) key(id) {
+                        RailButton(buttons.getValue(id), h, iconOnly = compactRail)
                     }
-                    RailButton(
-                        label = rightClickLabel,
-                        height = h,
-                        iconRes = NectarIcons.RightClick,
-                        iconOnly = compactRail,
-                    ) { rightClick(onStatus) }
-                    RailButton(
-                        label = keyboardLabel,
-                        height = h,
-                        selected = showKeyboardBar,
-                        iconRes = NectarIcons.forKeyboard(showKeyboardBar),
-                        iconOnly = compactRail,
-                    ) { showKeyboardBar = !showKeyboardBar }
-                    RailButton(
-                        label = escLabel,
-                        height = h,
-                        description = escDescription,
-                    ) { core.remoteKey(pcId, "escape", onStatus = onStatus) }
-                    RailButton(
-                        label = copyLabel,
-                        height = h,
-                        iconRes = NectarIcons.Copy,
-                        iconOnly = compactRail,
-                    ) { core.remoteKey(pcId, "copy", onStatus = onStatus) }
-                    RailButton(
-                        label = pasteLabel,
-                        height = h,
-                        iconRes = NectarIcons.Clipboard,
-                        iconOnly = compactRail,
-                    ) { core.remoteKey(pcId, "paste", onStatus = onStatus) }
                 }
             }
 
@@ -2103,7 +2259,7 @@ fun PcMirrorView(
                         }
 
                         // Which screen shows, at the top of the picture.
-                        val pillTopExtra = if (isFullScreen && watch == null && !useRails && overlayVisible) 58.dp else 10.dp
+                        val pillTopExtra = if (showOverlayControls && overlayVisible) 58.dp else 10.dp
                         ScreenPill(
                             visible = swipe.pill && showScreens,
                             screens = displays.mapIndexed { i, screen ->
@@ -2157,27 +2313,41 @@ fun PcMirrorView(
                         }
                     }
 
-                    // Expand button in the corner of the portrait viewer
-                    if (!isFullScreen && controlsEnabled && !captureFailed) {
-                        IconButton(
-                            onClick = { enterFullScreen(fromButton = true) },
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = Color.Black.copy(alpha = 0.58f),
-                                contentColor = Color.White,
-                            ),
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(10.dp)
-                                .size(38.dp)
-                                .semantics { contentDescription = fullScreenLabel },
+                    // Keep the full-screen exit and hidden actions reachable even with empty panels.
+                    val cornerInsets = if (isFullScreen) {
+                        Modifier.windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End))
+                    } else {
+                        Modifier
+                    }
+                    val showCornerControls = if (isFullScreen) customFullscreen else !captureFailed
+                    if (controlsEnabled && showCornerControls) {
+                        Row(
+                            modifier = Modifier.align(if (isFullScreen) Alignment.TopEnd else Alignment.BottomEnd)
+                                .then(cornerInsets).padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            ExpandCollapseIcon(isFullScreen = false)
+                            if (hiddenActions.isNotEmpty()) HiddenScreenControls(hiddenActions)
+                            IconButton(
+                                onClick = {
+                                    if (isFullScreen) exitFullScreen(fromManualCollapse = true)
+                                    else enterFullScreen(fromButton = true)
+                                },
+                                colors = IconButtonDefaults.iconButtonColors(
+                                    containerColor = Color.Black.copy(alpha = 0.58f),
+                                    contentColor = Color.White,
+                                ),
+                                modifier = Modifier.size(38.dp).semantics {
+                                    contentDescription = if (isFullScreen) exitFullScreenLabel else fullScreenLabel
+                                },
+                            ) {
+                                ExpandCollapseIcon(isFullScreen)
+                            }
                         }
                     }
 
                     // Slim overlay row in full screen when margins are too narrow for rails.
                     // Both the handle and the row live at the top edge so they never cover the PC taskbar.
-                    if (isFullScreen && controlsEnabled && !captureFailed && !useRails) {
+                    if (showOverlayControls) {
                         if (!overlayVisible && !touchExplorationEnabled) {
                             OverlayHandle(
                                 description = showControlsLabel,
@@ -2185,13 +2355,20 @@ fun PcMirrorView(
                                 modifier = Modifier.align(Alignment.TopCenter),
                             )
                         }
+                        // Leave room for the fixed corner buttons on a customized screen.
+                        val endPadding = when {
+                            !customFullscreen -> 16.dp
+                            hiddenActions.isEmpty() -> 54.dp
+                            else -> 96.dp
+                        }
                         androidx.compose.animation.AnimatedVisibility(
                             visible = overlayVisible,
                             enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
                             exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                                .then(if (customFullscreen) cornerInsets else Modifier)
+                                .padding(start = 16.dp, end = endPadding, top = 10.dp, bottom = 10.dp),
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(24.dp),
@@ -2206,114 +2383,26 @@ fun PcMirrorView(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    TextButton(
-                                        onClick = {
+                                    for (id in overlayActions) key(id) {
+                                        val button = buttons.getValue(id)
+                                        OverlayKey(button, showIcon = id is ScreenAction.Deck) {
                                             bumpOverlay()
-                                            toggleControlMode()
-                                        },
-                                        colors = ButtonDefaults.textButtonColors(
-                                            contentColor = if (mouseActive) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                Color.White
-                                            },
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                        modifier = Modifier
-                                            .height(36.dp)
-                                            .semantics {
-                                                contentDescription = modeDescription
-                                                selected = mouseActive
-                                            },
-                                    ) {
-                                        Text(
-                                            modeLabel,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                    if (mouseActive) {
-                                        OverlayKey(leftClickLabel) {
-                                            bumpOverlay()
-                                            leftClick()
+                                            button.onClick()
                                         }
                                     }
-                                    OverlayKey(rightClickLabel) {
-                                        bumpOverlay()
-                                        rightClick(onStatus)
-                                    }
-                                    OverlayKey(taskViewLabel) {
-                                        bumpOverlay()
-                                        core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("recents"))
-                                    }
-                                    TextButton(
-                                        onClick = {
-                                            bumpOverlay()
-                                            showKeyboardBar = !showKeyboardBar
-                                        },
-                                        colors = ButtonDefaults.textButtonColors(
-                                            contentColor = if (showKeyboardBar) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                Color.White
-                                            },
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                        modifier = Modifier
-                                            .height(36.dp)
-                                            .semantics {
-                                                contentDescription = keyboardLabel
-                                                selected = showKeyboardBar
-                                            },
-                                    ) {
-                                        Text(
-                                            keyboardLabel,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                    // The same keys as the side rails in landscape (#306).
-                                    OverlayKey(escLabel, escDescription) {
-                                        bumpOverlay()
-                                        core.remoteKey(pcId, "escape", onStatus = onStatus)
-                                    }
-                                    OverlayKey(copyLabel) {
-                                        bumpOverlay()
-                                        core.remoteKey(pcId, "copy", onStatus = onStatus)
-                                    }
-                                    OverlayKey(pasteLabel) {
-                                        bumpOverlay()
-                                        core.remoteKey(pcId, "paste", onStatus = onStatus)
-                                    }
-                                    OverlayKey(switchWindowLabel) {
-                                        bumpOverlay()
-                                        core.remoteKey(pcId, "tab", listOf("alt"), onStatus)
-                                    }
-                                    OverlayKey(undoLabel) {
-                                        bumpOverlay()
-                                        core.remoteKey(pcId, "undo", onStatus = onStatus)
-                                    }
-                                    if (showScreens) {
-                                        OverlayKey(screenLabel, screenA11yLabel) {
-                                            bumpOverlay()
-                                            nextScreen()
+                                    if (!customFullscreen) {
+                                        IconButton(
+                                            onClick = { exitFullScreen(fromManualCollapse = true) },
+                                            colors = IconButtonDefaults.iconButtonColors(
+                                                containerColor = Color.White.copy(alpha = 0.12f),
+                                                contentColor = Color.White,
+                                            ),
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .semantics { contentDescription = exitFullScreenLabel },
+                                        ) {
+                                            ExpandCollapseIcon(isFullScreen = true)
                                         }
-                                    }
-                                    OverlayKey(qualityShortLabel, qualityA11yLabel) {
-                                        bumpOverlay()
-                                        onStreamQuality()
-                                    }
-                                    IconButton(
-                                        onClick = { exitFullScreen(fromManualCollapse = true) },
-                                        colors = IconButtonDefaults.iconButtonColors(
-                                            containerColor = Color.White.copy(alpha = 0.12f),
-                                            contentColor = Color.White,
-                                        ),
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .semantics { contentDescription = exitFullScreenLabel },
-                                    ) {
-                                        ExpandCollapseIcon(isFullScreen = true)
                                     }
                                 }
                             }
@@ -2508,112 +2597,41 @@ fun PcMirrorView(
 
                 // Portrait action bar
                 if (!isFullScreen && controlsEnabled && !captureFailed) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = { rightClick() },
-                            modifier = Modifier
-                                .weight(1f)
-                                .semantics { contentDescription = rightClickLabel },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                        ) {
-                            FitLabel(rightClickLabel)
-                        }
-                        OutlinedButton(
-                            onClick = { core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("recents")) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .semantics { contentDescription = taskViewLabel },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                        ) {
-                            FitLabel(taskViewLabel)
-                        }
-                        FilledTonalButton(
-                            onClick = { showKeyboardBar = !showKeyboardBar },
-                            modifier = Modifier
-                                .weight(1f)
-                                .semantics { contentDescription = keyboardLabel },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                        ) {
-                            FitLabel(keyboardLabel)
-                        }
-                        if (showScreens) {
-                            OutlinedButton(
-                                onClick = nextScreen,
-                                modifier = Modifier.semantics { contentDescription = screenA11yLabel },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                            ) {
-                                FitLabel(screenLabel)
+                    val showSound = soundOffered && !hideSoundRow
+                    if (normalActions.isNotEmpty() || showSound) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (normalActions.isNotEmpty()) {
+                                // Measure after the fixed input and sound rows. The video itself
+                                // still takes whatever is left in the viewer's column.
+                                PortraitActions(
+                                    actions = normalActions,
+                                    buttons = buttons,
+                                    streamAspect = streamAspect,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                            }
+                            if (showSound) {
+                                SoundOnPhoneRow(checked = soundOn, onCheckedChange = ::setSoundOn)
                             }
                         }
-                        OutlinedButton(
-                            onClick = {
-                                onStreamQuality()
-                            },
-                            modifier = Modifier.semantics { contentDescription = qualityA11yLabel },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        ) {
-                            FitLabel(qualityShortLabel)
-                        }
-                    }
-                    if (soundOffered) {
-                        SoundOnPhoneRow(
-                            checked = soundOn,
-                            onCheckedChange = { on ->
-                                soundOn = on
-                                PcViewerSound.setOn(context, on)
-                                reconnectTick++
-                            },
-                        )
                     }
                 }
             }
 
-            if (useRails) {
+            if (useRails && (endActions.isNotEmpty() || !customFullscreen)) {
                 FullScreenRail(width = railWidth, tiles = railTiles) { h ->
-                    RailButton(
-                        label = taskViewLabel,
-                        height = h,
-                        iconRes = NectarIcons.TaskView,
-                        iconOnly = compactRail,
-                    ) { core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("recents")) }
-                    RailButton(
-                        label = switchWindowLabel,
-                        height = h,
-                        iconRes = NectarIcons.Window,
-                        iconOnly = compactRail,
-                    ) { core.remoteKey(pcId, "tab", listOf("alt"), onStatus) }
-                    RailButton(
-                        label = undoLabel,
-                        height = h,
-                        iconRes = NectarIcons.Undo,
-                        iconOnly = compactRail,
-                    ) { core.remoteKey(pcId, "undo", onStatus = onStatus) }
-                    RailButton(
-                        label = qualityShortLabel,
-                        height = h,
-                        description = qualityA11yLabel,
-                    ) {
-                        onStreamQuality()
+                    for (id in endActions) key(id) {
+                        RailButton(buttons.getValue(id), h, iconOnly = compactRail)
                     }
-                    if (showScreens) {
-                        RailButton(
-                            label = screenLabel,
+                    if (!customFullscreen) {
+                        RailTile(
                             height = h,
-                            description = screenA11yLabel,
-                            iconRes = NectarIcons.Desktop,
-                            iconOnly = compactRail,
-                        ) { nextScreen() }
-                    }
-                    RailTile(
-                        height = h,
-                        selected = false,
-                        description = exitFullScreenLabel,
-                        onClick = { exitFullScreen(fromManualCollapse = true) },
-                    ) {
-                        ExpandCollapseIcon(isFullScreen = true)
+                            selected = false,
+                            description = exitFullScreenLabel,
+                            onClick = { exitFullScreen(fromManualCollapse = true) },
+                        ) {
+                            ExpandCollapseIcon(isFullScreen = true)
+                        }
                     }
                 }
             }
@@ -2651,7 +2669,7 @@ fun PcMirrorView(
                                 )
                             }
                         }
-                        RailButton(qualityShortLabel, height, description = qualityA11yLabel, floating = floating) {
+                        RailButton(qualityButton, height, floating = floating) {
                             bumpOverlay()
                             onStreamQuality()
                         }
@@ -2666,6 +2684,86 @@ fun PcMirrorView(
                         ExpandCollapseIcon(isFullScreen = true)
                     }
                 }
+            }
+        }
+    }
+}
+
+internal fun screenControlRowSizes(count: Int, capacity: Int): List<Int> {
+    if (count == 0) return emptyList()
+    val rows = (count - 1) / capacity + 1
+    val base = count / rows
+    val remainder = count % rows
+    return List(rows) { if (it < remainder) base + 1 else base }
+}
+
+@Composable
+private fun PortraitActions(
+    actions: List<ScreenAction>,
+    buttons: Map<ScreenAction, ViewerButton>,
+    streamAspect: Float,
+    modifier: Modifier,
+) {
+    val gap = 8.dp
+    val verticalPadding = 10.dp
+    val density = LocalDensity.current
+    val lineHeight = with(density) { MaterialTheme.typography.labelLarge.lineHeight.toDp() }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val minButtonWidth = with(density) { maxOf(48.dp, 16.dp + 36.sp.toDp()) }
+        val capacity = ((maxWidth + gap) / (minButtonWidth + gap)).toInt().coerceIn(1, 5)
+        val rowSizes = remember(actions.size, capacity) { screenControlRowSizes(actions.size, capacity) }
+        val minRowHeight = maxOf(48.dp, verticalPadding * 2 + lineHeight)
+        val available = (maxHeight - 10.dp).coerceAtLeast(0.dp) // Gap to the video.
+        val frameHeight = maxWidth / streamAspect
+        val videoRoomWithOneRow = (available - minRowHeight).coerceAtLeast(available / 3)
+        val minVideoHeight = minOf(frameHeight, 96.dp, videoRoomWithOneRow)
+        val panelHeight = minOf(available - minVideoHeight, maxOf(minRowHeight, available - frameHeight))
+
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = panelHeight).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            var start = 0
+            for (size in rowSizes) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    for (id in actions.subList(start, start + size)) key(id) {
+                        val button = buttons.getValue(id)
+                        val isDeck = id is ScreenAction.Deck
+                        val buttonModifier = Modifier.weight(1f).semantics {
+                            contentDescription = button.description
+                            if (isDeck) button.selected?.let { selected = it }
+                        }
+                        val compactLabel = id == Builtin.Monitor || id == Builtin.Quality
+                        val padding = PaddingValues(
+                            horizontal = if (compactLabel) 10.dp else 8.dp,
+                            vertical = verticalPadding,
+                        )
+                        val label: @Composable RowScope.() -> Unit = {
+                            FitLabel(button.label, overflow = if (isDeck) TextOverflow.Ellipsis else TextOverflow.Clip)
+                        }
+                        if (id == Builtin.Keyboard || button.selected == true) {
+                            FilledTonalButton(
+                                onClick = button.onClick,
+                                modifier = buttonModifier,
+                                enabled = button.enabled,
+                                contentPadding = padding,
+                                content = label,
+                            )
+                        } else {
+                            OutlinedButton(
+                                onClick = button.onClick,
+                                modifier = buttonModifier,
+                                enabled = button.enabled,
+                                contentPadding = padding,
+                                content = label,
+                            )
+                        }
+                    }
+                }
+                start += size
             }
         }
     }
@@ -3147,9 +3245,18 @@ private fun createVideoDecoder(mime: String, preferSoftware: Boolean): MediaCode
 }
 
 /** What [PcMirrorView] reads of its PC. */
-private data class PcViewInfo(val sendsSound: Boolean, val online: Boolean) {
+private data class PcViewInfo(
+    val sendsSound: Boolean,
+    val online: Boolean,
+    val deckLayout: DeckLayout?,
+    val deckState: DeckState?,
+) {
     companion object {
-        fun of(pc: app.nectarlink.android.core.Device?) =
-            PcViewInfo(sendsSound = pc?.has(PcViewerSound.CAPABILITY) == true, online = pc?.online == true)
+        fun of(pc: Device?, showDeckControls: Boolean) = PcViewInfo(
+            sendsSound = pc?.has(PcViewerSound.CAPABILITY) == true,
+            online = pc?.online == true,
+            deckLayout = if (showDeckControls) pc?.deckLayout else null,
+            deckState = if (showDeckControls) pc?.deckState else null,
+        )
     }
 }

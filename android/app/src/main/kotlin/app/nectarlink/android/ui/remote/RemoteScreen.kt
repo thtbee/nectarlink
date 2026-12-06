@@ -185,6 +185,10 @@ fun RemoteScreen(
 
     var mode by rememberSaveable(initialMode) { mutableStateOf(initialMode) }
     var screenFullScreen by rememberSaveable { mutableStateOf(false) }
+    var showScreenControls by rememberSaveable(device.id) { mutableStateOf(false) }
+    var screenControls by remember(device.id, context) {
+        mutableStateOf(ScreenControlsPrefs.get(context, device.id))
+    }
     var sharedDisplay by rememberSaveable(device.id) { mutableStateOf<Int?>(null) }
     var sharedWindowId by rememberSaveable(device.id) { mutableStateOf<String?>(null) }
     var sharedWindowTitle by rememberSaveable(device.id) { mutableStateOf("") }
@@ -274,6 +278,15 @@ fun RemoteScreen(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
+                if (mode == RemoteMode.Screen && !device.isAndroid) {
+                    IconButton(onClick = { showScreenControls = true }, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            painter = painterResource(NectarIcons.Edit),
+                            contentDescription = stringResource(R.string.screen_controls_edit),
+                            modifier = Modifier.size(NectarIconSize.Md),
+                        )
+                    }
+                }
                 if (device.has("input.gamepad")) {
                     IconButton(onClick = { gamepadOpen = true }) {
                         Icon(
@@ -481,12 +494,14 @@ fun RemoteScreen(
                         resolution = streamResolution,
                         frameRate = streamFrameRate,
                         onStreamQuality = { showStreamQuality = true },
+                        screenControls = screenControls,
                         modifier = Modifier.weight(1f, fill = false).align(Alignment.CenterHorizontally),
                     )
                     // The touchpad under the screen: watch the PC and move its pointer together.
                     // While typing, the room goes to the screen and the field.
                     val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
-                    if (!screenFullScreen && sharedWindowId == null && failedPc != device.id &&
+                    if (screenControls.normal.touchpadVisible &&
+                        !screenFullScreen && sharedWindowId == null && failedPc != device.id &&
                         !WindowInsets.isImeVisible
                     ) {
                         TouchpadSurface(
@@ -500,6 +515,19 @@ fun RemoteScreen(
                 }
             }
         }
+    }
+    if (mode == RemoteMode.Screen && showScreenControls) {
+        ScreenControlsSheet(
+            device = device,
+            controls = screenControls,
+            onChange = {
+                if (core.state.value.device(device.id) != null) {
+                    screenControls = it
+                    ScreenControlsPrefs.set(context, device.id, it)
+                }
+            },
+            onDismiss = { showScreenControls = false },
+        )
     }
 }
 

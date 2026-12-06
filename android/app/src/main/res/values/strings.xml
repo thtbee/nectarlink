@@ -523,6 +523,22 @@
     <string name="pc_mirror_mode_mouse_desc">Control: mouse pointer. Tap to touch where you click</string>
     <string name="pc_mirror_mouse_hint">Drag to move the pointer. Tap to click, hold then drag to select, two fingers to scroll or zoom.</string>
     <string name="pc_mirror_left_click">Left click</string>
+    <string name="screen_controls_edit">Customize screen controls</string>
+    <string name="screen_controls_normal">Normal</string>
+    <string name="screen_controls_actions">Controls</string>
+    <string name="screen_controls_left">Left panel</string>
+    <string name="screen_controls_right">Right panel</string>
+    <string name="screen_controls_add">Add action</string>
+    <string name="screen_controls_move_left">Move to left panel</string>
+    <string name="screen_controls_move_right">Move to right panel</string>
+    <string name="screen_controls_touchpad">Show touchpad</string>
+    <string name="screen_controls_reset">Restore defaults</string>
+    <string name="screen_controls_builtin">Built-in action</string>
+    <string name="screen_controls_input_mode">Touch / Mouse</string>
+    <string name="screen_controls_monitor">Switch monitor</string>
+    <string name="screen_controls_quality">Stream quality</string>
+    <string name="screen_controls_missing_tile">Deck tile unavailable</string>
+    <string name="screen_controls_update_deck">Update NectarLink on the PC to add older Deck tiles.</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Record</string>

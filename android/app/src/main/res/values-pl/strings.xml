@@ -526,6 +526,22 @@
     <string name="pc_mirror_mode_mouse_desc">Sterowanie: kursor myszy. Dotknij, aby klikać bezpośrednio w miejscu dotyku</string>
     <string name="pc_mirror_mouse_hint">Przeciągnij, aby przesunąć kursor. Dotknij, aby kliknąć, przytrzymaj i przeciągnij, aby zaznaczyć, dwoma palcami przewijaj lub powiększaj.</string>
     <string name="pc_mirror_left_click">Kliknięcie lewym przyciskiem</string>
+    <string name="screen_controls_edit">Dostosuj sterowanie ekranem</string>
+    <string name="screen_controls_normal">Zwykły</string>
+    <string name="screen_controls_actions">Elementy sterowania</string>
+    <string name="screen_controls_left">Lewy panel</string>
+    <string name="screen_controls_right">Prawy panel</string>
+    <string name="screen_controls_add">Dodaj akcję</string>
+    <string name="screen_controls_move_left">Przenieś do lewego panelu</string>
+    <string name="screen_controls_move_right">Przenieś do prawego panelu</string>
+    <string name="screen_controls_touchpad">Pokaż touchpad</string>
+    <string name="screen_controls_reset">Przywróć ustawienia domyślne</string>
+    <string name="screen_controls_builtin">Wbudowana akcja</string>
+    <string name="screen_controls_input_mode">Dotyk / Mysz</string>
+    <string name="screen_controls_monitor">Przełącz monitor</string>
+    <string name="screen_controls_quality">Jakość transmisji</string>
+    <string name="screen_controls_missing_tile">Kafelek w Deck jest niedostępny</string>
+    <string name="screen_controls_update_deck">Zaktualizuj NectarLink na komputerze, aby dodać wcześniej utworzone kafelki w Deck.</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Nagrywaj</string>

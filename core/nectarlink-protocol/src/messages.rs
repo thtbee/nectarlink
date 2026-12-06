@@ -6378,11 +6378,11 @@ pub mod wallpaper {
     /// Every reason, for checking what arrives.
     pub const WHYS: [&str; 5] = [LIVE, ACCESS, STORE, OFF, NONE];
 
-    /// Whether `jpeg` is a picture a PC may keep: a JPEG (its start-of-image
-    /// marker) of [`MAX_BYTES`] at most. Whoever shows it still decodes it
+    /// Whether `jpeg` is a picture a PC may keep: a JPEG within [`MAX_BYTES`]
+    /// and [`MAX_SIDE`] pixels per side. Whoever shows it still decodes it
     /// with care.
     pub fn is_valid_jpeg(jpeg: &[u8]) -> bool {
-        (4..=MAX_BYTES).contains(&jpeg.len()) && jpeg.starts_with(&[0xFF, 0xD8, 0xFF])
+        super::valid_jpeg_within(jpeg, MAX_BYTES, MAX_SIDE)
     }
 }
 
@@ -9452,14 +9452,48 @@ name"
 
     #[test]
     fn a_wallpaper_round_trips_and_only_a_small_jpeg_is_kept() {
-        let jpeg = |len: usize| {
-            let mut bytes = vec![0xFF, 0xD8, 0xFF, 0xE0];
-            bytes.resize(len, 7);
+        let jpeg_dims = |width: u16, height: u16, len: usize| {
+            let mut bytes = vec![
+                0xFF,
+                0xD8,
+                0xFF,
+                0xC0,
+                0x00,
+                0x0B,
+                8,
+                (height >> 8) as u8,
+                height as u8,
+                (width >> 8) as u8,
+                width as u8,
+                1,
+                1,
+                0x11,
+                0,
+                0xFF,
+                0xD9,
+            ];
+            bytes.resize(len.max(bytes.len()), 7);
             bytes
         };
+        let jpeg = |len: usize| jpeg_dims(360, 780, len);
         assert!(wallpaper::is_valid_jpeg(&jpeg(40_000)));
         assert!(wallpaper::is_valid_jpeg(&jpeg(wallpaper::MAX_BYTES)));
+        assert!(wallpaper::is_valid_jpeg(&jpeg_dims(
+            wallpaper::MAX_SIDE as u16,
+            wallpaper::MAX_SIDE as u16,
+            17
+        )));
         assert!(!wallpaper::is_valid_jpeg(&jpeg(wallpaper::MAX_BYTES + 1)), "too big");
+        assert!(
+            !wallpaper::is_valid_jpeg(&jpeg_dims(wallpaper::MAX_SIDE as u16 + 1, 100, 17)),
+            "width exceeds MAX_SIDE"
+        );
+        assert!(
+            !wallpaper::is_valid_jpeg(&jpeg_dims(100, wallpaper::MAX_SIDE as u16 + 1, 17)),
+            "height exceeds MAX_SIDE"
+        );
+        assert!(!wallpaper::is_valid_jpeg(&jpeg_dims(0, 100, 17)), "zero width");
+        assert!(!wallpaper::is_valid_jpeg(&[0xFF, 0xD8, 0xFF, 0xE0, 0, 2]), "missing SOF header");
         assert!(!wallpaper::is_valid_jpeg(&[0xFF, 0xD8, 0xFF]), "too short");
         assert!(!wallpaper::is_valid_jpeg(b"\x89PNG\r\n\x1a\n not a jpeg"), "not a JPEG");
 
@@ -9481,6 +9515,10 @@ name"
         assert_eq!(Wallpaper::without("melted").sanitized(), Wallpaper::without(wallpaper::NONE));
         assert_eq!(
             Wallpaper::picture(jpeg(wallpaper::MAX_BYTES + 1)).sanitized(),
+            Wallpaper::without(wallpaper::NONE)
+        );
+        assert_eq!(
+            Wallpaper::picture(jpeg_dims(wallpaper::MAX_SIDE as u16 + 1, 100, 17)).sanitized(),
             Wallpaper::without(wallpaper::NONE)
         );
         assert_eq!(
