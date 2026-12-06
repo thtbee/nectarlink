@@ -555,6 +555,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
+  `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
+  `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to
+  [@Konakonai](https://github.com/Konakonai)
+  ([#1181](https://github.com/thtbee/nectarlink/pull/1181)).
 - **Lower Linux idle CPU and power draw from the virtual camera and Deck.** On Linux, the virtual
   camera worker now pauses idle `v4l2loopback` placeholder writes when no app has the device open,
   and Deck live-state refreshes only run when local media playback actually transitions instead of
