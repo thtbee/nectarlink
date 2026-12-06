@@ -516,6 +516,22 @@
     <string name="pc_mirror_mode_mouse_desc">Kontrol: fare işaretçisi. Tıkladığınız yere doğrudan dokunmak için dokunun</string>
     <string name="pc_mirror_mouse_hint">İşaretçiyi taşımak için sürükleyin. Tıklamak için dokunun, seçmek için basılı tutup sürükleyin, kaydırmak veya yakınlaştırmak için iki parmak kullanın.</string>
     <string name="pc_mirror_left_click">Sol tık</string>
+    <string name="screen_controls_edit">Ekran kontrollerini özelleştir</string>
+    <string name="screen_controls_normal">Normal</string>
+    <string name="screen_controls_actions">Kontroller</string>
+    <string name="screen_controls_left">Sol panel</string>
+    <string name="screen_controls_right">Sağ panel</string>
+    <string name="screen_controls_add">Eylem ekle</string>
+    <string name="screen_controls_move_left">Sol panele taşı</string>
+    <string name="screen_controls_move_right">Sağ panele taşı</string>
+    <string name="screen_controls_touchpad">Dokunmatik yüzeyi göster</string>
+    <string name="screen_controls_reset">Varsayılanları geri yükle</string>
+    <string name="screen_controls_builtin">Yerleşik eylem</string>
+    <string name="screen_controls_input_mode">Dokunma / Fare</string>
+    <string name="screen_controls_monitor">Monitörü değiştir</string>
+    <string name="screen_controls_quality">Yayın kalitesi</string>
+    <string name="screen_controls_missing_tile">Deck kutucuğu kullanılamıyor</string>
+    <string name="screen_controls_update_deck">Önceden oluşturulan Deck kutucuklarını eklemek için bilgisayardaki NectarLink uygulamasını güncelleyin.</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Kaydet</string>
