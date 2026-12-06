@@ -548,6 +548,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Home Now playing cards honor the Full layout setting.** Choosing **Full** under
+  **Settings › Appearance › Now playing layout** now opens the player expanded with its volume
+  bar on Home (both inside the phone card and in the standalone card), instead of resetting to
+  collapsed when a player appears.
 - **Dragging a photo out of Photos no longer crashes on the first try.** Starting an external file
   drag now unwinds the tile's pointer handler first, guards against re-entrant drags, and decodes
   only a small drag thumbnail instead of loading the full camera photo on the UI thread

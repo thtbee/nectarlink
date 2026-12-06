@@ -178,6 +178,9 @@ Item {
                 ctl.finishEditing()
             root.nothingPlays = false
             root.gridWidth = 960
+            MediaList.clear()
+            MediaList.revision = 0
+            Preferences.mediaLayout = "compact"
             Preferences.resetHomeStub()
             // A sheet a test left open fades out: let it go before the next
             // test aims at the cards under it.
@@ -945,6 +948,46 @@ Item {
             sizes.picked("s")
             compare(ctl.card("chat").size, "s")
             verify(!findChild(deviceCard, "cardHide").visible)
+        }
+
+        function test_full_now_playing_layout_expands_player_on_home() {
+            Preferences.mediaLayout = "full"
+            MediaList.append({
+                deviceId: "phone1",
+                playerId: "spotify",
+                app: "Spotify",
+                title: "Song",
+                artist: "Artist",
+                art: "",
+                playing: true,
+                canPlay: true,
+                canPause: true,
+                canNext: true,
+                canPrevious: true,
+                canSeek: false,
+                duration: -1,
+                position: -1,
+                positionAt: 0
+            })
+            MediaList.revision += 1
+            try {
+                settle()
+                verify(devicePlayer.active)
+                compare(devicePlayer.expanded, true)
+                const controls = findChild(devicePlayer, "expandedMediaControls")
+                const volumeRow = findChild(devicePlayer, "mediaVolumeRow")
+                verify(controls !== null && controls.visible, "Full layout shows expanded transport controls on Home")
+                verify(volumeRow !== null && volumeRow.visible, "Full layout shows volume row on Home")
+
+                Preferences.mediaLayout = "compact"
+                settle()
+                compare(devicePlayer.expanded, false)
+                verify(!volumeRow.visible, "Compact layout hides volume row on Home")
+            } finally {
+                MediaList.clear()
+                MediaList.revision += 1
+                Preferences.mediaLayout = "compact"
+            }
         }
     }
 }
