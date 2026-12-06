@@ -17,6 +17,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.finishOverlay
 
 /**
  * A PC asking for this phone's microphone (`mic.start`). The microphone only turns on when
@@ -42,9 +43,7 @@ object MicRequests {
         val start = PendingIntent.getActivity(
             context,
             pcId.hashCode(),
-            Intent(context, MicStartActivity::class.java)
-                .putExtra(MicStartActivity.EXTRA_PC, pcId)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            MicStartActivity.intent(context, pcId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val decline = PendingIntent.getBroadcast(
@@ -85,21 +84,21 @@ class MicStartActivity : ComponentActivity() {
             // Declined: the PC hears the microphone is off instead of waiting it out.
             if (granted) MicService.start(this, pc) else (application as NectarlinkApplication).core.micStop(pc)
         }
-        finish()
+        finishOverlay()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pc = intent.getStringExtra(EXTRA_PC)
         if (pc == null) {
-            finish()
+            finishOverlay()
             return
         }
         pcId = pc
         (application as NectarlinkApplication).core.clearMicRequest(pc)
         if (MicService.hasPermission(this)) {
             MicService.start(this, pc)
-            finish()
+            finishOverlay()
         } else if (savedInstanceState == null) {
             permission.launch(Manifest.permission.RECORD_AUDIO)
         }
@@ -107,6 +106,12 @@ class MicStartActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PC = "mic_pc"
+        internal const val LAUNCH_FLAGS =
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+
+        fun intent(context: Context, pcId: String): Intent = Intent(context, MicStartActivity::class.java)
+            .putExtra(EXTRA_PC, pcId)
+            .addFlags(LAUNCH_FLAGS)
     }
 }
 

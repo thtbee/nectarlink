@@ -10,6 +10,7 @@ import androidx.core.content.edit
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.mic.MicService
+import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.webcam.WebcamService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -126,7 +127,7 @@ class PcStartActivity : Activity() {
             started = true
             runCatching { start() }.onFailure(PcAutoStart::logStartFailed)
         }
-        finish()
+        finishOverlay()
     }
 
     private fun start() {

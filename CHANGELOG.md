@@ -555,6 +555,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Screen sharing and other Android prompts no longer leave a blank card in Recents.** Translucent
+  and standalone-task helper screens (`MirrorConsentActivity`, `MicStartActivity`,
+  `PcStartActivity`, `OpenWithPauseActivity`, `PairingCodeActivity`, `WidgetMenuActivity`,
+  `RingActivity` and `UnlockPromptActivity`) now exclude themselves from Recents when launched and
+  call `finishAndRemoveTask()` when closing as the root of their task. Thanks to
+  [@HenryTaoTao](https://github.com/HenryTaoTao) for reporting
+  ([#1170](https://github.com/thtbee/nectarlink/issues/1170)).
 - **Honor MagicOS App Twin cloned apps now appear in the PC's Apps list.** `dumpsys user` parsing
   now recognizes Honor's App Twin user layout (`android.os.usertype.full.SECONDARY` with `parentId=0`
   and `CLONED_PROFILE`) while continuing to exclude regular secondary and guest users

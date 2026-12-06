@@ -1207,8 +1207,7 @@ private fun App(
                                     onStartMic = { pcId ->
                                         // Asks for the microphone permission if needed, then starts.
                                         context.startActivity(
-                                            android.content.Intent(context, app.nectarlink.android.mic.MicStartActivity::class.java)
-                                                .putExtra(app.nectarlink.android.mic.MicStartActivity.EXTRA_PC, pcId),
+                                            app.nectarlink.android.mic.MicStartActivity.intent(context, pcId),
                                         )
                                     },
                                     onStopMic = { app.nectarlink.android.mic.MicService.stopFromUser(context) },

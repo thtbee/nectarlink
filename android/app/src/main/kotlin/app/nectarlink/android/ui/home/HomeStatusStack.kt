@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
-import android.content.Intent
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -236,8 +235,7 @@ internal fun LazyListScope.homeStatusStack(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             context.startActivity(
-                                Intent(context, app.nectarlink.android.mic.MicStartActivity::class.java)
-                                    .putExtra(app.nectarlink.android.mic.MicStartActivity.EXTRA_PC, pcId),
+                                app.nectarlink.android.mic.MicStartActivity.intent(context, pcId),
                             )
                         }) { Text(stringResource(R.string.mic_request_start)) }
                         OutlinedButton(onClick = { onDeclineMicRequest(pcId) }) {

@@ -18,6 +18,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.finishOverlay
 
 /** A PC asking for the screen (and its sound), or only the sound, with what it wants. */
 data class MirrorRequest(
@@ -84,7 +85,7 @@ object MirrorRequests {
         }
         createChannel(context)
         val activityIntent = request.toIntent(Intent(context, MirrorConsentActivity::class.java))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(CONSENT_INTENT_FLAGS)
         val open = PendingIntent.getActivity(
             context,
             request.pcId.hashCode(),
@@ -127,6 +128,9 @@ object MirrorRequests {
 
     /** A request nobody answered goes away after a while. */
     private const val REQUEST_TIMEOUT_MS = 2 * 60 * 1000L
+
+    internal const val CONSENT_INTENT_FLAGS =
+        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
 }
 
 /**
@@ -139,7 +143,7 @@ class MirrorConsentActivity : ComponentActivity() {
 
     private val sound = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // Only the sound was asked for, and it can't be captured without this.
-        if (!granted && request?.soundOnly == true) finish() else askForScreen()
+        if (!granted && request?.soundOnly == true) finishOverlay() else askForScreen()
     }
 
     private val prompt = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -148,13 +152,13 @@ class MirrorConsentActivity : ComponentActivity() {
         if (result.resultCode == Activity.RESULT_OK && data != null && asked != null) {
             MirrorService.start(this, asked, result.resultCode, data)
         }
-        finish()
+        finishOverlay()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         request = MirrorRequest.of(intent)
-        val asked = request ?: return finish()
+        val asked = request ?: return finishOverlay()
         MirrorRequests.dismiss(this, asked.pcId)
         if (savedInstanceState != null) return
         val wantsSound = asked.audio && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&

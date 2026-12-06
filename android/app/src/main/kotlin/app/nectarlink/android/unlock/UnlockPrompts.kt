@@ -32,6 +32,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.systemDialog
 import app.nectarlink.core.LinuxUnlockAttempt
 import app.nectarlink.core.UnlockRefusal
@@ -400,15 +401,15 @@ class UnlockPromptActivity : ComponentActivity() {
         val request = UnlockPrompts.pending(intent.getIntExtra(EXTRA_ID, -1))
         // Gone (answered, timed out) or already on screen from the other way in.
         if (request == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            finish()
+            finishOverlay()
             return
         }
         if (!request.showing.compareAndSet(false, true) || request.result.isDone) {
-            finish()
+            finishOverlay()
             return
         }
         setTurnScreenOn(true)
-        request.close = ::finish
+        request.close = ::finishOverlay
         cancelPrompt = {
             if (request.end(UnlockPromptRules.Ending.DISMISSED)) request.cancellationSignal.cancel()
         }
@@ -464,7 +465,7 @@ class UnlockPromptActivity : ComponentActivity() {
             .build()
         if (request.result.isDone || request.cancellationSignal.isCanceled) {
             request.end(UnlockPromptRules.Ending.DISMISSED)
-            finish()
+            finishOverlay()
             return
         }
         shownAt = SystemClock.elapsedRealtime()
@@ -521,7 +522,7 @@ class UnlockPromptActivity : ComponentActivity() {
                 override fun onDismissSucceeded() {
                     dismissingKeyguard = false
                     if (request.result.isDone || isFinishing) {
-                        finish()
+                        finishOverlay()
                         return
                     }
                     waiting = request
@@ -544,7 +545,7 @@ class UnlockPromptActivity : ComponentActivity() {
     /** Ends [request] without a key, as [how] says, and closes. */
     @RequiresApi(Build.VERSION_CODES.R)
     private fun end(request: UnlockPrompts.Pending, how: UnlockPromptRules.Ending) {
-        if (request.end(how)) finish()
+        if (request.end(how)) finishOverlay()
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -559,7 +560,7 @@ class UnlockPromptActivity : ComponentActivity() {
             comparison.presentation = presentation
             showEnrollmentFingerprint(presentation)
         } else {
-            finish()
+            finishOverlay()
         }
     }
 
@@ -568,7 +569,7 @@ class UnlockPromptActivity : ComponentActivity() {
             val fingerprint = presentation.fingerprint.await()
             if (isFinishing || isDestroyed) return@launch
             if (fingerprint == null) {
-                finish()
+                finishOverlay()
                 return@launch
             }
             val message = getString(
@@ -579,7 +580,7 @@ class UnlockPromptActivity : ComponentActivity() {
                 .setTitle(R.string.linux_unlock_key_fingerprint)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null)
-                .setOnDismissListener { finish() }
+                .setOnDismissListener { finishOverlay() }
                 .show()
             fingerprintDialog?.findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
         }
@@ -590,7 +591,7 @@ class UnlockPromptActivity : ComponentActivity() {
         // The phone's own unlock covers this screen for a moment; its callback decides.
         if (comparison.presentation == null && !isFinishing && !dismissingKeyguard) {
             cancelPrompt?.invoke()
-            finish()
+            finishOverlay()
         }
     }
 

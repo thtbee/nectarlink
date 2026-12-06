@@ -53,6 +53,7 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.Preferences
+import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 
 /**
@@ -70,7 +71,7 @@ class WidgetMenuActivity : ComponentActivity() {
         val widgetId = intent?.getIntExtra(EXTRA_WIDGET_ID, -1) ?: -1
         val pcId = intent?.getStringExtra(EXTRA_PC_ID)
         if (action == ACTION_PICK && widgetId < 0 || action == ACTION_POWER && pcId == null || action == null) {
-            finish()
+            finishOverlay()
             return
         }
         val preferences = Preferences(this)
@@ -79,7 +80,7 @@ class WidgetMenuActivity : ComponentActivity() {
             val state by core.state.collectAsStateWithLifecycle()
             val pcs = Widgets.pcs(state)
             NectarlinkTheme(appearance = appearance) {
-                Dialog(onDismissRequest = ::finish) {
+                Dialog(onDismissRequest = ::finishOverlay) {
                     Surface(
                         shape = RoundedCornerShape(28.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -89,7 +90,7 @@ class WidgetMenuActivity : ComponentActivity() {
                             if (action == ACTION_PICK) {
                                 PcPicker(pcs) { pc ->
                                     Widgets.choosePc(this@WidgetMenuActivity, widgetId, pc.id)
-                                    finish()
+                                    finishOverlay()
                                 }
                             } else {
                                 PowerMenu(core, pcs, pcId!!)
@@ -120,7 +121,7 @@ class WidgetMenuActivity : ComponentActivity() {
         var confirmOff by rememberSaveable { mutableStateOf(false) }
         val pc = pcs.firstOrNull { it.id == pcId } ?: pcs.firstOrNull()
         if (pc == null) {
-            finish()
+            finishOverlay()
             return
         }
         val linux = pc.os == "linux"
@@ -151,7 +152,7 @@ class WidgetMenuActivity : ComponentActivity() {
         if (pc.online && !confirmOff && pc.has("device.unlock_from_phone") && pc.unlockEnabled) {
             PowerRow(stringResource(R.string.action_unlock_pc)) {
                 core.unlockPc(pc.id)
-                finish()
+                finishOverlay()
             }
             Spacer(Modifier.height(6.dp))
         }
@@ -207,7 +208,7 @@ class WidgetMenuActivity : ComponentActivity() {
 
     private fun done(message: Int, name: String) {
         Toast.makeText(this, getString(message, name), Toast.LENGTH_SHORT).show()
-        finish()
+        finishOverlay()
     }
 
     @Composable
@@ -290,14 +291,17 @@ class WidgetMenuActivity : ComponentActivity() {
         private const val EXTRA_PC_ID = "pc"
         private const val EXTRA_WIDGET_ID = "widget"
 
+        internal const val LAUNCH_FLAGS =
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+
         fun powerIntent(context: Context, pcId: String): Intent = Intent(context, WidgetMenuActivity::class.java)
             .setAction(ACTION_POWER)
             .putExtra(EXTRA_PC_ID, pcId)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .addFlags(LAUNCH_FLAGS)
 
         fun pickIntent(context: Context, widgetId: Int): Intent = Intent(context, WidgetMenuActivity::class.java)
             .setAction(ACTION_PICK)
             .putExtra(EXTRA_WIDGET_ID, widgetId)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .addFlags(LAUNCH_FLAGS)
     }
 }

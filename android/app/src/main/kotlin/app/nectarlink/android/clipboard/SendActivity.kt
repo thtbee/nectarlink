@@ -18,6 +18,7 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.files.OutgoingFiles
+import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.systemDialog
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -347,7 +348,7 @@ class SendActivity : ComponentActivity() {
      * another app's task intact when started from the system share sheet.
      */
     private fun closeActivity() {
-        if (isTaskRoot) finishAndRemoveTask() else finish()
+        finishOverlay()
     }
 
     override fun onDestroy() {
