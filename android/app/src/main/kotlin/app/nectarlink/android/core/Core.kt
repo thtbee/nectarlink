@@ -501,6 +501,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         val s = _state.value
                         app.nectarlink.android.clipboard.DirectShareTargets.sync(context, s.devices)
                         app.nectarlink.android.widget.PcWidgetProvider.refreshAll(context, s)
+                        app.nectarlink.android.clipboard.ClipboardTileService.request(context)
                     }
             }
             currentRunScope.launch(Dispatchers.Default) {
