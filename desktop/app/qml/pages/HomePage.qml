@@ -1699,7 +1699,7 @@ Item {
                     width: parent.width
                     media: home.media
                     active: !arrange.playerInDevice
-                    expanded: nowPlayingFrame.size === "l"
+                    expanded: nowPlayingFrame.size === "l" || Preferences.mediaLayout === "full"
                     listMaxRows: nowPlayingFrame.size === "s" ? 2 : 4
                     phoneVolume: phoneControls.state ? phoneControls.state.volume : 65
                 }
