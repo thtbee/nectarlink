@@ -14,10 +14,11 @@ Window {
     id: islandWin
     // The Island's right-click menu opens against this window (app_helpers.cpp).
     objectName: "nectarIsland"
+    property bool layerShellActive: false
 
     // GNOME on Wayland lets no app keep its own window on top. The "PiP on top"
     // extension does it for windows titled like this, for those who have it.
-    title: onWayland ? qsTr("Nectar Island") + " - PiP" : qsTr("Nectar Island")
+    title: onWayland && !layerShellActive ? qsTr("Nectar Island") + " - PiP" : qsTr("Nectar Island")
     // Clicks pass through while it's waiting with nothing to show (see keptForMinutes),
     // and while it makes way for a window under it (see yielding).
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
@@ -38,8 +39,8 @@ Window {
     readonly property real areaW: workArea && workArea.width ? workArea.width / dpr : availW
     readonly property real areaH: workArea && workArea.height ? workArea.height / dpr : availH
 
-    // Which edge of the screen (#472): "top" or "bottom". Wayland keeps top so a dragged spot isn't fought.
-    readonly property bool atBottom: !inMenuBar && Preferences.nectarIslandEdge === "bottom" && !onWayland
+    // Which edge of the screen (#472): "top" or "bottom". Plain Wayland keeps top so a dragged spot isn't fought.
+    readonly property bool atBottom: !inMenuBar && Preferences.nectarIslandEdge === "bottom" && (!onWayland || layerShellActive)
     readonly property int dropInFrom: atBottom ? 18 : -18
     // Where it sits along that edge (#472): "left", "center" or "right".
     readonly property string position: inMenuBar ? "center" : Preferences.nectarIslandPosition
@@ -622,6 +623,12 @@ Window {
     // letting clicks through, for a while: a song paused and played again keeps
     // its spot. Then it hides, out of the window switcher.
     property bool keptForMinutes: false
+    onLayerShellActiveChanged: {
+        if (layerShellActive) {
+            keepTimer.stop()
+            keptForMinutes = false
+        }
+    }
     onHasActivityChanged: {
         if (!hasActivity)
             closePanel()
@@ -632,8 +639,9 @@ Window {
                 dropInAnim.restart()
                 transitionSettle.restart()
             }
-            // Not on Niri: there an empty window still catches clicks (D511).
-            keptForMinutes = onWayland && !AppController.onNiri
+            // Not on Niri or layer-shell: on Niri an empty window still catches clicks (D511),
+            // and layer-shell restores its anchored position natively on every show.
+            keptForMinutes = onWayland && !AppController.onNiri && !layerShellActive
         } else if (keptForMinutes) {
             keepTimer.restart()
         }
@@ -662,6 +670,7 @@ Window {
     }
 
     Component.onCompleted: {
+        AppController.styleShelfWindow()
         lastNotificationAlertRevision = NotificationList.alertRevision
         AppController.setIslandTakesAlerts(takesAlerts)
         pushMenuBar()
@@ -826,10 +835,14 @@ Window {
     y: inMenuBar ? panelAt.y
         : atBottom ? Math.round(areaY + areaH - height - 8) : Math.round(areaY + 8)
     onPositionChanged: {
+        if (layerShellActive)
+            AppController.styleShelfWindow()
         if (visible && hasActivity && !Theme.reduceMotion && !onWayland)
             transitionSettle.restart()
     }
     onAtBottomChanged: {
+        if (layerShellActive)
+            AppController.styleShelfWindow()
         if (visible && hasActivity && !Theme.reduceMotion) {
             transitionSettle.restart()
             Qt.callLater(() => {
@@ -1137,10 +1150,11 @@ Window {
                 cursorShape: Qt.PointingHandCursor
             }
 
-            // Wayland ignores where we ask to put the window, so let it be dragged.
+            // Wayland ignores where we ask to put the window, so let it be dragged
+            // unless wlr-layer-shell anchors it to the chosen screen edge.
             DragHandler {
                 target: null
-                enabled: Qt.platform.pluginName === "wayland"
+                enabled: Qt.platform.pluginName === "wayland" && !islandWin.layerShellActive
                 onActiveChanged: if (active) islandWin.startSystemMove()
             }
 

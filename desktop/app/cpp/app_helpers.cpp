@@ -65,7 +65,15 @@
 #endif
 
 #ifdef __linux__
+#include "nl_layer_shell_config.h"
 #include <QtGui/QStyleHints>
+#if NECTARLINK_HAS_LAYER_SHELL
+#include <LayerShellQt/window.h>
+#include <QtCore/QDir>
+#include <QtGui/QWindow>
+#include <algorithm>
+#include <type_traits>
+#endif
 #endif
 
 #ifdef __APPLE__
@@ -1258,6 +1266,186 @@ std::vector<std::string> processArguments()
 } // namespace
 #endif
 
+#if defined(__linux__) && NECTARLINK_HAS_LAYER_SHELL
+namespace {
+template <typename T, typename = void>
+struct HasActivateOnShow : std::false_type {};
+template <typename T>
+struct HasActivateOnShow<T, std::void_t<decltype(std::declval<T *>()->setActivateOnShow(false))>>
+    : std::true_type {};
+
+template <typename T, typename = void>
+struct HasWantsActiveScreen : std::false_type {};
+template <typename T>
+struct HasWantsActiveScreen<T, std::void_t<decltype(std::declval<T *>()->setWantsToBeOnActiveScreen(true))>>
+    : std::true_type {};
+
+bool layerShellPluginAvailable()
+{
+    static const bool available = []() {
+        for (const QString &base : QCoreApplication::libraryPaths()) {
+            const QDir dir(base + QStringLiteral("/wayland-shell-integration"));
+            if (!dir.entryList({ QStringLiteral("*layer-shell*.so") }, QDir::Files).isEmpty())
+                return true;
+        }
+        return false;
+    }();
+    return available;
+}
+
+void syncIslandLayer(QWindow *win, LayerShellQt::Window *ls)
+{
+    if (!win || !ls)
+        return;
+
+    const QString pos = win->property("position").toString();
+    const bool atBottom = win->property("atBottom").toBool();
+
+    // Match IslandWindow.qml's edge (8 px) and horizontal side (6 px) offsets.
+    constexpr int kEdgeMargin = 8;
+    constexpr int kSideMargin = 6;
+    const LayerShellQt::Window::Anchor vAnchor =
+        atBottom ? LayerShellQt::Window::AnchorBottom : LayerShellQt::Window::AnchorTop;
+    const int top = atBottom ? 0 : kEdgeMargin;
+    const int bottom = atBottom ? kEdgeMargin : 0;
+
+    LayerShellQt::Window::Anchors anchors(vAnchor);
+    QMargins margins(0, top, 0, bottom);
+    if (pos == QLatin1String("left")) {
+        anchors |= LayerShellQt::Window::AnchorLeft;
+        margins.setLeft(kSideMargin);
+    } else if (pos == QLatin1String("right")) {
+        anchors |= LayerShellQt::Window::AnchorRight;
+        margins.setRight(kSideMargin);
+    }
+
+    if (ls->anchors() == anchors && ls->margins() == margins)
+        return;
+    ls->setAnchors(anchors);
+    ls->setMargins(margins);
+    if (win->isVisible())
+        win->requestUpdate();
+}
+
+// Promotes NectarLink's overlay windows (Island, Shelf, Laser) to native
+// wlr-layer-shell surfaces on Wayland compositors that advertise
+// zwlr_layer_shell_v1, leaving MainWindow and MirrorWindow as xdg_toplevels.
+void attachLayerShellOverlay(QWindow *win)
+{
+    if (!win)
+        return;
+
+    const QString name = win->objectName();
+    const bool isIsland = name == QLatin1String("nectarIsland");
+    const bool isShelf = name == QLatin1String("nectarShelf");
+    const bool isLaser = name == QLatin1String("nectarLaser");
+    if (!isIsland && !isShelf && !isLaser)
+        return;
+
+    if (win->property("_nl_ls_attached").toBool()) {
+        if (isIsland)
+            syncIslandLayer(win, LayerShellQt::Window::get(win));
+        return;
+    }
+
+    // LayerShellQt::Window must be attached before the QWindow becomes visible;
+    // if a window slipped through already visible, tear down its xdg surface
+    // once and re-show it as a layer surface.
+    const bool wasVisible = win->isVisible();
+    if (wasVisible) {
+        win->hide();
+        win->destroy();
+    }
+
+    auto *ls = LayerShellQt::Window::get(win);
+    ls->setExclusiveZone(-1);
+    if constexpr (HasActivateOnShow<LayerShellQt::Window>::value)
+        ls->setActivateOnShow(false);
+    if constexpr (HasWantsActiveScreen<LayerShellQt::Window>::value) {
+        ls->setWantsToBeOnActiveScreen(true);
+    } else {
+        ls->setScreenConfiguration(LayerShellQt::Window::ScreenFromCompositor);
+    }
+
+    if (isIsland) {
+        ls->setLayer(LayerShellQt::Window::LayerTop);
+        ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+        ls->setScope(QStringLiteral("nectarlink-island"));
+        win->setProperty("layerShellActive", true);
+        win->setProperty("_nl_ls_attached", true);
+        syncIslandLayer(win, ls);
+    } else if (isShelf) {
+        ls->setLayer(LayerShellQt::Window::LayerTop);
+        ls->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorRight));
+        ls->setMargins(QMargins(0, 0, 12, 0));
+        ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
+        ls->setScope(QStringLiteral("nectarlink-shelf"));
+        win->setProperty("_nl_ls_attached", true);
+    } else if (isLaser) {
+        ls->setLayer(LayerShellQt::Window::LayerOverlay);
+        ls->setAnchors(LayerShellQt::Window::Anchors(
+            LayerShellQt::Window::AnchorTop | LayerShellQt::Window::AnchorLeft));
+        ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+        ls->setScope(QStringLiteral("nectarlink-laser"));
+        win->setProperty("_nl_ls_attached", true);
+        auto syncLaser = [win, ls]() {
+            const QRect geom = win->screen() ? win->screen()->geometry() : QRect();
+            ls->setMargins(QMargins(
+                std::max(0, win->x() - geom.x()),
+                std::max(0, win->y() - geom.y()),
+                0,
+                0));
+        };
+        syncLaser();
+        QObject::connect(win, &QWindow::xChanged, win, syncLaser);
+        QObject::connect(win, &QWindow::yChanged, win, syncLaser);
+    }
+
+    if (wasVisible)
+        win->show();
+}
+
+class WaylandLayerShellFilter final : public QObject {
+public:
+    using QObject::QObject;
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::Show) {
+            if (auto *win = qobject_cast<QWindow *>(watched)) {
+                if (win->objectName() == QLatin1String("nectarIsland")
+                    && win->property("_nl_ls_attached").toBool()) {
+                    syncIslandLayer(win, LayerShellQt::Window::get(win));
+                }
+            }
+        }
+        return QObject::eventFilter(watched, event);
+    }
+};
+} // namespace
+#endif
+
+bool linux_layer_shell_ready()
+{
+#if defined(__linux__) && NECTARLINK_HAS_LAYER_SHELL
+    return QGuiApplication::platformName().startsWith(QLatin1String("wayland"))
+        && layerShellPluginAvailable();
+#else
+    return false;
+#endif
+}
+
+void linux_attach_layer_shell_overlays()
+{
+#if defined(__linux__) && NECTARLINK_HAS_LAYER_SHELL
+    if (!linux_layer_shell_ready())
+        return;
+    for (QWindow *win : QGuiApplication::topLevelWindows())
+        attachLayerShellOverlay(win);
+#endif
+}
+
 std::unique_ptr<QGuiApplication> create_qt_app()
 {
 #if defined(__linux__) || defined(__APPLE__)
@@ -1281,6 +1469,10 @@ std::unique_ptr<QGuiApplication> create_qt_app()
 #ifdef __linux__
     // On Wayland this is the app id, which is how the dock finds our icon and name.
     QGuiApplication::setDesktopFileName(QStringLiteral("nectarlink"));
+#if NECTARLINK_HAS_LAYER_SHELL
+    if (linux_layer_shell_ready())
+        app->installEventFilter(new WaylandLayerShellFilter(app.get()));
+#endif
 #endif
     QObject::connect(app.get(), &QCoreApplication::aboutToQuit, app.get(), []() {
         qtEventLoopRunning().store(false, std::memory_order_release);

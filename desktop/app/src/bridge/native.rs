@@ -51,6 +51,14 @@ pub mod ffi {
         fn add_app_icon_image(size: i32, rgba: &[u8]);
         fn apply_app_icon();
         fn keep_running_without_windows();
+        /// Whether LayerShellQt is compiled in, Qt is on Wayland, and its shell
+        /// integration plugin is available to load (Linux).
+        #[allow(dead_code)]
+        fn linux_layer_shell_ready() -> bool;
+        /// Promotes Wayland overlay windows (Island, Shelf, Laser) to
+        /// wlr-layer-shell and keeps Island anchors in sync (Linux).
+        #[allow(dead_code)]
+        fn linux_attach_layer_shell_overlays();
         /// Watches for Qt ending the app and for the session ending, so no
         /// window holds its close back then (#814). After the app is made.
         fn watch_app_quit();

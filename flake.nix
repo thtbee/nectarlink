@@ -50,6 +50,7 @@
             pkgs.libx11
             pkgs.libxkbcommon
             pkgs.ffmpeg_8
+            pkgs.kdePackages.layer-shell-qt
           ];
 
           LRELEASE = "${qtEnv}/bin/lrelease";
@@ -184,6 +185,7 @@ EOF
             libx11
             libxkbcommon
             ffmpeg_8
+            kdePackages.layer-shell-qt
           ];
 
           shellHook = ''

@@ -4195,7 +4195,7 @@ Item {
                             ListRow {
                                 id: islandEdgeRow
                                 // Only the floating pill has a place on the screen.
-                                visible: !Qt.platform.pluginName.startsWith("wayland") && !page.islandInMenuBar
+                                visible: (!Qt.platform.pluginName.startsWith("wayland") || AppController.layerShellSupported) && !page.islandInMenuBar
                                 width: parent.width
                                 title: qsTr("Island edge")
                                 newKey: "island-edge"
@@ -4219,7 +4219,7 @@ Item {
                             // #472: so it doesn't sit over another app's own bar.
                             ListRow {
                                 id: islandPositionRow
-                                visible: !Qt.platform.pluginName.startsWith("wayland") && !page.islandInMenuBar
+                                visible: (!Qt.platform.pluginName.startsWith("wayland") || AppController.layerShellSupported) && !page.islandInMenuBar
                                 width: parent.width
                                 title: qsTr("Island position")
                                 description: qsTr("Where the pill sits along that edge.")

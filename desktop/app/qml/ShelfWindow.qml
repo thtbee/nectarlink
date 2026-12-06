@@ -12,11 +12,12 @@ import app.nectarlink
 // true so nothing runs while hidden.
 Window {
     id: shelfWin
+    objectName: "nectarShelf"
 
     title: qsTr("NectarLink Shelf")
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
     color: "transparent"
-    visible: true
+    visible: false
 
     readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
     readonly property int availH: Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080
@@ -166,7 +167,8 @@ Window {
     }
 
     Component.onCompleted: {
-        Qt.callLater(() => AppController.styleShelfWindow())
+        AppController.styleShelfWindow()
+        visible = true
         if (!Theme.reduceMotion) {
             slideAnim.restart()
         }

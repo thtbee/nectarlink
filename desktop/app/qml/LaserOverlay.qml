@@ -7,6 +7,8 @@ import app.nectarlink
 // in presentation mode (docs/protocol/remote.md).
 Window {
     id: overlay
+    objectName: "nectarLaser"
+    Component.onCompleted: AppController.styleShelfWindow()
 
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
         | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus
