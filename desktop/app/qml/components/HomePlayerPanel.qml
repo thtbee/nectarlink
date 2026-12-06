@@ -10,7 +10,7 @@ Column {
     id: panel
     required property NowPlayingSelection media
     property int phoneVolume: 65
-    property bool expanded: false
+    property bool expanded: Preferences.mediaLayout === "full"
     property int listMaxRows: 4
     // Off where it doesn't show, so only one place makes the players.
     property bool active: true

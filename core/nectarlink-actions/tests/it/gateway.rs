@@ -30,6 +30,8 @@ struct FakeHost {
     tiles: Mutex<HashMap<String, DeckTile>>,
     /// The tiles pressed, in order.
     pressed: Mutex<Vec<String>>,
+    /// Active or recent transfers reported by the host.
+    transfers: Mutex<Vec<Value>>,
 }
 
 impl ActionHost for FakeHost {
@@ -61,7 +63,7 @@ impl ActionHost for FakeHost {
         Ok(())
     }
     fn transfers(&self) -> Vec<Value> {
-        Vec::new()
+        self.transfers.lock().unwrap().clone()
     }
     fn calls(&self) -> Vec<(DeviceId, Value)> {
         Vec::new()
@@ -551,4 +553,25 @@ async fn agent_pending_approval_covers_the_tile_as_shown() {
     let err = s.gw.invoke(&s.caller, "deck.run", json!({ "tile": "play", "confirmation_id": id })).await;
     assert_eq!(err.unwrap_err().code, Code::InvalidArguments);
     assert!(s.host.pressed.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn transfers_list_filters_by_client_devices_and_marks_names_untrusted() {
+    let dev_a = DeviceId([1; 32]);
+    let dev_b = DeviceId([2; 32]);
+    let host = FakeHost::default();
+    *host.transfers.lock().unwrap() = vec![
+        json!({ "id": "t-a", "device": dev_a.to_string(), "names": ["a.txt"], "state": "running" }),
+        json!({ "id": "t-b", "device": dev_b.to_string(), "names": ["b.txt"], "state": "running" }),
+    ];
+    let s = setup_with(host, &[(Scope::Files, Access::Read)], nectarlink_actions::registry::all());
+    let mut limited = s.gw.store().client(&s.client_id).unwrap().unwrap();
+    limited.devices = Some([dev_a.to_string()].into_iter().collect());
+    s.gw.store().update_client(&limited).unwrap();
+
+    let out = s.gw.invoke(&s.caller, "transfers.list", json!({})).await.unwrap();
+    let list = out["transfers"].as_array().unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0]["id"], "t-a");
+    assert_eq!(out["_untrusted"], json!(["transfers[].names"]));
 }

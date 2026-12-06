@@ -523,6 +523,22 @@
     <string name="pc_mirror_mode_mouse_desc">Control: puntero de ratón. Toca para pulsar directamente donde haces clic</string>
     <string name="pc_mirror_mouse_hint">Arrastra para mover el puntero. Toca para hacer clic, mantén pulsado y arrastra para seleccionar, dos dedos para desplazarte o hacer zoom.</string>
     <string name="pc_mirror_left_click">Clic izquierdo</string>
+    <string name="screen_controls_edit">Personalizar controles de pantalla</string>
+    <string name="screen_controls_normal">Normal</string>
+    <string name="screen_controls_actions">Controles</string>
+    <string name="screen_controls_left">Panel izquierdo</string>
+    <string name="screen_controls_right">Panel derecho</string>
+    <string name="screen_controls_add">Añadir acción</string>
+    <string name="screen_controls_move_left">Mover al panel izquierdo</string>
+    <string name="screen_controls_move_right">Mover al panel derecho</string>
+    <string name="screen_controls_touchpad">Mostrar panel táctil</string>
+    <string name="screen_controls_reset">Restablecer valores predeterminados</string>
+    <string name="screen_controls_builtin">Acción integrada</string>
+    <string name="screen_controls_input_mode">Táctil / Ratón</string>
+    <string name="screen_controls_monitor">Cambiar de monitor</string>
+    <string name="screen_controls_quality">Calidad de transmisión</string>
+    <string name="screen_controls_missing_tile">Mosaico de Deck no disponible</string>
+    <string name="screen_controls_update_deck">Actualiza NectarLink en el PC para añadir mosaicos de Deck creados anteriormente.</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Grabar</string>
