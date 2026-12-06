@@ -8,6 +8,13 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Customize Screen controls and pin Deck actions on Android.** In **Control PC › Screen**, tap
+  the edit button to rearrange or hide built-in controls, pin Deck actions, and optionally hide the
+  touchpad, with separate per-PC layouts for normal and fullscreen views and a one-tap reset to
+  defaults. Desktop Deck tiles now migrate to stable IDs so pinned actions stay linked even if
+  tiles are added or removed. Thanks to [@vladikchi](https://github.com/vladikchi)
+  ([#1145](https://github.com/thtbee/nectarlink/pull/1145),
+  [#1144](https://github.com/thtbee/nectarlink/issues/1144)).
 - **Richer optical Glass theme.** Glass now separates the airy frosted sidebar and title bar from
   an elevated glass content sheet with crisp specular bevels, outer contact keylines and curved
   overhead reflections across cards, segmented pills, buttons, toggles, sidebar navigation,
@@ -550,7 +557,19 @@ change things that need a step from you, and its notes say so.
 
 - **Hardened Android native tombstone parser against corrupt protobuf lengths and symbol names.**
   Malformed tombstones can no longer trigger an infinite loop in the varint length check or throw
-  uncaught integer-overflow and trailing-delimiter errors while demangling symbols.
+  uncaught integer-overflow and trailing-delimiter errors while demangling symbols. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1150](https://github.com/thtbee/nectarlink/pull/1150)).
+- **Agent `devices.list` and `transfers.list` respect device allowlists and the Files toggle.**
+  Agents restricted to specific devices or devices with **Files** turned off no longer see other
+  paired devices or their file transfers through `devices.list` or `transfers.list`. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1148](https://github.com/thtbee/nectarlink/pull/1148)).
+- **Phone wallpaper JPEGs enforce pixel bounds before saving.** Incoming `wallpaper.image`
+  payloads now verify their JPEG frame dimensions stay within `wallpaper::MAX_SIDE` (780 px) in
+  addition to the byte size cap, matching photo thumbnails and notification pictures. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1147](https://github.com/thtbee/nectarlink/pull/1147)).
 - **Dragging a photo out of Photos no longer crashes on the first try.** Starting an external file
   drag now unwinds the tile's pointer handler first, guards against re-entrant drags, and decodes
   only a small drag thumbnail instead of loading the full camera photo on the UI thread

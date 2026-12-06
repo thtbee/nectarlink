@@ -526,6 +526,22 @@
     <string name="pc_mirror_mode_mouse_desc">Керування: вказівник миші. Натисніть, щоб торкатися прямо по екрану</string>
     <string name="pc_mirror_mouse_hint">Проведіть, щоб рухати вказівник. Торкніться для клацання, утримуйте та ведіть для виділення, двома пальцями прокручуйте або масштабуйте.</string>
     <string name="pc_mirror_left_click">Ліва кнопка</string>
+    <string name="screen_controls_edit">Налаштування екрана</string>
+    <string name="screen_controls_normal">Звичайний</string>
+    <string name="screen_controls_actions">Елементи керування</string>
+    <string name="screen_controls_left">Ліва панель</string>
+    <string name="screen_controls_right">Права панель</string>
+    <string name="screen_controls_add">Додати дію</string>
+    <string name="screen_controls_move_left">Перемістити на ліву панель</string>
+    <string name="screen_controls_move_right">Перемістити на праву панель</string>
+    <string name="screen_controls_touchpad">Показувати тачпад</string>
+    <string name="screen_controls_reset">Відновити типові налаштування</string>
+    <string name="screen_controls_builtin">Вбудована дія</string>
+    <string name="screen_controls_input_mode">Дотик / Миша</string>
+    <string name="screen_controls_monitor">Перемкнути монітор</string>
+    <string name="screen_controls_quality">Якість трансляції</string>
+    <string name="screen_controls_missing_tile">Плитка Deck недоступна</string>
+    <string name="screen_controls_update_deck">Оновіть NectarLink на ПК, щоб додати раніше створені плитки Deck.</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Запис</string>

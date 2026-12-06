@@ -8112,7 +8112,8 @@ async fn a_phones_wallpaper_comes_when_asked_again_on_change_and_respects_both_p
     use std::sync::atomic::Ordering;
 
     fn jpeg(fill: u8) -> Vec<u8> {
-        let mut bytes = vec![0xFF, 0xD8, 0xFF, 0xE0];
+        let mut bytes =
+            vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x0B, 8, 0x03, 0x0C, 0x01, 0x68, 1, 1, 0x11, 0, 0xFF, 0xD9];
         bytes.resize(30_000, fill);
         bytes
     }
