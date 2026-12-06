@@ -548,6 +548,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Agent `devices.list` and `transfers.list` respect device allowlists and the Files toggle.**
+  Agents restricted to specific devices or devices with **Files** turned off no longer see other
+  paired devices or their file transfers through `devices.list` or `transfers.list`.
 - **Dragging a photo out of Photos no longer crashes on the first try.** Starting an external file
   drag now unwinds the tile's pointer handler first, guards against re-entrant drags, and decodes
   only a small drag thumbnail instead of loading the full camera photo on the UI thread
