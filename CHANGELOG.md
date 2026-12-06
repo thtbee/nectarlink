@@ -555,6 +555,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Home Now playing cards honor the Full layout setting.** Choosing **Full** under
+  **Settings › Appearance › Now playing layout** now opens the player expanded with its volume
+  bar on Home (both inside the phone card and in the standalone card), instead of resetting to
+  collapsed when a player appears. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1151](https://github.com/thtbee/nectarlink/pull/1151)).
 - **Hardened Android native tombstone parser against corrupt protobuf lengths and symbol names.**
   Malformed tombstones can no longer trigger an infinite loop in the varint length check or throw
   uncaught integer-overflow and trailing-delimiter errors while demangling symbols. Thanks to
