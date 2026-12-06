@@ -517,6 +517,22 @@
     <string name="pc_mirror_mode_mouse_desc">Controle: ponteiro de mouse. Toque para tocar diretamente onde clicar</string>
     <string name="pc_mirror_mouse_hint">Arraste para mover o ponteiro. Toque para clicar, segure e arraste para selecionar, dois dedos para rolar ou dar zoom.</string>
     <string name="pc_mirror_left_click">Clique esquerdo</string>
+    <string name="screen_controls_edit">Personalizar controles da tela</string>
+    <string name="screen_controls_normal">Normal</string>
+    <string name="screen_controls_actions">Controles</string>
+    <string name="screen_controls_left">Painel esquerdo</string>
+    <string name="screen_controls_right">Painel direito</string>
+    <string name="screen_controls_add">Adicionar ação</string>
+    <string name="screen_controls_move_left">Mover para o painel esquerdo</string>
+    <string name="screen_controls_move_right">Mover para o painel direito</string>
+    <string name="screen_controls_touchpad">Mostrar touchpad</string>
+    <string name="screen_controls_reset">Restaurar padrões</string>
+    <string name="screen_controls_builtin">Ação integrada</string>
+    <string name="screen_controls_input_mode">Toque / Mouse</string>
+    <string name="screen_controls_monitor">Alternar monitor</string>
+    <string name="screen_controls_quality">Qualidade da transmissão</string>
+    <string name="screen_controls_missing_tile">Botão do Deck indisponível</string>
+    <string name="screen_controls_update_deck">Atualize o NectarLink no PC para adicionar botões do Deck criados anteriormente.</string>
 
     <!-- Voice recorder to PC -->
     <string name="action_record_pc">Gravar</string>

@@ -259,21 +259,28 @@ pub struct MediaControlArgs {
 handler!(devices_list, NoArgs, |ctx, _a| {
     let node = ctx.node()?;
     let devices = node.paired_devices()?;
-    Ok(json!({ "devices": devices.iter().map(|d| {
-        let (online, link) = match &d.link {
-            LinkState::Online { path, .. } => (true, format!("{path:?}").to_lowercase()),
-            LinkState::Connecting => (false, "connecting".to_owned()),
-            LinkState::Offline { .. } => (false, "offline".to_owned()),
-        };
-        json!({
-            "id": d.id.to_string(),
-            "name": clean(&d.info.name, 80),
-            "kind": format!("{:?}", d.info.kind).to_lowercase(),
-            "os": clean(&d.info.os, 40),
-            "online": online,
-            "link": link,
-        })
-    }).collect::<Vec<_>>(), "_untrusted": ["devices[].name"] }))
+    Ok(json!({
+        "devices": devices
+            .iter()
+            .filter(|d| ctx.may_see(d.id, crate::def::Scope::Devices))
+            .map(|d| {
+                let (online, link) = match &d.link {
+                    LinkState::Online { path, .. } => (true, format!("{path:?}").to_lowercase()),
+                    LinkState::Connecting => (false, "connecting".to_owned()),
+                    LinkState::Offline { .. } => (false, "offline".to_owned()),
+                };
+                json!({
+                    "id": d.id.to_string(),
+                    "name": clean(&d.info.name, 80),
+                    "kind": format!("{:?}", d.info.kind).to_lowercase(),
+                    "os": clean(&d.info.os, 40),
+                    "online": online,
+                    "link": link,
+                })
+            })
+            .collect::<Vec<_>>(),
+        "_untrusted": ["devices[].name"],
+    }))
 });
 
 handler!(device_get, DeviceOnly, |ctx, _a| {
@@ -622,7 +629,24 @@ handler!(link_open, LinkArgs, |ctx, a| {
 });
 
 handler!(transfers_list, NoArgs, |ctx, _a| {
-    Ok(json!({ "transfers": ctx.host.transfers(), "_untrusted": ["transfers[].name"] }))
+    let transfers: Vec<Value> = ctx
+        .host
+        .transfers()
+        .into_iter()
+        .filter(|t| {
+            t.get("device")
+                .and_then(Value::as_str)
+                .and_then(|d| d.parse::<nectarlink_core::DeviceId>().ok())
+                .is_none_or(|d| {
+                    ctx.may_see(d, crate::def::Scope::Files)
+                        || (ctx.devices.is_none()
+                            && ctx.node().is_ok_and(|n| {
+                                matches!(n.device_toggles(d), Err(nectarlink_core::Error::NotPaired))
+                            }))
+                })
+        })
+        .collect();
+    Ok(json!({ "transfers": transfers, "_untrusted": ["transfers[].names"] }))
 });
 
 handler!(transfer_control, TransferControlArgs, |ctx, a| {

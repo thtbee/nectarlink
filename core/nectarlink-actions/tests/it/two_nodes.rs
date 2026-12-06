@@ -96,11 +96,17 @@ struct Host {
     save: PathBuf,
     asked: Mutex<Vec<ConfirmRequest>>,
     pressed: Mutex<Vec<String>>,
+    transfers: Mutex<Vec<Value>>,
 }
 
 impl Host {
     fn new(save: PathBuf) -> Host {
-        Host { save, asked: Mutex::new(Vec::new()), pressed: Mutex::new(Vec::new()) }
+        Host {
+            save,
+            asked: Mutex::new(Vec::new()),
+            pressed: Mutex::new(Vec::new()),
+            transfers: Mutex::new(Vec::new()),
+        }
     }
 }
 
@@ -126,7 +132,7 @@ impl ActionHost for Host {
         Ok(())
     }
     fn transfers(&self) -> Vec<Value> {
-        Vec::new()
+        self.transfers.lock().unwrap().clone()
     }
     fn calls(&self) -> Vec<(DeviceId, Value)> {
         Vec::new()
@@ -438,6 +444,73 @@ async fn agent_command_tile_always_asks_and_follows_the_commands_switch() {
     store.update_client(&limited).unwrap();
     assert_eq!(press().await.unwrap_err().code, Code::Denied);
     assert_eq!(host.pressed.lock().unwrap().len(), 2);
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn devices_list_and_transfers_list_enforce_device_allowlist_and_files_toggle() {
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> =
+        [Grant::new(Scope::Devices, Access::Read), Grant::new(Scope::Files, Access::Read)]
+            .into_iter()
+            .collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    let localsend_peer = DeviceId([9; 32]);
+    *host.transfers.lock().unwrap() = vec![
+        json!({ "id": "t-paired", "device": phone.device_id().to_string(), "names": ["photo.jpg"] }),
+        json!({ "id": "t-localsend", "device": localsend_peer.to_string(), "names": ["drop.pdf"] }),
+    ];
+    let gw = Gateway::new(host, store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+
+    let devices_out = gw.invoke(&caller, "devices.list", json!({})).await.unwrap();
+    assert_eq!(devices_out["devices"].as_array().unwrap().len(), 1);
+    let transfers_out = gw.invoke(&caller, "transfers.list", json!({})).await.unwrap();
+    assert_eq!(transfers_out["transfers"].as_array().unwrap().len(), 2);
+
+    // Turning off `files` for the paired phone hides its transfers while keeping devices.list and LocalSend offers.
+    pc.set_device_toggle(phone.device_id(), "files", false).unwrap();
+    let devices_out = gw.invoke(&caller, "devices.list", json!({})).await.unwrap();
+    assert_eq!(devices_out["devices"].as_array().unwrap().len(), 1);
+    let transfers_out = gw.invoke(&caller, "transfers.list", json!({})).await.unwrap();
+    let list = transfers_out["transfers"].as_array().unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0]["id"], "t-localsend");
+
+    // Restricting `client.devices` hides disallowed paired phones and unpaired LocalSend transfers alike.
+    pc.set_device_toggle(phone.device_id(), "files", true).unwrap();
+    let mut limited = store.client(&client.id).unwrap().unwrap();
+    limited.devices = Some([DeviceId([8; 32]).to_string()].into_iter().collect());
+    store.update_client(&limited).unwrap();
+    let devices_out = gw.invoke(&caller, "devices.list", json!({})).await.unwrap();
+    assert!(devices_out["devices"].as_array().unwrap().is_empty());
+    let transfers_out = gw.invoke(&caller, "transfers.list", json!({})).await.unwrap();
+    assert!(transfers_out["transfers"].as_array().unwrap().is_empty());
 
     pc.shutdown().await;
     phone.shutdown().await;
