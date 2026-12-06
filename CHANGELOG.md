@@ -555,6 +555,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Android URI checks strip user-id authority prefixes and never coerce blocked clipboard URIs.**
+  Authorities such as `0@sms` or `0@app.nectarlink.files` are now normalized before checking the
+  share, clipboard, and notification URI blocklists, and blocked clipboard URIs no longer fall back
+  to `coerceToText()`. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1149](https://github.com/thtbee/nectarlink/pull/1149)).
 - **Home Now playing cards honor the Full layout setting.** Choosing **Full** under
   **Settings › Appearance › Now playing layout** now opens the player expanded with its volume
   bar on Home (both inside the phone card and in the standalone card), instead of resetting to

@@ -100,6 +100,7 @@ object PhoneClipboard {
     internal class ClipCandidate<out U>(
         val text: CharSequence? = null,
         val uri: U? = null,
+        val hasUri: Boolean = uri != null,
         val isUriEcho: Boolean = false,
         val uriMime: () -> String? = { null },
         val coercedText: () -> CharSequence? = { null },
@@ -127,9 +128,10 @@ object PhoneClipboard {
         }
         val coerced = items.asSequence()
             .withIndex()
-            // Never call coerceToText on an item with a content URI because Android opens a FileInputStream
-            // on the URI and decodes raw binary file bytes (e.g. JPEG/JFIF) as UTF-8 text.
-            .filter { (_, item) -> item.uri == null }
+            // Never call coerceToText on an item with any URI (including blocked URIs),
+            // because Android opens a ContentResolver stream on the URI and can read
+            // provider text or binary bytes as UTF-8.
+            .filter { (_, item) -> !item.hasUri }
             .firstNotNullOfOrNull { (index, item) ->
                 item.coercedText()?.toString()?.takeIf(String::isNotBlank)?.let { index to it }
             }
@@ -153,13 +155,15 @@ object PhoneClipboard {
             .any { clip.description.getMimeType(it)?.startsWith("image/") == true }
         val candidates = (0 until clip.itemCount).map { i ->
             val item = clip.getItemAt(i)
-            val uri = item.uri?.takeIf { OutgoingFiles.isAllowedShareUri(it.scheme, it.authority, context.packageName) }
+            val rawUri = item.uri
+            val uri = rawUri?.takeIf { OutgoingFiles.isAllowedShareUri(it.scheme, it.authority, context.packageName) }
             ClipCandidate(
                 text = item.text,
                 uri = uri,
+                hasUri = rawUri != null,
                 isUriEcho = uri != null && isRecentUriEcho(uri),
                 uriMime = { uri?.let { runCatching { resolver.getType(it) }.getOrNull() } },
-                coercedText = { item.coerceToText(context) },
+                coercedText = { if (rawUri == null) item.coerceToText(context) else null },
             )
         }
         return when (val choice = selectClipItem(candidates, descHasImage, ::isRecentEcho)) {

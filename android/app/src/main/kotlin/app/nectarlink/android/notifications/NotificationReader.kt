@@ -517,7 +517,7 @@ internal class NotificationReader(private val context: Context) {
         ): Boolean {
             if (scheme.equals("android.resource", ignoreCase = true)) return true
             if (!scheme.equals("content", ignoreCase = true)) return false
-            val cleanAuth = authority?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return false
+            val cleanAuth = OutgoingFiles.stripAuthorityUserInfo(authority) ?: return false
             if (!OutgoingFiles.isAllowedShareUri(scheme, cleanAuth, appPackage)) return false
             if (cleanAuth == "${appPackage.lowercase()}.files") return false
             if (providerUid == null || providerUid == appUid) return false
