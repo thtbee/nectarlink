@@ -7,6 +7,9 @@ import app.nectarlink
 // The main window: navigation rail, title bar and pages. Before any device
 // is paired it shows the welcome (pairing) screen instead.
 NativeWindow {
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
+
     id: window
 
     // Closing goes through handleClose(): ask the first time, quit, or keep
@@ -1091,6 +1094,7 @@ NativeWindow {
 
         Item {
             id: topBar
+            anchors.left: parent.left
             width: parent.width - captionButtons.width
             height: Theme.topBarHeight
             IconButton {
@@ -1131,7 +1135,12 @@ NativeWindow {
             Rectangle {
                 id: sharingPill
                 readonly property bool shown: AppController.pcMirrorActive
-                readonly property real room: topBarActions.x - (pageTitle.x + pageTitle.width) - 32
+                readonly property bool rtl: LayoutMirroring.enabled
+                readonly property real titleEnd: rtl ? parent.width - pageTitle.x : pageTitle.x + pageTitle.width
+                readonly property real actionsStart: rtl ? parent.width - topBarActions.x - topBarActions.width : topBarActions.x
+                readonly property real room: actionsStart - titleEnd - 32
+                readonly property real offset: Math.max(titleEnd + 16,
+                    Math.min((parent.width - width) / 2, actionsStart - width - 16))
                 readonly property string fullText: AppController.pcMirrorDeviceName.length > 0
                     ? qsTr("Sharing screen with %1").arg(AppController.pcMirrorDeviceName)
                     : qsTr("Sharing screen")
@@ -1139,8 +1148,7 @@ NativeWindow {
                 height: 34
                 width: Math.max(0, Math.min(14 + 10 + 8 + sharingLabel.implicitWidth + 12 + stopSharing.width + 4, room))
                 radius: height / 2
-                x: Math.max(pageTitle.x + pageTitle.width + 16,
-                            Math.min((parent.width - width) / 2, topBarActions.x - width - 16))
+                x: rtl ? parent.width - width - offset : offset
                 anchors.verticalCenter: parent.verticalCenter
                 visible: (shown || opacity > 0) && room > 120
                 opacity: shown ? 1 : 0

@@ -49,8 +49,8 @@ Text {
     font.variableAxes: Theme.fontAxes(family, weight)
     // No tracking for Chinese, Japanese or Korean: the headings' negative
     // tracking crowds their characters, and labels' positive tracking spreads
-    // them apart.
-    font.letterSpacing: Theme.fluent || Theme.cjk ? 0
+    // them apart. Arabic also relies on connected letterforms.
+    font.letterSpacing: Theme.fluent || Theme.cjk || Qt.application.layoutDirection === Qt.RightToLeft ? 0
         : (graphiteLabel ? Theme.labelStyle.tracking : spec.tracking) * scaledSize
     font.capitalization: graphiteLabel ? Font.AllUppercase : Font.MixedCase
     // Token line heights are CSS-style (a multiple of the font size), not
