@@ -39,6 +39,10 @@ pub mod qobject {
         #[qproperty(QString, compose_name, cxx_name = "composeName")]
         /// Active app filter ("" = All, "sms" = SMS only, or package name).
         #[qproperty(QString, app_filter, cxx_name = "appFilter")]
+        /// Archived conversations, newest first (JSON).
+        #[qproperty(QString, archived_threads, cxx_name = "archivedThreads")]
+        /// Number of archived conversations.
+        #[qproperty(i32, archived_count, cxx_name = "archivedCount")]
         /// Filter chips JSON array (`[{ key, label }, ...]`).
         #[qproperty(QString, available_apps, cxx_name = "availableApps")]
         /// True when at least one MessagingStyle chat thread exists for this phone.
@@ -119,6 +123,18 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "markThreadsUnread"]
         fn mark_threads_unread(self: &Messages, device: &QString, ids: &QString);
+        /// Marks a phone's conversations read (a JSON array of IDs). Only on this PC.
+        #[qinvokable]
+        #[cxx_name = "markThreadsRead"]
+        fn mark_threads_read(self: &Messages, device: &QString, ids: &QString);
+        /// Archives a phone's conversations (a JSON array of IDs) on this PC.
+        #[qinvokable]
+        #[cxx_name = "archiveThreads"]
+        fn archive_threads(self: &Messages, device: &QString, ids: &QString);
+        /// Unarchives a phone's conversations (a JSON array of IDs) on this PC.
+        #[qinvokable]
+        #[cxx_name = "unarchiveThreads"]
+        fn unarchive_threads(self: &Messages, device: &QString, ids: &QString);
         /// Deletes a phone's conversations (a JSON array of IDs) from this PC;
         /// the phone keeps its own. Only while that phone is shown.
         #[qinvokable]
@@ -190,6 +206,8 @@ pub struct MessagesRust {
     compose_to: QString,
     compose_name: QString,
     app_filter: QString,
+    archived_threads: QString,
+    archived_count: i32,
     available_apps: QString,
     has_chat_threads: bool,
     current_is_chat: bool,
@@ -215,6 +233,8 @@ impl cxx_qt::Initialize for qobject::Messages {
         self.as_mut().set_messages(QString::from("[]"));
         self.as_mut().set_available_apps(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
+        self.as_mut().set_archived_threads(QString::from("[]"));
+        self.as_mut().set_archived_count(0);
         super::subscribe(self.qt_thread(), Changes::MESSAGES, Self::update_view);
         self.update_view();
     }
@@ -252,6 +272,10 @@ impl qobject::Messages {
         self.as_mut().set_compose_to(QString::from(view.compose_to.as_deref().unwrap_or_default()));
         self.as_mut().set_compose_name(QString::from(view.compose_name.as_deref().unwrap_or_default()));
         self.as_mut().set_app_filter(QString::from(&view.app_filter));
+        if differs(|v| &v.archived_threads) {
+            self.as_mut().set_archived_threads(QString::from(&view.archived_threads.to_string()));
+        }
+        self.as_mut().set_archived_count(view.archived_count as i32);
         if differs(|v| &v.available_apps) {
             self.as_mut().set_available_apps(QString::from(&view.available_apps.to_string()));
         }
@@ -349,6 +373,26 @@ impl qobject::Messages {
             messages::mark_threads_unread(device, ids_of(ids));
         }
     }
+
+    pub fn mark_threads_read(&self, device: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::mark_threads_read(device, ids_of(ids));
+        }
+    }
+
+    pub fn archive_threads(&self, device: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::archive_threads(device, ids_of(ids));
+        }
+    }
+
+    pub fn unarchive_threads(&self, device: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::unarchive_threads(device, ids_of(ids));
+        }
+    }
+
+
 
     pub fn delete_threads(&self, device: &QString, ids: &QString) {
         if let Some(device) = super::parse_device(device) {

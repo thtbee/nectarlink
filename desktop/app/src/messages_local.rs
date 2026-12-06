@@ -46,6 +46,10 @@ pub struct Local {
     blanked: BTreeMap<String, i64>,
     /// Marked unread, until opened.
     unread: BTreeSet<String>,
+    /// Archived (hidden from the main list) until unarchived. Only on this PC.
+    archived: BTreeSet<String>,
+    /// Read here up to this date: the phone's unread count is dismissed until a newer message arrives.
+    read_cleared: BTreeMap<String, i64>,
 }
 
 fn is_chat(thread: &str) -> bool {
@@ -127,6 +131,26 @@ impl Local {
         self.unread.contains(thread)
     }
 
+    /// Marks `thread` read on this PC up to `date` (its latest message). A newer
+    /// message makes it unread again. Clears the local "marked unread" override.
+    pub fn mark_read(&mut self, thread: &str, date: i64) {
+        self.unread.remove(thread);
+        let at = self.read_cleared.entry(thread.to_owned()).or_insert(date);
+        *at = (*at).max(date);
+    }
+
+    pub fn is_archived(&self, thread: &str) -> bool {
+        self.archived.contains(thread)
+    }
+
+    pub fn archive_thread(&mut self, thread: &str) {
+        self.archived.insert(thread.to_owned());
+    }
+
+    pub fn unarchive_thread(&mut self, thread: &str) -> bool {
+        self.archived.remove(thread)
+    }
+
     /// How many unread `thread` shows, with its latest message from `date`,
     /// given `count`, what is unread in it otherwise: none when it's deleted,
     /// at least one when it's marked unread. Counted once either way.
@@ -135,6 +159,8 @@ impl Local {
             0
         } else if self.is_marked_unread(thread) {
             count.max(1)
+        } else if self.read_cleared.get(thread).is_some_and(|at| date <= *at) {
+            0
         } else {
             count
         }
@@ -170,6 +196,8 @@ impl Local {
             self.deleted_texts.retain(|thread, _| !gone(thread));
             self.blanked.retain(|thread, _| !gone(thread));
             self.unread.retain(|thread| !gone(thread));
+            self.archived.retain(|thread| !gone(thread));
+            self.read_cleared.retain(|thread, _| !gone(thread));
         }
         *self != before
     }
@@ -190,6 +218,11 @@ impl Local {
             *mine = (*mine).max(at);
         }
         self.unread.extend(other.unread);
+        self.archived.extend(other.archived);
+        for (thread, at) in other.read_cleared {
+            let mine = self.read_cleared.entry(thread).or_insert(at);
+            *mine = (*mine).max(at);
+        }
     }
 }
 

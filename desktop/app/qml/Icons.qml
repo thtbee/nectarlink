@@ -65,6 +65,7 @@ QtObject {
     readonly property string plus: "M12 5v14M5 12h14"
     readonly property string close: "M18 6L6 18M6 6l12 12"
     readonly property string check: "M20 6L9 17l-5-5"
+    readonly property string archive: "M21 8v13H3V8M1 3h22v5H1zM10 12h4"
     readonly property string refresh: "M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"
     readonly property string unlink: "M18.84 12.25l1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71M5.17 11.75l-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71M8 2v3M2 8h3M16 19v3M19 16h3"
     readonly property string copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"
