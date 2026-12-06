@@ -555,6 +555,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Honor MagicOS App Twin cloned apps now appear in the PC's Apps list.** `dumpsys user` parsing
+  now recognizes Honor's App Twin user layout (`android.os.usertype.full.SECONDARY` with `parentId=0`
+  and `CLONED_PROFILE`) while continuing to exclude regular secondary and guest users
+  ([#896](https://github.com/thtbee/nectarlink/issues/896)).
 - **Tapping Send clipboard on Android no longer flashes or leaves a blank card in Recents.** Home
   now reads and sends the clipboard directly without opening `SendActivity` in a new task, and
   launches from the Quick Settings tile, notification, or widget now exclude the task from Recents

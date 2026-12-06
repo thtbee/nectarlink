@@ -433,6 +433,40 @@ class InputServerCommandsTest {
             InputServer.parseOwnedSecondaryProfiles("  UserInfo{0:Owner:c13} serialNo=0 isPrimary=true\n    State: RUNNING_UNLOCKED"),
         )
 
+        // Captured from Honor MagicOS (HONOR MLY-AN00, Android 17, #896/#1152): App Twin uses
+        // `android.os.usertype.full.SECONDARY` with `parentId=0` and `CLONED_PROFILE` (0x04000000) without `FLAG_PROFILE`.
+        val honorAppTwinDumpsys = """
+            Users:
+              UserInfo{0:Owner:4c13} serialNo=0 isPrimary=true
+                Type: android.os.usertype.full.SYSTEM
+                Flags: 19475 (ADMIN|FULL|INITIALIZED|MAIN|PRIMARY|SYSTEM)
+                State: RUNNING_UNLOCKED
+              UserInfo{128:分身应用:4000410} serialNo=10 isPrimary=false parentId=0
+                Type: android.os.usertype.full.SECONDARY
+                Flags: 67109904 (CLONED_PROFILE|FULL|INITIALIZED)
+                State: RUNNING_UNLOCKED
+              UserInfo{129:LockedTwin:4000410} serialNo=11 isPrimary=false parentId=0
+                Type: android.os.usertype.full.SECONDARY
+                Flags: 67109904 (CLONED_PROFILE|FULL|INITIALIZED)
+                State: RUNNING_LOCKED
+              UserInfo{130:UnownedTwin:4000410} serialNo=12 isPrimary=false
+                Type: android.os.usertype.full.SECONDARY
+                Flags: 67109904 (CLONED_PROFILE|FULL|INITIALIZED)
+                State: RUNNING_UNLOCKED
+              UserInfo{131:FullNonClone:410} serialNo=13 isPrimary=false parentId=0
+                Type: android.os.usertype.full.SECONDARY
+                Flags: 1040 (FULL|INITIALIZED)
+                State: RUNNING_UNLOCKED
+              UserInfo{132:GuestTwin:4000404} serialNo=14 isPrimary=false parentId=0
+                Type: android.os.usertype.full.GUEST
+                Flags: 67109892 (CLONED_PROFILE|FULL|GUEST)
+                State: RUNNING_UNLOCKED
+        """.trimIndent()
+        assertEquals(
+            listOf(InputServer.OwnedProfile(128, "clone")),
+            InputServer.parseOwnedSecondaryProfiles(honorAppTwinDumpsys, ownerUserId = 0),
+        )
+
         // Captured from `adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --user 999`.
         val activities = """
             1 activities found:

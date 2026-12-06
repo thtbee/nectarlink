@@ -1276,6 +1276,8 @@ object InputServer {
     private const val FLAG_DISABLED = 0x00000040
     private const val FLAG_QUIET_MODE = 0x00000080
     private const val FLAG_PROFILE = 0x00001000
+    // Honor MagicOS / Huawei EMUI App Twin flag (`CLONED_PROFILE` on a `full.SECONDARY` user with `parentId=0`, #896).
+    private const val FLAG_CLONED_PROFILE = 0x04000000
 
     internal fun parseAppWindowUser(arg: String?): Int? =
         arg?.toIntOrNull()?.takeIf { it in 0..MAX_APP_USER }
@@ -1393,15 +1395,19 @@ object InputServer {
             if (userId == null || userId == ownerUserId || userId !in 1..MAX_APP_USER || userId in seen) continue
             if (isExcludedProfileId(userId) || isExcludedProfileName(profileName)) continue
             if (headerUnusable || parentId != ownerUserId) continue
-            if ((headerFlags and FLAG_PROFILE) == 0) continue
             if ((headerFlags and (FLAG_GUEST or FLAG_DISABLED or FLAG_QUIET_MODE)) != 0) continue
 
             val text = block.joinToString("\n")
             val userType = typeRegex.find(text)?.groupValues?.get(1).orEmpty()
-            if (isExcludedProfileType(userType)) continue
-
             val flagsNames = flagsLineRegex.find(text)?.groupValues?.get(1).orEmpty()
             if (Regex("""\b(GUEST|DISABLED|QUIET_MODE|PRIVATE_PROFILE|SECURE_FOLDER|KNOX|KNOX_WORKSPACE)\b""").containsMatchIn(flagsNames)) continue
+
+            val isClonedProfile = (headerFlags and FLAG_CLONED_PROFILE) != 0 ||
+                Regex("""\bCLONED_PROFILE\b""").containsMatchIn(flagsNames)
+            if ((headerFlags and FLAG_PROFILE) == 0 && !isClonedProfile) continue
+            if (isExcludedProfileType(userType) &&
+                !(isClonedProfile && userType == "android.os.usertype.full.SECONDARY")
+            ) continue
 
             val state = stateRegex.find(text)?.groupValues?.get(1)
             if (state != "RUNNING_UNLOCKED") continue
