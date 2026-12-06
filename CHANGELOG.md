@@ -8,6 +8,13 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Customize Screen controls and pin Deck actions on Android.** In **Control PC › Screen**, tap
+  the edit button to rearrange or hide built-in controls, pin Deck actions, and optionally hide the
+  touchpad, with separate per-PC layouts for normal and fullscreen views and a one-tap reset to
+  defaults. Desktop Deck tiles now migrate to stable IDs so pinned actions stay linked even if
+  tiles are added or removed. Thanks to [@vladikchi](https://github.com/vladikchi)
+  ([#1145](https://github.com/thtbee/nectarlink/pull/1145),
+  [#1144](https://github.com/thtbee/nectarlink/issues/1144)).
 - **Richer optical Glass theme.** Glass now separates the airy frosted sidebar and title bar from
   an elevated glass content sheet with crisp specular bevels, outer contact keylines and curved
   overhead reflections across cards, segmented pills, buttons, toggles, sidebar navigation,
