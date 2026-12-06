@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 pub const LANGUAGES: &[(&str, &str)] = &[
     ("", ""),
     ("en", "English"),
+    ("ar", "العربية"),
     ("de", "Deutsch"),
     ("ja", "日本語"),
     ("zh_CN", "简体中文"),
@@ -114,6 +115,7 @@ fn system_language(preferred: &[String]) -> &'static str {
         let rest: Vec<&str> = parts.collect();
         let code = match base {
             "en" => "en",
+            "ar" => "ar",
             "de" => "de",
             "es" => "es",
             "ja" => "ja",
@@ -294,6 +296,7 @@ mod tests {
         let list = |tags: &[&str]| tags.iter().map(|t| (*t).to_owned()).collect::<Vec<_>>();
         // English first: English, even with German further down (#280).
         assert_eq!(system_language(&list(&["en-US", "de-DE"])), "en");
+        assert_eq!(system_language(&list(&["ar-SA", "en-US"])), "ar");
         assert_eq!(system_language(&list(&["en-IN", "hi-IN", "de"])), "en");
         assert_eq!(system_language(&list(&["de-DE", "en-US"])), "de");
         assert_eq!(system_language(&list(&["es-ES", "en-US"])), "es");

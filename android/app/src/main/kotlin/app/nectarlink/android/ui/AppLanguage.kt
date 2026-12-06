@@ -16,6 +16,7 @@ object AppLanguage {
     /** The languages the app speaks, as BCP 47 tags, each named in its own language. */
     val languages: List<Pair<String, String>> = listOf(
         "en" to "English",
+        "ar" to "العربية",
         "de" to "Deutsch",
         "ja" to "日本語",
         "zh-CN" to "简体中文",
@@ -61,6 +62,7 @@ object AppLanguage {
             lower.startsWith("zh") && ("hant" in lower || "-tw" in lower || "-hk" in lower || "-mo" in lower) -> "zh-TW"
             lower == "de" || lower.startsWith("de-") -> "de"
             lower == "en" || lower.startsWith("en-") -> "en"
+            lower == "ar" || lower.startsWith("ar-") -> "ar"
             lower == "ja" || lower.startsWith("ja-") -> "ja"
             lower == "tr" || lower.startsWith("tr-") -> "tr"
             lower == "pt" || (lower.startsWith("pt-") && lower.endsWith("-br")) -> "pt-BR"

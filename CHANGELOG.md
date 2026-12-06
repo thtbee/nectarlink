@@ -8,6 +8,9 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Arabic on desktop and Android.** The language picker now includes العربية,
+  with right-to-left navigation and text.
+
 - **Customize Screen controls and pin Deck actions on Android.** In **Control PC › Screen**, tap
   the edit button to rearrange or hide built-in controls, pin Deck actions, and optionally hide the
   touchpad, with separate per-PC layouts for normal and fullscreen views and a one-tap reset to

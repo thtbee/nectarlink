@@ -8,6 +8,9 @@ import app.nectarlink
 // click-through (`WindowTransparentForInput`) while the native Win32
 // IDropTarget beneath handles the drag-and-drop session.
 Window {
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
+
     id: edgeDropWin
 
     title: qsTr("NectarLink Drop")

@@ -8,6 +8,9 @@ import app.nectarlink
 // loss or a click outside. Opened on hover or over a full-screen app, it stays
 // unactivated until clicked, so it never takes focus by itself.
 Window {
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
+
     id: flyoutWin
     // Its size is fixed: its text keeps the design size whatever Text size says (#733).
     readonly property bool fixedText: true
