@@ -548,6 +548,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Phone wallpaper JPEGs enforce pixel bounds before saving.** Incoming `wallpaper.image`
+  payloads now verify their JPEG frame dimensions stay within `wallpaper::MAX_SIDE` (780 px) in
+  addition to the byte size cap, matching photo thumbnails and notification pictures.
 - **Dragging a photo out of Photos no longer crashes on the first try.** Starting an external file
   drag now unwinds the tile's pointer handler first, guards against re-entrant drags, and decodes
   only a small drag thumbnail instead of loading the full camera photo on the UI thread
