@@ -286,6 +286,40 @@ class LiveNotificationsTest {
                 holdsMediaPerm = true,
             ),
         )
+        // Strip user-id authority prefixes so 0@app.nectarlink.files and 0@sms cannot bypass blocked checks.
+        for (prefixed in listOf("0@app.nectarlink.files", "0@sms")) {
+            assertFalse(
+                NotificationReader.canSenderReadUri(
+                    scheme = "content",
+                    authority = prefixed,
+                    appPackage = "app.nectarlink",
+                    appUid = 10100,
+                    postingUid = 10200,
+                    providerUid = 10050,
+                    providerExported = true,
+                    providerReadPerm = null,
+                    hasExplicitUriGrant = true,
+                    holdsReadPerm = true,
+                    holdsMediaPerm = false,
+                ),
+            )
+        }
+        // Without an explicit URI grant, 0@media must hit the media permission gate rather than falling through.
+        assertFalse(
+            NotificationReader.canSenderReadUri(
+                scheme = "content",
+                authority = "0@media",
+                appPackage = "app.nectarlink",
+                appUid = 10100,
+                postingUid = 10200,
+                providerUid = 10050,
+                providerExported = true,
+                providerReadPerm = "android.permission.READ_EXTERNAL_STORAGE",
+                hasExplicitUriGrant = false,
+                holdsReadPerm = true,
+                holdsMediaPerm = false,
+            ),
+        )
     }
 
     @Test

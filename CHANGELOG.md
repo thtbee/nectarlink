@@ -548,6 +548,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Android URI checks strip user-id authority prefixes and never coerce blocked clipboard URIs.**
+  Authorities such as `0@sms` or `0@app.nectarlink.files` are now normalized before checking the
+  share, clipboard, and notification URI blocklists, and blocked clipboard URIs no longer fall back
+  to `coerceToText()`.
 - **Dragging a photo out of Photos no longer crashes on the first try.** Starting an external file
   drag now unwinds the tile's pointer handler first, guards against re-entrant drags, and decodes
   only a small drag thumbnail instead of loading the full camera photo on the UI thread

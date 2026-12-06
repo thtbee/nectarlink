@@ -119,9 +119,16 @@ class PhoneClipboardTest {
     fun `SendActivity and OutgoingFiles reject file URIs, blocked authorities, and ungranted streams`() {
         assertFalse(OutgoingFiles.isAllowedShareUri("file", "", "app.nectarlink"))
         assertFalse(OutgoingFiles.isAllowedShareUri("content", "sms", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@sms", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@mms", "app.nectarlink"))
         assertFalse(OutgoingFiles.isAllowedShareUri("content", "call_log", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@call_log", "app.nectarlink"))
         assertFalse(OutgoingFiles.isAllowedShareUri("content", "com.android.contacts", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@com.android.contacts", "app.nectarlink"))
         assertFalse(OutgoingFiles.isAllowedShareUri("content", "app.nectarlink.shizuku", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@app.nectarlink.shizuku", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "0@1@sms", "app.nectarlink"))
+        assertFalse(OutgoingFiles.isAllowedShareUri("content", "sms@", "app.nectarlink"))
         assertTrue(OutgoingFiles.isAllowedShareUri("content", "media", "app.nectarlink"))
 
         data class FakeUri(val raw: String, val scheme: String?, val auth: String?)
@@ -187,6 +194,27 @@ class PhoneClipboardTest {
         val sample = PhoneClipboard.bitmapSampleSize(40000, 30000, max)
         assertTrue(sample and (sample - 1) == 0)
         assertTrue((40000L / sample) * (30000L / sample) <= max)
+    }
+
+    @Test
+    fun `selectClipItem never invokes coercedText for items with a blocked URI`() {
+        var coercedCalled = false
+        val choice = PhoneClipboard.selectClipItem(
+            items = listOf(
+                ClipCandidate<String>(
+                    text = null,
+                    uri = null,
+                    hasUri = true,
+                    coercedText = {
+                        coercedCalled = true
+                        "leaked provider text"
+                    },
+                ),
+            ),
+            descHasImage = false,
+        )
+        assertEquals(ItemChoice.Empty, choice)
+        assertFalse(coercedCalled)
     }
 
 }
