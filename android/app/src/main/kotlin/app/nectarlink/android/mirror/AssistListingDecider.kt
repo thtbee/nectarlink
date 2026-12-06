@@ -23,6 +23,12 @@ internal object AssistListingDecider {
     /** How often it looks while it waits. */
     const val LIST_POLL_MS = 100L
 
+    /** How long opening Android's accessibility settings waits for Android to list Assist first (#892). */
+    const val SETUP_WAIT_MS = 2_000L
+
+    /** How often opening settings checks whether Android lists Assist yet. */
+    const val SETUP_POLL_MS = 50L
+
     /** Whether the user started turning Assist on at [setupAtMs] (0: they didn't) and may still be in Android's settings at [nowMs]. */
     fun settingUp(setupAtMs: Long, nowMs: Long): Boolean =
         setupAtMs > 0 && nowMs >= setupAtMs && nowMs - setupAtMs < SETUP_WINDOW_MS

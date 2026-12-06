@@ -59,11 +59,16 @@ object AssistListing {
     @Volatile private var appContext: Context? = null
     private val recheck = Runnable { appContext?.let { reconcile(it) } }
     private val poll = Runnable { pollListing() }
+    private val setupPoll = Runnable { pollSetupListing() }
 
     /** While waiting for Android to list the service: when to give up ([SystemClock.elapsedRealtime]); 0 when not waiting. */
     private var waitUntil = 0L
     /** Who tries putting the service back on again once Android lists it, by name, so asking twice runs once. */
     private val onListed = LinkedHashMap<String, () -> Unit>()
+    /** While waiting to open Android's accessibility settings: when to open anyway; 0 when not waiting. */
+    private var setupWaitUntil = 0L
+    /** Opens Android's accessibility settings once Android lists Assist (or [setupWaitUntil] elapses). */
+    private var pendingOpen: (() -> Unit)? = null
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -109,6 +114,29 @@ object AssistListing {
         prefs(app).edit(commit = true) { putLong(SETUP_AT, System.currentTimeMillis()) }
         synchronized(this) { setListed(app, true) }
         scheduleRecheck(app)
+    }
+
+    /**
+     * Lists Assist and runs [open] on the main thread once Android's
+     * accessibility manager reports it as installed, or after
+     * [AssistListingDecider.SETUP_WAIT_MS] so settings always opens. Without
+     * waiting, Accessibility settings can open before the package change
+     * reaches AccessibilityManager and omit NectarLink (#892).
+     */
+    fun beforeSetupThen(context: Context, open: () -> Unit) {
+        val app = context.applicationContext
+        beforeSetup(app)
+        if (BuildConfig.PLAY || AssistListingDecider.readyToWrite(componentEnabled(app), androidLists(app))) {
+            open()
+            return
+        }
+        synchronized(this) {
+            pendingOpen = open
+            setupWaitUntil = SystemClock.elapsedRealtime() + AssistListingDecider.SETUP_WAIT_MS
+            worker.removeCallbacks(setupPoll)
+            worker.postDelayed(setupPoll, AssistListingDecider.SETUP_POLL_MS)
+        }
+        Log.i(TAG, "waiting for Android to list Assist before opening settings")
     }
 
     /** NectarLink is in front again: back from Android's settings, whether Assist was turned on or not. */
@@ -186,7 +214,7 @@ object AssistListing {
         val listing = AssistListingDecider.decide(
             turnedOn = turnedOn,
             settingUp = AssistListingDecider.settingUp(setupAt, System.currentTimeMillis()),
-            waiting = waitUntil != 0L,
+            waiting = waitUntil != 0L || setupWaitUntil != 0L,
             neverRuns = HarmonyOs.isNext,
             play = BuildConfig.PLAY,
         )
@@ -226,6 +254,31 @@ object AssistListing {
         // Outside this lock: they take Assist on demand's and Pause's locks, which call in here holding theirs.
         retries.forEach { retry -> runCatching(retry).onFailure { Log.w(TAG, "couldn't put Assist back on", it) } }
         reconcile(context)
+    }
+
+    /** One look while waiting to open settings (worker thread): opens once Android lists Assist or time is up. */
+    private fun pollSetupListing() {
+        val context = appContext ?: return
+        val ready = AssistListingDecider.readyToWrite(componentEnabled(context), androidLists(context))
+        val open = synchronized(this) {
+            val callback = pendingOpen ?: return
+            val step = AssistListingDecider.waitStep(ready, SystemClock.elapsedRealtime(), setupWaitUntil)
+            if (step == Wait.KEEP_WAITING) {
+                worker.postDelayed(setupPoll, AssistListingDecider.SETUP_POLL_MS)
+                return
+            }
+            if (step == Wait.WRITE) {
+                Log.i(TAG, "Android lists Assist; opening accessibility settings")
+            } else {
+                Log.w(TAG, "Android didn't list Assist in time; opening accessibility settings anyway")
+            }
+            setupWaitUntil = 0L
+            pendingOpen = null
+            callback
+        }
+        prefs(context).edit(commit = true) { putLong(SETUP_AT, System.currentTimeMillis()) }
+        scheduleRecheck(context)
+        main.post(open)
     }
 
     private fun scheduleRecheck(context: Context) {

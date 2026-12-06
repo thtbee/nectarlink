@@ -620,9 +620,12 @@ class InputService : AccessibilityService() {
          * it" (#541).
          */
         fun openSettings(context: Context) {
-            AssistListing.beforeSetup(context)
-            app.nectarlink.android.core.HarmonyOs.noteSettingsOpened(context)
-            runCatching { context.startActivity(settingsIntent()) }
+            val appContext = context.applicationContext
+            app.nectarlink.android.core.HarmonyOs.noteSettingsOpened(appContext)
+            AssistListing.beforeSetupThen(appContext) {
+                runCatching { context.startActivity(settingsIntent()) }
+                    .onFailure { runCatching { appContext.startActivity(settingsIntent()) } }
+            }
         }
     }
 }

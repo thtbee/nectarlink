@@ -555,6 +555,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Opening Android's Accessibility settings from NectarLink now waits for Assist to be listed
+  first.** Re-enabling the hidden `InputService` component and launching Accessibility settings in
+  the same instant could race Android's `AccessibilityManager` reloading the service list (leaving
+  NectarLink missing on Samsung One UI and other ROMs). NectarLink now waits briefly for
+  `AccessibilityManager` to report the service as installed before opening Settings
+  ([#892](https://github.com/thtbee/nectarlink/issues/892)).
 - **Screen sharing and other Android prompts no longer leave a blank card in Recents.** Translucent
   and standalone-task helper screens (`MirrorConsentActivity`, `MicStartActivity`,
   `PcStartActivity`, `OpenWithPauseActivity`, `PairingCodeActivity`, `WidgetMenuActivity`,
