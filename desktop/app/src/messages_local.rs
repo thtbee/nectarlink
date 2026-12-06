@@ -48,6 +48,10 @@ pub struct Local {
     blanked: BTreeMap<String, i64>,
     /// Marked unread, until opened.
     unread: BTreeSet<String>,
+    /// Archived (hidden from the main list) until unarchived. Only on this PC.
+    /// Named differently from the old `archived` map so that format is ignored.
+    #[serde(rename = "archivedIds")]
+    archived: BTreeSet<String>,
 }
 
 fn is_chat(thread: &str) -> bool {
@@ -129,6 +133,18 @@ impl Local {
         self.unread.contains(thread)
     }
 
+    pub fn is_archived(&self, thread: &str) -> bool {
+        self.archived.contains(thread)
+    }
+
+    pub fn archive_thread(&mut self, thread: &str) {
+        self.archived.insert(thread.to_owned());
+    }
+
+    pub fn unarchive_thread(&mut self, thread: &str) -> bool {
+        self.archived.remove(thread)
+    }
+
     /// How many unread `thread` shows, with its latest message from `date`,
     /// given `count`, what is unread in it otherwise: none when it's deleted,
     /// at least one when it's marked unread. Counted once either way.
@@ -178,6 +194,7 @@ impl Local {
             self.deleted_texts.retain(|thread, _| !gone(thread));
             self.blanked.retain(|thread, _| !gone(thread));
             self.unread.retain(|thread| !gone(thread));
+            self.archived.retain(|thread| !gone(thread));
         }
         *self != before
     }
@@ -198,6 +215,7 @@ impl Local {
             *mine = (*mine).max(at);
         }
         self.unread.extend(other.unread);
+        self.archived.extend(other.archived);
     }
 }
 
@@ -523,6 +541,16 @@ mod tests {
         Kept::default().save(dir.path()).unwrap();
         assert!(!dir.path().join(FILE).exists());
         assert_eq!(Kept::load(dir.path()).unwrap(), Kept::default());
+    }
+
+    #[test]
+    fn archived_threads_round_trip() {
+        let mut local = Local::default();
+        assert!(!local.is_archived("7"));
+        local.archive_thread("7");
+        assert!(local.is_archived("7"));
+        assert!(local.unarchive_thread("7"));
+        assert!(!local.is_archived("7"));
     }
 
     #[test]

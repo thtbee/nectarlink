@@ -532,6 +532,8 @@ pub struct View {
     /// Marking a conversation unread here marks it on the phone too: the phone offers
     /// `sms.mark_unread` and the user turned on syncing the read state.
     pub unread_syncs: bool,
+    pub archived_threads: Value,
+    pub archived_count: usize,
     pub available_apps: Value,
     pub has_chat_threads: bool,
     pub current_is_chat: bool,
@@ -580,11 +582,13 @@ pub fn view() -> View {
         // What was deleted or marked unread here (not on the phone).
         let local = s.device.map(messages_local::read).unwrap_or_default();
         let mut combined: Vec<(i64, String, Value)> = Vec::new();
+        let mut archived_combined: Vec<(i64, String, Value)> = Vec::new();
         if app_filter.is_empty() || app_filter == "sms" {
             for t in &s.threads {
                 if local.thread_hidden(&t.id, t.date) {
                     continue;
                 }
+                let archived = local.is_archived(&t.id);
                 let mut json = thread_json(t, s.photos.get(&t.id));
                 // Read here: nothing new to badge. The phone still calls it unread (it is, until
                 // read there or the read state is synced), so it stays bold.
@@ -592,7 +596,11 @@ pub fn view() -> View {
                     json["fresh"] = json!(0);
                 }
                 mark_thread(&mut json, &local, &t.id, t.date);
-                combined.push((t.date, t.id.clone(), json));
+                if archived {
+                    archived_combined.push((t.date, t.id.clone(), json));
+                } else {
+                    combined.push((t.date, t.id.clone(), json));
+                }
             }
         }
         if app_filter != "sms" {
@@ -602,15 +610,23 @@ pub fn view() -> View {
                 if (app_filter.is_empty() || ct.app == app_filter)
                     && !local.thread_hidden(&ct.thread_id, ct.updated_ms)
                 {
+                    let archived = local.is_archived(&ct.thread_id);
                     let mut json =
                         chat_thread_json(ct, s.photos.get(&ct.thread_id), s.app_icons.get(&ct.app));
                     mark_thread(&mut json, &local, &ct.thread_id, ct.updated_ms);
-                    combined.push((ct.updated_ms, ct.thread_id.clone(), json));
+                    if archived {
+                        archived_combined.push((ct.updated_ms, ct.thread_id.clone(), json));
+                    } else {
+                        combined.push((ct.updated_ms, ct.thread_id.clone(), json));
+                    }
                 }
             }
         }
         combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        archived_combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        let archived_count = archived_combined.len();
         let threads = Value::Array(combined.into_iter().map(|(_, _, v)| v).collect());
+        let archived_threads = Value::Array(archived_combined.into_iter().map(|(_, _, v)| v).collect());
 
         let mut apps = vec![json!({ "key": "", "label": "All" }), json!({ "key": "sms", "label": "SMS" })];
         let mut seen = HashSet::new();
@@ -687,6 +703,8 @@ pub fn view() -> View {
             app_filter: app_filter.to_owned(),
             phone_can_delete,
             unread_syncs,
+            archived_threads,
+            archived_count,
             available_apps,
             has_chat_threads: s
                 .chat_threads
@@ -752,6 +770,7 @@ fn mark_thread(json: &mut Value, local: &messages_local::Local, id: &str, date: 
         json["snippet"] = json!("");
     }
     json["markedUnread"] = json!(local.is_marked_unread(id));
+    json["archived"] = json!(local.is_archived(id));
 }
 
 fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
@@ -1111,6 +1130,90 @@ fn mark_unread_on_phone(device: DeviceId, targets: Vec<(String, Option<String>)>
             load_threads();
         }
     });
+}
+
+/// Marks `device`'s conversations `ids` read on this PC. Same path as mark-all-read:
+/// saves SMS seen state, clears local unread overrides, marks chat threads read in
+/// core, and asks the phone for SMS when syncing is on.
+pub fn mark_threads_read(device: DeviceId, ids: Vec<String>) {
+    if !is_shown(device) || ids.is_empty() {
+        return;
+    }
+    let want: BTreeSet<String> = ids.iter().cloned().collect();
+    let (sms, chats, seen) = state(|s| {
+        let mut sms: Vec<(String, i64)> = Vec::new();
+        let mut chats: Vec<String> = Vec::new();
+        let mut seen_changed = false;
+        for id in &want {
+            if id.starts_with("chat:") {
+                if let Some(ct) = s.chat_threads.iter_mut().find(|t| t.thread_id == *id) {
+                    if ct.unread > 0 {
+                        chats.push(id.clone());
+                        ct.unread = 0;
+                    }
+                }
+            } else if let Some(t) = s.threads.iter().find(|t| t.id == *id) {
+                sms.push((id.clone(), t.date));
+                if s.seen.get(id).is_none_or(|seen| *seen < t.date) {
+                    s.seen.insert(id.clone(), t.date);
+                    seen_changed = true;
+                }
+            } else if let Some(date) = thread_date(s, id) {
+                sms.push((id.clone(), date));
+                if s.seen.get(id).is_none_or(|seen| *seen < date) {
+                    s.seen.insert(id.clone(), date);
+                    seen_changed = true;
+                }
+            }
+        }
+        (sms, chats, seen_changed.then(|| s.seen.clone()))
+    });
+    if let Some(seen) = seen {
+        std::thread::spawn(move || save_seen(device, &seen));
+    }
+    if !want.is_empty() {
+        messages_local::update(device, |l| {
+            for id in &want {
+                l.clear_unread(id);
+            }
+        });
+    }
+    if let Some(node) = core_host::node() {
+        for thread_id in &chats {
+            node.mark_chat_thread_read(device, thread_id);
+        }
+    }
+    if MARK_READ_ON_PHONE.load(Ordering::Relaxed) {
+        ask_phone_mark_read(device, sms);
+    }
+    managed(device);
+}
+
+/// Archives `device`'s conversations on this PC. They stay on the phone.
+pub fn archive_threads(device: DeviceId, ids: Vec<String>) {
+    if !is_shown(device) {
+        return;
+    }
+    messages_local::update(device, |l| {
+        for id in &ids {
+            l.archive_thread(id);
+        }
+    });
+    close_if_open(&ids);
+    managed(device);
+}
+
+/// Unarchives `device`'s conversations on this PC.
+pub fn unarchive_threads(device: DeviceId, ids: Vec<String>) {
+    if !is_shown(device) {
+        return;
+    }
+    messages_local::update(device, |l| {
+        for id in &ids {
+            l.unarchive_thread(id);
+        }
+    });
+    managed(device);
 }
 
 /// Deletes `device`'s conversations from this PC. A text conversation stays on

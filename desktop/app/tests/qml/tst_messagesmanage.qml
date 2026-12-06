@@ -82,6 +82,8 @@ Item {
             Messages.currentIsChat = false
             Messages.appFilter = ""
             Messages.availableApps = "[]"
+            Messages.archivedThreads = "[]"
+            Messages.archivedCount = 0
             Messages.threads = JSON.stringify(root.threadRows(10))
             wait(50)
             page.closeChat()
@@ -233,7 +235,7 @@ Item {
             click(row(2), Qt.RightButton)
             const menu = root.find(page, "contextMenu")
             verify(menu.opened)
-            compare(menu.entries.map(e => e.key).join(), "select,unread,delete")
+            compare(menu.entries.map(e => e.key).join(), "select,unread,archive,delete")
             page.menuChosen("unread")
             compare(Messages.lastAsk("markThreadsUnread"), '["t2"]')
             menu.close()
@@ -242,7 +244,7 @@ Item {
             click(row(3), Qt.LeftButton, Qt.ControlModifier)
             click(row(3), Qt.RightButton)
             verify(menu.opened)
-            compare(menu.entries.map(e => e.key).join(), "unread,delete", "already selecting")
+            compare(menu.entries.map(e => e.key).join(), "unread,archive,delete", "already selecting")
             page.menuChosen("delete")
             compare(page.pendingDelete.ids.join(), "t1,t3")
             root.find(page, "deleteSheet").close()
@@ -256,9 +258,30 @@ Item {
             click(root.find(page, "moreButton"))
             const menu = root.find(page, "contextMenu")
             verify(menu.opened)
-            compare(menu.entries.map(e => e.key).join(), "select,unread,delete")
+            compare(menu.entries.map(e => e.key).join(), "select,unread,archive,delete")
             page.menuChosen("unread")
             compare(Messages.lastAsk("markThreadsUnread"), '["t1"]')
+            menu.close()
+        }
+
+        function test_archive_and_mark_read_from_thread_menu() {
+            const rows = root.threadRows(3)
+            rows[0].unread = 2
+            Messages.threads = JSON.stringify(rows)
+            wait(50)
+            // Unread conversation offers Mark as read.
+            click(row(0), Qt.RightButton)
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "select,read,archive,delete")
+            page.menuChosen("read")
+            compare(Messages.lastAsk("markThreadsRead"), '["t0"]')
+            menu.close()
+            // Archive from the menu.
+            click(row(1), Qt.RightButton)
+            verify(menu.opened)
+            page.menuChosen("archive")
+            compare(Messages.lastAsk("archiveThreads"), '["t1"]')
             menu.close()
         }
 
