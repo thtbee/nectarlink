@@ -4120,7 +4120,8 @@ impl Node {
             return crate::clipboard::send_image(&self.shared, &session, mime, bytes).await;
         }
         let has_queue = self.shared.store.has_active_messages_for_peer(&peer).unwrap_or(false);
-        if !has_queue && let Some(session) = self.shared.session(&peer) {
+        // Over Bluetooth it waits in the queue for a network path (#1220).
+        if !has_queue && let Some(session) = self.shared.session(&peer).filter(|s| !s.on_bluetooth()) {
             match crate::clipboard::send_image(&self.shared, &session, mime.clone(), bytes.clone()).await {
                 Ok(()) => return Ok(()),
                 Err(e) if !crate::actions::is_transient_send_error(&e) => return Err(e),
@@ -7031,6 +7032,25 @@ async fn run_peer_queue(
                 _ = session_cancel.cancelled() => continue,
                 _ = &mut notified => continue,
                 _ = tokio::time::sleep(Duration::from_millis(wait_ms)) => continue,
+            }
+        }
+
+        // A picture and the camera need more than a Bluetooth link carries:
+        // they wait for a network path instead of failing (#1220). Files wait
+        // in their own loop ([`transfer::deliver_queued_files`]).
+        if matches!(
+            payload,
+            crate::QueuePayload::ClipboardImage { .. } | crate::QueuePayload::CameraRequest { .. }
+        ) && session.on_bluetooth()
+        {
+            let session_cancel = session.cancel.clone();
+            drop(session);
+            drop(shared);
+            tokio::select! {
+                _ = cancel.cancelled() => return,
+                _ = session_cancel.cancelled() => continue,
+                _ = &mut notified => continue,
+                _ = tokio::time::sleep(crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY) => continue,
             }
         }
 

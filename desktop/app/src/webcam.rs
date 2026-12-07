@@ -672,6 +672,9 @@ pub fn start(device: Option<DeviceId>) {
         if let Err(e) = node.webcam_start(device, options).await {
             let reason = match e {
                 Error::Denied => "Webcam is turned off for this phone.".to_owned(),
+                Error::Unsupported if crate::bridge::app::on_bluetooth(device) => {
+                    crate::bridge::app::needs_network()
+                }
                 Error::Unsupported => {
                     "This phone's app doesn't support Webcam yet. Update NectarLink on the phone.".into()
                 }

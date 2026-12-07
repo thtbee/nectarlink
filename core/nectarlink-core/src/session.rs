@@ -569,7 +569,23 @@ impl Session {
             return ConnectionPath::Usb;
         }
         let paths = self.conn.paths();
-        let selected = paths.iter().find(|p| p.is_selected()).or_else(|| paths.iter().next());
+        let chosen = paths.iter().find(|p| p.is_selected());
+        // While iroh picks a path (as the connection opens, and again after a
+        // network change) none is selected, and the first one listed is often
+        // the relay or an address still being tried. With a Bluetooth link
+        // among them, that link is what carries the session: reading it as
+        // the LAN let heavy messages and streams onto it (#1220).
+        if chosen.is_none()
+            && !paths
+                .iter()
+                .any(|p| matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_usb_addr(addr)))
+            && paths
+                .iter()
+                .any(|p| matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_bt_addr(addr)))
+        {
+            return ConnectionPath::Bluetooth;
+        }
+        let selected = chosen.or_else(|| paths.iter().next());
         match selected {
             Some(p) if p.is_relay() => ConnectionPath::Relay,
             Some(p) if matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_bt_addr(addr)) => {
@@ -583,12 +599,6 @@ impl Session {
                     |p| matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_usb_addr(addr)),
                 ) {
                     ConnectionPath::Usb
-                } else if selected.is_none()
-                    && paths.iter().any(
-                        |p| matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_bt_addr(addr)),
-                    )
-                {
-                    ConnectionPath::Bluetooth
                 } else if usb_network && selected.is_some_and(|p| self.on_usb_network(p.remote_addr())) {
                     ConnectionPath::UsbNetwork
                 } else {
@@ -1251,6 +1261,14 @@ pub(crate) async fn probe_after_network_change(shared: &Arc<Shared>, session: &A
             "closing non-LAN session after network change"
         );
         session.close(CLOSE_NORMAL, b"away mode disabled");
+        return;
+    }
+    // A network change doesn't touch a Bluetooth link, and its round trip
+    // often takes longer than this probe waits: an idle link wakes slowly,
+    // and the answer can be queued behind a larger message. The probe closed
+    // a working link each time either device saw a network event, so the
+    // heartbeat, which allows for a slow link, watches it instead (#1220).
+    if session.on_bluetooth() {
         return;
     }
     let probe_start = Instant::now();

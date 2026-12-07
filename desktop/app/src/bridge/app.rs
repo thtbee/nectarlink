@@ -1221,6 +1221,38 @@ pub(crate) fn describe(error: &Error) -> String {
     }
 }
 
+/// Whether `device` is connected over Bluetooth only, which carries light
+/// messages and refuses the rest (#1220).
+pub(crate) fn on_bluetooth(device: DeviceId) -> bool {
+    core_host::host().hub.read(|s| {
+        s.devices.iter().any(|d| {
+            d.id == device
+                && matches!(
+                    d.link,
+                    LinkState::Online { path: nectarlink_core::ConnectionPath::Bluetooth, .. }
+                )
+        })
+    })
+}
+
+/// Why a device on Bluetooth refused something.
+pub(crate) fn needs_network() -> String {
+    tr!(
+        "Errors",
+        "That needs Wi-Fi or a cable. Bluetooth carries notifications, texts, calls, clipboard text and quick settings."
+    )
+}
+
+/// [`describe`] for a command to `device`: one it refused over Bluetooth says
+/// so, rather than that its app is too old.
+pub(crate) fn describe_for(device: DeviceId, error: &Error) -> String {
+    if matches!(error, Error::Unsupported) && on_bluetooth(device) {
+        needs_network()
+    } else {
+        describe(error)
+    }
+}
+
 /// Finds out whether this copy updates itself (on Linux, by asking the package
 /// managers), away from the GUI thread, and tells Settings.
 fn spawn_update_support_refresh(qt: CxxQtThread<qobject::AppController>) {

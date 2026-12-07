@@ -12224,6 +12224,181 @@ async fn a_bluetooth_link_carries_light_messages_only() {
     phone.node.shutdown().await;
 }
 
+/// A loopback relay standing in for the platform's Bluetooth pipe, which can
+/// hold what it passes on for a while, as a slow link does (an idle one wakes
+/// slowly, and an answer waits behind what's already on its way).
+struct SlowLink {
+    addr: SocketAddr,
+    delay_ms: Arc<std::sync::atomic::AtomicU64>,
+}
+
+impl SlowLink {
+    async fn to(target: SocketAddr) -> SlowLink {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let delay_ms = Arc::new(std::sync::atomic::AtomicU64::new(0));
+        let delay = delay_ms.clone();
+        tokio::spawn(async move {
+            let Ok((inbound, _)) = listener.accept().await else { return };
+            let Ok(outbound) = tokio::net::TcpStream::connect(target).await else { return };
+            let _ = (inbound.set_nodelay(true), outbound.set_nodelay(true));
+            let (in_read, in_write) = inbound.into_split();
+            let (out_read, out_write) = outbound.into_split();
+            tokio::spawn(Self::carry(in_read, out_write, delay.clone()));
+            Self::carry(out_read, in_write, delay).await;
+        });
+        SlowLink { addr, delay_ms }
+    }
+
+    fn set_delay(&self, delay: Duration) {
+        self.delay_ms.store(delay.as_millis() as u64, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Passes bytes on in order, each batch held for the delay set when it came.
+    async fn carry(
+        mut from: tokio::net::tcp::OwnedReadHalf,
+        mut to: tokio::net::tcp::OwnedWriteHalf,
+        delay_ms: Arc<std::sync::atomic::AtomicU64>,
+    ) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<(tokio::time::Instant, Vec<u8>)>();
+        let writer = tokio::spawn(async move {
+            while let Some((due, bytes)) = rx.recv().await {
+                tokio::time::sleep_until(due).await;
+                if to.write_all(&bytes).await.is_err() {
+                    return;
+                }
+            }
+        });
+        let mut buf = vec![0u8; 64 * 1024];
+        while let Ok(n) = from.read(&mut buf).await {
+            if n == 0 {
+                break;
+            }
+            let held = Duration::from_millis(delay_ms.load(std::sync::atomic::Ordering::Relaxed));
+            if tx.send((tokio::time::Instant::now() + held, buf[..n].to_vec())).is_err() {
+                break;
+            }
+        }
+        drop(tx);
+        let _ = writer.await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quick_settings_work_over_bluetooth_and_a_network_change_keeps_the_link() {
+    use nectarlink_core::{
+        ConnectionPath, PhoneToggleValue, PhoneToggles, TOGGLES_FLASHLIGHT, TOGGLES_READ, TOGGLES_SHOW,
+        ringer_modes, toggle_ids,
+    };
+    // The phone reaches the PC only over Bluetooth (#1220): the flashlight
+    // goes on from the PC, and the link stays up through a network change on
+    // either side while its round trip is longer than a quick ping waits.
+    let toggles = PhoneToggles {
+        dnd: false,
+        ringer: ringer_modes::RING.into(),
+        flashlight: Some(false),
+        volume: 50,
+        brightness: 50,
+        wifi: false,
+        bluetooth: true,
+        location: None,
+    };
+    let phone_offers = [TOGGLES_READ, TOGGLES_FLASHLIGHT];
+    let mut pc = start_usb_device("Desktop BT", DeviceKind::Desktop, None, &[TOGGLES_SHOW]).await;
+    let mut phone = start_usb_device("Pixel BT", DeviceKind::Phone, None, &phone_offers).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
+        (pc, phone);
+    pc_node.shutdown().await;
+    phone_node.shutdown().await;
+    drop((pc_node, phone_node));
+    for dir in [&pc_dir, &phone_dir] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
+    }
+    let mut pc = start_usb_device_in(pc_dir, "Desktop BT", DeviceKind::Desktop, None, &[TOGGLES_SHOW]).await;
+    let phone = start_usb_device_in(phone_dir, "Pixel BT", DeviceKind::Phone, None, &phone_offers).await;
+    phone.node.toggles_changed(toggles).await.unwrap();
+
+    let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
+    let link = SlowLink::to(("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into()).await;
+    let connected = with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link.addr)).await;
+    assert_eq!(connected.unwrap(), phone_id);
+    let path = wait_for(&mut pc, "the phone online", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
+            Some(*path)
+        }
+        _ => None,
+    })
+    .await;
+    if path != ConnectionPath::Bluetooth {
+        // Two nodes on one machine also reach each other directly, and QUIC
+        // may move there: then nothing here runs over the link.
+        eprintln!(
+            "the session moved to a direct path between the two test nodes; nothing on Bluetooth to check"
+        );
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+        return;
+    }
+
+    with_timeout(
+        "flashlight on over Bluetooth",
+        pc.node.set_phone_toggle(phone_id, toggle_ids::FLASHLIGHT.into(), PhoneToggleValue::Bool(true)),
+    )
+    .await
+    .expect("quick settings go over Bluetooth");
+    assert!(
+        phone
+            .platform
+            .phone_toggles
+            .lock()
+            .unwrap()
+            .contains(&(toggle_ids::FLASHLIGHT.to_owned(), PhoneToggleValue::Bool(true))),
+        "the phone switched its flashlight on"
+    );
+
+    // Each way takes longer now than the 2 s ping after a network change waited.
+    link.set_delay(Duration::from_millis(1200));
+    pc.node.network_changed().await;
+    phone.node.network_changed().await;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(6);
+    loop {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        match tokio::time::timeout(remaining, pc.events.recv()).await {
+            Err(_) => break,
+            Ok(Ok(NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } }))
+                if device == phone_id =>
+            {
+                panic!("a network change closed the Bluetooth link")
+            }
+            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
+            Ok(Err(e)) => panic!("event stream ended: {e}"),
+        }
+    }
+    with_timeout(
+        "flashlight off over a slow link",
+        pc.node.set_phone_toggle(phone_id, toggle_ids::FLASHLIGHT.into(), PhoneToggleValue::Bool(false)),
+    )
+    .await
+    .expect("an action waits for a slow link");
+    assert!(
+        matches!(
+            with_timeout("list storage", phone.node.storage_list(pc.node.device_id(), "")).await,
+            Err(Error::Unsupported)
+        ),
+        "what needs a stream is refused, and the link stays"
+    );
+    link.set_delay(Duration::ZERO);
+    with_timeout("ring over Bluetooth", pc.node.ring(phone_id, true)).await.expect("still connected");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_bluetooth_link_from_an_unpaired_pc_goes_nowhere() {
     let pc = start_usb_device("Desktop BT", DeviceKind::Desktop, None, &[]).await;

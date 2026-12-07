@@ -567,7 +567,9 @@ async fn run_test(id: u64) {
 async fn run_loopback(id: u64, node: nectarlink_core::Node, phone: DeviceId) {
     let result = async {
         let uplink = std::sync::Arc::new(
-            node.call_audio_test_open(phone).await.map_err(|e| crate::bridge::app::describe(&e))?,
+            node.call_audio_test_open(phone)
+                .await
+                .map_err(|e| crate::bridge::app::describe_for(phone, &e))?,
         );
         let sending = uplink.clone();
         // Sending a config packet and starting the recorder block: off the runtime's threads.

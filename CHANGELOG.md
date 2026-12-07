@@ -633,6 +633,13 @@ change things that need a step from you, and its notes say so.
   report's conversation in the app, and its notification, also showed comments anyone on GitHub left
   on the issue. Someone used that to post a harmful command on reports. Other people's comments now
   stay on GitHub, behind the issue's link.
+- **A phone connected only over Bluetooth stays connected when you use it.** Each time the phone
+  or the PC saw a network change, which with no network happens often (the phone's screen coming
+  on is one), a quick check gave up before the slow Bluetooth link could answer and closed it. That
+  check now leaves a Bluetooth link alone, so quick settings like the flashlight work over it. What
+  needs Wi-Fi or a cable (mirroring, the webcam, photos) now says so instead of asking you to update
+  the phone's app, and files and copied pictures wait for a network instead of being tried over
+  Bluetooth. Thanks to the reporter of [#1220](https://github.com/thtbee/nectarlink/issues/1220).
 - **An app window opened on a locked phone starts, or says to unlock the phone.** The phone now
   wakes first, with its own screen kept dark, when the window's display would be asleep, so the
   app can come up. Where the phone still won't start the app until it's unlocked, the window ends

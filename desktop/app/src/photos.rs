@@ -274,7 +274,7 @@ pub fn on_toast(key: &str, action: Option<&str>) {
             Err(Error::Denied) => {
                 show_message(tr!("Photos", "The phone doesn't share photos or files with this PC."))
             }
-            Err(e) => show_message(describe(&e)),
+            Err(e) => show_message(crate::bridge::app::describe_for(device, &e)),
         }
     });
 }

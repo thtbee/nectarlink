@@ -41,6 +41,11 @@ use crate::{
 /// The RFCOMM service both sides use (an SDP record on the phone).
 pub const SERVICE_UUID: &str = "a3f6b0e2-5c1d-4b7e-9e2a-7d4c1f8b6e53";
 
+/// How often what waits for more than Bluetooth carries (files, a copied
+/// picture) looks again: the session moving to a network path starts no new
+/// session, so nothing else wakes it.
+pub(crate) const LOOK_FOR_A_NETWORK_EVERY: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// Message families that move bulk data or need a stream: screen and camera
 /// video, photos, phone storage, files, sound, the pointer, the wallpaper.
 const HEAVY_FAMILIES: &[&str] = &[
@@ -68,6 +73,9 @@ pub fn allows(t: &str) -> bool {
                 | types::MEDIA_FILE_META
                 | types::CALL_AUDIO_START
                 | types::CALL_AUDIO_STOP
+                // The call sound check plays sound both ways on streams.
+                | types::CALL_AUDIO_TEST_START
+                | types::CALL_AUDIO_TEST_STOP
                 // Picture messages: their parts.
                 | types::SMS_PART
         ))
@@ -253,6 +261,7 @@ mod tests {
             types::MEDIA_WATCH,
             types::MEDIA_FILE_META,
             types::CALL_AUDIO_START,
+            types::CALL_AUDIO_TEST_START,
             types::SMS_PART,
             types::FILES_RESUME,
             types::AUDIO_PCM,

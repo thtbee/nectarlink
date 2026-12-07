@@ -1508,6 +1508,9 @@ fn request(window: Window, mut options: MirrorStart) {
                     "%1 is away from this PC. Bring it closer to mirror its screen.",
                     phone_name(window.device)
                 ),
+                Error::Unsupported if crate::bridge::app::on_bluetooth(window.device) => {
+                    crate::bridge::app::needs_network()
+                }
                 Error::Unsupported if app => tr!(
                     "Mirror",
                     "Set up Wireless debugging in NectarLink on the phone to open its apps here."

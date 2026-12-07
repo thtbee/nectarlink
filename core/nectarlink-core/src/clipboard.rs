@@ -135,7 +135,7 @@ pub(crate) async fn send_image(
         return Err(Error::Unsupported);
     }
     let exchange = async {
-        let (mut send, mut recv) = session.conn.open_bi().await.map_err(net)?;
+        let (mut send, mut recv) = session.open_bi().await?;
         let header = StreamHeader { svc: clip::SERVICE.into(), op: clip::OP_IMAGE.into(), v: clip::VERSION };
         write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
         write_frame(&mut send, &Envelope::new(clip::IMAGE, &image)?.to_cbor()).await?;

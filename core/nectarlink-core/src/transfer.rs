@@ -1286,7 +1286,12 @@ async fn send_until_done(
         let session_changed = sessions.notified();
         tokio::pin!(session_changed);
         session_changed.as_mut().enable();
-        let Some(session) = reporter.shared.session(&peer) else {
+        // A Bluetooth link carries no streams: files wait for a network path
+        // as they do for a device that's offline (#1220). Moving off Bluetooth
+        // starts no new session, so that's looked at again now and then.
+        let session = reporter.shared.session(&peer);
+        let on_bluetooth = session.as_ref().is_some_and(|s| s.on_bluetooth());
+        let Some(session) = session.filter(|_| !on_bluetooth) else {
             if Instant::now() >= give_up_at {
                 return TransferState::Failed(TransferFailure::Unreachable);
             }
@@ -1298,6 +1303,7 @@ async fn send_until_done(
                 _ = shutdown.cancelled() => return TransferState::Failed(TransferFailure::Interrupted),
                 Ok(()) = pause_rx.changed() => continue,
                 () = &mut session_changed => continue,
+                () = tokio::time::sleep(crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY), if on_bluetooth => continue,
                 () = tokio::time::sleep_until(give_up_at.into()) => continue,
             }
         };
@@ -1351,7 +1357,7 @@ async fn attempt(
     cancel: &CancellationToken,
     pause_rx: &mut tokio::sync::watch::Receiver<bool>,
 ) -> Attempt {
-    let Ok((mut send, mut recv)) = session.conn.open_bi().await else { return Attempt::Retry };
+    let Ok((mut send, mut recv)) = session.open_bi().await else { return Attempt::Retry };
     let header = StreamHeader { svc: files::SERVICE.into(), op: files::OP_SEND.into(), v: files::VERSION };
     let offer = FilesOffer {
         id: reporter.transfer.id.clone(),
