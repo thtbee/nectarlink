@@ -24,6 +24,14 @@ QtObject {
     readonly property bool amoled: dark && Preferences.amoled && !fluent && !hive
         && (graphite || Preferences.seed === "black")
     readonly property bool reduceMotion: AppController.reduceMotion
+    // Whether the window asks Windows 11 for its backdrop. Glass is
+    // translucent by design and always has its Acrylic, AMOLED included;
+    // Fluent shows the one picked for it; Bloom and Graphite follow the Mica
+    // switch unless pure black covers it; Hive keeps its own fixed colors.
+    readonly property bool backdropWanted: !hive
+        && (glass || (fluent ? Preferences.fluentBackdrop !== "none" : (Preferences.backdrop && !amoled)))
+    // The Mica switch in Settings: only for the themes it controls.
+    readonly property bool micaSwitchShown: !hive && !glass && !fluent
 
     // ---- Hive's comb ----
     readonly property var comb: Tokens.data.themes.hive.comb

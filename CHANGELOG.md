@@ -703,10 +703,10 @@ change things that need a step from you, and its notes say so.
 - **Windows 11 backdrops in Fluent, Glass, Graphite and Bloom, plus Glass with AMOLED.** Turning
   on AMOLED with the Monochrome seed no longer leaks into Fluent or turns off Fluent's **Mica**,
   **Mica Alt** and **Acrylic** backdrops, and Fluent's page area no longer draws an extra tinted
-  layer over its WinUI backdrop layer. **Glass** keeps its translucent Desktop Acrylic backdrop
-  when AMOLED mode deepens its dark tint, respects the **Mica backdrop** switch in Settings, and
-  **Graphite** and **Bloom** let Mica show more clearly across both the title bar and content area
-  while dimming the switch when pure-black AMOLED overrides it.
+  layer over its WinUI backdrop layer. **Glass** always keeps its translucent Desktop Acrylic
+  backdrop, also when AMOLED mode deepens its dark tint, so the **Mica backdrop** switch is hidden
+  while Glass is the theme. **Graphite** and **Bloom** let Mica show more clearly across both the
+  title bar and content area while dimming the switch when pure-black AMOLED overrides it.
 - **Phone mockup on Home follows the PC's chosen theme, and Monochrome on Android sends neutral
   monochrome instead of amber.** Picking Monochrome (or any other color preset) on the PC now
   colors the Home phone mockup to match the PC theme instead of overriding it with the phone's

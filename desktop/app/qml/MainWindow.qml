@@ -410,12 +410,10 @@ NativeWindow {
     // through before it's there reveals the bare desktop (a flash), so the
     // window turns translucent only once the backdrop is in place, and opaque again
     // before it is removed.
-    // Hive keeps its own fixed colors, so it never shows the wallpaper through.
-    // Windows 10 has no backdrop: the window stays opaque there.
-    // Fluent shows the backdrop picked for it (Mica unless changed), as WinUI apps do.
+    // Which themes want it is Theme.backdropWanted. Windows 10 has no
+    // backdrop: the window stays opaque there.
     readonly property bool wantBackdrop: Qt.platform.os === "windows" && systemBackdropSupported
-        && (Theme.fluent ? Preferences.fluentBackdrop !== "none" : Preferences.backdrop)
-        && (Theme.glass || !Theme.amoled) && !Theme.hive
+        && Theme.backdropWanted
     property bool micaApplied: false
     property bool micaVisible: false
     backdrop: micaApplied

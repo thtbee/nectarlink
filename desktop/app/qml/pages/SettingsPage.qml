@@ -3718,8 +3718,9 @@ Item {
                         Item {
                             id: appearanceBottomPair
                             readonly property bool showGraphiteAmoled: Theme.graphite && Theme.dark
-                            // Fluent picks its backdrop in the row above.
-                            readonly property bool showMica: Qt.platform.os === "windows" && !Theme.fluent
+                            // Fluent picks its backdrop in the row above, and Glass
+                            // always has its own, so the switch would say nothing true.
+                            readonly property bool showMica: Qt.platform.os === "windows" && Theme.micaSwitchShown
                                 && !!Window.window && Window.window.systemBackdropSupported === true
                             visible: !Theme.hive && (showMica || showGraphiteAmoled)
                             width: parent.width
@@ -3781,7 +3782,7 @@ Item {
                                 description: Qt.platform.os === "windows"
                                     ? qsTr("Tint window with desktop wallpaper.")
                                     : qsTr("Only on Windows 11.")
-                                readonly property bool blockedByAmoled: Theme.amoled && !Theme.glass
+                                readonly property bool blockedByAmoled: Theme.amoled
                                 opacity: Qt.platform.os === "windows" && !blockedByAmoled ? 1.0 : 0.5
                                 Toggle {
                                     label: qsTr("Mica backdrop")

@@ -29,6 +29,7 @@ QtObject {
     property var stubFontFamilies: []
     function fontFamilies() { return JSON.stringify(stubFontFamilies) }
     property bool combMotion: false
+    property bool backdrop: true
     property string fluentBackdrop: "mica"
     property string seed: ""
     property string commandPaletteHotkey: ""

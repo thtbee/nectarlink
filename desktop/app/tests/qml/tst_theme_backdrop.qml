@@ -4,7 +4,8 @@ import QtTest
 import app.nectarlink
 
 // AMOLED stays scoped to the themes that offer it (never leaking into Fluent or
-// Hive), and Glass keeps translucent surfaces even when AMOLED deepens its tint.
+// Hive), Glass keeps translucent surfaces even when AMOLED deepens its tint,
+// and each theme asks for the Windows backdrop it should have.
 Item {
     id: root
     width: 200
@@ -19,6 +20,60 @@ Item {
             Preferences.seed = ""
             Preferences.amoled = false
             Preferences.fluentBackdrop = "mica"
+            Preferences.backdrop = true
+        }
+
+        // Glass is translucent by design: turning the Mica switch off (in
+        // another theme, or before Glass followed it) never makes it opaque.
+        function test_glass_always_has_its_backdrop() {
+            Preferences.theme = "glass"
+            Preferences.backdrop = false
+            verify(Theme.backdropWanted, "Glass keeps its Acrylic with the switch off")
+            Preferences.colorMode = "dark"
+            Preferences.seed = "black"
+            Preferences.amoled = true
+            verify(Theme.backdropWanted, "Glass keeps its Acrylic in AMOLED mode")
+        }
+
+        function test_mica_switch_controls_bloom_and_graphite() {
+            for (const look of ["bloom", "graphite"]) {
+                Preferences.theme = look
+                Preferences.backdrop = true
+                verify(Theme.backdropWanted, look + " shows Mica with the switch on")
+                Preferences.backdrop = false
+                verify(!Theme.backdropWanted, look + " is opaque with the switch off")
+            }
+            // Pure black covers Mica.
+            Preferences.theme = "graphite"
+            Preferences.backdrop = true
+            Preferences.colorMode = "dark"
+            Preferences.amoled = true
+            verify(!Theme.backdropWanted)
+        }
+
+        function test_fluent_and_hive_ignore_the_mica_switch() {
+            Preferences.theme = "fluent"
+            Preferences.backdrop = false
+            verify(Theme.backdropWanted, "Fluent follows its own backdrop choice")
+            Preferences.fluentBackdrop = "none"
+            verify(!Theme.backdropWanted)
+            Preferences.theme = "hive"
+            Preferences.backdrop = true
+            verify(!Theme.backdropWanted, "Hive keeps its fixed colors")
+        }
+
+        // The switch's label ("Mica backdrop") only shows where it's true.
+        function test_mica_switch_shows_only_for_the_themes_it_controls() {
+            Preferences.theme = "bloom"
+            verify(Theme.micaSwitchShown)
+            Preferences.theme = "graphite"
+            verify(Theme.micaSwitchShown)
+            Preferences.theme = "glass"
+            verify(!Theme.micaSwitchShown, "Glass always has its own backdrop")
+            Preferences.theme = "fluent"
+            verify(!Theme.micaSwitchShown)
+            Preferences.theme = "hive"
+            verify(!Theme.micaSwitchShown)
         }
 
         function test_amoled_never_leaks_into_fluent_or_hive() {
