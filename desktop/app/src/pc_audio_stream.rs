@@ -1607,7 +1607,7 @@ mod imp {
         /// device, so it runs by hand: `cargo test -- --ignored own_sound`.
         #[cfg(windows)]
         #[test]
-        #[ignore]
+        #[ignore = "plays sound and needs a sound device"]
         fn phone_as_speaker_leaves_out_nectarlinks_own_sound() {
             use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
             // SAFETY: COM for this test thread.

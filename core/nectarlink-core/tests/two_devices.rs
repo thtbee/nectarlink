@@ -5502,6 +5502,24 @@ async fn linux_unlock_over_a_usb_only_session() {
     assert!(phone.platform.linux_unlock_keys.lock().unwrap().is_empty());
 }
 
+/// The phone asks `pc` to unlock, past the moment a fresh connection has no
+/// local path yet: until it has one, either side refuses as away.
+async fn unlock_from_phone_when_local(
+    phone: &TestDevice,
+    pc: nectarlink_core::DeviceId,
+) -> Result<(), Error> {
+    use nectarlink_core::unlock::PcUnlockRefusal;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        match phone.node.unlock_from_phone(pc).await {
+            Err(Error::PcUnlockRefused(PcUnlockRefusal::Away)) if tokio::time::Instant::now() < deadline => {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            other => return other,
+        }
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn phone_initiated_unlock_requires_both_toggles_and_pc_acceptance() {
     use nectarlink_core::unlock::{FROM_PHONE, KEY, PC, PcUnlockRefusal, TOGGLE};
@@ -5510,7 +5528,7 @@ async fn phone_initiated_unlock_requires_both_toggles_and_pc_acceptance() {
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[KEY]).await;
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
-    let request = || phone.node.unlock_from_phone(pc_id);
+    let request = || unlock_from_phone_when_local(&phone, pc_id);
     let refused = |r: Result<(), Error>| match r {
         Err(Error::PcUnlockRefused(reason)) => reason,
         other => panic!("expected a refusal with a reason, got {other:?}"),
@@ -5553,7 +5571,7 @@ async fn a_phone_hears_why_its_pc_wont_unlock() {
         (FromPhoneRefusal::Busy, PcUnlockRefusal::Busy),
     ] {
         *pc.platform.unlock_from_phone_refusal.lock().unwrap() = Some(platform);
-        match phone.node.unlock_from_phone(pc_id).await {
+        match unlock_from_phone_when_local(&phone, pc_id).await {
             Err(Error::PcUnlockRefused(reason)) => assert_eq!(reason, phone_sees, "{platform:?}"),
             other => panic!("{platform:?}: expected {phone_sees:?}, got {other:?}"),
         }
