@@ -603,6 +603,10 @@ change things that need a step from you, and its notes say so.
   with and went out before the code was confirmed. Now each device sees a different one, sent
   only after the pairing is approved. Pairing a reinstalled device with one on 0.1.6 or older
   can leave its old entry behind once, to remove by hand.
+- **Many clips in a row no longer pile up work on the phone.** Each clip from the PC made the phone
+  reload its whole clipboard history and timeline, and a fast run of clips started those reloads
+  all at once, each with its own copy of the list. They now run one at a time, with one more at the
+  end if anything changed meanwhile ([#1217](https://github.com/thtbee/nectarlink/issues/1217)).
 - **Clear all on the PC clears every notification on the phone.** The PC sent one request per
   notification all at once, and the phone turned most of them away as too many at once, so a long
   list came back after clearing it. Clearing an app, Clear all and clearing Windows' notification

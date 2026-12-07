@@ -1263,11 +1263,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 scope.launch(discoveryPace) { if (pairingScreenOpen) acceptPairing(true) }
             }
             is Event.ClipboardReceived -> scope.launch(Dispatchers.IO) { onClipboardReceived(event.id) }
-            is Event.ClipboardHistoryChanged -> scope.launch(Dispatchers.IO) {
-                refreshClipboardHistory()
-                refreshTimeline()
-            }
-            is Event.TimelineChanged -> scope.launch(Dispatchers.IO) { refreshTimeline() }
+            is Event.ClipboardHistoryChanged -> clipboardHistoryReload.request()
+            is Event.TimelineChanged -> timelineReload.request()
             // Also on the timeline (TimelineChanged follows); a notification unless its chat is open.
             is Event.ChatReceived -> app.nectarlink.android.chat.ChatNotifications.show(
                 context,
@@ -2586,6 +2583,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         return if (sentTo.isNotEmpty()) context.getString(R.string.clip_sent_to, sentTo.joinToString()) else failure.orEmpty()
     }
+
+    /** Reloads for a burst of clips, one at a time (#1217). */
+    private val clipboardHistoryReload = Coalesced(scope, Dispatchers.IO) {
+        refreshClipboardHistory()
+        refreshTimeline()
+    }
+    private val timelineReload = Coalesced(scope, Dispatchers.IO) { refreshTimeline() }
 
     private fun refreshClipboardHistory() {
         val currentNode = node ?: return
