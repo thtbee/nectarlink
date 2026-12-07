@@ -376,6 +376,15 @@ Card {
             // over the app name and the buttons.
             readonly property real room: width - rightHeaderActions.width - 6
             readonly property real iconPill: Theme.iconXs * 2 + 24 + 2 + 6
+            // With every button showing, a narrow player cut the Phone / PC
+            // switch off under them (#1207): the two extras (Play on phone and
+            // the artwork colours) step aside first. From fixed sizes only, so
+            // it never depends on the widths it changes.
+            readonly property real keptActions: 34
+                + (card.canOpenSourceApp && Preferences.mediaShowOpenApp ? 34 : 0)
+                + (card.canList ? 34 : 0)
+            readonly property bool extrasStepAside: card.sourceSwitch
+                && width - keptActions - 6 < eqBars.width + 6 + iconPill + 2 * 34
             readonly property bool sourceWords: !card.sourceSwitch
                 || room >= eqBars.width + 6 + iconPill + phoneSegLabel.implicitWidth + pcSegLabel.implicitWidth + 8 + 6 + 48
 
@@ -415,6 +424,7 @@ Card {
                 // Single source badge OR interactive dual-source segmented pill ([Phone | This PC])
                 Rectangle {
                     id: sourcePill
+                    objectName: "sourcePill"
                     anchors.verticalCenter: parent.verticalCenter
                     height: 24
                     width: card.sourceSwitch ? dualSourceRow.implicitWidth + 6 : singleSourceRow.implicitWidth + 12
@@ -563,6 +573,7 @@ Card {
 
             Row {
                 id: rightHeaderActions
+                objectName: "headerActions"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
@@ -580,7 +591,8 @@ Card {
 
                 // Play on phone: this PC's player, on the phone (streamed, or in the service's app).
                 IconButton {
-                    visible: card.isLocalPc && MediaList.playOnPhoneName !== ""
+                    objectName: "playOnPhoneBtn"
+                    visible: card.isLocalPc && MediaList.playOnPhoneName !== "" && !headerBar.extrasStepAside
                     width: 32; height: 32
                     iconSize: Theme.iconMd
                     iconPath: Icons.phone
@@ -592,7 +604,7 @@ Card {
                 // Kept with Plain Now playing only while the Artwork colours are on, to turn them off.
                 IconButton {
                     objectName: "artworkSyncBtn"
-                    visible: !Theme.graphite && (!card.plain || Theme.isArtworkSeed)
+                    visible: !Theme.graphite && (!card.plain || Theme.isArtworkSeed) && !headerBar.extrasStepAside
                     width: 32; height: 32
                     iconSize: Theme.iconMd
                     tonal: Theme.isArtworkSeed

@@ -564,6 +564,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A narrow Now playing never cuts off its Phone / PC switch.** With every button showing in its
+  header, the switch was cut off under them. When it gets tight, **Play on phone** and the artwork
+  colours button now step aside first. Thanks to [@liqianlong441](https://github.com/liqianlong441)
+  ([#1207](https://github.com/thtbee/nectarlink/issues/1207)).
 - **A phone that keeps reporting its wallpaper colours no longer sends the wallpaper over and over.**
   Some phones, Samsung's among them, report the wallpaper's colours as changed again and again,
   and each report made the phone read, encode and send the picture for the PC's Home anew, which

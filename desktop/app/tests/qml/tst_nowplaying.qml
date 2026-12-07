@@ -153,6 +153,36 @@ Item {
             card.hasMultipleSources = false
         }
 
+        // With every header button showing, the extras step aside so the
+        // Phone / PC switch is never cut off under them (#1207).
+        function test_a_narrow_player_never_cuts_off_the_source_switch() {
+            card.hasMultipleSources = true
+            const header = findByObjectName("playerHeader")
+            const pill = findByObjectName("sourcePill")
+            const actions = findByObjectName("headerActions")
+            const artwork = findByObjectName("artworkSyncBtn")
+            card.width = 900
+            waitForRendering(card)
+            verify(!header.extrasStepAside, "room for everything")
+            const artworkShown = artwork.visible
+            let steppedAside = false
+            for (const w of [320, 250, 200, 170]) {
+                card.width = w
+                waitForRendering(card)
+                const pillRight = pill.mapToItem(header, pill.width, 0).x
+                const actionsLeft = actions.mapToItem(header, 0, 0).x
+                verify(pillRight <= actionsLeft, "at " + w + ": switch ends at " + pillRight + ", buttons start at " + actionsLeft)
+                steppedAside = steppedAside || header.extrasStepAside
+            }
+            verify(steppedAside, "the extras stepped aside when it got tight")
+            verify(!artwork.visible, "the artwork button among them")
+            card.width = 900
+            waitForRendering(card)
+            compare(artwork.visible, artworkShown, "and comes back with room")
+            card.width = 440
+            card.hasMultipleSources = false
+        }
+
         function test_no_progress_bar_keeps_the_layout_data() {
             return [{ tag: "compact", expanded: false }, { tag: "expanded", expanded: true }]
         }
