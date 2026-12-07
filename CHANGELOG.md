@@ -603,6 +603,11 @@ change things that need a step from you, and its notes say so.
   with and went out before the code was confirmed. Now each device sees a different one, sent
   only after the pairing is approved. Pairing a reinstalled device with one on 0.1.6 or older
   can leave its old entry behind once, to remove by hand.
+- **Clear all on the PC clears every notification on the phone.** The PC sent one request per
+  notification all at once, and the phone turned most of them away as too many at once, so a long
+  list came back after clearing it. Clearing an app, Clear all and clearing Windows' notification
+  centre now send them a few at a time. Thanks to [@csustjohnny](https://github.com/csustjohnny)
+  ([#1209](https://github.com/thtbee/nectarlink/issues/1209)).
 - **A narrow Now playing never cuts off its Phone / PC switch.** With every button showing in its
   header, the switch was cut off under them. When it gets tight, **Play on phone** and the artwork
   colours button now step aside first. Thanks to [@liqianlong441](https://github.com/liqianlong441)

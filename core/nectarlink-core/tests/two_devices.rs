@@ -58,6 +58,8 @@ fn wait_for_linux_biometric(
 struct RecordingPlatform {
     rings: Mutex<Vec<bool>>,
     dismissed: Mutex<Vec<String>>,
+    /// How long dismissing one notification takes, in ms.
+    dismiss_ms: std::sync::atomic::AtomicU64,
     actions: Mutex<Vec<(String, String, Option<String>)>>,
     clipboard: Mutex<Vec<String>>,
     clipboard_private: Mutex<Vec<String>>,
@@ -157,6 +159,10 @@ impl Platform for RecordingPlatform {
         self.rings.lock().unwrap().push(false);
     }
     fn dismiss_notification(&self, key: &str) -> Result<(), NotificationError> {
+        let ms = self.dismiss_ms.load(std::sync::atomic::Ordering::SeqCst);
+        if ms > 0 {
+            std::thread::sleep(Duration::from_millis(ms));
+        }
         self.dismissed.lock().unwrap().push(key.to_owned());
         Ok(())
     }
@@ -2397,6 +2403,36 @@ async fn updates_with_the_same_picture_keep_it_on_the_pc() {
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn clearing_a_long_list_at_once_dismisses_every_notification_on_the_phone() {
+    // #1209: Clear all sent one request per notification, all at once, and
+    // the phone turned most of them away as too many at once.
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    grant_notification_access(&phone).await;
+    // Slow enough that requests sent together would all be running together.
+    phone.platform.dismiss_ms.store(20, std::sync::atomic::Ordering::SeqCst);
+
+    let mut all = tokio::task::JoinSet::new();
+    for i in 0..100 {
+        let node = pc.node.clone();
+        all.spawn(async move { node.dismiss_notification(phone_id, format!("n{i}")).await });
+    }
+    with_timeout("clear all", async {
+        while let Some(done) = all.join_next().await {
+            done.expect("task").expect("every dismissal is taken");
+        }
+    })
+    .await;
+    let mut dismissed = phone.platform.dismissed.lock().unwrap().clone();
+    dismissed.sort();
+    let mut wanted: Vec<String> = (0..100).map(|i| format!("n{i}")).collect();
+    wanted.sort();
+    assert_eq!(dismissed, wanted);
 }
 
 #[tokio::test(flavor = "multi_thread")]

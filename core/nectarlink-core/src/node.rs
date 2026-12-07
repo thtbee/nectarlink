@@ -5614,8 +5614,10 @@ impl Node {
             .collect()
     }
 
-    /// Dismisses a phone's notification there.
+    /// Dismisses a phone's notification there. Many at once take turns, so
+    /// the phone takes every one of them (#1209).
     pub async fn dismiss_notification(&self, peer: DeviceId, key: String) -> Result<()> {
+        let _turn = self.shared.notifications.dismiss_turn(peer).await;
         let env = Envelope::new(types::NOTIFY_DISMISS, &NotifyKey { key })?;
         self.request(peer, env).await?.expect(types::OK)?;
         Ok(())

@@ -202,7 +202,10 @@ t = "ok"               re = n
   one that's already gone succeeds. A PC **SHOULD NOT** send it for an `ongoing`
   notification, nor remove one from its list on a "clear all": Android
   doesn't let the phone dismiss those, so they'd stay on the phone and only
-  come back to the PC when the app next updated them.
+  come back to the PC when the app next updated them. A device runs only a
+  few dozen requests like this at once for each peer and answers the rest
+  `BUSY`, so a sender clearing many **SHOULD** keep at most 8 in flight to
+  one device and send the next as each is answered.
 - **`notify.action`** runs an action. For a reply action, `reply` holds the
   text (at most 4,096 characters). The phone answers `ok` once the action ran,
   without waiting for its effect (the message being delivered, for example).

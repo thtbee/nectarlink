@@ -47,6 +47,12 @@ const MAX_CACHED_ICONS: usize = 256;
 /// pictures each got are forgotten, and the next posts send theirs again.
 const MAX_SENT_PICTURES: usize = 2 * SNAPSHOT_ITEMS;
 
+/// Dismissals sent to one device at a time; the rest wait their turn. A
+/// device runs only so many requests like these at once and turns the rest
+/// away, so clearing a long list in one go left most of it on the phone
+/// (#1209).
+pub(crate) const DISMISSALS_AT_ONCE: usize = 8;
+
 /// Why the phone couldn't dismiss a notification or run its action.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NotificationError {
@@ -84,6 +90,8 @@ struct FeedState {
     /// On a PC: the picture and avatars each phone's notifications last came
     /// with, put back into an update that leaves them out.
     kept: HashMap<(DeviceId, String), Pictures>,
+    /// The turns for dismissals going to each device ([`DISMISSALS_AT_ONCE`]).
+    dismiss_turns: HashMap<DeviceId, Arc<tokio::sync::Semaphore>>,
 }
 
 /// A notification's picture and avatars, as it last came.
@@ -226,6 +234,20 @@ impl Feed {
         state.peer_icons.retain(|(p, _), _| p != peer);
         state.kept.retain(|(p, _), _| p != peer);
         state.hidden.remove(peer);
+        state.dismiss_turns.remove(peer);
+    }
+
+    /// Waits for a turn to send `peer` a dismissal, held until the answer is
+    /// in: a burst (Clear all, a whole app, the PC's own notification centre
+    /// cleared) goes out [`DISMISSALS_AT_ONCE`] at a time.
+    pub(crate) async fn dismiss_turn(&self, peer: DeviceId) -> Option<tokio::sync::OwnedSemaphorePermit> {
+        let turns = self
+            .lock()
+            .dismiss_turns
+            .entry(peer)
+            .or_insert_with(|| Arc::new(tokio::sync::Semaphore::new(DISMISSALS_AT_ONCE)))
+            .clone();
+        turns.acquire_owned().await.ok()
     }
 
     pub(crate) fn clear_all(&self) {
