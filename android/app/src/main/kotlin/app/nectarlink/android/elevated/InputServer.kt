@@ -2273,10 +2273,11 @@ object InputServer {
      * The PC's mouse on the phone (#107): a virtual USB mouse, so Android
      * draws its own pointer. Android speeds a mouse up with how fast it moves,
      * so the PC couldn't tell where the pointer is; while the PC's mouse is
-     * here, pointer acceleration is off (Android 15+'s
+     * here, pointer acceleration is off (Android 16+'s
      * `mouse_pointer_acceleration_enabled`, given back after, also after the
      * helper stopped), and a count then moves the pointer a fixed distance,
-     * measured once at the start.
+     * measured once at the start. Android 15 has no such switch: there
+     * [MouseBallistics] sends fewer counts as Android speeds them up (#1225).
      *
      * Lines: `FS <left|right> <y 0..1>` starts, answered `FI <width> <height>
      * <pixels per count>` (zeros if it couldn't); `FM <dx> <dy> <buttons>
@@ -2290,8 +2291,24 @@ object InputServer {
         // empty frames first.
         private val FRAME = Regex("""displayId=0,[^\n]*?logicalFrame=\[0, 0, (\d+), (\d+)\]""")
 
+        /** Android 15's speeding up, undone while the PC's mouse is here; null elsewhere. */
+        private var ballistics: MouseBallistics? = null
+        /** Counts at rest the pointer still owes the PC, short of a whole count. */
+        private var owedX = 0f
+        private var owedY = 0f
+        private var buttonsSent = 0
+
+        /** Reports one move may send at most; past that, the rest is dropped rather than lag. */
+        private const val MAX_REPORTS = 64
+        /** Longer still than this, Android takes the pointer to have stopped: its next count moves at rest. */
+        private const val AT_REST_MS = 45L
+
         @Synchronized
         fun start(edge: String, y: Float): String {
+            ballistics = null
+            owedX = 0f
+            owedY = 0f
+            buttonsSent = 0
             saveAcceleration()
             settings("put", ACCELERATION, "0")
             if (!UhidBridge.openMouse()) {
@@ -2316,15 +2333,54 @@ object InputServer {
             // (#107): there the scale is what the pointer speed setting gives,
             // and `FW` answers unknown, so the PC trusts its own count.
             val scale = if (at != null) (at.first + at.second) / 200f else speedScale()
+            // Android 15 speeds the pointer up with no way to turn it off
+            // (#1225): moves are evened out here instead, when its pointer
+            // moved as one of its own curves says a count at rest does.
+            val android15 = android.os.Build.VERSION.SDK_INT == android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM
+            val evened = if (at != null && android15) MouseBallistics.detect(scale, pointerSpeed())?.let(::MouseBallistics) else null
             // Then to where the PC's mouse came in.
             UhidBridge.mouse(if (edge == "left") -127 * 30 else 127 * 30, -127 * 60, 0, 0)
-            UhidBridge.mouse(0, (y.coerceIn(0f, 1f) * (height - 1) / scale).toInt(), 0, 0)
+            val down = (y.coerceIn(0f, 1f) * (height - 1) / scale).toInt()
+            if (evened == null) {
+                UhidBridge.mouse(0, down, 0, 0)
+            } else {
+                // A report at a time, each at rest, so it goes exactly as far as counted.
+                var left = down
+                while (left > 0) {
+                    Thread.sleep(AT_REST_MS)
+                    val step = minOf(left, MouseBallistics.MAX_COUNTS)
+                    UhidBridge.mouse(0, step, 0, 0)
+                    evened.sent(System.nanoTime(), 0, step)
+                    left -= step
+                }
+            }
+            ballistics = evened
             return "FI $width $height $scale"
         }
 
         @Synchronized
         fun move(dx: Int, dy: Int, buttons: Int, wheel: Int) {
-            UhidBridge.mouse(dx, dy, buttons, wheel)
+            val evened = ballistics
+            if (evened == null) {
+                UhidBridge.mouse(dx, dy, buttons, wheel)
+                return
+            }
+            owedX += dx
+            owedY += dy
+            var reports = 0
+            while (reports < MAX_REPORTS) {
+                val report = evened.next(System.nanoTime(), owedX, owedY) ?: break
+                if (!UhidBridge.mouse(report.dx, report.dy, buttons, 0)) break
+                owedX -= report.movedX
+                owedY -= report.movedY
+                reports++
+            }
+            if (reports == MAX_REPORTS) {
+                owedX = 0f
+                owedY = 0f
+            }
+            if (wheel != 0 || (reports == 0 && buttons != buttonsSent)) UhidBridge.mouse(0, 0, buttons, wheel)
+            buttonsSent = buttons
         }
 
         fun where(): String = position()?.let { (x, y) -> "FP $x $y" } ?: "FP -1 -1"
@@ -2333,16 +2389,17 @@ object InputServer {
          * Pixels per count from `pointer_speed` (-7 to 7), as Android's input
          * reader scales a mouse: 2^(speed / 4).
          */
-        private fun speedScale(): Float {
-            val speed = runCatching {
-                val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "pointer_speed"))
-                proc.inputStream.bufferedReader().use { it.readText().trim() }.also { proc.waitFor() }.toInt()
-            }.getOrDefault(0).coerceIn(-7, 7)
-            return Math.pow(2.0, speed / 4.0).toFloat()
-        }
+        private fun speedScale(): Float = Math.pow(2.0, pointerSpeed() / 4.0).toFloat()
+
+        /** The pointer speed setting, -7 to 7. */
+        private fun pointerSpeed(): Int = runCatching {
+            val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "pointer_speed"))
+            proc.inputStream.bufferedReader().use { it.readText().trim() }.also { proc.waitFor() }.toInt()
+        }.getOrDefault(0).coerceIn(-7, 7)
 
         @Synchronized
         fun stop() {
+            ballistics = null
             UhidBridge.closeMouse()
             restoreAcceleration()
         }

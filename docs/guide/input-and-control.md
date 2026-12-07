@@ -104,7 +104,7 @@ With the phone on a stand beside your monitor, the PC's mouse can go over the ed
 3. Push the mouse past that edge of the screen. The phone shows a pointer where it came in, and the mouse and keyboard work there: click, scroll, type, Ctrl+C, Ctrl+X, Ctrl+A, and Ctrl+V types what's on the PC's clipboard. Esc is Back, the Windows key is Home, and a mouse's back button is Back.
 4. Move the pointer back past the phone's edge facing the PC to return. **Ctrl+Alt+Esc** brings the mouse back from anywhere, and it comes back by itself if the phone disconnects.
 
-While it's on the phone, Android's pointer acceleration is off on Android 15 and newer (it's given back after), so the PC can follow the pointer. Older Android speeds the pointer up with fast moves, and Android 13 and older can't tell the PC where it is, so there the mouse comes back only once the pointer can't be anywhere but the edge facing the PC: if it doesn't come back at once, push a little more. The PC's cursor waits in the middle of the screen it left.
+While it's on the phone, Android's pointer acceleration is off on Android 16 and newer (it's given back after), and on Android 15 the phone evens it out itself, so the PC can follow the pointer. Android 14 and older speed the pointer up with fast moves, and Android 13 and older can't tell the PC where it is, so there the mouse comes back only once the pointer can't be anywhere but the edge facing the PC: if it doesn't come back at once, push a little more. The PC's cursor waits in the middle of the screen it left.
 
 While a mouse button is held, or the move comes from a pen or touch screen, the mouse stays on the PC, so dragging a window or a selection to that edge doesn't take it over.
 
@@ -230,6 +230,6 @@ How it's kept: the PC stores your password encrypted, and the key to it lives on
 
 - **Gamepad on macOS**: a Mac only lets an app add a game controller with permission Apple grants, so the Gamepad isn't there on a Mac yet. The triggers are on or off, not pressed partway, and the phone doesn't rumble when a game asks the controller to.
 
-- **The mouse over the screen edge** is on Windows only for now, and needs Elevated on the phone. On Android versions that can't turn pointer acceleration off, the phone's pointer still speeds up with fast moves, so it can take a little more push at the edge to come back.
+- **The mouse over the screen edge** is on Windows only for now, and needs Elevated on the phone. On Android 14 and older, the phone's pointer still speeds up with fast moves, so it can take a little more push at the edge to come back.
 - **Wake-on-LAN Hardware Requirements**: Waking a sleeping or powered-off PC over the network requires Wake-on-LAN to be enabled in your PC's BIOS/UEFI and in your network adapter's Windows Device Manager properties (**Power Management › Allow this device to wake the computer**). Most desktop Ethernet adapters support waking from both sleep (`S3`) and shutdown (`S5`), whereas many laptop Wi-Fi cards only support waking from low-power standby (`S0ix`) or sleep, not full shutdown.
 - **Wi-Fi and Bluetooth Toggles on Android 10+**: Starting in Android 10, regular apps cannot toggle Wi-Fi or Bluetooth directly. Those two toggles on PC Home require the `Elevated` power level on your phone.

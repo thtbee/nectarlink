@@ -650,6 +650,17 @@ change things that need a step from you, and its notes say so.
 - **A setting saved on the PC no longer undoes another one saved at the same moment.** Keeping a
   phone's screen off, the call microphone, Play on phone, the webcam and microphone choices and a
   few others now take their turn with every other settings change.
+- **The PC's mouse stays on an Android 15 phone or tablet beside it.** Android 15 speeds a mouse up
+  and has no way to turn that off, so the pointer could jump to the edge and the mouse went
+  straight back to the PC. The phone now evens out the speeding up itself, so the pointer moves as
+  far as the PC's mouse does, and one stray jump to the edge just after coming in no longer sends
+  it back. Thanks to [@BOSS791](https://github.com/BOSS791) for tracing it
+  ([#1225](https://github.com/thtbee/nectarlink/issues/1225)).
+- **Mirroring starts on phones and tablets whose encoder can't take the full size.** A Galaxy Tab
+  A9+ couldn't mirror at Balanced, since its 1920 x 1200 screen is more than its H.264 encoder
+  takes. The picture is now scaled down to the largest size the encoder takes, keeping its shape,
+  for the screen and for app windows. Thanks to [@BOSS791](https://github.com/BOSS791)
+  ([#1225](https://github.com/thtbee/nectarlink/issues/1225)).
 - **AI agents don't see one-time codes written with a dash, on their own, or several in one message.**
   Codes like 482-913, a copied code on its own, a second code in the same message and codes in long
   text are hidden from agents now, while balances, dates, prices and phone or order numbers beside
