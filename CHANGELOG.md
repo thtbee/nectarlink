@@ -107,8 +107,11 @@ change things that need a step from you, and its notes say so.
 - **NectarLink in Korean.** The phone and the PC apps speak Korean (한국어). It's picked for you on a
   phone or PC set to Korean, or under Settings › Appearance › Language. Thanks to [@1awardjun](https://github.com/1awardjun)
   ([#1202](https://github.com/thtbee/nectarlink/pull/1202)).
-- **Arabic on desktop and Android.** The language picker now includes العربية,
-  with right-to-left navigation and text.
+- **NectarLink in Arabic.** The phone and the PC apps speak Arabic (العربية), laid out right to
+  left. It's picked for you on a phone or PC set to Arabic, or under Settings › Appearance ›
+  Language. The touchpad's mouse buttons and the arrow keys keep their left-to-right order. Thanks
+  to [@salahadoroobi](https://github.com/salahadoroobi)
+  ([#1192](https://github.com/thtbee/nectarlink/pull/1192)).
 - **The daily count tells installs apart.** So we can see how many installs there are, the daily
   count now carries a random ID made only for it. It isn't linked to the device or to you, goes
   nowhere else (never in a problem report), and reinstalling makes a new one. It's sent only while

@@ -54,7 +54,6 @@ class LocalesTest {
     @Test
     fun `the app's language picker offers exactly the languages Android is told about`() {
         assertEquals(offered(), AppLanguage.languages.map { it.first })
-        assertEquals("ar", AppLanguage.normalize("ar-SA"))
         assertEquals("de", AppLanguage.normalize("de"))
         assertEquals("de", AppLanguage.normalize("de-DE"))
         assertEquals("de", AppLanguage.normalize("de-AT"))
@@ -64,6 +63,9 @@ class LocalesTest {
         assertEquals("zh-TW", AppLanguage.normalize("zh-HK"))
         assertEquals("ko", AppLanguage.normalize("ko"))
         assertEquals("ko", AppLanguage.normalize("ko-KR"))
+        assertEquals("ar", AppLanguage.normalize("ar"))
+        assertEquals("ar", AppLanguage.normalize("ar-SA"))
+        assertEquals("ar", AppLanguage.normalize("ar-EG"))
         assertEquals("zh-CN", AppLanguage.normalize("zh-Hans-CN"))
         assertEquals("ja", AppLanguage.normalize("ja"))
         assertEquals("ja", AppLanguage.normalize("ja-JP"))
