@@ -7,6 +7,8 @@
 //! loopback port, like an adb forward. The core checks it's really that
 //! phone and runs the usual encrypted session over it (light messages only).
 
+#![allow(unsafe_code)]
+
 use std::{
     collections::HashMap,
     io::{Read, Write},

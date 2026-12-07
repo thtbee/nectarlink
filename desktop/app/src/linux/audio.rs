@@ -3,6 +3,8 @@
 //! state, and event-driven change notifications via PipeWire (`wpctl`) and
 //! PulseAudio (`pactl`).
 
+#![allow(unsafe_code)]
+
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
 use std::sync::{OnceLock, mpsc};

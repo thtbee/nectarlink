@@ -3,8 +3,6 @@
 //! network notifications, ringing. Window chrome lives in C++
 //! (`cpp/native_window.cpp`) because it hooks Qt's native event handling.
 
-#![allow(unsafe_code)]
-
 pub mod admin_folder;
 pub mod audio;
 pub mod audio_in;
@@ -87,6 +85,7 @@ use windows::{
     core::{BOOL, HSTRING},
 };
 
+#[allow(unsafe_code)]
 fn reg_dword(root: HKEY, key: &str, value: &str) -> Option<u32> {
     let mut data = 0u32;
     let mut size = std::mem::size_of::<u32>() as u32;
@@ -109,6 +108,7 @@ fn reg_dword(root: HKEY, key: &str, value: &str) -> Option<u32> {
 /// palette's Dark1 shade for light mode and Light2 for dark mode, from the 32
 /// bytes Windows keeps in `Explorer\Accent\AccentPalette` (eight RGBA colors,
 /// lightest first, the accent itself fourth).
+#[allow(unsafe_code)]
 pub fn accent_colors() -> Option<([u8; 3], [u8; 3])> {
     let mut data = [0u8; 32];
     let mut size = data.len() as u32;
@@ -138,6 +138,7 @@ pub fn machine_guid() -> Option<String> {
     reg_string(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography", "MachineGuid")
 }
 
+#[allow(unsafe_code)]
 pub(crate) fn reg_string(root: HKEY, key: &str, value: &str) -> Option<String> {
     // Long enough for a path (an install folder) as well as short values.
     let mut buf = [0u16; 1024];
@@ -174,6 +175,7 @@ pub fn os_version() -> String {
 
 /// How many bytes wait to be read in a named pipe (the Discord status,
 /// #925), without taking them.
+#[allow(unsafe_code)]
 pub fn pipe_bytes_waiting(pipe: &std::fs::File) -> std::io::Result<u32> {
     use std::os::windows::io::AsRawHandle;
     #[link(name = "kernel32")]
@@ -204,6 +206,7 @@ pub fn pipe_bytes_waiting(pipe: &std::fs::File) -> std::io::Result<u32> {
 }
 
 /// Whether the session is locked: another desktop takes the input then.
+#[allow(unsafe_code)]
 pub fn session_locked() -> bool {
     #[link(name = "user32")]
     unsafe extern "system" {
@@ -225,6 +228,7 @@ pub fn session_locked() -> bool {
 }
 
 /// Whether this PC runs on a battery (so phones can show a laptop).
+#[allow(unsafe_code)]
 pub fn is_laptop() -> bool {
     let mut status = SYSTEM_POWER_STATUS::default();
     // SAFETY: status is a live, writable struct.
@@ -234,6 +238,7 @@ pub fn is_laptop() -> bool {
 }
 
 /// Whether this PC runs on its battery right now (unplugged).
+#[allow(unsafe_code)]
 pub fn on_battery() -> bool {
     let mut status = SYSTEM_POWER_STATUS::default();
     // SAFETY: status is a live, writable struct.
@@ -244,6 +249,7 @@ pub fn on_battery() -> bool {
 
 /// Whether battery saver (energy saver on Windows 11) is on: decorative
 /// animation should rest.
+#[allow(unsafe_code)]
 pub fn power_saver() -> bool {
     let mut status = SYSTEM_POWER_STATUS::default();
     // SAFETY: status is a live, writable struct.
@@ -272,6 +278,7 @@ pub fn taskbar_light() -> bool {
 
 /// The text colour of the high contrast theme, as RGB, while one is on: the
 /// tray draws its one-colour glyph in it.
+#[allow(unsafe_code)]
 pub fn high_contrast_ink() -> Option<[u8; 3]> {
     let mut contrast =
         HIGHCONTRASTW { cbSize: std::mem::size_of::<HIGHCONTRASTW>() as u32, ..Default::default() };
@@ -298,6 +305,7 @@ fn colorref_rgb(color: u32) -> [u8; 3] {
 }
 
 /// Whether the user turned off animations in Windows settings.
+#[allow(unsafe_code)]
 pub fn reduce_motion() -> bool {
     let mut enabled = BOOL(1);
     // SAFETY: SPI_GETCLIENTAREAANIMATION writes a BOOL to the given pointer.
@@ -315,6 +323,7 @@ pub fn reduce_motion() -> bool {
 
 /// The primary display's work area (the screen minus the taskbar), in physical pixels:
 /// `(left, top, width, height)`. Qt only reports its size, not where it starts.
+#[allow(unsafe_code)]
 pub fn work_area() -> Option<(i32, i32, i32, i32)> {
     let mut rect = windows::Win32::Foundation::RECT::default();
     // SAFETY: SPI_GETWORKAREA writes a RECT to the given pointer.
@@ -337,6 +346,7 @@ pub fn work_area() -> Option<(i32, i32, i32, i32)> {
 
 /// How far this PC's time zone is from UTC at `at_ms` (Unix milliseconds),
 /// daylight saving included; 0 when Windows can't say.
+#[allow(unsafe_code)]
 pub fn local_offset_ms(at_ms: i64) -> i64 {
     use windows::Win32::{
         Foundation::{FILETIME, SYSTEMTIME},
@@ -369,6 +379,7 @@ pub fn local_offset_ms(at_ms: i64) -> i64 {
 }
 
 /// Free bytes on the drive holding `path`, if Windows can say.
+#[allow(unsafe_code)]
 pub fn free_space(path: &std::path::Path) -> Option<u64> {
     use windows::{Win32::Storage::FileSystem::GetDiskFreeSpaceExW, core::HSTRING};
     let mut free = 0u64;
@@ -379,6 +390,7 @@ pub fn free_space(path: &std::path::Path) -> Option<u64> {
 }
 
 /// Fills `buf` from the system-preferred cryptographic RNG (CNG). False on failure.
+#[allow(unsafe_code)]
 pub fn secure_random(buf: &mut [u8]) -> bool {
     use windows::Win32::Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom};
     // SAFETY: BCryptGenRandom writes exactly `buf.len()` bytes into `buf`.
@@ -411,6 +423,7 @@ pub fn keep_mta() {
 }
 
 /// Runs `f` with COM available on this thread.
+#[allow(unsafe_code)]
 pub fn with_com<T>(f: impl FnOnce() -> T) -> T {
     // SAFETY: balanced below; if the thread already has COM in another mode
     // (RPC_E_CHANGED_MODE), it's usable as is and isn't uninitialized here.

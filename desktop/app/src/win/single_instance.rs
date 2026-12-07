@@ -3,6 +3,8 @@
 //! the Start menu, a shortcut or Explorer's "Send to") leaves its request
 //! (`crate::launch`), wakes the running one with [`wake`] and exits.
 
+#![allow(unsafe_code)]
+
 use std::{
     hash::{DefaultHasher, Hash, Hasher},
     path::Path,

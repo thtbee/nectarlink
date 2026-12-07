@@ -3,6 +3,8 @@
 //! phone acting as a touchpad, keyboard or presentation remote
 //! (`docs/protocol/remote.md`).
 
+#![allow(unsafe_code)]
+
 use std::{
     sync::Mutex,
     time::{Duration, Instant},

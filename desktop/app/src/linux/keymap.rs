@@ -8,6 +8,8 @@
 //! already loads, and finds for each character the key and the modifiers
 //! (Shift, AltGr) that produce it.
 
+#![allow(unsafe_code)]
+
 use std::{
     collections::HashMap,
     ffi::{CString, c_char, c_int, c_void},

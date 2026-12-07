@@ -2,6 +2,8 @@
 //! GPU screen capture via DXGI Desktop Duplication and single-pass BGRA-to-NV12
 //! scaling and color conversion via `ID3D11VideoProcessor`.
 
+#![allow(unsafe_code)]
+
 use std::{
     cell::Cell,
     mem::ManuallyDrop,

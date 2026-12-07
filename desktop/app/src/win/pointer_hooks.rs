@@ -18,6 +18,8 @@
 //! The hook procedures only track buttons and queue events: Windows drops a
 //! low-level hook that's slow to answer. OLE file drops use a separate STA.
 
+#![allow(unsafe_code)]
+
 use std::path::PathBuf;
 use std::sync::{
     Mutex,

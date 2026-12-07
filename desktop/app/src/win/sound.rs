@@ -3,6 +3,8 @@
 //! Settings, or the Windows looping alarm sound, until stopped or for at
 //! most a minute.
 
+#![allow(unsafe_code)]
+
 use std::{
     path::Path,
     sync::{

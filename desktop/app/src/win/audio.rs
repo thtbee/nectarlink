@@ -3,6 +3,8 @@
 //! via Windows Core Audio (`IMMDeviceEnumerator` + `IAudioEndpointVolume`),
 //! and notifications when any of them change.
 
+#![allow(unsafe_code)]
+
 use windows::{
     Win32::{
         Foundation::PROPERTYKEY,

@@ -6,6 +6,8 @@
 //! NectarLink's own session (a phone's media in the flyout) is left out, so
 //! a phone never gets its own music back.
 
+#![allow(unsafe_code)]
+
 use std::{
     collections::{HashMap, HashSet},
     path::Path,

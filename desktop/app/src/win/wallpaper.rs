@@ -5,6 +5,8 @@
 //! seed. When neither gives a usable color (a grey photo, an image Windows
 //! can't decode), the Windows accent color is used.
 
+#![allow(unsafe_code)]
+
 use std::{
     path::{Path, PathBuf},
     sync::Mutex,

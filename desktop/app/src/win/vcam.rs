@@ -2,6 +2,8 @@
 //! Windows 11 Virtual Camera (`MFCreateVirtualCamera`) registration and
 //! session management for `"NectarLink Webcam"`.
 
+#![allow(unsafe_code)]
+
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;

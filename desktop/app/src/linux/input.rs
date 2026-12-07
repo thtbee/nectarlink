@@ -11,6 +11,8 @@
 //! 4. Subprocess fallbacks (`ydotool`, `wtype`, `xdotool`), piping text via stdin
 //!    so typed strings never appear in `/proc/<pid>/cmdline`.
 
+#![allow(unsafe_code)]
+
 use std::{
     cell::RefCell,
     collections::HashMap,

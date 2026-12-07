@@ -12,6 +12,8 @@
 //! the install folder: when all of them are admin-only, updates stay silent;
 //! otherwise there's no update task and updates ask for permission.
 
+#![allow(unsafe_code)]
+
 use std::path::{Component, Path, PathBuf, Prefix};
 
 use windows::{

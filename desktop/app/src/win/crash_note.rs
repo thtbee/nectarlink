@@ -13,6 +13,8 @@
 //! Windows end the process as before, which writes its own record too. The
 //! next start reads the note (`crash_events::take_note`).
 
+#![allow(unsafe_code)]
+
 use std::{
     ffi::c_void,
     fmt::Write as _,

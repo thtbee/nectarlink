@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
+#![allow(unsafe_code)]
+
 use std::ffi::{CStr, c_char, c_int, c_uchar, c_void};
 use std::io::{Error, ErrorKind, Result};
 use std::ptr;

@@ -2,8 +2,6 @@
 //! Linux platform integration (`desktop/app/src/linux/`), matching the public
 //! API of `desktop/app/src/win/`.
 
-#![allow(dead_code, unsafe_code)]
-
 pub mod audio;
 pub mod audio_out;
 pub mod autostart;
@@ -69,6 +67,7 @@ const SIGNAL_QUIT_GRACE: std::time::Duration = std::time::Duration::from_secs(15
 /// The handler only writes a byte to a pipe (all a signal handler may safely
 /// do); a thread reads it and asks the app to quit. The signal mask is left
 /// alone, so processes the app starts still get their signals.
+#[allow(unsafe_code)]
 pub fn quit_on_signals(quit: fn()) {
     use std::sync::atomic::{AtomicI32, Ordering};
     static WRITE_END: AtomicI32 = AtomicI32::new(-1);
@@ -172,11 +171,6 @@ fn parse_os_release_pretty_name(contents: &str) -> Option<String> {
         }
     }
     None
-}
-
-/// Returns a synthetic build number (`22621`) so Windows 11 feature gates in shared UI stay enabled.
-pub fn os_build_number() -> u32 {
-    22621
 }
 
 /// Whether this PC is a laptop (battery present in `/sys/class/power_supply` or mobile DMI chassis).
@@ -328,6 +322,7 @@ pub(crate) fn dbus_name_has_owner(conn: &zbus::blocking::Connection, bus_name: &
 /// Runs a short-lived helper command with `PR_SET_PDEATHSIG(SIGTERM)` and a
 /// strict wall-clock timeout, killing and reaping the child if it does not
 /// finish within `timeout`.
+#[allow(unsafe_code)]
 pub(crate) fn run_cmd_timeout(
     bin: &str,
     args: &[&str],
@@ -508,6 +503,7 @@ pub fn with_com<T>(f: impl FnOnce() -> T) -> T {
 
 /// Milliseconds from UTC to local time at `at_ms` (Unix epoch ms).
 /// East of UTC is positive.
+#[allow(unsafe_code)]
 pub fn local_offset_ms(at_ms: i64) -> i64 {
     let secs = at_ms.div_euclid(1_000) as libc::time_t;
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
@@ -521,6 +517,7 @@ pub fn local_offset_ms(at_ms: i64) -> i64 {
 
 /// Bytes a normal user can still write to the drive holding `path`, or
 /// `None` if `path` doesn't exist yet.
+#[allow(unsafe_code)]
 pub fn free_space(path: &std::path::Path) -> Option<u64> {
     use std::ffi::CString;
     use std::os::unix::ffi::OsStrExt;
@@ -581,7 +578,6 @@ mod tests {
     #[test]
     fn reads_os_info_without_panicking() {
         assert!(!os_version().is_empty());
-        assert_eq!(os_build_number(), 22621);
         let _ = machine_guid();
         let _ = is_laptop();
         let _ = power_saver();

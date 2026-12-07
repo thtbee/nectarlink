@@ -4,6 +4,8 @@
 //! NectarLink never sees or stores a Wi-Fi password: joining uses the profile
 //! Windows keeps from when the user joined that network themselves.
 
+#![allow(unsafe_code)]
+
 use windows::{
     Win32::{
         Foundation::{ERROR_SUCCESS, HANDLE},

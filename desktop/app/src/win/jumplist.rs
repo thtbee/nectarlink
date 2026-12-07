@@ -2,6 +2,8 @@
 //! Windows Taskbar Jump List: quick user tasks when right-clicking the
 //! NectarLink icon on the taskbar or Start menu (`ICustomDestinationList`).
 
+#![allow(unsafe_code)]
+
 use std::path::Path;
 
 use windows::{

@@ -11,6 +11,8 @@
 //! browsers (Zen, Floorp...) show only their tab's area, not the page. Nothing here reads a
 //! page's text: only the address of the tab that plays.
 
+#![allow(unsafe_code)]
+
 use super::window_capture::WindowCapture;
 use nectarlink_protocol::messages::mirror::{MAX_PREVIEW_BYTES, MAX_WINDOWS};
 use windows::{

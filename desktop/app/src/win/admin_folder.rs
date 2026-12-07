@@ -6,6 +6,8 @@
 //! an elevated process started from the user's session gets that user's
 //! environment, which they can set to anything.
 
+#![allow(unsafe_code)]
+
 use std::{
     ffi::OsString,
     os::windows::ffi::OsStringExt,

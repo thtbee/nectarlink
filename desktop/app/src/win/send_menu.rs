@@ -4,6 +4,8 @@
 //! shows the phones this writes to the registry. Kept with the "Send to"
 //! shortcuts, by the same preference.
 
+#![allow(unsafe_code)]
+
 use windows::{
     Win32::{
         Foundation::{ERROR_FILE_NOT_FOUND, WIN32_ERROR},

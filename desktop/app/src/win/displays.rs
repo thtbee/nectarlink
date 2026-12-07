@@ -3,6 +3,8 @@
 //! on the desktop, the main one first, then left to right and top to bottom.
 //! A screen's opaque ID stays with the Windows monitor while it is connected.
 
+#![allow(unsafe_code)]
+
 use windows::{
     Win32::{
         Foundation::{LPARAM, RECT},

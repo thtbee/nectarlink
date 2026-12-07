@@ -3,6 +3,8 @@
 //! shows even with other windows in front of it, and never theirs. Play on
 //! phone streams a player's window this way, cropped to its video.
 
+#![allow(unsafe_code)]
+
 use std::sync::OnceLock;
 
 use windows::{

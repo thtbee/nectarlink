@@ -3,6 +3,8 @@
 //! this app, the network's profile (Public networks hide the PC), whether
 //! there's a network at all, and VPNs, which often keep phones out.
 
+#![allow(unsafe_code)]
+
 use std::{collections::HashSet, path::Path};
 
 use windows::{

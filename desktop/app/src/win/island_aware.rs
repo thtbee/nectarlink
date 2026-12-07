@@ -3,6 +3,8 @@
 //! an app window sits under it, whether a full-screen app is in front, and
 //! where the pointer is. The Island asks a few times a second while it shows.
 
+#![allow(unsafe_code)]
+
 use windows::{
     Win32::{
         Foundation::{HWND, LPARAM, POINT, RECT},

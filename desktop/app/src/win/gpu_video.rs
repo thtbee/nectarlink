@@ -3,6 +3,8 @@
 //! texture for Qt's scene graph (`cpp/video_view.cpp`), avoiding per-frame
 //! CPU readback and color conversion on the decoder thread.
 
+#![allow(unsafe_code)]
+
 use std::{
     mem::ManuallyDrop,
     sync::atomic::{AtomicU64, Ordering},

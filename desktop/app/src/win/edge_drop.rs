@@ -5,6 +5,8 @@
 //! it accepts a share and pointer handoff. At the standalone settings edge it
 //! opens the send pill, which also supports Shift-drop to open the file.
 
+#![allow(unsafe_code)]
+
 use std::{
     cell::Cell,
     ffi::OsString,

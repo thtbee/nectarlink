@@ -2,6 +2,8 @@
 //! Starting a program with administrator rights (the UAC prompt) and
 //! following it (the installer and uninstaller, `crate::setup`).
 
+#![allow(unsafe_code)]
+
 use std::{path::Path, time::Duration};
 
 use windows::{

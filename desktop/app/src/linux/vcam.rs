@@ -2,6 +2,8 @@
 //! Linux Virtual Camera (`v4l2loopback`) discovery, registration, and
 //! shared-memory-to-V4L2 YUYV frame output for `"NectarLink Webcam"`.
 
+#![allow(unsafe_code)]
+
 use std::{
     fs::{self, OpenOptions},
     io::Write,
@@ -21,7 +23,6 @@ use nectarlink_vcam::{
     render_placeholder_bgrx,
 };
 
-pub const CLSID_STR: &str = "{8E6C3B74-5D4A-4B9E-9A12-7C8F1E2D3A40}";
 pub const FRIENDLY_NAME: &str = "NectarLink Webcam";
 pub const REGISTER_ARG: &str = "--register-vcam";
 pub const UNREGISTER_ARG: &str = "--unregister-vcam";
@@ -165,14 +166,6 @@ pub fn dll_path() -> Option<PathBuf> {
 /// Returns `true` if `v4l2loopback` is currently loaded in the kernel or exposes a loopback node.
 pub fn is_registered() -> bool {
     find_v4l2loopback_device().is_some() || PathBuf::from("/sys/module/v4l2loopback").exists()
-}
-
-/// Ensures `v4l2loopback` is registered, attempting `register_hklm()` when not already active.
-pub fn ensure_registered() -> bool {
-    if is_registered() {
-        return true;
-    }
-    register_hklm().is_ok() && is_registered()
 }
 
 fn run_modprobe(args: &[&str]) -> Result<(), String> {

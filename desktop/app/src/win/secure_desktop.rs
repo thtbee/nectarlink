@@ -6,6 +6,8 @@
 //! tells the phone why, and the phone's taps and keys wait. Once the user's
 //! own desktop is back, both pick up again by themselves.
 
+#![allow(unsafe_code)]
+
 use std::{
     sync::{
         OnceLock,

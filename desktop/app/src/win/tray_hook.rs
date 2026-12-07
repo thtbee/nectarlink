@@ -11,6 +11,8 @@
 //! The hook procedure only reads this thread's copy of what to watch and
 //! posts what it saw to the tray window. It never waits on the UI thread.
 
+#![allow(unsafe_code)]
+
 use std::{
     cell::Cell,
     sync::{

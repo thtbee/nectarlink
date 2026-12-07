@@ -4,6 +4,8 @@
 //! is enabled in the network adapter class registry. Never modifies any
 //! adapter or power settings.
 
+#![allow(unsafe_code)]
+
 use std::net::Ipv4Addr;
 
 use nectarlink_core::{PcWakeInfo, format_mac, ipv4_broadcast, parse_mac};

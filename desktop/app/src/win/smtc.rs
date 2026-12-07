@@ -7,6 +7,8 @@
 //! window on its own thread owns them. Updates reach that thread through a
 //! queue and a window message; button presses come back on Windows' threads.
 
+#![allow(unsafe_code)]
+
 use std::{
     path::PathBuf,
     sync::{

@@ -18,6 +18,8 @@
 //! aren't written to it, and the task installs nothing (updates then ask for
 //! an administrator, as they do without the task).
 
+#![allow(unsafe_code)]
+
 use windows::{
     Win32::{
         Foundation::{ERROR_SUCCESS, HANDLE, HLOCAL, LocalFree},

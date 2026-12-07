@@ -9,6 +9,8 @@
 //! Toasts left over from an earlier run are cleared at startup, since their
 //! handlers are gone.
 
+#![allow(unsafe_code)]
+
 use std::{
     path::{Path, PathBuf},
     sync::{

@@ -9,6 +9,8 @@
 //!
 //! Window titles are read to pick the window that plays, never logged.
 
+#![allow(unsafe_code)]
+
 use std::collections::HashMap;
 
 use windows::{

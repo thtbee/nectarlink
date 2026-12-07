@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
+#![allow(unsafe_code)]
+
 use std::collections::HashMap;
 use std::fs::{self, OpenOptions};
 use std::io::Result;
@@ -66,10 +69,6 @@ fn is_firewall_verified(port: u16) -> bool {
     false
 }
 
-pub fn parse_ufw_status(output: &str) -> Option<Firewall> {
-    parse_ufw_status_for_port(output, DEFAULT_PORT)
-}
-
 pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
     let lower = output.to_ascii_lowercase();
     if lower.contains("status: inactive") {
@@ -130,10 +129,6 @@ pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
 
     let allowed = !blocked && tcp_allowed && udp_allowed;
     Some(Firewall { on: true, allowed, blocked })
-}
-
-pub fn parse_firewalld_output(state: &str, ports: &str) -> Firewall {
-    parse_firewalld_output_for_port(state, ports, "", DEFAULT_PORT)
 }
 
 pub fn parse_firewalld_output_for_port(state: &str, ports: &str, rich_rules: &str, port: u16) -> Firewall {
@@ -852,5 +847,13 @@ tun0:wg0:tun:activated
                 Network { name: "Home WiFi".into(), trusted: true },
             ]
         );
+    }
+
+    fn parse_ufw_status(output: &str) -> Option<Firewall> {
+        parse_ufw_status_for_port(output, DEFAULT_PORT)
+    }
+
+    fn parse_firewalld_output(state: &str, ports: &str) -> Firewall {
+        parse_firewalld_output_for_port(state, ports, "", DEFAULT_PORT)
     }
 }
