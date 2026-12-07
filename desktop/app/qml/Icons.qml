@@ -39,7 +39,6 @@ QtObject {
         "\ue14a": "M10 5a2 2 0 0 0-1.34.52l-6.33 5.74a1 1 0 0 0 0 1.48l6.33 5.74A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM12 9l6 6M18 9l-6 6", // backspace
         "\ue14d": "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2", // copy
         "\ue14f": "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2", // clipboard
-        "\ue149": "M21 8v13H3V8M1 3h22v5H1zM10 12h4", // archive
         "\ue159": "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6", // mail
         "\ue163": "M14.54 21.69a.5.5 0 0 0 .94-.02l6.5-19a.5.5 0 0 0-.64-.64l-19 6.5a.5.5 0 0 0-.02.94l7.93 3.18a2 2 0 0 1 1.11 1.11zM21.85 2.15L10.91 13.09", // send
         "\ue16f": "M18.84 12.25l1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71M5.17 11.75l-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71M8 2v3M2 8h3M16 19v3M19 16h3", // unlink
@@ -128,6 +127,7 @@ QtObject {
     })
 
     readonly property string apps: "\ue5c3" // apps
+    readonly property string archive: "\ue149" // archive
     readonly property string arrowDown: "\ue5db" // arrow_downward
     readonly property string arrowUp: "\ue5d8" // arrow_upward
     readonly property string attach: "\ue226" // attach_file
@@ -184,7 +184,6 @@ QtObject {
     readonly property string listBullets: "\ue241" // format_list_bulleted
     readonly property string location: "\uf1db" // location_on
     readonly property string lock: "\ue899" // lock
-    readonly property string archive: "\ue149" // archive
     readonly property string mail: "\ue159" // mail
     readonly property string megaphone: "\uef49" // campaign
     readonly property string messages: "\ue0c9" // chat
@@ -237,6 +236,7 @@ QtObject {
     readonly property string toggleOn: "\ue9f6" // toggle_on
     readonly property string trash: "\ue92e" // delete
     readonly property string turnRight: "\ueaab" // rotate_90_degrees_cw
+    readonly property string unarchive: "\ue169" // unarchive
     readonly property string undo: "\ue166" // undo
     readonly property string unlink: "\ue16f" // link_off
     readonly property string usb: "\ue1e0" // usb

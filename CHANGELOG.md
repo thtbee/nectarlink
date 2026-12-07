@@ -8,6 +8,13 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Archive conversations and mark them read in Messages on the PC.** Right-click a conversation,
+  or select several, for **Archive**: it moves to **Archived**, a folded section above the list,
+  until you **Unarchive** it. Archiving is only on this PC; archived conversations still count in
+  the badge and still notify. **Mark as read** shows when a conversation has something new, and
+  follows **Sync read state with the phone** like **Mark all as read**. Thanks to
+  [@m-uvex](https://github.com/m-uvex)
+  ([#1189](https://github.com/thtbee/nectarlink/pull/1189)).
 - **Customize Screen controls and pin Deck actions on Android.** In **Control PC › Screen**, tap
   the edit button to rearrange or hide built-in controls, pin Deck actions, and optionally hide the
   touchpad, with separate per-PC layouts for normal and fullscreen views and a one-tap reset to

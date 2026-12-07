@@ -20,7 +20,6 @@ QtObject {
     property bool phoneCanDelete: false
     property bool unreadSyncs: false
     property string archivedThreads: "[]"
-    property int archivedCount: 0
     property string availableApps: "[]"
     property bool hasChatThreads: false
     property bool currentIsChat: false
