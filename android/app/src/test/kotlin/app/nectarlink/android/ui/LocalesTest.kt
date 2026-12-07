@@ -61,6 +61,8 @@ class LocalesTest {
         assertEquals("zh-TW", AppLanguage.normalize("zh-TW"))
         assertEquals("zh-TW", AppLanguage.normalize("zh-Hant-TW"))
         assertEquals("zh-TW", AppLanguage.normalize("zh-HK"))
+        assertEquals("ko", AppLanguage.normalize("ko"))
+        assertEquals("ko", AppLanguage.normalize("ko-KR"))
         assertEquals("zh-CN", AppLanguage.normalize("zh-Hans-CN"))
         assertEquals("ja", AppLanguage.normalize("ja"))
         assertEquals("ja", AppLanguage.normalize("ja-JP"))
