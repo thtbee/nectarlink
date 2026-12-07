@@ -2956,7 +2956,8 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
             return;
         }
     };
-    tracing::info!(gpu = decoder.on_gpu(), codec = decoder.codec(), "mirror decoder ready");
+    // No `gpu` on macOS yet: VideoToolbox starts at the first picture and logs it then (#1156).
+    tracing::info!(gpu = decoder.gpu_known(), codec = decoder.codec(), "mirror decoder ready");
     let keyframe_please = || ask_keyframe(window);
     let mut size = (0, 0);
     #[cfg(windows)]
@@ -2981,7 +2982,7 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                                 gpu_disabled = false;
                             }
                             tracing::info!(
-                                gpu = decoder.on_gpu(),
+                                gpu = decoder.gpu_known(),
                                 codec = decoder.codec(),
                                 "mirror decoder ready"
                             );

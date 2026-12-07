@@ -563,6 +563,12 @@ change things that need a step from you, and its notes say so.
   was picked up and dropped with the keyboard, on every phone using that layout. The left edge is
   now saved like any other column. A card that already moved needs putting back once. Thanks to
   [@jed84](https://github.com/jed84) ([#1196](https://github.com/thtbee/nectarlink/issues/1196)).
+- **macOS mirror log tells the truth about hardware decoding, and big phone screens convert on
+  several cores.** The log said `gpu=false` on every Mac because it was written before VideoToolbox
+  had started; it now records the hardware state when the decoder actually starts. Phone-sized
+  frames such as 864x1920 are now turned into the window's picture on several cores instead of one,
+  which leaves more of each frame's time for decoding at 60 fps. Thanks to
+  [@romzip](https://github.com/romzip) ([#1156](https://github.com/thtbee/nectarlink/issues/1156)).
 - **Linux no longer wakes the graphics card at startup.** NectarLink used to open a hardware video
   decoder (and on some PCs an encoder) as it started, just to check what the GPU can do, which kept a
   laptop's NVIDIA GPU awake for the whole run. It now asks a short-lived helper process once,

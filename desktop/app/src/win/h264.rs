@@ -331,6 +331,11 @@ impl Decoder {
         self.gpu.is_some()
     }
 
+    /// [`Decoder::on_gpu`] for the log: known as soon as the decoder is made.
+    pub fn gpu_known(&self) -> Option<bool> {
+        Some(self.on_gpu())
+    }
+
     /// Whether a hardware decoder for `codec` can be created on any adapter.
     pub fn supports_hardware(codec: &str) -> bool {
         Self::create_hardware(codec, &[]).is_ok()

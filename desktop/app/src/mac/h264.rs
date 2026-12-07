@@ -53,6 +53,9 @@ pub struct Decoder {
     /// Last presentation timestamp submitted, in microseconds. Kept across
     /// flush: a new session must not repeat one CoreMedia already accepted.
     last_pts: Option<i64>,
+    /// The hardware state last written to the log, so a session started
+    /// again (after lost packets or a turn) logs only a change (#1156).
+    logged_gpu: Option<bool>,
 }
 
 impl std::fmt::Debug for Decoder {
@@ -89,6 +92,7 @@ impl Decoder {
             format: None,
             session: None,
             last_pts: None,
+            logged_gpu: None,
         })
     }
 
@@ -96,6 +100,12 @@ impl Decoder {
     /// VideoToolbox reports it; false until the first picture's session starts.
     pub fn on_gpu(&self) -> bool {
         self.session.as_ref().is_some_and(vt::Session::on_gpu)
+    }
+
+    /// [`Decoder::on_gpu`] for the log: `None` until the first picture starts
+    /// a session, which then logs the state itself (#1156).
+    pub fn gpu_known(&self) -> Option<bool> {
+        self.session.as_ref().map(vt::Session::on_gpu)
     }
 
     pub fn codec(&self) -> &str {
@@ -119,7 +129,15 @@ impl Decoder {
         let pts = monotonic_presentation_us(&mut self.last_pts, time_us)?;
         let session = match &mut self.session {
             Some(session) => session,
-            none => none.insert(open(format, &mut self.prefer_gpu)?),
+            none => {
+                let session = none.insert(open(format, &mut self.prefer_gpu)?);
+                let gpu = session.on_gpu();
+                if self.logged_gpu != Some(gpu) {
+                    self.logged_gpu = Some(gpu);
+                    tracing::info!(gpu, codec = %self.codec, "VideoToolbox session started");
+                }
+                session
+            }
         };
         let result = session.decode(format, &unit.avcc, pts);
         if result.is_err() {
@@ -199,10 +217,11 @@ fn monotonic_presentation_us(last: &mut Option<i64>, time_us: u64) -> Result<i64
     Ok(pts)
 }
 
-/// Pixels from which a frame is converted on several cores: 4K takes about
-/// 24 ms on one core, most of a 30 fps frame's 33 ms, while 720p is quick
-/// enough on the calling thread.
-const PARALLEL_FROM_PIXELS: usize = 1920 * 1080;
+/// Pixels from which a frame is converted on several cores. 4K takes about
+/// 24 ms on one core, so a phone's 864x1920 screen takes about 5 ms: close to
+/// a third of a 60 fps frame, on the thread that also decodes (#1156). Only
+/// small frames, about a millisecond, stay on the calling thread.
+const PARALLEL_FROM_PIXELS: usize = 640 * 480;
 
 /// NV12 (in the picture's own colors) to 32-bit BGRX, the visible
 /// `width` x `height`. Large frames are split into bands of rows, one per
@@ -364,5 +383,38 @@ mod tests {
         assert!(sets.sets().is_none(), "a changed SPS invalidates previous PPS ids");
         annexb::access_unit(fixture, &mut sets).unwrap();
         assert!(sets.sets().is_some(), "the next complete keyframe restores both parameter sets");
+    }
+
+    #[test]
+    fn the_gpu_state_is_unknown_until_a_picture_starts_the_session() {
+        // The mirror's "decoder ready" line comes before any picture: it must
+        // not say the hardware is off (#1156).
+        let mut decoder = Decoder::new_for_codec("h264").unwrap();
+        assert_eq!(decoder.gpu_known(), None);
+        decoder.decode(include_bytes!("testdata/red-32x32.annexb"), 0).unwrap();
+        assert_eq!(decoder.gpu_known(), Some(decoder.on_gpu()), "known once the session runs");
+        assert_eq!(decoder.logged_gpu, decoder.gpu_known(), "and logged then");
+        decoder.flush();
+        assert_eq!(decoder.gpu_known(), None, "a new session starts at the next keyframe");
+        assert!(decoder.logged_gpu.is_some(), "the log keeps the last state it wrote");
+    }
+
+    #[test]
+    fn a_phone_sized_frame_converts_on_several_cores_like_on_one() {
+        // 864x1920, Balanced on a tall phone (#1156): over the threshold.
+        let (w, h) = (864usize, 1920usize);
+        assert!(w * h >= PARALLEL_FROM_PIXELS);
+        let stride = w + 32;
+        let plane_rows = h + 8;
+        let nv12: Vec<u8> = (0..stride * plane_rows + stride * h.div_ceil(2))
+            .map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8)
+            .collect();
+        for colors in [Colors::default(), Colors { bt601: true, full_range: true }] {
+            let picture =
+                Picture { width: w as u32, height: h as u32, stride, plane_rows, nv12: nv12.clone(), colors };
+            let mut one_core = vec![0u8; w * h * 4];
+            convert_rows(&picture, w, 0, &mut one_core);
+            assert!(to_bgrx(&picture, w as u32, h as u32) == one_core, "{colors:?}");
+        }
     }
 }

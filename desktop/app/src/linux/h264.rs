@@ -366,6 +366,11 @@ impl Decoder {
         false
     }
 
+    /// [`Decoder::on_gpu`] for the log: known as soon as the decoder is made.
+    pub fn gpu_known(&self) -> Option<bool> {
+        Some(self.on_gpu())
+    }
+
     pub fn codec(&self) -> &str {
         self.codec_name
     }
