@@ -68,6 +68,24 @@ through `./scripts/qml-tests.ps1`. The Rust singletons the components read
 are stubbed in `desktop/app/tests/qml/stubs`; a test that needs one more
 adds it there.
 
+## Following code that moved
+
+Big files get split up from time to time. A split moves code without changing
+it, as a commit of its own, and `scripts/move-check.py` proves that: it fails
+on any line that isn't moved, apart from the `mod`, `use` and `import` lines a
+move needs. Those commits are listed in `.git-blame-ignore-revs`.
+
+To see who last really changed a line, skip them:
+
+```sh
+git config blame.ignoreRevsFile .git-blame-ignore-revs   # once per clone
+git blame -C -C -M path/to/file.rs
+```
+
+`-M` follows lines moved inside a file, and `-C -C` follows lines that came
+from another file in the same commit. GitHub's blame view skips the listed
+commits on its own.
+
 ## Ground rules for code
 
 These come from the plan and will grow into a full style guide:

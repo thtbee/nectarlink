@@ -127,6 +127,11 @@ jobs:
         run: |
           python3 -m unittest discover -s .github/scripts -p 'test_*.py'
           python3 .github/scripts/check_log_privacy.py
+      - name: The move check works, and build.rs lists every QML file
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python3 scripts/move-check.py --self-test
+          python3 scripts/check-qml-files.py
       - name: Clippy
         if: needs.changes.outputs.core == 'true'
         shell: bash
@@ -135,6 +140,11 @@ jobs:
         if: needs.changes.outputs.core == 'true'
         shell: bash
         run: cargo test --locked $CORE_CRATES
+      # The Android app's Kotlin bindings change only when the ffi surface
+      # does, on purpose (core/nectarlink-ffi/kotlin-bindings.sha256).
+      - name: The ffi's Kotlin bindings are the recorded ones
+        if: matrix.os == 'ubuntu-latest' && needs.changes.outputs.core == 'true'
+        run: python3 core/nectarlink-ffi/check-bindings.py
       - name: Build and package the Linux ARM64 CLI
         if: matrix.os == 'ubuntu-24.04-arm'
         run: |

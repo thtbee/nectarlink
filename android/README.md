@@ -30,7 +30,10 @@ Gradle builds the core with cargo-ndk (cargo profile `android`: release
 optimizations, symbols kept for UniFFI and stripped when packaging) and
 generates the Kotlin bindings from the built library. Both are generated
 sources; nothing generated is checked in except the theme tokens
-(`ui/theme/Tokens.kt`, from `cargo xtask tokens`).
+(`ui/theme/Tokens.kt`, from `cargo xtask tokens`). CI keeps a hash of the
+bindings in `core/nectarlink-ffi/kotlin-bindings.sha256` and fails when they
+change; after changing the ffi on purpose, run
+`python core/nectarlink-ffi/check-bindings.py --update`.
 
 ## Layout
 
