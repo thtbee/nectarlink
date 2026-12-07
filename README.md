@@ -294,7 +294,7 @@ docs/                    Guide, technical docs, protocol, design system    (CC B
 | Core and CLI | [Rust](https://rustup.rs) (stable, pinned in `rust-toolchain.toml`) |
 | Windows app | Windows 11, Visual Studio 2022 Build Tools (C++), [Qt 6.12](https://www.qt.io/download-open-source) for MSVC 2022 x64 |
 | Linux app | Ubuntu 24.04 or newer (glibc 2.39), a C++17 compiler, pkg-config, the X11, Wayland and D-Bus development packages, [Qt 6.12](https://www.qt.io/download-open-source) (`gcc_64`, with Qt Shader Tools and Qt Wayland Compositor) |
-| macOS app | macOS 14+, Xcode Command Line Tools, [Qt 6.12](https://www.qt.io/download-open-source) (or Homebrew Qt 6) |
+| macOS app | macOS 14.4+, Xcode Command Line Tools, [Qt 6.12](https://www.qt.io/download-open-source) (or Homebrew Qt 6, for your Mac's own chip only: `ARCH=arm64`) |
 | Android app | Android SDK (platform 37, NDK 30.0.16248370), JDK 17 or newer, `cargo-ndk` (see [android/README.md](android/README.md)) |
 
 For Linux hardware video encoding and decoding, install `libavcodec-dev` and
@@ -333,8 +333,11 @@ export QT_ROOT_DIR="$HOME/Qt/6.12.1/macos"
 git clone https://github.com/thtbee/nectarlink.git
 cd nectarlink
 cargo run -p nectarlink-desktop                # run it
-./desktop/packaging/macos/build-dmg.sh         # dist/Nectarlink-<version>-macos-<arch>.dmg
+./desktop/packaging/macos/build-dmg.sh         # dist/Nectarlink-<version>-macos-universal.dmg
 ```
+
+`ARCH=arm64` or `ARCH=x86_64` builds for one chip only, which Homebrew's Qt needs. Signing and
+notarization are in [docs/technical/releasing.md](docs/technical/releasing.md).
 
 ### With Nix
 
