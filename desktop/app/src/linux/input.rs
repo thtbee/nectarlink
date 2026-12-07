@@ -23,11 +23,11 @@ use std::{
 use nectarlink_core::{ButtonAction, KeyMod, MouseButton, PowerAction, SlideAction, TouchAction};
 
 // ---- Linux `/dev/uinput` kernel ABI constants ----
-const EV_SYN: u16 = 0x00;
-const EV_KEY: u16 = 0x01;
+pub(super) const EV_SYN: u16 = 0x00;
+pub(super) const EV_KEY: u16 = 0x01;
 const EV_REL: u16 = 0x02;
 
-const SYN_REPORT: u16 = 0x00;
+pub(super) const SYN_REPORT: u16 = 0x00;
 
 const REL_X: u16 = 0x00;
 const REL_Y: u16 = 0x01;
@@ -40,35 +40,47 @@ const BTN_MIDDLE: u16 = 0x112;
 
 const BUS_USB: u16 = 0x03;
 
-const UI_DEV_CREATE: c_ulong = 0x5501;
-const UI_DEV_DESTROY: c_ulong = 0x5502;
-const UI_DEV_SETUP: c_ulong = 0x405c_5503;
-const UI_SET_EVBIT: c_ulong = 0x4004_5564;
-const UI_SET_KEYBIT: c_ulong = 0x4004_5565;
+pub(super) const UI_DEV_CREATE: c_ulong = 0x5501;
+pub(super) const UI_DEV_DESTROY: c_ulong = 0x5502;
+pub(super) const UI_DEV_SETUP: c_ulong = 0x405c_5503;
+pub(super) const UI_SET_EVBIT: c_ulong = 0x4004_5564;
+pub(super) const UI_SET_KEYBIT: c_ulong = 0x4004_5565;
 const UI_SET_RELBIT: c_ulong = 0x4004_5566;
 
 #[repr(C)]
-struct InputId {
-    bustype: u16,
-    vendor: u16,
-    product: u16,
-    version: u16,
+pub(super) struct InputId {
+    pub(super) bustype: u16,
+    pub(super) vendor: u16,
+    pub(super) product: u16,
+    pub(super) version: u16,
 }
 
 #[repr(C)]
-struct UinputSetup {
-    id: InputId,
-    name: [u8; 80],
-    ff_effects_max: u32,
+pub(super) struct UinputSetup {
+    pub(super) id: InputId,
+    pub(super) name: [u8; 80],
+    pub(super) ff_effects_max: u32,
 }
 
 #[repr(C)]
-struct InputEvent {
-    tv_sec: libc::time_t,
-    tv_usec: libc::suseconds_t,
-    type_: u16,
-    code: u16,
-    value: i32,
+pub(super) struct InputEvent {
+    pub(super) tv_sec: libc::time_t,
+    pub(super) tv_usec: libc::suseconds_t,
+    pub(super) type_: u16,
+    pub(super) code: u16,
+    pub(super) value: i32,
+}
+
+/// Opens `/dev/uinput` (or its older path) to make a virtual input device.
+pub(super) fn open_uinput() -> Option<c_int> {
+    for path in [c"/dev/uinput", c"/dev/input/uinput"] {
+        // SAFETY: `path` is a valid null-terminated C string.
+        let fd = unsafe { libc::open(path.as_ptr(), libc::O_WRONLY | libc::O_NONBLOCK | libc::O_CLOEXEC) };
+        if fd >= 0 {
+            return Some(fd);
+        }
+    }
+    None
 }
 
 struct UinputDevice {
@@ -77,20 +89,7 @@ struct UinputDevice {
 
 impl UinputDevice {
     fn open() -> Option<Self> {
-        let paths = [c"/dev/uinput", c"/dev/input/uinput"];
-        let mut fd = -1;
-        for path in paths {
-            // SAFETY: `path` is a valid null-terminated C string.
-            let opened =
-                unsafe { libc::open(path.as_ptr(), libc::O_WRONLY | libc::O_NONBLOCK | libc::O_CLOEXEC) };
-            if opened >= 0 {
-                fd = opened;
-                break;
-            }
-        }
-        if fd < 0 {
-            return None;
-        }
+        let fd = open_uinput()?;
 
         // SAFETY: `fd` is an open `/dev/uinput` descriptor; ioctl configures supported event bits.
         unsafe {
@@ -692,7 +691,7 @@ fn with_xtest<F: FnOnce(&X11TestApi, *mut c_void)>(f: F) -> bool {
     }
 }
 
-fn uinput_writable() -> bool {
+pub(super) fn uinput_writable() -> bool {
     std::fs::OpenOptions::new().write(true).open("/dev/uinput").is_ok()
         || std::fs::OpenOptions::new().write(true).open("/dev/input/uinput").is_ok()
 }
@@ -834,7 +833,7 @@ fn run_with_stdin(program: &str, args: &[&str], input: &[u8]) -> bool {
     child.wait().is_ok_and(|s| s.success())
 }
 
-fn display_dimensions() -> (i32, i32) {
+pub(super) fn display_dimensions() -> (i32, i32) {
     let mut sx = 0;
     let mut sy = 0;
     let mut sw = 0;

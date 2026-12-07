@@ -305,6 +305,11 @@ pub fn compute_capabilities(
             caps.push(nectarlink_core::INPUT_GAMEPAD.into());
         }
         caps.push(nectarlink_core::INPUT_GESTURES.into());
+        // The phone's stylus as a pen tablet, while it views this PC's screen.
+        #[cfg(target_os = "linux")]
+        if crate::pen_player::is_available() {
+            caps.push(nectarlink_core::MIRROR_PEN.into());
+        }
     }
     if crate::win::vcam::is_registered() {
         caps.push(nectarlink_core::WEBCAM_ADDON_VCAM.into());

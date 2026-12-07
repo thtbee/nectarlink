@@ -223,7 +223,7 @@ mod imp {
             })
         };
         if let Some(previous) = previous {
-            win::input::release_held_buttons();
+            release_held_input();
             crate::input_share::leave_remote();
             // A stop for this phone could arrive after the replacement started.
             if previous.peer != peer {
@@ -232,6 +232,16 @@ mod imp {
         }
         core_host::host().hub.changed(crate::state::Changes::REMOTE);
         core_host::refresh_capabilities();
+        // The pen tablet is made for this screen once the phone says it has a
+        // stylus, ahead of the first stroke; `remote_input` may come on later.
+        #[cfg(target_os = "linux")]
+        {
+            let shows_whole_screen =
+                options.watch.is_none() && options.window.is_none() && !options.sound_only;
+            if shows_whole_screen && crate::pen_player::is_available() {
+                crate::pen_player::prepare();
+            }
+        }
 
         let stop_on_failure = Arc::clone(&stop);
         if let Err(e) = std::thread::Builder::new()
@@ -258,7 +268,7 @@ mod imp {
             }
         };
         if stopped {
-            win::input::release_held_buttons();
+            release_held_input();
             crate::input_share::leave_remote();
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
@@ -277,12 +287,19 @@ mod imp {
             }
         };
         if let Some(peer) = stopped {
-            win::input::release_held_buttons();
+            release_held_input();
             crate::input_share::leave_remote();
             notify_stopped(peer);
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
         }
+    }
+
+    /// Lets go of whatever the viewer held down: mouse buttons, and the pen.
+    fn release_held_input() {
+        win::input::release_held_buttons();
+        #[cfg(target_os = "linux")]
+        crate::pen_player::release();
     }
 
     fn notify_stopped(peer: DeviceId) {
@@ -372,6 +389,29 @@ mod imp {
         inject();
         #[cfg(target_os = "linux")]
         win::input::with_screencast_input(input_portal, inject);
+    }
+
+    /// Moves the pen tablet for the stylus of the phone viewing this PC's
+    /// screen (`mirror.pen`, `Platform::mirror_pen`): only while it views the
+    /// whole screen, not a player or one window.
+    #[cfg(target_os = "linux")]
+    pub fn handle_pen(peer: &DeviceId, samples: &[nectarlink_core::PenSample]) {
+        let viewing = {
+            let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+            let active = guard
+                .as_ref()
+                .filter(|s| s.peer == *peer && !s.watching && s.window.is_none() && s.video_ready);
+            active.is_some()
+        };
+        if !viewing {
+            return;
+        }
+        // A pen that only went away (the phone saying it has one) takes
+        // nothing over.
+        if samples.iter().any(nectarlink_core::PenSample::is_near) {
+            let _ = crate::input_share::enter_remote(*peer);
+        }
+        crate::pen_player::follow(samples);
     }
 
     pub fn on_event(event: &nectarlink_core::NodeEvent) {
@@ -4401,7 +4441,7 @@ mod imp {
         if removed {
             #[cfg(windows)]
             win::input::set_absolute_area(None);
-            win::input::release_held_buttons();
+            release_held_input();
             crate::input_share::leave_remote();
             core_host::host().hub.changed(crate::state::Changes::REMOTE);
             core_host::refresh_capabilities();
