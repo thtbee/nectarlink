@@ -265,22 +265,33 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
 static DESKTOP: Mutex<crate::win::secure_desktop::Watch> =
     Mutex::new(crate::win::secure_desktop::Watch::new());
 
+/// That look, reused for [`crate::win::secure_desktop::LOOK_FRESH_FOR`].
+static LAST_LOOK: crate::win::secure_desktop::LastLook = crate::win::secure_desktop::LastLook::new();
+
 /// Whether the phone's input can reach the PC now: not while Windows shows
 /// its secure desktop (a UAC prompt, Ctrl+Alt+Del, the lock screen, #1110),
 /// which takes no input from this app. A button press or the app switcher's
 /// Alt sent before it came up never got its release there, so on the way
 /// back to the user's own desktop they're let go first, and the next tap
-/// lands as a tap.
+/// lands as a tap. Asked before every remote input event, so a look stays
+/// good for a moment ([`LOOK_FRESH_FOR`](crate::win::secure_desktop::LOOK_FRESH_FOR)).
 pub fn desktop_ready() -> bool {
-    use crate::win::secure_desktop::{Change, InputDesktop, input_desktop};
-    let shown = input_desktop() == InputDesktop::Secure;
-    // Held while letting go, so a press that comes in right then waits and
-    // isn't let go too.
+    use crate::win::secure_desktop::{Change, InputDesktop, LOOK_FRESH_FOR, LastLook, input_desktop};
+    if let Some(shown) = LAST_LOOK.fresh(LastLook::now(), LOOK_FRESH_FOR) {
+        return !shown;
+    }
+    // Held while looking and letting go, so a press that comes in right then
+    // waits and isn't let go too, and callers waiting on it share one look.
     let mut desktop = DESKTOP.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(shown) = LAST_LOOK.fresh(LastLook::now(), LOOK_FRESH_FOR) {
+        return !shown;
+    }
+    let shown = input_desktop() == InputDesktop::Secure;
     if desktop.observe(shown) == Some(Change::Gone) {
         release_held_buttons();
         close_switcher();
     }
+    LAST_LOOK.record(LastLook::now(), shown);
     !shown
 }
 

@@ -6,6 +6,14 @@
 //! tells the phone why, and the phone's taps and keys wait. Once the user's
 //! own desktop is back, both pick up again by themselves.
 
+use std::{
+    sync::{
+        OnceLock,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
+    time::{Duration, Instant},
+};
+
 use windows::{
     Win32::{Foundation::E_ACCESSDENIED, Graphics::Dxgi::DXGI_ERROR_ACCESS_LOST},
     core::HRESULT,
@@ -87,6 +95,59 @@ pub fn may_be_desktop_switch(code: HRESULT) -> bool {
     code == DXGI_ERROR_ACCESS_LOST || code == E_ACCESSDENIED
 }
 
+/// How long a look at the input desktop answers for remote input, which asks
+/// before every event (moves come 60 to 120 times a second) while a look is
+/// two Windows calls.
+pub const LOOK_FRESH_FOR: Duration = Duration::from_millis(100);
+
+/// The last look at the input desktop, read without a lock.
+#[derive(Debug)]
+pub struct LastLook {
+    /// When it was, on [`LastLook::now`]'s clock; 0 before the first look.
+    at: AtomicU64,
+    /// Whether the secure desktop was up.
+    shown: AtomicBool,
+}
+
+impl LastLook {
+    /// No look yet.
+    pub const fn new() -> Self {
+        Self { at: AtomicU64::new(0), shown: AtomicBool::new(false) }
+    }
+
+    /// Whether the secure desktop was up at a look less than `fresh_for`
+    /// before `now`, or `None` when it's time to look again.
+    pub fn fresh(&self, now: u64, fresh_for: Duration) -> Option<bool> {
+        let at = self.at.load(Ordering::Acquire);
+        let max_age = u64::try_from(fresh_for.as_millis()).unwrap_or(u64::MAX);
+        if at == 0 || now.saturating_sub(at) >= max_age {
+            return None;
+        }
+        Some(self.shown.load(Ordering::Relaxed))
+    }
+
+    /// Notes a look made at `now`. Whoever records holds the lock that keeps
+    /// looks one at a time; readers see `shown` from the look they see the
+    /// time of, or a newer one.
+    pub fn record(&self, now: u64, shown: bool) {
+        self.shown.store(shown, Ordering::Relaxed);
+        self.at.store(now.max(1), Ordering::Release);
+    }
+
+    /// Milliseconds on a monotonic clock, never 0.
+    pub fn now() -> u64 {
+        static START: OnceLock<Instant> = OnceLock::new();
+        let elapsed = START.get_or_init(Instant::now).elapsed().as_millis();
+        u64::try_from(elapsed).unwrap_or(u64::MAX - 1) + 1
+    }
+}
+
+impl Default for LastLook {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Follows whether the secure desktop is up, and says when that changes.
 #[derive(Debug, Default)]
 pub struct Watch {
@@ -157,6 +218,36 @@ mod tests {
         assert!(may_be_desktop_switch(E_ACCESSDENIED));
         assert!(!may_be_desktop_switch(DXGI_ERROR_WAIT_TIMEOUT));
         assert!(!may_be_desktop_switch(DXGI_ERROR_DEVICE_REMOVED));
+    }
+
+    #[test]
+    fn a_look_answers_for_a_moment_then_asks_again() {
+        let fresh_for = Duration::from_millis(100);
+        let look = LastLook::new();
+        assert_eq!(look.fresh(5_000, fresh_for), None, "nothing to answer before the first look");
+        look.record(5_000, false);
+        assert_eq!(look.fresh(5_000, fresh_for), Some(false));
+        assert_eq!(look.fresh(5_099, fresh_for), Some(false), "a move 99 ms later reuses it");
+        assert_eq!(look.fresh(5_100, fresh_for), None, "100 ms on, Windows is asked again");
+        look.record(5_100, true);
+        assert_eq!(look.fresh(5_150, fresh_for), Some(true), "the secure desktop is remembered too");
+        assert_eq!(look.fresh(9_000, fresh_for), None);
+    }
+
+    #[test]
+    fn a_look_at_the_clocks_start_still_counts() {
+        let look = LastLook::new();
+        // 0 means "never looked": a look at 0 is kept as 1.
+        look.record(0, true);
+        assert_eq!(look.fresh(0, LOOK_FRESH_FOR), Some(true));
+        assert_eq!(look.fresh(50, LOOK_FRESH_FOR), Some(true));
+    }
+
+    #[test]
+    fn the_look_clock_moves_forward_from_1() {
+        let first = LastLook::now();
+        assert!(first >= 1);
+        assert!(LastLook::now() >= first);
     }
 
     #[test]

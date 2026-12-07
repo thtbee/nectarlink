@@ -102,7 +102,7 @@ mod imp {
     #[cfg(windows)]
     const DESKTOP_LOOK_EVERY: Duration = Duration::from_millis(200);
 
-    /// How long the capture thread waits for a status to go out to the phone.
+    /// How long a status about the PC's desktop may take to go out to the phone.
     #[cfg(windows)]
     const NOTICE_TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -3619,19 +3619,28 @@ mod imp {
         let mut desktop_looked: Option<Instant> = None;
         #[cfg(windows)]
         let mut dxgi_lost_at: Option<Instant> = None;
-        // Statuses go out in order, from this thread: "back" never overtakes
-        // the prompt it ends.
+        // Statuses go out in order, one at a time from one task, so "back"
+        // never overtakes the prompt it ends, and capture never waits on the
+        // phone for them. The task ends with this loop, when `tell_viewer`
+        // is dropped.
         #[cfg(windows)]
-        let tell_viewer = |code: &'static str| {
-            let sent = runtime.block_on(async {
-                tokio::time::timeout(
-                    NOTICE_TIMEOUT,
-                    node.mirror_notice(peer, nectarlink_core::MIRROR_SCREEN, code),
-                )
-                .await
+        let tell_viewer = {
+            let (notices, mut queued) = tokio::sync::mpsc::unbounded_channel::<&'static str>();
+            let node = node.clone();
+            runtime.spawn(async move {
+                while let Some(code) = queued.recv().await {
+                    let sent = tokio::time::timeout(
+                        NOTICE_TIMEOUT,
+                        node.mirror_notice(peer, nectarlink_core::MIRROR_SCREEN, code),
+                    )
+                    .await;
+                    if !matches!(sent, Ok(Ok(()))) {
+                        tracing::debug!(peer = %peer.short(), code, "couldn't tell the phone about the PC's desktop");
+                    }
+                }
             });
-            if !matches!(sent, Ok(Ok(()))) {
-                tracing::debug!(peer = %peer.short(), code, "couldn't tell the phone about the PC's desktop");
+            move |code: &'static str| {
+                let _ = notices.send(code);
             }
         };
         #[cfg(target_os = "linux")]
