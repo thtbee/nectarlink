@@ -412,6 +412,9 @@ pub trait Platform: Send + Sync + 'static {
     /// The PC's decoder needs a fresh start: encode a keyframe next.
     fn mirror_keyframe_requested(&self, _peer: &nectarlink_protocol::DeviceId, _session: u32) {}
 
+    /// Queues a notification to open in an existing app window. Must return quickly.
+    fn mirror_open_notification(&self, _peer: &nectarlink_protocol::DeviceId, _session: u32, _key: &str) {}
+
     /// The PC resized an app window (`session` != 0): resize its display and
     /// restart its encoder at `width × height` pixels, the app drawing at
     /// `zoom` percent of the display's usual density.

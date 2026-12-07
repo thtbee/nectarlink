@@ -171,6 +171,7 @@ pub mod types {
     /// if its user had turned it on; answered `ok`.
     pub const MIRROR_LISTEN_ASK: &str = "mirror.listen.ask";
     pub const MIRROR_KEYFRAME: &str = "mirror.keyframe";
+    pub const MIRROR_OPEN_NOTIFICATION: &str = "mirror.open_notification";
     pub const MIRROR_RESIZE: &str = "mirror.resize";
     pub const MIRROR_INPUT: &str = "mirror.input";
     pub const MIRROR_APPS: &str = "mirror.apps";
@@ -1878,6 +1879,11 @@ pub struct MirrorStart {
     /// instead (#1061). Phones from before it ignore it and may still ask.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub no_prompt: bool,
+    /// Notification key (Android `StatusBarNotification.key`) that triggered
+    /// opening [`MirrorStart::app`], so the phone can fire its `contentIntent`
+    /// into the mirrored virtual display instead of only the launcher activity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notification_key: Option<String>,
 }
 
 impl MirrorStart {
@@ -1888,6 +1894,7 @@ impl MirrorStart {
                 && self.session == mirror::SCREEN
                 && self.app.is_none()
                 && self.app_user.is_none()
+                && self.notification_key.is_none()
                 && self.watch.is_none()
                 && self.display.is_none()
                 && !self.audio
@@ -1901,6 +1908,7 @@ impl MirrorStart {
                 && self.audio
                 && self.app.is_none()
                 && self.app_user.is_none()
+                && self.notification_key.is_none()
                 && self.watch.is_none()
                 && !self.stay_awake
                 && !self.screen_off;
@@ -1911,11 +1919,19 @@ impl MirrorStart {
             .is_none_or(|p| self.app.is_none() && (1..=media_limits::ID_BYTES).contains(&p.len()));
         watch_ok
             && match &self.app {
-                None => self.session == mirror::SCREEN && self.app_user.is_none(),
+                None => {
+                    self.session == mirror::SCREEN
+                        && self.app_user.is_none()
+                        && self.notification_key.is_none()
+                }
                 Some(app) => {
                     self.session != mirror::SCREEN
                         && is_package_name(app)
                         && self.app_user.is_none_or(|u| (1..=mirror::MAX_APP_USER).contains(&u))
+                        && self
+                            .notification_key
+                            .as_ref()
+                            .is_none_or(|k| (1..=notify_limits::KEY_BYTES).contains(&k.len()))
                         && !self.stay_awake
                         && !self.screen_off
                 }
@@ -2075,6 +2091,25 @@ impl MirrorWindows {
                     && (1..=1024).contains(&w.title.len())
                     && w.preview.len() <= mirror::MAX_PREVIEW_BYTES
             })
+    }
+}
+
+/// Body of `mirror.open_notification`: open a notification in an existing app window.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct MirrorOpenNotification {
+    pub session: u32,
+    pub key: String,
+}
+
+impl std::fmt::Debug for MirrorOpenNotification {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MirrorOpenNotification").field("session", &self.session).finish_non_exhaustive()
+    }
+}
+
+impl MirrorOpenNotification {
+    pub fn is_valid(&self) -> bool {
+        self.session != mirror::SCREEN && (1..=notify_limits::KEY_BYTES).contains(&self.key.len())
     }
 }
 
@@ -6826,11 +6861,16 @@ name"
             app_user: None,
             window: None,
             no_prompt: false,
+            notification_key: None,
         };
         assert!(sound.is_valid());
         assert!(!MirrorStart { audio: false, ..sound.clone() }.is_valid(), "the sound is the point");
         assert!(!MirrorStart { session: 2, app: Some("com.example.app".into()), ..sound.clone() }.is_valid());
         assert!(!MirrorStart { app_user: Some(999), ..sound.clone() }.is_valid());
+        assert!(
+            !MirrorStart { notification_key: Some("0|com.example.app|1|null|1000".into()), ..sound.clone() }
+                .is_valid()
+        );
         assert!(!MirrorStart { watch: Some("Chrome".into()), ..sound.clone() }.is_valid());
         assert!(!MirrorStart { screen_off: true, ..sound.clone() }.is_valid(), "nothing about the screen");
         // It survives the trip, and a request without it is the screen, as before.
@@ -8737,6 +8777,7 @@ name"
             app_user: None,
             window: None,
             no_prompt: false,
+            notification_key: None,
         };
         assert!(screen.is_valid());
         // Watching is of the PC's screen session only, never with an app.
@@ -8745,6 +8786,10 @@ name"
             !MirrorStart { session: 3, app: Some("com.example.app".into()), ..screen.clone() }.is_valid()
         );
         assert!(!MirrorStart { app_user: Some(10), ..screen.clone() }.is_valid());
+        assert!(
+            !MirrorStart { notification_key: Some("0|com.example.app|1|null|1000".into()), ..screen.clone() }
+                .is_valid()
+        );
         assert!(!MirrorStart { watch: Some(String::new()), ..screen.clone() }.is_valid());
         // Older PCs and phones leave it out.
         let plain = MirrorStart { watch: None, ..screen };
@@ -8771,6 +8816,41 @@ name"
         );
         let env = crate::Envelope::new(types::MIRROR_START, &cloned_app).unwrap();
         assert_eq!(env.body::<MirrorStart>().unwrap().app_user, Some(999));
+
+        // Notification deep-link key requires an app session and respects KEY_BYTES.
+        let from_notif = MirrorStart {
+            session: 2,
+            app: Some("com.example.chat".into()),
+            notification_key: Some("0|com.example.chat|42|null|1000".into()),
+            ..plain.clone()
+        };
+        assert!(from_notif.is_valid());
+        assert!(!MirrorStart { notification_key: Some(String::new()), ..from_notif.clone() }.is_valid());
+        assert!(
+            !MirrorStart {
+                notification_key: Some("k".repeat(notify_limits::KEY_BYTES + 1)),
+                ..from_notif.clone()
+            }
+            .is_valid()
+        );
+        let env = crate::Envelope::new(types::MIRROR_START, &from_notif).unwrap();
+        assert_eq!(
+            env.body::<MirrorStart>().unwrap().notification_key.as_deref(),
+            Some("0|com.example.chat|42|null|1000")
+        );
+        // Older peers omitting notification_key deserialize cleanly to None.
+        let legacy_cbor = ciborium::Value::Map(vec![
+            (ciborium::Value::Text("max_size".into()), ciborium::Value::Integer(1280.into())),
+            (ciborium::Value::Text("fps".into()), ciborium::Value::Integer(30.into())),
+            (ciborium::Value::Text("bitrate".into()), ciborium::Value::Integer(4_000_000.into())),
+            (ciborium::Value::Text("session".into()), ciborium::Value::Integer(2.into())),
+            (ciborium::Value::Text("app".into()), ciborium::Value::Text("com.example.chat".into())),
+        ]);
+        let mut legacy_bytes = Vec::new();
+        ciborium::into_writer(&legacy_cbor, &mut legacy_bytes).unwrap();
+        let decoded: MirrorStart = ciborium::from_reader(legacy_bytes.as_slice()).unwrap();
+        assert_eq!(decoded.notification_key, None);
+        assert!(decoded.is_valid());
 
         assert_eq!(app_key("com.example.chat", None), "com.example.chat");
         assert_eq!(app_key("com.example.chat", Some(0)), "com.example.chat");

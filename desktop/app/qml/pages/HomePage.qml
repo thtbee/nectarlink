@@ -2288,7 +2288,7 @@ Item {
                                 visible: homeRank >= 0 && homeRank < feed.limit
                                 height: visible ? implicitHeight : 0
                                 canOpenApp: home.feature("mirroring.app_windows").state === "available" && app.length > 0
-                                onOpenAppRequested: Mirror.startApp(deviceId, app, appName.length > 0 ? appName : app)
+                                onOpenAppRequested: Mirror.startAppFromNotification(deviceId, app, appName.length > 0 ? appName : app, key)
                                 onOptionsRequested: appSheet.openFor(app, appName, title, text)
                                 onImageClicked: (url) => imagePreviewSheet.openFor(url, title.length > 0 ? title : appName)
                             }

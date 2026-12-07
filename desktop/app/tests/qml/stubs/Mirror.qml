@@ -55,6 +55,9 @@ QtObject {
     function hasAppShortcut(device, key) { return false }
     function addAppShortcut(device, key, label) {}
     function removeAppShortcut(device, key, label) {}
+    function startAppFromNotification(device, app, label, notificationKey) {
+        startApp(device, app, label)
+    }
     function resize(key, w, h) { lastResize = { width: w, height: h } }
     function press(key, what) { presses = presses.concat([what]) }
     function saveGeometry(key, x, y, w, h) {}

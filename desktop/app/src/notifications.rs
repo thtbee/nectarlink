@@ -820,7 +820,7 @@ pub fn on_toast(event: ToastEvent) {
                 });
                 if let Some((pkg, app_name)) = app_target {
                     let label = if app_name.is_empty() { pkg.clone() } else { app_name };
-                    crate::mirror::start_app(dev, pkg, label);
+                    crate::mirror::start_app_from_notification(dev, pkg, label, key);
                     return;
                 }
             }

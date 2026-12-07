@@ -61,6 +61,11 @@ pub mod qobject {
     impl cxx_qt::Initialize for Mirror {}
 
     unsafe extern "RustQt" {
+        /// Brings an existing mirrored app window forward.
+        #[qsignal]
+        #[cxx_name = "focusRequested"]
+        fn focus_requested(self: Pin<&mut Mirror>, key: QString);
+
         /// Asks a phone for its screen (a window opens).
         #[qinvokable]
         fn start(self: &Mirror, device: &QString);
@@ -68,6 +73,17 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "startApp"]
         fn start_app(self: &Mirror, device: &QString, pkg: &QString, label: &QString);
+        /// Opens one of a phone's apps in a window of its own from a notification,
+        /// carrying the notification's key so the phone can open its deep link.
+        #[qinvokable]
+        #[cxx_name = "startAppFromNotification"]
+        fn start_app_from_notification(
+            self: &Mirror,
+            device: &QString,
+            pkg: &QString,
+            label: &QString,
+            notification_key: &QString,
+        );
         /// Puts a shortcut to a phone app on the desktop (Windows) or in the
         /// app menu (Linux), #370. Says how it went.
         #[qinvokable]
@@ -367,6 +383,9 @@ impl qobject::Mirror {
         if self.windows.to_string() != json {
             self.as_mut().set_windows(QString::from(&json));
         }
+        if let Some(window) = mirror::take_focus_request() {
+            self.as_mut().focus_requested(QString::from(&window.key()));
+        }
         self.as_mut().set_muted(mirror::muted());
         let keep = serde_json::Value::from(crate::settings::keep_screen_off_phones()).to_string();
         if self.keep_screen_off_phones.to_string() != keep {
@@ -579,6 +598,24 @@ impl qobject::Mirror {
         let pkg = String::from(pkg);
         if let (Some(device), true) = (super::parse_device(device), nectarlink_core::is_app_key(&pkg)) {
             mirror::start_app(device, pkg, String::from(label));
+        }
+    }
+
+    pub fn start_app_from_notification(
+        &self,
+        device: &QString,
+        pkg: &QString,
+        label: &QString,
+        notification_key: &QString,
+    ) {
+        let pkg = String::from(pkg);
+        if let (Some(device), true) = (super::parse_device(device), nectarlink_core::is_app_key(&pkg)) {
+            mirror::start_app_from_notification(
+                device,
+                pkg,
+                String::from(label),
+                String::from(notification_key),
+            );
         }
     }
 

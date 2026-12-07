@@ -659,7 +659,7 @@ Item {
                         onGroupCountChanged: page.recountVisible()
                         onGroupExpandedChanged: page.recountVisible()
                         onCanDismissChanged: page.recountVisible()
-                        onOpenAppRequested: Mirror.startApp(deviceId, app, appName.length > 0 ? appName : app)
+                        onOpenAppRequested: Mirror.startAppFromNotification(deviceId, app, appName.length > 0 ? appName : app, key)
                         onOptionsRequested: appSheet.openFor(app, appName, title, text)
                         onImageClicked: (url) => imagePreviewSheet.openFor(url, title.length > 0 ? title : appName)
                         onNavigateRequested: (delta) => page.moveFocus(noteDelegate, delta)

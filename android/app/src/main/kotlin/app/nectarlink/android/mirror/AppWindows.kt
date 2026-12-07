@@ -34,6 +34,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -65,6 +66,8 @@ class AppWindows(
         @Volatile var height: Int,
         val dpi: Int,
         val maxSize: Int,
+        val pkg: String,
+        val userId: Int,
     ) {
         /** The PC's zoom, in percent of [dpi]. */
         @Volatile var zoom: Int = 100
@@ -73,6 +76,8 @@ class AppWindows(
         @Volatile var shown = false
         /** Why the window ended, when the phone says so rather than its helper. */
         @Volatile var endReason: String? = null
+        val notifications = Channel<String>(Channel.BUFFERED)
+        var notificationWorkerStarted = false
     }
 
     private val windows = ConcurrentHashMap<Pair<String, UInt>, Window>()
@@ -110,9 +115,20 @@ class AppWindows(
             if (options.screenOff && windows.isEmpty()) Elevated.setScreenOff(false)
             return false
         }
-        val window = Window(pc, options.session, socket, width, height, dpi, maxSize)
+        val window = Window(
+            pc,
+            options.session,
+            socket,
+            width,
+            height,
+            dpi,
+            maxSize,
+            pkg = pkg,
+            userId = userId,
+        )
+        options.notificationKey?.let { window.notifications.trySend(it) }
         power[pc] = options.stayAwake to options.screenOff
-        windows.put(pc to options.session, window)?.let { runCatching { it.socket.close() } }
+        windows.put(pc to options.session, window)?.let(::close)
         changed()
         if (locked()) watchLockedStart(window)
         scope.launch(Dispatchers.IO) {
@@ -148,10 +164,12 @@ class AppWindows(
                     }
                     AppDisplay.KIND_KEYFRAME -> {
                         window.shown = true
+                        startNotificationWorker(window)
                         stream.send(VideoPacketKind.KEYFRAME, time, data)
                     }
                     AppDisplay.KIND_FRAME -> {
                         window.shown = true
+                        startNotificationWorker(window)
                         stream.send(VideoPacketKind.FRAME, time, data)
                     }
                     AppDisplay.KIND_END -> {
@@ -197,12 +215,28 @@ class AppWindows(
 
     private fun locked(): Boolean = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
 
+    /** Wait for the first frame before opening targets so the app is on its display. */
+    private fun startNotificationWorker(window: Window) {
+        if (window.notificationWorkerStarted || window.display < 0) return
+        window.notificationWorkerStarted = true
+        scope.launch(Dispatchers.IO) {
+            for (key in window.notifications) {
+                NotificationDeepLink.open(context, window.pkg, window.userId, key, window.display)
+            }
+        }
+    }
+
+    fun openNotification(pc: String, session: UInt, key: String) {
+        windows[pc to session]?.notifications?.trySend(key)
+    }
+
     /** The PC closed a window. */
     fun close(pc: String, session: UInt) {
         windows[pc to session]?.let(::close)
     }
 
     private fun close(window: Window) {
+        window.notifications.cancel()
         runCatching { window.socket.close() }
         if (windows.remove(window.pc to window.session, window)) changed()
     }
@@ -520,7 +554,7 @@ class AppWindows(
          */
         private class IconSource(val candidates: List<Pair<String, () -> Drawable?>>)
 
-        private fun userIdOf(handle: android.os.UserHandle): Int {
+        internal fun userIdOf(handle: android.os.UserHandle): Int {
             val parcel = android.os.Parcel.obtain()
             return try {
                 handle.writeToParcel(parcel, 0)

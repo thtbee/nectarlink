@@ -299,6 +299,7 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             window: None,
             // App windows work without it: no screen-capture prompt for it (#1061).
             no_prompt: quiet,
+            notification_key: None,
         };
         // The phone creates its remote volume session when the stream starts.
         // Tell it the saved level first, in the same ordered control stream,

@@ -290,6 +290,9 @@ impl Platform for RecordingPlatform {
     fn mirror_keyframe_requested(&self, _peer: &nectarlink_core::DeviceId, session: u32) {
         self.mirror_asks.lock().unwrap().push(format!("keyframe {session}"));
     }
+    fn mirror_open_notification(&self, _peer: &nectarlink_core::DeviceId, session: u32, key: &str) {
+        self.mirror_asks.lock().unwrap().push(format!("open notification {session} {key}"));
+    }
     fn mirror_resize_requested(
         &self,
         _peer: &nectarlink_core::DeviceId,
@@ -2108,6 +2111,7 @@ async fn a_video_stream_outlasts_its_reports() {
         app_user: None,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -3456,6 +3460,7 @@ async fn the_phone_sound_plays_on_the_pc_without_its_screen() {
         app_user: None,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
 
     // An older phone: no mirror.sound, so the request is refused, not
@@ -3574,6 +3579,7 @@ async fn the_phone_screen_streams_to_the_pc() {
         app_user: None,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     assert_eq!(*phone.platform.mirror_asks.lock().unwrap(), ["start 1920 with sound"]);
@@ -3951,6 +3957,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
         app_user,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
 
     // Not Elevated yet: no apps, no app windows.
@@ -4075,6 +4082,11 @@ async fn phone_apps_open_in_windows_of_their_own() {
     assert!(matches!(pc.node.mirror_resize(phone_id, 7, 10, 600, 100).await, Err(Error::Protocol(_))));
     assert!(matches!(pc.node.mirror_resize(phone_id, 7, 1024, 768, 400).await, Err(Error::Protocol(_))));
     pc.node.mirror_resize(phone_id, 7, 1024, 768, 100).await.unwrap();
+    assert!(matches!(
+        pc.node.mirror_open_notification(phone_id, 0, "synthetic-key".into()).await,
+        Err(Error::Protocol(_))
+    ));
+    pc.node.mirror_open_notification(phone_id, 7, "synthetic-key".into()).await.unwrap();
     pc.node.mirror_input(phone_id, 7, MirrorInput::Key { key: "back".into() }).await.unwrap();
     pc.node.mirror_keyframe(phone_id, 7).await;
     pc.node.mirror_stop(phone_id, 7).await;
@@ -4090,6 +4102,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
         "start 1280 com.example.chat@999 as 9",
         "start 1280 com.example.chat as 7",
         "resize 7 1024x768",
+        "open notification 7 synthetic-key",
         "Key(back) on 7",
         "keyframe 7",
         "stop 7",
@@ -9873,6 +9886,7 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
         app_user: None,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
     with_timeout("start mirror over USB", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open mirror over USB", phone.node.mirror_open(pc_id)).await.unwrap());
@@ -9933,6 +9947,7 @@ async fn a_phone_can_only_list_and_view_windows_from_a_pc_that_shares_its_screen
         sound_only: false,
         display: None,
         window: Some("123:456:789".into()),
+        notification_key: None,
         app_user: None,
         no_prompt: false,
     };
@@ -10013,6 +10028,7 @@ async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
         app_user: None,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
     with_timeout("view the second screen", phone.node.mirror_start(pc_id, second)).await.unwrap();
     assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280 on screen 1"]);
@@ -10048,6 +10064,7 @@ async fn a_phone_viewing_a_pc_asks_for_its_sound_only_where_it_is_sent() {
         app_user: None,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
 
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
@@ -10100,6 +10117,7 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
         app_user: None,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
 
     // (a) A paired phone calling `mirror_start` against a PC is denied by default
@@ -10868,6 +10886,7 @@ async fn play_on_phone_lets_the_phone_watch_only_what_the_pc_offered() {
         app_user: None,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
 
     // Not offered: the phone can't watch, and the PC isn't asked to share its screen.
@@ -11692,6 +11711,7 @@ async fn one_time_screen_consent_ends_with_the_pairing() {
         app_user: None,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
 
     // "Allow once" lets the phone view the PC's screen during this connection
@@ -12794,6 +12814,7 @@ async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
         app_user: None,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
 
     let control_room = ProximitySettings { control: true, ..Default::default() };

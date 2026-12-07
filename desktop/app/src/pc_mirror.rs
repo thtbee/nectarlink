@@ -4429,6 +4429,7 @@ mod imp {
                 app_user: None,
                 window: None,
                 no_prompt: false,
+                notification_key: None,
             }
         }
 

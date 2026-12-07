@@ -1571,6 +1571,8 @@ pub struct MirrorOptions {
     /// With `sound_only`: go without the sound rather than show Android's
     /// screen-capture prompt for it (the PC's app windows, #1061).
     pub no_prompt: bool,
+    /// Notification key (`StatusBarNotification.key`) that triggered opening `app`, if any.
+    pub notification_key: Option<String>,
 }
 
 /// The phone's screen as the pointer the PC's mouse moves sees it, and how
@@ -3384,6 +3386,8 @@ pub trait Platform: Send + Sync {
     fn mirror_stop_requested(&self, pc_id: String, session: u32);
     /// The PC needs a keyframe.
     fn mirror_keyframe_requested(&self, pc_id: String, session: u32);
+    /// Queues a notification to open in an existing app window.
+    fn mirror_open_notification(&self, pc_id: String, session: u32, key: String);
     /// The PC resized an app window (`session` != 0) to `width × height`,
     /// the app drawing at `zoom` percent of its usual size.
     fn mirror_resize_requested(&self, pc_id: String, session: u32, width: u32, height: u32, zoom: u32);
@@ -3749,6 +3753,7 @@ impl core::Platform for PlatformAdapter {
             sound_only: options.sound_only,
             app_user: options.app_user,
             no_prompt: options.no_prompt,
+            notification_key: options.notification_key.clone(),
         };
         if self.0.mirror_requested(peer.to_string(), options) {
             Ok(())
@@ -3762,6 +3767,10 @@ impl core::Platform for PlatformAdapter {
     fn mirror_keyframe_requested(&self, peer: &DeviceId, session: u32) {
         self.0.mirror_keyframe_requested(peer.to_string(), session);
     }
+    fn mirror_open_notification(&self, peer: &DeviceId, session: u32, key: &str) {
+        self.0.mirror_open_notification(peer.to_string(), session, key.to_owned());
+    }
+
     fn mirror_resize_requested(&self, peer: &DeviceId, session: u32, width: u32, height: u32, zoom: u32) {
         self.0.mirror_resize_requested(peer.to_string(), session, width, height, zoom);
     }
@@ -5740,6 +5749,7 @@ impl NectarlinkNode {
             app_user: None,
             window,
             no_prompt: false,
+            notification_key: None,
         };
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
     }

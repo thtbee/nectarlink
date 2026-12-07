@@ -280,6 +280,11 @@ QtObject {
 
     Component.onCompleted: {
         Mirror.windowsChanged.connect(app.syncMirrorWindows)
+        Mirror.focusRequested.connect(key => {
+            const window = app.openMirrors[key]
+            if (window)
+                window.bringToFront()
+        })
         AppController.shelfOpenChanged.connect(app.syncShelfWindow)
         Preferences.nectarIslandChanged.connect(app.syncIslandWindow)
         Preferences.menuBarStatusChanged.connect(app.syncIslandWindow)
