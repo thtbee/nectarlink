@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.telecom.TelecomManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -32,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -39,7 +41,10 @@ import kotlinx.coroutines.launch
  * the Elevated helper's [CallAudio] connection carries the other party to the
  * PC and the PC's microphone into the call. Runs in the foreground with an
  * ongoing notification saying where the sound went, whose Back to phone
- * button gives it back. Ends with the call, when the PC stops, or on that tap.
+ * button gives it back. Ends with the call, when the PC stops, on that tap, and
+ * when the link to the PC is lost: at once when the core says it's offline,
+ * and after [CallAudioStall.STALL_MS] without the PC's microphone, so a link
+ * that went quiet doesn't leave the call silent until QUIC gives up (about 15 s).
  * When the phone stops letting the helper reach the sound while the call goes
  * on, the PC is told so (`call.audio.stop` with reason `lost`) rather than
  * seeing it flip back.
@@ -76,6 +81,8 @@ class CallAudioService : Service() {
     }
 
     private fun carry(call: Active) {
+        call.startedAt = SystemClock.elapsedRealtime()
+        val watch = watch(call)
         scope.launch {
             try {
                 val stream = core().callAudioOpen(call.pcId) ?: run {
@@ -120,6 +127,7 @@ class CallAudioService : Service() {
                 Log.w(TAG, "call sound failed", e)
                 core().callAudioStop(call.pcId)
             } finally {
+                watch.cancel()
                 end(call)
             }
         }
@@ -150,6 +158,24 @@ class CallAudioService : Service() {
     }
 
     private fun audioMode(): Int = getSystemService(AudioManager::class.java)?.mode ?: AudioManager.MODE_NORMAL
+
+    /**
+     * Gives the call back to the phone when the PC's microphone stops arriving: the PC records
+     * it without pause for as long as it has the call, so a gap means the link is gone, and
+     * the phone's own volume, kept low meanwhile, must not stay that way.
+     */
+    private fun watch(call: Active) = scope.launch {
+        while (isActive) {
+            delay(CallAudioStall.CHECK_MS)
+            if (synchronized(lock) { active !== call }) return@launch
+            if (CallAudioStall.stalled(SystemClock.elapsedRealtime(), call.startedAt, call.heardAt)) {
+                Log.w(TAG, "the PC's microphone stopped arriving; the call is back on the phone")
+                core().callAudioStop(call.pcId)
+                end(call)
+                return@launch
+            }
+        }
+    }
 
     /** Closes [call]'s connection (the helper gives the sound back) and, if it's the last, stops. */
     private fun end(call: Active?) {
@@ -197,6 +223,11 @@ class CallAudioService : Service() {
     /** A call's sound carried to [pcId] over the helper's [socket]. */
     private class Active(val pcId: String, val socket: ElevatedCallAudioStream) {
         @Volatile var started = false
+
+        /** When [carry] began, and when the PC's microphone last arrived (0 before the first), on the elapsed clock. */
+        @Volatile var startedAt = 0L
+
+        @Volatile var heardAt = 0L
     }
 
     companion object {
@@ -240,13 +271,17 @@ class CallAudioService : Service() {
          * microphone, not what's played into the call, so a muted call drops it here.
          */
         fun uplink(pcId: String, pcm: ByteArray) {
-            if (CallCompanion.controls()?.muted == true) return
             val call = synchronized(lock) { active?.takeIf { it.pcId == pcId } } ?: return
+            call.heardAt = SystemClock.elapsedRealtime()
+            if (CallCompanion.controls()?.muted == true) return
             runCatching {
                 val out = call.socket.outputStream
                 synchronized(call) { out.write(pcm) }
             }
         }
+
+        /** The link to [pcId] is gone: its call has nowhere to be heard but the phone. */
+        fun linkLost(pcId: String) = stop(pcId)
 
         private fun createChannel(context: Context) {
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
@@ -259,4 +294,20 @@ class CallAudioService : Service() {
             )
         }
     }
+}
+
+/** When a call's sound on a PC has stopped arriving from it. */
+object CallAudioStall {
+    /** How often the service looks. */
+    const val CHECK_MS = 500L
+
+    /** The longest the PC's microphone may be silent, once it has been heard. */
+    const val STALL_MS = 3_000L
+
+    /** The longest a PC may take to start its microphone after the phone began carrying the call. */
+    const val START_MS = 10_000L
+
+    /** All times on the same clock; [heardAt] is 0 until the PC's first packet. */
+    fun stalled(now: Long, startedAt: Long, heardAt: Long): Boolean =
+        if (heardAt == 0L) now - startedAt > START_MS else now - heardAt > STALL_MS
 }

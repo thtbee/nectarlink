@@ -204,6 +204,13 @@ PC tells its user the sound went back to the phone and why, rather than
 going quiet. The body is optional: older phones send none, older PCs ignore
 it, and a reason a PC doesn't know reads as a plain stop.
 
+A phone doesn't wait for QUIC's idle timeout to notice a PC that went quiet: it
+takes the sound back when the link goes offline, and when the PC's `uplink`
+stops delivering packets for 3 seconds (10 seconds, at the start, for a PC still
+opening its microphone). A PC records without pause while it has the call, so a
+gap means the link is gone. After a gap, the phone also sends `call.audio.stop`,
+which reaches the PC if the link comes back.
+
 Each direction is its own bidirectional QUIC stream, written one way with
 the packets of the [webcam stream](webcam.md) §3, a `config` packet
 (`{ codec: "pcm_s16le", rate: 16000, channels: 1 }`) first, then sound:
