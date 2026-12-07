@@ -56,6 +56,109 @@ pub fn is_otp_clip(text: &str) -> bool {
     one_time_code(trimmed).is_some()
 }
 
+fn merge_keyword_spans(mut spans: Vec<(usize, usize)>) -> Vec<(usize, usize)> {
+    spans.sort_unstable();
+    let mut merged: Vec<(usize, usize)> = Vec::with_capacity(spans.len());
+    for (start, end) in spans {
+        if let Some(last) = merged.last_mut()
+            && start <= last.1
+        {
+            last.1 = last.1.max(end);
+        } else {
+            merged.push((start, end));
+        }
+    }
+    merged
+}
+
+/// Replaces each detected one-time code (including bare, prefixed, hyphenated,
+/// multiple codes, and codes inside texts longer than [`MAX_OTP_TEXT_BYTES`])
+/// with `replacement`, picking the nearest candidate per keyword and replacing
+/// every occurrence of each hidden code throughout `body`.
+pub fn redact_one_time_codes(body: &str, replacement: &str) -> String {
+    if body.is_empty() {
+        return String::new();
+    }
+    if is_bare_code(body.trim()) {
+        return replacement.to_owned();
+    }
+    let chars: Vec<char> = body.chars().collect();
+    let lower_chars: Vec<char> = chars.iter().map(|c| c.to_lowercase().next().unwrap_or(*c)).collect();
+    let merged = merge_keyword_spans(find_keyword_spans(&lower_chars));
+    if merged.is_empty() {
+        return body.to_owned();
+    }
+    let candidates = find_candidates(&chars, &lower_chars);
+    if candidates.is_empty() {
+        return body.to_owned();
+    }
+
+    let mut selected = vec![false; candidates.len()];
+    let mut any_selected = false;
+    for &(ks, ke) in &merged {
+        let pos = candidates.partition_point(|c| c.end <= ks);
+        let mut best: Option<(usize, usize)> = None;
+        if let Some(idx) = pos.checked_sub(1) {
+            let d = ks - candidates[idx].end;
+            if d <= 100 {
+                best = Some((d, idx));
+            }
+        }
+        if let Some(cand) = candidates.get(pos) {
+            let d = cand.start.saturating_sub(ke);
+            if d <= 100 && best.is_none_or(|(cur, _)| d < cur) {
+                best = Some((d, pos));
+            }
+        }
+        if let Some((_, idx)) = best {
+            selected[idx] = true;
+            any_selected = true;
+        }
+    }
+    if !any_selected {
+        return body.to_owned();
+    }
+
+    let char_bytes: Vec<usize> =
+        body.char_indices().map(|(b, _)| b).chain(std::iter::once(body.len())).collect();
+    let mut needles: Vec<&str> = Vec::new();
+    for (cand, is_selected) in candidates.iter().zip(selected) {
+        if !is_selected {
+            continue;
+        }
+        let raw = &body[char_bytes[cand.start]..char_bytes[cand.end]];
+        if !raw.is_empty() {
+            needles.push(raw);
+        }
+        if !cand.code.is_empty() && cand.code.as_str() != raw {
+            needles.push(cand.code.as_str());
+        }
+    }
+    needles.sort_unstable();
+    needles.dedup();
+
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    for needle in needles {
+        for (start, matched) in body.match_indices(needle) {
+            spans.push((start, start + matched.len()));
+        }
+    }
+    spans.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.cmp(&a.1)));
+
+    let mut out = String::with_capacity(body.len());
+    let mut cursor = 0usize;
+    for (start, end) in spans {
+        if start < cursor {
+            continue;
+        }
+        out.push_str(&body[cursor..start]);
+        out.push_str(replacement);
+        cursor = end;
+    }
+    out.push_str(&body[cursor..]);
+    out
+}
+
 /// Whether `trimmed` is nothing but a standalone 4-8 digit code, `"G-123456"`,
 /// `"123-456"`, `"1234-5678"`, or the same groups split by a space.
 pub fn is_bare_code(trimmed: &str) -> bool {
@@ -902,5 +1005,80 @@ mod tests {
         let long_log = format!("{} verification code 123456", "a".repeat(2048));
         assert_eq!(one_time_code(&long_log), None);
         assert!(!is_otp_clip(&long_log));
+    }
+
+    #[test]
+    fn redact_one_time_codes_handles_hyphenated_bare_multiple_and_long_text() {
+        assert_eq!(
+            redact_one_time_codes("Your Stripe verification code is 482-913.", "[hidden]"),
+            "Your Stripe verification code is [hidden]."
+        );
+        assert_eq!(
+            redact_one_time_codes("Auth code 1234-5678 and backup code 987654", "[hidden]"),
+            "Auth code [hidden] and backup code [hidden]"
+        );
+        assert_eq!(redact_one_time_codes("  482-913 ", "[hidden]"), "[hidden]");
+        assert_eq!(redact_one_time_codes("123 456", "[hidden]"), "[hidden]");
+        assert_eq!(redact_one_time_codes("G-123456", "[hidden]"), "[hidden]");
+        let padded = format!("{} verification code is 482-913.", "x ".repeat(700));
+        let redacted = redact_one_time_codes(&padded, "[hidden]");
+        assert!(!redacted.contains("482") && !redacted.contains("913"));
+        assert!(redacted.ends_with("verification code is [hidden]."));
+    }
+
+    #[test]
+    fn redact_one_time_codes_picks_nearest_per_keyword_and_hides_far_repeats() {
+        assert_eq!(
+            redact_one_time_codes("Your login code is 482913. Your balance is 15000.", "[hidden]"),
+            "Your login code is [hidden]. Your balance is 15000."
+        );
+        assert_eq!(
+            redact_one_time_codes("code 123456 or backup code 654-321", "[hidden]"),
+            "code [hidden] or backup code [hidden]"
+        );
+
+        let config = "# login config\nport = 8080\ntimeout = 3000\nmax_connections = 5000";
+        let redacted_config = redact_one_time_codes(config, "[hidden]");
+        assert!(redacted_config.contains("timeout = 3000"), "{redacted_config}");
+        assert!(redacted_config.contains("max_connections = 5000"), "{redacted_config}");
+
+        let plain_repeat = format!("Your verification code is 482913. {} Repeat: 482913.", "a ".repeat(80));
+        let out_plain = redact_one_time_codes(&plain_repeat, "[hidden]");
+        assert!(!out_plain.contains("482913"), "{out_plain}");
+        assert_eq!(out_plain.matches("[hidden]").count(), 2);
+
+        let dash_repeat = format!(
+            "Your Stripe verification code is 482-913. {} Repeat: 482-913 or 482913.",
+            "a ".repeat(80)
+        );
+        let out_dash = redact_one_time_codes(&dash_repeat, "[hidden]");
+        assert!(!out_dash.contains("482") && !out_dash.contains("913"), "{out_dash}");
+        assert_eq!(out_dash.matches("[hidden]").count(), 3);
+
+        let prefixed_repeat = format!(
+            "Your Google verification code is G-123456. {} Repeat: G-123456 and 123456.",
+            "a ".repeat(80)
+        );
+        let out_prefixed = redact_one_time_codes(&prefixed_repeat, "[hidden]");
+        assert!(!out_prefixed.contains("123456") && !out_prefixed.contains("G-[hidden]"), "{out_prefixed}");
+        assert_eq!(out_prefixed.matches("[hidden]").count(), 3);
+    }
+
+    #[test]
+    fn redact_one_time_codes_preserves_normal_numbers_alongside_code() {
+        assert_eq!(
+            redact_one_time_codes(
+                "On 2026-10-08, Order #849201 for $1250: your login code is 482-913. Call +1 800-555-0199.",
+                "[hidden]"
+            ),
+            "On 2026-10-08, Order #849201 for $1250: your login code is [hidden]. Call +1 800-555-0199."
+        );
+        assert_eq!(
+            redact_one_time_codes(
+                "On 10/08/2026, order 192837 for Rs. 5000: verification code 591024. Call 555-0100.",
+                "[hidden]"
+            ),
+            "On 10/08/2026, order 192837 for Rs. 5000: verification code [hidden]. Call 555-0100."
+        );
     }
 }
