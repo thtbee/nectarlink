@@ -437,7 +437,7 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: release-macos-arm64
+          shared-key: release-macos-universal
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install Qt
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
@@ -448,6 +448,25 @@ jobs:
           arch: clang_64
           cache: true
           aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
+      # None of them (an ad-hoc signed DMG, as on forks) or all five: a
+      # partial set would quietly ship an unsigned app.
+      - name: Check the Apple secrets are complete
+        run: |
+          set=0
+          for name in APPLE_CERT_P12 APPLE_CERT_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            [ -z "${!name}" ] || set=$((set + 1))
+          done
+          if [ "$set" -ne 0 ] && [ "$set" -ne 5 ]; then
+            echo "::error::$set of the five APPLE_* signing secrets are set; set all five, or none for an unsigned DMG"
+            exit 1
+          fi
+          if [ "$set" -eq 0 ]; then
+            if [ -n "$APPLE_HOST_PROFILE$APPLE_VCAM_PROFILE" ]; then
+              echo "::error::the camera extension's provisioning profiles need the five APPLE_* signing secrets too"
+              exit 1
+            fi
+            echo "::notice::no Apple signing secrets: the DMG is ad-hoc signed and can't install the camera extension"
+          fi
       # A throwaway keychain, for this job only.
       - name: Import the signing certificate and notarization key
         if: env.APPLE_CERT_P12 != '' && env.APPLE_API_KEY != ''
@@ -497,6 +516,7 @@ jobs:
           lipo -archs "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop"
           "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop" --version
           ls "$MNT/NectarLink.app/Contents/Resources/"nectarlink_*.qm
+          test -x "$MNT/NectarLink.app/Contents/MacOS/nectarlink-agent"
           # The camera extension, both architectures, signed.
           EXT="$MNT/NectarLink.app/Contents/Library/SystemExtensions/app.nectarlink.desktop.camera-extension.systemextension"
           test -d "$EXT"

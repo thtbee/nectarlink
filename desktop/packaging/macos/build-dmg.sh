@@ -72,6 +72,10 @@ if [[ -n "${BIN_PATH:-}" && "${#RUST_TARGETS[@]}" -gt 1 ]]; then
     echo "error: BIN_PATH names one binary, so it needs ARCH=arm64 or ARCH=x86_64" >&2
     exit 1
 fi
+# A prebuilt binary's agent and translations are the ones built next to it.
+if [[ -n "${BIN_PATH:-}" ]]; then
+    AGENT_PATH="${AGENT_PATH:-$(dirname "${BIN_PATH}")/nectarlink-agent}"
+fi
 
 # Matches LSMinimumSystemVersion in Info.plist, and Qt 6.12's own floor.
 export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.4}"
@@ -301,7 +305,7 @@ if [[ -n "${LRELEASE}" ]]; then
         qm_count=$((qm_count + 1))
     done
 else
-    for qm in "$(dirname "$(release_bin "${RUST_TARGETS[0]}" nectarlink-desktop)")"/nectarlink_*.qm; do
+    for qm in "$(dirname "${BIN_PATH:-$(release_bin "${RUST_TARGETS[0]}" nectarlink-desktop)}")"/nectarlink_*.qm; do
         if [[ -f "${qm}" ]]; then
             install -m 0644 "${qm}" "${RESOURCES_DIR}/$(basename "${qm}")"
             qm_count=$((qm_count + 1))
@@ -333,6 +337,38 @@ fi
 
 echo "Bundling Qt frameworks via ${MACDEPLOYQT}..."
 "${MACDEPLOYQT}" "${APP_DIR}" -qmldir="${DESKTOP_DIR}/qml" -always-overwrite
+
+# version_gt <a> <b>: whether macOS version a is newer than b.
+version_gt() {
+    local IFS=. i
+    local -a a b
+    read -r -a a <<< "$1"
+    read -r -a b <<< "$2"
+    for i in 0 1 2; do
+        if ((10#${a[i]:-0} > 10#${b[i]:-0})); then return 0; fi
+        if ((10#${a[i]:-0} < 10#${b[i]:-0})); then return 1; fi
+    done
+    return 1
+}
+
+# Nothing in the bundle may need a newer macOS than LSMinimumSystemVersion
+# says: macOS would let it install, then fail to load it.
+MIN_MACOS="$(plutil -extract LSMinimumSystemVersion raw -o - "${CONTENTS_DIR}/Info.plist")"
+NEWEST_MACOS="0"
+NEWEST_FILE=""
+while IFS= read -r -d '' file; do
+    while read -r minos; do
+        if version_gt "${minos}" "${NEWEST_MACOS}"; then
+            NEWEST_MACOS="${minos}"
+            NEWEST_FILE="${file#"${APP_DIR}"/}"
+        fi
+    done < <(otool -arch all -l "${file}" 2>/dev/null | awk '$1 == "minos" { print $2 }')
+done < <(find "${CONTENTS_DIR}" -type f \( -perm -u+x -o -name '*.dylib' \) -print0)
+echo "The newest macOS the bundle's code needs: ${NEWEST_MACOS} (${NEWEST_FILE}); Info.plist says ${MIN_MACOS}"
+if version_gt "${NEWEST_MACOS}" "${MIN_MACOS}"; then
+    echo "error: ${NEWEST_FILE} needs macOS ${NEWEST_MACOS}, newer than LSMinimumSystemVersion ${MIN_MACOS}" >&2
+    exit 1
+fi
 
 # --- Signing -----------------------------------------------------------------
 

@@ -155,10 +155,17 @@ when they aren't, as on forks:
 | `APPLE_API_KEY` | Base64 of an App Store Connect API key (`.p8`) with the Developer role, which `notarytool` signs in with |
 | `APPLE_API_KEY_ID` | That key's ID |
 | `APPLE_API_ISSUER` | The issuer ID shown on App Store Connect's Keys page |
+| `APPLE_HOST_PROFILE` | Optional. Base64 of the **Developer ID** provisioning profile for `app.nectarlink.desktop` with the **System Extension** capability, made for the certificate above. Without it the camera extension is in the app but macOS won't install it |
+| `APPLE_VCAM_PROFILE` | Optional. Base64 of a provisioning profile for `app.nectarlink.desktop.camera-extension`; the extension works without one |
 
-All five must be set, or none: with the certificate and key present the
-script runs with `REQUIRE_SIGNING=1`, so a rejected notarization fails the
-build instead of shipping an unsigned app. To sign on your own Mac, set
+`desktop/vcam/macos/README.md` says how to make the profiles. With
+`APPLE_HOST_PROFILE` set, the build fails rather than ship a camera
+extension the app can't install.
+
+The five signing secrets go together: the `macos` job stops when only some
+of them are set, or a profile is set without them. With all five, the script
+runs with `REQUIRE_SIGNING=1`, so a rejected notarization fails the build
+instead of shipping an unsigned app. To sign on your own Mac, set
 `SIGN_IDENTITY` (a `Developer ID Application: ...` name from `security
 find-identity -v -p codesigning`) and either `NOTARY_PROFILE` (made once with
 `xcrun notarytool store-credentials`) or the three `APPLE_API_*` variables,

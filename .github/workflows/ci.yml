@@ -324,11 +324,12 @@ jobs:
           "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop" --version
           ls "$MNT/NectarLink.app/Contents/Resources/"nectarlink_*.qm
           codesign --verify --deep --strict "$MNT/NectarLink.app"
-          # The phone-as-webcam camera extension.
+          test -x "$MNT/NectarLink.app/Contents/MacOS/nectarlink-agent"
+          # The phone-as-webcam camera extension, for this runner's chip like the app.
           EXT="$MNT/NectarLink.app/Contents/Library/SystemExtensions/app.nectarlink.desktop.camera-extension.systemextension"
           test -d "$EXT"
           codesign --verify --strict "$EXT"
-          [ "$(lipo -archs "$EXT/Contents/MacOS/app.nectarlink.desktop.camera-extension" | tr ' ' '\n' | sort | tr '\n' ' ')" = "arm64 x86_64 " ]
+          [ "$(lipo -archs "$EXT/Contents/MacOS/app.nectarlink.desktop.camera-extension")" = "arm64" ]
           hdiutil detach "$MNT" -quiet
           rmdir "$MNT"
 
