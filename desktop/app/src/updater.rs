@@ -373,20 +373,40 @@ pub fn set_machine_auto(on: bool, chosen: bool) {
 /// from its folder or managed by an external Linux package manager). Not on
 /// macOS yet: nothing there picks a Mac build or installs one, so a check
 /// would always say it's up to date.
+///
+/// On Linux the first call finds out how this copy was installed, which asks
+/// `pacman` and `rpm` and waits for them: keep it off the GUI thread, which
+/// reads [`can_update_known`] instead.
 pub fn can_update() -> bool {
     #[cfg(target_os = "linux")]
-    if detect_linux_install_kind() == LinuxInstallKind::ExternallyManaged {
+    if linux_install_kind() == LinuxInstallKind::ExternallyManaged {
         return false;
     }
+    installed_copy()
+}
+
+/// [`can_update`] without waiting: `None` while this Linux copy's install kind
+/// hasn't been found yet (it's found once, by the first [`can_update`] call).
+pub fn can_update_known() -> Option<bool> {
+    #[cfg(target_os = "linux")]
+    if LINUX_INSTALL_KIND.known().is_none() {
+        return None;
+    }
+    Some(can_update())
+}
+
+/// An installed copy, not a build run from its folder.
+fn installed_copy() -> bool {
     cfg!(any(windows, target_os = "linux"))
         && std::env::current_exe().is_ok_and(|exe| autostart::is_installed(&exe))
 }
 
 /// Explanation shown in Settings when this Linux copy is owned by a package
 /// manager NectarLink doesn't update itself (such as AUR/pacman, Nix or Flatpak).
+/// Like [`can_update`], the first call on Linux waits for the package managers.
 pub fn external_update_note() -> Option<String> {
     #[cfg(target_os = "linux")]
-    if detect_linux_install_kind() == LinuxInstallKind::ExternallyManaged {
+    if linux_install_kind() == LinuxInstallKind::ExternallyManaged {
         return Some(tr!("Updater", "Updates for this copy come from your package manager."));
     }
     None
@@ -401,20 +421,18 @@ pub fn can_install_unattended() -> bool {
 
 /// Checks soon after startup, then on the channel's schedule ([`check_every`])
 /// or sooner when asked ([`check_soon`]), while automatic checks are on.
+/// Whether this copy updates itself is found on that thread, never the caller's.
 pub fn start() {
-    if !can_update() {
-        // No update checks here, but the daily count and a report that
-        // couldn't be sent still go.
-        let _ = std::thread::Builder::new().name("reports".into()).spawn(|| {
+    let spawned = std::thread::Builder::new().name("updates".into()).spawn(|| {
+        if !can_update() {
+            // No update checks here, but the daily count and a report that
+            // couldn't be sent still go.
             std::thread::sleep(FIRST_CHECK);
             loop {
                 crate::bridge::report::follow_up();
                 std::thread::sleep(Duration::from_secs(6 * 3600));
             }
-        });
-        return;
-    }
-    let spawned = std::thread::Builder::new().name("updates".into()).spawn(|| {
+        }
         std::thread::sleep(FIRST_CHECK);
         loop {
             let checked = Instant::now();
@@ -637,7 +655,7 @@ fn install_suffixes() -> &'static [&'static str] {
 
 #[cfg(target_os = "linux")]
 fn install_suffixes() -> &'static [&'static str] {
-    linux_suffixes(detect_linux_install_kind())
+    linux_suffixes(linux_install_kind())
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
@@ -721,6 +739,41 @@ fn classify_linux_install(
     }
     // No package owns this copy: it came from the tarball, wherever it was unpacked.
     LinuxInstallKind::Tarball
+}
+
+/// A value found once, the first time it's asked for, and read without
+/// waiting from then on.
+#[cfg(any(target_os = "linux", test))]
+struct FoundOnce<T> {
+    cell: std::sync::OnceLock<T>,
+}
+
+#[cfg(any(target_os = "linux", test))]
+impl<T: Copy> FoundOnce<T> {
+    const fn new() -> Self {
+        Self { cell: std::sync::OnceLock::new() }
+    }
+
+    /// The value, found with `find` on the first call. Calls made while it's
+    /// being found wait for that one search instead of starting their own.
+    fn get_or_find(&self, find: impl FnOnce() -> T) -> T {
+        *self.cell.get_or_init(find)
+    }
+
+    /// The value if it has been found, without waiting.
+    fn known(&self) -> Option<T> {
+        self.cell.get().copied()
+    }
+}
+
+/// How this copy was installed, found once: the package manager queries
+/// behind it don't change while the app runs.
+#[cfg(target_os = "linux")]
+static LINUX_INSTALL_KIND: FoundOnce<LinuxInstallKind> = FoundOnce::new();
+
+#[cfg(target_os = "linux")]
+fn linux_install_kind() -> LinuxInstallKind {
+    LINUX_INSTALL_KIND.get_or_find(detect_linux_install_kind)
 }
 
 #[cfg(target_os = "linux")]
@@ -2192,6 +2245,52 @@ mod tests {
             ),
             LinuxInstallKind::Tarball
         );
+    }
+
+    #[test]
+    fn the_install_kind_is_found_once_and_then_read_without_waiting() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let found = FoundOnce::new();
+        let searches = AtomicUsize::new(0);
+        let find = || {
+            searches.fetch_add(1, Ordering::SeqCst);
+            LinuxInstallKind::ExternallyManaged
+        };
+        assert_eq!(found.known(), None, "nothing known before the first search");
+        assert_eq!(found.get_or_find(find), LinuxInstallKind::ExternallyManaged);
+        assert_eq!(found.get_or_find(|| LinuxInstallKind::Deb), LinuxInstallKind::ExternallyManaged);
+        assert_eq!(found.known(), Some(LinuxInstallKind::ExternallyManaged));
+        assert_eq!(searches.load(Ordering::SeqCst), 1, "the package managers are asked once");
+    }
+
+    #[test]
+    fn callers_at_the_same_moment_share_one_search() {
+        use std::sync::{
+            Barrier,
+            atomic::{AtomicUsize, Ordering},
+        };
+        let found = FoundOnce::new();
+        let searches = AtomicUsize::new(0);
+        let start = Barrier::new(4);
+        std::thread::scope(|scope| {
+            let kinds: Vec<_> = (0..4)
+                .map(|_| {
+                    scope.spawn(|| {
+                        start.wait();
+                        found.get_or_find(|| {
+                            searches.fetch_add(1, Ordering::SeqCst);
+                            std::thread::sleep(std::time::Duration::from_millis(50));
+                            LinuxInstallKind::Tarball
+                        })
+                    })
+                })
+                .collect();
+            for kind in kinds {
+                assert_eq!(kind.join().unwrap(), LinuxInstallKind::Tarball);
+            }
+        });
+        assert_eq!(searches.load(Ordering::SeqCst), 1);
+        assert_eq!(found.known(), Some(LinuxInstallKind::Tarball));
     }
 
     #[test]

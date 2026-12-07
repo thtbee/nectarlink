@@ -1228,6 +1228,23 @@ pub(crate) fn describe(error: &Error) -> String {
     }
 }
 
+/// Finds out whether this copy updates itself (on Linux, by asking the package
+/// managers), away from the GUI thread, and tells Settings.
+fn spawn_update_support_refresh(qt: CxxQtThread<qobject::AppController>) {
+    core_host::host().runtime.spawn_blocking(move || {
+        let can_update = crate::updater::can_update();
+        let note = crate::updater::external_update_note();
+        let _ = qt.queue(move |mut object| {
+            if *object.can_update() != can_update {
+                object.as_mut().set_can_update(can_update);
+            }
+            if let Some(note) = note {
+                object.as_mut().set_update_status(QString::from(&note));
+            }
+        });
+    });
+}
+
 fn spawn_data_retention_refresh(qt: CxxQtThread<qobject::AppController>) {
     core_host::host().runtime.spawn_blocking(move || {
         let summary = compute_data_retention_json();
@@ -1267,10 +1284,17 @@ impl cxx_qt::Initialize for qobject::AppController {
                 cxx_qt::ConnectionType::QueuedConnection,
             )
             .release();
-        self.as_mut().set_can_update(crate::updater::can_update());
+        // On Linux, whether this copy updates itself takes a package manager
+        // query: until it's answered, off this thread, it's taken to update.
+        let can_update = crate::updater::can_update_known();
+        self.as_mut().set_can_update(can_update.unwrap_or(true));
         self.as_mut().set_can_install_unattended(crate::updater::can_install_unattended());
-        if let Some(note) = crate::updater::external_update_note() {
-            self.as_mut().set_update_status(QString::from(&note));
+        if can_update.is_some() {
+            if let Some(note) = crate::updater::external_update_note() {
+                self.as_mut().set_update_status(QString::from(&note));
+            }
+        } else {
+            spawn_update_support_refresh(self.qt_thread());
         }
         self.as_mut().set_update_checked_at(crate::updater::last_checked() as f64);
         // Nothing downloading yet (0 would show an empty bar).
