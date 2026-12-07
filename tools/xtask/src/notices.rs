@@ -61,6 +61,8 @@ pub fn run(args: &[&str]) -> Result<()> {
     write_qt(&mut text, &root)?;
     write_fonts(&mut text, &root)?;
     write_icons(&mut text, &root)?;
+    let directshow_license = include_str!("../../../third_party/directshow-baseclasses/LICENSE");
+    writeln!(text, "\nMicrosoft DirectShow Base Classes\n\n{}", directshow_license.trim_end())?;
     writeln!(text, "\nRust crates ({} in this build)\n{}", crates.len(), "-".repeat(30))?;
     for c in &crates {
         writeln!(text, "\n{} {}  ·  {}", c.name, c.version, c.license)?;

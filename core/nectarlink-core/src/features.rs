@@ -1253,7 +1253,7 @@ pub const FEATURES: &[FeatureDef] = &[
             phone("camera.stream", Unlock::Permission(Permission::Camera)),
             desktop("camera.virtual", UPDATE),
             desktop("addon.vcam", Unlock::Addon("vcam")),
-            WindowsBuildAtLeast(22000),
+            WindowsBuildAtLeast(19041),
             DeviceToggle("webcam"),
         ],
         partial: None,
@@ -1611,14 +1611,14 @@ mod tests {
     fn old_systems_are_unsupported() {
         let phone =
             facts(DeviceKind::Phone, "android", "10", PowerLevel::Elevated, &["mirror.virtual_display"]);
-        let win10 = facts(
+        let old_windows = facts(
             DeviceKind::Desktop,
             "windows",
-            "10.0.19045",
+            "10.0.18363",
             PowerLevel::NotApplicable,
             &["camera.virtual", "addon.vcam"],
         );
-        let m = matrix_with(&phone, &win10, &HashMap::new());
+        let m = matrix_with(&phone, &old_windows, &HashMap::new());
         assert_eq!(
             m.state("mirroring.app_windows"),
             Some(FeatureState::Unsupported { reason: UnsupportedReason::AndroidTooOld { needs: 11 } })
@@ -1627,13 +1627,13 @@ mod tests {
         caps.push("camera.stream");
         let m = matrix_with(
             &facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &caps),
-            &win10,
+            &old_windows,
             &HashMap::new(),
         );
         assert_eq!(
             m.state("camera.webcam"),
             Some(FeatureState::Unsupported {
-                reason: UnsupportedReason::WindowsTooOld { needs_build: 22000 }
+                reason: UnsupportedReason::WindowsTooOld { needs_build: 19041 }
             })
         );
     }
@@ -1655,6 +1655,25 @@ mod tests {
             matrix_with(&phone, &pc, &HashMap::new()).state("calls.audio"),
             Some(FeatureState::Unsupported { reason: UnsupportedReason::NotOnThisDevice })
         );
+    }
+
+    #[test]
+    fn windows_10_webcam_uses_the_addon_capability() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("camera.stream");
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &caps);
+        for addon in [false, true] {
+            let caps: &[&str] = if addon { &["camera.virtual", "addon.vcam"] } else { &["camera.virtual"] };
+            let desktop =
+                facts(DeviceKind::Desktop, "windows", "10.0.19045", PowerLevel::NotApplicable, caps);
+            let matrix = matrix_with(&phone, &desktop, &HashMap::new());
+            let expected = if addon {
+                FeatureState::Available
+            } else {
+                locked(UpgradeAction::EnableAddon("vcam"), Effort::Minutes(1))
+            };
+            assert_eq!(matrix.state("camera.webcam"), Some(expected));
+        }
     }
 
     #[test]
