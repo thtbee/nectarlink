@@ -164,7 +164,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="nectarlink" android:host="pair" />
             </intent-filter>
-            <!-- Long-pressing the Send clipboard QS tile opens the app. -->
+            <!-- Long-pressing a Quick Settings tile (Send clipboard) opens the app. -->
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
@@ -269,9 +269,6 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.ACTIVE_TILE"
-                android:value="true" />
         </service>
 
         <service

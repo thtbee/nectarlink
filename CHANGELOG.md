@@ -555,6 +555,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The Send clipboard tile opens NectarLink on a long press and says when no PC is connected.**
+  Long-pressing it in Quick Settings opened nothing, and it looked the same with or without a PC.
+  It now opens the app and reads **Not connected** under its name while no PC is (Android 10+).
+  Thanks to [@m-uvex](https://github.com/m-uvex) ([#1194](https://github.com/thtbee/nectarlink/pull/1194)).
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to
