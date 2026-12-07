@@ -112,7 +112,9 @@ Card {
     }
     // Floating surfaces (such as the tray flyout) keep rendering even when unactivated.
     property bool alwaysActive: false
-    padding: showExpandedControls ? 14 : 12
+    // Bare (#1172): the player is the whole content of its own Now playing
+    // card, so it lines up with the card's title instead of insetting again.
+    padding: bare ? 0 : (showExpandedControls ? 14 : 12)
     radius: embeddedInHero ? 22 : Theme.radiusLg
 
     readonly property bool windowShown: Window.window !== null
@@ -133,10 +135,14 @@ Card {
     Accessible.role: Accessible.Grouping
     Accessible.name: trackSummary
 
-    color: embeddedInHero
+    // Inside the phone card it's a glass panel on the hero colours; on its own
+    // card (bare) it takes that card's surface and paints nothing behind itself.
+    color: bare
+        ? "transparent"
+        : embeddedInHero
         ? Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, Theme.glass ? (Theme.dark ? 0.46 : 0.56) : (Theme.dark ? 0.52 : 0.68))
         : Theme.cardColor
-    border.width: embeddedInHero ? (Theme.glass ? 1 : 0) : (Theme.graphite || Theme.ambientBlurActive ? 1 : 0)
+    border.width: bare ? 0 : embeddedInHero ? (Theme.glass ? 1 : 0) : (Theme.graphite || Theme.ambientBlurActive ? 1 : 0)
     border.color: embeddedInHero
         ? Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.34)
         : Theme.cardBorder
@@ -157,7 +163,9 @@ Card {
         height: card.height
         z: 0
         objectName: "cardArtBackdrop"
-        visible: card.art.length > 0 && cardArtBg.status === Image.Ready && !Theme.graphite && !card.plain
+        // Not on a bare player: the glow would draw a second, tinted card
+        // inside the one it sits on.
+        visible: card.art.length > 0 && cardArtBg.status === Image.Ready && !Theme.graphite && !card.plain && !card.bare
         opacity: Theme.dark ? 0.38 : 0.26
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 320 } }
 

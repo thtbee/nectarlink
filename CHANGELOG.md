@@ -563,6 +563,10 @@ change things that need a step from you, and its notes say so.
   was picked up and dropped with the keyboard, on every phone using that layout. The left edge is
   now saved like any other column. A card that already moved needs putting back once. Thanks to
   [@jed84](https://github.com/jed84) ([#1196](https://github.com/thtbee/nectarlink/issues/1196)).
+- **Now playing on Home matches its card.** As a card of its own, the player no longer paints a
+  second, slightly darker card inside it, in every theme. Inside the phone card it keeps its glass
+  panel. Thanks to [@jed84](https://github.com/jed84)
+  ([#1172](https://github.com/thtbee/nectarlink/issues/1172)).
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to
