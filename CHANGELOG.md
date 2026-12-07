@@ -594,6 +594,10 @@ change things that need a step from you, and its notes say so.
   longer waits for it forever, and a crash like this now notes how many threads and how much memory
   the app held, so the report shows whether NectarLink or the PC ran short
   ([#1222](https://github.com/thtbee/nectarlink/issues/1222)).
+- **A call whose sound moved to a PC comes back to the phone as soon as the link drops.** It
+  stayed silent for about 15 seconds before. The phone now takes the call sound back the moment the
+  PC goes offline, or when the PC's microphone stops arriving. Thanks to
+  [@farfromrefug](https://github.com/farfromrefug) ([#1208](https://github.com/thtbee/nectarlink/pull/1208)).
 - **The PC app no longer crashes now and then while a phone is connected.** Checking whether the PC's
   Wi-Fi and Bluetooth were on, for the phone's Deck, set Windows' COM up and took it down again each
   time. When that took down the last of it, the radios' cached connection to Windows pointed at code
