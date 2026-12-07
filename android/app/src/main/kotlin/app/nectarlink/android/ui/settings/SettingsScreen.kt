@@ -114,7 +114,6 @@ import app.nectarlink.android.ui.remote.PcMirrorFrameRateChoices
 import app.nectarlink.android.ui.remote.PcMirrorResolutionChoices
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.Tokens
-import app.nectarlink.android.ui.theme.glassModalBlur
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.liquidGlassCard
 import app.nectarlink.android.ui.theme.customHomeCardColors
@@ -196,7 +195,6 @@ fun SettingsScreen(
     var settingsQuery by rememberSaveable { mutableStateOf("") }
     var searchJump by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val isGlass = LocalGlassTheme.current
-    val anyDialogOpen = confirmUnpair != null || confirmClearEverything || confirmQuit
 
     val categories = remember {
         listOf(
@@ -280,7 +278,7 @@ fun SettingsScreen(
 
     LazyColumn(
         state = listState,
-        modifier = modifier.glassModalBlur(isGlass && anyDialogOpen),
+        modifier = modifier,
         contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -2462,7 +2460,6 @@ private fun Section(
                     cornerRadius = if (isGlass) 24.dp else 16.dp,
                     isGlass = isGlass,
                     baseColor = if (highlighted) scheme.secondaryContainer else scheme.surfaceContainer,
-                    tintColor = scheme.primary,
                     outlineColor = when {
                         highlighted -> scheme.primary
                         isGlass -> scheme.outlineVariant

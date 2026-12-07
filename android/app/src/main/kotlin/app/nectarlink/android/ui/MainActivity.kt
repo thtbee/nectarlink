@@ -1086,7 +1086,6 @@ private fun App(
                             Tab.Home -> saveableStateHolder.SaveableStateProvider("tab_home") {
                                 HomeScreen(
                                     state = state,
-                                    showNowPlaying = showNowPlaying,
                                     crashCard = crashCard?.let { card ->
                                         {
                                             val context = LocalContext.current
@@ -1443,7 +1442,6 @@ private fun FloatingBottomPillDock(
                             cornerRadius = 30.dp,
                             isGlass = false,
                             baseColor = baseFill,
-                            tintColor = scheme.primary,
                             outlineColor = rimColor,
                         )
                     },
