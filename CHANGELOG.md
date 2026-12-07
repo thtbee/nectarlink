@@ -564,6 +564,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **AI agents no longer receive notifications from hidden apps.** `DesktopHost::notifications` now
+  filters out `AppRule::Hidden` apps so `notifications.list` matches what NectarLink displays.
 - **A narrow Now playing never cuts off its Phone / PC switch.** With every button showing in its
   header, the switch was cut off under them. When it gets tight, **Play on phone** and the artwork
   colours button now step aside first. Thanks to [@liqianlong441](https://github.com/liqianlong441)
