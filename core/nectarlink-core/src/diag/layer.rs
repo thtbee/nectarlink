@@ -16,10 +16,14 @@
 //! All text written, the message included, goes through [`redact::text`]
 //! first. The message is meant to be fixed text; one that's built from
 //! values is still written, minus folders and addresses.
+//!
+//! [`RedactedLayer`] writes the same text to a platform log (logcat), which
+//! other apps and adb can read.
 
 use std::{
     error::Error,
     fmt::{self, Write as _},
+    io::Write as _,
     sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -28,7 +32,7 @@ use tracing::{
     Event, Level, Subscriber,
     field::{Field, Visit},
 };
-use tracing_subscriber::{Layer, layer::Context};
+use tracing_subscriber::{Layer, fmt::MakeWriter, layer::Context};
 
 use super::{redact, ring::RingLog};
 
@@ -80,20 +84,59 @@ impl RingLayer {
 
 impl<S: Subscriber> Layer<S> for RingLayer {
     fn on_event(&self, event: &Event<'_>, _ctx: Context<'_, S>) {
-        let meta = event.metadata();
         let mut line = String::with_capacity(128);
         write_time(&mut line, SystemTime::now());
-        let _ = write!(line, " {} {}:", level_letter(*meta.level()), meta.target());
-        let mut fields = Fields { ours: is_ours(meta.target()), message: None, rest: String::new() };
-        event.record(&mut fields);
-        if let Some(message) = fields.message {
-            line.push(' ');
-            line.push_str(&message);
-        }
-        line.push_str(&fields.rest);
+        let _ = write!(line, " {} ", level_letter(*event.metadata().level()));
+        write_event(&mut line, event);
         line.push('\n');
         self.ring.append(line.as_bytes());
     }
+}
+
+/// Writes events to a platform log (logcat on Android) as the activity log
+/// writes them, minus the time and level, which the platform log keeps
+/// itself: the same fields hidden and the same text redacted. Other apps
+/// with log access, and anyone with adb, can read a platform log.
+#[derive(Debug)]
+pub struct RedactedLayer<W> {
+    writer: W,
+}
+
+impl<W> RedactedLayer<W> {
+    /// Writes each event to a writer from `writer`, made for that event (so
+    /// one that sets the log priority from the level can).
+    pub fn new(writer: W) -> RedactedLayer<W> {
+        RedactedLayer { writer }
+    }
+}
+
+impl<S, W> Layer<S> for RedactedLayer<W>
+where
+    S: Subscriber,
+    W: for<'a> MakeWriter<'a> + 'static,
+{
+    fn on_event(&self, event: &Event<'_>, _ctx: Context<'_, S>) {
+        let mut line = String::with_capacity(128);
+        write_event(&mut line, event);
+        line.push('\n');
+        // Android's writer sends the line when it's dropped; flushing it as
+        // well would send it twice.
+        let _ = self.writer.make_writer_for(event.metadata()).write_all(line.as_bytes());
+    }
+}
+
+/// Writes `target: message fields` for `event`, with text fields hidden or
+/// redacted as the module docs say.
+fn write_event(line: &mut String, event: &Event<'_>) {
+    let target = event.metadata().target();
+    let _ = write!(line, "{target}:");
+    let mut fields = Fields { ours: is_ours(target), message: None, rest: String::new() };
+    event.record(&mut fields);
+    if let Some(message) = fields.message {
+        line.push(' ');
+        line.push_str(&message);
+    }
+    line.push_str(&fields.rest);
 }
 
 /// Whether `target` is NectarLink's own code, whose field names follow
@@ -243,6 +286,50 @@ mod tests {
         let subscriber = tracing_subscriber::registry().with(RingLayer::new(ring.clone()));
         tracing::subscriber::with_default(subscriber, f);
         fs::read_to_string(&ring.files()[0]).unwrap()
+    }
+
+    /// What a [`RedactedLayer`] gives the platform log.
+    fn platform_logged(f: impl FnOnce()) -> String {
+        #[derive(Clone, Default)]
+        struct Captured(Arc<std::sync::Mutex<Vec<u8>>>);
+        impl std::io::Write for Captured {
+            fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(buf);
+                Ok(buf.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let captured = Captured::default();
+        let writer = captured.clone();
+        let subscriber = tracing_subscriber::registry().with(RedactedLayer::new(move || writer.clone()));
+        tracing::subscriber::with_default(subscriber, f);
+        String::from_utf8(captured.0.lock().unwrap().clone()).unwrap()
+    }
+
+    #[test]
+    fn the_platform_log_gets_the_activity_logs_redacted_text() {
+        let emit = || {
+            tracing::warn!(
+                target: "nectarlink_core::canary",
+                title = "CANARY-NOTE Mum",
+                peer = "ybndrfg8",
+                count = 3,
+                "posted to 203.0.113.77:53319"
+            );
+            tracing::warn!(target: "iroh::canary", path = "CANARY-THIRD-PARTY", "library line");
+        };
+        let platform = platform_logged(emit);
+        for marker in ["CANARY-", "Mum", "203.0.113.77"] {
+            assert!(!platform.contains(marker), "{marker} reached the platform log:\n{platform}");
+        }
+        assert!(platform.contains("title=<hidden>"), "{platform}");
+        assert!(platform.contains("peer=ybndrfg8 count=3"), "{platform}");
+        // The activity log's lines, without their time and level.
+        let ring = logged(emit);
+        let bodies: Vec<&str> = ring.lines().filter_map(|line| line.splitn(3, ' ').nth(2)).collect();
+        assert_eq!(platform.lines().collect::<Vec<_>>(), bodies);
     }
 
     /// Personal details the way real code tends to log them by mistake: none
