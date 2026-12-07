@@ -66,6 +66,9 @@ struct State {
     phones: HashMap<DeviceId, Phone>,
     /// The phones asked on their current connection.
     asked: HashSet<DeviceId>,
+    /// The session each phone was asked on, so a new path or round-trip
+    /// time on the same session doesn't ask (and make it read) again.
+    asked_on: HashMap<DeviceId, u64>,
     /// The custom picture on disk.
     custom: Option<PathBuf>,
     /// Whether the files on disk were looked for.
@@ -277,6 +280,9 @@ fn ask(device: DeviceId) {
     if !with(|s| s.asked.insert(device)) {
         return;
     }
+    if let Some(epoch) = node.session_epoch(&device) {
+        with(|s| s.asked_on.insert(device, epoch));
+    }
     // Asked again, so a reason given before (Photos off, a live wallpaper)
     // isn't shown as if it were still so.
     with(|s| {
@@ -378,17 +384,30 @@ fn arrived(device: DeviceId, sent: &Wallpaper) {
     }
 }
 
+/// Whether `device` was asked on the session numbered `epoch` and still counts as asked.
+fn asked_on_session(device: DeviceId, epoch: u64) -> bool {
+    with(|s| s.asked.contains(&device) && s.asked_on.get(&device) == Some(&epoch))
+}
+
 /// Follows the core: phones coming online are asked, unpaired ones forgotten.
 pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::Wallpaper { device, wallpaper } => arrived(*device, wallpaper),
         NodeEvent::LinkChanged { device, link } => {
-            // A new connection: the phone forgot it was asked.
-            with(|s| s.asked.remove(device));
-            if matches!(link, LinkState::Online { .. }) && mode_is(WALLPAPER) {
-                ask(*device);
-            } else {
-                changed();
+            // Another path on the same session: the phone still watches, and
+            // asking again would only make it read and send the picture anew.
+            let epoch = matches!(link, LinkState::Online { .. })
+                .then(|| core_host::node().and_then(|node| node.session_epoch(device)))
+                .flatten();
+            let same_session = epoch.is_some_and(|epoch| asked_on_session(*device, epoch));
+            if !same_session {
+                // A new connection: the phone forgot it was asked.
+                with(|s| s.asked.remove(device));
+                if matches!(link, LinkState::Online { .. }) && mode_is(WALLPAPER) {
+                    ask(*device);
+                } else {
+                    changed();
+                }
             }
         }
         // What the phone offers, or this PC's switches for it, changed.
@@ -553,6 +572,21 @@ fn clear_dir(dir: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_new_session_asks_the_phone_again() {
+        // Its own device, so other tests sharing the state don't interfere.
+        let device = DeviceId([0xA7; 32]);
+        with(|s| {
+            s.asked.insert(device);
+            s.asked_on.insert(device, 4);
+        });
+        assert!(asked_on_session(device, 4), "a new path on the same session isn't news");
+        assert!(!asked_on_session(device, 5), "a new session asks again");
+        with(|s| s.asked.remove(&device));
+        assert!(!asked_on_session(device, 4), "a phone not asked any more is asked again");
+        with(|s| s.asked_on.remove(&device));
+    }
 
     fn jpeg(fill: u8) -> Vec<u8> {
         let mut bytes = vec![0xFF, 0xD8, 0xFF, 0xE0];
