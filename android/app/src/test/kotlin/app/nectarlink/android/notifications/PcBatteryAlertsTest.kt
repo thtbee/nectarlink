@@ -3,6 +3,7 @@ package app.nectarlink.android.notifications
 
 import app.nectarlink.android.notifications.PcBatteryAlerts.Action
 import app.nectarlink.android.notifications.PcBatteryAlerts.FULL_AT
+import app.nectarlink.android.notifications.PcBatteryAlerts.FULL_DROP
 import app.nectarlink.android.notifications.PcBatteryAlerts.LOW_AT
 import app.nectarlink.android.notifications.PcBatteryAlerts.RECOVERY
 import app.nectarlink.android.notifications.PcBatteryAlerts.Watch
@@ -56,6 +57,20 @@ class PcBatteryAlertsTest {
         assertEquals(Action.AlertFull, decide(FULL_AT, powered = true, watch))
         assertEquals(Action.Nothing, decide(FULL_AT, powered = true, watch))
         assertEquals(Action.Clear, decide(FULL_AT, powered = false, watch))
+        assertEquals(Action.AlertFull, decide(FULL_AT, powered = true, watch))
+    }
+
+    @Test
+    fun aFullBatteryDriftingOnItsChargerIsSaidOnce() {
+        val watch = Watch()
+        assertEquals(Action.Nothing, decide(90, powered = true, watch))
+        assertEquals(Action.AlertFull, decide(FULL_AT, powered = true, watch))
+        // Trickle charging: 99, 100, 98, 100 for hours, said once, never cleared.
+        for (level in listOf(99, FULL_AT, 98, FULL_AT, 96, FULL_AT)) {
+            assertEquals("at $level", Action.Nothing, decide(level, powered = true, watch))
+        }
+        // Falling well below full on the charger (a heavy load) makes the next full news.
+        assertEquals(Action.Clear, decide(FULL_AT - FULL_DROP, powered = true, watch))
         assertEquals(Action.AlertFull, decide(FULL_AT, powered = true, watch))
     }
 }
