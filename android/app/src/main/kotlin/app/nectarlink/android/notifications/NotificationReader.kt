@@ -54,7 +54,7 @@ internal class NotificationReader(private val context: Context) {
         val content = content(n, messaging) ?: return null
         val silent = isSilent(sbn, ranking) ||
             (update && (n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0 || live != null))
-        val whenMs = notificationWhenMs(n.`when`, sbn.postTime)
+        val whenMs = notificationWhenMs(n.`when`, sbn.postTime, chronometer = live?.chronometer == true)
         val conversation = extractConversation(sbn, n, content.title, messaging)
         return Mirrored(
             key = sbn.key,
@@ -608,11 +608,23 @@ internal class NotificationReader(private val context: Context) {
         }
 
         /**
-         * Prefers the notification's own timestamp when present: apps like Telegram
-         * re-post unread `FLAG_ONLY_ALERT_ONCE` notifications hours later with a new
-         * `sbn.postTime` while keeping `notification.when` at the original message time (#1124).
+         * When the notification happened. Apps like Telegram re-post unread
+         * `FLAG_ONLY_ALERT_ONCE` notifications hours later with a new `sbn.postTime`
+         * while keeping `notification.when` at the message's time (#1124), so the
+         * app's own time is preferred, but only when it isn't in the future: a
+         * calendar or reminder can set `when` to an event still to come, which would
+         * sort it above newer posts. A chronometer's `when` is its start or end and
+         * is kept whatever it is.
          */
-        internal fun notificationWhenMs(notificationWhen: Long, postTime: Long): Long =
-            if (notificationWhen > 0L) notificationWhen else postTime
+        internal fun notificationWhenMs(notificationWhen: Long, postTime: Long, chronometer: Boolean = false): Long =
+            when {
+                notificationWhen <= 0L -> postTime
+                chronometer -> notificationWhen
+                notificationWhen <= postTime + WHEN_SLACK_MS -> notificationWhen
+                else -> postTime
+            }
+
+        /** How far ahead of its post time an app's own time may be (clock skew between app and system). */
+        private const val WHEN_SLACK_MS = 60_000L
     }
 }
