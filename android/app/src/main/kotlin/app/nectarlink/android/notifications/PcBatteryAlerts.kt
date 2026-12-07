@@ -35,6 +35,13 @@ object PcBatteryAlerts {
     /** How far above [LOW_AT] it has to charge before a new low is news. */
     internal const val RECOVERY = 10
 
+    /**
+     * How far below [FULL_AT] it has to fall, still plugged in, before a new full
+     * is news: trickle charging and laptops holding their charge drift 100, 99,
+     * 100 for hours.
+     */
+    internal const val FULL_DROP = 5
+
     /** Per-device alert state, kept until the device recovers or unpairs. */
     internal data class Watch(
         var toldLow: Boolean = false,
@@ -52,7 +59,8 @@ object PcBatteryAlerts {
      * - Low and unplugged alerts once (even right after connecting) until
      *   plugged in or charged past [LOW_AT] + [RECOVERY].
      * - Full while charging alerts once after connecting (an already-full
-     *   device on first report isn't news) until unplugged or below [FULL_AT].
+     *   device on first report isn't news) until unplugged or down [FULL_DROP]
+     *   from [FULL_AT].
      */
     internal fun decide(level: Int, powered: Boolean, watch: Watch): Action {
         val low = !powered && level <= LOW_AT
@@ -64,7 +72,7 @@ object PcBatteryAlerts {
                 cleared = true
             }
         }
-        if (!powered || level < FULL_AT) {
+        if (!powered || level <= FULL_AT - FULL_DROP) {
             if (watch.toldFull) {
                 watch.toldFull = false
                 cleared = true
