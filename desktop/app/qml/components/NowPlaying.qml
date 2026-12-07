@@ -99,17 +99,27 @@ Card {
     readonly property bool plain: Preferences.mediaSolidColour
 
     // Default layout (#1106): compact, extra controls without volume, or full.
-    // Users can expand/collapse at any time with the header chevron.
+    // `expanded` is what the card opens to: the layout, or the parent's own
+    // binding (Home opens the player on a large card). The header chevron
+    // flips what shows until that or the layout changes again, and never
+    // writes `expanded`, so the parent's binding keeps working.
     property bool expanded: Preferences.mediaLayout === "full"
-    readonly property bool controlsOnly: !expanded && Preferences.mediaLayout === "controls"
-    readonly property bool showExpandedControls: expanded || controlsOnly
-    readonly property bool showVolumeBar: expanded
+    // The chevron's choice, or null to follow `expanded`.
+    property var expandedChoice: null
+    readonly property bool expandedShown: expandedChoice !== null ? expandedChoice : expanded
+    function toggleExpanded() {
+        expandedChoice = !expandedShown
+    }
+    onExpandedChanged: expandedChoice = null
     Connections {
         target: Preferences
         function onMediaLayoutChanged() {
-            card.expanded = Preferences.mediaLayout === "full"
+            card.expandedChoice = null
         }
     }
+    readonly property bool controlsOnly: !expandedShown && Preferences.mediaLayout === "controls"
+    readonly property bool showExpandedControls: expandedShown || controlsOnly
+    readonly property bool showVolumeBar: expandedShown
     // Floating surfaces (such as the tray flyout) keep rendering even when unactivated.
     property bool alwaysActive: false
     // Bare (#1172): the player is the whole content of its own Now playing
@@ -614,12 +624,12 @@ Card {
                     objectName: "expandMediaBtn"
                     width: 32; height: 32
                     iconSize: Theme.iconMd
-                    iconPath: card.expanded ? Icons.chevronUp : Icons.chevronDown
+                    iconPath: card.expandedShown ? Icons.chevronUp : Icons.chevronDown
                     iconColor: Theme.surfaceContentVariant
                     label: Preferences.mediaLayout === "controls"
-                        ? (card.expanded ? qsTr("Hide volume") : qsTr("Show volume"))
-                        : (card.expanded ? qsTr("Compact player") : qsTr("More controls"))
-                    onClicked: card.expanded = !card.expanded
+                        ? (card.expandedShown ? qsTr("Hide volume") : qsTr("Show volume"))
+                        : (card.expandedShown ? qsTr("Compact player") : qsTr("More controls"))
+                    onClicked: card.toggleExpanded()
                 }
             }
         }
@@ -822,12 +832,12 @@ Card {
                 Accessible.role: Accessible.Button
                 Accessible.name: card.canOpenSourceApp
                     ? card.openAppLabel
-                    : (card.expanded ? qsTr("Compact player") : qsTr("More controls"))
-                Accessible.onPressAction: card.canOpenSourceApp ? card.openSourceApp() : (card.expanded = !card.expanded)
+                    : (card.expandedShown ? qsTr("Compact player") : qsTr("More controls"))
+                Accessible.onPressAction: card.canOpenSourceApp ? card.openSourceApp() : card.toggleExpanded()
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler {
                     gesturePolicy: TapHandler.ReleaseWithinBounds
-                    onTapped: card.canOpenSourceApp ? card.openSourceApp() : (card.expanded = !card.expanded)
+                    onTapped: card.canOpenSourceApp ? card.openSourceApp() : card.toggleExpanded()
                 }
             }
 

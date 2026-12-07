@@ -34,6 +34,9 @@ Item {
     SignalSpy { id: moved; target: card; signalName: "playerMoved" }
     SignalSpy { id: sourcePicked; target: card; signalName: "sourceSelected" }
 
+    // Stands in for Home, which opens the player on a large card.
+    property bool bigCard: false
+
     // The page behind the card: counts the wheel turns that reach it.
     MouseArea {
         id: behind
@@ -108,11 +111,11 @@ Item {
             card.app = "AIMP"
             card.title = "Song"
             card.artist = "Artist"
-            card.expanded = false
+            card.expandedChoice = null
+            card.expanded = Qt.binding(() => Preferences.mediaLayout === "full")
             card.pcPlayers = []
             card.duration = -1
             card.position = -1
-            card.expanded = false
         }
 
         // The card's height animates; give it time to settle.
@@ -467,6 +470,44 @@ Item {
             Preferences.mediaLayout = "full"
             waitForRendering(card)
             verify(expanded.visible && volumeRow.visible, "Full layout opens with volume bar")
+        }
+
+        // A layout change and the chevron leave the parent's binding of
+        // `expanded` in place: resizing the Home card still opens and closes
+        // the player afterwards.
+        function test_layout_change_keeps_the_parents_expanded_binding() {
+            root.bigCard = false
+            card.expanded = Qt.binding(() => root.bigCard || Preferences.mediaLayout === "full")
+            const volumeRow = root.findByObjectName("mediaVolumeRow")
+            verify(volumeRow !== null)
+            verify(!card.expandedShown)
+
+            Preferences.mediaLayout = "full"
+            verify(card.expandedShown, "the Full layout opens the player")
+            Preferences.mediaLayout = "compact"
+            verify(!card.expandedShown)
+
+            root.bigCard = true
+            verify(card.expanded && card.expandedShown, "a large card still opens the player")
+            waitForRendering(card)
+            verify(volumeRow.visible)
+            root.bigCard = false
+            verify(!card.expanded && !card.expandedShown, "and a smaller one closes it")
+
+            // The chevron flips what shows without writing `expanded`...
+            card.toggleExpanded()
+            verify(card.expandedShown)
+            verify(!card.expanded)
+            // ...and the next resize applies again.
+            root.bigCard = true
+            verify(card.expandedShown)
+            card.toggleExpanded()
+            verify(!card.expandedShown)
+            root.bigCard = false
+            verify(!card.expandedShown)
+            root.bigCard = true
+            verify(card.expandedShown, "the binding still drives the card")
+            root.bigCard = false
         }
 
         // #1109: Active player at bottom places other players above it in list view.
