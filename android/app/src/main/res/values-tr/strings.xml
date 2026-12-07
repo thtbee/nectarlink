@@ -1517,6 +1517,8 @@
     <string name="update_done_text">Açmak için dokunun. Bilgisayarlarınız kendiliğinden yeniden bağlanır.</string>
     <string name="update_auto_title">Güncellemeleri otomatik kur</string>
     <string name="update_auto_text">GitHub\'daki yeni sürümler arka planda kurulur.</string>
+    <string name="update_check_auto_title">Güncellemeleri otomatik denetle</string>
+    <string name="update_check_auto_text">GitHub\'da günde bir kez, Nightly\'de altı saatte bir yeni sürüm arar.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Güncelleme kanalı</string>
@@ -1708,7 +1710,7 @@
     <string name="crash_card_sent">Teşekkürler, çökme raporu gönderildi</string>
     <string name="crash_card_title">NectarLink beklenmedik şekilde kapandı</string>
     <string name="crash_card_failed">Çökme raporu gönderilemedi. Başka bir yolla göndermek için Önce bak\'ı kullan.</string>
-    <string name="crash_card_body">Çökme raporu sorunu düzeltmeye yardım eder. NectarLink\'in neresinde olduğunu ve hangi sürümleri kullandığını söyler, kişisel bir şey içermez.</string>
+    <string name="crash_card_body">Çökme raporu sorunu düzeltmeye yardım eder. GitHub\'da herkese açık bir issue olur; NectarLink\'in neresinde olduğunu, cihazlarının sürümlerini, sistemlerini ve modellerini, denetimlerinin sonuçlarını ve özelliklerin nasıl çalıştığını içerir.</string>
     <string name="crash_card_look">Önce bak</string>
     <string name="crash_card_off">Çökmeler hakkında sorma</string>
     <string name="crash_card_fixed">Bu çökme NectarLink %1$s sürümünde düzeltildi. Düzeltmeyi almak için güncelle.</string>

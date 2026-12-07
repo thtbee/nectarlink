@@ -389,9 +389,7 @@ pub fn can_update() -> bool {
 /// hasn't been found yet (it's found once, by the first [`can_update`] call).
 pub fn can_update_known() -> Option<bool> {
     #[cfg(target_os = "linux")]
-    if LINUX_INSTALL_KIND.known().is_none() {
-        return None;
-    }
+    LINUX_INSTALL_KIND.known()?;
     Some(can_update())
 }
 

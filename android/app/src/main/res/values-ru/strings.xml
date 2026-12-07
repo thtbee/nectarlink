@@ -1394,6 +1394,8 @@
     <string name="update_done_text">Нажмите, чтобы открыть. ПК переподключатся сами.</string>
     <string name="update_auto_title">Устанавливать обновления автоматически</string>
     <string name="update_auto_text">Новые версии с GitHub устанавливаются в фоне.</string>
+    <string name="update_check_auto_title">Проверять обновления автоматически</string>
+    <string name="update_check_auto_text">Ищет новую версию на GitHub раз в день, а на канале Nightly каждые шесть часов.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Канал обновлений</string>
@@ -1581,7 +1583,7 @@
     <string name="crash_card_sent">Спасибо, отчёт о сбое отправлен</string>
     <string name="crash_card_title">NectarLink неожиданно закрылся</string>
     <string name="crash_card_failed">Не удалось отправить отчёт о сбое. Нажмите «Сначала посмотреть», чтобы отправить его иначе.</string>
-    <string name="crash_card_body">Отчёт о сбое помогает его исправить. В нём только то, где в NectarLink произошёл сбой и какие версии вы используете, ничего личного.</string>
+    <string name="crash_card_body">Отчёт о сбое помогает его исправить. Он публикуется как открытый issue на GitHub: где в NectarLink произошёл сбой, версии, системы и модели ваших устройств, результаты их проверок и как работали функции.</string>
     <string name="crash_card_look">Сначала посмотреть</string>
     <string name="crash_card_off">Не спрашивать о сбоях</string>
     <string name="crash_card_fixed">Этот сбой исправлен в NectarLink %1$s. Обновитесь, чтобы получить исправление.</string>

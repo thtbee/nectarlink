@@ -1510,6 +1510,8 @@
     <string name="update_done_text">タップして開きます。PCは自動的に再接続されます。</string>
     <string name="update_auto_title">アップデートを自動的にインストールする</string>
     <string name="update_auto_text">GitHubからの新バージョンはバックグラウンドでインストールされます。</string>
+    <string name="update_check_auto_title">アップデートを自動的に確認する</string>
+    <string name="update_check_auto_text">GitHubで新しいバージョンを1日1回（Nightlyでは6時間ごとに）確認します。</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">更新チャネル</string>
@@ -1699,7 +1701,7 @@
     <string name="crash_card_sent">ありがとうございます。クラッシュレポートを送信しました</string>
     <string name="crash_card_title">NectarLink が予期せず終了しました</string>
     <string name="crash_card_failed">クラッシュレポートを送信できませんでした。「先に確認」から別の方法で送ってください。</string>
-    <string name="crash_card_body">クラッシュレポートは修正に役立ちます。NectarLink のどこで起きたかと使用中のバージョンだけで、個人的な情報は含まれません。</string>
+    <string name="crash_card_body">クラッシュレポートは修正に役立ちます。GitHub の公開 Issue として投稿され、NectarLink のどこで起きたか、お使いのデバイスのバージョン・システム・機種、チェック結果、各機能の動作状況が含まれます。</string>
     <string name="crash_card_look">先に確認</string>
     <string name="crash_card_off">クラッシュについて尋ねない</string>
     <string name="crash_card_fixed">このクラッシュは NectarLink %1$s で修正されています。アップデートして修正を適用してください。</string>

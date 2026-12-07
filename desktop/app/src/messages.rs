@@ -532,6 +532,7 @@ pub struct View {
     /// Marking a conversation unread here marks it on the phone too: the phone offers
     /// `sms.mark_unread` and the user turned on syncing the read state.
     pub unread_syncs: bool,
+    pub archived_threads: Value,
     pub available_apps: Value,
     pub has_chat_threads: bool,
     pub current_is_chat: bool,
@@ -580,11 +581,13 @@ pub fn view() -> View {
         // What was deleted or marked unread here (not on the phone).
         let local = s.device.map(messages_local::read).unwrap_or_default();
         let mut combined: Vec<(i64, String, Value)> = Vec::new();
+        let mut archived_combined: Vec<(i64, String, Value)> = Vec::new();
         if app_filter.is_empty() || app_filter == "sms" {
             for t in &s.threads {
                 if local.thread_hidden(&t.id, t.date) {
                     continue;
                 }
+                let archived = local.is_archived(&t.id);
                 let mut json = thread_json(t, s.photos.get(&t.id));
                 // Read here: nothing new to badge. The phone still calls it unread (it is, until
                 // read there or the read state is synced), so it stays bold.
@@ -592,7 +595,11 @@ pub fn view() -> View {
                     json["fresh"] = json!(0);
                 }
                 mark_thread(&mut json, &local, &t.id, t.date);
-                combined.push((t.date, t.id.clone(), json));
+                if archived {
+                    archived_combined.push((t.date, t.id.clone(), json));
+                } else {
+                    combined.push((t.date, t.id.clone(), json));
+                }
             }
         }
         if app_filter != "sms" {
@@ -602,15 +609,22 @@ pub fn view() -> View {
                 if (app_filter.is_empty() || ct.app == app_filter)
                     && !local.thread_hidden(&ct.thread_id, ct.updated_ms)
                 {
+                    let archived = local.is_archived(&ct.thread_id);
                     let mut json =
                         chat_thread_json(ct, s.photos.get(&ct.thread_id), s.app_icons.get(&ct.app));
                     mark_thread(&mut json, &local, &ct.thread_id, ct.updated_ms);
-                    combined.push((ct.updated_ms, ct.thread_id.clone(), json));
+                    if archived {
+                        archived_combined.push((ct.updated_ms, ct.thread_id.clone(), json));
+                    } else {
+                        combined.push((ct.updated_ms, ct.thread_id.clone(), json));
+                    }
                 }
             }
         }
         combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        archived_combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
         let threads = Value::Array(combined.into_iter().map(|(_, _, v)| v).collect());
+        let archived_threads = Value::Array(archived_combined.into_iter().map(|(_, _, v)| v).collect());
 
         let mut apps = vec![json!({ "key": "", "label": "All" }), json!({ "key": "sms", "label": "SMS" })];
         let mut seen = HashSet::new();
@@ -687,6 +701,7 @@ pub fn view() -> View {
             app_filter: app_filter.to_owned(),
             phone_can_delete,
             unread_syncs,
+            archived_threads,
             available_apps,
             has_chat_threads: s
                 .chat_threads
@@ -752,6 +767,7 @@ fn mark_thread(json: &mut Value, local: &messages_local::Local, id: &str, date: 
         json["snippet"] = json!("");
     }
     json["markedUnread"] = json!(local.is_marked_unread(id));
+    json["archived"] = json!(local.is_archived(id));
 }
 
 fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
@@ -915,7 +931,7 @@ fn thread_date(s: &State, thread: &str) -> Option<i64> {
     listed.into_iter().chain(newest).max()
 }
 
-/// Leaves `ids`' conversation if it's open: deleted or marked unread, it's done with.
+/// Leaves `ids`' conversation if it's open: deleted, marked unread or archived, it's done with.
 fn close_if_open(ids: &[String]) {
     if state(|s| s.thread.as_ref().is_some_and(|t| ids.contains(t))) {
         close_thread();
@@ -951,7 +967,16 @@ fn filter_matches_chat(app_filter: &str, app: &str) -> bool {
     f.is_empty() || (f != "sms" && app == f)
 }
 
-/// What a Mark all as read pass did, for what has to follow outside the state lock.
+/// The conversations a Mark as read pass is for.
+#[derive(Debug, Clone, Copy)]
+enum ReadScope<'a> {
+    /// Every conversation the list shows under this app filter: Mark all as read.
+    Filter(&'a str),
+    /// These conversations, chosen in the list.
+    Ids(&'a BTreeSet<String>),
+}
+
+/// What a Mark as read pass did, for what has to follow outside the state lock.
 #[derive(Debug, Default)]
 struct MarkedAllRead {
     /// Whether `seen` moved on, so it's saved.
@@ -964,28 +989,37 @@ struct MarkedAllRead {
     chats_read: Vec<String>,
 }
 
-/// Applies a mark-all-read pass to `s` for conversations matching `app_filter`:
-/// updates `s.seen` for SMS and zeroes unread counts on matching visible chat threads.
-fn mark_all_read_in_state(s: &mut State, hidden: &BTreeSet<String>, app_filter: &str) -> MarkedAllRead {
+/// Applies a mark-read pass to `s` for the conversations of `scope`: updates `s.seen` for
+/// SMS and zeroes unread counts on the visible chat threads among them.
+fn mark_read_in_state(s: &mut State, hidden: &BTreeSet<String>, scope: ReadScope<'_>) -> MarkedAllRead {
     let mut done = MarkedAllRead::default();
-    let app_filter = shown_filter(app_filter.trim(), hidden);
+    let scope = match scope {
+        ReadScope::Filter(app_filter) => ReadScope::Filter(shown_filter(app_filter.trim(), hidden)),
+        ids => ids,
+    };
+    let sms_in = |id: &str| match scope {
+        ReadScope::Filter(app_filter) => filter_matches_sms(app_filter),
+        ReadScope::Ids(ids) => ids.contains(id),
+    };
+    let chat_in = |ct: &ChatThreadRecord| match scope {
+        ReadScope::Filter(app_filter) => filter_matches_chat(app_filter, &ct.app),
+        ReadScope::Ids(ids) => ids.contains(&ct.thread_id),
+    };
 
-    if filter_matches_sms(app_filter) {
-        for t in &s.threads {
-            done.clear_local.push(t.id.clone());
-            if s.seen.get(&t.id).is_none_or(|seen| *seen < t.date) {
-                s.seen.insert(t.id.clone(), t.date);
-                done.seen_changed = true;
-            }
-            if t.unread > 0 {
-                done.sms_for_phone.push((t.id.clone(), t.date));
-            }
+    for t in s.threads.iter().filter(|t| sms_in(&t.id)) {
+        done.clear_local.push(t.id.clone());
+        if s.seen.get(&t.id).is_none_or(|seen| *seen < t.date) {
+            s.seen.insert(t.id.clone(), t.date);
+            done.seen_changed = true;
+        }
+        // Only what the phone calls unread is worth asking it about.
+        if t.unread > 0 {
+            done.sms_for_phone.push((t.id.clone(), t.date));
         }
     }
 
     for ct in &mut s.chat_threads {
-        if !hidden.contains(&ct.app) && chat_app_visible(&ct.app) && filter_matches_chat(app_filter, &ct.app)
-        {
+        if !hidden.contains(&ct.app) && chat_app_visible(&ct.app) && chat_in(ct) {
             done.clear_local.push(ct.thread_id.clone());
             if ct.unread > 0 {
                 done.chats_read.push(ct.thread_id.clone());
@@ -1001,12 +1035,26 @@ fn mark_all_read_in_state(s: &mut State, hidden: &BTreeSet<String>, app_filter: 
 /// `"sms"` for SMS, or a package name) read here, updates badges, and forwards
 /// chat-app read resets (plus SMS read asks when `mark_read_on_phone` is on).
 pub fn mark_all_read(device: DeviceId, app_filter: &str) {
+    mark_read(device, ReadScope::Filter(app_filter));
+}
+
+/// Marks `device`'s conversations `ids` read here as Mark all as read does: saves what was
+/// read, ends a "marked unread", clears the badges, and asks the phone about the texts it
+/// calls unread when "Sync read state with the phone" is on.
+pub fn mark_threads_read(device: DeviceId, ids: Vec<String>) {
+    if ids.is_empty() {
+        return;
+    }
+    mark_read(device, ReadScope::Ids(&ids.into_iter().collect()));
+}
+
+fn mark_read(device: DeviceId, scope: ReadScope<'_>) {
     if !is_shown(device) {
         return;
     }
     let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
     let (done, seen) = state(|s| {
-        let done = mark_all_read_in_state(s, &hidden, app_filter);
+        let done = mark_read_in_state(s, &hidden, scope);
         let seen = done.seen_changed.then(|| s.seen.clone());
         (done, seen)
     });
@@ -1111,6 +1159,34 @@ fn mark_unread_on_phone(device: DeviceId, targets: Vec<(String, Option<String>)>
             load_threads();
         }
     });
+}
+
+/// Archives `device`'s conversations on this PC: listed apart, under Archived, they still count
+/// towards the badges and still notify. The phone keeps them as they are.
+pub fn archive_threads(device: DeviceId, ids: Vec<String>) {
+    if !is_shown(device) {
+        return;
+    }
+    messages_local::update(device, |l| {
+        for id in &ids {
+            l.archive_thread(id);
+        }
+    });
+    close_if_open(&ids);
+    managed(device);
+}
+
+/// Brings `device`'s archived conversations back to the main list.
+pub fn unarchive_threads(device: DeviceId, ids: Vec<String>) {
+    if !is_shown(device) {
+        return;
+    }
+    messages_local::update(device, |l| {
+        for id in &ids {
+            l.unarchive_thread(id);
+        }
+    });
+    managed(device);
 }
 
 /// Deletes `device`'s conversations from this PC. A text conversation stays on
@@ -3413,7 +3489,7 @@ mod tests {
 
         // Filter to WhatsApp: only WhatsApp chat is cleared; SMS and Telegram remain untouched.
         let hidden = std::collections::BTreeSet::from(["org.telegram.messenger".to_owned()]);
-        let done = mark_all_read_in_state(&mut s, &hidden, "com.whatsapp");
+        let done = mark_read_in_state(&mut s, &hidden, ReadScope::Filter("com.whatsapp"));
         assert!(!done.seen_changed);
         assert_eq!(done.clear_local, ["chat:com.whatsapp:1"]);
         assert!(done.sms_for_phone.is_empty());
@@ -3423,7 +3499,7 @@ mod tests {
         assert!(!s.seen.contains_key("t1"));
 
         // Filter to "sms": SMS seen timestamp advances, hidden Telegram stays unread.
-        let done = mark_all_read_in_state(&mut s, &hidden, "sms");
+        let done = mark_read_in_state(&mut s, &hidden, ReadScope::Filter("sms"));
         assert!(done.seen_changed);
         assert_eq!(done.clear_local, ["t1"]);
         assert_eq!(done.sms_for_phone, [("t1".to_owned(), 150)]);
@@ -3431,11 +3507,102 @@ mod tests {
         assert_eq!(s.seen.get("t1").copied(), Some(150));
 
         // A filter on an app since hidden marks what the list shows: everything still shown.
-        let done = mark_all_read_in_state(&mut s, &hidden, "org.telegram.messenger");
+        let done = mark_read_in_state(&mut s, &hidden, ReadScope::Filter("org.telegram.messenger"));
         assert_eq!(done.clear_local, ["t1", "chat:com.whatsapp:1"]);
         assert!(done.chats_read.is_empty());
         assert_eq!(s.chat_threads[1].unread, 4);
 
+        state(|s| *s = State::default());
+    }
+
+    /// Mark as read on chosen conversations: only those, and the phone is asked only about the
+    /// texts it calls unread.
+    #[test]
+    fn mark_read_on_chosen_conversations_marks_only_those() {
+        // Which chats are shown is the app's: another test may be changing it.
+        let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let device = DeviceId([14; 32]);
+        let chat = |thread_id: &str, app: &str, unread: u32| ChatThreadRecord {
+            peer: device,
+            thread_id: thread_id.into(),
+            app: app.into(),
+            app_name: app.into(),
+            notification_key: thread_id.into(),
+            reply_action_id: None,
+            title: thread_id.into(),
+            is_group: false,
+            snippet: "hi".into(),
+            last_sender: None,
+            updated_ms: 200,
+            unread,
+            active: true,
+            avatar: None,
+            app_icon: None,
+        };
+        let mut s = State {
+            device: Some(device),
+            threads: vec![
+                SmsThread { unread: 2, ..sms_thread("t1", "Sam", "+1555", "hi", 150) },
+                sms_thread("t2", "Ada", "+1556", "hi", 160),
+                SmsThread { unread: 1, ..sms_thread("t3", "Lin", "+1557", "hi", 170) },
+            ],
+            chat_threads: vec![
+                chat("chat:com.whatsapp:1", "com.whatsapp", 3),
+                chat("chat:com.whatsapp:2", "com.whatsapp", 5),
+            ],
+            ..State::default()
+        };
+        let hidden = std::collections::BTreeSet::new();
+        let ids: std::collections::BTreeSet<String> =
+            ["t1", "t2", "chat:com.whatsapp:1"].map(String::from).into();
+        let done = mark_read_in_state(&mut s, &hidden, ReadScope::Ids(&ids));
+        assert!(done.seen_changed);
+        assert_eq!(done.clear_local, ["t1", "t2", "chat:com.whatsapp:1"]);
+        assert_eq!(done.sms_for_phone, [("t1".to_owned(), 150)], "t2 is read on the phone already");
+        assert_eq!(done.chats_read, ["chat:com.whatsapp:1"]);
+        assert_eq!((s.seen.get("t1").copied(), s.seen.get("t2").copied()), (Some(150), Some(160)));
+        assert!(!s.seen.contains_key("t3"), "not chosen");
+        assert_eq!((s.chat_threads[0].unread, s.chat_threads[1].unread), (0, 5));
+
+        // Again: nothing new to save; the phone still calls t1 unread until it says otherwise.
+        let done = mark_read_in_state(&mut s, &hidden, ReadScope::Ids(&ids));
+        assert!(!done.seen_changed);
+        assert!(done.chats_read.is_empty());
+        assert_eq!(done.sms_for_phone, [("t1".to_owned(), 150)]);
+    }
+
+    /// Archived conversations are listed apart, still with their unread count.
+    #[test]
+    fn archived_conversations_are_listed_apart() {
+        let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let device = DeviceId([15; 32]);
+        let threads = ["1", "2", "3"].map(|id| SmsThread {
+            unread: 1,
+            ..sms_thread(id, "Person", &format!("+1555{id}"), "hello", 100 + id.parse::<i64>().unwrap())
+        });
+        state(|s| {
+            *s = State { device: Some(device), threads: threads.to_vec(), ..State::default() };
+        });
+        messages_local::update(device, |l| {
+            l.archive_thread("1");
+            l.archive_thread("3");
+        });
+        let ids = |list: &Value| -> Vec<String> {
+            list.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap().to_owned()).collect()
+        };
+        let v = view();
+        assert_eq!(ids(&v.threads), ["2"]);
+        assert_eq!(ids(&v.archived_threads), ["3", "1"], "newest first");
+        assert!(v.archived_threads.as_array().unwrap().iter().all(|t| t["archived"] == true));
+        assert_eq!(v.archived_threads[0]["unread"], 1);
+        assert_eq!(v.threads[0]["archived"], false);
+
+        messages_local::update(device, |l| l.unarchive_thread("3"));
+        let v = view();
+        assert_eq!(ids(&v.threads), ["3", "2"]);
+        assert_eq!(ids(&v.archived_threads), ["1"]);
+
+        messages_local::forget(device);
         state(|s| *s = State::default());
     }
 

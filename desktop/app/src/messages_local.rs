@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What was done with conversations on this PC: deleted, marked unread. This
-//! is a layer over what the phone lists: the phone is asked to delete (only
-//! when the user chose it, each time) or to mark unread (only when read state
-//! is synced) as well, and a phone that can't or won't leaves its
-//! conversations and messages as they were. Kept by device in
-//! `messages-local.json` in the data folder, and dropped with the phone.
+//! What was done with conversations on this PC: deleted, marked unread,
+//! archived. This is a layer over what the phone lists: the phone is asked to
+//! delete (only when the user chose it, each time) or to mark unread (only
+//! when read state is synced) as well, and a phone that can't or won't leaves
+//! its conversations and messages as they were. Archiving is this PC's alone.
+//! Kept by device in `messages-local.json` in the data folder, and dropped
+//! with the phone.
 //!
 //! Dates are the phone's, from the conversation's latest message. A mark
 //! applies up to the date it was made at, so a message that arrives later
@@ -48,6 +49,10 @@ pub struct Local {
     blanked: BTreeMap<String, i64>,
     /// Marked unread, until opened.
     unread: BTreeSet<String>,
+    /// Archived: listed apart, under Archived, until unarchived or deleted. Only on this PC.
+    /// Kept under another name than the `archived` map an older version wrote, which is ignored.
+    #[serde(rename = "archivedIds")]
+    archived: BTreeSet<String>,
 }
 
 fn is_chat(thread: &str) -> bool {
@@ -66,6 +71,8 @@ impl Local {
         let at = *at;
         self.unread.remove(thread);
         self.blanked.remove(thread);
+        // A newer message brings it back to the main list, not to Archived.
+        self.archived.remove(thread);
         // What the whole conversation's deletion hides needs no entry of its own.
         if let Some(texts) = self.deleted_texts.get_mut(thread) {
             texts.retain(|(_, date)| *date > at);
@@ -129,6 +136,20 @@ impl Local {
         self.unread.contains(thread)
     }
 
+    pub fn is_archived(&self, thread: &str) -> bool {
+        self.archived.contains(thread)
+    }
+
+    /// Lists `thread` under Archived. It still counts towards the badges and still notifies.
+    pub fn archive_thread(&mut self, thread: &str) {
+        self.archived.insert(thread.to_owned());
+    }
+
+    /// Back to the main list. Whether it was archived.
+    pub fn unarchive_thread(&mut self, thread: &str) -> bool {
+        self.archived.remove(thread)
+    }
+
     /// How many unread `thread` shows, with its latest message from `date`,
     /// given `count`, what is unread in it otherwise: none when it's deleted,
     /// at least one when it's marked unread. Counted once either way.
@@ -178,6 +199,7 @@ impl Local {
             self.deleted_texts.retain(|thread, _| !gone(thread));
             self.blanked.retain(|thread, _| !gone(thread));
             self.unread.retain(|thread| !gone(thread));
+            self.archived.retain(|thread| !gone(thread));
         }
         *self != before
     }
@@ -198,6 +220,7 @@ impl Local {
             *mine = (*mine).max(at);
         }
         self.unread.extend(other.unread);
+        self.archived.extend(other.archived);
     }
 }
 
@@ -523,6 +546,88 @@ mod tests {
         Kept::default().save(dir.path()).unwrap();
         assert!(!dir.path().join(FILE).exists());
         assert_eq!(Kept::load(dir.path()).unwrap(), Kept::default());
+    }
+
+    #[test]
+    fn archived_threads_round_trip() {
+        let mut local = Local::default();
+        assert!(!local.is_archived("7"));
+        local.archive_thread("7");
+        assert!(local.is_archived("7"));
+        assert!(local.unarchive_thread("7"));
+        assert!(!local.unarchive_thread("7"));
+        assert!(!local.is_archived("7"));
+    }
+
+    #[test]
+    fn archived_conversations_are_saved_and_read_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut local = Local::default();
+        local.archive_thread("7");
+        local.archive_thread("chat:a:b");
+        let mut kept = Kept::default();
+        kept.devices.insert("aa".into(), local.clone());
+        kept.save(dir.path()).unwrap();
+
+        let text = fs::read_to_string(dir.path().join(FILE)).unwrap();
+        assert!(text.contains(r#""archivedIds":["7","chat:a:b"]"#), "{text}");
+        let loaded = Kept::load(dir.path()).unwrap();
+        assert_eq!(loaded.devices.get("aa"), Some(&local));
+        assert!(loaded.devices["aa"].is_archived("7") && loaded.devices["aa"].is_archived("chat:a:b"));
+    }
+
+    #[test]
+    fn the_old_archived_map_is_ignored_next_to_archived_ids() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join(FILE),
+            br#"{"devices":{"aa":{"archived":{"7":100},"archivedIds":["8"],"unread":["10"]}}}"#,
+        )
+        .unwrap();
+        let loaded = Kept::load(dir.path()).unwrap();
+        assert!(!dir.path().join(BAD_FILE).exists(), "nothing moved aside");
+        let local = loaded.devices.get("aa").expect("the device is kept");
+        assert!(local.is_archived("8"));
+        assert!(!local.is_archived("7"), "the old map archives nothing");
+        assert!(local.is_marked_unread("10"));
+    }
+
+    #[test]
+    fn deleting_an_archived_conversation_unarchives_it() {
+        let mut local = Local::default();
+        local.archive_thread("7");
+        local.delete_thread("7", 100);
+        assert!(!local.is_archived("7"), "a newer text shows it in the main list");
+    }
+
+    #[test]
+    fn archived_conversations_the_phone_no_longer_has_go() {
+        let mut local = Local::default();
+        local.archive_thread("3");
+        local.archive_thread("4");
+        local.archive_thread("chat:a:b");
+        // A list that may have stopped short keeps them.
+        assert!(!local.reconcile([("3", 40)], false, false, 0));
+        assert!(local.is_archived("4"));
+        // A whole list of texts: the text it lacks goes, chats stay.
+        assert!(local.reconcile([("3", 40)], false, true, 0));
+        assert!(local.is_archived("3"));
+        assert!(!local.is_archived("4"));
+        assert!(local.is_archived("chat:a:b"));
+        // The whole list of chats.
+        assert!(local.reconcile([], true, true, 0));
+        assert!(!local.is_archived("chat:a:b"));
+        assert!(local.is_archived("3"), "texts aren't touched by the chats' list");
+    }
+
+    #[test]
+    fn archived_conversations_from_a_session_that_couldnt_read_the_file_are_kept() {
+        let mut file = Local::default();
+        file.archive_thread("1");
+        let mut session = Local::default();
+        session.archive_thread("2");
+        file.merge(session);
+        assert!(file.is_archived("1") && file.is_archived("2"));
     }
 
     #[test]

@@ -1518,6 +1518,8 @@
     <string name="update_done_text">Toque para abrir. Seus PCs vão se reconectar automaticamente.</string>
     <string name="update_auto_title">Instalar atualizações automaticamente</string>
     <string name="update_auto_text">Novas versões do GitHub são instaladas em segundo plano.</string>
+    <string name="update_check_auto_title">Verificar atualizações automaticamente</string>
+    <string name="update_check_auto_text">Procura uma nova versão no GitHub uma vez por dia, ou a cada seis horas no Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Canal de atualização</string>
@@ -1709,7 +1711,7 @@
     <string name="crash_card_sent">Obrigado, o relatório de falha foi enviado</string>
     <string name="crash_card_title">O NectarLink fechou inesperadamente</string>
     <string name="crash_card_failed">Não foi possível enviar o relatório de falha. Use Ver antes para enviar de outro jeito.</string>
-    <string name="crash_card_body">Um relatório de falha ajuda a corrigir. Ele diz onde no NectarLink aconteceu e quais versões você usa, nada pessoal.</string>
+    <string name="crash_card_body">Um relatório de falha ajuda a corrigir. Ele vira uma issue pública no GitHub, com onde no NectarLink aconteceu, as versões, sistemas e modelos dos seus dispositivos, as verificações deles e como os recursos vêm funcionando.</string>
     <string name="crash_card_look">Ver antes</string>
     <string name="crash_card_off">Não perguntar sobre falhas</string>
     <string name="crash_card_fixed">Esta falha foi corrigida no NectarLink %1$s. Atualize para receber a correção.</string>

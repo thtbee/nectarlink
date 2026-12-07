@@ -377,8 +377,26 @@ pub fn addon_busy() -> bool {
     state(|s| s.addon_busy)
 }
 
+/// Whether the add-on can't be set up because this copy of NectarLink isn't
+/// in Program Files, the only place it's registered from on Windows.
+pub fn addon_needs_program_files() -> bool {
+    #[cfg(windows)]
+    {
+        !vcam::installed_in_program_files()
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
 /// Launches the elevated helper (`--register-vcam`) when the user clicks "Set up".
 pub fn setup_addon() {
+    if addon_needs_program_files() {
+        // The helper would refuse it: don't ask for administrator rights for nothing.
+        tracing::warn!("virtual camera: NectarLink isn't installed in Program Files; not asking");
+        return;
+    }
     let already_busy = state(|s| {
         if s.addon_busy {
             return true;

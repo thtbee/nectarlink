@@ -1379,6 +1379,8 @@
     <string name="update_done_text">点击打开。您的电脑会自动重新连接。</string>
     <string name="update_auto_title">自动安装更新</string>
     <string name="update_auto_text">来自 GitHub 的新版本会在后台安装。</string>
+    <string name="update_check_auto_title">自动检查更新</string>
+    <string name="update_check_auto_text">每天在 GitHub 上查找一次新版本，Nightly 渠道每六小时一次。</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d（%2$s）</string>
     <string name="update_channel_title">更新渠道</string>
@@ -1567,7 +1569,7 @@
     <string name="crash_card_sent">谢谢，崩溃报告已发送</string>
     <string name="crash_card_title">NectarLink 意外关闭</string>
     <string name="crash_card_failed">无法发送崩溃报告。请使用“先看看”以其他方式发送。</string>
-    <string name="crash_card_body">崩溃报告有助于修复问题。它只说明在 NectarLink 的哪个位置发生以及你使用的版本，不含任何个人信息。</string>
+    <string name="crash_card_body">崩溃报告有助于修复问题。它会成为 GitHub 上的公开 issue，包含在 NectarLink 的哪个位置发生、你的设备的版本、系统和型号、它们的检查结果以及各功能的运行情况。</string>
     <string name="crash_card_look">先看看</string>
     <string name="crash_card_off">不再询问崩溃</string>
     <string name="crash_card_fixed">此崩溃已在 NectarLink %1$s 中修复。请更新以获取修复。</string>

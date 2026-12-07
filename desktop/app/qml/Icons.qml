@@ -127,6 +127,7 @@ QtObject {
     })
 
     readonly property string apps: "\ue5c3" // apps
+    readonly property string archive: "\ue149" // archive
     readonly property string arrowDown: "\ue5db" // arrow_downward
     readonly property string arrowUp: "\ue5d8" // arrow_upward
     readonly property string attach: "\ue226" // attach_file
@@ -235,6 +236,7 @@ QtObject {
     readonly property string toggleOn: "\ue9f6" // toggle_on
     readonly property string trash: "\ue92e" // delete
     readonly property string turnRight: "\ueaab" // rotate_90_degrees_cw
+    readonly property string unarchive: "\ue169" // unarchive
     readonly property string undo: "\ue166" // undo
     readonly property string unlink: "\ue16f" // link_off
     readonly property string usb: "\ue1e0" // usb

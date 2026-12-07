@@ -134,6 +134,19 @@ class AppUpdater(context: Context) {
         _autoInstall.value = on
     }
 
+    private val _autoCheck = MutableStateFlow(prefs.getBoolean(AUTO_CHECK, true))
+
+    /**
+     * Whether this phone checks GitHub for updates by itself: on its schedule, and when a
+     * paired PC hears of one (Settings). The "Check for updates" button checks either way.
+     */
+    val autoCheck: StateFlow<Boolean> = _autoCheck.asStateFlow()
+
+    fun setAutoCheck(on: Boolean) {
+        prefs.edit { putBoolean(AUTO_CHECK, on) }
+        _autoCheck.value = on
+    }
+
     // Kept from the first run: going by the version alone, a nightly install would leave
     // Nightly as soon as it took a release.
     private val _channel = MutableStateFlow(
@@ -164,7 +177,7 @@ class AppUpdater(context: Context) {
      */
     fun onHint(channel: String, version: String) {
         val heard = Channel.parse(channel) ?: return
-        if (!enabled || !(heard == Channel.Stable || _channel.value == Channel.Nightly)) return
+        if (!enabled || !_autoCheck.value || !(heard == Channel.Stable || _channel.value == Channel.Nightly)) return
         if (!isNewer(version, BuildConfig.VERSION_NAME)) return
         val now = SystemClock.elapsedRealtime()
         if (lastHintCheck != 0L && now - lastHintCheck < HINT_EVERY_MS) return
@@ -176,10 +189,11 @@ class AppUpdater(context: Context) {
     /**
      * For the background: checks when due and, with automatic updates on, installs a newer
      * release. Android 12 and later install it without asking once NectarLink has installed
-     * itself before; otherwise a notification asks for one tap.
+     * itself before; otherwise a notification asks for one tap. Nothing with automatic
+     * checks off.
      */
     suspend fun updateIfDue() {
-        if (!enabled || isBusy()) return
+        if (!enabled || !_autoCheck.value || isBusy()) return
         checkIfDue()
         installIfAutomatic()
     }
@@ -203,12 +217,11 @@ class AppUpdater(context: Context) {
 
     /**
      * Checks when due: daily on Stable, every six hours on Nightly (call when the
-     * app comes to the front). A paired PC's hints ([onHint]) come sooner.
+     * app comes to the front). A paired PC's hints ([onHint]) come sooner. Never with
+     * automatic checks off.
      */
     suspend fun checkIfDue() {
-        val last = prefs.getLong(LAST_CHECK, 0)
-        val every = if (_channel.value == Channel.Nightly) NIGHTLY_CHECK_EVERY_MS else CHECK_EVERY_MS
-        if (System.currentTimeMillis() - last < every) return
+        if (!checkDue(_autoCheck.value, _channel.value, prefs.getLong(LAST_CHECK, 0), System.currentTimeMillis())) return
         check()
     }
 
@@ -645,6 +658,7 @@ class AppUpdater(context: Context) {
         private const val UPDATE_CHANNEL = "channel"
         private const val LAST_CHECK = "lastCheck"
         private const val AUTO_INSTALL = "autoInstall"
+        private const val AUTO_CHECK = "autoCheck"
         private const val LAST_AUTOMATIC = "lastAutomatic"
         private const val UPDATES_DIR = "updates"
         private const val CHANNEL = "updates"
@@ -702,6 +716,16 @@ class AppUpdater(context: Context) {
 
         /** The channel a build belongs to: nightlies to Nightly, everything else to Stable. */
         fun channelOf(version: String): Channel = if (nightlyBuild(version) != null) Channel.Nightly else Channel.Stable
+
+        /**
+         * Whether a scheduled check is due at `now`: automatic checks are on and the last
+         * check was longer ago than the channel checks (daily on Stable, six-hourly on Nightly).
+         */
+        internal fun checkDue(autoCheck: Boolean, channel: Channel, lastCheck: Long, now: Long): Boolean {
+            if (!autoCheck) return false
+            val every = if (channel == Channel.Nightly) NIGHTLY_CHECK_EVERY_MS else CHECK_EVERY_MS
+            return now - lastCheck >= every
+        }
 
         /** A file name to save under: plain characters only, never a path. */
         internal fun isPlainName(name: String): Boolean =

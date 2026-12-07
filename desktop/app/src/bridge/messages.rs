@@ -47,6 +47,8 @@ pub mod qobject {
         /// Marking unread here marks the phone's own messages too: it offers that and the user
         /// turned on syncing the read state.
         #[qproperty(bool, unread_syncs, cxx_name = "unreadSyncs")]
+        /// Archived conversations, listed apart, newest first: a JSON array, as `threads`.
+        #[qproperty(QString, archived_threads, cxx_name = "archivedThreads")]
         /// Filter chips JSON array (`[{ key, label }, ...]`).
         #[qproperty(QString, available_apps, cxx_name = "availableApps")]
         /// True when at least one MessagingStyle chat thread exists for this phone.
@@ -133,6 +135,21 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "markAllRead"]
         fn mark_all_read(self: &Messages, device: &QString, app_filter: &QString);
+        /// Marks a phone's conversations read (a JSON array of IDs) as `markAllRead` does: here,
+        /// and on the phone for the texts it calls unread when read state is synced. Only while
+        /// that phone is shown.
+        #[qinvokable]
+        #[cxx_name = "markThreadsRead"]
+        fn mark_threads_read(self: &Messages, device: &QString, ids: &QString);
+        /// Archives a phone's conversations (a JSON array of IDs) on this PC; the phone keeps
+        /// them as they are. Only while that phone is shown.
+        #[qinvokable]
+        #[cxx_name = "archiveThreads"]
+        fn archive_threads(self: &Messages, device: &QString, ids: &QString);
+        /// Unarchives a phone's conversations (a JSON array of IDs) on this PC.
+        #[qinvokable]
+        #[cxx_name = "unarchiveThreads"]
+        fn unarchive_threads(self: &Messages, device: &QString, ids: &QString);
         /// Deletes a phone's conversations (a JSON array of IDs) from this PC; the phone keeps
         /// its own unless `onPhone` (the user chose it, and the phone offers it:
         /// `phoneCanDelete`). Only while that phone is shown.
@@ -220,6 +237,7 @@ pub struct MessagesRust {
     app_filter: QString,
     phone_can_delete: bool,
     unread_syncs: bool,
+    archived_threads: QString,
     available_apps: QString,
     has_chat_threads: bool,
     current_is_chat: bool,
@@ -246,6 +264,7 @@ impl cxx_qt::Initialize for qobject::Messages {
         self.as_mut().set_messages(QString::from("[]"));
         self.as_mut().set_available_apps(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
+        self.as_mut().set_archived_threads(QString::from("[]"));
         super::subscribe(self.qt_thread(), Changes::MESSAGES, Self::update_view);
         self.update_view();
     }
@@ -286,6 +305,9 @@ impl qobject::Messages {
         self.as_mut().set_app_filter(QString::from(&view.app_filter));
         self.as_mut().set_phone_can_delete(view.phone_can_delete);
         self.as_mut().set_unread_syncs(view.unread_syncs);
+        if differs(|v| &v.archived_threads) {
+            self.as_mut().set_archived_threads(QString::from(&view.archived_threads.to_string()));
+        }
         if differs(|v| &v.available_apps) {
             self.as_mut().set_available_apps(QString::from(&view.available_apps.to_string()));
         }
@@ -392,6 +414,24 @@ impl qobject::Messages {
     pub fn mark_all_read(&self, device: &QString, app_filter: &QString) {
         if let Some(device) = super::parse_device(device) {
             messages::mark_all_read(device, &String::from(app_filter));
+        }
+    }
+
+    pub fn mark_threads_read(&self, device: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::mark_threads_read(device, ids_of(ids));
+        }
+    }
+
+    pub fn archive_threads(&self, device: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::archive_threads(device, ids_of(ids));
+        }
+    }
+
+    pub fn unarchive_threads(&self, device: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::unarchive_threads(device, ids_of(ids));
         }
     }
 

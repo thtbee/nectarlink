@@ -6383,7 +6383,7 @@ const PHONE_LOG_SEGMENT_BYTES: u64 = 256 * 1024;
 pub fn init_logging(filter: String, diag_dir: String, data_dir: String, version: String) {
     use std::sync::Arc;
 
-    use core::diag::{self, RingLayer, RingLog};
+    use core::diag::{self, RedactedLayer, RingLayer, RingLog};
     use tracing_subscriber::{EnvFilter, prelude::*};
     let diag_dir = std::path::PathBuf::from(diag_dir);
     let _ = DIAG_DIR.set(diag_dir.clone());
@@ -6392,10 +6392,12 @@ pub fn init_logging(filter: String, diag_dir: String, data_dir: String, version:
     diag::health::init(&diag_dir);
     diag::crash::install_panic_hook();
     let filter = EnvFilter::try_new(&filter).unwrap_or_else(|_| EnvFilter::new("info"));
+    // The platform log gets what the activity log keeps, hidden and redacted
+    // the same way: other apps with log access, and adb, can read logcat.
     #[cfg(target_os = "android")]
-    let layer = paranoid_android::layer("Nectarlink").with_ansi(false);
+    let layer = RedactedLayer::new(paranoid_android::AndroidLogMakeWriter::new("Nectarlink".to_owned()));
     #[cfg(not(target_os = "android"))]
-    let layer = tracing_subscriber::fmt::layer();
+    let layer = RedactedLayer::new(std::io::stderr);
     let ring = RingLog::open(&diag_dir.join("logs"), PHONE_LOG_SEGMENT_BYTES)
         .ok()
         .map(|r| RingLayer::new(Arc::new(r)));
