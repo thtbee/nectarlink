@@ -296,19 +296,27 @@ Card {
         }
     }
 
+    function wheelSource(dx) {
+        if (dx <= -30)
+            card.switchSource("local")
+        else if (dx >= 30)
+            card.switchSource("phone")
+    }
+
+    // A sideways wheel, or Shift with the wheel, switches the source. A plain
+    // turn isn't taken (a WheelHandler stops every event it wants), so the
+    // page under the card keeps scrolling.
+    WheelHandler {
+        enabled: card.sourceSwitch
+        orientation: Qt.Horizontal
+        acceptedDevices: PointerDevice.TouchPad | PointerDevice.Mouse
+        onWheel: (event) => card.wheelSource(event.angleDelta.x)
+    }
     WheelHandler {
         enabled: card.sourceSwitch
         acceptedDevices: PointerDevice.TouchPad | PointerDevice.Mouse
-        onWheel: (event) => {
-            const dx = event.angleDelta.x !== 0 ? event.angleDelta.x : ((event.modifiers & Qt.ShiftModifier) ? event.angleDelta.y : 0)
-            if (dx <= -30) {
-                card.switchSource("local")
-                event.accepted = true
-            } else if (dx >= 30) {
-                card.switchSource("phone")
-                event.accepted = true
-            }
-        }
+        acceptedModifiers: Qt.ShiftModifier
+        onWheel: (event) => card.wheelSource(event.angleDelta.y)
     }
 
     Item {

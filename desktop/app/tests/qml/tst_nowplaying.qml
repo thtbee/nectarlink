@@ -32,6 +32,17 @@ Item {
     SignalSpy { id: picked; target: card; signalName: "playerSelected" }
     SignalSpy { id: listPicked; target: card; signalName: "listPlayerPicked" }
     SignalSpy { id: moved; target: card; signalName: "playerMoved" }
+    SignalSpy { id: sourcePicked; target: card; signalName: "sourceSelected" }
+
+    // The page behind the card: counts the wheel turns that reach it.
+    MouseArea {
+        id: behind
+        anchors.fill: parent
+        z: -1
+        acceptedButtons: Qt.NoButton
+        property int wheels: 0
+        onWheel: (wheel) => wheels++
+    }
 
     function player(device, id, app, playing, extra) {
         const p = { id: id, app: app, playing: playing, device: device, deviceName: "", title: "", artist: "",
@@ -336,6 +347,23 @@ Item {
             const after = listRows()[0]
             verify(after === before, "the same row, not a new one")
             compare(after.name, "Two")
+        }
+
+        // A plain wheel turn over the Phone/PC switch scrolls the page; a
+        // sideways or Shift turn switches the source.
+        function test_plain_wheel_over_the_source_switch_reaches_the_page() {
+            card.hasMultipleSources = true
+            waitForRendering(card)
+            verify(card.sourceSwitch)
+            behind.wheels = 0
+            sourcePicked.clear()
+            mouseWheel(card, card.width / 2, 12, 0, -120)
+            compare(behind.wheels, 1, "a plain turn goes on to the page")
+            compare(sourcePicked.count, 0)
+            mouseWheel(card, card.width / 2, 12, 0, 120, Qt.NoButton, Qt.ShiftModifier)
+            compare(behind.wheels, 1, "Shift with the wheel stays on the card")
+            compare(sourcePicked.count, 1)
+            compare(sourcePicked.signalArguments[0][0], "phone")
         }
 
         function test_list_view_hides_chips_and_source_switch() {

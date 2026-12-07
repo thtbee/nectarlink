@@ -811,7 +811,9 @@ change things that need a step from you, and its notes say so.
 - **Smoother wheel scrolling across the desktop app.** Every scrollable page, sidebar and sheet
   now uses smooth frame-paced wheel gliding instead of Qt's abrupt 72 px steps, so rapid wheel
   turns flow smoothly without lurching while trackpad scrolling and **Reduce motion** keep their
-  native feel.
+  native feel. A precision touchpad on Windows moves the view directly, and once a smaller scroll
+  area under the pointer (a prompt box, the Now playing list, a list in a sheet) reaches its end,
+  the wheel goes on scrolling the page around it, the Now playing card's Phone/PC switch included.
 - **Static wallpapers on Samsung One UI show on Home.** Samsung's wallpaper picker wraps ordinary
   Gallery photos in `com.samsung.android.wallpaper.live` (`LayeredWallpaperService`) and serves the
   file over a non-seekable pipe, so the phone reported a live wallpaper and Home stayed on the
