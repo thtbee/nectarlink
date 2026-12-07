@@ -812,6 +812,11 @@ fn main() -> ExitCode {
     if let Some(code) = win::gst_nvenc::worker_main() {
         return code;
     }
+    // The GPU is opened in a short-lived process of its own (#1179).
+    #[cfg(target_os = "linux")]
+    if let Some(code) = win::video_probe::worker_main() {
+        return code;
+    }
     let options = parse_options();
     if matches!(options.tel, Some(Err(()))) || matches!(options.sms, Some(Err(()))) {
         return ExitCode::FAILURE;

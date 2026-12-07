@@ -47,6 +47,7 @@ pub mod vcam;
 pub(crate) mod video_decoder;
 #[cfg(linux_ffmpeg_video)]
 pub(crate) mod video_encoder;
+pub(crate) mod video_probe;
 pub mod vmic;
 pub mod wallpaper;
 pub mod widget;

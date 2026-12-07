@@ -563,6 +563,12 @@ change things that need a step from you, and its notes say so.
   was picked up and dropped with the keyboard, on every phone using that layout. The left edge is
   now saved like any other column. A card that already moved needs putting back once. Thanks to
   [@jed84](https://github.com/jed84) ([#1196](https://github.com/thtbee/nectarlink/issues/1196)).
+- **Linux no longer wakes the graphics card at startup.** NectarLink used to open a hardware video
+  decoder (and on some PCs an encoder) as it started, just to check what the GPU can do, which kept a
+  laptop's NVIDIA GPU awake for the whole run. It now asks a short-lived helper process once,
+  remembers the answer until the drivers or NectarLink change, and uses H.264 until that first answer
+  is in. Thanks to [@Lusty1455](https://github.com/Lusty1455)
+  ([#1179](https://github.com/thtbee/nectarlink/issues/1179)).
 - **Now playing on Home matches its card.** As a card of its own, the player no longer paints a
   second, slightly darker card inside it, in every theme. Inside the phone card it keeps its glass
   panel. Thanks to [@jed84](https://github.com/jed84)

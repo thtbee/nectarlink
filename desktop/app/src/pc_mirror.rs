@@ -148,14 +148,9 @@ mod imp {
         }
         #[cfg(target_os = "linux")]
         {
-            let can_encode = openh264_enc_api().is_some();
-            #[cfg(linux_ffmpeg_video)]
-            let can_encode = can_encode || {
-                static HARDWARE_AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-                *HARDWARE_AVAILABLE.get_or_init(|| {
-                    crate::win::video_encoder::Encoder::new("h264", 320, 240, 30, 1_000_000).is_ok()
-                })
-            };
+            // A hardware encoder as far as known: opening one here would
+            // keep the GPU awake for the whole run (#1179).
+            let can_encode = openh264_enc_api().is_some() || crate::win::video_probe::h264_encode();
             if !can_encode {
                 return false;
             }

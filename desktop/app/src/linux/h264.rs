@@ -537,11 +537,6 @@ impl Decoder {
     }
 }
 
-pub(crate) fn supports_hevc_hardware() -> bool {
-    static SUPPORTED: OnceLock<bool> = OnceLock::new();
-    *SUPPORTED.get_or_init(|| Decoder::new_gpu("h265").is_ok_and(|decoder| decoder.on_gpu()))
-}
-
 /// Split an Annex-B bitstream (`00 00 01` or `00 00 00 01` start codes) into individual
 /// NAL units (each retaining its Annex-B start code prefix).
 fn split_annexb_nals(data: &[u8]) -> Vec<&[u8]> {
