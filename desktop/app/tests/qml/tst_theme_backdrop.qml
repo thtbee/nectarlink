@@ -11,6 +11,12 @@ Item {
     width: 200
     height: 120
 
+    Item {
+        width: 80
+        height: 32
+        GlassRim { id: rim }
+    }
+
     TestCase {
         name: "ThemeBackdrop"
 
@@ -60,6 +66,19 @@ Item {
             Preferences.theme = "hive"
             Preferences.backdrop = true
             verify(!Theme.backdropWanted, "Hive keeps its fixed colors")
+        }
+
+        // Every button and chip has a rim: the other themes build nothing for it.
+        function test_glass_rim_builds_only_in_glass() {
+            for (const look of ["bloom", "graphite", "fluent", "hive"]) {
+                Preferences.theme = look
+                verify(rim.item === null, look + " builds no rim")
+            }
+            Preferences.theme = "glass"
+            tryVerify(() => rim.item !== null, 1000, "Glass builds its rim")
+            compare(rim.item.width, 80)
+            Preferences.theme = "bloom"
+            tryVerify(() => rim.item === null, 1000, "and drops it on leaving Glass")
         }
 
         // The switch's label ("Mica backdrop") only shows where it's true.

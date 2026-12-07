@@ -71,13 +71,16 @@ FocusScope {
 
     Rectangle {
         id: track
+        objectName: "toggleTrack"
         visible: !Theme.fluent
         anchors.fill: parent
         radius: Theme.graphite ? Theme.radiusSm : height / 2
+        // Glass, off: a smoky well dark enough that it and the white thumb in
+        // it each stand out at least 3:1, even on a light card.
         color: Theme.glass
             ? (toggle.checked
                 ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.68 : 0.80)
-                : (Theme.dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.12)))
+                : (Theme.dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.46)))
             : (toggle.checked ? Theme.primary : Theme.surfaceContainerHighest)
         border.width: Theme.glass ? 1 : (toggle.checked ? 0 : 1.5)
         border.color: Theme.glass
@@ -93,13 +96,14 @@ FocusScope {
             anchors.fill: parent
             radius: track.radius
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.dark ? (toggle.checked ? 0.20 : 0.08) : (toggle.checked ? 0.28 : 0.22)) }
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.dark ? (toggle.checked ? 0.20 : 0.08) : (toggle.checked ? 0.28 : 0.12)) }
                 GradientStop { position: 0.55; color: Qt.rgba(1, 1, 1, 0.0) }
             }
         }
 
         Rectangle {
             id: thumb
+            objectName: "toggleThumb"
             property real size: mouse.pressed ? 20 : (mouse.containsMouse ? 20 : (toggle.checked ? 18 : 16))
             width: mouse.pressed ? 22 : size
             height: size
