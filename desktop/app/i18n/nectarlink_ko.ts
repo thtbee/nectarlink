@@ -9379,7 +9379,7 @@ What it needs
         <location filename="../qml/MainWindow.qml" line="803"/>
         <location filename="../qml/MainWindow.qml" line="1064"/>
         <source>Home</source>
-        <translation>Home</translation>
+        <translation>홈</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="826"/>
