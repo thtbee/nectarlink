@@ -4,7 +4,9 @@ package app.nectarlink.android.diag
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.elevated.Elevated
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class ReportsTest {
     @Test
@@ -31,6 +33,19 @@ class ReportsTest {
         assertEquals(false, Reports.firstCountWaits(play = true, started = true))
         // The GitHub and F-Droid builds are as they were.
         assertEquals(false, Reports.firstCountWaits(play = false, started = false))
+    }
+
+    @Test
+    fun reportsOnlyCheckPermissionsTheAppAsksFor() {
+        val manifest = listOf(File("src/main/AndroidManifest.xml"), File("app/src/main/AndroidManifest.xml"))
+            .first { it.isFile }
+            .readText()
+        val checks = Reports.permissionChecks(sdk = 36)
+        assertTrue(checks.isNotEmpty())
+        for ((name, permission) in checks) {
+            assertTrue("$name checks $permission, which the app doesn't declare", "android:name=\"$permission\"" in manifest)
+        }
+        assertTrue("nothing to check before Android 13", Reports.permissionChecks(sdk = 32).isEmpty())
     }
 
     @Test
