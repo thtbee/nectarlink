@@ -468,6 +468,11 @@ mod imp {
         }
         #[cfg(target_os = "linux")]
         if scoped_pointer {
+            if !remote_input_allowed(*peer) {
+                return;
+            }
+            // The phone has this PC's input now, as with any other input.
+            let _ = crate::input_share::enter_remote(*peer);
             // A global pointer fallback could act on a different monitor.
             if let Some(portal) = input_portal {
                 portal.screencast_pointer(input, || {
