@@ -105,8 +105,10 @@ pub struct Card {
     /// What it shows, in order, for cards with "Choose what it shows".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<String>>,
-    /// On the grid: its first column, 0 to 11.
-    #[serde(default, skip_serializing_if = "is_zero")]
+    /// On the grid: its first column, 0 to 11. Always written, 0 too: a
+    /// layout saved before that left it out for the first column, and it's
+    /// read as 0 (#1196).
+    #[serde(default)]
     pub x: usize,
     /// On the grid: how many columns it spans, 1 to 12 (0 until it's on the grid).
     #[serde(default, skip_serializing_if = "is_zero")]
@@ -1011,14 +1013,17 @@ fn read_card(raw: &Value, catalog: &Catalog, on_grid: bool) -> Option<Card> {
             saved
         })
     };
-    let (x, w) = if on_grid {
-        let column = |name: &str| obj.get(name).and_then(Value::as_u64);
-        let w = column("w").map_or(fallback.w, |w| w.clamp(1, GRID_COLUMNS as u64) as usize);
-        let x = column("x").map_or(fallback.x, |x| x.min(GRID_COLUMNS as u64) as usize);
-        // A width of 0 (the fallback wasn't on the grid either) is placed from the lane.
-        (if w == 0 { 0 } else { x.min(GRID_COLUMNS - w) }, w)
-    } else {
-        (0, 0)
+    let column = |name: &str| obj.get(name).and_then(Value::as_u64);
+    let (x, w) = match column("w").filter(|_| on_grid) {
+        Some(w) => {
+            let w = w.clamp(1, GRID_COLUMNS as u64) as usize;
+            // No start saved is the first column, never the default's: a
+            // layout saved before x was always written left out a 0 (#1196).
+            let x = column("x").map_or(0, |x| x.min(GRID_COLUMNS as u64) as usize);
+            (x.min(GRID_COLUMNS - w), w)
+        }
+        // No columns saved: placed later from its lane, as a layout in columns is.
+        None => (0, 0),
     };
     Some(Card {
         id: id.to_owned(),
@@ -1802,7 +1807,7 @@ mod tests {
                 "device 7 5",
                 // At least one column.
                 "timeline 11 1",
-                // No columns saved: the default's.
+                // No columns saved: where its column is (column 1 of 3:2 is 7 + 5).
                 "typeOnPhone 7 5",
             ]
         );
@@ -1903,6 +1908,190 @@ mod tests {
             op_from_json(r#"{"op":"show","card":"chat","lane":1}"#),
             Some(Op::Show { card: "chat".into(), lane: 1, x: None })
         );
+    }
+
+    /// Saved and read back three times, as the PC does on every start: by
+    /// itself (what the page sends back) and inside every phone's layouts
+    /// (the settings file). Nothing changes on the way.
+    fn assert_loads_as_saved(layout: &HomeLayout, catalog: &Catalog, what: &str) {
+        let mut current = layout.clone();
+        for round in 0..3 {
+            let read = from_json(&to_json(&current), catalog)
+                .unwrap_or_else(|| panic!("{what}: round {round} reads"));
+            assert_eq!(spans(&read), spans(layout), "{what}: round {round}, columns");
+            assert_eq!(read, *layout, "{what}: round {round}");
+            current = read;
+        }
+        let mut store = HomeLayouts::default();
+        store.set("a1", layout.clone());
+        store.set(DEFAULT_PHONE, layout.clone());
+        for round in 0..3 {
+            let text = serde_json::to_string(&store).expect("layouts write");
+            store = serde_json::from_str(&text).expect("layouts read");
+            assert_eq!(store.get("a1", catalog), *layout, "{what}: settings round {round}");
+            assert_eq!(store.get("b2", catalog), *layout, "{what}: settings round {round}, another phone");
+        }
+    }
+
+    #[test]
+    fn a_card_moved_to_the_first_column_stays_there_after_a_restart() {
+        // #1196: a card the default has in the right column, moved to the
+        // left edge, went back to the right after the app started again.
+        let catalog = Catalog::phone();
+        let mut layout = catalog.default.clone();
+        for op in [place("phoneControls", 1, 0, 5), place("chat", 7, 0, 7), place("timeline", 8, 0, 4)] {
+            layout = layout.apply(&op, &catalog).unwrap_or_else(|| panic!("{op:?} changes the layout"));
+        }
+        for id in ["phoneControls", "chat", "timeline"] {
+            assert_eq!(layout.card(id).unwrap().x, 0, "{id} starts at the first column");
+        }
+        assert_loads_as_saved(&layout, &catalog, "moved to the first column");
+        // A first column is written, so a build that still reads a missing
+        // one as the default's keeps it too.
+        let written: Value = serde_json::from_str(&to_json(&layout)).unwrap();
+        assert!(written["cards"].as_array().unwrap().iter().all(|c| c.get("x").is_some()));
+
+        // A layout saved before that (no "x" for the first column) loads as it looked.
+        let mut old = serde_json::to_value(&layout).unwrap();
+        for card in old["cards"].as_array_mut().unwrap() {
+            if card["x"] == 0 {
+                card.as_object_mut().unwrap().remove("x");
+            }
+        }
+        assert_eq!(HomeLayout::from_value(&old, &catalog), Some(layout.clone()));
+        // A hidden card keeps its first column too, for when it comes back.
+        let hidden = layout.apply(&Op::Hide { card: "chat".into() }, &catalog).unwrap();
+        assert_loads_as_saved(&hidden, &catalog, "hidden at the first column");
+        let back = from_json(&to_json(&hidden), &catalog)
+            .unwrap()
+            .apply(&Op::Show { card: "chat".into(), lane: 0, x: None }, &catalog)
+            .unwrap();
+        assert_eq!((back.card("chat").unwrap().x, back.card("chat").unwrap().w), (0, 7));
+    }
+
+    #[test]
+    fn every_card_at_every_column_loads_as_it_was_saved() {
+        let catalog = Catalog::phone();
+        for card in &catalog.default.cards {
+            let index = catalog.default.index_of(&card.id).unwrap();
+            let hideable = catalog.spec(&card.id).unwrap().hideable;
+            for w in [1, 3, 4, 5, 6, 7, 11, 12] {
+                for x in 0..=GRID_COLUMNS - w {
+                    let placed = catalog
+                        .default
+                        .apply(&place(&card.id, index, x, w), &catalog)
+                        .unwrap_or_else(|| catalog.default.clone());
+                    assert_eq!((placed.card(&card.id).unwrap().x, placed.card(&card.id).unwrap().w), (x, w));
+                    let what = format!("{} at {x} across {w}", card.id);
+                    assert_loads_as_saved(&placed, &catalog, &what);
+                    if hideable {
+                        let hidden = placed.apply(&Op::Hide { card: card.id.clone() }, &catalog).unwrap();
+                        assert_loads_as_saved(&hidden, &catalog, &format!("{what}, hidden"));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_home_with_every_kind_of_card_loads_and_saves_unchanged() {
+        let catalog = Catalog::phone();
+        let mut layout = HomeLayout { columns: 3, ..catalog.default.clone() };
+        for op in [
+            // The phone card Small: Now playing shows as its own card.
+            Op::SetSize { card: "device".into(), size: Size::S },
+            Op::SetAutoHide { card: "nowPlaying".into(), on: false },
+            place("nowPlaying", 1, 0, 12),
+            Op::SetItems { card: "quickActions".into(), items: vec!["webcam".into(), "mirror".into()] },
+            Op::Place { card: "phoneControls".into(), index: 0, x: 0, w: 6, size: Some(Size::L) },
+            place("typeOnPhone", 3, 9, 3),
+            place("timeline", 2, 0, 3),
+            Op::StepSize { card: "notifications".into(), by: 1 },
+            // Off Home, and the card that only shows while a device is near.
+            Op::Hide { card: "chat".into() },
+            Op::Hide { card: "localSend".into() },
+        ] {
+            layout = layout.apply(&op, &catalog).unwrap_or_else(|| panic!("{op:?} changes the layout"));
+        }
+        // Folded on the phone, and a card an update added that edit mode hasn't shown.
+        layout.cards.iter_mut().find(|c| c.id == "notifications").unwrap().folded = true;
+        layout.cards.iter_mut().find(|c| c.id == "typeOnPhone").unwrap().fresh = true;
+        assert_loads_as_saved(&layout, &catalog, "every kind of card");
+
+        // The same with the phone card Medium, where the player folds into it
+        // (the page does that; the saved card stays as it is), and with Now
+        // playing hiding while nothing plays.
+        let folded = layout
+            .apply(&Op::SetSize { card: "device".into(), size: Size::M }, &catalog)
+            .and_then(|l| l.apply(&Op::SetAutoHide { card: "nowPlaying".into(), on: true }, &catalog))
+            .unwrap();
+        assert_eq!(spans(&folded), spans(&layout), "folding the player moves nothing");
+        assert_loads_as_saved(&folded, &catalog, "player in the phone card");
+    }
+
+    #[test]
+    fn a_change_to_one_card_leaves_the_others_where_they_are() {
+        let catalog = Catalog::phone();
+        let start = catalog
+            .default
+            .apply(&place("chat", 7, 0, 7), &catalog)
+            .and_then(|l| l.apply(&place("phoneControls", 1, 0, 5), &catalog))
+            .unwrap();
+        let others = |l: &HomeLayout, id: &str| -> Vec<String> {
+            l.cards.iter().filter(|c| c.id != id).map(|c| format!("{} {} {}", c.id, c.x, c.w)).collect()
+        };
+        for (id, op) in [
+            ("notifications", Op::SetSize { card: "notifications".into(), size: Size::L }),
+            ("timeline", Op::StepSize { card: "timeline".into(), by: -1 }),
+            ("nowPlaying", Op::SetAutoHide { card: "nowPlaying".into(), on: false }),
+            ("quickActions", Op::SetItems { card: "quickActions".into(), items: vec!["mirror".into()] }),
+            ("localSend", Op::Hide { card: "localSend".into() }),
+            ("typeOnPhone", place("typeOnPhone", 0, 2, 4)),
+        ] {
+            let next = start.apply(&op, &catalog).unwrap_or_else(|| panic!("{op:?} changes the layout"));
+            assert_eq!(others(&next, id), others(&start, id), "{op:?}");
+            let read = from_json(&to_json(&next), &catalog).unwrap();
+            assert_eq!(others(&read, id), others(&start, id), "{op:?}, saved and read");
+        }
+    }
+
+    #[test]
+    fn one_phones_change_leaves_the_other_phones_alone() {
+        let catalog = Catalog::phone();
+        let round_trip = |store: &HomeLayouts| -> HomeLayouts {
+            serde_json::from_str(&serde_json::to_string(store).unwrap()).unwrap()
+        };
+        let mut store = HomeLayouts::default();
+        let a1 = catalog.default.apply(&place("chat", 7, 0, 7), &catalog).unwrap();
+        let b2 = catalog.default.apply(&Op::Hide { card: "timeline".into() }, &catalog).unwrap();
+        store.set("a1", a1.clone());
+        store.set("b2", b2.clone());
+
+        let a1_next = a1.apply(&place("phoneControls", 1, 0, 5), &catalog).unwrap();
+        store.set("a1", a1_next.clone());
+        let mut store = round_trip(&store);
+        assert_eq!(store.get("a1", &catalog), a1_next);
+        assert_eq!(store.get("b2", &catalog), b2, "b2 keeps its own");
+        assert_eq!(store.get("c3", &catalog), catalog.default, "a phone without one keeps the default");
+
+        // "Use for all phones" is the one change that reaches every phone.
+        store.use_for_all("a1", &["b2".to_owned()], &catalog);
+        let mut store = round_trip(&store);
+        for phone in ["a1", "b2", "c3"] {
+            assert_eq!(store.get(phone, &catalog), a1_next, "{phone} uses a1's Home");
+        }
+        // After that, changing one phone gives it its own: the rest keep the shared one.
+        let b2_own = store.get("b2", &catalog).apply(&place("typeOnPhone", 5, 0, 3), &catalog).unwrap();
+        store.set("b2", b2_own.clone());
+        let mut store = round_trip(&store);
+        assert_eq!(store.get("b2", &catalog), b2_own);
+        assert_eq!(store.get("a1", &catalog), a1_next);
+        assert_eq!(store.get("c3", &catalog), a1_next);
+        // Edit mode dropping New pills on a phone without its own touches only pills.
+        store.layouts.get_mut(DEFAULT_PHONE).unwrap().cards[0].fresh = true;
+        assert!(store.clear_fresh("a1"));
+        assert_eq!(round_trip(&store).get("a1", &catalog), a1_next);
+        assert!(!store.layouts.contains_key("a1"));
     }
 
     #[test]
