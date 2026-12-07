@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.util.Log
 import android.view.WindowManager
@@ -322,17 +323,23 @@ class AppWindows(
             }
             val used = HashSet<String>()
             val seen = HashSet<Pair<String, Int>>()
-            val apps = ArrayList<PhoneApp>()
-            val mainByPkg = HashMap<String, Pair<String, ByteArray?>>()
+            val apps = ArrayList<Listed>()
+            val mainByPkg = HashMap<String, Pair<String, IconSource>>()
+            // Android's own icon for an app that has none, or one that can't be drawn.
+            val generic: Pair<String, () -> Drawable?> = "default" to { manager.defaultActivityIcon }
+            fun add(entry: Listed) {
+                entry.icon = iconWithin(entry.source, IconBudget.ONE_BYTES, used)
+                apps += entry
+            }
 
             for (ri in found) {
                 val info = ri.activityInfo
                 val pkg = info.packageName
                 if (pkg == context.packageName || !seen.add(pkg to 0)) continue
                 val label = info.loadLabel(manager).toString().trim().ifEmpty { pkg }
-                val png = cachedIcon(info, manager, used)
-                mainByPkg[pkg] = label to png
-                apps += PhoneApp(pkg = pkg, label = label, icon = png, userId = null, profileKind = null)
+                val source = IconSource(listOf(activityIcon(info, manager), appIcon(manager, pkg, info.applicationInfo), generic))
+                mainByPkg[pkg] = label to source
+                add(Listed(pkg, label, source))
             }
             if (withOff) {
                 // Components of a turned-off app count as off too: only whole apps
@@ -352,14 +359,8 @@ class AppWindows(
                     if (info.applicationInfo?.enabled != false) continue
                     if (pkg == context.packageName || !seen.add(pkg to 0)) continue
                     val label = info.loadLabel(manager).toString().trim().ifEmpty { pkg }
-                    apps += PhoneApp(
-                        pkg = pkg,
-                        label = label,
-                        icon = cachedIcon(info, manager, used),
-                        userId = null,
-                        profileKind = null,
-                        off = true,
-                    )
+                    val source = IconSource(listOf(activityIcon(info, manager), generic))
+                    add(Listed(pkg, label, source, off = true))
                 }
             }
 
@@ -408,16 +409,10 @@ class AppWindows(
                         }
                         val cacheKey = "${pkg}@${userId}|${profileKind}|${info.applicationInfo?.sourceDir}|${info.applicationInfo?.icon}"
                         // Work profile icons carry Android's native briefcase badge; clone icons stay unbadged so the PC adds its badge once.
-                        val png = cachedDrawable(cacheKey, used) {
-                            if (profileKind == "work") info.getBadgedIcon(0) else info.getIcon(0)
-                        } ?: mainByPkg[pkg]?.second
-                        apps += PhoneApp(
-                            pkg = pkg,
-                            label = label,
-                            icon = png,
-                            userId = userId.toUInt(),
-                            profileKind = profileKind,
-                        )
+                        val own: Pair<String, () -> Drawable?> =
+                            cacheKey to { if (profileKind == "work") info.getBadgedIcon(0) else info.getIcon(0) }
+                        val source = IconSource(listOf(own) + (mainByPkg[pkg]?.second?.candidates ?: listOf(generic)))
+                        add(Listed(pkg, label, source, userId = userId.toUInt(), profileKind = profileKind))
                     }
                 }
 
@@ -430,14 +425,18 @@ class AppWindows(
                     if (pkg == context.packageName || !seen.add(pkg to userId)) continue
                     val base = mainByPkg[pkg]
                     val label = entry.label.ifEmpty { base?.first ?: loadFallbackLabel(manager, pkg) }
-                    val png = base?.second ?: loadFallbackIcon(manager, pkg, used)
-                    apps += PhoneApp(
-                        pkg = pkg,
-                        label = label,
-                        icon = png,
-                        userId = userId.toUInt(),
-                        profileKind = entry.profileKind,
-                    )
+                    val source = base?.second ?: IconSource(listOf(appIcon(manager, pkg, installed(manager, pkg)), generic))
+                    add(Listed(pkg, label, source, userId = userId.toUInt(), profileKind = entry.profileKind))
+                }
+            }
+
+            // All the icons in one answer have a budget: past it, the core
+            // drops the icons of the apps listed last (#1223). Over it, the
+            // biggest are drawn smaller until all fit.
+            val cap = IconBudget.cap(apps.map { it.icon?.size ?: 0 })
+            if (cap < IconBudget.ONE_BYTES) {
+                for (entry in apps) {
+                    if ((entry.icon?.size ?: 0) > cap) entry.icon = iconWithin(entry.source, cap, used)
                 }
             }
 
@@ -449,11 +448,39 @@ class AppWindows(
             } else {
                 null
             }
-            apps.sortWith(compareBy<PhoneApp>({ it.label.lowercase() }, { it.userId ?: 0u }))
+            apps.sortWith(compareBy<Listed>({ it.label.lowercase() }, { it.userId ?: 0u }))
             // Forget uninstalled and updated apps' icons.
             icons.keys.retainAll(used)
-            return apps
+            return apps.map {
+                PhoneApp(
+                    pkg = it.pkg,
+                    label = it.label,
+                    icon = it.icon,
+                    userId = it.userId,
+                    profileKind = it.profileKind,
+                    off = it.off,
+                )
+            }
         }
+
+        /** An app on its way into the list, with where its icon comes from. */
+        private class Listed(
+            val pkg: String,
+            val label: String,
+            val source: IconSource,
+            val userId: UInt? = null,
+            val profileKind: String? = null,
+            val off: Boolean = false,
+        ) {
+            var icon: ByteArray? = null
+        }
+
+        /**
+         * Where an app's icon can come from, best first, each with the key
+         * its drawings are kept under: the next is tried when one can't be
+         * drawn, or not small enough.
+         */
+        private class IconSource(val candidates: List<Pair<String, () -> Drawable?>>)
 
         private fun userIdOf(handle: android.os.UserHandle): Int {
             val parcel = android.os.Parcel.obtain()
@@ -467,70 +494,86 @@ class AppWindows(
         }
 
         private fun loadFallbackLabel(manager: PackageManager, pkg: String): String = runCatching {
-            val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            installed(manager, pkg)?.let { manager.getApplicationLabel(it).toString().trim() }.orEmpty().ifEmpty { pkg }
+        }.getOrDefault(pkg)
+
+        /** The launcher entry's own icon. */
+        private fun activityIcon(
+            info: android.content.pm.ActivityInfo,
+            manager: PackageManager,
+        ): Pair<String, () -> Drawable?> =
+            "${info.packageName}|${info.applicationInfo?.sourceDir}|${info.iconResource}" to { info.loadIcon(manager) }
+
+        /** The app's icon, for an entry whose own can't be drawn or one known only by its package. */
+        private fun appIcon(
+            manager: PackageManager,
+            pkg: String,
+            appInfo: android.content.pm.ApplicationInfo?,
+        ): Pair<String, () -> Drawable?> =
+            "${pkg}|app|${appInfo?.sourceDir}|${appInfo?.icon}" to { appInfo?.let { manager.getApplicationIcon(it) } }
+
+        private fun installed(manager: PackageManager, pkg: String): android.content.pm.ApplicationInfo? = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 manager.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
             } else {
                 @Suppress("DEPRECATION")
                 manager.getApplicationInfo(pkg, 0)
             }
-            manager.getApplicationLabel(appInfo).toString().trim().ifEmpty { pkg }
-        }.getOrDefault(pkg)
-
-        private fun loadFallbackIcon(manager: PackageManager, pkg: String, used: MutableSet<String>): ByteArray? =
-            runCatching {
-                val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    manager.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
-                } else {
-                    @Suppress("DEPRECATION")
-                    manager.getApplicationInfo(pkg, 0)
-                }
-                val key = "${pkg}|${appInfo.sourceDir}|${appInfo.icon}"
-                cachedDrawable(key, used) { manager.getApplicationIcon(appInfo) }
-            }.getOrNull()
+        }.getOrNull()
 
         /**
-         * Icons drawn for an earlier list, by package and its installed APK
-         * (a new path after every update) and icon: drawing and compressing
-         * every icon again made every list slow to arrive.
+         * Icons drawn for earlier lists, at each of [IconBudget.SIZES] asked
+         * for so far (empty when it couldn't be drawn), by package, its
+         * installed APK (a new path after every update) and icon: drawing and
+         * compressing every icon again made every list slow to arrive.
          */
-        private val icons = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+        private val icons = ConcurrentHashMap<String, Array<ByteArray?>>()
         private val NO_ICON = ByteArray(0)
-
-        private inline fun cachedDrawable(
-            key: String,
-            used: MutableSet<String>,
-            load: () -> android.graphics.drawable.Drawable,
-        ): ByteArray? {
-            used += key
-            val png = icons.getOrPut(key) { runCatching { icon(load()) }.getOrNull() ?: NO_ICON }
-            return png.takeIf { it.isNotEmpty() }
-        }
-
-        private fun cachedIcon(
-            info: android.content.pm.ActivityInfo,
-            manager: PackageManager,
-            used: MutableSet<String>,
-        ): ByteArray? {
-            val key = "${info.packageName}|${info.applicationInfo?.sourceDir}|${info.iconResource}"
-            return cachedDrawable(key, used) { info.loadIcon(manager) }
-        }
 
         private const val MAX_APP_USER = 100_000
 
-        /** A PNG of the icon: 64 pixels, or 48 when that's too big. */
-        private fun icon(drawable: android.graphics.drawable.Drawable): ByteArray? {
-            for (size in intArrayOf(64, 48)) {
-                val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-                drawable.setBounds(0, 0, size, size)
-                drawable.draw(Canvas(bitmap))
-                val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-                bitmap.recycle()
-                if (png.size <= MAX_ICON_BYTES) return png
+        /** The first of [source]'s icons that draws within [maxBytes], at the biggest size that does. */
+        private fun iconWithin(source: IconSource, maxBytes: Int, used: MutableSet<String>): ByteArray? {
+            for ((key, load) in source.candidates) {
+                drawn(key, maxBytes, used, load)?.let { return it }
             }
             return null
         }
 
-        private const val MAX_ICON_BYTES = 8 * 1024
+        private fun drawn(key: String, maxBytes: Int, used: MutableSet<String>, load: () -> Drawable?): ByteArray? {
+            used += key
+            val pngs = icons.getOrPut(key) { arrayOfNulls(IconBudget.SIZES.size) }
+            var drawable: Drawable? = null
+            var loaded = false
+            for ((i, size) in IconBudget.SIZES.withIndex()) {
+                val png = pngs[i] ?: run {
+                    if (!loaded) {
+                        drawable = runCatching { load() }.getOrNull()
+                        loaded = true
+                    }
+                    val made = drawable?.let { runCatching { drawPng(it, size) }.getOrNull() } ?: NO_ICON
+                    pngs[i] = made
+                    made
+                }
+                if (png.isNotEmpty() && png.size <= maxBytes) return png
+            }
+            return null
+        }
+
+        /** A PNG of [drawable] at [size] pixels square; `null` when nothing shows (all transparent). */
+        private fun drawPng(drawable: Drawable, size: Int): ByteArray? {
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            try {
+                drawable.setBounds(0, 0, size, size)
+                drawable.draw(Canvas(bitmap))
+                val pixels = IntArray(size * size)
+                bitmap.getPixels(pixels, 0, size, 0, 0, size, size)
+                if (pixels.none { it ushr 24 != 0 }) return null
+                return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+            } finally {
+                bitmap.recycle()
+            }
+        }
     }
 }
 

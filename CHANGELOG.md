@@ -576,6 +576,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Every app on the phone has its icon in the PC's list of phone apps.** On a phone with a few
+  hundred apps, the ones at the end of the list (all the apps with Chinese names, for one) came
+  without an icon, since all the icons together went over what one answer holds. The phone now
+  draws the biggest icons a little smaller so they all fit, draws an icon too detailed for 48
+  pixels smaller still instead of leaving it out, and shows Android's standard app icon for one
+  it can't draw at all ([#1223](https://github.com/thtbee/nectarlink/issues/1223)).
 - **The PC app carries on when Windows won't start another thread.** Saving what you've read,
   making clipboard previews, media commands, update checks and a few other jobs each started a
   thread in a way that closed the whole app if Windows refused one, as it does when the PC is short

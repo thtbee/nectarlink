@@ -327,9 +327,12 @@ window of its own, beside whatever the phone's screen shows:
   `user_id` (1 to 100,000 for owned unlocked work, clone, or OEM twin apps;
   omitted for the main user 0) and `profile_kind` (`"work"` or `"clone"`),
   and a small PNG icon (at most 8 KiB; at most 500 apps, and icons may be left
-  out to keep the answer small). Secondary profiles are sent only when both
-  sides offer `mirror.app_profiles`, and exclude Private Space, quiet-mode or
-  locked profiles, Guests, and other device users. The whole answer always
+  out to keep the answer small). Since 0.1.7 the phone keeps all the icons
+  under 768 KiB by drawing the biggest ones smaller, so every app keeps one;
+  before, the apps at the end of a long list went without. Secondary
+  profiles are sent only when both sides offer `mirror.app_profiles`, and
+  exclude Private Space, quiet-mode or locked profiles, Guests, and other
+  device users. The whole answer always
   fits in one frame: past 1 MiB less 16 KiB, the phone leaves out icons, from
   the end of the list, then apps. Errors: `DENIED`, `UNSUPPORTED` (neither
   `mirror.virtual_display` nor `mirror.apps.manage`).
