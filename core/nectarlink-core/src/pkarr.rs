@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 //! Publishes this device's home relay to the pkarr relay in Away mode, so a
 //! paired device away from this network can find it by its ID.
 //!
