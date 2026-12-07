@@ -675,8 +675,7 @@ fn agent_may_run(action: &nectarlink_core::DeckAction) -> Result<(), String> {
     Ok(())
 }
 
-/// The confirmation window's lines for an agent pressing `tile`, in the
-/// app's language: [`nectarlink_actions::deck::details`], translated.
+/// The phones' notifications an agent may see: none from apps set to Hidden.
 fn visible_notifications(state: &crate::state::AppState) -> Vec<(DeviceId, Notification)> {
     state
         .notifications
@@ -686,6 +685,8 @@ fn visible_notifications(state: &crate::state::AppState) -> Vec<(DeviceId, Notif
         .collect()
 }
 
+/// The confirmation window's lines for an agent pressing `tile`, in the
+/// app's language: [`nectarlink_actions::deck::details`], translated.
 fn tile_details(tile: &DeckTile) -> Vec<(String, String)> {
     let effects = TileEffects::of(&tile.action);
     let does = if effects.shuts_down {
