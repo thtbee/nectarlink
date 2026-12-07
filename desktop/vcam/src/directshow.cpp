@@ -293,8 +293,8 @@ private:
 };
 } // namespace
 
-extern "C" HRESULT nectarlink_directshow_create(
-    const GUID* clsid, void* context, void (*destroy)(void*), ReadFrame read, void** filter)
+namespace {
+HRESULT create_filter(const GUID* clsid, void* context, void (*destroy)(void*), ReadFrame read, void** filter)
 {
     Reader reader(context, destroy);
     auto source = std::unique_ptr<CSource>(new (std::nothrow) CSource(CameraName, nullptr, *clsid));
@@ -312,6 +312,21 @@ extern "C" HRESULT nectarlink_directshow_create(
     if (SUCCEEDED(result))
         source.release(); // the caller owns the COM reference
     return result;
+}
+} // namespace
+
+// The base classes allocate with a throwing new (adding the pin, for one), and
+// a C++ exception must not unwind into the Rust or COM code that called in.
+extern "C" HRESULT nectarlink_directshow_create(
+    const GUID* clsid, void* context, void (*destroy)(void*), ReadFrame read, void** filter)
+{
+    try {
+        return create_filter(clsid, context, destroy, read, filter);
+    } catch (const std::bad_alloc&) {
+        return E_OUTOFMEMORY;
+    } catch (...) {
+        return E_UNEXPECTED;
+    }
 }
 
 extern "C" bool nectarlink_directshow_busy()
