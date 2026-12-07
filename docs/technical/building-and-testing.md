@@ -178,6 +178,9 @@ cargo test -p nectarlink-core --test two_devices
 # Scale benchmarks, opt-in (4 GiB transfer, 10,000 notifications, 5,000 timeline entries, encrypted clipboard history)
 cargo test -p nectarlink-core --release --features perf-tests --test scale_tests -- --ignored
 
+# The weekly workflow (.github/workflows/weekly.yml) runs these, the transfer
+# benchmarks and the real relay tests on GitHub every Monday, or by hand
+
 # UniFFI binding round-trip tests
 cargo test -p nectarlink-ffi
 

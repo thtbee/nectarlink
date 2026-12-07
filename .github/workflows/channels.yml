@@ -28,6 +28,7 @@ jobs:
     # Releases only; nightlies point the nightly feed themselves.
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Holds FEED_SIGNING_KEY, for main and release tags only.
     environment: feed-signing
     env:

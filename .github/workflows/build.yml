@@ -56,6 +56,7 @@ jobs:
   windows:
     name: Windows installer (x64)
     runs-on: windows-latest
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -116,6 +117,7 @@ jobs:
   windows-arm64:
     name: Windows installer (ARM64)
     runs-on: windows-latest
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -168,6 +170,7 @@ jobs:
   linux:
     name: Linux packages (x86_64)
     runs-on: ubuntu-24.04
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -330,6 +333,7 @@ jobs:
   linux-arm64-cli:
     name: Headless CLI (Linux ARM64)
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set the version
@@ -352,6 +356,7 @@ jobs:
   android:
     name: Android app (signed)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -419,6 +424,8 @@ jobs:
   macos:
     name: macOS DMG (universal)
     runs-on: macos-latest
+    # Universal (two architectures) since #484: about twice the old build.
+    timeout-minutes: 90
     env:
       APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
       APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
