@@ -600,6 +600,22 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     Some(PowerAction::Restart) if !shared.we_offer(crate::PC_RESTART) => {
                         Envelope::error(ErrorCode::Unsupported, "this device doesn't restart on request")
                     }
+                    // Locking leaves the connection up, so the answer says
+                    // whether it worked: a phone used to show "locked" for a
+                    // lock Windows didn't do (#1160).
+                    Some(PowerAction::Lock) => {
+                        let platform = shared.platform.clone();
+                        match tokio::task::spawn_blocking(move || platform.power(PowerAction::Lock))
+                            .await
+                            .unwrap_or_else(|e| Err(e.to_string()))
+                        {
+                            Ok(()) => Envelope::empty(types::OK),
+                            Err(reason) => {
+                                tracing::warn!(reason, "couldn't lock");
+                                Envelope::error(ErrorCode::Internal, "the PC couldn't lock")
+                            }
+                        }
+                    }
                     Some(action) => {
                         let platform = shared.platform.clone();
                         // Sleeping cuts the connection: answer first.

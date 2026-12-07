@@ -563,6 +563,11 @@ change things that need a step from you, and its notes say so.
   was picked up and dropped with the keyboard, on every phone using that layout. The left edge is
   now saved like any other column. A card that already moved needs putting back once. Thanks to
   [@jed84](https://github.com/jed84) ([#1196](https://github.com/thtbee/nectarlink/issues/1196)).
+- **Locking the PC from the phone says when it didn't work.** The phone used to show the PC as
+  locked even when Windows didn't lock it. The PC now checks that the lock screen came up, tries
+  once more another way if it didn't, and tells the phone when it couldn't lock. A policy that turns
+  locking off is respected and reported
+  ([#1160](https://github.com/thtbee/nectarlink/issues/1160)).
 - **macOS mirror log tells the truth about hardware decoding, and big phone screens convert on
   several cores.** The log said `gpu=false` on every Mac because it was written before VideoToolbox
   had started; it now records the hardware state when the decoder actually starts. Phone-sized

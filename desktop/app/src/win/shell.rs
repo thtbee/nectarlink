@@ -7,8 +7,8 @@ use windows::{
         System::{
             Power::{GetPwrCapabilities, SYSTEM_POWER_CAPABILITIES, SetSuspendState},
             Registry::{
-                HKEY, HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, KEY_READ, RegCloseKey, RegOpenKeyExW,
-                RegQueryValueExW,
+                HKEY, HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, RegCloseKey,
+                RegOpenKeyExW, RegQueryValueExW,
             },
             Shutdown::LockWorkStation,
         },
@@ -159,10 +159,128 @@ pub fn run(program: &std::path::Path, arguments: &str) -> Result<(), String> {
     if result.0 as isize > 32 { Ok(()) } else { Err(format!("ShellExecute returned {}", result.0 as isize)) }
 }
 
-/// Locks the PC (shows the sign-in screen).
+/// Where Windows keeps "Remove Lock Computer" (`DisableLockWorkstation`),
+/// for the user and for the whole PC.
+const SYSTEM_POLICIES: &str = r"Software\Microsoft\Windows\CurrentVersion\Policies\System";
+/// How long a started lock may take to show before it counts as not done.
+const LOCK_CHECK_FOR: std::time::Duration = std::time::Duration::from_secs(2);
+/// How often the session is looked at meanwhile.
+const LOCK_CHECK_EVERY: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// One way to start a lock: its name for the log, and the attempt.
+type LockWay<'a> = (&'static str, &'a mut dyn FnMut() -> Result<(), String>);
+
+/// Locks the PC (shows the sign-in screen), and checks that it did (#1160).
+///
+/// `LockWorkStation` only starts the lock: it can succeed and leave the PC
+/// unlocked, for a process that isn't on the interactive desktop or when
+/// something refuses it. So the session's lock state is watched, and a lock
+/// that doesn't happen is tried once more from a process of its own
+/// (`rundll32`) before it's reported as failed. A policy that turns locking
+/// off is respected, not worked around.
 pub fn lock() -> Result<(), String> {
-    // SAFETY: no arguments.
-    unsafe { LockWorkStation() }.map_err(|e| e.to_string())
+    if lock_turned_off(
+        super::reg_dword(HKEY_CURRENT_USER, SYSTEM_POLICIES, "DisableLockWorkstation"),
+        super::reg_dword(HKEY_LOCAL_MACHINE, SYSTEM_POLICIES, "DisableLockWorkstation"),
+    ) {
+        tracing::warn!("not locking: a policy turns locking off (DisableLockWorkstation)");
+        return Err("locking is turned off on this PC".into());
+    }
+    let mut here = || {
+        // SAFETY: no arguments.
+        unsafe { LockWorkStation() }.map_err(|e| {
+            tracing::warn!(code = %format!("{:#010x}", e.code().0), "LockWorkStation failed");
+            e.to_string()
+        })
+    };
+    let mut own_process = lock_in_own_process;
+    let mut ways: [LockWay; 2] = [("in_app", &mut here), ("rundll32", &mut own_process)];
+    lock_and_check(&mut ways, super::unlock::this_session_lock_state, std::thread::sleep)
+}
+
+/// Whether "Remove Lock Computer" is on, for the user or for the PC.
+fn lock_turned_off(user: Option<u32>, machine: Option<u32>) -> bool {
+    user.is_some_and(|v| v != 0) || machine.is_some_and(|v| v != 0)
+}
+
+/// `LockWorkStation` from a new process on the interactive desktop.
+fn lock_in_own_process() -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let system =
+        std::env::var_os("SystemRoot").map_or_else(|| "C:\\Windows".into(), std::path::PathBuf::from);
+    match std::process::Command::new(system.join("System32").join("rundll32.exe"))
+        .arg("user32.dll,LockWorkStation")
+        .creation_flags(CREATE_NO_WINDOW)
+        .status()
+    {
+        Ok(status) if status.success() => Ok(()),
+        Ok(status) => {
+            let code = status.code().unwrap_or(-1);
+            tracing::warn!(code, "rundll32 couldn't lock");
+            Err(format!("rundll32 exited with {code}"))
+        }
+        Err(error) => {
+            tracing::warn!(%error, "couldn't run rundll32 to lock");
+            Err(format!("rundll32: {error}"))
+        }
+    }
+}
+
+/// Starts the lock each way in turn until the session shows it locked.
+/// `locked` reads the session: `Some(true)` locked, `Some(false)` not,
+/// `None` when Windows doesn't say. An already locked PC is left as it is.
+fn lock_and_check(
+    ways: &mut [LockWay],
+    mut locked: impl FnMut() -> Option<bool>,
+    mut pause: impl FnMut(std::time::Duration),
+) -> Result<(), String> {
+    if locked() == Some(true) {
+        return Ok(());
+    }
+    let mut failure = String::from("Windows didn't lock");
+    for (way, start) in ways.iter_mut() {
+        if let Err(error) = (**start)() {
+            failure = error;
+            continue;
+        }
+        match wait_for_lock(&mut locked, &mut pause) {
+            Some(true) => {
+                tracing::info!(kind = *way, "locked");
+                return Ok(());
+            }
+            // Started, and Windows can't show more: take it as done, as before.
+            None => {
+                tracing::info!(kind = *way, "lock started; Windows doesn't say whether it's locked");
+                return Ok(());
+            }
+            Some(false) => {
+                tracing::warn!(kind = *way, "lock started but the PC stayed unlocked");
+                failure = "Windows didn't lock".into();
+            }
+        }
+    }
+    Err(failure)
+}
+
+/// Watches the session for [`LOCK_CHECK_FOR`]: `Some(true)` once it's
+/// locked, `Some(false)` if Windows said it's still unlocked, `None` if
+/// Windows never said.
+fn wait_for_lock(
+    locked: &mut impl FnMut() -> Option<bool>,
+    pause: &mut impl FnMut(std::time::Duration),
+) -> Option<bool> {
+    let mut seen = None;
+    let looks = LOCK_CHECK_FOR.as_millis() / LOCK_CHECK_EVERY.as_millis();
+    for _ in 0..looks {
+        pause(LOCK_CHECK_EVERY);
+        match locked() {
+            Some(true) => return Some(true),
+            Some(false) => seen = Some(false),
+            None => {}
+        }
+    }
+    seen
 }
 
 /// Puts the PC to sleep (not hibernate; wake events stay allowed).
@@ -320,5 +438,109 @@ mod tests {
         assert!(is_url_scheme_registered("http"));
         assert!(!is_url_scheme_registered("nectarlink-nonexistent-scheme"));
         assert!(!is_url_scheme_registered(""));
+    }
+
+    type Way = Box<dyn FnMut() -> Result<(), String>>;
+
+    /// How many times [`wait_for_lock`] looks at the session.
+    fn looks() -> usize {
+        (LOCK_CHECK_FOR.as_millis() / LOCK_CHECK_EVERY.as_millis()) as usize
+    }
+
+    /// Runs [`lock_and_check`] with ways that succeed or fail as given, and a
+    /// session that reads `states` in turn (then the last one forever).
+    /// Returns the result, which ways ran, and how many pauses it took.
+    fn run_lock(
+        outcomes: &[Result<(), &str>],
+        states: &[Option<bool>],
+    ) -> (Result<(), String>, Vec<usize>, usize) {
+        let ran = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let mut starts: Vec<Way> = outcomes
+            .iter()
+            .enumerate()
+            .map(|(i, outcome)| {
+                let outcome = outcome.map_err(str::to_owned);
+                let ran = ran.clone();
+                Box::new(move || {
+                    ran.borrow_mut().push(i);
+                    outcome.clone()
+                }) as Way
+            })
+            .collect();
+        let mut ways: Vec<LockWay> = starts
+            .iter_mut()
+            .map(|start| ("test", &mut **start as &mut dyn FnMut() -> Result<(), String>))
+            .collect();
+        let mut read = 0;
+        let mut pauses = 0;
+        let result = lock_and_check(
+            &mut ways,
+            || {
+                let state = states[read.min(states.len() - 1)];
+                read += 1;
+                state
+            },
+            |_| pauses += 1,
+        );
+        let ran = ran.borrow().clone();
+        (result, ran, pauses)
+    }
+
+    #[test]
+    fn a_lock_that_shows_is_done_without_the_fallback() {
+        let (result, ran, pauses) = run_lock(&[Ok(()), Ok(())], &[Some(false), Some(false), Some(true)]);
+        assert_eq!(result, Ok(()));
+        assert_eq!(ran, [0]);
+        assert_eq!(pauses, 2, "it stops looking once locked");
+    }
+
+    #[test]
+    fn a_lock_that_never_shows_tries_its_own_process_then_fails() {
+        // #1160: LockWorkStation said yes, and the PC stayed unlocked.
+        let (result, ran, pauses) = run_lock(&[Ok(()), Ok(())], &[Some(false)]);
+        assert_eq!(result, Err("Windows didn't lock".to_owned()));
+        assert_eq!(ran, [0, 1]);
+        assert_eq!(pauses, looks() * 2, "each way gets the full time");
+    }
+
+    #[test]
+    fn the_fallback_can_succeed_where_the_app_cannot() {
+        // Unlocked at the start and through the first way's whole wait.
+        let mut states = vec![Some(false); looks() + 1];
+        states.push(Some(true));
+        let (result, ran, _) = run_lock(&[Ok(()), Ok(())], &states);
+        assert_eq!(result, Ok(()));
+        assert_eq!(ran, [0, 1]);
+    }
+
+    #[test]
+    fn a_refused_lock_reports_the_last_error() {
+        let (result, ran, pauses) =
+            run_lock(&[Err("Access is denied."), Err("rundll32 exited with 1")], &[Some(false)]);
+        assert_eq!(result, Err("rundll32 exited with 1".to_owned()));
+        assert_eq!(ran, [0, 1]);
+        assert_eq!(pauses, 0, "nothing started, nothing to watch");
+        let (result, ran, _) = run_lock(&[Err("Access is denied."), Ok(())], &[Some(false), Some(true)]);
+        assert_eq!(result, Ok(()), "the fallback locked");
+        assert_eq!(ran, [0, 1]);
+    }
+
+    #[test]
+    fn an_already_locked_pc_or_an_unknown_state_counts_as_locked() {
+        let (result, ran, _) = run_lock(&[Ok(()), Ok(())], &[Some(true)]);
+        assert_eq!(result, Ok(()));
+        assert!(ran.is_empty(), "nothing to do");
+        // Windows doesn't say: the lock started, as before this check.
+        let (result, ran, _) = run_lock(&[Ok(()), Ok(())], &[None]);
+        assert_eq!(result, Ok(()));
+        assert_eq!(ran, [0]);
+    }
+
+    #[test]
+    fn the_lock_policy_is_on_for_any_non_zero_value() {
+        assert!(!lock_turned_off(None, None));
+        assert!(!lock_turned_off(Some(0), Some(0)));
+        assert!(lock_turned_off(Some(1), None));
+        assert!(lock_turned_off(None, Some(1)));
     }
 }

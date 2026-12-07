@@ -46,9 +46,11 @@ t = "pc.beacon_key"               b = { key: text }
 
 ### 2.1 `pc.power`
 
-Asks the PC to lock (show the sign-in screen), to sleep, or to hibernate. The
-PC answers `ok` before it acts, and waits a moment before sleeping or
-hibernating so the answer leaves before its network goes down.
+Asks the PC to lock (show the sign-in screen), to sleep, or to hibernate. For
+`lock` the PC answers once it has locked, or `INTERNAL` when it couldn't (an
+older PC answers `ok` before it tries). For the others it answers `ok` before
+it acts, and waits a moment before sleeping or hibernating so the answer
+leaves before its network goes down.
 
 `shutdown` goes only to a PC offering `pc.power.shutdown`. It shuts down the
 normal way: an app with unsaved work can still stop it, and nothing is forced.

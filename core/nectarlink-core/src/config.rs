@@ -242,8 +242,9 @@ pub trait Platform: Send + Sync + 'static {
         Err(crate::unlock::FromPhoneRefusal::NotReady)
     }
 
-    /// Lock or sleep this PC (a paired phone asked). Runs after the phone
-    /// got its answer. `Err` holds a reason for logs.
+    /// Lock or sleep this PC (a paired phone asked). A lock runs before the
+    /// phone gets its answer, which says whether it worked; the others run
+    /// after it. `Err` holds a reason for logs.
     fn power(&self, _action: crate::actions::PowerAction) -> Result<(), String> {
         Err("this device doesn't lock or sleep on request".into())
     }

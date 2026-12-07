@@ -827,6 +827,16 @@ fn session_locked(session: u32) -> bool {
     session_info(session).0 == SessionState::Locked
 }
 
+/// This app's own session: `Some(true)` locked, `Some(false)` unlocked,
+/// `None` when Windows doesn't say (#1160).
+pub fn this_session_lock_state() -> Option<bool> {
+    match session_info(this_session()?).0 {
+        SessionState::Locked => Some(true),
+        SessionState::Unlocked => Some(false),
+        SessionState::Unknown => None,
+    }
+}
+
 /// Whether Windows says this app's own session is locked: the lock screen,
 /// rather than a UAC prompt, holds the secure desktop.
 pub fn this_session_locked() -> bool {

@@ -66,6 +66,8 @@ struct RecordingPlatform {
     images: Mutex<Vec<(String, Vec<u8>)>>,
     media: Mutex<Vec<(String, MediaAction, Option<u64>)>>,
     power: Mutex<Vec<PowerAction>>,
+    /// Makes locking fail, as when Windows doesn't lock.
+    lock_fails: std::sync::atomic::AtomicBool,
     links: Mutex<Vec<String>>,
     calls: Mutex<Vec<(String, nectarlink_core::CallCommand)>>,
     dialed: Mutex<Vec<String>>,
@@ -195,6 +197,9 @@ impl Platform for RecordingPlatform {
         Ok(())
     }
     fn power(&self, action: PowerAction) -> Result<(), String> {
+        if action == PowerAction::Lock && self.lock_fails.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err("Windows didn't lock".into());
+        }
         self.power.lock().unwrap().push(action);
         Ok(())
     }
@@ -3067,6 +3072,13 @@ async fn phones_lock_pcs_and_links_open_on_either_side() {
     // A phone doesn't lock or sleep on request.
     let phone_power = pc.node.pc_power(phone_id, PowerAction::Lock).await;
     assert!(matches!(phone_power, Err(Error::Unsupported)), "{phone_power:?}");
+
+    // A lock the PC couldn't do is an error on the phone, not "locked" (#1160).
+    pc.platform.lock_fails.store(true, std::sync::atomic::Ordering::SeqCst);
+    let failed = with_timeout("failed lock", phone.node.pc_power(pc_id, PowerAction::Lock)).await;
+    assert!(matches!(failed, Err(Error::Protocol(_))), "{failed:?}");
+    pc.platform.lock_fails.store(false, std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(pc.platform.power.lock().unwrap().iter().filter(|a| **a == PowerAction::Lock).count(), 1);
 
     // The PC's user turned PC actions off for the phone.
     pc.node.set_device_toggle(phone_id, "pc_actions", false).unwrap();
