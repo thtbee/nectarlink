@@ -17,6 +17,8 @@ import javax.crypto.spec.SecretKeySpec
  * helper answers with an HMAC of it keyed by the token it was started with.
  * Something else listening on that port (say, after the helper stopped and
  * another app took the port) can't answer, so the app sends it nothing.
+ * Which user the helper runs as is [HelperCheckIn]'s part, before the first
+ * connection: the token shows only that the other end saw the start command.
  *
  * After the answer the connection goes on as before: the token, then the
  * first line. A client that sends the token first is still served.

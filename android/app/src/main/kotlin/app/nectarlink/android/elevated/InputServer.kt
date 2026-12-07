@@ -20,7 +20,9 @@ import kotlin.concurrent.thread
  * real touch, scroll and key events for the app. It listens on loopback
  * (apps may not connect to the shell's Unix sockets) and serves only a
  * client that first sends the random token it was started with, which only
- * the app knows. It ends when the shell that started it goes (the app went
+ * the app knows. Before it says it's ready it checks in with the app
+ * ([HelperCheckIn]), which connects only to a helper Android says runs as the
+ * shell or root. It ends when the shell that started it goes (the app went
  * away).
  *
  * Lines from the app, positions in pixels:
@@ -466,6 +468,11 @@ object InputServer {
         val injector = runCatching { Injector() }.getOrElse { return fail("can't inject input: $it") }
         val server = runCatching { ServerSocket(0, 8, InetAddress.getLoopbackAddress()) }.getOrElse { return fail("can't listen: $it") }
         serverSocket = server
+        // The app connects only once Android has told it this runs as the shell or root.
+        if (!checkIn(token, server.localPort)) {
+            fail("the app didn't take the helper's check-in")
+            return shutdown()
+        }
         println("ready ${server.localPort}")
         System.out.flush()
         while (!server.isClosed) {
@@ -835,6 +842,20 @@ object InputServer {
 
     private fun fail(why: String) {
         System.err.println(why)
+    }
+
+    /**
+     * Tells the app this helper listens on [port] ([HelperCheckIn]). Tries the
+     * main user first, where the app nearly always runs, then the others (a
+     * work profile's copy of the app). True once the app took it.
+     */
+    private fun checkIn(token: String, port: Int): Boolean {
+        val proof = HelperCheckIn.proof(token, port)
+        fun inUser(user: Int): Boolean =
+            runForResult(HelperCheckIn.command(PKG, port, proof, user))?.let { HelperCheckIn.accepted(it.second) } == true
+        if (inUser(0)) return true
+        val users = runForResult(listOf("pm", "list", "users"))?.let { HelperCheckIn.users(it.second) }.orEmpty()
+        return users.filter { it != 0 }.any { inUser(it) }
     }
 
     private fun shutdown() {

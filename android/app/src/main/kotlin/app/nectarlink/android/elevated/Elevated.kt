@@ -86,6 +86,12 @@ object Elevated {
     private const val CALL_AUDIO_ANSWER_MS = 3_000
     /** How long the helper has to prove it's the one we started ([HelperProof]). */
     private const val PROOF_MS = 3_000
+    /**
+     * How long the app waits for the helper to check in ([HelperCheckIn]). It
+     * does so before it says it's ready, so this only covers that report
+     * reaching the app a little after the ready line.
+     */
+    private const val CHECK_IN_MS = 5_000L
     /** How long the helper may take over a PC's request for an app: a little more than it gives the command. */
     private const val MANAGE_APP_TIMEOUT_MS = 17_000
     /** Android's uids per user: a uid over this is a secondary user's. */
@@ -611,7 +617,8 @@ object Elevated {
     /**
      * Connects to wireless debugging found on 127.0.0.1 (Android 17 and later,
      * see [LoopbackAdb], and earlier when mDNS finds nothing), waiting a moment
-     * for it to start listening.
+     * for it to start listening. The connection goes through
+     * [LoopbackAdb.tlsOnly], so it goes on only in TLS, as adbd's does.
      */
     private suspend fun connectOverLoopback(adb: Connection): Boolean {
         // With wireless debugging off nothing listens: no need to look through
@@ -620,7 +627,7 @@ object Elevated {
         val deadline = System.currentTimeMillis() + CONNECT_MS
         while (true) {
             val port = LoopbackAdb.connectPort(LoopbackAdb.openPorts())
-            if (port != null) return adb.connect(LoopbackAdb.HOST, port)
+            if (port != null) return adb.connect(LoopbackAdb.HOST, LoopbackAdb.tlsOnly(port))
             if (System.currentTimeMillis() >= deadline) return false
             delay(LOOPBACK_RETRY_MS)
         }
@@ -807,7 +814,7 @@ object Elevated {
         }
         grants().forEach { asShell(it) }
         return runCatching {
-            val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+            val token = newHelperToken()
             val apk = context.applicationInfo.sourceDir
             val cmd = "CLASSPATH=$apk app_process /system/bin ${InputServer::class.java.name} $token"
             val proc = ProcessBuilder(suAsShell() + listOf("-c", cmd)).start()
@@ -855,7 +862,7 @@ object Elevated {
      * not allowed, or running as root.
      */
     private suspend fun tryStartWithShizukuLocked(): Boolean {
-        val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+        val token = newHelperToken()
         val port = ShizukuElevated.startHelper(context, grants(), token).getOrElse { e ->
             val problem = (e as? ShizukuElevated.ShizukuProblem)?.problem
             if (problem == null) Log.i(TAG, "the helper didn't start through Shizuku", e)
@@ -1055,7 +1062,7 @@ object Elevated {
 
     private fun launch(adb: Connection) {
         grants().forEach { run(adb, it) }
-        val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+        val token = newHelperToken()
         val apk = context.applicationInfo.sourceDir
         val command = "CLASSPATH=$apk app_process /system/bin ${InputServer::class.java.name} $token"
         val stream = adb.openStream("shell:$command")
@@ -1080,7 +1087,18 @@ object Elevated {
         }.start()
     }
 
+    /**
+     * A fresh token for a helper about to start. [HelperCheckIn] waits for that
+     * helper from now on, so its check-in counts even if it comes early.
+     */
+    private fun newHelperToken(): String =
+        ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+            .also(HelperCheckIn::expect)
+
     private fun connectSocketLocked(port: Int, token: String) {
+        // Android, not the socket, says the helper on this port runs as the
+        // shell or root (HelperCheckIn); nothing goes to the port before that.
+        check(HelperCheckIn.await(token, port, CHECK_IN_MS)) { "the helper on port $port didn't check in" }
         val local = HelperProof.open(port, token, "H", PROOF_MS)
         helper = port to token
         _helperGeneration.incrementAndGet()
@@ -1216,7 +1234,7 @@ object Elevated {
     private suspend fun startOverUsbLocked(): Boolean {
         if (!consented()) return false
         val app = context.applicationContext as? app.nectarlink.android.NectarlinkApplication ?: return false
-        val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+        val token = newHelperToken()
         val port = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, token, grants()) ?: return false
         return runCatching {
             connectSocketLocked(port, token)

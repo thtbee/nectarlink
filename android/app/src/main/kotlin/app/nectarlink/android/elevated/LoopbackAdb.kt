@@ -11,7 +11,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.DataInputStream
+import java.io.IOException
 import java.net.BindException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -40,6 +42,8 @@ internal object LoopbackAdb {
     private const val OPEN_MS = 50
     private const val ANSWER_MS = 500
     private const val SCANNERS = 32
+    /** How long [tlsOnly]'s relay waits for libadb to connect, and for adbd's first reply. */
+    private const val RELAY_MS = 5_000
 
     /** Whether to use this instead of mDNS: Android 17 and later (API 37). */
     fun preferred(): Boolean = Build.VERSION.SDK_INT >= 37
@@ -93,9 +97,66 @@ internal object LoopbackAdb {
         return connected || loopback()
     }
 
-    /** adbd's port for connecting (it answers an adb hello), among [open]. */
+    /** adbd's port for connecting (it answers an adb hello by asking for TLS), among [open]. */
     suspend fun connectPort(open: List<Int>): Int? = withContext(Dispatchers.IO) {
         open.firstOrNull(::answersLikeAdbd)
+    }
+
+    /**
+     * A relay on 127.0.0.1 for one adb connection to [port], which passes on
+     * what comes back only when its first message asks for TLS (STLS), as
+     * wireless debugging always does (Android 11 and later). libadb would
+     * also go on without TLS: answer an AUTH request by signing it with this
+     * app's key, or take a bare CNXN as connected. Through the relay a reply
+     * like that ends the connection instead. Returns the port to connect to,
+     * which takes one connection within [RELAY_MS]; the relay ends with it.
+     */
+    fun tlsOnly(port: Int): Int {
+        val server = ServerSocket(0, 1, InetAddress.getByName(HOST))
+        server.soTimeout = RELAY_MS
+        thread(isDaemon = true, name = "adb-tls-only") {
+            val client = try {
+                server.accept()
+            } catch (_: IOException) {
+                null
+            } finally {
+                runCatching { server.close() }
+            }
+            if (client != null) relayTlsOnly(client, port)
+        }
+        return server.localPort
+    }
+
+    private fun relayTlsOnly(client: Socket, port: Int) {
+        val upstream = Socket()
+        fun closeBoth() {
+            runCatching { client.close() }
+            runCatching { upstream.close() }
+        }
+        try {
+            upstream.connect(InetSocketAddress(HOST, port), RELAY_MS)
+            client.tcpNoDelay = true
+            upstream.tcpNoDelay = true
+        } catch (_: IOException) {
+            closeBoth()
+            return
+        }
+        thread(isDaemon = true, name = "adb-tls-only-out") {
+            runCatching { client.getInputStream().copyTo(upstream.getOutputStream()) }
+            closeBoth()
+        }
+        runCatching {
+            val input = upstream.getInputStream()
+            val header = ByteArray(HEADER_BYTES)
+            upstream.soTimeout = RELAY_MS
+            DataInputStream(input).readFully(header)
+            upstream.soTimeout = 0
+            if (asksForTls(header)) {
+                client.getOutputStream().write(header)
+                input.copyTo(client.getOutputStream())
+            }
+        }
+        closeBoth()
     }
 
     /**
@@ -120,7 +181,7 @@ internal object LoopbackAdb {
         true
     }.getOrDefault(false)
 
-    /** Sends adb's opening CNXN message and checks the reply is adb's. */
+    /** Sends adb's opening CNXN message and checks the reply asks for TLS, as adbd's does. */
     private fun answersLikeAdbd(port: Int): Boolean = runCatching {
         Socket().use { socket ->
             socket.connect(InetSocketAddress(HOST, port), ANSWER_MS)
@@ -131,13 +192,12 @@ internal object LoopbackAdb {
             }
             val header = ByteArray(HEADER_BYTES)
             DataInputStream(socket.getInputStream()).readFully(header)
-            isAdbReply(header)
+            asksForTls(header)
         }
     }.getOrDefault(false)
 
     private const val HEADER_BYTES = 24
     private const val A_CNXN = 0x4e584e43
-    private const val A_AUTH = 0x48545541
     private const val A_STLS = 0x534c5453
     private const val VERSION = 0x01000001
     private const val MAX_DATA = 256 * 1024
@@ -157,12 +217,16 @@ internal object LoopbackAdb {
             .array()
     }
 
-    /** Whether a 24-byte message header is adbd answering a hello. */
-    internal fun isAdbReply(header: ByteArray): Boolean {
+    /**
+     * Whether a 24-byte message header is wireless debugging's answer to a
+     * hello: STLS, the request to go on in TLS. adbd sends it on these ports
+     * even when it checks no keys; AUTH or CNXN there isn't wireless debugging.
+     */
+    internal fun asksForTls(header: ByteArray): Boolean {
         if (header.size < HEADER_BYTES) return false
         val fields = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
         val command = fields.getInt(0)
         val magic = fields.getInt(20)
-        return command in setOf(A_STLS, A_AUTH, A_CNXN) && magic == command.inv()
+        return command == A_STLS && magic == command.inv()
     }
 }

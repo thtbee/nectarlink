@@ -8,10 +8,12 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Binder
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.elevated.HelperCheckIn
 
 /**
- * Answers a PC's adb probe before it opens a USB tunnel ([AdbProbe]). Exported with no
- * permission because the shell's `content` command reaches it that way; the caller's
+ * Answers a PC's adb probe before it opens a USB tunnel ([AdbProbe]), and takes the
+ * Elevated helper's check-in as it starts ([HelperCheckIn], `helper/...`). Exported with
+ * no permission because the shell's `content` command reaches it that way; the caller's
  * UID is the gate. It never starts the core: a PC asks only once the phone answered it.
  */
 class AdbProbeProvider : ContentProvider() {
@@ -24,6 +26,11 @@ class AdbProbeProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?,
     ): Cursor {
+        if (uri.pathSegments.firstOrNull() == HelperCheckIn.PATH) {
+            val checkIn = MatrixCursor(arrayOf(HelperCheckIn.COLUMN))
+            if (HelperCheckIn.report(Binder.getCallingUid(), uri.pathSegments)) checkIn.addRow(arrayOf(HelperCheckIn.ACCEPTED))
+            return checkIn
+        }
         val cursor = MatrixCursor(arrayOf(AdbProbe.COLUMN))
         val app = context?.applicationContext as? NectarlinkApplication ?: return cursor
         val phone = AdbProbe.answer(Binder.getCallingUid(), uri.pathSegments) { pc, nonce ->
