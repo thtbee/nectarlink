@@ -36,6 +36,14 @@ change things that need a step from you, and its notes say so.
   until NectarLink has an Apple Developer ID, **Set up** stays greyed out and says so. Thanks to
   [@farfromrefug](https://github.com/farfromrefug)
   ([#527](https://github.com/thtbee/nectarlink/pull/527)).
+- **Switch between monitors when viewing a Linux PC on Wayland.** Pick several monitors in the
+  system's screen sharing dialog, then move between them from the phone with the **Screen** button
+  or a three-finger swipe, as on Windows. Taps and scrolls land on the monitor shown, and the
+  dialog stays closed while you switch. After updating, the dialog asks once more which monitors to
+  share. Thanks to [@vladikchi](https://github.com/vladikchi), and to
+  [@nagargit](https://github.com/nagargit) for the report
+  ([#780](https://github.com/thtbee/nectarlink/pull/780),
+  [#885](https://github.com/thtbee/nectarlink/issues/885)).
 - **The Island, Shelf and laser dot dock on Wayland desktops with layer-shell.** On KDE Plasma,
   Sway, Hyprland, Niri and other compositors with layer-shell, a build with LayerShellQt (the Nix
   package, or one built from source with it) places them as on X11, and Settings offers the
