@@ -104,6 +104,10 @@ With the phone on a stand beside your monitor, the PC's mouse can go over the ed
 
 While it's on the phone, Android's pointer acceleration is off on Android 15 and newer (it's given back after), so the PC can follow the pointer. Older Android speeds the pointer up with fast moves, and Android 13 and older can't tell the PC where it is, so there the mouse comes back only once the pointer can't be anywhere but the edge facing the PC: if it doesn't come back at once, push a little more. The PC's cursor waits in the middle of the screen it left.
 
+While a mouse button is held, or the move comes from a pen or touch screen, the mouse stays on the PC, so dragging a window or a selection to that edge doesn't take it over.
+
+**Share files on the way over.** Drag files or folders from any window to the edge facing the phone and drop them there. They go to the phone, the mouse goes over onto it where you dropped, and once they arrive the phone opens its Share sheet, so you can pick the chat or app to send them to. They're saved in Downloads as well. If Android doesn't let the Share sheet open by itself, tap **Share** on the notification for the files. It works while the phone is connected, and not over a fullscreen app. A phone on 0.1.6 or older saves the files without opening the Share sheet.
+
 #### One mouse and keyboard for two PCs, over the screen edge
 
 The same works between two paired PCs, with no phone needed: your mouse goes over the edge of the screen onto the other PC, and the keyboard types there.

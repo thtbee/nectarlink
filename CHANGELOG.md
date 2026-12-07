@@ -26,6 +26,15 @@ change things that need a step from you, and its notes say so.
   follows **Sync read state with the phone** like **Mark all as read**. Thanks to
   [@m-uvex](https://github.com/m-uvex)
   ([#1189](https://github.com/thtbee/nectarlink/pull/1189)).
+- **Share files to the phone beside the PC by dropping them at its edge.** On Windows, with a
+  phone set **Beside this PC** in Settings › Control, drag files to that edge of the screen and
+  drop them there. They go to the phone, the mouse goes over onto it where you dropped, and the
+  phone opens its Share sheet once they arrive, to pick the chat or app for them. They're saved
+  in Downloads too, and the notification has a **Share** button in case Android keeps the Share
+  sheet from opening by itself. While a mouse button is held, the mouse no longer goes over the
+  edge, so a drag stays on the PC. The screen-edge file drop now only comes out during a file
+  drag. Thanks to [@aihehye](https://github.com/aihehye)
+  ([#881](https://github.com/thtbee/nectarlink/pull/881)).
 - **Customize Screen controls and pin Deck actions on Android.** In **Control PC › Screen**, tap
   the edit button to rearrange or hide built-in controls, pin Deck actions, and optionally hide the
   touchpad, with separate per-PC layouts for normal and fullscreen views and a one-tap reset to
