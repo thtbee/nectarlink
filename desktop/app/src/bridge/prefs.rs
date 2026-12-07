@@ -2558,6 +2558,7 @@ impl qobject::Preferences {
             pinned_apps: crate::settings::pinned_apps_all(),
             home_layouts: crate::settings::home_layouts_all(),
             rail_devices: crate::settings::rail_devices(),
+            shelf_device: crate::settings::shelf_device(),
             start_with_windows: p.start_choice,
             recordings_folder: p.custom_recordings_folder.clone(),
             recordings_format: RecordingFormat::from_str_lossy(&String::from(&p.recordings_format)),

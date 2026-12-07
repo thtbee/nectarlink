@@ -14,6 +14,15 @@ change things that need a step from you, and its notes say so.
   Permissions › Control from your PC**. Not in the Google Play build, which always lists it.
   Thanks to [@Marigo001](https://github.com/Marigo001)
   ([#892](https://github.com/thtbee/nectarlink/issues/892)).
+- **Pick the device the Shelf sends to.** With more than one device paired, click the device's
+  name under **Shelf** for a list of your devices and pick another to send to. The Shelf
+  remembers it on this PC. Until you pick one, it sends to the device the window shows, as
+  before. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1167](https://github.com/thtbee/nectarlink/issues/1167)).
+- **The Settings sidebar fits short windows.** Its sections sit a little closer together, a
+  scrollbar shows when they don't all fit, and the section you open, or move to with Tab, scrolls
+  into view. Thanks to [@jed84](https://github.com/jed84) for asking
+  ([#1158](https://github.com/thtbee/nectarlink/issues/1158)).
 - **The Island, Shelf and laser dot dock on Wayland desktops with layer-shell.** On KDE Plasma,
   Sway, Hyprland, Niri and other compositors with layer-shell, a build with LayerShellQt (the Nix
   package, or one built from source with it) places them as on X11, and Settings offers the

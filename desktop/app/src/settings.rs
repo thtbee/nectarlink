@@ -1195,6 +1195,23 @@ pub fn set_rail_devices(devices: Vec<String>) {
     *RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner()) = normalize_rail_devices(devices);
 }
 
+static SHELF_DEVICE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// The device the Shelf sends to (#1167), by device ID: `None` until one is
+/// picked in the Shelf, and then the device the window shows is used.
+pub fn shelf_device() -> Option<String> {
+    SHELF_DEVICE.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_shelf_device(device: Option<String>) {
+    *SHELF_DEVICE.lock().unwrap_or_else(|e| e.into_inner()) = normalize_shelf_device(device);
+}
+
+/// A device ID, or nothing for anything that can't be one.
+pub fn normalize_shelf_device(device: Option<String>) -> Option<String> {
+    device.map(|d| d.trim().to_owned()).filter(|d| is_device_id(d))
+}
+
 /// Whether `id` can be a device ID as `DeviceId` writes it (z-base-32).
 fn is_device_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric())
@@ -1688,6 +1705,10 @@ pub struct Settings {
     /// Devices pinned to the sidebar (#873), by device ID, in the user's order.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "rail_devices")]
     pub rail_devices: Vec<String>,
+    /// The device the Shelf sends to (#1167), by device ID; unset, the device
+    /// the window shows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shelf_device: Option<String>,
     /// Start when the user signs in. Unset until the user chooses: then an
     /// installed copy starts with Windows and a build run from its folder
     /// doesn't.
@@ -2090,6 +2111,7 @@ impl Default for Settings {
             pinned_apps: std::collections::HashMap::new(),
             home_layouts: crate::home_layout::HomeLayouts::default(),
             rail_devices: Vec::new(),
+            shelf_device: None,
             start_with_windows: None,
             recordings_folder: None,
             recordings_format: RecordingFormat::default(),
@@ -2236,6 +2258,7 @@ impl Settings {
         self.screen_edge_drop_side = normalize_edge_drop_side(&self.screen_edge_drop_side);
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.rail_devices = normalize_rail_devices(std::mem::take(&mut self.rail_devices));
+        self.shelf_device = normalize_shelf_device(self.shelf_device.take());
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         self.window_width = self.window_width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
         self.window_height = self.window_height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT);
@@ -2315,6 +2338,7 @@ impl Settings {
         set_pinned_apps_all(self.pinned_apps.clone());
         set_home_layouts_all(self.home_layouts.clone());
         set_rail_devices(self.rail_devices.clone());
+        set_shelf_device(self.shelf_device.clone());
         set_window_geometry(
             self.window_screen.clone(),
             self.window_x,
@@ -2725,6 +2749,7 @@ mod tests {
                 layouts
             },
             rail_devices: vec!["def".to_owned(), "abc".to_owned()],
+            shelf_device: Some("ybndrfg8".to_owned()),
             start_with_windows: Some(true),
             recordings_folder: Some(PathBuf::from(r"C:\Recordings")),
             recordings_format: RecordingFormat::Flac,
@@ -3380,6 +3405,27 @@ mod tests {
         let pinned = Settings { rail_devices: vec!["b".into(), "a".into()], ..Settings::default() };
         pinned.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()).rail_devices, ["b", "a"], "order kept");
+    }
+
+    #[test]
+    fn the_shelf_device_is_kept_only_when_it_can_be_a_device_id() {
+        assert_eq!(normalize_shelf_device(Some(" abc ".into())), Some("abc".into()));
+        assert_eq!(normalize_shelf_device(Some(String::new())), None);
+        assert_eq!(normalize_shelf_device(Some("../x".into())), None);
+        assert_eq!(normalize_shelf_device(Some("x".repeat(65))), None);
+        assert_eq!(normalize_shelf_device(None), None);
+
+        let dir = tempfile::tempdir().unwrap();
+        Settings::default().save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(!text.contains("shelfDevice"), "none picked leaves it out of the file");
+        assert_eq!(Settings::load(dir.path()).shelf_device, None, "a file from before #1167 picks none");
+
+        fs::write(dir.path().join(FILE_NAME), r#"{ "shelfDevice": "no spaces" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).shelf_device, None);
+        let picked = Settings { shelf_device: Some("abc".into()), ..Settings::default() };
+        picked.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).shelf_device, Some("abc".into()));
     }
 
     #[test]

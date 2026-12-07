@@ -8,7 +8,7 @@ This page explains every setting in the PC app (Windows, Linux and macOS) and th
 
 ## PC App Settings
 
-Settings lists 22 sections in three groups: **Your devices**, **Features** and **App**. By default a sidebar shows one section at a time. **Appearance › Settings layout** switches to **One page**, which lists every section with a header that folds it open where it is; several can be open at once, and **Fold all** closes them. Windows narrower than 680 pixels always show one page. Search, at the top, finds a setting in any section, folded or not, shows it as *Section › Setting*, and opens that section on it.
+Settings lists 22 sections in three groups: **Your devices**, **Features** and **App**. By default a sidebar shows one section at a time. **Appearance › Settings layout** switches to **One page**, which lists every section with a header that folds it open where it is; several can be open at once, and **Fold all** closes them. Windows narrower than 680 pixels always show one page. In a short window the sidebar scrolls, with a scrollbar beside it, and keeps the section you open, or move to with `Tab`, in view. Search, at the top, finds a setting in any section, folded or not, shows it as *Section › Setting*, and opens that section on it.
 
 After the update that brought One page, Settings asks once whether to try it. **Try** switches; **Not now**, Escape or a click outside keeps the sidebar, and it doesn't ask again. A new install doesn't ask.
 

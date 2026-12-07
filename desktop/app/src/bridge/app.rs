@@ -300,6 +300,10 @@ pub mod qobject {
         /// Applies Win32 `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST` to the Shelf window.
         #[qinvokable]
         fn style_shelf_window(self: &AppController);
+        /// Sends what's dropped on the Shelf to this paired device from now on,
+        /// remembered on this PC (#1167).
+        #[qinvokable]
+        fn set_shelf_device(self: Pin<&mut AppController>, device: &QString);
         /// Closes the tray media flyout. `from_focus_loss` prevents an immediate
         /// tray click from reopening the flyout that focus loss just closed.
         #[qinvokable]
@@ -2720,7 +2724,10 @@ impl qobject::AppController {
         let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
         core_host::spawn(async move {
             match node.unpair(id).await {
-                Ok(()) => forget_home_layout(&id.to_string()),
+                Ok(()) => {
+                    forget_home_layout(&id.to_string());
+                    forget_shelf_device(&id.to_string());
+                }
                 Err(e) => show_message(describe(&e)),
             }
         });
@@ -3309,6 +3316,26 @@ impl qobject::AppController {
         }
         let json = compute_shelf_items_json(self.current_device);
         self.as_mut().set_shelf_items(QString::from(&json));
+    }
+
+    pub fn set_shelf_device(mut self: Pin<&mut Self>, device: &QString) {
+        let Some(id) = super::parse_device(device) else { return };
+        if !core_host::host().hub.read(|s| s.device(&id).is_some()) {
+            return;
+        }
+        let picked = Some(id.to_string());
+        if crate::settings::shelf_device() != picked {
+            crate::settings::set_shelf_device(picked.clone());
+            let saved =
+                crate::settings::Settings::update(&core_host::host().data_dir, |s| s.shelf_device = picked);
+            if let Err(e) = saved {
+                tracing::warn!(error = %e, "can't save the Shelf's device");
+            }
+        }
+        if self.shelf_open {
+            let json = compute_shelf_items_json(self.current_device);
+            self.as_mut().set_shelf_items(QString::from(&json));
+        }
     }
 
     pub fn style_shelf_window(&self) {
@@ -4296,20 +4323,44 @@ fn selected_device(current_device_idx: i32) -> Option<DeviceId> {
     core_host::host().hub.read(|s| s.devices.get(idx).map(|d| d.id))
 }
 
+/// The device the Shelf sends to: the one picked in the Shelf while it's
+/// paired (#1167), even offline, when what's dropped waits for it; else the
+/// device the window shows if it's online, else an online one.
 fn resolve_shelf_device(current_device_idx: i32) -> (Option<DeviceId>, String, bool) {
+    let picked = crate::settings::shelf_device().and_then(|id| id.parse::<DeviceId>().ok());
     core_host::host().hub.read(|s| {
         let idx = current_device_idx.max(0) as usize;
-        let chosen = s
-            .devices
-            .get(idx)
-            .filter(|d| matches!(d.link, LinkState::Online { .. }))
+        let chosen = picked
+            .and_then(|id| s.device(&id))
+            .or_else(|| s.devices.get(idx).filter(|d| matches!(d.link, LinkState::Online { .. })))
             .or_else(|| s.devices.iter().find(|d| matches!(d.link, LinkState::Online { .. })))
             .or_else(|| s.devices.get(idx))
             .or_else(|| s.devices.first());
         match chosen {
-            Some(d) => (Some(d.id), d.info.name.clone(), matches!(d.link, LinkState::Online { .. })),
+            Some(d) => (
+                Some(d.id),
+                s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone()),
+                matches!(d.link, LinkState::Online { .. }),
+            ),
             None => (None, String::new(), false),
         }
+    })
+}
+
+/// The paired devices the Shelf can send to, for its device picker (#1167).
+fn shelf_devices_json() -> Vec<serde_json::Value> {
+    core_host::host().hub.read(|s| {
+        s.devices
+            .iter()
+            .map(|d| {
+                serde_json::json!({
+                    "id": d.id.to_string(),
+                    "name": s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone()),
+                    "isPc": d.is_pc(),
+                    "online": matches!(d.link, LinkState::Online { .. }),
+                })
+            })
+            .collect()
     })
 }
 
@@ -4595,6 +4646,7 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
         "deviceName": device_name,
         "deviceIsPc": device_is_pc,
         "online": online,
+        "devices": shelf_devices_json(),
         "latestPhoto": latest_photo.unwrap_or(serde_json::Value::Null),
         "latestScreenshot": latest_screenshot.unwrap_or(serde_json::Value::Null),
         "currentClip": current_clip,
@@ -4704,6 +4756,18 @@ fn forget_home_layout(device: &str) {
         if let Err(e) = forgotten {
             tracing::warn!(error = %e, "can't forget an unpaired phone's Home layout");
         }
+    }
+}
+
+/// An unpaired device stops being the one the Shelf sends to (#1167).
+fn forget_shelf_device(device: &str) {
+    if crate::settings::shelf_device().as_deref() != Some(device) {
+        return;
+    }
+    crate::settings::set_shelf_device(None);
+    let forgotten = crate::settings::Settings::update(&core_host::host().data_dir, |s| s.shelf_device = None);
+    if let Err(e) = forgotten {
+        tracing::warn!(error = %e, "can't forget an unpaired device as the Shelf's");
     }
 }
 
