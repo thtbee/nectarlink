@@ -4814,17 +4814,6 @@ impl Node {
         crate::sms::send(&self.shared, &session, to, body, Vec::new(), None, false).await
     }
 
-    /// Sends a text (no attachments) through a paired phone.
-    pub async fn send_sms(
-        &self,
-        peer: impl std::borrow::Borrow<DeviceId>,
-        to: Vec<String>,
-        body: String,
-    ) -> Result<()> {
-        let session = self.connected(peer.borrow())?;
-        crate::sms::send(&self.shared, &session, to, body, Vec::new(), None, false).await
-    }
-
     /// The SIMs a paired phone texts from (#474), to pick one for
     /// [`send_sms_on`](Self::send_sms_on); none from a phone that doesn't
     /// list them.

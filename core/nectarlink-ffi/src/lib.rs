@@ -4653,12 +4653,6 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.diag_log_answer(peer, share).await?) }).await
     }
 
-    /// Whether `id` still waits for this phone's user to answer its request
-    /// for the log.
-    pub fn report_log_waiting(&self, id: String) -> bool {
-        parse_id(&id).is_ok_and(|peer| self.node.diag_log_waiting(&peer))
-    }
-
     pub async fn ring(&self, id: String, on: bool) -> Result<()> {
         let id = parse_id(&id)?;
         let node = self.node.clone();
@@ -7044,12 +7038,6 @@ pub fn report_reply_sent(rid: String) {
         let comments = sent.comments + 1;
         core::diag::send::remember(&dir, core::diag::send::Sent { comments, ..sent }, now_secs());
     }
-}
-
-/// Longest reply, in characters.
-#[uniffi::export]
-pub fn report_reply_max_chars() -> u32 {
-    core::diag::send::MAX_REPLY_CHARS as u32
 }
 
 #[cfg(test)]

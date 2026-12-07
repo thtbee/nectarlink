@@ -448,7 +448,7 @@ handler!(sms_send, SmsSendArgs, |ctx, a| {
         return Err(ActionError::invalid("The text must be 1 to 1600 characters."));
     }
     let count = a.to.len();
-    ctx.node()?.send_sms(ctx.device()?, a.to, a.body).await?;
+    ctx.node()?.sms_send(ctx.device()?, a.to, a.body).await?;
     Ok(json!({ "sent": true, "recipients": count }))
 });
 

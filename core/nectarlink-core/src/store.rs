@@ -431,18 +431,6 @@ pub enum QueueStatus {
     Expired { error: String },
 }
 
-impl QueueStatus {
-    #[must_use]
-    pub const fn as_db_str(&self) -> &'static str {
-        match self {
-            QueueStatus::Waiting => "waiting",
-            QueueStatus::Sending => "sending",
-            QueueStatus::Failed { .. } => "failed",
-            QueueStatus::Expired { .. } => "expired",
-        }
-    }
-}
-
 /// An item in the persistent outgoing send queue.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct QueueItem {
