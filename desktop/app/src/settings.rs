@@ -2458,6 +2458,33 @@ mod tests {
     }
 
     #[test]
+    fn a_home_layout_is_the_same_after_every_restart() {
+        // #1196: cards moved to the first column went back to the default's
+        // column each time the settings were read, on every phone.
+        use crate::home_layout::{Catalog, DEFAULT_PHONE, Op};
+        let dir = tempfile::tempdir().unwrap();
+        let catalog = Catalog::phone();
+        let place = |card: &str, index: usize, x: usize, w: usize| Op::Place {
+            card: card.into(),
+            index,
+            x,
+            w,
+            size: None,
+        };
+        let shared = catalog.default.apply(&place("phoneControls", 1, 0, 5), &catalog).unwrap();
+        let own = shared.apply(&place("chat", 7, 0, 7), &catalog).unwrap();
+        let mut settings = Settings::default();
+        settings.home_layouts.set(DEFAULT_PHONE, shared.clone());
+        settings.home_layouts.set("a1", own.clone());
+        for start in 0..3 {
+            settings.save(dir.path()).unwrap();
+            settings = Settings::load(dir.path());
+            assert_eq!(settings.home_layouts.get("a1", &catalog), own, "start {start}");
+            assert_eq!(settings.home_layouts.get("b2", &catalog), shared, "start {start}, another phone");
+        }
+    }
+
+    #[test]
     fn every_theme_keeps_its_name() {
         for theme in [Theme::Bloom, Theme::Hive, Theme::Glass, Theme::Graphite, Theme::Fluent] {
             assert_eq!(Theme::parse(theme.name()), theme);

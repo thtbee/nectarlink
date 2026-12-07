@@ -558,6 +558,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Cards you move on the PC's Home stay where you put them.** A card moved to the left edge of a
+  phone's Home went back to the right the next time NectarLink started, or when another card
+  was picked up and dropped with the keyboard, on every phone using that layout. The left edge is
+  now saved like any other column. A card that already moved needs putting back once. Thanks to
+  [@jed84](https://github.com/jed84) ([#1196](https://github.com/thtbee/nectarlink/issues/1196)).
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to
