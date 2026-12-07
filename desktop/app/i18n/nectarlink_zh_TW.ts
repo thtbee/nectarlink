@@ -2170,67 +2170,67 @@
 <context>
     <name>CameraWindow</name>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="32"/>
+        <location filename="../qml/CameraWindow.qml" line="35"/>
         <source>Camera · %1</source>
         <translation>攝影機 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="32"/>
+        <location filename="../qml/CameraWindow.qml" line="35"/>
         <source>Phone camera · NectarLink</source>
         <translation>手機攝影機 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="286"/>
+        <location filename="../qml/CameraWindow.qml" line="289"/>
         <source>Starting the camera…</source>
         <translation>正在啟動攝影機…</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="289"/>
+        <location filename="../qml/CameraWindow.qml" line="292"/>
         <source>The camera is off.</source>
         <translation>攝影機已關閉。</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="298"/>
+        <location filename="../qml/CameraWindow.qml" line="301"/>
         <source>Start camera</source>
         <translation>啟動攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="358"/>
+        <location filename="../qml/CameraWindow.qml" line="363"/>
         <source>Use the back camera</source>
         <translation>使用後置攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="358"/>
+        <location filename="../qml/CameraWindow.qml" line="363"/>
         <source>Use the front camera</source>
         <translation>使用前置攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="365"/>
+        <location filename="../qml/CameraWindow.qml" line="370"/>
         <source>Turn the picture (Ctrl+R)</source>
         <translation>旋轉畫面 (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="372"/>
+        <location filename="../qml/CameraWindow.qml" line="377"/>
         <source>Don&apos;t keep on top</source>
         <translation>取消置頂</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="372"/>
+        <location filename="../qml/CameraWindow.qml" line="377"/>
         <source>Keep on top</source>
         <translation>置頂</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="381"/>
+        <location filename="../qml/CameraWindow.qml" line="386"/>
         <source>Minimize</source>
         <translation>最小化</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="388"/>
+        <location filename="../qml/CameraWindow.qml" line="393"/>
         <source>Close and stop the camera</source>
         <translation>關閉並停止攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="388"/>
+        <location filename="../qml/CameraWindow.qml" line="393"/>
         <source>Close</source>
         <translation>關閉</translation>
     </message>
@@ -5084,32 +5084,32 @@
 <context>
     <name>EdgeDropWindow</name>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="13"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="16"/>
         <source>NectarLink Drop</source>
         <translation>NectarLink Drop</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="49"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="52"/>
         <source>Sending %1 items to %2</source>
         <translation>正在向 %2 傳送 %1 項</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="50"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
         <source>Sending to %1</source>
         <translation>正在傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="56"/>
         <source>No phone connected</source>
         <translation>未連線手機</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="56"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="59"/>
         <source>Drop to send and open on %1</source>
         <translation>拖放以傳送到 %1 並開啟</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="57"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="60"/>
         <source>Drop to send to %1</source>
         <translation>拖放以傳送到 %1</translation>
     </message>
@@ -8899,103 +8899,103 @@ What it needs
 <context>
     <name>IslandWindow</name>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="21"/>
-        <location filename="../qml/IslandWindow.qml" line="21"/>
+        <location filename="../qml/IslandWindow.qml" line="24"/>
+        <location filename="../qml/IslandWindow.qml" line="24"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="907"/>
+        <location filename="../qml/IslandWindow.qml" line="910"/>
         <source>Phone call</source>
         <translation>手機通話</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="910"/>
+        <location filename="../qml/IslandWindow.qml" line="913"/>
         <source>Transfer complete</source>
         <translation>傳輸完成</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="910"/>
+        <location filename="../qml/IslandWindow.qml" line="913"/>
         <source>Transfer failed</source>
         <translation>傳輸失敗</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="913"/>
+        <location filename="../qml/IslandWindow.qml" line="916"/>
         <source>Transferring %1 file(s)…</source>
         <translation>正在傳輸 %1 個檔案…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="916"/>
+        <location filename="../qml/IslandWindow.qml" line="919"/>
         <source>Now playing</source>
         <translation>正在播放</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="922"/>
+        <location filename="../qml/IslandWindow.qml" line="925"/>
         <source>%1 phone notification(s)</source>
         <translation>%1 條手機通知</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="924"/>
-        <location filename="../qml/IslandWindow.qml" line="968"/>
-        <location filename="../qml/IslandWindow.qml" line="977"/>
+        <location filename="../qml/IslandWindow.qml" line="927"/>
+        <location filename="../qml/IslandWindow.qml" line="971"/>
+        <location filename="../qml/IslandWindow.qml" line="980"/>
         <source>%1 waiting</source>
         <translation>%1 個等待中</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="926"/>
+        <location filename="../qml/IslandWindow.qml" line="929"/>
         <source>Nectar Island · %1</source>
         <translation>Nectar Island · %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="927"/>
+        <location filename="../qml/IslandWindow.qml" line="930"/>
         <source>Nectar Island · Ready</source>
         <translation>Nectar Island · 就緒</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="951"/>
+        <location filename="../qml/IslandWindow.qml" line="954"/>
         <source>Incoming call</source>
         <translation>來電</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="955"/>
+        <location filename="../qml/IslandWindow.qml" line="958"/>
         <source>On hold</source>
         <translation>通話保留中</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="957"/>
-        <location filename="../qml/IslandWindow.qml" line="1753"/>
+        <location filename="../qml/IslandWindow.qml" line="960"/>
+        <location filename="../qml/IslandWindow.qml" line="1756"/>
         <source>On PC</source>
         <translation>電腦</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="957"/>
+        <location filename="../qml/IslandWindow.qml" line="960"/>
         <source>On phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="958"/>
+        <location filename="../qml/IslandWindow.qml" line="961"/>
         <source>Mic off</source>
         <translation>麥克風已關</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="958"/>
+        <location filename="../qml/IslandWindow.qml" line="961"/>
         <source>Mic on</source>
         <translation>麥克風已開</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="984"/>
+        <location filename="../qml/IslandWindow.qml" line="987"/>
         <source>%1 · %n notification(s)</source>
         <translation>
             <numerusform>%1 · %n 則通知</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1753"/>
+        <location filename="../qml/IslandWindow.qml" line="1756"/>
         <source>Back to phone</source>
         <translation>切回手機</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1790"/>
+        <location filename="../qml/IslandWindow.qml" line="1793"/>
         <source>Switch to the next player</source>
         <translation>切換到下一個播放器</translation>
     </message>
@@ -9004,42 +9004,42 @@ What it needs
         <translation type="vanished">通話中</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/IslandWindow.qml" line="975"/>
         <source>This PC</source>
         <translation>本機</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/IslandWindow.qml" line="975"/>
         <source>Phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="982"/>
+        <location filename="../qml/IslandWindow.qml" line="985"/>
         <source>Click to view in NectarLink</source>
         <translation>點選在 NectarLink 中檢視</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="989"/>
+        <location filename="../qml/IslandWindow.qml" line="992"/>
         <source>Will send when %1 is back</source>
         <translation>%1 恢復後傳送</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="990"/>
+        <location filename="../qml/IslandWindow.qml" line="993"/>
         <source>Will send when connected</source>
         <translation>連線後傳送</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="992"/>
+        <location filename="../qml/IslandWindow.qml" line="995"/>
         <source>Live calls, transfers &amp; media</source>
         <translation>即時通話、傳輸與媒體</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1873"/>
+        <location filename="../qml/IslandWindow.qml" line="1876"/>
         <source>Hide media</source>
         <translation>隱藏媒體</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1898"/>
+        <location filename="../qml/IslandWindow.qml" line="1901"/>
         <source>Transfer options</source>
         <translation>傳輸選項</translation>
     </message>
@@ -9666,237 +9666,237 @@ What it needs
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../qml/MainWindow.qml" line="826"/>
-        <location filename="../qml/MainWindow.qml" line="1112"/>
+        <location filename="../qml/MainWindow.qml" line="829"/>
+        <location filename="../qml/MainWindow.qml" line="1116"/>
         <source>Home</source>
         <translation>首頁</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="849"/>
-        <location filename="../qml/MainWindow.qml" line="1116"/>
+        <location filename="../qml/MainWindow.qml" line="852"/>
+        <location filename="../qml/MainWindow.qml" line="1120"/>
         <source>Messages</source>
         <translation>訊息</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="861"/>
-        <location filename="../qml/MainWindow.qml" line="1117"/>
+        <location filename="../qml/MainWindow.qml" line="864"/>
+        <location filename="../qml/MainWindow.qml" line="1121"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="873"/>
-        <location filename="../qml/MainWindow.qml" line="1119"/>
+        <location filename="../qml/MainWindow.qml" line="876"/>
+        <location filename="../qml/MainWindow.qml" line="1123"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="884"/>
-        <location filename="../qml/MainWindow.qml" line="1120"/>
+        <location filename="../qml/MainWindow.qml" line="887"/>
+        <location filename="../qml/MainWindow.qml" line="1124"/>
         <source>Apps</source>
         <translation>應用程式</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="895"/>
-        <location filename="../qml/MainWindow.qml" line="1121"/>
+        <location filename="../qml/MainWindow.qml" line="898"/>
+        <location filename="../qml/MainWindow.qml" line="1125"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="906"/>
+        <location filename="../qml/MainWindow.qml" line="909"/>
         <source>Guide</source>
         <translation>指南</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="917"/>
-        <location filename="../qml/MainWindow.qml" line="1123"/>
+        <location filename="../qml/MainWindow.qml" line="920"/>
+        <location filename="../qml/MainWindow.qml" line="1127"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1038"/>
+        <location filename="../qml/MainWindow.qml" line="1041"/>
         <source>Pair a new device</source>
         <translation>配對新的裝置</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1103"/>
+        <location filename="../qml/MainWindow.qml" line="1107"/>
         <source>Back to Home</source>
         <translation>返回首頁</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1114"/>
-        <location filename="../qml/MainWindow.qml" line="1243"/>
+        <location filename="../qml/MainWindow.qml" line="1118"/>
+        <location filename="../qml/MainWindow.qml" line="1251"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1119"/>
+        <location filename="../qml/MainWindow.qml" line="1123"/>
         <source>Files</source>
         <translation>檔案</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1122"/>
+        <location filename="../qml/MainWindow.qml" line="1126"/>
         <source>Features guide</source>
         <translation>功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1136"/>
+        <location filename="../qml/MainWindow.qml" line="1145"/>
         <source>Sharing screen with %1</source>
         <translation>正在與 %1 分享螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1137"/>
+        <location filename="../qml/MainWindow.qml" line="1146"/>
         <source>Sharing screen</source>
         <translation>正在分享螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1214"/>
+        <location filename="../qml/MainWindow.qml" line="1222"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1215"/>
+        <location filename="../qml/MainWindow.qml" line="1223"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>停止分享本機螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1231"/>
+        <location filename="../qml/MainWindow.qml" line="1239"/>
         <source>Commands</source>
         <translation>指令</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1233"/>
+        <location filename="../qml/MainWindow.qml" line="1241"/>
         <source>Command palette (%1)</source>
         <translation>指令面板（%1）</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1234"/>
+        <location filename="../qml/MainWindow.qml" line="1242"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>指令面板（Ctrl+K）</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1245"/>
+        <location filename="../qml/MainWindow.qml" line="1253"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>檔案、剪貼內容、連結、照片、錄製和對話</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1259"/>
+        <location filename="../qml/MainWindow.qml" line="1267"/>
         <source>Customize</source>
         <translation>自訂</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1260"/>
+        <location filename="../qml/MainWindow.qml" line="1268"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>自訂首頁 (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1272"/>
+        <location filename="../qml/MainWindow.qml" line="1280"/>
         <source>Refresh</source>
         <translation>重新整理</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1293"/>
+        <location filename="../qml/MainWindow.qml" line="1301"/>
         <source>What&apos;s new</source>
         <translation>新功能</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1115"/>
+        <location filename="../qml/MainWindow.qml" line="1119"/>
         <source>Chat with %1</source>
         <translation>與 %1 聊天</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1580"/>
+        <location filename="../qml/MainWindow.qml" line="1588"/>
         <source>%1 is ringing this PC</source>
         <translation>%1 正在讓本機響鈴</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1586"/>
+        <location filename="../qml/MainWindow.qml" line="1594"/>
         <source>Stop ringing</source>
         <translation>停止響鈴</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1612"/>
+        <location filename="../qml/MainWindow.qml" line="1620"/>
         <source>Allow %1 to control this PC?</source>
         <translation>允許 %1 控制本機嗎？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1619"/>
+        <location filename="../qml/MainWindow.qml" line="1627"/>
         <source>%1 wants to use this PC&apos;s mouse and keyboard. You can change this in Settings.</source>
         <translation>%1 想要使用本機的滑鼠和鍵盤。你可以在設定中更改。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1629"/>
-        <location filename="../qml/MainWindow.qml" line="1677"/>
-        <location filename="../qml/MainWindow.qml" line="1730"/>
+        <location filename="../qml/MainWindow.qml" line="1637"/>
+        <location filename="../qml/MainWindow.qml" line="1685"/>
+        <location filename="../qml/MainWindow.qml" line="1738"/>
         <source>Not now</source>
         <translation>稍後再說</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1633"/>
-        <location filename="../qml/MainWindow.qml" line="1682"/>
-        <location filename="../qml/MainWindow.qml" line="1735"/>
+        <location filename="../qml/MainWindow.qml" line="1641"/>
+        <location filename="../qml/MainWindow.qml" line="1690"/>
+        <location filename="../qml/MainWindow.qml" line="1743"/>
         <source>Allow</source>
         <translation>允許</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1660"/>
+        <location filename="../qml/MainWindow.qml" line="1668"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>允許 %1 檢視本機螢幕嗎？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1667"/>
+        <location filename="../qml/MainWindow.qml" line="1675"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
         <translation>%1 想要檢視本機螢幕。如需控制，請在設定中開啟遠端滑鼠、鍵盤與 Deck。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1686"/>
-        <location filename="../qml/MainWindow.qml" line="1739"/>
+        <location filename="../qml/MainWindow.qml" line="1694"/>
+        <location filename="../qml/MainWindow.qml" line="1747"/>
         <source>Allow for this device</source>
         <translation>允許此裝置</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1768"/>
+        <location filename="../qml/MainWindow.qml" line="1776"/>
         <source>Photo ready on clipboard</source>
         <translation>照片已複製到剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1785"/>
+        <location filename="../qml/MainWindow.qml" line="1793"/>
         <source>Keep on clipboard</source>
         <translation>保留在剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1789"/>
+        <location filename="../qml/MainWindow.qml" line="1797"/>
         <source>Paste into active window</source>
         <translation>貼上到目前視窗</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/MainWindow.qml" line="942"/>
+        <location filename="../qml/MainWindow.qml" line="945"/>
         <source>Device: %1. Switch device, %n new on the others</source>
         <translation>
             <numerusform>裝置：%1。切換裝置，其他裝置上有 %n 則新內容</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="943"/>
+        <location filename="../qml/MainWindow.qml" line="946"/>
         <source>Device: %1. Switch device</source>
         <translation>裝置：%1。切換裝置</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1713"/>
+        <location filename="../qml/MainWindow.qml" line="1721"/>
         <source>Play this PC&apos;s sound on %1?</source>
         <translation>在 %1 上播放這台電腦的聲音？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1720"/>
+        <location filename="../qml/MainWindow.qml" line="1728"/>
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 請求在自身播放這台電腦播放的所有聲音，包括通話。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1113"/>
+        <location filename="../qml/MainWindow.qml" line="1117"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="837"/>
+        <location filename="../qml/MainWindow.qml" line="840"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>通知</translation>
@@ -9923,28 +9923,28 @@ What it needs
 <context>
     <name>MediaFlyoutWindow</name>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="15"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="18"/>
         <source>NectarLink Now playing</source>
         <translation>NectarLink 正在播放</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="151"/>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="266"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="154"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="269"/>
         <source>Now playing</source>
         <translation>正在播放</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="274"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="277"/>
         <source>Nothing playing</source>
         <translation>沒有正在播放的內容</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="284"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="287"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="285"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="288"/>
         <source>Open NectarLink</source>
         <translation>開啟 NectarLink</translation>
     </message>
@@ -11212,165 +11212,165 @@ What it needs
 <context>
     <name>MirrorWindow</name>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="108"/>
+        <location filename="../qml/MirrorWindow.qml" line="111"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="109"/>
+        <location filename="../qml/MirrorWindow.qml" line="112"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="109"/>
+        <location filename="../qml/MirrorWindow.qml" line="112"/>
         <source>Phone screen · NectarLink</source>
         <translation>手機螢幕 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="110"/>
+        <location filename="../qml/MirrorWindow.qml" line="113"/>
         <source>Recording</source>
         <translation>正在錄製</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="111"/>
+        <location filename="../qml/MirrorWindow.qml" line="114"/>
         <source>Phone screen off</source>
         <translation>手機螢幕已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="921"/>
+        <location filename="../qml/MirrorWindow.qml" line="924"/>
         <source>Import a key mapping</source>
         <translation>匯入按鍵對應</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="923"/>
-        <location filename="../qml/MirrorWindow.qml" line="931"/>
+        <location filename="../qml/MirrorWindow.qml" line="926"/>
+        <location filename="../qml/MirrorWindow.qml" line="934"/>
         <source>Key mappings (*.json)</source>
         <translation>按鍵對應 (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="928"/>
+        <location filename="../qml/MirrorWindow.qml" line="931"/>
         <source>Export the key mapping</source>
         <translation>匯出按鍵對應</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1026"/>
+        <location filename="../qml/MirrorWindow.qml" line="1029"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>工具列已隱藏。按 Ctrl+Shift+T 可再次顯示。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1154"/>
+        <location filename="../qml/MirrorWindow.qml" line="1157"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>拖曳可將工具列移到其他角落</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1245"/>
+        <location filename="../qml/MirrorWindow.qml" line="1248"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>複製截圖 (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1255"/>
+        <location filename="../qml/MirrorWindow.qml" line="1258"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>儲存截圖 (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1266"/>
+        <location filename="../qml/MirrorWindow.qml" line="1269"/>
         <source>Drag files to your PC</source>
         <translation>將檔案拖到電腦</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1273"/>
+        <location filename="../qml/MirrorWindow.qml" line="1276"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>停止錄製 (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1273"/>
+        <location filename="../qml/MirrorWindow.qml" line="1276"/>
         <source>Record video (Ctrl+R)</source>
         <translation>錄製影片 (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1298"/>
-        <location filename="../qml/MirrorWindow.qml" line="1618"/>
+        <location filename="../qml/MirrorWindow.qml" line="1301"/>
+        <location filename="../qml/MirrorWindow.qml" line="1621"/>
         <source>Key mapping</source>
         <translation>按鍵對應</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1309"/>
+        <location filename="../qml/MirrorWindow.qml" line="1312"/>
         <source>Show the picture as it is</source>
         <translation>按原樣顯示畫面</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1309"/>
+        <location filename="../qml/MirrorWindow.qml" line="1312"/>
         <source>Dark picture: swap light and dark</source>
         <translation>深色畫面：明暗互換</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1319"/>
+        <location filename="../qml/MirrorWindow.qml" line="1322"/>
         <source>Flex mode</source>
         <translation>彈性模式</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1330"/>
+        <location filename="../qml/MirrorWindow.qml" line="1333"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>鏡射時手機保持喚醒（點選關閉）</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1331"/>
+        <location filename="../qml/MirrorWindow.qml" line="1334"/>
         <source>Keep phone awake while mirroring</source>
         <translation>鏡射時保持手機喚醒</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1342"/>
+        <location filename="../qml/MirrorWindow.qml" line="1345"/>
         <source>Turn phone screen back on</source>
         <translation>重新點亮手機螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1343"/>
+        <location filename="../qml/MirrorWindow.qml" line="1346"/>
         <source>Turn phone screen off while mirroring</source>
         <translation>鏡射時關閉手機螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1353"/>
+        <location filename="../qml/MirrorWindow.qml" line="1356"/>
         <source>Turn the phone to portrait</source>
         <translation>將手機轉為直向</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1353"/>
+        <location filename="../qml/MirrorWindow.qml" line="1356"/>
         <source>Turn the phone to landscape</source>
         <translation>將手機轉為橫向</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1380"/>
+        <location filename="../qml/MirrorWindow.qml" line="1383"/>
         <source>Enter fullscreen (F11)</source>
         <translation>進入全螢幕 (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1380"/>
+        <location filename="../qml/MirrorWindow.qml" line="1383"/>
         <source>Exit fullscreen (F11)</source>
         <translation>結束全螢幕 (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1398"/>
+        <location filename="../qml/MirrorWindow.qml" line="1401"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>隱藏工具列 (Ctrl+Shift+T)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1451"/>
+        <location filename="../qml/MirrorWindow.qml" line="1454"/>
         <source>Back (right-click)</source>
         <translation>返回（滑鼠右鍵）</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1459"/>
+        <location filename="../qml/MirrorWindow.qml" line="1462"/>
         <source>Home (middle-click)</source>
         <translation>主螢幕（滑鼠中鍵）</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1466"/>
+        <location filename="../qml/MirrorWindow.qml" line="1469"/>
         <source>Recent apps</source>
         <translation>最近任務</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1389"/>
-        <location filename="../qml/MirrorWindow.qml" line="1854"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
+        <location filename="../qml/MirrorWindow.qml" line="1857"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>在本機播放手機聲音</translation>
     </message>
@@ -11379,237 +11379,237 @@ What it needs
         <translation type="vanished">在本機靜音手機聲音</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1363"/>
+        <location filename="../qml/MirrorWindow.qml" line="1366"/>
         <source>Lock phone</source>
         <translation>鎖定手機</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1373"/>
+        <location filename="../qml/MirrorWindow.qml" line="1376"/>
         <source>Don&apos;t keep on top</source>
         <translation>取消置頂</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1373"/>
+        <location filename="../qml/MirrorWindow.qml" line="1376"/>
         <source>Keep on top</source>
         <translation>置頂</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1389"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
         <source>Play the sound on the phone</source>
         <translation>在手機上播放聲音</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1452"/>
+        <location filename="../qml/MirrorWindow.qml" line="1455"/>
         <source>Back</source>
         <translation>返回</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1452"/>
+        <location filename="../qml/MirrorWindow.qml" line="1455"/>
         <source>Back (Esc)</source>
         <translation>返回 (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1715"/>
+        <location filename="../qml/MirrorWindow.qml" line="1718"/>
         <source>Use key mapping (%1)</source>
         <translation>使用按鍵對應 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1722"/>
+        <location filename="../qml/MirrorWindow.qml" line="1725"/>
         <source>Show keys on the picture</source>
         <translation>在畫面上顯示按鍵</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1737"/>
+        <location filename="../qml/MirrorWindow.qml" line="1740"/>
         <source>Profiles</source>
         <translation>設定檔</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1761"/>
+        <location filename="../qml/MirrorWindow.qml" line="1764"/>
         <source>New profile</source>
         <translation>新增設定檔</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1767"/>
+        <location filename="../qml/MirrorWindow.qml" line="1770"/>
         <source>Edit</source>
         <translation>編輯</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1772"/>
+        <location filename="../qml/MirrorWindow.qml" line="1775"/>
         <source>Import…</source>
         <translation>匯入…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1778"/>
+        <location filename="../qml/MirrorWindow.qml" line="1781"/>
         <source>Export…</source>
         <translation>匯出…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1784"/>
+        <location filename="../qml/MirrorWindow.qml" line="1787"/>
         <source>Delete %1</source>
         <translation>刪除 %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1788"/>
+        <location filename="../qml/MirrorWindow.qml" line="1791"/>
         <source>Deleted %1.</source>
         <translation>已刪除 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1900"/>
+        <location filename="../qml/MirrorWindow.qml" line="1903"/>
         <source>Release to send files to %1</source>
         <translation>放開即可傳送檔案到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1900"/>
+        <location filename="../qml/MirrorWindow.qml" line="1903"/>
         <source>phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1991"/>
+        <location filename="../qml/MirrorWindow.qml" line="1994"/>
         <source>%1 runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
         <translation>%1 執行的是 HarmonyOS，它不允許 NectarLink 控制螢幕。你仍然可以檢視。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1992"/>
+        <location filename="../qml/MirrorWindow.qml" line="1995"/>
         <source>This phone runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
         <translation>這部手機執行的是 HarmonyOS，它不允許 NectarLink 控制螢幕。你仍然可以檢視。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1993"/>
+        <location filename="../qml/MirrorWindow.qml" line="1996"/>
         <source>To control the phone, turn on Control from your PC in NectarLink&apos;s settings on the phone.</source>
         <translation>要控制手機，請在手機上的 NectarLink 設定中開啟「從電腦控制」。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2005"/>
+        <location filename="../qml/MirrorWindow.qml" line="2008"/>
         <source>Notify phone</source>
         <translation>通知手機</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2016"/>
+        <location filename="../qml/MirrorWindow.qml" line="2019"/>
         <source>Hide</source>
         <translation>隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2056"/>
+        <location filename="../qml/MirrorWindow.qml" line="2059"/>
         <source>Some online games don&apos;t allow key mapping and may treat it as cheating. Check the game&apos;s rules before using it there.</source>
         <translation>部分線上遊戲不允許按鍵對應，可能會被視為作弊。使用前請先查看該遊戲的規則。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2062"/>
+        <location filename="../qml/MirrorWindow.qml" line="2065"/>
         <source>OK</source>
         <translation>確定</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2112"/>
+        <location filename="../qml/MirrorWindow.qml" line="2115"/>
         <source>Opening %1</source>
         <translation>正在開啟 %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2112"/>
+        <location filename="../qml/MirrorWindow.qml" line="2115"/>
         <source>Allow it on your phone</source>
         <translation>請在手機上允許</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2113"/>
+        <location filename="../qml/MirrorWindow.qml" line="2116"/>
         <source>%1 closed</source>
         <translation>%1 已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2113"/>
+        <location filename="../qml/MirrorWindow.qml" line="2116"/>
         <source>Mirroring stopped</source>
         <translation>鏡射已停止</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2114"/>
+        <location filename="../qml/MirrorWindow.qml" line="2117"/>
         <source>Starting…</source>
         <translation>正在啟動…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2123"/>
+        <location filename="../qml/MirrorWindow.qml" line="2126"/>
         <source>Tap the notification on %1, then choose to share the entire screen.</source>
         <translation>點選 %1 上的通知，然後選擇分享整個螢幕。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2125"/>
+        <location filename="../qml/MirrorWindow.qml" line="2128"/>
         <source>The app closed on %1.</source>
         <translation>%1 上的應用程式已關閉。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2126"/>
+        <location filename="../qml/MirrorWindow.qml" line="2129"/>
         <source>The phone stopped sharing its screen.</source>
         <translation>手機已停止分享螢幕。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2133"/>
+        <location filename="../qml/MirrorWindow.qml" line="2136"/>
         <source>Open again</source>
         <translation>重新開啟</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2133"/>
+        <location filename="../qml/MirrorWindow.qml" line="2136"/>
         <source>Try again</source>
         <translation>重試</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1406"/>
-        <location filename="../qml/MirrorWindow.qml" line="1619"/>
+        <location filename="../qml/MirrorWindow.qml" line="1409"/>
+        <location filename="../qml/MirrorWindow.qml" line="1622"/>
         <source>More</source>
         <translation>更多</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="61"/>
+        <location filename="../qml/MirrorWindow.qml" line="64"/>
         <source>Key mapping off</source>
         <translation>按鍵對應已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="67"/>
+        <location filename="../qml/MirrorWindow.qml" line="70"/>
         <source>Make a profile first: New profile, in the key mapping menu.</source>
         <translation>請先建立設定檔：在按鍵對應選單中選擇「新增設定檔」。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="71"/>
-        <location filename="../qml/MirrorWindow.qml" line="455"/>
+        <location filename="../qml/MirrorWindow.qml" line="74"/>
+        <location filename="../qml/MirrorWindow.qml" line="458"/>
         <source>This mapping is for landscape</source>
         <translation>此對應適用於橫向</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="72"/>
-        <location filename="../qml/MirrorWindow.qml" line="456"/>
+        <location filename="../qml/MirrorWindow.qml" line="75"/>
+        <location filename="../qml/MirrorWindow.qml" line="459"/>
         <source>This mapping is for portrait</source>
         <translation>此對應適用於直向</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="83"/>
+        <location filename="../qml/MirrorWindow.qml" line="86"/>
         <source>Key mapping on: %1</source>
         <translation>按鍵對應已開啟：%1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="86"/>
-        <location filename="../qml/MirrorWindow.qml" line="87"/>
+        <location filename="../qml/MirrorWindow.qml" line="89"/>
+        <location filename="../qml/MirrorWindow.qml" line="90"/>
         <source>Game</source>
         <translation>遊戲</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1619"/>
-        <location filename="../qml/MirrorWindow.qml" line="1804"/>
+        <location filename="../qml/MirrorWindow.qml" line="1622"/>
+        <location filename="../qml/MirrorWindow.qml" line="1807"/>
         <source>Toolbar layout</source>
         <translation>工具列版面</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1810"/>
+        <location filename="../qml/MirrorWindow.qml" line="1813"/>
         <source>Top bar</source>
         <translation>頂端列</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1811"/>
+        <location filename="../qml/MirrorWindow.qml" line="1814"/>
         <source>Side bar</source>
         <translation>側邊欄</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1812"/>
+        <location filename="../qml/MirrorWindow.qml" line="1815"/>
         <source>Compact</source>
         <translation>緊湊</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1824"/>
+        <location filename="../qml/MirrorWindow.qml" line="1827"/>
         <source>Toolbar beside the picture</source>
         <translation>工具列放在畫面旁邊</translation>
     </message>
@@ -20062,186 +20062,186 @@ What it needs
 <context>
     <name>SetupWindow</name>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="54"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="57"/>
         <source>Uninstall NectarLink</source>
         <translation>解除安裝 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="54"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="57"/>
         <source>NectarLink Setup</source>
         <translation>NectarLink 安裝程式</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="70"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="73"/>
         <source>Install NectarLink in</source>
         <translation>將 NectarLink 安裝到</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="123"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="302"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="535"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="544"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="126"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="305"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="538"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="547"/>
         <source>Close</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="191"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="194"/>
         <source>NectarLink</source>
         <translation>NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="220"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
         <source>Couldn&apos;t uninstall NectarLink</source>
         <translation>無法解除安裝 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="220"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
         <source>Setup couldn&apos;t finish</source>
         <translation>安裝程式未能完成</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="222"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="225"/>
         <source>Uninstalling NectarLink</source>
         <translation>正在解除安裝 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="226"/>
         <source>Updating NectarLink</source>
         <translation>正在更新 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="224"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="227"/>
         <source>Installing NectarLink</source>
         <translation>正在安裝 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="225"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="228"/>
         <source>Uninstall NectarLink?</source>
         <translation>要解除安裝 NectarLink 嗎？</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="240"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="243"/>
         <source>Sorry to see you go. This uninstalls NectarLink and deletes its settings and pairings on this PC. Files you received stay in %1.</source>
         <translation>很遺憾你要離開。這會解除安裝 NectarLink，並刪除這台電腦上的設定和配對。你收到的檔案仍保留在 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="242"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="245"/>
         <source>Update from %1 to %2. Your settings and pairings stay as they are.</source>
         <translation>從 %1 更新到 %2。你的設定和配對資訊保持不變。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="244"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="247"/>
         <source>Version %1 is already installed. Install it again to repair it.</source>
         <translation>已安裝版本 %1。再次安裝可修復它。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="246"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="249"/>
         <source>This PC has a newer version (%1). Installing %2 replaces it.</source>
         <translation>本機已安裝更新的版本（%1）。安裝 %2 將取代它。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="247"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="250"/>
         <source>Your Android phone and your PC, working as one.</source>
         <translation>讓你的 Android 手機與電腦合而為一。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="289"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="292"/>
         <source>Try again</source>
         <translation>重試</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="290"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="293"/>
         <source>Uninstall</source>
         <translation>解除安裝</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="291"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="294"/>
         <source>Update</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="292"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="295"/>
         <source>Reinstall</source>
         <translation>重新安裝</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="293"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="296"/>
         <source>Install</source>
         <translation>安裝</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="302"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="305"/>
         <source>Keep NectarLink</source>
         <translation>保留 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="360"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="363"/>
         <source>Add a desktop shortcut</source>
         <translation>新增桌面捷徑</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="393"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="396"/>
         <source>Installs in %1</source>
         <translation>安裝位置：%1</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="402"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="405"/>
         <source>Change</source>
         <translation>更改</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="405"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="408"/>
         <source>Change the install folder</source>
         <translation>更改安裝資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="440"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="585"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="443"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="588"/>
         <source>What this installs</source>
         <translation>安裝內容</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="473"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="476"/>
         <source>NectarLink is uninstalled</source>
         <translation>NectarLink 已解除安裝</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="473"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="476"/>
         <source>NectarLink is ready</source>
         <translation>NectarLink 已就緒</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="485"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="488"/>
         <source>Your received files are still in %1. Thanks for giving it a try.</source>
         <translation>你收到的檔案仍保留在 %1。謝謝你的試用。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="486"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="489"/>
         <source>Next, get the Android app. Scan this code with your phone&apos;s camera to open its download page.</source>
         <translation>接下來，取得 Android 應用程式。用手機相機掃描此 QR Code 即可開啟其下載頁面。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="507"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="510"/>
         <source>QR code for the Android app download page</source>
         <translation>Android 應用程式下載頁面的 QR Code</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="520"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="523"/>
         <source>Open the Android app download page</source>
         <translation>開啟 Android 應用程式下載頁面</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="535"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="538"/>
         <source>Open NectarLink</source>
         <translation>開啟 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="595"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="598"/>
         <source>NectarLink goes into Program Files, or the folder you choose, for everyone on this PC. Setup also:</source>
         <translation>NectarLink 將安裝到 Program Files 或你選擇的資料夾，供本機所有使用者使用。安裝程式還會：</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="597"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="600"/>
         <source>adds a task that installs updates without an administrator prompt, where only administrators can change the folder</source>
         <translation>在只有管理員能更改該資料夾時，新增一個無需管理員提示即可安裝更新的任務</translation>
     </message>
@@ -20250,7 +20250,7 @@ What it needs
         <translation type="vanished">NectarLink 將安裝到 Program Files，供本機所有使用者使用。安裝程式還會：</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="596"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="599"/>
         <source>allows it through Windows Firewall on private networks, so your phone can connect</source>
         <translation>在私人網路上允許其透過 Windows 防火牆，以便你的手機可以連線</translation>
     </message>
@@ -20259,7 +20259,7 @@ What it needs
         <translation type="vanished">新增一個無需管理員提示即可安裝更新的任務</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="598"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="601"/>
         <source>adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)</source>
         <translation>新增開始選單捷徑（勾選時也新增桌面捷徑），並隨 Windows 啟動（可在設定中關閉）</translation>
     </message>
@@ -20268,17 +20268,17 @@ What it needs
         <translation type="vanished">新增開始選單和桌面捷徑，並隨 Windows 啟動（可在設定中關閉）</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="599"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="602"/>
         <source>adds it to the Windows Share sheet</source>
         <translation>將其新增到 Windows 分享面板</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="600"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="603"/>
         <source>It checks GitHub for updates once a day, which you can turn off in Settings. Otherwise your phone and PC only talk to each other.</source>
         <translation>它每天會檢查一次 GitHub 上的更新，你可以在設定中關閉。除此之外，你的手機和電腦只會在彼此之間通訊。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="607"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="610"/>
         <source>Privacy details</source>
         <translation>隱私詳情</translation>
     </message>
@@ -20299,149 +20299,149 @@ What it needs
 <context>
     <name>ShelfWindow</name>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="17"/>
+        <location filename="../qml/ShelfWindow.qml" line="20"/>
         <source>NectarLink Shelf</source>
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="54"/>
+        <location filename="../qml/ShelfWindow.qml" line="57"/>
         <source>phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="161"/>
+        <location filename="../qml/ShelfWindow.qml" line="164"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="163"/>
+        <location filename="../qml/ShelfWindow.qml" line="166"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="165"/>
+        <location filename="../qml/ShelfWindow.qml" line="168"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="166"/>
+        <location filename="../qml/ShelfWindow.qml" line="169"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="320"/>
+        <location filename="../qml/ShelfWindow.qml" line="323"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="333"/>
+        <location filename="../qml/ShelfWindow.qml" line="336"/>
         <source>No phone connected</source>
         <translation>未連線手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="351"/>
+        <location filename="../qml/ShelfWindow.qml" line="354"/>
         <source>Refresh Shelf</source>
         <translation>重新整理 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="357"/>
+        <location filename="../qml/ShelfWindow.qml" line="360"/>
         <source>Close Shelf</source>
         <translation>關閉 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="410"/>
+        <location filename="../qml/ShelfWindow.qml" line="413"/>
         <source>Release to send to %1</source>
         <translation>放開以傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="413"/>
+        <location filename="../qml/ShelfWindow.qml" line="416"/>
         <source>Sent to %1</source>
         <translation>已傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="414"/>
+        <location filename="../qml/ShelfWindow.qml" line="417"/>
         <source>Queued for %1</source>
         <translation>已加入 %1 的傳送佇列</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="416"/>
+        <location filename="../qml/ShelfWindow.qml" line="419"/>
         <source>Send cancelled</source>
         <translation>已取消傳送</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="417"/>
+        <location filename="../qml/ShelfWindow.qml" line="420"/>
         <source>Drop or flick items here to send</source>
         <translation>將項目拖放到此處或向上輕掃即可傳送</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="451"/>
+        <location filename="../qml/ShelfWindow.qml" line="454"/>
         <source>Sending %1 to %2…</source>
         <translation>正在將%1傳送到 %2…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="452"/>
+        <location filename="../qml/ShelfWindow.qml" line="455"/>
         <source>Sending to %1…</source>
         <translation>正在傳送到 %1…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="462"/>
+        <location filename="../qml/ShelfWindow.qml" line="465"/>
         <source>Undo</source>
         <translation>復原</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="502"/>
+        <location filename="../qml/ShelfWindow.qml" line="505"/>
         <source>Latest photo</source>
         <translation>最新照片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="503"/>
+        <location filename="../qml/ShelfWindow.qml" line="506"/>
         <source>No recent photo</source>
         <translation>目前沒有近期照片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="509"/>
+        <location filename="../qml/ShelfWindow.qml" line="512"/>
         <source>Latest screenshot</source>
         <translation>最新截圖</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="510"/>
+        <location filename="../qml/ShelfWindow.qml" line="513"/>
         <source>No recent screenshot</source>
         <translation>目前沒有近期截圖</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="751"/>
+        <location filename="../qml/ShelfWindow.qml" line="754"/>
         <source>Copy</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="763"/>
+        <location filename="../qml/ShelfWindow.qml" line="766"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="858"/>
+        <location filename="../qml/ShelfWindow.qml" line="861"/>
         <source>Current clip</source>
         <translation>目前剪貼內容</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="876"/>
+        <location filename="../qml/ShelfWindow.qml" line="879"/>
         <source>Send clip to %1</source>
         <translation>傳送剪貼內容到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="877"/>
+        <location filename="../qml/ShelfWindow.qml" line="880"/>
         <source>Send clip to phone</source>
         <translation>傳送剪貼內容到手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="881"/>
-        <location filename="../qml/ShelfWindow.qml" line="1001"/>
+        <location filename="../qml/ShelfWindow.qml" line="884"/>
+        <location filename="../qml/ShelfWindow.qml" line="1004"/>
         <source>the copied image</source>
         <translation>複製的圖片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="883"/>
-        <location filename="../qml/ShelfWindow.qml" line="1004"/>
+        <location filename="../qml/ShelfWindow.qml" line="886"/>
+        <location filename="../qml/ShelfWindow.qml" line="1007"/>
         <source>the copied text</source>
         <translation>複製的文字</translation>
     </message>
@@ -20450,58 +20450,58 @@ What it needs
         <translation type="vanished">剪貼內容</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="891"/>
+        <location filename="../qml/ShelfWindow.qml" line="894"/>
         <source>Copy clip</source>
         <translation>複製剪貼內容</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="926"/>
-        <location filename="../qml/ShelfWindow.qml" line="947"/>
+        <location filename="../qml/ShelfWindow.qml" line="929"/>
+        <location filename="../qml/ShelfWindow.qml" line="950"/>
         <source>Clipboard is empty</source>
         <translation>剪貼簿為空</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="946"/>
+        <location filename="../qml/ShelfWindow.qml" line="949"/>
         <source>Current clip: %1</source>
         <translation>目前剪貼內容：%1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1062"/>
+        <location filename="../qml/ShelfWindow.qml" line="1065"/>
         <source>Recent received files</source>
         <translation>最近接收的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1077"/>
+        <location filename="../qml/ShelfWindow.qml" line="1080"/>
         <source>No received files yet</source>
         <translation>目前沒有接收的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1261"/>
+        <location filename="../qml/ShelfWindow.qml" line="1264"/>
         <source>Send to %1</source>
         <translation>傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1262"/>
+        <location filename="../qml/ShelfWindow.qml" line="1265"/>
         <source>Send to phone</source>
         <translation>傳送到手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1273"/>
+        <location filename="../qml/ShelfWindow.qml" line="1276"/>
         <source>Open file</source>
         <translation>開啟檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1281"/>
+        <location filename="../qml/ShelfWindow.qml" line="1284"/>
         <source>Show in folder</source>
         <translation>在資料夾中顯示</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1297"/>
+        <location filename="../qml/ShelfWindow.qml" line="1300"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>向上輕掃任意卡片即可傳送到 %1，拖出即可使用，也可將檔案拖入</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1298"/>
+        <location filename="../qml/ShelfWindow.qml" line="1301"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>向上輕掃任意卡片即可傳送到手機，拖出即可使用，也可將檔案拖入</translation>
     </message>

@@ -2155,67 +2155,67 @@
 <context>
     <name>CameraWindow</name>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="32"/>
+        <location filename="../qml/CameraWindow.qml" line="35"/>
         <source>Camera · %1</source>
         <translation>Máy ảnh · %1</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="32"/>
+        <location filename="../qml/CameraWindow.qml" line="35"/>
         <source>Phone camera · NectarLink</source>
         <translation>Máy ảnh điện thoại · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="286"/>
+        <location filename="../qml/CameraWindow.qml" line="289"/>
         <source>Starting the camera…</source>
         <translation>Đang khởi động máy ảnh…</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="289"/>
+        <location filename="../qml/CameraWindow.qml" line="292"/>
         <source>The camera is off.</source>
         <translation>Máy ảnh đang tắt.</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="298"/>
+        <location filename="../qml/CameraWindow.qml" line="301"/>
         <source>Start camera</source>
         <translation>Bật máy ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="358"/>
+        <location filename="../qml/CameraWindow.qml" line="363"/>
         <source>Use the back camera</source>
         <translation>Dùng camera sau</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="358"/>
+        <location filename="../qml/CameraWindow.qml" line="363"/>
         <source>Use the front camera</source>
         <translation>Dùng camera trước</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="365"/>
+        <location filename="../qml/CameraWindow.qml" line="370"/>
         <source>Turn the picture (Ctrl+R)</source>
         <translation>Xoay hình (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="372"/>
+        <location filename="../qml/CameraWindow.qml" line="377"/>
         <source>Don&apos;t keep on top</source>
         <translation>Không giữ trên cùng</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="372"/>
+        <location filename="../qml/CameraWindow.qml" line="377"/>
         <source>Keep on top</source>
         <translation>Giữ trên cùng</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="381"/>
+        <location filename="../qml/CameraWindow.qml" line="386"/>
         <source>Minimize</source>
         <translation>Thu nhỏ</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="388"/>
+        <location filename="../qml/CameraWindow.qml" line="393"/>
         <source>Close and stop the camera</source>
         <translation>Đóng và dừng máy ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="388"/>
+        <location filename="../qml/CameraWindow.qml" line="393"/>
         <source>Close</source>
         <translation>Đóng</translation>
     </message>
@@ -5069,32 +5069,32 @@
 <context>
     <name>EdgeDropWindow</name>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="13"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="16"/>
         <source>NectarLink Drop</source>
         <translation>NectarLink Drop</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="49"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="52"/>
         <source>Sending %1 items to %2</source>
         <translation>Đang gửi %1 mục tới %2</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="50"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
         <source>Sending to %1</source>
         <translation>Đang gửi tới %1</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="56"/>
         <source>No phone connected</source>
         <translation>Không có điện thoại nào được kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="56"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="59"/>
         <source>Drop to send and open on %1</source>
         <translation>Thả để gửi và mở trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="57"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="60"/>
         <source>Drop to send to %1</source>
         <translation>Thả để gửi tới %1</translation>
     </message>
@@ -8880,103 +8880,103 @@ Nó cần gì
 <context>
     <name>IslandWindow</name>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="21"/>
-        <location filename="../qml/IslandWindow.qml" line="21"/>
+        <location filename="../qml/IslandWindow.qml" line="24"/>
+        <location filename="../qml/IslandWindow.qml" line="24"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="907"/>
+        <location filename="../qml/IslandWindow.qml" line="910"/>
         <source>Phone call</source>
         <translation>Cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="910"/>
+        <location filename="../qml/IslandWindow.qml" line="913"/>
         <source>Transfer complete</source>
         <translation>Chuyển xong</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="910"/>
+        <location filename="../qml/IslandWindow.qml" line="913"/>
         <source>Transfer failed</source>
         <translation>Chuyển thất bại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="913"/>
+        <location filename="../qml/IslandWindow.qml" line="916"/>
         <source>Transferring %1 file(s)…</source>
         <translation>Đang chuyển %1 tệp…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="916"/>
+        <location filename="../qml/IslandWindow.qml" line="919"/>
         <source>Now playing</source>
         <translation>Đang phát</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="922"/>
+        <location filename="../qml/IslandWindow.qml" line="925"/>
         <source>%1 phone notification(s)</source>
         <translation>%1 thông báo điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="924"/>
-        <location filename="../qml/IslandWindow.qml" line="968"/>
-        <location filename="../qml/IslandWindow.qml" line="977"/>
+        <location filename="../qml/IslandWindow.qml" line="927"/>
+        <location filename="../qml/IslandWindow.qml" line="971"/>
+        <location filename="../qml/IslandWindow.qml" line="980"/>
         <source>%1 waiting</source>
         <translation>%1 đang chờ</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="926"/>
+        <location filename="../qml/IslandWindow.qml" line="929"/>
         <source>Nectar Island · %1</source>
         <translation>Nectar Island · %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="927"/>
+        <location filename="../qml/IslandWindow.qml" line="930"/>
         <source>Nectar Island · Ready</source>
         <translation>Nectar Island · Sẵn sàng</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="951"/>
+        <location filename="../qml/IslandWindow.qml" line="954"/>
         <source>Incoming call</source>
         <translation>Cuộc gọi đến</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="955"/>
+        <location filename="../qml/IslandWindow.qml" line="958"/>
         <source>On hold</source>
         <translation>Đang giữ máy</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="957"/>
-        <location filename="../qml/IslandWindow.qml" line="1753"/>
+        <location filename="../qml/IslandWindow.qml" line="960"/>
+        <location filename="../qml/IslandWindow.qml" line="1756"/>
         <source>On PC</source>
         <translation>Trên PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="957"/>
+        <location filename="../qml/IslandWindow.qml" line="960"/>
         <source>On phone</source>
         <translation>Trên điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="958"/>
+        <location filename="../qml/IslandWindow.qml" line="961"/>
         <source>Mic off</source>
         <translation>Tắt micrô</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="958"/>
+        <location filename="../qml/IslandWindow.qml" line="961"/>
         <source>Mic on</source>
         <translation>Bật micrô</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="984"/>
+        <location filename="../qml/IslandWindow.qml" line="987"/>
         <source>%1 · %n notification(s)</source>
         <translation>
             <numerusform>%1 · %n thông báo</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1753"/>
+        <location filename="../qml/IslandWindow.qml" line="1756"/>
         <source>Back to phone</source>
         <translation>Trở lại điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1790"/>
+        <location filename="../qml/IslandWindow.qml" line="1793"/>
         <source>Switch to the next player</source>
         <translation>Chuyển sang trình phát tiếp theo</translation>
     </message>
@@ -8985,42 +8985,42 @@ Nó cần gì
         <translation type="vanished">Cuộc gọi đang diễn ra</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/IslandWindow.qml" line="975"/>
         <source>This PC</source>
         <translation>PC này</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/IslandWindow.qml" line="975"/>
         <source>Phone</source>
         <translation>Điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="982"/>
+        <location filename="../qml/IslandWindow.qml" line="985"/>
         <source>Click to view in NectarLink</source>
         <translation>Nhấp để xem trong NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="989"/>
+        <location filename="../qml/IslandWindow.qml" line="992"/>
         <source>Will send when %1 is back</source>
         <translation>Sẽ gửi khi %1 quay lại</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="990"/>
+        <location filename="../qml/IslandWindow.qml" line="993"/>
         <source>Will send when connected</source>
         <translation>Sẽ gửi khi đã kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="992"/>
+        <location filename="../qml/IslandWindow.qml" line="995"/>
         <source>Live calls, transfers &amp; media</source>
         <translation>Cuộc gọi trực tiếp, chuyển tệp &amp; media</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1873"/>
+        <location filename="../qml/IslandWindow.qml" line="1876"/>
         <source>Hide media</source>
         <translation>Ẩn media</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1898"/>
+        <location filename="../qml/IslandWindow.qml" line="1901"/>
         <source>Transfer options</source>
         <translation>Tùy chọn chuyển tệp</translation>
     </message>
@@ -9635,237 +9635,237 @@ Nó cần gì
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../qml/MainWindow.qml" line="826"/>
-        <location filename="../qml/MainWindow.qml" line="1112"/>
+        <location filename="../qml/MainWindow.qml" line="829"/>
+        <location filename="../qml/MainWindow.qml" line="1116"/>
         <source>Home</source>
         <translation>Trang chủ</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="849"/>
-        <location filename="../qml/MainWindow.qml" line="1116"/>
+        <location filename="../qml/MainWindow.qml" line="852"/>
+        <location filename="../qml/MainWindow.qml" line="1120"/>
         <source>Messages</source>
         <translation>Tin nhắn</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="861"/>
-        <location filename="../qml/MainWindow.qml" line="1117"/>
+        <location filename="../qml/MainWindow.qml" line="864"/>
+        <location filename="../qml/MainWindow.qml" line="1121"/>
         <source>Calls</source>
         <translation>Cuộc gọi</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="873"/>
-        <location filename="../qml/MainWindow.qml" line="1119"/>
+        <location filename="../qml/MainWindow.qml" line="876"/>
+        <location filename="../qml/MainWindow.qml" line="1123"/>
         <source>Photos</source>
         <translation>Ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="884"/>
-        <location filename="../qml/MainWindow.qml" line="1120"/>
+        <location filename="../qml/MainWindow.qml" line="887"/>
+        <location filename="../qml/MainWindow.qml" line="1124"/>
         <source>Apps</source>
         <translation>Ứng dụng</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="895"/>
-        <location filename="../qml/MainWindow.qml" line="1121"/>
+        <location filename="../qml/MainWindow.qml" line="898"/>
+        <location filename="../qml/MainWindow.qml" line="1125"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="906"/>
+        <location filename="../qml/MainWindow.qml" line="909"/>
         <source>Guide</source>
         <translation>Hướng dẫn</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="917"/>
-        <location filename="../qml/MainWindow.qml" line="1123"/>
+        <location filename="../qml/MainWindow.qml" line="920"/>
+        <location filename="../qml/MainWindow.qml" line="1127"/>
         <source>Settings</source>
         <translation>Cài đặt</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1038"/>
+        <location filename="../qml/MainWindow.qml" line="1041"/>
         <source>Pair a new device</source>
         <translation>Ghép nối thiết bị mới</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1103"/>
+        <location filename="../qml/MainWindow.qml" line="1107"/>
         <source>Back to Home</source>
         <translation>Quay lại Trang chủ</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1114"/>
-        <location filename="../qml/MainWindow.qml" line="1243"/>
+        <location filename="../qml/MainWindow.qml" line="1118"/>
+        <location filename="../qml/MainWindow.qml" line="1251"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1119"/>
+        <location filename="../qml/MainWindow.qml" line="1123"/>
         <source>Files</source>
         <translation>Tệp</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1122"/>
+        <location filename="../qml/MainWindow.qml" line="1126"/>
         <source>Features guide</source>
         <translation>Hướng dẫn tính năng</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1136"/>
+        <location filename="../qml/MainWindow.qml" line="1145"/>
         <source>Sharing screen with %1</source>
         <translation>Đang chia sẻ màn hình với %1</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1137"/>
+        <location filename="../qml/MainWindow.qml" line="1146"/>
         <source>Sharing screen</source>
         <translation>Đang chia sẻ màn hình</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1214"/>
+        <location filename="../qml/MainWindow.qml" line="1222"/>
         <source>Stop</source>
         <translation>Dừng</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1215"/>
+        <location filename="../qml/MainWindow.qml" line="1223"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Dừng chia sẻ màn hình PC này</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1231"/>
+        <location filename="../qml/MainWindow.qml" line="1239"/>
         <source>Commands</source>
         <translation>Lệnh</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1233"/>
+        <location filename="../qml/MainWindow.qml" line="1241"/>
         <source>Command palette (%1)</source>
         <translation>Bảng lệnh (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1234"/>
+        <location filename="../qml/MainWindow.qml" line="1242"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>Bảng lệnh (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1245"/>
+        <location filename="../qml/MainWindow.qml" line="1253"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>Tệp, clip, liên kết, ảnh, bản ghi và phiên</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1259"/>
+        <location filename="../qml/MainWindow.qml" line="1267"/>
         <source>Customize</source>
         <translation>Tùy chỉnh</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1260"/>
+        <location filename="../qml/MainWindow.qml" line="1268"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>Tùy chỉnh Trang chủ (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1272"/>
+        <location filename="../qml/MainWindow.qml" line="1280"/>
         <source>Refresh</source>
         <translation>Làm mới</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1293"/>
+        <location filename="../qml/MainWindow.qml" line="1301"/>
         <source>What&apos;s new</source>
         <translation>Có gì mới</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1115"/>
+        <location filename="../qml/MainWindow.qml" line="1119"/>
         <source>Chat with %1</source>
         <translation>Trò chuyện với %1</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1580"/>
+        <location filename="../qml/MainWindow.qml" line="1588"/>
         <source>%1 is ringing this PC</source>
         <translation>%1 đang làm PC này đổ chuông</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1586"/>
+        <location filename="../qml/MainWindow.qml" line="1594"/>
         <source>Stop ringing</source>
         <translation>Dừng đổ chuông</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1612"/>
+        <location filename="../qml/MainWindow.qml" line="1620"/>
         <source>Allow %1 to control this PC?</source>
         <translation>Cho phép %1 điều khiển PC này?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1619"/>
+        <location filename="../qml/MainWindow.qml" line="1627"/>
         <source>%1 wants to use this PC&apos;s mouse and keyboard. You can change this in Settings.</source>
         <translation>%1 muốn dùng chuột và bàn phím của PC này. Bạn có thể thay đổi điều này trong Cài đặt.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1629"/>
-        <location filename="../qml/MainWindow.qml" line="1677"/>
-        <location filename="../qml/MainWindow.qml" line="1730"/>
+        <location filename="../qml/MainWindow.qml" line="1637"/>
+        <location filename="../qml/MainWindow.qml" line="1685"/>
+        <location filename="../qml/MainWindow.qml" line="1738"/>
         <source>Not now</source>
         <translation>Để sau</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1633"/>
-        <location filename="../qml/MainWindow.qml" line="1682"/>
-        <location filename="../qml/MainWindow.qml" line="1735"/>
+        <location filename="../qml/MainWindow.qml" line="1641"/>
+        <location filename="../qml/MainWindow.qml" line="1690"/>
+        <location filename="../qml/MainWindow.qml" line="1743"/>
         <source>Allow</source>
         <translation>Cho phép</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1660"/>
+        <location filename="../qml/MainWindow.qml" line="1668"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>Cho phép %1 xem màn hình PC này?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1667"/>
+        <location filename="../qml/MainWindow.qml" line="1675"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
         <translation>%1 muốn xem màn hình PC này. Tính năng Điều khiển cần Chuột, bàn phím &amp; Deck từ xa trong Cài đặt.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1686"/>
-        <location filename="../qml/MainWindow.qml" line="1739"/>
+        <location filename="../qml/MainWindow.qml" line="1694"/>
+        <location filename="../qml/MainWindow.qml" line="1747"/>
         <source>Allow for this device</source>
         <translation>Cho phép cho thiết bị này</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1768"/>
+        <location filename="../qml/MainWindow.qml" line="1776"/>
         <source>Photo ready on clipboard</source>
         <translation>Ảnh đã sẵn sàng trên bảng nhớ tạm</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1785"/>
+        <location filename="../qml/MainWindow.qml" line="1793"/>
         <source>Keep on clipboard</source>
         <translation>Giữ trên bảng nhớ tạm</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1789"/>
+        <location filename="../qml/MainWindow.qml" line="1797"/>
         <source>Paste into active window</source>
         <translation>Dán vào cửa sổ đang hoạt động</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/MainWindow.qml" line="942"/>
+        <location filename="../qml/MainWindow.qml" line="945"/>
         <source>Device: %1. Switch device, %n new on the others</source>
         <translation>
             <numerusform>Thiết bị: %1. Đổi thiết bị, %n mục mới trên các thiết bị khác</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="943"/>
+        <location filename="../qml/MainWindow.qml" line="946"/>
         <source>Device: %1. Switch device</source>
         <translation>Thiết bị: %1. Đổi thiết bị</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1713"/>
+        <location filename="../qml/MainWindow.qml" line="1721"/>
         <source>Play this PC&apos;s sound on %1?</source>
         <translation>Phát âm thanh của PC này trên %1?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1720"/>
+        <location filename="../qml/MainWindow.qml" line="1728"/>
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 muốn phát mọi âm thanh của PC này, kể cả cuộc gọi, trên chính nó.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1113"/>
+        <location filename="../qml/MainWindow.qml" line="1117"/>
         <source>Notifications</source>
         <translation>Thông báo</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="837"/>
+        <location filename="../qml/MainWindow.qml" line="840"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Thông báo</translation>
@@ -9892,28 +9892,28 @@ Nó cần gì
 <context>
     <name>MediaFlyoutWindow</name>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="15"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="18"/>
         <source>NectarLink Now playing</source>
         <translation>NectarLink Đang phát</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="151"/>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="266"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="154"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="269"/>
         <source>Now playing</source>
         <translation>Đang phát</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="274"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="277"/>
         <source>Nothing playing</source>
         <translation>Không có gì đang phát</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="284"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="287"/>
         <source>Open</source>
         <translation>Mở</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="285"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="288"/>
         <source>Open NectarLink</source>
         <translation>Mở NectarLink</translation>
     </message>
@@ -11181,400 +11181,400 @@ Nó cần gì
 <context>
     <name>MirrorWindow</name>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="108"/>
+        <location filename="../qml/MirrorWindow.qml" line="111"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="109"/>
+        <location filename="../qml/MirrorWindow.qml" line="112"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="109"/>
+        <location filename="../qml/MirrorWindow.qml" line="112"/>
         <source>Phone screen · NectarLink</source>
         <translation>Màn hình điện thoại · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1245"/>
+        <location filename="../qml/MirrorWindow.qml" line="1248"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>Sao chép ảnh chụp màn hình (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1255"/>
+        <location filename="../qml/MirrorWindow.qml" line="1258"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>Lưu ảnh chụp màn hình (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1273"/>
+        <location filename="../qml/MirrorWindow.qml" line="1276"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>Dừng ghi (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1273"/>
+        <location filename="../qml/MirrorWindow.qml" line="1276"/>
         <source>Record video (Ctrl+R)</source>
         <translation>Ghi video (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1330"/>
+        <location filename="../qml/MirrorWindow.qml" line="1333"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>Điện thoại luôn thức khi phản chiếu (tắt)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1331"/>
+        <location filename="../qml/MirrorWindow.qml" line="1334"/>
         <source>Keep phone awake while mirroring</source>
         <translation>Giữ điện thoại luôn thức khi phản chiếu</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1342"/>
+        <location filename="../qml/MirrorWindow.qml" line="1345"/>
         <source>Turn phone screen back on</source>
         <translation>Bật lại màn hình điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1343"/>
+        <location filename="../qml/MirrorWindow.qml" line="1346"/>
         <source>Turn phone screen off while mirroring</source>
         <translation>Tắt màn hình điện thoại khi phản chiếu</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1389"/>
-        <location filename="../qml/MirrorWindow.qml" line="1854"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
+        <location filename="../qml/MirrorWindow.qml" line="1857"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>Phát âm thanh của điện thoại tại đây</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1363"/>
+        <location filename="../qml/MirrorWindow.qml" line="1366"/>
         <source>Lock phone</source>
         <translation>Khóa điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1451"/>
+        <location filename="../qml/MirrorWindow.qml" line="1454"/>
         <source>Back (right-click)</source>
         <translation>Quay lại (nhấp chuột phải)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1459"/>
+        <location filename="../qml/MirrorWindow.qml" line="1462"/>
         <source>Home (middle-click)</source>
         <translation>Trang chủ (nhấp chuột giữa)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1466"/>
+        <location filename="../qml/MirrorWindow.qml" line="1469"/>
         <source>Recent apps</source>
         <translation>Ứng dụng gần đây</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1389"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
         <source>Play the sound on the phone</source>
         <translation>Phát âm thanh trên điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="61"/>
+        <location filename="../qml/MirrorWindow.qml" line="64"/>
         <source>Key mapping off</source>
         <translation>Đã tắt gán phím</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="67"/>
+        <location filename="../qml/MirrorWindow.qml" line="70"/>
         <source>Make a profile first: New profile, in the key mapping menu.</source>
         <translation>Hãy tạo hồ sơ trước: Hồ sơ mới, trong menu gán phím.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="71"/>
-        <location filename="../qml/MirrorWindow.qml" line="455"/>
+        <location filename="../qml/MirrorWindow.qml" line="74"/>
+        <location filename="../qml/MirrorWindow.qml" line="458"/>
         <source>This mapping is for landscape</source>
         <translation>Bản gán này dành cho màn hình ngang</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="72"/>
-        <location filename="../qml/MirrorWindow.qml" line="456"/>
+        <location filename="../qml/MirrorWindow.qml" line="75"/>
+        <location filename="../qml/MirrorWindow.qml" line="459"/>
         <source>This mapping is for portrait</source>
         <translation>Bản gán này dành cho màn hình dọc</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="83"/>
+        <location filename="../qml/MirrorWindow.qml" line="86"/>
         <source>Key mapping on: %1</source>
         <translation>Đã bật gán phím: %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="86"/>
-        <location filename="../qml/MirrorWindow.qml" line="87"/>
+        <location filename="../qml/MirrorWindow.qml" line="89"/>
+        <location filename="../qml/MirrorWindow.qml" line="90"/>
         <source>Game</source>
         <translation>Trò chơi</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="110"/>
+        <location filename="../qml/MirrorWindow.qml" line="113"/>
         <source>Recording</source>
         <translation>Đang ghi</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="111"/>
+        <location filename="../qml/MirrorWindow.qml" line="114"/>
         <source>Phone screen off</source>
         <translation>Màn hình điện thoại tắt</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="921"/>
+        <location filename="../qml/MirrorWindow.qml" line="924"/>
         <source>Import a key mapping</source>
         <translation>Nhập bản gán phím</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="923"/>
-        <location filename="../qml/MirrorWindow.qml" line="931"/>
+        <location filename="../qml/MirrorWindow.qml" line="926"/>
+        <location filename="../qml/MirrorWindow.qml" line="934"/>
         <source>Key mappings (*.json)</source>
         <translation>Bản gán phím (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="928"/>
+        <location filename="../qml/MirrorWindow.qml" line="931"/>
         <source>Export the key mapping</source>
         <translation>Xuất bản gán phím</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1026"/>
+        <location filename="../qml/MirrorWindow.qml" line="1029"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>Đã ẩn thanh công cụ. Ctrl+Shift+T để hiện lại.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1154"/>
+        <location filename="../qml/MirrorWindow.qml" line="1157"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>Kéo để chuyển thanh công cụ sang góc khác</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1266"/>
+        <location filename="../qml/MirrorWindow.qml" line="1269"/>
         <source>Drag files to your PC</source>
         <translation>Kéo tệp vào PC của bạn</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1298"/>
-        <location filename="../qml/MirrorWindow.qml" line="1618"/>
+        <location filename="../qml/MirrorWindow.qml" line="1301"/>
+        <location filename="../qml/MirrorWindow.qml" line="1621"/>
         <source>Key mapping</source>
         <translation>Gán phím</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1309"/>
+        <location filename="../qml/MirrorWindow.qml" line="1312"/>
         <source>Show the picture as it is</source>
         <translation>Hiển thị hình như ban đầu</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1309"/>
+        <location filename="../qml/MirrorWindow.qml" line="1312"/>
         <source>Dark picture: swap light and dark</source>
         <translation>Hình tối: đổi sáng và tối</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1319"/>
+        <location filename="../qml/MirrorWindow.qml" line="1322"/>
         <source>Flex mode</source>
         <translation>Chế độ linh hoạt</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1353"/>
+        <location filename="../qml/MirrorWindow.qml" line="1356"/>
         <source>Turn the phone to portrait</source>
         <translation>Xoay điện thoại sang dọc</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1353"/>
+        <location filename="../qml/MirrorWindow.qml" line="1356"/>
         <source>Turn the phone to landscape</source>
         <translation>Xoay điện thoại sang ngang</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1373"/>
+        <location filename="../qml/MirrorWindow.qml" line="1376"/>
         <source>Don&apos;t keep on top</source>
         <translation>Không giữ trên cùng</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1373"/>
+        <location filename="../qml/MirrorWindow.qml" line="1376"/>
         <source>Keep on top</source>
         <translation>Giữ trên cùng</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1380"/>
+        <location filename="../qml/MirrorWindow.qml" line="1383"/>
         <source>Enter fullscreen (F11)</source>
         <translation>Vào chế độ toàn màn hình (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1380"/>
+        <location filename="../qml/MirrorWindow.qml" line="1383"/>
         <source>Exit fullscreen (F11)</source>
         <translation>Thoát chế độ toàn màn hình (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1398"/>
+        <location filename="../qml/MirrorWindow.qml" line="1401"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Ẩn thanh công cụ (Ctrl+Shift+T)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1452"/>
+        <location filename="../qml/MirrorWindow.qml" line="1455"/>
         <source>Back</source>
         <translation>Quay lại</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1452"/>
+        <location filename="../qml/MirrorWindow.qml" line="1455"/>
         <source>Back (Esc)</source>
         <translation>Quay lại (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1715"/>
+        <location filename="../qml/MirrorWindow.qml" line="1718"/>
         <source>Use key mapping (%1)</source>
         <translation>Dùng gán phím (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1722"/>
+        <location filename="../qml/MirrorWindow.qml" line="1725"/>
         <source>Show keys on the picture</source>
         <translation>Hiện phím trên hình</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1737"/>
+        <location filename="../qml/MirrorWindow.qml" line="1740"/>
         <source>Profiles</source>
         <translation>Hồ sơ</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1761"/>
+        <location filename="../qml/MirrorWindow.qml" line="1764"/>
         <source>New profile</source>
         <translation>Hồ sơ mới</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1767"/>
+        <location filename="../qml/MirrorWindow.qml" line="1770"/>
         <source>Edit</source>
         <translation>Sửa</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1772"/>
+        <location filename="../qml/MirrorWindow.qml" line="1775"/>
         <source>Import…</source>
         <translation>Nhập…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1778"/>
+        <location filename="../qml/MirrorWindow.qml" line="1781"/>
         <source>Export…</source>
         <translation>Xuất…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1784"/>
+        <location filename="../qml/MirrorWindow.qml" line="1787"/>
         <source>Delete %1</source>
         <translation>Xóa %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1788"/>
+        <location filename="../qml/MirrorWindow.qml" line="1791"/>
         <source>Deleted %1.</source>
         <translation>Đã xóa %1.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1900"/>
+        <location filename="../qml/MirrorWindow.qml" line="1903"/>
         <source>Release to send files to %1</source>
         <translation>Thả ra để gửi tệp đến %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1900"/>
+        <location filename="../qml/MirrorWindow.qml" line="1903"/>
         <source>phone</source>
         <translation>điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1991"/>
+        <location filename="../qml/MirrorWindow.qml" line="1994"/>
         <source>%1 runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
         <translation>%1 chạy HarmonyOS, hệ điều hành này không cho NectarLink điều khiển màn hình. Bạn vẫn có thể xem màn hình.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1992"/>
+        <location filename="../qml/MirrorWindow.qml" line="1995"/>
         <source>This phone runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
         <translation>Điện thoại này chạy HarmonyOS, hệ điều hành này không cho NectarLink điều khiển màn hình. Bạn vẫn có thể xem màn hình.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1993"/>
+        <location filename="../qml/MirrorWindow.qml" line="1996"/>
         <source>To control the phone, turn on Control from your PC in NectarLink&apos;s settings on the phone.</source>
         <translation>Để điều khiển điện thoại, hãy bật Điều khiển từ PC của bạn trong Cài đặt của NectarLink trên điện thoại.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2005"/>
+        <location filename="../qml/MirrorWindow.qml" line="2008"/>
         <source>Notify phone</source>
         <translation>Thông báo cho điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2016"/>
+        <location filename="../qml/MirrorWindow.qml" line="2019"/>
         <source>Hide</source>
         <translation>Ẩn</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2056"/>
+        <location filename="../qml/MirrorWindow.qml" line="2059"/>
         <source>Some online games don&apos;t allow key mapping and may treat it as cheating. Check the game&apos;s rules before using it there.</source>
         <translation>Một số trò chơi trực tuyến không cho phép gán phím và có thể coi đó là gian lận. Hãy xem luật của trò chơi trước khi dùng.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2062"/>
+        <location filename="../qml/MirrorWindow.qml" line="2065"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2112"/>
+        <location filename="../qml/MirrorWindow.qml" line="2115"/>
         <source>Opening %1</source>
         <translation>Đang mở %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2112"/>
+        <location filename="../qml/MirrorWindow.qml" line="2115"/>
         <source>Allow it on your phone</source>
         <translation>Cho phép trên điện thoại của bạn</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2113"/>
+        <location filename="../qml/MirrorWindow.qml" line="2116"/>
         <source>%1 closed</source>
         <translation>%1 đã đóng</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2113"/>
+        <location filename="../qml/MirrorWindow.qml" line="2116"/>
         <source>Mirroring stopped</source>
         <translation>Đã dừng phản chiếu</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2114"/>
+        <location filename="../qml/MirrorWindow.qml" line="2117"/>
         <source>Starting…</source>
         <translation>Đang khởi động…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2123"/>
+        <location filename="../qml/MirrorWindow.qml" line="2126"/>
         <source>Tap the notification on %1, then choose to share the entire screen.</source>
         <translation>Chạm vào thông báo trên %1, rồi chọn chia sẻ toàn bộ màn hình.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2125"/>
+        <location filename="../qml/MirrorWindow.qml" line="2128"/>
         <source>The app closed on %1.</source>
         <translation>Ứng dụng đã đóng trên %1.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2126"/>
+        <location filename="../qml/MirrorWindow.qml" line="2129"/>
         <source>The phone stopped sharing its screen.</source>
         <translation>Điện thoại đã dừng chia sẻ màn hình.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2133"/>
+        <location filename="../qml/MirrorWindow.qml" line="2136"/>
         <source>Open again</source>
         <translation>Mở lại</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2133"/>
+        <location filename="../qml/MirrorWindow.qml" line="2136"/>
         <source>Try again</source>
         <translation>Thử lại</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1406"/>
-        <location filename="../qml/MirrorWindow.qml" line="1619"/>
+        <location filename="../qml/MirrorWindow.qml" line="1409"/>
+        <location filename="../qml/MirrorWindow.qml" line="1622"/>
         <source>More</source>
         <translation>Thêm</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1619"/>
-        <location filename="../qml/MirrorWindow.qml" line="1804"/>
+        <location filename="../qml/MirrorWindow.qml" line="1622"/>
+        <location filename="../qml/MirrorWindow.qml" line="1807"/>
         <source>Toolbar layout</source>
         <translation>Bố cục thanh công cụ</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1810"/>
+        <location filename="../qml/MirrorWindow.qml" line="1813"/>
         <source>Top bar</source>
         <translation>Thanh trên cùng</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1811"/>
+        <location filename="../qml/MirrorWindow.qml" line="1814"/>
         <source>Side bar</source>
         <translation>Thanh bên</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1812"/>
+        <location filename="../qml/MirrorWindow.qml" line="1815"/>
         <source>Compact</source>
         <translation>Gọn</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1824"/>
+        <location filename="../qml/MirrorWindow.qml" line="1827"/>
         <source>Toolbar beside the picture</source>
         <translation>Thanh công cụ bên cạnh hình</translation>
     </message>
@@ -20015,211 +20015,211 @@ Nó cần gì
 <context>
     <name>SetupWindow</name>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="54"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="57"/>
         <source>Uninstall NectarLink</source>
         <translation>Gỡ cài đặt NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="54"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="57"/>
         <source>NectarLink Setup</source>
         <translation>Cài đặt NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="70"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="73"/>
         <source>Install NectarLink in</source>
         <translation>Cài đặt NectarLink vào</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="123"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="302"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="535"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="544"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="126"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="305"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="538"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="547"/>
         <source>Close</source>
         <translation>Đóng</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="191"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="194"/>
         <source>NectarLink</source>
         <translation>NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="220"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
         <source>Couldn&apos;t uninstall NectarLink</source>
         <translation>Không thể gỡ cài đặt NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="220"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
         <source>Setup couldn&apos;t finish</source>
         <translation>Cài đặt không thể hoàn tất</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="222"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="225"/>
         <source>Uninstalling NectarLink</source>
         <translation>Đang gỡ cài đặt NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="226"/>
         <source>Updating NectarLink</source>
         <translation>Đang cập nhật NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="224"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="227"/>
         <source>Installing NectarLink</source>
         <translation>Đang cài đặt NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="225"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="228"/>
         <source>Uninstall NectarLink?</source>
         <translation>Gỡ cài đặt NectarLink?</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="240"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="243"/>
         <source>Sorry to see you go. This uninstalls NectarLink and deletes its settings and pairings on this PC. Files you received stay in %1.</source>
         <translation>Rất tiếc khi bạn ra đi. Thao tác này gỡ cài đặt NectarLink và xóa cài đặt cùng các ghép nối trên PC này. Các tệp bạn đã nhận vẫn nằm trong %1.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="242"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="245"/>
         <source>Update from %1 to %2. Your settings and pairings stay as they are.</source>
         <translation>Cập nhật từ %1 lên %2. Cài đặt và các ghép nối của bạn được giữ nguyên.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="244"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="247"/>
         <source>Version %1 is already installed. Install it again to repair it.</source>
         <translation>Phiên bản %1 đã được cài đặt. Cài đặt lại để sửa chữa.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="246"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="249"/>
         <source>This PC has a newer version (%1). Installing %2 replaces it.</source>
         <translation>PC này có phiên bản mới hơn (%1). Cài đặt %2 sẽ thay thế phiên bản đó.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="247"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="250"/>
         <source>Your Android phone and your PC, working as one.</source>
         <translation>Điện thoại Android và PC của bạn, hoạt động như một.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="289"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="292"/>
         <source>Try again</source>
         <translation>Thử lại</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="290"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="293"/>
         <source>Uninstall</source>
         <translation>Gỡ cài đặt</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="291"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="294"/>
         <source>Update</source>
         <translation>Cập nhật</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="292"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="295"/>
         <source>Reinstall</source>
         <translation>Cài đặt lại</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="293"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="296"/>
         <source>Install</source>
         <translation>Cài đặt</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="302"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="305"/>
         <source>Keep NectarLink</source>
         <translation>Giữ lại NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="360"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="363"/>
         <source>Add a desktop shortcut</source>
         <translation>Thêm lối tắt trên màn hình nền</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="393"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="396"/>
         <source>Installs in %1</source>
         <translation>Cài đặt vào %1</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="402"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="405"/>
         <source>Change</source>
         <translation>Thay đổi</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="405"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="408"/>
         <source>Change the install folder</source>
         <translation>Thay đổi thư mục cài đặt</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="440"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="585"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="443"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="588"/>
         <source>What this installs</source>
         <translation>Những gì được cài đặt</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="473"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="476"/>
         <source>NectarLink is uninstalled</source>
         <translation>NectarLink đã được gỡ cài đặt</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="473"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="476"/>
         <source>NectarLink is ready</source>
         <translation>NectarLink đã sẵn sàng</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="485"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="488"/>
         <source>Your received files are still in %1. Thanks for giving it a try.</source>
         <translation>Các tệp bạn đã nhận vẫn nằm trong %1. Cảm ơn bạn đã dùng thử.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="486"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="489"/>
         <source>Next, get the Android app. Scan this code with your phone&apos;s camera to open its download page.</source>
         <translation>Tiếp theo, hãy tải ứng dụng Android. Quét mã này bằng máy ảnh của điện thoại để mở trang tải xuống.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="507"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="510"/>
         <source>QR code for the Android app download page</source>
         <translation>Mã QR cho trang tải xuống ứng dụng Android</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="520"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="523"/>
         <source>Open the Android app download page</source>
         <translation>Mở trang tải xuống ứng dụng Android</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="535"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="538"/>
         <source>Open NectarLink</source>
         <translation>Mở NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="595"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="598"/>
         <source>NectarLink goes into Program Files, or the folder you choose, for everyone on this PC. Setup also:</source>
         <translation>NectarLink được cài vào Program Files hoặc thư mục bạn chọn, cho mọi người dùng trên PC này. Cài đặt còn:</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="597"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="600"/>
         <source>adds a task that installs updates without an administrator prompt, where only administrators can change the folder</source>
         <translation>thêm một tác vụ cài đặt cập nhật mà không cần hỏi quyền quản trị viên, nơi chỉ quản trị viên mới có thể thay đổi thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="596"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="599"/>
         <source>allows it through Windows Firewall on private networks, so your phone can connect</source>
         <translation>cho phép nó qua Windows Firewall trên mạng riêng tư, để điện thoại của bạn có thể kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="598"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="601"/>
         <source>adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)</source>
         <translation>thêm lối tắt trên Start menu, và lối tắt trên màn hình nền nếu bạn để chọn, và khởi động cùng Windows (tắt trong Cài đặt)</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="599"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="602"/>
         <source>adds it to the Windows Share sheet</source>
         <translation>thêm nó vào bảng chia sẻ của Windows</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="600"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="603"/>
         <source>It checks GitHub for updates once a day, which you can turn off in Settings. Otherwise your phone and PC only talk to each other.</source>
         <translation>NectarLink kiểm tra cập nhật trên GitHub mỗi ngày một lần, bạn có thể tắt trong Cài đặt. Nếu không, điện thoại và PC của bạn chỉ giao tiếp với nhau.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="607"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="610"/>
         <source>Privacy details</source>
         <translation>Chi tiết quyền riêng tư</translation>
     </message>
@@ -20240,205 +20240,205 @@ Nó cần gì
 <context>
     <name>ShelfWindow</name>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="17"/>
+        <location filename="../qml/ShelfWindow.qml" line="20"/>
         <source>NectarLink Shelf</source>
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="54"/>
+        <location filename="../qml/ShelfWindow.qml" line="57"/>
         <source>phone</source>
         <translation>điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="161"/>
+        <location filename="../qml/ShelfWindow.qml" line="164"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="163"/>
+        <location filename="../qml/ShelfWindow.qml" line="166"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="165"/>
+        <location filename="../qml/ShelfWindow.qml" line="168"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="166"/>
+        <location filename="../qml/ShelfWindow.qml" line="169"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="320"/>
+        <location filename="../qml/ShelfWindow.qml" line="323"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="333"/>
+        <location filename="../qml/ShelfWindow.qml" line="336"/>
         <source>No phone connected</source>
         <translation>Chưa kết nối điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="351"/>
+        <location filename="../qml/ShelfWindow.qml" line="354"/>
         <source>Refresh Shelf</source>
         <translation>Làm mới Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="357"/>
+        <location filename="../qml/ShelfWindow.qml" line="360"/>
         <source>Close Shelf</source>
         <translation>Đóng Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="410"/>
+        <location filename="../qml/ShelfWindow.qml" line="413"/>
         <source>Release to send to %1</source>
         <translation>Thả ra để gửi đến %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="413"/>
+        <location filename="../qml/ShelfWindow.qml" line="416"/>
         <source>Sent to %1</source>
         <translation>Đã gửi đến %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="414"/>
+        <location filename="../qml/ShelfWindow.qml" line="417"/>
         <source>Queued for %1</source>
         <translation>Đã xếp hàng cho %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="416"/>
+        <location filename="../qml/ShelfWindow.qml" line="419"/>
         <source>Send cancelled</source>
         <translation>Đã hủy gửi</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="417"/>
+        <location filename="../qml/ShelfWindow.qml" line="420"/>
         <source>Drop or flick items here to send</source>
         <translation>Thả hoặc vuốt các mục vào đây để gửi</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="451"/>
+        <location filename="../qml/ShelfWindow.qml" line="454"/>
         <source>Sending %1 to %2…</source>
         <translation>Đang gửi %1 đến %2…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="452"/>
+        <location filename="../qml/ShelfWindow.qml" line="455"/>
         <source>Sending to %1…</source>
         <translation>Đang gửi đến %1…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="462"/>
+        <location filename="../qml/ShelfWindow.qml" line="465"/>
         <source>Undo</source>
         <translation>Hoàn tác</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="502"/>
+        <location filename="../qml/ShelfWindow.qml" line="505"/>
         <source>Latest photo</source>
         <translation>Ảnh mới nhất</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="503"/>
+        <location filename="../qml/ShelfWindow.qml" line="506"/>
         <source>No recent photo</source>
         <translation>Không có ảnh gần đây</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="509"/>
+        <location filename="../qml/ShelfWindow.qml" line="512"/>
         <source>Latest screenshot</source>
         <translation>Ảnh chụp màn hình mới nhất</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="510"/>
+        <location filename="../qml/ShelfWindow.qml" line="513"/>
         <source>No recent screenshot</source>
         <translation>Không có ảnh chụp màn hình gần đây</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="751"/>
+        <location filename="../qml/ShelfWindow.qml" line="754"/>
         <source>Copy</source>
         <translation>Sao chép</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="763"/>
+        <location filename="../qml/ShelfWindow.qml" line="766"/>
         <source>Open</source>
         <translation>Mở</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="858"/>
+        <location filename="../qml/ShelfWindow.qml" line="861"/>
         <source>Current clip</source>
         <translation>Clip hiện tại</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="876"/>
+        <location filename="../qml/ShelfWindow.qml" line="879"/>
         <source>Send clip to %1</source>
         <translation>Gửi clip đến %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="877"/>
+        <location filename="../qml/ShelfWindow.qml" line="880"/>
         <source>Send clip to phone</source>
         <translation>Gửi clip đến điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="881"/>
-        <location filename="../qml/ShelfWindow.qml" line="1001"/>
+        <location filename="../qml/ShelfWindow.qml" line="884"/>
+        <location filename="../qml/ShelfWindow.qml" line="1004"/>
         <source>the copied image</source>
         <translation>ảnh đã sao chép</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="883"/>
-        <location filename="../qml/ShelfWindow.qml" line="1004"/>
+        <location filename="../qml/ShelfWindow.qml" line="886"/>
+        <location filename="../qml/ShelfWindow.qml" line="1007"/>
         <source>the copied text</source>
         <translation>văn bản đã sao chép</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="891"/>
+        <location filename="../qml/ShelfWindow.qml" line="894"/>
         <source>Copy clip</source>
         <translation>Sao chép clip</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="926"/>
-        <location filename="../qml/ShelfWindow.qml" line="947"/>
+        <location filename="../qml/ShelfWindow.qml" line="929"/>
+        <location filename="../qml/ShelfWindow.qml" line="950"/>
         <source>Clipboard is empty</source>
         <translation>Bảng nhớ tạm trống</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="946"/>
+        <location filename="../qml/ShelfWindow.qml" line="949"/>
         <source>Current clip: %1</source>
         <translation>Clip hiện tại: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1062"/>
+        <location filename="../qml/ShelfWindow.qml" line="1065"/>
         <source>Recent received files</source>
         <translation>Tệp đã nhận gần đây</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1077"/>
+        <location filename="../qml/ShelfWindow.qml" line="1080"/>
         <source>No received files yet</source>
         <translation>Chưa có tệp nào được nhận</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1261"/>
+        <location filename="../qml/ShelfWindow.qml" line="1264"/>
         <source>Send to %1</source>
         <translation>Gửi đến %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1262"/>
+        <location filename="../qml/ShelfWindow.qml" line="1265"/>
         <source>Send to phone</source>
         <translation>Gửi đến điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1273"/>
+        <location filename="../qml/ShelfWindow.qml" line="1276"/>
         <source>Open file</source>
         <translation>Mở tệp</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1281"/>
+        <location filename="../qml/ShelfWindow.qml" line="1284"/>
         <source>Show in folder</source>
         <translation>Hiện trong thư mục</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1297"/>
+        <location filename="../qml/ShelfWindow.qml" line="1300"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>Vuốt bất kỳ thẻ nào lên để gửi đến %1, kéo ra ngoài để dùng, hoặc thả tệp vào đây</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1298"/>
+        <location filename="../qml/ShelfWindow.qml" line="1301"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>Vuốt bất kỳ thẻ nào lên để gửi đến điện thoại, kéo ra ngoài để dùng, hoặc thả tệp vào đây</translation>
     </message>

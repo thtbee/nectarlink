@@ -2087,67 +2087,67 @@
 <context>
     <name>CameraWindow</name>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="32"/>
+        <location filename="../qml/CameraWindow.qml" line="35"/>
         <source>Camera · %1</source>
         <translation>Kamera · %1</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="32"/>
+        <location filename="../qml/CameraWindow.qml" line="35"/>
         <source>Phone camera · NectarLink</source>
         <translation>Kamera ponsel · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="286"/>
+        <location filename="../qml/CameraWindow.qml" line="289"/>
         <source>Starting the camera…</source>
         <translation>Memulai kamera…</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="289"/>
+        <location filename="../qml/CameraWindow.qml" line="292"/>
         <source>The camera is off.</source>
         <translation>Kamera mati.</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="298"/>
+        <location filename="../qml/CameraWindow.qml" line="301"/>
         <source>Start camera</source>
         <translation>Mulai kamera</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="358"/>
+        <location filename="../qml/CameraWindow.qml" line="363"/>
         <source>Use the back camera</source>
         <translation>Gunakan kamera belakang</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="358"/>
+        <location filename="../qml/CameraWindow.qml" line="363"/>
         <source>Use the front camera</source>
         <translation>Gunakan kamera depan</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="365"/>
+        <location filename="../qml/CameraWindow.qml" line="370"/>
         <source>Turn the picture (Ctrl+R)</source>
         <translation>Putar gambar (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="372"/>
+        <location filename="../qml/CameraWindow.qml" line="377"/>
         <source>Don&apos;t keep on top</source>
         <translation>Jangan selalu di atas</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="372"/>
+        <location filename="../qml/CameraWindow.qml" line="377"/>
         <source>Keep on top</source>
         <translation>Selalu di atas</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="381"/>
+        <location filename="../qml/CameraWindow.qml" line="386"/>
         <source>Minimize</source>
         <translation>Perkecil</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="388"/>
+        <location filename="../qml/CameraWindow.qml" line="393"/>
         <source>Close and stop the camera</source>
         <translation>Tutup dan hentikan kamera</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="388"/>
+        <location filename="../qml/CameraWindow.qml" line="393"/>
         <source>Close</source>
         <translation>Tutup</translation>
     </message>
@@ -5000,32 +5000,32 @@
 <context>
     <name>EdgeDropWindow</name>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="13"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="16"/>
         <source>NectarLink Drop</source>
         <translation>NectarLink Drop</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="49"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="52"/>
         <source>Sending %1 items to %2</source>
         <translation>Mengirim %1 item ke %2</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="50"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
         <source>Sending to %1</source>
         <translation>Mengirim ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="56"/>
         <source>No phone connected</source>
         <translation>Tidak ada ponsel yang terhubung</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="56"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="59"/>
         <source>Drop to send and open on %1</source>
         <translation>Lepas untuk mengirim dan membuka di %1</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="57"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="60"/>
         <source>Drop to send to %1</source>
         <translation>Lepas untuk mengirim ke %1</translation>
     </message>
@@ -8811,143 +8811,143 @@ Kebutuhannya
 <context>
     <name>IslandWindow</name>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="21"/>
-        <location filename="../qml/IslandWindow.qml" line="21"/>
+        <location filename="../qml/IslandWindow.qml" line="24"/>
+        <location filename="../qml/IslandWindow.qml" line="24"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="907"/>
+        <location filename="../qml/IslandWindow.qml" line="910"/>
         <source>Phone call</source>
         <translation>Panggilan ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="910"/>
+        <location filename="../qml/IslandWindow.qml" line="913"/>
         <source>Transfer complete</source>
         <translation>Transfer selesai</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="910"/>
+        <location filename="../qml/IslandWindow.qml" line="913"/>
         <source>Transfer failed</source>
         <translation>Transfer gagal</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="913"/>
+        <location filename="../qml/IslandWindow.qml" line="916"/>
         <source>Transferring %1 file(s)…</source>
         <translation>Mentransfer %1 berkas…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="916"/>
+        <location filename="../qml/IslandWindow.qml" line="919"/>
         <source>Now playing</source>
         <translation>Sedang diputar</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="922"/>
+        <location filename="../qml/IslandWindow.qml" line="925"/>
         <source>%1 phone notification(s)</source>
         <translation>%1 notifikasi ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="924"/>
-        <location filename="../qml/IslandWindow.qml" line="968"/>
-        <location filename="../qml/IslandWindow.qml" line="977"/>
+        <location filename="../qml/IslandWindow.qml" line="927"/>
+        <location filename="../qml/IslandWindow.qml" line="971"/>
+        <location filename="../qml/IslandWindow.qml" line="980"/>
         <source>%1 waiting</source>
         <translation>%1 menunggu</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="926"/>
+        <location filename="../qml/IslandWindow.qml" line="929"/>
         <source>Nectar Island · %1</source>
         <translation>Nectar Island · %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="927"/>
+        <location filename="../qml/IslandWindow.qml" line="930"/>
         <source>Nectar Island · Ready</source>
         <translation>Nectar Island · Siap</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="951"/>
+        <location filename="../qml/IslandWindow.qml" line="954"/>
         <source>Incoming call</source>
         <translation>Panggilan masuk</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="955"/>
+        <location filename="../qml/IslandWindow.qml" line="958"/>
         <source>On hold</source>
         <translation>Ditahan</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="957"/>
-        <location filename="../qml/IslandWindow.qml" line="1753"/>
+        <location filename="../qml/IslandWindow.qml" line="960"/>
+        <location filename="../qml/IslandWindow.qml" line="1756"/>
         <source>On PC</source>
         <translation>Di PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="957"/>
+        <location filename="../qml/IslandWindow.qml" line="960"/>
         <source>On phone</source>
         <translation>Di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="958"/>
+        <location filename="../qml/IslandWindow.qml" line="961"/>
         <source>Mic off</source>
         <translation>Mikrofon mati</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="958"/>
+        <location filename="../qml/IslandWindow.qml" line="961"/>
         <source>Mic on</source>
         <translation>Mikrofon aktif</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="984"/>
+        <location filename="../qml/IslandWindow.qml" line="987"/>
         <source>%1 · %n notification(s)</source>
         <translation>
             <numerusform>%1 · %n notifikasi</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1753"/>
+        <location filename="../qml/IslandWindow.qml" line="1756"/>
         <source>Back to phone</source>
         <translation>Kembali ke ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1790"/>
+        <location filename="../qml/IslandWindow.qml" line="1793"/>
         <source>Switch to the next player</source>
         <translation>Beralih ke pemutar berikutnya</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/IslandWindow.qml" line="975"/>
         <source>This PC</source>
         <translation>PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/IslandWindow.qml" line="975"/>
         <source>Phone</source>
         <translation>Ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="982"/>
+        <location filename="../qml/IslandWindow.qml" line="985"/>
         <source>Click to view in NectarLink</source>
         <translation>Klik untuk melihat di NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="989"/>
+        <location filename="../qml/IslandWindow.qml" line="992"/>
         <source>Will send when %1 is back</source>
         <translation>Akan dikirim saat %1 kembali</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="990"/>
+        <location filename="../qml/IslandWindow.qml" line="993"/>
         <source>Will send when connected</source>
         <translation>Akan dikirim saat terhubung</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="992"/>
+        <location filename="../qml/IslandWindow.qml" line="995"/>
         <source>Live calls, transfers &amp; media</source>
         <translation>Panggilan langsung, transfer &amp; media</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1873"/>
+        <location filename="../qml/IslandWindow.qml" line="1876"/>
         <source>Hide media</source>
         <translation>Sembunyikan media</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1898"/>
+        <location filename="../qml/IslandWindow.qml" line="1901"/>
         <source>Transfer options</source>
         <translation>Opsi transfer</translation>
     </message>
@@ -9562,237 +9562,237 @@ Kebutuhannya
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../qml/MainWindow.qml" line="826"/>
-        <location filename="../qml/MainWindow.qml" line="1112"/>
+        <location filename="../qml/MainWindow.qml" line="829"/>
+        <location filename="../qml/MainWindow.qml" line="1116"/>
         <source>Home</source>
         <translation>Beranda</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="849"/>
-        <location filename="../qml/MainWindow.qml" line="1116"/>
+        <location filename="../qml/MainWindow.qml" line="852"/>
+        <location filename="../qml/MainWindow.qml" line="1120"/>
         <source>Messages</source>
         <translation>Pesan</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="861"/>
-        <location filename="../qml/MainWindow.qml" line="1117"/>
+        <location filename="../qml/MainWindow.qml" line="864"/>
+        <location filename="../qml/MainWindow.qml" line="1121"/>
         <source>Calls</source>
         <translation>Panggilan</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="873"/>
-        <location filename="../qml/MainWindow.qml" line="1119"/>
+        <location filename="../qml/MainWindow.qml" line="876"/>
+        <location filename="../qml/MainWindow.qml" line="1123"/>
         <source>Photos</source>
         <translation>Foto</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="884"/>
-        <location filename="../qml/MainWindow.qml" line="1120"/>
+        <location filename="../qml/MainWindow.qml" line="887"/>
+        <location filename="../qml/MainWindow.qml" line="1124"/>
         <source>Apps</source>
         <translation>Aplikasi</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="895"/>
-        <location filename="../qml/MainWindow.qml" line="1121"/>
+        <location filename="../qml/MainWindow.qml" line="898"/>
+        <location filename="../qml/MainWindow.qml" line="1125"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="906"/>
+        <location filename="../qml/MainWindow.qml" line="909"/>
         <source>Guide</source>
         <translation>Panduan</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="917"/>
-        <location filename="../qml/MainWindow.qml" line="1123"/>
+        <location filename="../qml/MainWindow.qml" line="920"/>
+        <location filename="../qml/MainWindow.qml" line="1127"/>
         <source>Settings</source>
         <translation>Pengaturan</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1038"/>
+        <location filename="../qml/MainWindow.qml" line="1041"/>
         <source>Pair a new device</source>
         <translation>Pasangkan perangkat baru</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1103"/>
+        <location filename="../qml/MainWindow.qml" line="1107"/>
         <source>Back to Home</source>
         <translation>Kembali ke Beranda</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1114"/>
-        <location filename="../qml/MainWindow.qml" line="1243"/>
+        <location filename="../qml/MainWindow.qml" line="1118"/>
+        <location filename="../qml/MainWindow.qml" line="1251"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1119"/>
+        <location filename="../qml/MainWindow.qml" line="1123"/>
         <source>Files</source>
         <translation>Berkas</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1122"/>
+        <location filename="../qml/MainWindow.qml" line="1126"/>
         <source>Features guide</source>
         <translation>Panduan fitur</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1136"/>
+        <location filename="../qml/MainWindow.qml" line="1145"/>
         <source>Sharing screen with %1</source>
         <translation>Berbagi layar dengan %1</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1137"/>
+        <location filename="../qml/MainWindow.qml" line="1146"/>
         <source>Sharing screen</source>
         <translation>Berbagi layar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1214"/>
+        <location filename="../qml/MainWindow.qml" line="1222"/>
         <source>Stop</source>
         <translation>Hentikan</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1215"/>
+        <location filename="../qml/MainWindow.qml" line="1223"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Berhenti membagikan layar PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1231"/>
+        <location filename="../qml/MainWindow.qml" line="1239"/>
         <source>Commands</source>
         <translation>Perintah</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1233"/>
+        <location filename="../qml/MainWindow.qml" line="1241"/>
         <source>Command palette (%1)</source>
         <translation>Palet perintah (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1234"/>
+        <location filename="../qml/MainWindow.qml" line="1242"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>Palet perintah (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1245"/>
+        <location filename="../qml/MainWindow.qml" line="1253"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>Berkas, klip, tautan, foto, rekaman, dan sesi</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1259"/>
+        <location filename="../qml/MainWindow.qml" line="1267"/>
         <source>Customize</source>
         <translation>Sesuaikan</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1260"/>
+        <location filename="../qml/MainWindow.qml" line="1268"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>Sesuaikan Beranda (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1272"/>
+        <location filename="../qml/MainWindow.qml" line="1280"/>
         <source>Refresh</source>
         <translation>Muat ulang</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1293"/>
+        <location filename="../qml/MainWindow.qml" line="1301"/>
         <source>What&apos;s new</source>
         <translation>Yang baru</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1115"/>
+        <location filename="../qml/MainWindow.qml" line="1119"/>
         <source>Chat with %1</source>
         <translation>Chat dengan %1</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1580"/>
+        <location filename="../qml/MainWindow.qml" line="1588"/>
         <source>%1 is ringing this PC</source>
         <translation>%1 sedang menderingkan PC ini</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1586"/>
+        <location filename="../qml/MainWindow.qml" line="1594"/>
         <source>Stop ringing</source>
         <translation>Hentikan dering</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1612"/>
+        <location filename="../qml/MainWindow.qml" line="1620"/>
         <source>Allow %1 to control this PC?</source>
         <translation>Izinkan %1 mengendalikan PC ini?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1619"/>
+        <location filename="../qml/MainWindow.qml" line="1627"/>
         <source>%1 wants to use this PC&apos;s mouse and keyboard. You can change this in Settings.</source>
         <translation>%1 ingin memakai mouse dan keyboard PC ini. Anda dapat mengubahnya di Pengaturan.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1629"/>
-        <location filename="../qml/MainWindow.qml" line="1677"/>
-        <location filename="../qml/MainWindow.qml" line="1730"/>
+        <location filename="../qml/MainWindow.qml" line="1637"/>
+        <location filename="../qml/MainWindow.qml" line="1685"/>
+        <location filename="../qml/MainWindow.qml" line="1738"/>
         <source>Not now</source>
         <translation>Nanti saja</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1633"/>
-        <location filename="../qml/MainWindow.qml" line="1682"/>
-        <location filename="../qml/MainWindow.qml" line="1735"/>
+        <location filename="../qml/MainWindow.qml" line="1641"/>
+        <location filename="../qml/MainWindow.qml" line="1690"/>
+        <location filename="../qml/MainWindow.qml" line="1743"/>
         <source>Allow</source>
         <translation>Izinkan</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1660"/>
+        <location filename="../qml/MainWindow.qml" line="1668"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>Izinkan %1 melihat layar PC ini?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1667"/>
+        <location filename="../qml/MainWindow.qml" line="1675"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
         <translation>%1 ingin melihat layar PC ini. Kendali memerlukan Mouse, keyboard &amp; Deck jarak jauh di Pengaturan.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1686"/>
-        <location filename="../qml/MainWindow.qml" line="1739"/>
+        <location filename="../qml/MainWindow.qml" line="1694"/>
+        <location filename="../qml/MainWindow.qml" line="1747"/>
         <source>Allow for this device</source>
         <translation>Izinkan untuk perangkat ini</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1768"/>
+        <location filename="../qml/MainWindow.qml" line="1776"/>
         <source>Photo ready on clipboard</source>
         <translation>Foto siap di papan klip</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1785"/>
+        <location filename="../qml/MainWindow.qml" line="1793"/>
         <source>Keep on clipboard</source>
         <translation>Simpan di papan klip</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1789"/>
+        <location filename="../qml/MainWindow.qml" line="1797"/>
         <source>Paste into active window</source>
         <translation>Tempel ke jendela aktif</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/MainWindow.qml" line="942"/>
+        <location filename="../qml/MainWindow.qml" line="945"/>
         <source>Device: %1. Switch device, %n new on the others</source>
         <translation>
             <numerusform>Perangkat: %1. Ganti perangkat, %n baru di lainnya</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="943"/>
+        <location filename="../qml/MainWindow.qml" line="946"/>
         <source>Device: %1. Switch device</source>
         <translation>Perangkat: %1. Ganti perangkat</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1713"/>
+        <location filename="../qml/MainWindow.qml" line="1721"/>
         <source>Play this PC&apos;s sound on %1?</source>
         <translation>Putar suara PC ini di %1?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1720"/>
+        <location filename="../qml/MainWindow.qml" line="1728"/>
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 meminta untuk memutar semua yang diputar PC ini, termasuk panggilan, di perangkatnya.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1113"/>
+        <location filename="../qml/MainWindow.qml" line="1117"/>
         <source>Notifications</source>
         <translation>Notifikasi</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="837"/>
+        <location filename="../qml/MainWindow.qml" line="840"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Notifikasi</translation>
@@ -9819,28 +9819,28 @@ Kebutuhannya
 <context>
     <name>MediaFlyoutWindow</name>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="15"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="18"/>
         <source>NectarLink Now playing</source>
         <translation>NectarLink Sedang diputar</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="151"/>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="266"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="154"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="269"/>
         <source>Now playing</source>
         <translation>Sedang diputar</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="274"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="277"/>
         <source>Nothing playing</source>
         <translation>Tidak ada yang diputar</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="284"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="287"/>
         <source>Open</source>
         <translation>Buka</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="285"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="288"/>
         <source>Open NectarLink</source>
         <translation>Buka NectarLink</translation>
     </message>
@@ -11108,400 +11108,400 @@ Kebutuhannya
 <context>
     <name>MirrorWindow</name>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="108"/>
+        <location filename="../qml/MirrorWindow.qml" line="111"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="109"/>
+        <location filename="../qml/MirrorWindow.qml" line="112"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="109"/>
+        <location filename="../qml/MirrorWindow.qml" line="112"/>
         <source>Phone screen · NectarLink</source>
         <translation>Layar ponsel · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1245"/>
+        <location filename="../qml/MirrorWindow.qml" line="1248"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>Salin tangkapan layar (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1255"/>
+        <location filename="../qml/MirrorWindow.qml" line="1258"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>Simpan tangkapan layar (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1273"/>
+        <location filename="../qml/MirrorWindow.qml" line="1276"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>Hentikan perekaman (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1273"/>
+        <location filename="../qml/MirrorWindow.qml" line="1276"/>
         <source>Record video (Ctrl+R)</source>
         <translation>Rekam video (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1330"/>
+        <location filename="../qml/MirrorWindow.qml" line="1333"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>Ponsel tetap terjaga saat mirroring (matikan)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1331"/>
+        <location filename="../qml/MirrorWindow.qml" line="1334"/>
         <source>Keep phone awake while mirroring</source>
         <translation>Biarkan ponsel tetap terjaga saat mirroring</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1342"/>
+        <location filename="../qml/MirrorWindow.qml" line="1345"/>
         <source>Turn phone screen back on</source>
         <translation>Nyalakan kembali layar ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1343"/>
+        <location filename="../qml/MirrorWindow.qml" line="1346"/>
         <source>Turn phone screen off while mirroring</source>
         <translation>Matikan layar ponsel saat mirroring</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1389"/>
-        <location filename="../qml/MirrorWindow.qml" line="1854"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
+        <location filename="../qml/MirrorWindow.qml" line="1857"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>Putar suara ponsel di sini</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1363"/>
+        <location filename="../qml/MirrorWindow.qml" line="1366"/>
         <source>Lock phone</source>
         <translation>Kunci ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1451"/>
+        <location filename="../qml/MirrorWindow.qml" line="1454"/>
         <source>Back (right-click)</source>
         <translation>Kembali (klik kanan)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1459"/>
+        <location filename="../qml/MirrorWindow.qml" line="1462"/>
         <source>Home (middle-click)</source>
         <translation>Beranda (klik tengah)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1466"/>
+        <location filename="../qml/MirrorWindow.qml" line="1469"/>
         <source>Recent apps</source>
         <translation>Aplikasi terbaru</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1389"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
         <source>Play the sound on the phone</source>
         <translation>Putar suara di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="61"/>
+        <location filename="../qml/MirrorWindow.qml" line="64"/>
         <source>Key mapping off</source>
         <translation>Pemetaan tombol mati</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="67"/>
+        <location filename="../qml/MirrorWindow.qml" line="70"/>
         <source>Make a profile first: New profile, in the key mapping menu.</source>
         <translation>Buat profil dulu: Profil baru, di menu pemetaan tombol.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="71"/>
-        <location filename="../qml/MirrorWindow.qml" line="455"/>
+        <location filename="../qml/MirrorWindow.qml" line="74"/>
+        <location filename="../qml/MirrorWindow.qml" line="458"/>
         <source>This mapping is for landscape</source>
         <translation>Pemetaan ini untuk lanskap</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="72"/>
-        <location filename="../qml/MirrorWindow.qml" line="456"/>
+        <location filename="../qml/MirrorWindow.qml" line="75"/>
+        <location filename="../qml/MirrorWindow.qml" line="459"/>
         <source>This mapping is for portrait</source>
         <translation>Pemetaan ini untuk potret</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="83"/>
+        <location filename="../qml/MirrorWindow.qml" line="86"/>
         <source>Key mapping on: %1</source>
         <translation>Pemetaan tombol aktif: %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="86"/>
-        <location filename="../qml/MirrorWindow.qml" line="87"/>
+        <location filename="../qml/MirrorWindow.qml" line="89"/>
+        <location filename="../qml/MirrorWindow.qml" line="90"/>
         <source>Game</source>
         <translation>Game</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="110"/>
+        <location filename="../qml/MirrorWindow.qml" line="113"/>
         <source>Recording</source>
         <translation>Merekam</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="111"/>
+        <location filename="../qml/MirrorWindow.qml" line="114"/>
         <source>Phone screen off</source>
         <translation>Layar ponsel mati</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="921"/>
+        <location filename="../qml/MirrorWindow.qml" line="924"/>
         <source>Import a key mapping</source>
         <translation>Impor pemetaan tombol</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="923"/>
-        <location filename="../qml/MirrorWindow.qml" line="931"/>
+        <location filename="../qml/MirrorWindow.qml" line="926"/>
+        <location filename="../qml/MirrorWindow.qml" line="934"/>
         <source>Key mappings (*.json)</source>
         <translation>Pemetaan tombol (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="928"/>
+        <location filename="../qml/MirrorWindow.qml" line="931"/>
         <source>Export the key mapping</source>
         <translation>Ekspor pemetaan tombol</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1026"/>
+        <location filename="../qml/MirrorWindow.qml" line="1029"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>Bilah alat disembunyikan. Ctrl+Shift+T menampilkannya lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1154"/>
+        <location filename="../qml/MirrorWindow.qml" line="1157"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>Seret untuk memindahkan bilah alat ke sudut lain</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1266"/>
+        <location filename="../qml/MirrorWindow.qml" line="1269"/>
         <source>Drag files to your PC</source>
         <translation>Seret berkas ke PC Anda</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1298"/>
-        <location filename="../qml/MirrorWindow.qml" line="1618"/>
+        <location filename="../qml/MirrorWindow.qml" line="1301"/>
+        <location filename="../qml/MirrorWindow.qml" line="1621"/>
         <source>Key mapping</source>
         <translation>Pemetaan tombol</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1309"/>
+        <location filename="../qml/MirrorWindow.qml" line="1312"/>
         <source>Show the picture as it is</source>
         <translation>Tampilkan gambar apa adanya</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1309"/>
+        <location filename="../qml/MirrorWindow.qml" line="1312"/>
         <source>Dark picture: swap light and dark</source>
         <translation>Gambar gelap: tukar terang dan gelap</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1319"/>
+        <location filename="../qml/MirrorWindow.qml" line="1322"/>
         <source>Flex mode</source>
         <translation>Mode flex</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1353"/>
+        <location filename="../qml/MirrorWindow.qml" line="1356"/>
         <source>Turn the phone to portrait</source>
         <translation>Putar ponsel ke potret</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1353"/>
+        <location filename="../qml/MirrorWindow.qml" line="1356"/>
         <source>Turn the phone to landscape</source>
         <translation>Putar ponsel ke lanskap</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1373"/>
+        <location filename="../qml/MirrorWindow.qml" line="1376"/>
         <source>Don&apos;t keep on top</source>
         <translation>Jangan selalu di atas</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1373"/>
+        <location filename="../qml/MirrorWindow.qml" line="1376"/>
         <source>Keep on top</source>
         <translation>Selalu di atas</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1380"/>
+        <location filename="../qml/MirrorWindow.qml" line="1383"/>
         <source>Enter fullscreen (F11)</source>
         <translation>Masuk layar penuh (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1380"/>
+        <location filename="../qml/MirrorWindow.qml" line="1383"/>
         <source>Exit fullscreen (F11)</source>
         <translation>Keluar layar penuh (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1398"/>
+        <location filename="../qml/MirrorWindow.qml" line="1401"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Sembunyikan bilah alat (Ctrl+Shift+T)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1452"/>
+        <location filename="../qml/MirrorWindow.qml" line="1455"/>
         <source>Back</source>
         <translation>Kembali</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1452"/>
+        <location filename="../qml/MirrorWindow.qml" line="1455"/>
         <source>Back (Esc)</source>
         <translation>Kembali (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1715"/>
+        <location filename="../qml/MirrorWindow.qml" line="1718"/>
         <source>Use key mapping (%1)</source>
         <translation>Gunakan pemetaan tombol (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1722"/>
+        <location filename="../qml/MirrorWindow.qml" line="1725"/>
         <source>Show keys on the picture</source>
         <translation>Tampilkan tombol di gambar</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1737"/>
+        <location filename="../qml/MirrorWindow.qml" line="1740"/>
         <source>Profiles</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1761"/>
+        <location filename="../qml/MirrorWindow.qml" line="1764"/>
         <source>New profile</source>
         <translation>Profil baru</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1767"/>
+        <location filename="../qml/MirrorWindow.qml" line="1770"/>
         <source>Edit</source>
         <translation>Edit</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1772"/>
+        <location filename="../qml/MirrorWindow.qml" line="1775"/>
         <source>Import…</source>
         <translation>Impor…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1778"/>
+        <location filename="../qml/MirrorWindow.qml" line="1781"/>
         <source>Export…</source>
         <translation>Ekspor…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1784"/>
+        <location filename="../qml/MirrorWindow.qml" line="1787"/>
         <source>Delete %1</source>
         <translation>Hapus %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1788"/>
+        <location filename="../qml/MirrorWindow.qml" line="1791"/>
         <source>Deleted %1.</source>
         <translation>%1 dihapus.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1900"/>
+        <location filename="../qml/MirrorWindow.qml" line="1903"/>
         <source>Release to send files to %1</source>
         <translation>Lepaskan untuk mengirim berkas ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1900"/>
+        <location filename="../qml/MirrorWindow.qml" line="1903"/>
         <source>phone</source>
         <translation>ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1991"/>
+        <location filename="../qml/MirrorWindow.qml" line="1994"/>
         <source>%1 runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
         <translation>%1 menggunakan HarmonyOS, yang tidak mengizinkan NectarLink mengendalikan layarnya. Anda tetap bisa melihatnya.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1992"/>
+        <location filename="../qml/MirrorWindow.qml" line="1995"/>
         <source>This phone runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
         <translation>Ponsel ini menggunakan HarmonyOS, yang tidak mengizinkan NectarLink mengendalikan layarnya. Anda tetap bisa melihatnya.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1993"/>
+        <location filename="../qml/MirrorWindow.qml" line="1996"/>
         <source>To control the phone, turn on Control from your PC in NectarLink&apos;s settings on the phone.</source>
         <translation>Untuk mengendalikan ponsel, aktifkan Kendali dari PC Anda di pengaturan NectarLink pada ponsel.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2005"/>
+        <location filename="../qml/MirrorWindow.qml" line="2008"/>
         <source>Notify phone</source>
         <translation>Beri tahu ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2016"/>
+        <location filename="../qml/MirrorWindow.qml" line="2019"/>
         <source>Hide</source>
         <translation>Sembunyikan</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2056"/>
+        <location filename="../qml/MirrorWindow.qml" line="2059"/>
         <source>Some online games don&apos;t allow key mapping and may treat it as cheating. Check the game&apos;s rules before using it there.</source>
         <translation>Beberapa game online tidak mengizinkan pemetaan tombol dan bisa menganggapnya curang. Periksa aturan game sebelum memakainya di sana.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2062"/>
+        <location filename="../qml/MirrorWindow.qml" line="2065"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2112"/>
+        <location filename="../qml/MirrorWindow.qml" line="2115"/>
         <source>Opening %1</source>
         <translation>Membuka %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2112"/>
+        <location filename="../qml/MirrorWindow.qml" line="2115"/>
         <source>Allow it on your phone</source>
         <translation>Izinkan di ponsel Anda</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2113"/>
+        <location filename="../qml/MirrorWindow.qml" line="2116"/>
         <source>%1 closed</source>
         <translation>%1 ditutup</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2113"/>
+        <location filename="../qml/MirrorWindow.qml" line="2116"/>
         <source>Mirroring stopped</source>
         <translation>Mirroring dihentikan</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2114"/>
+        <location filename="../qml/MirrorWindow.qml" line="2117"/>
         <source>Starting…</source>
         <translation>Memulai…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2123"/>
+        <location filename="../qml/MirrorWindow.qml" line="2126"/>
         <source>Tap the notification on %1, then choose to share the entire screen.</source>
         <translation>Ketuk notifikasi di %1, lalu pilih untuk membagikan seluruh layar.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2125"/>
+        <location filename="../qml/MirrorWindow.qml" line="2128"/>
         <source>The app closed on %1.</source>
         <translation>Aplikasi ditutup di %1.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2126"/>
+        <location filename="../qml/MirrorWindow.qml" line="2129"/>
         <source>The phone stopped sharing its screen.</source>
         <translation>Ponsel berhenti membagikan layarnya.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2133"/>
+        <location filename="../qml/MirrorWindow.qml" line="2136"/>
         <source>Open again</source>
         <translation>Buka lagi</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2133"/>
+        <location filename="../qml/MirrorWindow.qml" line="2136"/>
         <source>Try again</source>
         <translation>Coba lagi</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1406"/>
-        <location filename="../qml/MirrorWindow.qml" line="1619"/>
+        <location filename="../qml/MirrorWindow.qml" line="1409"/>
+        <location filename="../qml/MirrorWindow.qml" line="1622"/>
         <source>More</source>
         <translation>Lainnya</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1619"/>
-        <location filename="../qml/MirrorWindow.qml" line="1804"/>
+        <location filename="../qml/MirrorWindow.qml" line="1622"/>
+        <location filename="../qml/MirrorWindow.qml" line="1807"/>
         <source>Toolbar layout</source>
         <translation>Tata letak bilah alat</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1810"/>
+        <location filename="../qml/MirrorWindow.qml" line="1813"/>
         <source>Top bar</source>
         <translation>Bilah atas</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1811"/>
+        <location filename="../qml/MirrorWindow.qml" line="1814"/>
         <source>Side bar</source>
         <translation>Bilah samping</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1812"/>
+        <location filename="../qml/MirrorWindow.qml" line="1815"/>
         <source>Compact</source>
         <translation>Ringkas</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1824"/>
+        <location filename="../qml/MirrorWindow.qml" line="1827"/>
         <source>Toolbar beside the picture</source>
         <translation>Bilah alat di samping gambar</translation>
     </message>
@@ -19910,211 +19910,211 @@ Kebutuhannya
 <context>
     <name>SetupWindow</name>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="54"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="57"/>
         <source>Uninstall NectarLink</source>
         <translation>Copot NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="54"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="57"/>
         <source>NectarLink Setup</source>
         <translation>Penyiapan NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="70"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="73"/>
         <source>Install NectarLink in</source>
         <translation>Instal NectarLink di</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="123"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="302"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="535"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="544"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="126"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="305"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="538"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="547"/>
         <source>Close</source>
         <translation>Tutup</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="191"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="194"/>
         <source>NectarLink</source>
         <translation>NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="220"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
         <source>Couldn&apos;t uninstall NectarLink</source>
         <translation>Tidak dapat mencopot NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="220"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
         <source>Setup couldn&apos;t finish</source>
         <translation>Penyiapan tidak dapat diselesaikan</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="222"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="225"/>
         <source>Uninstalling NectarLink</source>
         <translation>Mencopot NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="226"/>
         <source>Updating NectarLink</source>
         <translation>Memperbarui NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="224"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="227"/>
         <source>Installing NectarLink</source>
         <translation>Menginstal NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="225"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="228"/>
         <source>Uninstall NectarLink?</source>
         <translation>Copot NectarLink?</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="240"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="243"/>
         <source>Sorry to see you go. This uninstalls NectarLink and deletes its settings and pairings on this PC. Files you received stay in %1.</source>
         <translation>Sayang sekali Anda pergi. Ini mencopot NectarLink serta menghapus pengaturan dan pemasangannya di PC ini. Berkas yang Anda terima tetap ada di %1.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="242"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="245"/>
         <source>Update from %1 to %2. Your settings and pairings stay as they are.</source>
         <translation>Perbarui dari %1 ke %2. Pengaturan dan pemasangan Anda tetap seperti semula.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="244"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="247"/>
         <source>Version %1 is already installed. Install it again to repair it.</source>
         <translation>Versi %1 sudah terinstal. Instal lagi untuk memperbaikinya.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="246"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="249"/>
         <source>This PC has a newer version (%1). Installing %2 replaces it.</source>
         <translation>PC ini memiliki versi yang lebih baru (%1). Menginstal %2 akan menggantikannya.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="247"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="250"/>
         <source>Your Android phone and your PC, working as one.</source>
         <translation>Ponsel Android dan PC Anda, bekerja sebagai satu kesatuan.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="289"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="292"/>
         <source>Try again</source>
         <translation>Coba lagi</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="290"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="293"/>
         <source>Uninstall</source>
         <translation>Copot</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="291"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="294"/>
         <source>Update</source>
         <translation>Perbarui</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="292"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="295"/>
         <source>Reinstall</source>
         <translation>Instal ulang</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="293"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="296"/>
         <source>Install</source>
         <translation>Instal</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="302"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="305"/>
         <source>Keep NectarLink</source>
         <translation>Pertahankan NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="360"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="363"/>
         <source>Add a desktop shortcut</source>
         <translation>Tambahkan pintasan desktop</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="393"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="396"/>
         <source>Installs in %1</source>
         <translation>Diinstal di %1</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="402"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="405"/>
         <source>Change</source>
         <translation>Ubah</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="405"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="408"/>
         <source>Change the install folder</source>
         <translation>Ubah folder instalasi</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="440"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="585"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="443"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="588"/>
         <source>What this installs</source>
         <translation>Yang diinstal</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="473"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="476"/>
         <source>NectarLink is uninstalled</source>
         <translation>NectarLink dicopot</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="473"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="476"/>
         <source>NectarLink is ready</source>
         <translation>NectarLink siap</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="485"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="488"/>
         <source>Your received files are still in %1. Thanks for giving it a try.</source>
         <translation>Berkas yang Anda terima masih ada di %1. Terima kasih sudah mencobanya.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="486"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="489"/>
         <source>Next, get the Android app. Scan this code with your phone&apos;s camera to open its download page.</source>
         <translation>Berikutnya, dapatkan aplikasi Android. Pindai kode ini dengan kamera ponsel Anda untuk membuka halaman unduhannya.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="507"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="510"/>
         <source>QR code for the Android app download page</source>
         <translation>Kode QR untuk halaman unduhan aplikasi Android</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="520"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="523"/>
         <source>Open the Android app download page</source>
         <translation>Buka halaman unduhan aplikasi Android</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="535"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="538"/>
         <source>Open NectarLink</source>
         <translation>Buka NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="595"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="598"/>
         <source>NectarLink goes into Program Files, or the folder you choose, for everyone on this PC. Setup also:</source>
         <translation>NectarLink masuk ke Program Files, atau folder yang Anda pilih, untuk semua pengguna di PC ini. Penyiapan juga:</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="597"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="600"/>
         <source>adds a task that installs updates without an administrator prompt, where only administrators can change the folder</source>
         <translation>menambahkan tugas yang menginstal pembaruan tanpa prompt administrator, di mana hanya administrator yang dapat mengubah foldernya</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="596"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="599"/>
         <source>allows it through Windows Firewall on private networks, so your phone can connect</source>
         <translation>mengizinkannya melalui Windows Firewall di jaringan privat, sehingga ponsel Anda dapat terhubung</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="598"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="601"/>
         <source>adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)</source>
         <translation>menambahkan pintasan menu Start, serta pintasan desktop jika Anda membiarkannya tercentang, dan menjalankannya bersama Windows (matikan ini di Pengaturan)</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="599"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="602"/>
         <source>adds it to the Windows Share sheet</source>
         <translation>menambahkannya ke lembar Bagikan Windows</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="600"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="603"/>
         <source>It checks GitHub for updates once a day, which you can turn off in Settings. Otherwise your phone and PC only talk to each other.</source>
         <translation>Aplikasi memeriksa GitHub untuk pembaruan sekali sehari, yang dapat Anda matikan di Pengaturan. Selebihnya ponsel dan PC Anda hanya berkomunikasi satu sama lain.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="607"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="610"/>
         <source>Privacy details</source>
         <translation>Detail privasi</translation>
     </message>
@@ -20135,205 +20135,205 @@ Kebutuhannya
 <context>
     <name>ShelfWindow</name>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="17"/>
+        <location filename="../qml/ShelfWindow.qml" line="20"/>
         <source>NectarLink Shelf</source>
         <translation>Shelf NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="54"/>
+        <location filename="../qml/ShelfWindow.qml" line="57"/>
         <source>phone</source>
         <translation>ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="161"/>
+        <location filename="../qml/ShelfWindow.qml" line="164"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="163"/>
+        <location filename="../qml/ShelfWindow.qml" line="166"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="165"/>
+        <location filename="../qml/ShelfWindow.qml" line="168"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="166"/>
+        <location filename="../qml/ShelfWindow.qml" line="169"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="320"/>
+        <location filename="../qml/ShelfWindow.qml" line="323"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="333"/>
+        <location filename="../qml/ShelfWindow.qml" line="336"/>
         <source>No phone connected</source>
         <translation>Tidak ada ponsel terhubung</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="351"/>
+        <location filename="../qml/ShelfWindow.qml" line="354"/>
         <source>Refresh Shelf</source>
         <translation>Muat ulang Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="357"/>
+        <location filename="../qml/ShelfWindow.qml" line="360"/>
         <source>Close Shelf</source>
         <translation>Tutup Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="410"/>
+        <location filename="../qml/ShelfWindow.qml" line="413"/>
         <source>Release to send to %1</source>
         <translation>Lepaskan untuk mengirim ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="413"/>
+        <location filename="../qml/ShelfWindow.qml" line="416"/>
         <source>Sent to %1</source>
         <translation>Terkirim ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="414"/>
+        <location filename="../qml/ShelfWindow.qml" line="417"/>
         <source>Queued for %1</source>
         <translation>Diantrekan untuk %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="416"/>
+        <location filename="../qml/ShelfWindow.qml" line="419"/>
         <source>Send cancelled</source>
         <translation>Pengiriman dibatalkan</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="417"/>
+        <location filename="../qml/ShelfWindow.qml" line="420"/>
         <source>Drop or flick items here to send</source>
         <translation>Lepaskan atau jentikkan item ke sini untuk mengirim</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="451"/>
+        <location filename="../qml/ShelfWindow.qml" line="454"/>
         <source>Sending %1 to %2…</source>
         <translation>Mengirim %1 ke %2…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="452"/>
+        <location filename="../qml/ShelfWindow.qml" line="455"/>
         <source>Sending to %1…</source>
         <translation>Mengirim ke %1…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="462"/>
+        <location filename="../qml/ShelfWindow.qml" line="465"/>
         <source>Undo</source>
         <translation>Urungkan</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="502"/>
+        <location filename="../qml/ShelfWindow.qml" line="505"/>
         <source>Latest photo</source>
         <translation>Foto terbaru</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="503"/>
+        <location filename="../qml/ShelfWindow.qml" line="506"/>
         <source>No recent photo</source>
         <translation>Tidak ada foto terbaru</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="509"/>
+        <location filename="../qml/ShelfWindow.qml" line="512"/>
         <source>Latest screenshot</source>
         <translation>Tangkapan layar terbaru</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="510"/>
+        <location filename="../qml/ShelfWindow.qml" line="513"/>
         <source>No recent screenshot</source>
         <translation>Tidak ada tangkapan layar terbaru</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="751"/>
+        <location filename="../qml/ShelfWindow.qml" line="754"/>
         <source>Copy</source>
         <translation>Salin</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="763"/>
+        <location filename="../qml/ShelfWindow.qml" line="766"/>
         <source>Open</source>
         <translation>Buka</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="858"/>
+        <location filename="../qml/ShelfWindow.qml" line="861"/>
         <source>Current clip</source>
         <translation>Klip saat ini</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="876"/>
+        <location filename="../qml/ShelfWindow.qml" line="879"/>
         <source>Send clip to %1</source>
         <translation>Kirim klip ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="877"/>
+        <location filename="../qml/ShelfWindow.qml" line="880"/>
         <source>Send clip to phone</source>
         <translation>Kirim klip ke ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="881"/>
-        <location filename="../qml/ShelfWindow.qml" line="1001"/>
+        <location filename="../qml/ShelfWindow.qml" line="884"/>
+        <location filename="../qml/ShelfWindow.qml" line="1004"/>
         <source>the copied image</source>
         <translation>gambar yang disalin</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="883"/>
-        <location filename="../qml/ShelfWindow.qml" line="1004"/>
+        <location filename="../qml/ShelfWindow.qml" line="886"/>
+        <location filename="../qml/ShelfWindow.qml" line="1007"/>
         <source>the copied text</source>
         <translation>teks yang disalin</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="891"/>
+        <location filename="../qml/ShelfWindow.qml" line="894"/>
         <source>Copy clip</source>
         <translation>Salin klip</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="926"/>
-        <location filename="../qml/ShelfWindow.qml" line="947"/>
+        <location filename="../qml/ShelfWindow.qml" line="929"/>
+        <location filename="../qml/ShelfWindow.qml" line="950"/>
         <source>Clipboard is empty</source>
         <translation>Papan klip kosong</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="946"/>
+        <location filename="../qml/ShelfWindow.qml" line="949"/>
         <source>Current clip: %1</source>
         <translation>Klip saat ini: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1062"/>
+        <location filename="../qml/ShelfWindow.qml" line="1065"/>
         <source>Recent received files</source>
         <translation>Berkas terbaru yang diterima</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1077"/>
+        <location filename="../qml/ShelfWindow.qml" line="1080"/>
         <source>No received files yet</source>
         <translation>Belum ada berkas yang diterima</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1261"/>
+        <location filename="../qml/ShelfWindow.qml" line="1264"/>
         <source>Send to %1</source>
         <translation>Kirim ke %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1262"/>
+        <location filename="../qml/ShelfWindow.qml" line="1265"/>
         <source>Send to phone</source>
         <translation>Kirim ke ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1273"/>
+        <location filename="../qml/ShelfWindow.qml" line="1276"/>
         <source>Open file</source>
         <translation>Buka berkas</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1281"/>
+        <location filename="../qml/ShelfWindow.qml" line="1284"/>
         <source>Show in folder</source>
         <translation>Tampilkan di folder</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1297"/>
+        <location filename="../qml/ShelfWindow.qml" line="1300"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>Jentikkan kartu mana saja ke atas untuk mengirim ke %1, seret keluar untuk dipakai, atau jatuhkan berkas masuk</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1298"/>
+        <location filename="../qml/ShelfWindow.qml" line="1301"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>Jentikkan kartu mana saja ke atas untuk mengirim ke ponsel, seret keluar untuk dipakai, atau jatuhkan berkas masuk</translation>
     </message>

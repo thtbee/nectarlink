@@ -2155,67 +2155,67 @@
 <context>
     <name>CameraWindow</name>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="32"/>
+        <location filename="../qml/CameraWindow.qml" line="35"/>
         <source>Camera · %1</source>
         <translation>Cámara · %1</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="32"/>
+        <location filename="../qml/CameraWindow.qml" line="35"/>
         <source>Phone camera · NectarLink</source>
         <translation>Cámara del teléfono · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="286"/>
+        <location filename="../qml/CameraWindow.qml" line="289"/>
         <source>Starting the camera…</source>
         <translation>Iniciando la cámara…</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="289"/>
+        <location filename="../qml/CameraWindow.qml" line="292"/>
         <source>The camera is off.</source>
         <translation>La cámara está apagada.</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="298"/>
+        <location filename="../qml/CameraWindow.qml" line="301"/>
         <source>Start camera</source>
         <translation>Iniciar cámara</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="358"/>
+        <location filename="../qml/CameraWindow.qml" line="363"/>
         <source>Use the back camera</source>
         <translation>Usar la cámara trasera</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="358"/>
+        <location filename="../qml/CameraWindow.qml" line="363"/>
         <source>Use the front camera</source>
         <translation>Usar la cámara frontal</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="365"/>
+        <location filename="../qml/CameraWindow.qml" line="370"/>
         <source>Turn the picture (Ctrl+R)</source>
         <translation>Girar la imagen (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="372"/>
+        <location filename="../qml/CameraWindow.qml" line="377"/>
         <source>Don&apos;t keep on top</source>
         <translation>No mantener en primer plano</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="372"/>
+        <location filename="../qml/CameraWindow.qml" line="377"/>
         <source>Keep on top</source>
         <translation>Mantener en primer plano</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="381"/>
+        <location filename="../qml/CameraWindow.qml" line="386"/>
         <source>Minimize</source>
         <translation>Minimizar</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="388"/>
+        <location filename="../qml/CameraWindow.qml" line="393"/>
         <source>Close and stop the camera</source>
         <translation>Cerrar y detener la cámara</translation>
     </message>
     <message>
-        <location filename="../qml/CameraWindow.qml" line="388"/>
+        <location filename="../qml/CameraWindow.qml" line="393"/>
         <source>Close</source>
         <translation>Cerrar</translation>
     </message>
@@ -5072,32 +5072,32 @@
 <context>
     <name>EdgeDropWindow</name>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="13"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="16"/>
         <source>NectarLink Drop</source>
         <translation>NectarLink Drop</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="49"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="52"/>
         <source>Sending %1 items to %2</source>
         <translation>Enviando %1 elementos a %2</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="50"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
         <source>Sending to %1</source>
         <translation>Enviando a %1</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="53"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="56"/>
         <source>No phone connected</source>
         <translation>Ningún teléfono conectado</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="56"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="59"/>
         <source>Drop to send and open on %1</source>
         <translation>Suelta para enviar y abrir en %1</translation>
     </message>
     <message>
-        <location filename="../qml/EdgeDropWindow.qml" line="57"/>
+        <location filename="../qml/EdgeDropWindow.qml" line="60"/>
         <source>Drop to send to %1</source>
         <translation>Suelta para enviar a %1</translation>
     </message>
@@ -8888,91 +8888,91 @@ Qué necesitas
 <context>
     <name>IslandWindow</name>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="21"/>
-        <location filename="../qml/IslandWindow.qml" line="21"/>
+        <location filename="../qml/IslandWindow.qml" line="24"/>
+        <location filename="../qml/IslandWindow.qml" line="24"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="907"/>
+        <location filename="../qml/IslandWindow.qml" line="910"/>
         <source>Phone call</source>
         <translation>Llamada telefónica</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="910"/>
+        <location filename="../qml/IslandWindow.qml" line="913"/>
         <source>Transfer complete</source>
         <translation>Transferencia completada</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="910"/>
+        <location filename="../qml/IslandWindow.qml" line="913"/>
         <source>Transfer failed</source>
         <translation>Transferencia fallida</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="913"/>
+        <location filename="../qml/IslandWindow.qml" line="916"/>
         <source>Transferring %1 file(s)…</source>
         <translation>Transfiriendo %1 archivo(s)…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="916"/>
+        <location filename="../qml/IslandWindow.qml" line="919"/>
         <source>Now playing</source>
         <translation>Reproduciendo</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="922"/>
+        <location filename="../qml/IslandWindow.qml" line="925"/>
         <source>%1 phone notification(s)</source>
         <translation>%1 notificación(es) del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="924"/>
-        <location filename="../qml/IslandWindow.qml" line="968"/>
-        <location filename="../qml/IslandWindow.qml" line="977"/>
+        <location filename="../qml/IslandWindow.qml" line="927"/>
+        <location filename="../qml/IslandWindow.qml" line="971"/>
+        <location filename="../qml/IslandWindow.qml" line="980"/>
         <source>%1 waiting</source>
         <translation>%1 esperando</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="926"/>
+        <location filename="../qml/IslandWindow.qml" line="929"/>
         <source>Nectar Island · %1</source>
         <translation>Nectar Island · %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="927"/>
+        <location filename="../qml/IslandWindow.qml" line="930"/>
         <source>Nectar Island · Ready</source>
         <translation>Nectar Island · Listo</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="951"/>
+        <location filename="../qml/IslandWindow.qml" line="954"/>
         <source>Incoming call</source>
         <translation>Llamada entrante</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="955"/>
+        <location filename="../qml/IslandWindow.qml" line="958"/>
         <source>On hold</source>
         <translation>En espera</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="957"/>
-        <location filename="../qml/IslandWindow.qml" line="1753"/>
+        <location filename="../qml/IslandWindow.qml" line="960"/>
+        <location filename="../qml/IslandWindow.qml" line="1756"/>
         <source>On PC</source>
         <translation>En el PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="957"/>
+        <location filename="../qml/IslandWindow.qml" line="960"/>
         <source>On phone</source>
         <translation>En el teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="958"/>
+        <location filename="../qml/IslandWindow.qml" line="961"/>
         <source>Mic off</source>
         <translation>Micro desactivado</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="958"/>
+        <location filename="../qml/IslandWindow.qml" line="961"/>
         <source>Mic on</source>
         <translation>Micro activado</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="984"/>
+        <location filename="../qml/IslandWindow.qml" line="987"/>
         <source>%1 · %n notification(s)</source>
         <translation>
             <numerusform>%1 · %n notificación</numerusform>
@@ -8980,12 +8980,12 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1753"/>
+        <location filename="../qml/IslandWindow.qml" line="1756"/>
         <source>Back to phone</source>
         <translation>Volver al teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1790"/>
+        <location filename="../qml/IslandWindow.qml" line="1793"/>
         <source>Switch to the next player</source>
         <translation>Cambiar al siguiente reproductor</translation>
     </message>
@@ -8994,42 +8994,42 @@ Qué necesitas
         <translation type="vanished">Llamada en curso</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/IslandWindow.qml" line="975"/>
         <source>This PC</source>
         <translation>Este PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="972"/>
+        <location filename="../qml/IslandWindow.qml" line="975"/>
         <source>Phone</source>
         <translation>Teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="982"/>
+        <location filename="../qml/IslandWindow.qml" line="985"/>
         <source>Click to view in NectarLink</source>
         <translation>Haz clic para verlo en NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="989"/>
+        <location filename="../qml/IslandWindow.qml" line="992"/>
         <source>Will send when %1 is back</source>
         <translation>Se enviará cuando %1 vuelva</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="990"/>
+        <location filename="../qml/IslandWindow.qml" line="993"/>
         <source>Will send when connected</source>
         <translation>Se enviará cuando esté conectado</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="992"/>
+        <location filename="../qml/IslandWindow.qml" line="995"/>
         <source>Live calls, transfers &amp; media</source>
         <translation>Llamadas, transferencias y contenido multimedia en directo</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1873"/>
+        <location filename="../qml/IslandWindow.qml" line="1876"/>
         <source>Hide media</source>
         <translation>Ocultar multimedia</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1898"/>
+        <location filename="../qml/IslandWindow.qml" line="1901"/>
         <source>Transfer options</source>
         <translation>Opciones de transferencia</translation>
     </message>
@@ -9644,210 +9644,210 @@ Qué necesitas
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../qml/MainWindow.qml" line="826"/>
-        <location filename="../qml/MainWindow.qml" line="1112"/>
+        <location filename="../qml/MainWindow.qml" line="829"/>
+        <location filename="../qml/MainWindow.qml" line="1116"/>
         <source>Home</source>
         <translation>Inicio</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="849"/>
-        <location filename="../qml/MainWindow.qml" line="1116"/>
+        <location filename="../qml/MainWindow.qml" line="852"/>
+        <location filename="../qml/MainWindow.qml" line="1120"/>
         <source>Messages</source>
         <translation>Mensajes</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="861"/>
-        <location filename="../qml/MainWindow.qml" line="1117"/>
+        <location filename="../qml/MainWindow.qml" line="864"/>
+        <location filename="../qml/MainWindow.qml" line="1121"/>
         <source>Calls</source>
         <translation>Llamadas</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="873"/>
-        <location filename="../qml/MainWindow.qml" line="1119"/>
+        <location filename="../qml/MainWindow.qml" line="876"/>
+        <location filename="../qml/MainWindow.qml" line="1123"/>
         <source>Photos</source>
         <translation>Fotos</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="884"/>
-        <location filename="../qml/MainWindow.qml" line="1120"/>
+        <location filename="../qml/MainWindow.qml" line="887"/>
+        <location filename="../qml/MainWindow.qml" line="1124"/>
         <source>Apps</source>
         <translation>Aplicaciones</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="895"/>
-        <location filename="../qml/MainWindow.qml" line="1121"/>
+        <location filename="../qml/MainWindow.qml" line="898"/>
+        <location filename="../qml/MainWindow.qml" line="1125"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="906"/>
+        <location filename="../qml/MainWindow.qml" line="909"/>
         <source>Guide</source>
         <translation>Guía</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="917"/>
-        <location filename="../qml/MainWindow.qml" line="1123"/>
+        <location filename="../qml/MainWindow.qml" line="920"/>
+        <location filename="../qml/MainWindow.qml" line="1127"/>
         <source>Settings</source>
         <translation>Ajustes</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1038"/>
+        <location filename="../qml/MainWindow.qml" line="1041"/>
         <source>Pair a new device</source>
         <translation>Emparejar un nuevo dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1103"/>
+        <location filename="../qml/MainWindow.qml" line="1107"/>
         <source>Back to Home</source>
         <translation>Volver a Inicio</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1114"/>
-        <location filename="../qml/MainWindow.qml" line="1243"/>
+        <location filename="../qml/MainWindow.qml" line="1118"/>
+        <location filename="../qml/MainWindow.qml" line="1251"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1119"/>
+        <location filename="../qml/MainWindow.qml" line="1123"/>
         <source>Files</source>
         <translation>Archivos</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1122"/>
+        <location filename="../qml/MainWindow.qml" line="1126"/>
         <source>Features guide</source>
         <translation>Guía de funciones</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1136"/>
+        <location filename="../qml/MainWindow.qml" line="1145"/>
         <source>Sharing screen with %1</source>
         <translation>Compartiendo pantalla con %1</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1137"/>
+        <location filename="../qml/MainWindow.qml" line="1146"/>
         <source>Sharing screen</source>
         <translation>Compartiendo pantalla</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1214"/>
+        <location filename="../qml/MainWindow.qml" line="1222"/>
         <source>Stop</source>
         <translation>Detener</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1215"/>
+        <location filename="../qml/MainWindow.qml" line="1223"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>Dejar de compartir la pantalla de este PC</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1231"/>
+        <location filename="../qml/MainWindow.qml" line="1239"/>
         <source>Commands</source>
         <translation>Comandos</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1233"/>
+        <location filename="../qml/MainWindow.qml" line="1241"/>
         <source>Command palette (%1)</source>
         <translation>Paleta de comandos (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1234"/>
+        <location filename="../qml/MainWindow.qml" line="1242"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>Paleta de comandos (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1245"/>
+        <location filename="../qml/MainWindow.qml" line="1253"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>Archivos, portapapeles, enlaces, fotos, grabaciones y sesiones</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1259"/>
+        <location filename="../qml/MainWindow.qml" line="1267"/>
         <source>Customize</source>
         <translation>Personalizar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1260"/>
+        <location filename="../qml/MainWindow.qml" line="1268"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>Personalizar Inicio (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1272"/>
+        <location filename="../qml/MainWindow.qml" line="1280"/>
         <source>Refresh</source>
         <translation>Actualizar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1293"/>
+        <location filename="../qml/MainWindow.qml" line="1301"/>
         <source>What&apos;s new</source>
         <translation>Novedades</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1115"/>
+        <location filename="../qml/MainWindow.qml" line="1119"/>
         <source>Chat with %1</source>
         <translation>Chat con %1</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1580"/>
+        <location filename="../qml/MainWindow.qml" line="1588"/>
         <source>%1 is ringing this PC</source>
         <translation>%1 está haciendo sonar este PC</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1586"/>
+        <location filename="../qml/MainWindow.qml" line="1594"/>
         <source>Stop ringing</source>
         <translation>Dejar de sonar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1612"/>
+        <location filename="../qml/MainWindow.qml" line="1620"/>
         <source>Allow %1 to control this PC?</source>
         <translation>¿Permitir que %1 controle este PC?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1619"/>
+        <location filename="../qml/MainWindow.qml" line="1627"/>
         <source>%1 wants to use this PC&apos;s mouse and keyboard. You can change this in Settings.</source>
         <translation>%1 quiere usar el ratón y el teclado de este PC. Puedes cambiarlo en Ajustes.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1629"/>
-        <location filename="../qml/MainWindow.qml" line="1677"/>
-        <location filename="../qml/MainWindow.qml" line="1730"/>
+        <location filename="../qml/MainWindow.qml" line="1637"/>
+        <location filename="../qml/MainWindow.qml" line="1685"/>
+        <location filename="../qml/MainWindow.qml" line="1738"/>
         <source>Not now</source>
         <translation>Ahora no</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1633"/>
-        <location filename="../qml/MainWindow.qml" line="1682"/>
-        <location filename="../qml/MainWindow.qml" line="1735"/>
+        <location filename="../qml/MainWindow.qml" line="1641"/>
+        <location filename="../qml/MainWindow.qml" line="1690"/>
+        <location filename="../qml/MainWindow.qml" line="1743"/>
         <source>Allow</source>
         <translation>Permitir</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1660"/>
+        <location filename="../qml/MainWindow.qml" line="1668"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>¿Permitir que %1 vea la pantalla de este PC?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1667"/>
+        <location filename="../qml/MainWindow.qml" line="1675"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
         <translation>%1 quiere ver la pantalla de este PC. Para controlarlo, activa Ratón, teclado y Deck remotos en Ajustes.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1686"/>
-        <location filename="../qml/MainWindow.qml" line="1739"/>
+        <location filename="../qml/MainWindow.qml" line="1694"/>
+        <location filename="../qml/MainWindow.qml" line="1747"/>
         <source>Allow for this device</source>
         <translation>Permitir para este dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1768"/>
+        <location filename="../qml/MainWindow.qml" line="1776"/>
         <source>Photo ready on clipboard</source>
         <translation>Foto lista en el portapapeles</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1785"/>
+        <location filename="../qml/MainWindow.qml" line="1793"/>
         <source>Keep on clipboard</source>
         <translation>Mantener en el portapapeles</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1789"/>
+        <location filename="../qml/MainWindow.qml" line="1797"/>
         <source>Paste into active window</source>
         <translation>Pegar en ventana activa</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/MainWindow.qml" line="942"/>
+        <location filename="../qml/MainWindow.qml" line="945"/>
         <source>Device: %1. Switch device, %n new on the others</source>
         <translation>
             <numerusform>Dispositivo: %1. Cambiar de dispositivo, %n nuevo en los demás</numerusform>
@@ -9855,27 +9855,27 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="943"/>
+        <location filename="../qml/MainWindow.qml" line="946"/>
         <source>Device: %1. Switch device</source>
         <translation>Dispositivo: %1. Cambiar de dispositivo</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1713"/>
+        <location filename="../qml/MainWindow.qml" line="1721"/>
         <source>Play this PC&apos;s sound on %1?</source>
         <translation>¿Reproducir el sonido de este PC en %1?</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1720"/>
+        <location filename="../qml/MainWindow.qml" line="1728"/>
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 pidió reproducir en sí mismo todo lo que suena en este PC, también las llamadas.</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1113"/>
+        <location filename="../qml/MainWindow.qml" line="1117"/>
         <source>Notifications</source>
         <translation>Notificaciones</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="837"/>
+        <location filename="../qml/MainWindow.qml" line="840"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Notificaciones</translation>
@@ -9902,28 +9902,28 @@ Qué necesitas
 <context>
     <name>MediaFlyoutWindow</name>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="15"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="18"/>
         <source>NectarLink Now playing</source>
         <translation>NectarLink Reproduciendo</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="151"/>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="266"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="154"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="269"/>
         <source>Now playing</source>
         <translation>Reproduciendo</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="274"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="277"/>
         <source>Nothing playing</source>
         <translation>Sin reproducción</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="284"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="287"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../qml/MediaFlyoutWindow.qml" line="285"/>
+        <location filename="../qml/MediaFlyoutWindow.qml" line="288"/>
         <source>Open NectarLink</source>
         <translation>Abrir NectarLink</translation>
     </message>
@@ -11203,400 +11203,400 @@ Qué necesitas
 <context>
     <name>MirrorWindow</name>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="108"/>
+        <location filename="../qml/MirrorWindow.qml" line="111"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="109"/>
+        <location filename="../qml/MirrorWindow.qml" line="112"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="109"/>
+        <location filename="../qml/MirrorWindow.qml" line="112"/>
         <source>Phone screen · NectarLink</source>
         <translation>Pantalla del teléfono · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1245"/>
+        <location filename="../qml/MirrorWindow.qml" line="1248"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>Copiar captura de pantalla (Ctrl+Mayús+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1255"/>
+        <location filename="../qml/MirrorWindow.qml" line="1258"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>Guardar captura de pantalla (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1273"/>
+        <location filename="../qml/MirrorWindow.qml" line="1276"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>Detener grabación (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1273"/>
+        <location filename="../qml/MirrorWindow.qml" line="1276"/>
         <source>Record video (Ctrl+R)</source>
         <translation>Grabar vídeo (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1330"/>
+        <location filename="../qml/MirrorWindow.qml" line="1333"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>El teléfono permanece activo durante la duplicación (desactivar)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1331"/>
+        <location filename="../qml/MirrorWindow.qml" line="1334"/>
         <source>Keep phone awake while mirroring</source>
         <translation>Mantener el teléfono activo durante la duplicación</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1342"/>
+        <location filename="../qml/MirrorWindow.qml" line="1345"/>
         <source>Turn phone screen back on</source>
         <translation>Volver a encender la pantalla del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1343"/>
+        <location filename="../qml/MirrorWindow.qml" line="1346"/>
         <source>Turn phone screen off while mirroring</source>
         <translation>Apagar la pantalla del teléfono durante la duplicación</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1389"/>
-        <location filename="../qml/MirrorWindow.qml" line="1854"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
+        <location filename="../qml/MirrorWindow.qml" line="1857"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>Reproducir aquí el sonido del teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1363"/>
+        <location filename="../qml/MirrorWindow.qml" line="1366"/>
         <source>Lock phone</source>
         <translation>Bloquear teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1451"/>
+        <location filename="../qml/MirrorWindow.qml" line="1454"/>
         <source>Back (right-click)</source>
         <translation>Atrás (clic derecho)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1459"/>
+        <location filename="../qml/MirrorWindow.qml" line="1462"/>
         <source>Home (middle-click)</source>
         <translation>Inicio (clic central)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1466"/>
+        <location filename="../qml/MirrorWindow.qml" line="1469"/>
         <source>Recent apps</source>
         <translation>Aplicaciones recientes</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1389"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
         <source>Play the sound on the phone</source>
         <translation>Reproducir el sonido en el teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="61"/>
+        <location filename="../qml/MirrorWindow.qml" line="64"/>
         <source>Key mapping off</source>
         <translation>Asignación de teclas desactivada</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="67"/>
+        <location filename="../qml/MirrorWindow.qml" line="70"/>
         <source>Make a profile first: New profile, in the key mapping menu.</source>
         <translation>Crea primero un perfil: Perfil nuevo, en el menú de asignación de teclas.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="71"/>
-        <location filename="../qml/MirrorWindow.qml" line="455"/>
+        <location filename="../qml/MirrorWindow.qml" line="74"/>
+        <location filename="../qml/MirrorWindow.qml" line="458"/>
         <source>This mapping is for landscape</source>
         <translation>Esta asignación es para horizontal</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="72"/>
-        <location filename="../qml/MirrorWindow.qml" line="456"/>
+        <location filename="../qml/MirrorWindow.qml" line="75"/>
+        <location filename="../qml/MirrorWindow.qml" line="459"/>
         <source>This mapping is for portrait</source>
         <translation>Esta asignación es para vertical</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="83"/>
+        <location filename="../qml/MirrorWindow.qml" line="86"/>
         <source>Key mapping on: %1</source>
         <translation>Asignación de teclas activada: %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="86"/>
-        <location filename="../qml/MirrorWindow.qml" line="87"/>
+        <location filename="../qml/MirrorWindow.qml" line="89"/>
+        <location filename="../qml/MirrorWindow.qml" line="90"/>
         <source>Game</source>
         <translation>Juego</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="110"/>
+        <location filename="../qml/MirrorWindow.qml" line="113"/>
         <source>Recording</source>
         <translation>Grabando</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="111"/>
+        <location filename="../qml/MirrorWindow.qml" line="114"/>
         <source>Phone screen off</source>
         <translation>Pantalla del teléfono apagada</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="921"/>
+        <location filename="../qml/MirrorWindow.qml" line="924"/>
         <source>Import a key mapping</source>
         <translation>Importar una asignación de teclas</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="923"/>
-        <location filename="../qml/MirrorWindow.qml" line="931"/>
+        <location filename="../qml/MirrorWindow.qml" line="926"/>
+        <location filename="../qml/MirrorWindow.qml" line="934"/>
         <source>Key mappings (*.json)</source>
         <translation>Asignaciones de teclas (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="928"/>
+        <location filename="../qml/MirrorWindow.qml" line="931"/>
         <source>Export the key mapping</source>
         <translation>Exportar la asignación de teclas</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1026"/>
+        <location filename="../qml/MirrorWindow.qml" line="1029"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>Barra de herramientas oculta. Ctrl+Mayús+T la vuelve a mostrar.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1154"/>
+        <location filename="../qml/MirrorWindow.qml" line="1157"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>Arrastra para mover la barra a otra esquina</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1266"/>
+        <location filename="../qml/MirrorWindow.qml" line="1269"/>
         <source>Drag files to your PC</source>
         <translation>Arrastrar archivos a tu PC</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1298"/>
-        <location filename="../qml/MirrorWindow.qml" line="1618"/>
+        <location filename="../qml/MirrorWindow.qml" line="1301"/>
+        <location filename="../qml/MirrorWindow.qml" line="1621"/>
         <source>Key mapping</source>
         <translation>Asignación de teclas</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1309"/>
+        <location filename="../qml/MirrorWindow.qml" line="1312"/>
         <source>Show the picture as it is</source>
         <translation>Mostrar la imagen tal cual</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1309"/>
+        <location filename="../qml/MirrorWindow.qml" line="1312"/>
         <source>Dark picture: swap light and dark</source>
         <translation>Imagen oscura: intercambiar claro y oscuro</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1319"/>
+        <location filename="../qml/MirrorWindow.qml" line="1322"/>
         <source>Flex mode</source>
         <translation>Modo flexible</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1353"/>
+        <location filename="../qml/MirrorWindow.qml" line="1356"/>
         <source>Turn the phone to portrait</source>
         <translation>Girar el teléfono a vertical</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1353"/>
+        <location filename="../qml/MirrorWindow.qml" line="1356"/>
         <source>Turn the phone to landscape</source>
         <translation>Girar el teléfono a horizontal</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1373"/>
+        <location filename="../qml/MirrorWindow.qml" line="1376"/>
         <source>Don&apos;t keep on top</source>
         <translation>No mantener en primer plano</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1373"/>
+        <location filename="../qml/MirrorWindow.qml" line="1376"/>
         <source>Keep on top</source>
         <translation>Mantener en primer plano</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1380"/>
+        <location filename="../qml/MirrorWindow.qml" line="1383"/>
         <source>Enter fullscreen (F11)</source>
         <translation>Entrar en pantalla completa (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1380"/>
+        <location filename="../qml/MirrorWindow.qml" line="1383"/>
         <source>Exit fullscreen (F11)</source>
         <translation>Salir de pantalla completa (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1398"/>
+        <location filename="../qml/MirrorWindow.qml" line="1401"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>Ocultar la barra de herramientas (Ctrl+Mayús+T)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1452"/>
+        <location filename="../qml/MirrorWindow.qml" line="1455"/>
         <source>Back</source>
         <translation>Atrás</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1452"/>
+        <location filename="../qml/MirrorWindow.qml" line="1455"/>
         <source>Back (Esc)</source>
         <translation>Atrás (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1715"/>
+        <location filename="../qml/MirrorWindow.qml" line="1718"/>
         <source>Use key mapping (%1)</source>
         <translation>Usar asignación de teclas (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1722"/>
+        <location filename="../qml/MirrorWindow.qml" line="1725"/>
         <source>Show keys on the picture</source>
         <translation>Mostrar las teclas en la imagen</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1737"/>
+        <location filename="../qml/MirrorWindow.qml" line="1740"/>
         <source>Profiles</source>
         <translation>Perfiles</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1761"/>
+        <location filename="../qml/MirrorWindow.qml" line="1764"/>
         <source>New profile</source>
         <translation>Perfil nuevo</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1767"/>
+        <location filename="../qml/MirrorWindow.qml" line="1770"/>
         <source>Edit</source>
         <translation>Editar</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1772"/>
+        <location filename="../qml/MirrorWindow.qml" line="1775"/>
         <source>Import…</source>
         <translation>Importar…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1778"/>
+        <location filename="../qml/MirrorWindow.qml" line="1781"/>
         <source>Export…</source>
         <translation>Exportar…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1784"/>
+        <location filename="../qml/MirrorWindow.qml" line="1787"/>
         <source>Delete %1</source>
         <translation>Eliminar %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1788"/>
+        <location filename="../qml/MirrorWindow.qml" line="1791"/>
         <source>Deleted %1.</source>
         <translation>Se eliminó %1.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1900"/>
+        <location filename="../qml/MirrorWindow.qml" line="1903"/>
         <source>Release to send files to %1</source>
         <translation>Suelta para enviar archivos a %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1900"/>
+        <location filename="../qml/MirrorWindow.qml" line="1903"/>
         <source>phone</source>
         <translation>teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1991"/>
+        <location filename="../qml/MirrorWindow.qml" line="1994"/>
         <source>%1 runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
         <translation>%1 usa HarmonyOS, que no permite a NectarLink controlar su pantalla. Aún puedes verla.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1992"/>
+        <location filename="../qml/MirrorWindow.qml" line="1995"/>
         <source>This phone runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
         <translation>Este teléfono usa HarmonyOS, que no permite a NectarLink controlar su pantalla. Aún puedes verla.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1993"/>
+        <location filename="../qml/MirrorWindow.qml" line="1996"/>
         <source>To control the phone, turn on Control from your PC in NectarLink&apos;s settings on the phone.</source>
         <translation>Para controlar el teléfono, activa Control desde el PC en los ajustes de NectarLink del teléfono.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2005"/>
+        <location filename="../qml/MirrorWindow.qml" line="2008"/>
         <source>Notify phone</source>
         <translation>Notificar teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2016"/>
+        <location filename="../qml/MirrorWindow.qml" line="2019"/>
         <source>Hide</source>
         <translation>Ocultar</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2056"/>
+        <location filename="../qml/MirrorWindow.qml" line="2059"/>
         <source>Some online games don&apos;t allow key mapping and may treat it as cheating. Check the game&apos;s rules before using it there.</source>
         <translation>Algunos juegos en línea no permiten la asignación de teclas y pueden considerarla trampa. Revisa las reglas del juego antes de usarla.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2062"/>
+        <location filename="../qml/MirrorWindow.qml" line="2065"/>
         <source>OK</source>
         <translation>Aceptar</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2112"/>
+        <location filename="../qml/MirrorWindow.qml" line="2115"/>
         <source>Opening %1</source>
         <translation>Abriendo %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2112"/>
+        <location filename="../qml/MirrorWindow.qml" line="2115"/>
         <source>Allow it on your phone</source>
         <translation>Permítelo en tu teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2113"/>
+        <location filename="../qml/MirrorWindow.qml" line="2116"/>
         <source>%1 closed</source>
         <translation>%1 cerrado</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2113"/>
+        <location filename="../qml/MirrorWindow.qml" line="2116"/>
         <source>Mirroring stopped</source>
         <translation>Duplicación detenida</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2114"/>
+        <location filename="../qml/MirrorWindow.qml" line="2117"/>
         <source>Starting…</source>
         <translation>Iniciando…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2123"/>
+        <location filename="../qml/MirrorWindow.qml" line="2126"/>
         <source>Tap the notification on %1, then choose to share the entire screen.</source>
         <translation>Toca la notificación en %1 y elige compartir toda la pantalla.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2125"/>
+        <location filename="../qml/MirrorWindow.qml" line="2128"/>
         <source>The app closed on %1.</source>
         <translation>La aplicación se cerró en %1.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2126"/>
+        <location filename="../qml/MirrorWindow.qml" line="2129"/>
         <source>The phone stopped sharing its screen.</source>
         <translation>El teléfono dejó de compartir su pantalla.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2133"/>
+        <location filename="../qml/MirrorWindow.qml" line="2136"/>
         <source>Open again</source>
         <translation>Abrir de nuevo</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2133"/>
+        <location filename="../qml/MirrorWindow.qml" line="2136"/>
         <source>Try again</source>
         <translation>Reintentar</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1406"/>
-        <location filename="../qml/MirrorWindow.qml" line="1619"/>
+        <location filename="../qml/MirrorWindow.qml" line="1409"/>
+        <location filename="../qml/MirrorWindow.qml" line="1622"/>
         <source>More</source>
         <translation>Más</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1619"/>
-        <location filename="../qml/MirrorWindow.qml" line="1804"/>
+        <location filename="../qml/MirrorWindow.qml" line="1622"/>
+        <location filename="../qml/MirrorWindow.qml" line="1807"/>
         <source>Toolbar layout</source>
         <translation>Disposición de la barra de herramientas</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1810"/>
+        <location filename="../qml/MirrorWindow.qml" line="1813"/>
         <source>Top bar</source>
         <translation>Barra superior</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1811"/>
+        <location filename="../qml/MirrorWindow.qml" line="1814"/>
         <source>Side bar</source>
         <translation>Barra lateral</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1812"/>
+        <location filename="../qml/MirrorWindow.qml" line="1815"/>
         <source>Compact</source>
         <translation>Compacta</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1824"/>
+        <location filename="../qml/MirrorWindow.qml" line="1827"/>
         <source>Toolbar beside the picture</source>
         <translation>Barra de herramientas junto a la imagen</translation>
     </message>
@@ -20043,211 +20043,211 @@ Qué necesitas
 <context>
     <name>SetupWindow</name>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="54"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="57"/>
         <source>Uninstall NectarLink</source>
         <translation>Desinstalar NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="54"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="57"/>
         <source>NectarLink Setup</source>
         <translation>Instalación de NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="70"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="73"/>
         <source>Install NectarLink in</source>
         <translation>Instalar NectarLink en</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="123"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="302"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="535"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="544"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="126"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="305"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="538"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="547"/>
         <source>Close</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="191"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="194"/>
         <source>NectarLink</source>
         <translation>NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="220"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
         <source>Couldn&apos;t uninstall NectarLink</source>
         <translation>No se pudo desinstalar NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="220"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
         <source>Setup couldn&apos;t finish</source>
         <translation>No se pudo completar la instalación</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="222"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="225"/>
         <source>Uninstalling NectarLink</source>
         <translation>Desinstalando NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="223"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="226"/>
         <source>Updating NectarLink</source>
         <translation>Actualizando NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="224"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="227"/>
         <source>Installing NectarLink</source>
         <translation>Instalando NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="225"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="228"/>
         <source>Uninstall NectarLink?</source>
         <translation>¿Desinstalar NectarLink?</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="240"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="243"/>
         <source>Sorry to see you go. This uninstalls NectarLink and deletes its settings and pairings on this PC. Files you received stay in %1.</source>
         <translation>Sentimos que te vayas. Se desinstalará NectarLink y se eliminarán sus ajustes y emparejamientos en este PC. Los archivos recibidos permanecerán en %1.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="242"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="245"/>
         <source>Update from %1 to %2. Your settings and pairings stay as they are.</source>
         <translation>Actualizar de %1 a %2. Se conservarán tus ajustes y emparejamientos.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="244"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="247"/>
         <source>Version %1 is already installed. Install it again to repair it.</source>
         <translation>La versión %1 ya está instalada. Vuelve a instalarla para repararla.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="246"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="249"/>
         <source>This PC has a newer version (%1). Installing %2 replaces it.</source>
         <translation>Este PC tiene una versión más reciente (%1). Si instalas %2, se sustituirá.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="247"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="250"/>
         <source>Your Android phone and your PC, working as one.</source>
         <translation>Tu teléfono Android y tu PC, trabajando juntos.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="289"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="292"/>
         <source>Try again</source>
         <translation>Reintentar</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="290"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="293"/>
         <source>Uninstall</source>
         <translation>Desinstalar</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="291"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="294"/>
         <source>Update</source>
         <translation>Actualizar</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="292"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="295"/>
         <source>Reinstall</source>
         <translation>Reinstalar</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="293"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="296"/>
         <source>Install</source>
         <translation>Instalar</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="302"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="305"/>
         <source>Keep NectarLink</source>
         <translation>Conservar NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="360"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="363"/>
         <source>Add a desktop shortcut</source>
         <translation>Añadir un acceso directo al escritorio</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="393"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="396"/>
         <source>Installs in %1</source>
         <translation>Se instala en %1</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="402"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="405"/>
         <source>Change</source>
         <translation>Cambiar</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="405"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="408"/>
         <source>Change the install folder</source>
         <translation>Cambiar la carpeta de instalación</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="440"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="585"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="443"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="588"/>
         <source>What this installs</source>
         <translation>Qué se instalará</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="473"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="476"/>
         <source>NectarLink is uninstalled</source>
         <translation>NectarLink se ha desinstalado</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="473"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="476"/>
         <source>NectarLink is ready</source>
         <translation>NectarLink está listo</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="485"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="488"/>
         <source>Your received files are still in %1. Thanks for giving it a try.</source>
         <translation>Los archivos recibidos siguen en %1. Gracias por probar NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="486"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="489"/>
         <source>Next, get the Android app. Scan this code with your phone&apos;s camera to open its download page.</source>
         <translation>A continuación, instala la aplicación para Android. Escanea este código con la cámara del teléfono para abrir su página de descarga.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="507"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="510"/>
         <source>QR code for the Android app download page</source>
         <translation>Código QR de la página de descarga de la aplicación para Android</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="520"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="523"/>
         <source>Open the Android app download page</source>
         <translation>Abrir la página de descarga de la aplicación para Android</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="535"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="538"/>
         <source>Open NectarLink</source>
         <translation>Abrir NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="595"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="598"/>
         <source>NectarLink goes into Program Files, or the folder you choose, for everyone on this PC. Setup also:</source>
         <translation>NectarLink se instala en Archivos de programa, o en la carpeta que elijas, para todos los usuarios de este PC. El instalador también:</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="597"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="600"/>
         <source>adds a task that installs updates without an administrator prompt, where only administrators can change the folder</source>
         <translation>añade una tarea que instala actualizaciones sin pedir permisos de administrador, en una carpeta que solo pueden modificar los administradores</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="596"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="599"/>
         <source>allows it through Windows Firewall on private networks, so your phone can connect</source>
         <translation>permite el acceso a través del Firewall de Windows en redes privadas para que tu teléfono pueda conectarse</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="598"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="601"/>
         <source>adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)</source>
         <translation>añade un acceso directo al menú Inicio y, si mantienes la opción marcada, otro al escritorio; además inicia NectarLink con Windows (puedes desactivarlo en Ajustes)</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="599"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="602"/>
         <source>adds it to the Windows Share sheet</source>
         <translation>lo añade al menú Compartir de Windows</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="600"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="603"/>
         <source>It checks GitHub for updates once a day, which you can turn off in Settings. Otherwise your phone and PC only talk to each other.</source>
         <translation>Comprueba si hay actualizaciones en GitHub una vez al día; puedes desactivarlo en Ajustes. Por lo demás, el teléfono y el PC solo se comunican entre sí.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="607"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="610"/>
         <source>Privacy details</source>
         <translation>Información sobre privacidad</translation>
     </message>
@@ -20268,205 +20268,205 @@ Qué necesitas
 <context>
     <name>ShelfWindow</name>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="17"/>
+        <location filename="../qml/ShelfWindow.qml" line="20"/>
         <source>NectarLink Shelf</source>
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="54"/>
+        <location filename="../qml/ShelfWindow.qml" line="57"/>
         <source>phone</source>
         <translation>teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="161"/>
+        <location filename="../qml/ShelfWindow.qml" line="164"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="163"/>
+        <location filename="../qml/ShelfWindow.qml" line="166"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="165"/>
+        <location filename="../qml/ShelfWindow.qml" line="168"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="166"/>
+        <location filename="../qml/ShelfWindow.qml" line="169"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="320"/>
+        <location filename="../qml/ShelfWindow.qml" line="323"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="333"/>
+        <location filename="../qml/ShelfWindow.qml" line="336"/>
         <source>No phone connected</source>
         <translation>Ningún teléfono conectado</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="351"/>
+        <location filename="../qml/ShelfWindow.qml" line="354"/>
         <source>Refresh Shelf</source>
         <translation>Actualizar Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="357"/>
+        <location filename="../qml/ShelfWindow.qml" line="360"/>
         <source>Close Shelf</source>
         <translation>Cerrar Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="410"/>
+        <location filename="../qml/ShelfWindow.qml" line="413"/>
         <source>Release to send to %1</source>
         <translation>Suelta para enviar a %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="413"/>
+        <location filename="../qml/ShelfWindow.qml" line="416"/>
         <source>Sent to %1</source>
         <translation>Enviado a %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="414"/>
+        <location filename="../qml/ShelfWindow.qml" line="417"/>
         <source>Queued for %1</source>
         <translation>En cola para %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="416"/>
+        <location filename="../qml/ShelfWindow.qml" line="419"/>
         <source>Send cancelled</source>
         <translation>Envío cancelado</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="417"/>
+        <location filename="../qml/ShelfWindow.qml" line="420"/>
         <source>Drop or flick items here to send</source>
         <translation>Suelta o desliza elementos aquí para enviarlos</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="451"/>
+        <location filename="../qml/ShelfWindow.qml" line="454"/>
         <source>Sending %1 to %2…</source>
         <translation>Enviando %1 a %2…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="452"/>
+        <location filename="../qml/ShelfWindow.qml" line="455"/>
         <source>Sending to %1…</source>
         <translation>Enviando a %1…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="462"/>
+        <location filename="../qml/ShelfWindow.qml" line="465"/>
         <source>Undo</source>
         <translation>Deshacer</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="502"/>
+        <location filename="../qml/ShelfWindow.qml" line="505"/>
         <source>Latest photo</source>
         <translation>Última foto</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="503"/>
+        <location filename="../qml/ShelfWindow.qml" line="506"/>
         <source>No recent photo</source>
         <translation>Sin fotos recientes</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="509"/>
+        <location filename="../qml/ShelfWindow.qml" line="512"/>
         <source>Latest screenshot</source>
         <translation>Última captura de pantalla</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="510"/>
+        <location filename="../qml/ShelfWindow.qml" line="513"/>
         <source>No recent screenshot</source>
         <translation>Sin capturas recientes</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="751"/>
+        <location filename="../qml/ShelfWindow.qml" line="754"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="763"/>
+        <location filename="../qml/ShelfWindow.qml" line="766"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="858"/>
+        <location filename="../qml/ShelfWindow.qml" line="861"/>
         <source>Current clip</source>
         <translation>Contenido actual del portapapeles</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="876"/>
+        <location filename="../qml/ShelfWindow.qml" line="879"/>
         <source>Send clip to %1</source>
         <translation>Enviar a %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="877"/>
+        <location filename="../qml/ShelfWindow.qml" line="880"/>
         <source>Send clip to phone</source>
         <translation>Enviar al teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="881"/>
-        <location filename="../qml/ShelfWindow.qml" line="1001"/>
+        <location filename="../qml/ShelfWindow.qml" line="884"/>
+        <location filename="../qml/ShelfWindow.qml" line="1004"/>
         <source>the copied image</source>
         <translation>la imagen copiada</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="883"/>
-        <location filename="../qml/ShelfWindow.qml" line="1004"/>
+        <location filename="../qml/ShelfWindow.qml" line="886"/>
+        <location filename="../qml/ShelfWindow.qml" line="1007"/>
         <source>the copied text</source>
         <translation>el texto copiado</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="891"/>
+        <location filename="../qml/ShelfWindow.qml" line="894"/>
         <source>Copy clip</source>
         <translation>Copiar contenido</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="926"/>
-        <location filename="../qml/ShelfWindow.qml" line="947"/>
+        <location filename="../qml/ShelfWindow.qml" line="929"/>
+        <location filename="../qml/ShelfWindow.qml" line="950"/>
         <source>Clipboard is empty</source>
         <translation>El portapapeles está vacío</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="946"/>
+        <location filename="../qml/ShelfWindow.qml" line="949"/>
         <source>Current clip: %1</source>
         <translation>Contenido actual: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1062"/>
+        <location filename="../qml/ShelfWindow.qml" line="1065"/>
         <source>Recent received files</source>
         <translation>Archivos recibidos recientemente</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1077"/>
+        <location filename="../qml/ShelfWindow.qml" line="1080"/>
         <source>No received files yet</source>
         <translation>Aún no hay archivos recibidos</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1261"/>
+        <location filename="../qml/ShelfWindow.qml" line="1264"/>
         <source>Send to %1</source>
         <translation>Enviar a %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1262"/>
+        <location filename="../qml/ShelfWindow.qml" line="1265"/>
         <source>Send to phone</source>
         <translation>Enviar al teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1273"/>
+        <location filename="../qml/ShelfWindow.qml" line="1276"/>
         <source>Open file</source>
         <translation>Abrir archivo</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1281"/>
+        <location filename="../qml/ShelfWindow.qml" line="1284"/>
         <source>Show in folder</source>
         <translation>Mostrar en la carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1297"/>
+        <location filename="../qml/ShelfWindow.qml" line="1300"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>Desliza una tarjeta hacia arriba para enviarla a %1, arrástrala fuera para usarla o suelta archivos aquí</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1298"/>
+        <location filename="../qml/ShelfWindow.qml" line="1301"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>Desliza una tarjeta hacia arriba para enviarla al teléfono, arrástrala fuera para usarla o suelta archivos aquí</translation>
     </message>

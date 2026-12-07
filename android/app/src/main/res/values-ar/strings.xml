@@ -394,8 +394,7 @@
     </plurals>
     <string name="reconnect_forget">نسيانها</string>
     <string name="reconnect_give_up_title">التوقف عن البحث بعد</string>
-    <string name="reconnect_give_up_body">إذا تعذّر الوصول إلى أي جهاز كمبيوتر طوال هذه المدة، يتوقف الهاتف عن البحث حتى تتغير الشبكة أو تفتح NectarLink.</string>
-    <string name="reconnect_give_up_never">أبدًا</string>
+    <string name="reconnect_give_up_body">إذا تعذّر الوصول إلى أي جهاز كمبيوتر طوال هذه المدة، يتوقف الهاتف عن البحث حتى تتغير الشبكة أو تفتح NectarLink. مع «عدم التوقف أبدًا» يواصل البحث.</string>
     <string name="reconnect_give_up_15_min">15 دقيقة</string>
     <string name="reconnect_give_up_1_hour">ساعة واحدة</string>
     <string name="reconnect_give_up_4_hours">4 ساعات</string>
@@ -1912,4 +1911,12 @@
     <string name="report_failed_play">تعذّر إرسال التقرير. حاول مرة أخرى بعد قليل.</string>
     <string name="elevated_steps_play">1. فعّل خيارات المطوّرين: في الإعدادات › حول الهاتف، انقر على رقم الإصدار 7 مرات.\n2. في خيارات المطوّرين، فعّل تصحيح الأخطاء اللاسلكي (عبر Wi-Fi)، وافتحه وانقر على إقران الجهاز باستخدام رمز الإقران.\n3. اكتب الرمز المكوّن من 6 أرقام في إشعار NectarLink، دون إغلاق نافذة الرمز.</string>
     <string name="report_copied_play">تم نسخ التقرير.</string>
+    <string name="app_window_locked">الهاتف مقفل. افتح قفله، ثم افتح التطبيق مرة أخرى.</string>
+    <string name="reconnect_give_up_never_stop">عدم التوقف أبدًا</string>
+    <string name="settings_assist_always_listed">إبقاء Assist في قائمة سهولة الاستخدام في Android</string>
+    <string name="settings_assist_always_listed_hint">عندما يكون Assist متوقفًا، يخفيه NectarLink عن Android حتى لا تراه تطبيقات البنوك. فعّل هذا الخيار إذا اختفى من إعدادات سهولة الاستخدام في Android. عندها ستتمكن تطبيقات البنوك من رؤيته أيضًا.</string>
+    <string name="settings_received_folder">عرض الملفات المستلمة في</string>
+    <string name="settings_received_folder_downloads">التنزيلات في Android</string>
+    <string name="settings_received_folder_hint">التطبيق الذي يفتحه «عرض في المجلد» من إشعار ملف مستلم أو من Timeline.</string>
+    <string name="settings_received_folder_none">لا يوجد تطبيق آخر على هذا الهاتف يمكنه عرض مجلد.</string>
 </resources>
