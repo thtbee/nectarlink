@@ -3782,6 +3782,11 @@ mod imp {
         };
         #[cfg(linux_gst_nvenc)]
         let (mut nvenc_target, mut nvenc) = (None, None);
+        // The monitor a phone switched to, so its viewer can drop a picture of
+        // the one it swiped past (#826). `start` keeps only an ID from the
+        // current grant; without one there's none to name.
+        #[cfg(target_os = "linux")]
+        let wayland_display = options.display.filter(|_| portal.is_some());
         #[cfg(target_os = "linux")]
         let (mut wayland, wayland_dims) = if let Some(portal) = portal.as_deref_mut() {
             anyhow::ensure!(!portal.is_closed(), "the Wayland portal closed the screen sharing session");
@@ -4279,7 +4284,7 @@ mod imp {
                             #[cfg(windows)]
                             display: selected_display.map(win::displays::Display::id),
                             #[cfg(not(windows))]
-                            display: None,
+                            display: wayland_display,
                         });
                         encoder = Some(enc);
                         last_reinit = Instant::now();
