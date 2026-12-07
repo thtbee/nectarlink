@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.mirror
 
+import android.content.pm.ServiceInfo
+import android.os.Build
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -35,5 +37,14 @@ class MirrorTakeoverTest {
         assertFalse(MirrorService.lateStop("pc", at, "pc", startedAt = at + 50, now = at + MirrorService.LATE_STOP_MS))
         assertFalse(MirrorService.lateStop("pc", at, "pc", startedAt = at - 1, now = at + 400))
         assertFalse(MirrorService.lateStop(null, null, "pc", startedAt = at, now = at))
+    }
+
+    @Test
+    fun fallbackForegroundUsesConnectedDeviceOnApi29Plus() {
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+            MirrorService.fallbackForegroundType(Build.VERSION_CODES.Q),
+        )
+        assertEquals(0, MirrorService.fallbackForegroundType(Build.VERSION_CODES.P))
     }
 }

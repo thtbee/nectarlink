@@ -206,7 +206,10 @@ class ConnectionService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        val requiresForeground = intent?.getBooleanExtra(EXTRA_FOREGROUND_START, false) == true
+        val requiresForeground = intentRequiresForeground(
+            intent?.action,
+            intent?.getBooleanExtra(EXTRA_FOREGROUND_START, false) == true,
+        )
         if (shouldPromoteBeforeStop(requiresForeground, foregroundStarted)) {
             createConnectionChannel(this)
             foregroundStarted = startInForeground(initialStatus())
@@ -510,6 +513,9 @@ class ConnectionService : LifecycleService() {
         @Volatile
         internal var runningInForeground: Boolean = false
 
+        internal fun intentRequiresForeground(action: String?, foregroundExtra: Boolean): Boolean =
+            foregroundExtra || action == ACTION_USB_WAKE
+
         internal fun shouldPromoteBeforeStop(requiresForeground: Boolean, foregroundStarted: Boolean): Boolean =
             requiresForeground && !foregroundStarted
 
@@ -579,7 +585,7 @@ class ConnectionService : LifecycleService() {
         }
 
         private fun createConnectionChannel(context: Context) {
-            val manager = context.getSystemService(NotificationManager::class.java)
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
             manager.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_CONNECTION, context.getString(R.string.channel_connection), NotificationManager.IMPORTANCE_LOW,

@@ -564,6 +564,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **USB wakes and fallback stops in `MirrorService` no longer trigger Android foreground-service
+  timeouts.** USB wakes now promote `ConnectionService` to the foreground before stopping even when
+  `EXTRA_FOREGROUND_START` is absent, `OpenWithPauseActivity` starts the service from the foreground,
+  and `MirrorService` uses `connectedDevice` rather than consent-gated `mediaProjection` when
+  stopping early (`#1184`, `#1111`).
 - **A narrow Now playing never cuts off its Phone / PC switch.** With every button showing in its
   header, the switch was cut off under them. When it gets tight, **Play on phone** and the artwork
   colours button now step aside first. Thanks to [@liqianlong441](https://github.com/liqianlong441)
