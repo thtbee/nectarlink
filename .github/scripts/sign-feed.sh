@@ -9,8 +9,9 @@
 # Two steps, so the key is never around while anything compiles: `build`
 # makes the tool in a step without the key, and `seal` only runs it. The key
 # comes from FEED_SIGNING_KEY, a secret of the feed-signing environment; the
-# tool refuses a key the apps don't have pinned, and opens what it wrote
-# before it's published. Both run inside the checkout so its
+# tool refuses a key the apps don't have pinned, refuses a feed without a
+# current `seq` and `signed_at` (write-feed.py writes them; they're inside
+# what's signed), and opens what it wrote before it's published. Both run inside the checkout so its
 # rust-toolchain.toml picks the compiler.
 set -euo pipefail
 

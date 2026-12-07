@@ -6,6 +6,13 @@ the SHA-256 from the release's SHA256SUMS.txt (or the local copy given with
 --sums, the one the release was made with). Only files the sums list are in
 it, so the apps never get a file without a hash to check.
 
+The feed also says when it's written: `signed_at`, and `seq`, which only
+grows from one feed of a channel to the next. Both are the time now in Unix
+seconds (the feed is signed moments later), so no workflow keeps a counter.
+The apps refuse a feed with a lower `seq` than one they already took (an old
+feed served again) and read one signed too long ago as "no update known".
+Apps from before these fields ignore them.
+
     write-feed.py [--sums SHA256SUMS.txt] <stable|nightly> <tag> <name> <out.json>
 
 Reads the release with `gh` (GH_TOKEN, GITHUB_REPOSITORY)."""
@@ -16,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 SCHEMA = 1
 
@@ -60,6 +68,7 @@ def main() -> None:
     ]
     if not files:
         sys.exit(f"{tag} has no files listed in its sums")
+    now = int(time.time())
     feed = {
         "schema": SCHEMA,
         "channel": channel,
@@ -68,6 +77,8 @@ def main() -> None:
         "published": release["publishedAt"],
         "notes": release["url"],
         "files": sorted(files, key=lambda f: f["name"]),
+        "seq": now,
+        "signed_at": now,
     }
     with open(out, "w", encoding="utf-8") as f:
         json.dump(feed, f, indent=2)

@@ -102,4 +102,65 @@ class AppUpdaterTest {
         assertNull(AppUpdater.rangeTotal(null))
         assertNull(AppUpdater.rangeTotal("garbage"))
     }
+
+    private val now = 1_800_000_000L
+    private val day = 24L * 3600
+
+    private fun stamp(seq: Long, signedAt: Long = seq) = AppUpdater.Stamp(seq, signedAt)
+
+    @Test
+    fun aFeedSaysWhenItWasSigned() {
+        val stamped = feed("nightly", "0.1.7-nightly.3", apk("0.1.7-nightly.3")).put("seq", now).put("signed_at", now + 1)
+        val checked = AppUpdater.checkedFeed(stamped, AppUpdater.Channel.Nightly)
+        assertEquals(AppUpdater.Stamp(now, now + 1), AppUpdater.stampOf(checked))
+        // Feeds from before stamps, and stamps that aren't whole seconds, have none.
+        assertEquals(AppUpdater.Stamp(null, null), AppUpdater.stampOf(feed("stable", "0.1.6", "")))
+        val odd = feed("stable", "0.1.6", "").put("seq", "12").put("signed_at", 1.5)
+        assertEquals(AppUpdater.Stamp(null, null), AppUpdater.stampOf(odd))
+        assertEquals(AppUpdater.Stamp(null, null), AppUpdater.stampOf(feed("stable", "0.1.6", "").put("seq", -1)))
+        // Parsed from text, as a feed is: a stamp past 2038 is a Long.
+        val text = """{"seq":4102444800,"signed_at":4102444800}"""
+        assertEquals(AppUpdater.Stamp(4_102_444_800L, 4_102_444_800L), AppUpdater.stampOf(org.json.JSONObject(text)))
+    }
+
+    @Test
+    fun aFeedOlderThanOneTakenIsRefused() {
+        val max = AppUpdater.NIGHTLY_MAX_AGE
+        assertEquals(AppUpdater.Freshness.Replayed(now - 60, now), AppUpdater.freshness(stamp(now - 60), now, now, max))
+        // The same feed again, or a newer one: news.
+        assertEquals(AppUpdater.Freshness.Fresh, AppUpdater.freshness(stamp(now), now, now, max))
+        assertEquals(AppUpdater.Freshness.Fresh, AppUpdater.freshness(stamp(now + 5), now, now, max))
+        // Nothing taken yet: anything goes.
+        assertEquals(AppUpdater.Freshness.Fresh, AppUpdater.freshness(stamp(1, now), null, now, max))
+        // A replay is said before staleness.
+        assertEquals(
+            AppUpdater.Freshness.Replayed(now - 400 * day, now),
+            AppUpdater.freshness(stamp(now - 400 * day), now, now, AppUpdater.STABLE_MAX_AGE),
+        )
+    }
+
+    @Test
+    fun aFeedSignedLongAgoIsNoUpdateKnown() {
+        val stable = AppUpdater.maxAgeSeconds(AppUpdater.Channel.Stable)
+        val nightly = AppUpdater.maxAgeSeconds(AppUpdater.Channel.Nightly)
+        assertEquals(180 * day, stable)
+        assertEquals(60 * day, nightly)
+        assertEquals(AppUpdater.Freshness.Fresh, AppUpdater.freshness(stamp(now - 179 * day), null, now, stable))
+        assertEquals(AppUpdater.Freshness.Stale(181), AppUpdater.freshness(stamp(now - 181 * day), null, now, stable))
+        assertEquals(AppUpdater.Freshness.Fresh, AppUpdater.freshness(stamp(now - 59 * day), null, now, nightly))
+        assertEquals(AppUpdater.Freshness.Stale(61), AppUpdater.freshness(stamp(now - 61 * day), null, now, nightly))
+        // A phone clock behind the signer's: nothing is stale.
+        assertEquals(AppUpdater.Freshness.Fresh, AppUpdater.freshness(stamp(now + day), null, now, nightly))
+    }
+
+    @Test
+    fun anUnstampedFeedIsTakenAsBeforeAndTheHighestOnlyGrows() {
+        val none = AppUpdater.Stamp(null, null)
+        assertEquals(AppUpdater.Freshness.Fresh, AppUpdater.freshness(none, now, now, AppUpdater.NIGHTLY_MAX_AGE))
+        assertEquals(now, AppUpdater.highestAfter(none, now))
+        assertNull(AppUpdater.highestAfter(none, null))
+        assertEquals(now, AppUpdater.highestAfter(stamp(now), null))
+        assertEquals(now + 1, AppUpdater.highestAfter(stamp(now + 1), now))
+        assertEquals(now, AppUpdater.highestAfter(stamp(now - 1), now))
+    }
 }

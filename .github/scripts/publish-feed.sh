@@ -5,7 +5,10 @@
 # (raw.githubusercontent.com/<repo>/channels/<channel>.sig.json; 0.1.6 and
 # older read <channel>.json). Both go in one commit. The branch holds only
 # the feeds; it's created on first use. A push that races another
-# workflow's is retried on top of it.
+# workflow's is retried on top of it. Each feed carries the time it was
+# written (write-feed.py), so publishing the same release again makes a new
+# commit with a fresh stamp: that's how a stable feed that has sat for months
+# is signed again.
 #
 #   publish-feed.sh <stable|nightly> <feed.json> <feed.sig.json>
 set -euo pipefail

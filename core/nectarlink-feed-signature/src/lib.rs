@@ -19,6 +19,10 @@
 //!
 //! The private key never touches the apps or the repository: it's a GitHub
 //! secret the workflows read (see the `nectarlink-feed-signature` tool).
+//!
+//! The feed itself says when it was signed (see [`Stamp`]), so whoever
+//! serves it can't hand out an older one than an install already took, and
+//! one that has sat too long reads as "no update known" ([`freshness`]).
 
 use std::fmt;
 
@@ -150,6 +154,85 @@ pub fn open_with(envelope: &[u8], keys: &[PublicKeys<'_>]) -> Result<String, Err
         .verify(&message, &ml_dsa_65)
         .map_err(|_| Error::BadSignature)?;
     Ok(envelope.feed)
+}
+
+/// How long a stable feed stays news: releases can legitimately be months
+/// apart.
+pub const STABLE_MAX_AGE: u64 = 180 * 24 * 3600;
+/// How long a nightly (or any other) feed stays news: nightlies come every
+/// few days.
+pub const NIGHTLY_MAX_AGE: u64 = 60 * 24 * 3600;
+
+/// When a feed was signed, from the feed's own JSON (`"seq"` and
+/// `"signed_at"`, Unix seconds), so both signatures cover it. Feeds signed
+/// before these existed have neither, and are read as before.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Stamp {
+    /// Only grows from one feed of a channel to the next: the publish time,
+    /// so a workflow needs no state to make one.
+    pub seq: Option<u64>,
+    /// When it was signed.
+    pub signed_at: Option<u64>,
+}
+
+impl Stamp {
+    /// The stamp in an opened feed's text. Anything that isn't a whole
+    /// number of seconds counts as missing.
+    pub fn of(feed: &str) -> Self {
+        let Ok(serde_json::Value::Object(json)) = serde_json::from_str(feed) else {
+            return Self::default();
+        };
+        Self {
+            seq: json.get("seq").and_then(serde_json::Value::as_u64),
+            signed_at: json.get("signed_at").and_then(serde_json::Value::as_u64),
+        }
+    }
+}
+
+/// What a feed's stamp says about it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Freshness {
+    /// News: read it, and remember its `seq` (if it has one) as the
+    /// channel's highest.
+    Fresh,
+    /// Older than a feed this install already took for the channel: someone
+    /// is serving an old one again. Refused.
+    Replayed { seq: u64, highest: u64 },
+    /// Signed longer ago than the channel's limit: read as "no update
+    /// known", never as an error. Its `seq` still counts as seen.
+    Stale { days: u64 },
+}
+
+/// The limit for `channel` (`"stable"`, `"nightly"`).
+pub fn max_age(channel: &str) -> u64 {
+    if channel == "stable" { STABLE_MAX_AGE } else { NIGHTLY_MAX_AGE }
+}
+
+/// Judges a feed's stamp against the highest `seq` this install took for
+/// the channel before, at `now` (Unix seconds). A feed without a `seq` or a
+/// `signed_at` passes that check, as feeds did before them; a clock behind
+/// the signer's makes nothing stale.
+pub fn freshness(stamp: Stamp, highest: Option<u64>, now: u64, max_age: u64) -> Freshness {
+    if let (Some(seq), Some(highest)) = (stamp.seq, highest)
+        && seq < highest
+    {
+        return Freshness::Replayed { seq, highest };
+    }
+    match stamp.signed_at {
+        Some(signed_at) if now.saturating_sub(signed_at) > max_age => {
+            Freshness::Stale { days: (now - signed_at) / (24 * 3600) }
+        }
+        _ => Freshness::Fresh,
+    }
+}
+
+/// What the channel's highest `seq` becomes after a feed that wasn't
+/// [`Freshness::Replayed`].
+pub fn highest_after(stamp: Stamp, highest: Option<u64>) -> Option<u64> {
+    match (stamp.seq, highest) {
+        (Some(seq), Some(highest)) => Some(seq.max(highest)),
+        (seq, highest) => seq.or(highest),
+    }
 }
 
 /// A signing key: two 32-byte seeds, one per algorithm, kept as a single
@@ -373,6 +456,90 @@ mod tests {
         }
         assert!(SigningKey::generate("has space").is_err());
         assert!(SigningKey::generate("").is_err());
+    }
+
+    const DAY: u64 = 24 * 3600;
+    const NOW: u64 = 1_800_000_000;
+
+    #[test]
+    fn a_stamp_is_read_from_the_feed_and_old_feeds_have_none() {
+        let stamped = r#"{"schema":1,"seq":1799999000,"signed_at":1799999001,"later":"ignored"}"#;
+        assert_eq!(Stamp::of(stamped), Stamp { seq: Some(1_799_999_000), signed_at: Some(1_799_999_001) });
+        assert_eq!(Stamp::of(FEED), Stamp::default());
+        // Not whole seconds, or not a feed: as if missing.
+        assert_eq!(Stamp::of(r#"{"seq":"12","signed_at":-1}"#), Stamp::default());
+        assert_eq!(Stamp::of(r#"{"seq":1.5}"#), Stamp::default());
+        assert_eq!(Stamp::of("[1,2]"), Stamp::default());
+        assert_eq!(Stamp::of(""), Stamp::default());
+    }
+
+    #[test]
+    fn the_stamp_is_signed_with_the_feed() {
+        let (key, ed, ml) = key("k1");
+        let keys = [PublicKeys { id: "k1", ed25519: &ed, ml_dsa_65: &ml }];
+        let feed = format!("{{\"schema\":1,\"seq\":{NOW},\"signed_at\":{NOW}}}\n");
+        let envelope = key.seal(&feed).unwrap();
+        let opened = open_with(envelope.as_bytes(), &keys).unwrap();
+        assert_eq!(Stamp::of(&opened).seq, Some(NOW));
+        // Moving the stamp forward breaks the signatures.
+        let moved = rewrite(&envelope, "feed", feed.replace(&NOW.to_string(), &(NOW + 1).to_string()).into());
+        assert_eq!(open_with(&moved, &keys), Err(Error::BadSignature));
+    }
+
+    #[test]
+    fn a_feed_older_than_one_already_taken_is_a_replay() {
+        let stamp = |seq| Stamp { seq: Some(seq), signed_at: Some(seq) };
+        assert_eq!(
+            freshness(stamp(NOW - 10), Some(NOW), NOW, NIGHTLY_MAX_AGE),
+            Freshness::Replayed { seq: NOW - 10, highest: NOW }
+        );
+        // The same feed again (an unchanged feed, checked again) and newer ones are news.
+        assert_eq!(freshness(stamp(NOW), Some(NOW), NOW, NIGHTLY_MAX_AGE), Freshness::Fresh);
+        assert_eq!(freshness(stamp(NOW + 5), Some(NOW), NOW, NIGHTLY_MAX_AGE), Freshness::Fresh);
+        // Nothing taken before: anything goes.
+        assert_eq!(freshness(stamp(1), None, NOW, u64::MAX), Freshness::Fresh);
+    }
+
+    #[test]
+    fn a_feed_signed_too_long_ago_is_stale_not_an_error() {
+        let signed = |at| Stamp { seq: Some(at), signed_at: Some(at) };
+        assert_eq!(max_age("stable"), STABLE_MAX_AGE);
+        assert_eq!(max_age("nightly"), NIGHTLY_MAX_AGE);
+        // A stable feed sits for months.
+        assert_eq!(freshness(signed(NOW - 179 * DAY), None, NOW, max_age("stable")), Freshness::Fresh);
+        assert_eq!(
+            freshness(signed(NOW - 181 * DAY), None, NOW, max_age("stable")),
+            Freshness::Stale { days: 181 }
+        );
+        assert_eq!(freshness(signed(NOW - 59 * DAY), None, NOW, max_age("nightly")), Freshness::Fresh);
+        assert_eq!(
+            freshness(signed(NOW - 61 * DAY), None, NOW, max_age("nightly")),
+            Freshness::Stale { days: 61 }
+        );
+        // A clock behind the signer's: signed "in the future" is fresh.
+        assert_eq!(freshness(signed(NOW + DAY), None, NOW, max_age("nightly")), Freshness::Fresh);
+        // A replay is said before staleness.
+        assert_eq!(
+            freshness(signed(NOW - 200 * DAY), Some(NOW), NOW, max_age("stable")),
+            Freshness::Replayed { seq: NOW - 200 * DAY, highest: NOW }
+        );
+    }
+
+    #[test]
+    fn an_unstamped_feed_is_read_as_before() {
+        assert_eq!(freshness(Stamp::default(), Some(NOW), NOW, NIGHTLY_MAX_AGE), Freshness::Fresh);
+        assert_eq!(freshness(Stamp::default(), None, NOW, NIGHTLY_MAX_AGE), Freshness::Fresh);
+        // And it doesn't forget the highest seen.
+        assert_eq!(highest_after(Stamp::default(), Some(NOW)), Some(NOW));
+        assert_eq!(highest_after(Stamp::default(), None), None);
+    }
+
+    #[test]
+    fn the_highest_seq_only_grows() {
+        let seq = |seq| Stamp { seq: Some(seq), signed_at: None };
+        assert_eq!(highest_after(seq(NOW), None), Some(NOW));
+        assert_eq!(highest_after(seq(NOW + 1), Some(NOW)), Some(NOW + 1));
+        assert_eq!(highest_after(seq(NOW - 1), Some(NOW)), Some(NOW));
     }
 
     #[test]

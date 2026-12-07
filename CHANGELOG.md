@@ -589,6 +589,10 @@ change things that need a step from you, and its notes say so.
   first and longer each time up to six hours, while the others carry on, and after a few tries one
   notice says some items couldn't be saved. A photo whose size changed after the phone listed it
   (edited since, say) is now saved instead of counting as a failure.
+- **An old update feed can't be served again.** Each signed feed now says when it was signed. The
+  apps remember the newest feed they read for each channel and refuse an older one, and a feed
+  signed long ago (180 days on Stable, 60 on Nightly) counts as no update known rather than an
+  error. Feeds without this are read as before, and 0.1.6 ignores it.
 - **A narrow Now playing never cuts off its Phone / PC switch.** With every button showing in its
   header, the switch was cut off under them. When it gets tight, **Play on phone** and the artwork
   colours button now step aside first. Thanks to [@liqianlong441](https://github.com/liqianlong441)

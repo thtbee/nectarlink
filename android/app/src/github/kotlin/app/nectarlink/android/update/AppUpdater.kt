@@ -47,7 +47,9 @@ import java.security.MessageDigest
  * Updates from GitHub releases: checks the channel's signed feed (a small JSON
  * file per channel, see the PC app's `feed.rs`), and installs a newer signed APK
  * after checking it against the SHA-256 the feed lists. A feed only counts once
- * its signatures hold against the keys built into the app.
+ * its signatures hold against the keys built into the app. It also says when it
+ * was signed (`seq`, `signed_at`): a feed older than one already taken for its
+ * channel is refused, and one signed too long ago reads as "no update known".
  * Android only installs it over this app when it's signed with the same
  * key, so only release builds update themselves (debug builds are signed
  * differently).
@@ -94,6 +96,21 @@ class AppUpdater(context: Context) {
         companion object {
             fun parse(key: String?): Channel? = entries.firstOrNull { it.key == key }
         }
+    }
+
+    /** When a feed was signed, in Unix seconds; feeds from before stamps have neither. */
+    internal data class Stamp(val seq: Long?, val signedAt: Long?)
+
+    /** What a feed's stamp says about it (the same rules as `nectarlink-feed-signature`). */
+    internal sealed interface Freshness {
+        /** News: read it, and keep its `seq` as the channel's highest. */
+        data object Fresh : Freshness
+
+        /** Older than a feed already taken for the channel: refused. */
+        data class Replayed(val seq: Long, val highest: Long) : Freshness
+
+        /** Signed longer ago than the channel's limit: no update known. Its `seq` still counts. */
+        data class Stale(val days: Long) : Freshness
     }
 
     sealed interface State {
@@ -333,7 +350,30 @@ class AppUpdater(context: Context) {
         } finally {
             connection.disconnect()
         }
-        return checkedFeed(JSONObject(body), channel)
+        return takeFeed(channel, checkedFeed(JSONObject(body), channel))
+    }
+
+    /**
+     * The feed if it's news, or null (with a log line) when it's older than one
+     * already taken for the channel (served again) or was signed too long ago.
+     * Neither fails the check. A feed from before stamps is taken as before.
+     */
+    private fun takeFeed(channel: Channel, feed: JSONObject): JSONObject? {
+        val seqKey = "$FEED_SEQ${channel.key}"
+        val highest = if (prefs.contains(seqKey)) prefs.getLong(seqKey, 0) else null
+        val stamp = stampOf(feed)
+        val verdict = freshness(stamp, highest, System.currentTimeMillis() / 1000, maxAgeSeconds(channel))
+        if (verdict is Freshness.Replayed) {
+            Log.w(TAG, "refused the ${channel.key} feed: seq ${verdict.seq} is older than ${verdict.highest}")
+            return null
+        }
+        val after = highestAfter(stamp, highest)
+        if (after != null && after != highest) prefs.edit { putLong(seqKey, after) }
+        if (verdict is Freshness.Stale) {
+            Log.i(TAG, "the ${channel.key} feed was signed ${verdict.days} days ago; no update known")
+            return null
+        }
+        return feed
     }
 
     /** Whether this app may install apps (the user allows it once, in Settings). */
@@ -654,6 +694,13 @@ class AppUpdater(context: Context) {
         private const val RELEASE_DOWNLOADS = "https://github.com/thtbee/nectarlink/releases/download/"
         private const val NOTES = "https://github.com/thtbee/nectarlink/"
         private const val FEED_SCHEMA = 1
+        /** The highest `seq` taken per channel: `feedSeq.<channel>`. */
+        private const val FEED_SEQ = "feedSeq."
+        private const val DAY_SECONDS = 24L * 3600
+        /** How long a stable feed stays news: releases can be months apart. */
+        internal const val STABLE_MAX_AGE = 180 * DAY_SECONDS
+        /** How long a nightly feed stays news. */
+        internal const val NIGHTLY_MAX_AGE = 60 * DAY_SECONDS
         private const val MAX_FEED = 64 * 1024
         private const val UPDATE_CHANNEL = "channel"
         private const val LAST_CHECK = "lastCheck"
@@ -757,6 +804,36 @@ class AppUpdater(context: Context) {
                 }
             }
             return feed.put("files", kept)
+        }
+
+        /** The stamp in a feed: whole, non-negative seconds only, anything else counts as missing. */
+        internal fun stampOf(feed: JSONObject): Stamp {
+            fun seconds(value: Any?): Long? = when (value) {
+                is Int -> value.toLong()
+                is Long -> value
+                else -> null
+            }?.takeIf { it >= 0 }
+            return Stamp(seconds(feed.opt("seq")), seconds(feed.opt("signed_at")))
+        }
+
+        internal fun maxAgeSeconds(channel: Channel): Long = if (channel == Channel.Stable) STABLE_MAX_AGE else NIGHTLY_MAX_AGE
+
+        /**
+         * Judges a stamp against the highest `seq` taken for the channel before, at
+         * `now`. A feed without a `seq` or `signed_at` passes that check; a clock
+         * behind the signer's makes nothing stale.
+         */
+        internal fun freshness(stamp: Stamp, highest: Long?, now: Long, maxAge: Long): Freshness {
+            if (stamp.seq != null && highest != null && stamp.seq < highest) return Freshness.Replayed(stamp.seq, highest)
+            val signedAt = stamp.signedAt ?: return Freshness.Fresh
+            return if (now - signedAt > maxAge) Freshness.Stale((now - signedAt) / DAY_SECONDS) else Freshness.Fresh
+        }
+
+        /** The channel's highest `seq` after a feed that wasn't a replay. */
+        internal fun highestAfter(stamp: Stamp, highest: Long?): Long? = when {
+            stamp.seq == null -> highest
+            highest == null -> stamp.seq
+            else -> maxOf(stamp.seq, highest)
         }
 
         /** The feed's build as an update, if it's newer than `current` and has an APK. */

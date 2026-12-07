@@ -17,7 +17,8 @@
 //! ```
 //!
 //! `seal` reads the key from `FEED_SIGNING_KEY` and refuses one that isn't
-//! pinned, so the apps can always open what it writes. `open` checks a signed
+//! pinned, so the apps can always open what it writes, and a feed without a
+//! current `seq` and `signed_at`, so the apps can tell it from an older one. `open` checks a signed
 //! feed against the pinned keys and prints the feed.
 
 use std::{
@@ -27,7 +28,7 @@ use std::{
     process::ExitCode,
 };
 
-use nectarlink_feed_signature::{PINNED, PublicKeys, SigningKey, open, open_with};
+use nectarlink_feed_signature::{PINNED, PublicKeys, SigningKey, Stamp, open, open_with};
 
 const KEY_VARIABLE: &str = "FEED_SIGNING_KEY";
 
@@ -97,6 +98,7 @@ fn seal(feed: &Path, out: &Path) -> Result<(), String> {
         return Err(format!("the key \"{}\" isn't pinned, so the apps would refuse what it signs", key.id()));
     }
     let text = fs::read_to_string(feed).map_err(|e| format!("{}: {e}", feed.display()))?;
+    check_stamp(Stamp::of(&text), unix_now())?;
     let envelope = key.seal(&text).map_err(|e| e.to_string())?;
     // Opened again the way the apps will, before it's published.
     let opened = open_with(envelope.as_bytes(), &[own]).map_err(|e| e.to_string())?;
@@ -108,9 +110,48 @@ fn seal(feed: &Path, out: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// How far a feed's `signed_at` may be from the signer's clock: it's written
+/// moments before it's signed.
+const STAMP_SLACK: u64 = 24 * 3600;
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// The feed says when it's signed (write-feed.py), so the apps can refuse
+/// it served again later; one without that, or written long ago, isn't
+/// signed.
+fn check_stamp(stamp: Stamp, now: u64) -> Result<(), String> {
+    let (Some(_), Some(signed_at)) = (stamp.seq, stamp.signed_at) else {
+        return Err("the feed has no \"seq\" and \"signed_at\"; write it with write-feed.py".into());
+    };
+    if signed_at.abs_diff(now) > STAMP_SLACK {
+        return Err(format!("the feed says it's signed at {signed_at}, but it's {now} now"));
+    }
+    Ok(())
+}
+
 fn open_file(envelope: &Path) -> Result<(), String> {
     let bytes = fs::read(envelope).map_err(|e| format!("{}: {e}", envelope.display()))?;
     let feed = open(&bytes).map_err(|e| e.to_string())?;
     print!("{feed}");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_feed_stamped_just_now_is_signed() {
+        let now = 1_800_000_000;
+        let stamp = |seq, signed_at| Stamp { seq, signed_at };
+        assert!(check_stamp(stamp(Some(now), Some(now)), now).is_ok());
+        assert!(check_stamp(stamp(Some(now), Some(now - 600)), now).is_ok());
+        assert!(check_stamp(stamp(None, Some(now)), now).is_err());
+        assert!(check_stamp(stamp(Some(now), None), now).is_err());
+        assert!(check_stamp(stamp(None, None), now).is_err());
+        assert!(check_stamp(stamp(Some(now), Some(now - 2 * STAMP_SLACK)), now).is_err());
+        assert!(check_stamp(stamp(Some(now), Some(now + 2 * STAMP_SLACK)), now).is_err());
+    }
 }
