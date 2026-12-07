@@ -564,6 +564,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A phone that keeps reporting its wallpaper colours no longer sends the wallpaper over and over.**
+  Some phones, Samsung's among them, report the wallpaper's colours as changed again and again,
+  and each report made the phone read, encode and send the picture for the PC's Home anew, which
+  used data and battery with nothing in use. It now reads it again only when the wallpaper changes.
 - **The Send clipboard tile opens NectarLink on a long press and says when no PC is connected.**
   Long-pressing it in Quick Settings opens the app, and it reads **Not connected** under its name
   while no PC is (Android 10+). Thanks to [@m-uvex](https://github.com/m-uvex)

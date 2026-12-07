@@ -18,6 +18,7 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.WindowManager
@@ -63,16 +64,40 @@ class PhoneWallpaper(
     }
 
     private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = changedSoon()
+        override fun onReceive(context: Context, intent: Intent) {
+            // A new wallpaper for sure: follow it and remember which it is.
+            seenId = wallpaperId()
+            followedAt = SystemClock.elapsedRealtime()
+            changedSoon()
+        }
     }
+
+    // Some phones (Samsung's wallpaper host among them) report the colours as
+    // changed again and again with the same wallpaper, and each report would
+    // read, encode and send the picture anew. Colours count only when the
+    // wallpaper's ID moved, or now and then in case a host keeps its ID.
+    private var seenId: Int? = null
+    private var followedAt = 0L
 
     private val colorsListener = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
         WallpaperManager.OnColorsChangedListener { _, which ->
-            if ((which and WallpaperManager.FLAG_SYSTEM) != 0) changedSoon()
+            if ((which and WallpaperManager.FLAG_SYSTEM) == 0) return@OnColorsChangedListener
+            val id = wallpaperId()
+            val now = SystemClock.elapsedRealtime()
+            if (colorsChangeCounts(id, seenId, now, followedAt)) {
+                seenId = id
+                followedAt = now
+                changedSoon()
+            }
         }
     } else {
         null
     }
+
+    private fun wallpaperId(): Int? = runCatching {
+        context.getSystemService(WallpaperManager::class.java)?.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+            ?.takeIf { it >= 0 }
+    }.getOrNull()
 
     /** Watches for a new home-screen wallpaper (on the main thread). */
     fun start() {
@@ -110,6 +135,20 @@ class PhoneWallpaper(
 
     companion object {
         private const val TAG = "PhoneWallpaper"
+
+        /** How often a colours report with the same wallpaper ID still counts. */
+        internal const val COLORS_FALLBACK_MS = 10 * 60 * 1000L
+
+        /**
+         * Whether a colours-changed report should read the wallpaper again: when its ID
+         * changed (or is first seen), or, with the same or an unreadable ID, at most every
+         * [COLORS_FALLBACK_MS].
+         */
+        internal fun colorsChangeCounts(idNow: Int?, idSeen: Int?, nowMs: Long, followedAtMs: Long): Boolean = when {
+            followedAtMs == 0L -> true
+            idNow != null && idNow != idSeen -> true
+            else -> nowMs - followedAtMs >= COLORS_FALLBACK_MS
+        }
 
         /**
          * Samsung One UI's system wallpaper host: wraps ordinary static Gallery

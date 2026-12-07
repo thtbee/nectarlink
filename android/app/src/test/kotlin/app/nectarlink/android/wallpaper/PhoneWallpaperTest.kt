@@ -136,4 +136,21 @@ class PhoneWallpaperTest {
         assertEquals(780, maxOf(PhoneWallpaper.MAX_WIDTH, PhoneWallpaper.MAX_HEIGHT))
         assertEquals("wallpaper.send", PhoneWallpaper.CAPABILITY)
     }
+
+    @Test
+    fun `colour reports with the same wallpaper read it again only now and then`() {
+        val fallback = PhoneWallpaper.COLORS_FALLBACK_MS
+        // The first report always counts.
+        assertTrue(PhoneWallpaper.colorsChangeCounts(7, null, 1_000L, 0L))
+        // The same wallpaper reported again and again, as some phones do: ignored...
+        assertFalse(PhoneWallpaper.colorsChangeCounts(7, 7, 2_000L, 1_000L))
+        assertFalse(PhoneWallpaper.colorsChangeCounts(7, 7, fallback, 1_000L))
+        // ...until the fallback has passed.
+        assertTrue(PhoneWallpaper.colorsChangeCounts(7, 7, 1_000L + fallback, 1_000L))
+        // A new wallpaper counts at once.
+        assertTrue(PhoneWallpaper.colorsChangeCounts(8, 7, 2_000L, 1_000L))
+        // An ID the phone won't give only counts at the fallback pace.
+        assertFalse(PhoneWallpaper.colorsChangeCounts(null, 7, 2_000L, 1_000L))
+        assertTrue(PhoneWallpaper.colorsChangeCounts(null, null, 1_000L + fallback, 1_000L))
+    }
 }
