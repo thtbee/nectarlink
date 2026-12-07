@@ -1,6 +1,6 @@
 # Cameras and Audio
 
-NectarLink lets your PC use your phone's cameras and audio hardware in four ways: streaming your phone's camera as a Windows webcam (`NectarLink Webcam`), snapping photos or scanning documents straight into your PC clipboard (**Continuity Camera**), playing your PC's system audio through your phone (**Phone as speaker**), and recording voice notes on your phone that land automatically on your PC (**Voice recorder**).
+NectarLink lets your PC use your phone's cameras and audio hardware in five ways: streaming your phone's camera as a Windows webcam (`NectarLink Webcam`), snapping photos or scanning documents straight into your PC clipboard (**Continuity Camera**), playing your PC's system audio through your phone (**Phone as speaker**), using your phone's microphone on the PC (**Phone as microphone**), and recording voice notes on your phone that land automatically on your PC (**Voice recorder**).
 
 <p align="center">
   <img src="images/webcam-live.png" alt="Camera and Audio settings on Windows showing a live webcam preview from the phone" width="760">
@@ -13,6 +13,7 @@ NectarLink lets your PC use your phone's cameras and audio hardware in four ways
 | **Phone as webcam** | `Standard` power level. Android **Camera** permission (`CAMERA`, requested when you start the webcam). **Webcam** switch on the phone's card in PC **Settings › Camera** (on by default). To use the camera inside third-party apps (Zoom, Teams, Meet, OBS, Windows Camera), click **Set up** next to **Virtual camera add-on** in PC **Settings › Camera** (one-time administrator prompt on Windows 11). |
 | **Continuity Camera (Take photo / Scan document)** | `Standard` power level. Android **Camera** permission. **Webcam** toggle enabled. |
 | **Phone as speaker (Stream PC audio to phone)** | `Standard` power level. **Media controls** switch on the phone's card in PC **Settings › Sound and media** (on by default). |
+| **Phone as microphone** | `Standard` power level. Android **Microphone** permission (`RECORD_AUDIO`, requested the first time). **Phone as microphone** switch on the phone's card in PC **Settings › Sound and media** (on by default). On Windows, a virtual audio cable such as VB-CABLE, so other apps can pick it as a microphone. |
 | **Voice recorder** | `Standard` power level. Android **Microphone** permission (`RECORD_AUDIO`, requested when you start recording). **Voice recordings** switch on the phone's card in PC **Settings › Files** (on by default). |
 
 ## Step-by-Step Use
@@ -96,7 +97,18 @@ To hear what your phone plays (music, videos, app sounds) through your PC's spea
 - Use **Volume** next to **Stop** in the phone's sharing banner to change the PC playback level. The chevron folds the slider, and the banner follows the PC's **Phone sound volume** slider and Android's cast volume.
 - Opening the phone's mirror window takes over, since that brings the sound with the picture. Turn it off on the PC, or tap **Stop** on the phone.
 
-### 4. Voice Recorder: Record on Phone, Save on PC
+### 4. Phone as Microphone
+
+Your phone's microphone can stand in for a PC microphone in calls, recordings and games.
+
+1. On the PC, open **Settings › Sound and media** and click **Start** next to **Phone as microphone**.
+2. On the phone, tap **Start** in the notification that asks. With **Start the camera and microphone without asking** on for that PC in the phone's **Settings › PCs** (`Elevated`), it starts right away. While it's on, the phone shows a notification with **Stop**.
+3. Pick the phone in the app that should hear it:
+   - **On Windows**, NectarLink doesn't add a microphone of its own yet. It plays the phone's sound into an output, and with no virtual audio cable that output is your speakers, so other apps don't see a new microphone. Install a virtual audio cable such as [VB-CABLE](https://vb-audio.com/Cable/) and restart the PC if its installer asks. NectarLink then plays into **CABLE Input** by itself, unless you picked another output under **Output**. In Zoom, Teams, Discord, OBS or Windows' **Settings › System › Sound › Input**, choose **CABLE Output** as the microphone. **Phone as microphone** says which output it plays into.
+   - **On Linux**, NectarLink adds a microphone named after your phone (`<phone> (NectarLink)`) through PipeWire or PulseAudio while it's on. Pick it in your app or in your desktop's sound settings.
+4. Use **Microphone volume** to make it louder or quieter, and **Stop** on the PC or the phone to end it.
+
+### 5. Voice Recorder: Record on Phone, Save on PC
 
 Use your phone's microphone to record voice notes, interviews, or meeting memos that transfer straight to your PC in the audio format you prefer:
 
@@ -114,6 +126,8 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 - **Stream PC audio to phone** (`Settings › Sound and media` on PC, default: **Off**): Streams real-time Windows system audio to your connected phone.
 - **Mute this PC while a phone plays its sound** (`Settings › Sound and media` on PC, Windows and Linux, default: **On**): Mutes the PC's speakers while a phone plays its sound and puts them back afterwards. On Linux it applies to **Play on phone** and **Sound on phone**, not to **Phone as speaker**.
 - **Media during calls** (`Settings › Calls` on PC, default: **Pause**): Pauses PC media, lowers this PC's volume, or does nothing while your phone rings or is in a call, and puts it back when the call ends. **Not for calls my phone keeps quiet** (default: **On**) leaves it alone while a call rings that Do Not Disturb, vibrate or silent keeps quiet on the phone.
+- **Phone as microphone** (`Settings › Sound and media` on PC): **Start** asks the phone for its microphone. **Output** picks where its sound plays: a virtual audio cable's input (picked by itself when there is one), or speakers to listen in.
+- **Microphone volume** (`Settings › Sound and media` on PC): How loud the phone's microphone plays. Phones come in quieter than a headset, so it starts at 150%.
 - **Virtual camera add-on** (`Settings › Camera` on PC): Registers or removes the Windows 11 `NectarLink Webcam` Media Foundation virtual camera.
 - **Phone** (`Settings › Camera` on PC, shown when multiple phones are paired): Selects which paired phone is used for the webcam.
 - **Camera** (`Settings › Camera` on PC, default: **Back**): Selects the **Back** or **Front** phone lens.

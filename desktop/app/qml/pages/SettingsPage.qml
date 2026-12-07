@@ -2965,8 +2965,11 @@ Item {
                             width: parent.width
                             iconPath: StrokeIcons.mic
                             title: qsTr("Phone as microphone")
+                            // Live into speakers: still say why apps don't see it (#1215).
                             description: PhoneMic.phase === "live"
-                                ? qsTr("Live from %1, playing into %2.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName)
+                                ? (PhoneMic.cable
+                                    ? qsTr("Live from %1, playing into %2.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName)
+                                    : qsTr("Live from %1, playing into %2. Other apps can pick it as a microphone once a virtual audio cable such as VB-CABLE is installed.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName))
                                 : PhoneMic.phase === "asking"
                                     ? qsTr("Tap Start on %1.").arg(PhoneMic.deviceName)
                                     : PhoneMic.cable

@@ -603,6 +603,11 @@ change things that need a step from you, and its notes say so.
   with and went out before the code was confirmed. Now each device sees a different one, sent
   only after the pairing is approved. Pairing a reinstalled device with one on 0.1.6 or older
   can leave its old entry behind once, to remove by hand.
+- **Phone as microphone says why other apps can't hear it yet.** On Windows it plays into a virtual
+  audio cable when there is one, and into the speakers when there isn't, where apps don't see a
+  microphone. While it's live into speakers, Settings now says a cable such as VB-CABLE is what
+  apps need, and the guide walks through it
+  ([#1215](https://github.com/thtbee/nectarlink/issues/1215)).
 - **WeChat notifications reach the PC.** WeChat marks its notifications as not for other devices,
   which Android means for watches, and the phone kept every one of them back. They now go to the PC
   like any other app's, and hiding WeChat on the PC still keeps them on the phone
