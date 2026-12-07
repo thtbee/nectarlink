@@ -15,8 +15,10 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
 import android.provider.Telephony
+import android.telephony.PhoneNumberUtils
 import android.telephony.SmsManager
 import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -29,6 +31,7 @@ import app.nectarlink.core.SmsPartData
 import app.nectarlink.core.SmsThread
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -97,7 +100,10 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                     // only, which Android keeps in the messaging app) aren't listed.
                     if (counted && !c.isNull(6) && c.getInt(6) == 0) continue
                     val id = c.getLong(0)
-                    val people = c.getString(2).orEmpty().split(' ').mapNotNull { it.toLongOrNull()?.let(addresses::get) }
+                    val listed = c.getString(2).orEmpty().split(' ').mapNotNull { it.toLongOrNull()?.let(addresses::get) }
+                    // A conversation whose people the store's address list lacks still has
+                    // messages that say who they're with (#1198).
+                    val people = SmsAddress.people(listed).ifEmpty { peopleFromMessages(id) }
                     if (people.isEmpty()) continue
                     val names = people.map { contacts.name(it).orEmpty() }
                     val snippet = c.getString(3)?.takeIf { it.isNotBlank() }
@@ -166,6 +172,31 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             null,
         )?.use { it.count.toUInt() } ?: 0u
 
+    /**
+     * A conversation's people from its messages, for one whose recipients aren't in the
+     * store's address list: the numbers its latest texts came from or went to, else its
+     * latest picture message's.
+     */
+    private fun peopleFromMessages(thread: Long): List<String> {
+        val texts = resolver.query(
+            Telephony.Sms.CONTENT_URI,
+            arrayOf(Telephony.Sms.ADDRESS),
+            "${Telephony.Sms.THREAD_ID} = ?",
+            arrayOf(thread.toString()),
+            "${Telephony.Sms.DATE} DESC",
+        )?.use { c -> buildList { while (size < PEOPLE_FROM_TEXTS && c.moveToNext()) add(c.getString(0)) } }.orEmpty()
+        SmsAddress.people(texts).takeIf { it.isNotEmpty() }?.let { return it }
+        val latest = resolver.query(
+            Telephony.Mms.CONTENT_URI,
+            arrayOf(Telephony.Mms._ID, Telephony.Mms.MESSAGE_BOX),
+            "${Telephony.Mms.THREAD_ID} = ?",
+            arrayOf(thread.toString()),
+            "${Telephony.Mms.DATE} DESC",
+        )?.use { c -> if (c.moveToFirst()) c.getLong(0) to (c.getInt(1) != Telephony.Mms.MESSAGE_BOX_INBOX) else null }
+            ?: return emptyList()
+        return SmsAddress.people(listOf(mmsAddress(latest.first, latest.second)))
+    }
+
     /** Recipient IDs (as conversations list them) to numbers. */
     private fun canonicalAddresses(): Map<Long, String> =
         resolver.query(Uri.parse("content://mms-sms/canonical-addresses"), arrayOf("_id", "address"), null, null, null)?.use { c ->
@@ -195,7 +226,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                         SmsMessage(
                             id = "sms:${c.getLong(0)}",
                             thread = thread.toString(),
-                            address = c.getString(1).orEmpty(),
+                            address = SmsAddress.clean(c.getString(1)),
                             body = c.getString(2).orEmpty(),
                             date = c.getLong(3),
                             outgoing = type != Telephony.Sms.MESSAGE_TYPE_INBOX,
@@ -276,7 +307,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         val parts = mutableListOf<SmsPart>()
         resolver.query(
             Uri.parse("content://mms/part"),
-            arrayOf("_id", "ct", "text"),
+            arrayOf("_id", "ct", "text", "chset"),
             "mid = ?",
             arrayOf(message.toString()),
             null,
@@ -284,14 +315,33 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             while (c.moveToNext()) {
                 val mime = c.getString(1).orEmpty()
                 when {
-                    mime == "text/plain" -> c.getString(2)?.let { if (text.isNotEmpty()) text.append('\n'); text.append(it) }
-                    mime == "application/smil" -> {}
+                    SmsAddress.isText(mime) -> {
+                        // A long text can be kept in the part's file instead of its column (#1198).
+                        val part = c.getString(2)?.takeIf { it.isNotEmpty() }
+                            ?: partText(c.getLong(0), if (c.isNull(3)) null else c.getInt(3))
+                        part?.takeIf { it.isNotEmpty() }?.let { if (text.isNotEmpty()) text.append('\n'); text.append(it) }
+                    }
+                    SmsAddress.isLayout(mime) -> {}
                     else -> parts += SmsPart(id = "mms-part:${c.getLong(0)}", mime = mime, size = 0u)
                 }
             }
         }
         return text.toString() to parts
     }
+
+    /** An MMS text part kept in its file, in its character set ([mib]); null when it can't be read. */
+    private fun partText(part: Long, mib: Int?): String? = runCatching {
+        resolver.openInputStream(Uri.parse("content://mms/part/$part"))?.use { input ->
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(8 * 1024)
+            while (out.size() < MAX_TEXT_PART_BYTES) {
+                val n = input.read(buffer, 0, minOf(buffer.size, MAX_TEXT_PART_BYTES - out.size()))
+                if (n < 0) break
+                out.write(buffer, 0, n)
+            }
+            String(out.toByteArray(), SmsAddress.charsetOf(mib))
+        }
+    }.getOrNull()
 
     /** Who sent an MMS (received), or its first recipient (sent). */
     private fun mmsAddress(message: Long, outgoing: Boolean): String {
@@ -302,7 +352,12 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             "type = ?",
             arrayOf(type.toString()),
             null,
-        )?.use { if (it.moveToFirst()) it.getString(0) else null }.orEmpty()
+        )?.use { c ->
+            // The first real address: a sent message's own can be a stand-in for nobody.
+            var found = ""
+            while (found.isEmpty() && c.moveToNext()) found = SmsAddress.clean(c.getString(0))
+            found
+        }.orEmpty()
     }
 
     fun part(id: String): SmsPartData? = guarded(null) {
@@ -372,23 +427,59 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         fallback
     }
 
-    /** Contact names and photos, looked up once per number. */
+    /**
+     * Contact names and photos, looked up once per address: a number in each way it can be
+     * written (as stored, international, national, #1198), work-profile contacts too where
+     * the phone lets them show, and email addresses by email.
+     */
     private inner class Contacts {
         private val allowed = granted(context, Manifest.permission.READ_CONTACTS)
         private val found = HashMap<String, Pair<String?, String?>>()
+        private val country by lazy { countryIso(context) }
 
-        private fun lookup(number: String): Pair<String?, String?> = found.getOrPut(number) {
+        private fun lookup(address: String): Pair<String?, String?> = found.getOrPut(address) {
             if (!allowed) return@getOrPut null to null
-            val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
-            runCatching {
-                resolver.query(
-                    uri,
-                    arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME, ContactsContract.PhoneLookup.PHOTO_THUMBNAIL_URI),
-                    null,
-                    null,
-                    null,
-                )?.use { c: Cursor -> if (c.moveToFirst()) c.getString(0) to c.getString(1) else null }
-            }.getOrNull() ?: (null to null)
+            val kind = SmsAddress.kind(address)
+            if (kind == SmsAddress.Kind.EMAIL) return@getOrPut emailLookup(address) ?: (null to null)
+            val e164 = if (kind == SmsAddress.Kind.NUMBER) {
+                runCatching { PhoneNumberUtils.formatNumberToE164(address, country) }.getOrNull()
+            } else {
+                null
+            }
+            val national = e164?.let { runCatching { PhoneNumberUtils.formatNumber(it, country) }.getOrNull() }
+            SmsAddress.lookupForms(address, e164, national).firstNotNullOfOrNull(::phoneLookup) ?: (null to null)
+        }
+
+        /** The contact with [number], work profile included where allowed; null when none. */
+        private fun phoneLookup(number: String): Pair<String?, String?>? = query(
+            listOf(ContactsContract.PhoneLookup.ENTERPRISE_CONTENT_FILTER_URI, ContactsContract.PhoneLookup.CONTENT_FILTER_URI),
+            number,
+            arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME, ContactsContract.PhoneLookup.PHOTO_THUMBNAIL_URI),
+        )
+
+        /** The contact with this email address; null when none. */
+        private fun emailLookup(email: String): Pair<String?, String?>? = query(
+            listOf(
+                ContactsContract.CommonDataKinds.Email.ENTERPRISE_CONTENT_LOOKUP_URI,
+                ContactsContract.CommonDataKinds.Email.CONTENT_LOOKUP_URI,
+            ),
+            email,
+            arrayOf(ContactsContract.Data.DISPLAY_NAME, ContactsContract.Data.PHOTO_THUMBNAIL_URI),
+        )
+
+        /**
+         * Name and photo of the first contact under the first of [bases] that answers for
+         * [key]; the next base only when one fails (a phone without the work-profile one).
+         */
+        private fun query(bases: List<Uri>, key: String, columns: Array<String>): Pair<String?, String?>? {
+            for (base in bases) {
+                val answer = runCatching {
+                    resolver.query(Uri.withAppendedPath(base, Uri.encode(key)), columns, null, null, null)
+                        ?.use { c: Cursor -> if (c.moveToFirst()) c.getString(0) to c.getString(1) else null }
+                }
+                if (answer.isSuccess) return answer.getOrNull()?.takeIf { !it.first.isNullOrBlank() }
+            }
+            return null
         }
 
         fun name(number: String): String? = lookup(number).first
@@ -418,6 +509,10 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         private val WATCHED_URIS = listOf("content://mms-sms/", "content://sms", "content://mms")
         /** Conversations looked through to find one's people. */
         private const val THREAD_LOOKUP = 200
+        /** Latest texts looked through for a conversation's people when the address list lacks them. */
+        private const val PEOPLE_FROM_TEXTS = 20
+        /** Most of an MMS text part read from its file. */
+        private const val MAX_TEXT_PART_BYTES = 64 * 1024
         private const val MAX_PART_BYTES = 900 * 1024
         private const val MAX_PHOTO_BYTES = 16 * 1024
         private const val MMS_CACHE_DIR = "mms"
@@ -440,6 +535,18 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
         fun canRead(context: Context) = granted(context, Manifest.permission.READ_SMS)
+
+        /**
+         * The country numbers are written for here, as an ISO code ("US"): the SIM's, else
+         * the network's, else the phone's language region. Needs no permission.
+         */
+        private fun countryIso(context: Context): String {
+            val telephony = runCatching { context.getSystemService(TelephonyManager::class.java) }.getOrNull()
+            val iso = runCatching { telephony?.simCountryIso }.getOrNull()?.takeIf { it.isNotBlank() }
+                ?: runCatching { telephony?.networkCountryIso }.getOrNull()?.takeIf { it.isNotBlank() }
+                ?: Locale.getDefault().country
+            return iso.uppercase(Locale.ROOT)
+        }
 
         /**
          * A message's id as the PC has it (`sms:12` for a text, `mms:7` for a picture message): whether

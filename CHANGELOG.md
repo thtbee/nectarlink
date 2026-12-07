@@ -584,6 +584,13 @@ change things that need a step from you, and its notes say so.
   second, slightly darker card inside it, in every theme. Inside the phone card it keeps its glass
   panel. Thanks to [@jed84](https://github.com/jed84)
   ([#1172](https://github.com/thtbee/nectarlink/issues/1172)).
+- **Messages shows more names and fewer missing texts.** The phone now finds a texter's contact
+  however the number is written (with or without the country code, or stored as `tel:` or `sip:`
+  by the messaging app), includes work-profile contacts where the phone lets them show, and looks
+  up senders who text from an email address. Conversations whose people weren't in the phone's
+  address list are no longer left out, and picture messages whose text the phone keeps in a file
+  show that text instead of coming up empty
+  ([#1198](https://github.com/thtbee/nectarlink/issues/1198)).
 - **Moving a call's sound to the PC no longer flips straight back on phones that cut it off.** On
   some phones (a TECNO Spark 30 Pro, for one), **On PC** during a real call sent the sound back to
   the phone at once, while **Test call audio** worked. When the phone refuses or drops the way
