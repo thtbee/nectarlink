@@ -79,20 +79,14 @@ internal class NotificationReader(private val context: Context) {
 
     private fun shouldMirror(sbn: StatusBarNotification, live: NotificationLive?): Boolean {
         val n = sbn.notification
-        if (sbn.packageName == context.packageName) return false
-        val alwaysSkipped = Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_LOCAL_ONLY
-        if (n.flags and alwaysSkipped != 0) return false
-        // Media players get their own feature.
-        if (n.category == Notification.CATEGORY_TRANSPORT ||
-            n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION)
-        ) {
-            return false
-        }
-        if (live != null) return true
-        val ongoingSkipped = Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE
-        return sbn.isClearable &&
-            n.flags and ongoingSkipped == 0 &&
-            n.category != Notification.CATEGORY_PROGRESS
+        return mirrors(
+            own = sbn.packageName == context.packageName,
+            flags = n.flags,
+            category = n.category,
+            mediaSession = n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION),
+            live = live != null,
+            clearable = sbn.isClearable,
+        )
     }
 
     private fun extractLive(n: Notification): NotificationLive? {
@@ -554,6 +548,31 @@ internal class NotificationReader(private val context: Context) {
         const val MAX_CHIP_CHARS = 16
         const val MAX_SEGMENTS = 16
         const val MAX_POINTS = 16
+
+        /**
+         * Whether a notification goes to PCs. Group summaries repeat their
+         * children, media players have their own feature, and ongoing ones
+         * (a download, a running service) only while they're live updates.
+         *
+         * `FLAG_LOCAL_ONLY` doesn't keep one back (#1216): it asks not to be
+         * bridged to a watch, and WeChat marks its messages with it, so none
+         * of them reached the PC.
+         */
+        internal fun mirrors(
+            own: Boolean,
+            flags: Int,
+            category: String?,
+            mediaSession: Boolean,
+            live: Boolean,
+            clearable: Boolean,
+        ): Boolean {
+            if (own) return false
+            if (flags and Notification.FLAG_GROUP_SUMMARY != 0) return false
+            if (category == Notification.CATEGORY_TRANSPORT || mediaSession) return false
+            if (live) return true
+            val ongoingSkipped = Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE
+            return clearable && flags and ongoingSkipped == 0 && category != Notification.CATEGORY_PROGRESS
+        }
 
         internal fun canSenderReadUri(
             scheme: String?,

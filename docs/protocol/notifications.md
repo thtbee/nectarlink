@@ -221,8 +221,10 @@ notifications to a phone takes it too, so one cleared on the phone leaves the PC
 - Notifications are sent only to PCs the user allows (the `notifications`
   device toggle on the phone) and shown only from phones the user allows (the
   same toggle on the PC).
-- Apps that mark a notification as local-only (Android `FLAG_LOCAL_ONLY`) are
-  respected: such notifications are never sent.
+- A notification marked local-only (Android `FLAG_LOCAL_ONLY`) is sent like
+  any other. Android means it as "don't bridge this to a watch", not as
+  private, and some chat apps (WeChat) mark every message with it. Hiding the
+  app on the PC keeps its notifications on the phone.
 - An app the user hides on a PC stays on the phone: its notifications aren't
   sent to that PC at all (`notify.hide`).
 - Implementations **MUST NOT** log notification content (v0 §11).
