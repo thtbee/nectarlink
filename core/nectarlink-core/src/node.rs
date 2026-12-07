@@ -6522,11 +6522,10 @@ async fn apply_internet_services(shared: &Arc<Shared>) {
         stop_lan_discovery(shared);
     } else if shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
         && lock(&shared.lan_discovery).is_none()
+        && let Err(e) = start_lan_discovery(shared)
     {
-        if let Err(e) = start_lan_discovery(shared) {
-            tracing::warn!(error = %e, "LAN discovery isn't available yet; trying again");
-            retry_lan_discovery(shared);
-        }
+        tracing::warn!(error = %e, "LAN discovery isn't available yet; trying again");
+        retry_lan_discovery(shared);
     }
     let lookups = {
         let _switch = lock(&shared.mdns_switch);
