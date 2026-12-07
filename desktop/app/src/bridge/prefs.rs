@@ -497,6 +497,10 @@ pub mod qobject {
         /// Runs all enabled folder sync rules immediately.
         #[qinvokable]
         fn sync_folders_now(self: Pin<&mut Preferences>);
+        /// Settings' synced folders are showing: folder sync goes back to
+        /// looking every minute.
+        #[qinvokable]
+        fn folder_sync_shown(self: &Preferences);
         /// Adds a trigger-action automation rule.
         #[qinvokable]
         fn add_automation_rule(
@@ -2373,6 +2377,10 @@ impl qobject::Preferences {
     pub fn sync_folders_now(self: Pin<&mut Self>) {
         let _ = self;
         crate::folder_sync::trigger_sync_now();
+    }
+
+    pub fn folder_sync_shown(&self) {
+        crate::folder_sync::hurry_poller();
     }
 
     pub fn add_automation_rule(

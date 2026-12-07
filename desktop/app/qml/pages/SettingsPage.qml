@@ -362,6 +362,9 @@ Item {
                                  && page.Window.window.visibility !== Window.Minimized)
         if (page.active && (page.sectionShown("storage") || page.sectionShown("appearance")))
             AppController.refreshDataRetention()
+        // Synced folders on screen: folder sync looks every minute again.
+        if (page.active && page.sectionShown("files"))
+            Preferences.folderSyncShown()
     }
 
     function formatTrigger(t) {

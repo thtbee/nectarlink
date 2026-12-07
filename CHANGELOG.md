@@ -575,6 +575,14 @@ change things that need a step from you, and its notes say so.
   redaction.** `clean_message` previously replaced only the single unhyphenated code returned by
   `one_time_code` within 1 KiB, leaving codes like `482-913`, bare clipboard codes, additional
   codes in one message, and codes in longer text visible and searchable unless codes were allowed.
+- **A connected phone and PC send much less while nothing is happening.** The PC no longer reads
+  the phone's texts, calls and Home again each time the connection moves between Wi-Fi and the
+  internet, which on an unsteady link was every few seconds. A notification that keeps updating,
+  like a download's progress, no longer sends its picture and avatars again with every update when
+  they haven't changed (with the PC on this version too), and its silent updates go at most every
+  2 seconds. Folder sync asks the phone less often while there's nothing to sync, from every minute
+  down to every 10 minutes, and goes back to every minute when something changes. The phone also
+  no longer reads its wallpaper again just after the PC starts showing it.
 - **Photo backup stops downloading a photo it can't save over and over.** When an item couldn't be
   saved, the backup asked the phone for it again straight away, for as long as it kept failing,
   using data and battery with nothing to show for it. An item that fails now waits, a minute at

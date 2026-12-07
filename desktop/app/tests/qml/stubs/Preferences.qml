@@ -76,6 +76,7 @@ QtObject {
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }
+    function folderSyncShown() {}
     // Apps pinned to the top of the Apps page (#477), by device.
     property int pinsRevision: 0
     property var pins: ({})
