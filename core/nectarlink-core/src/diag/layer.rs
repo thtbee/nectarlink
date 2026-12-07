@@ -10,16 +10,22 @@
 //!   `name=<hidden>`, so a new log line that carries a name, a message or a
 //!   file can't leak it by accident;
 //! - from other libraries (iroh and so on), text fields are hidden too,
-//!   except errors that are plain I/O errors, written as their kind and OS
-//!   code (`io:AddrNotAvailable/os10049`).
+//!   errors included, except an error that is (or comes from) an OS error,
+//!   written as its kind and OS code (`io:AddrNotAvailable/os10049`). An
+//!   error given as text (`error = %e` or `?e`) counts as one when its text
+//!   carries the OS code, as `(os error 10049)` or `Os { code: 10049, .. }`.
 //!
 //! All text written, the message included, goes through [`redact::text`]
 //! first. The message is meant to be fixed text; one that's built from
 //! values is still written, minus folders and addresses.
+//!
+//! [`RedactedLayer`] writes the same text to a platform log (logcat), which
+//! other apps and adb can read.
 
 use std::{
     error::Error,
     fmt::{self, Write as _},
+    io::Write as _,
     sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -28,7 +34,7 @@ use tracing::{
     Event, Level, Subscriber,
     field::{Field, Visit},
 };
-use tracing_subscriber::{Layer, layer::Context};
+use tracing_subscriber::{Layer, fmt::MakeWriter, layer::Context};
 
 use super::{redact, ring::RingLog};
 
@@ -80,20 +86,59 @@ impl RingLayer {
 
 impl<S: Subscriber> Layer<S> for RingLayer {
     fn on_event(&self, event: &Event<'_>, _ctx: Context<'_, S>) {
-        let meta = event.metadata();
         let mut line = String::with_capacity(128);
         write_time(&mut line, SystemTime::now());
-        let _ = write!(line, " {} {}:", level_letter(*meta.level()), meta.target());
-        let mut fields = Fields { ours: is_ours(meta.target()), message: None, rest: String::new() };
-        event.record(&mut fields);
-        if let Some(message) = fields.message {
-            line.push(' ');
-            line.push_str(&message);
-        }
-        line.push_str(&fields.rest);
+        let _ = write!(line, " {} ", level_letter(*event.metadata().level()));
+        write_event(&mut line, event);
         line.push('\n');
         self.ring.append(line.as_bytes());
     }
+}
+
+/// Writes events to a platform log (logcat on Android) as the activity log
+/// writes them, minus the time and level, which the platform log keeps
+/// itself: the same fields hidden and the same text redacted. Other apps
+/// with log access, and anyone with adb, can read a platform log.
+#[derive(Debug)]
+pub struct RedactedLayer<W> {
+    writer: W,
+}
+
+impl<W> RedactedLayer<W> {
+    /// Writes each event to a writer from `writer`, made for that event (so
+    /// one that sets the log priority from the level can).
+    pub fn new(writer: W) -> RedactedLayer<W> {
+        RedactedLayer { writer }
+    }
+}
+
+impl<S, W> Layer<S> for RedactedLayer<W>
+where
+    S: Subscriber,
+    W: for<'a> MakeWriter<'a> + 'static,
+{
+    fn on_event(&self, event: &Event<'_>, _ctx: Context<'_, S>) {
+        let mut line = String::with_capacity(128);
+        write_event(&mut line, event);
+        line.push('\n');
+        // Android's writer sends the line when it's dropped; flushing it as
+        // well would send it twice.
+        let _ = self.writer.make_writer_for(event.metadata()).write_all(line.as_bytes());
+    }
+}
+
+/// Writes `target: message fields` for `event`, with text fields hidden or
+/// redacted as the module docs say.
+fn write_event(line: &mut String, event: &Event<'_>) {
+    let target = event.metadata().target();
+    let _ = write!(line, "{target}:");
+    let mut fields = Fields { ours: is_ours(target), message: None, rest: String::new() };
+    event.record(&mut fields);
+    if let Some(message) = fields.message {
+        line.push(' ');
+        line.push_str(&message);
+    }
+    line.push_str(&fields.rest);
 }
 
 /// Whether `target` is NectarLink's own code, whose field names follow
@@ -120,8 +165,12 @@ struct Fields {
 
 impl Fields {
     fn shows_text(&self, field: &Field) -> bool {
-        let name = field.name();
-        if self.ours { SAFE_FIELDS.contains(&name) } else { name == "error" }
+        self.ours && SAFE_FIELDS.contains(&field.name())
+    }
+
+    /// Another library's error: written only as an OS error's kind and code.
+    fn their_error(&self, field: &Field) -> bool {
+        !self.ours && field.name() == "error"
     }
 
     fn push(&mut self, field: &Field, value: &str) {
@@ -143,16 +192,48 @@ impl Fields {
         } else if self.shows_text(field) {
             let value = redact::text(value);
             self.push(field, &value);
+        } else if self.their_error(field)
+            && let Some(code) = os_error_code(value)
+        {
+            self.push(field, &io_summary(&std::io::Error::from_raw_os_error(code)));
         } else {
             self.hidden(field);
         }
     }
 }
 
+/// `io:Kind/osN` for an I/O error, `io:Kind` when it has no OS code.
+fn io_summary(io: &std::io::Error) -> String {
+    let code = io.raw_os_error().map(|c| format!("/os{c}")).unwrap_or_default();
+    format!("io:{:?}{code}", io.kind())
+}
+
+/// The I/O error among `error`'s causes, if one is.
+fn io_cause<'a>(error: &'a (dyn Error + 'static)) -> Option<&'a std::io::Error> {
+    let mut cause = error.source();
+    while let Some(e) = cause {
+        if let Some(io) = e.downcast_ref::<std::io::Error>() {
+            return Some(io);
+        }
+        cause = e.source();
+    }
+    None
+}
+
+/// The OS error code an error's text carries: `(os error 10049)` at the end
+/// of an I/O error's Display, or `Os { code: 10049, .. }` in its Debug.
+fn os_error_code(text: &str) -> Option<i32> {
+    ["(os error ", "Os { code: "].iter().find_map(|marker| {
+        let (_, after) = text.rsplit_once(*marker)?;
+        let digits = after.split(|c: char| !c.is_ascii_digit() && c != '-').next()?;
+        digits.parse().ok()
+    })
+}
+
 impl Visit for Fields {
     fn record_debug(&mut self, field: &Field, value: &dyn fmt::Debug) {
         // `%x` arrives here too, written with its Display.
-        if field.name() == "message" || self.shows_text(field) {
+        if field.name() == "message" || self.shows_text(field) || self.their_error(field) {
             self.text(field, &format!("{value:?}"));
         } else {
             self.hidden(field);
@@ -165,10 +246,14 @@ impl Visit for Fields {
 
     fn record_error(&mut self, field: &Field, value: &(dyn Error + 'static)) {
         if let Some(io) = value.downcast_ref::<std::io::Error>() {
-            let code = io.raw_os_error().map(|c| format!("/os{c}")).unwrap_or_default();
-            self.push(field, &format!("io:{:?}{code}", io.kind()));
-        } else if self.ours && self.shows_text(field) {
+            self.push(field, &io_summary(io));
+        } else if self.shows_text(field) {
             self.text(field, &value.to_string());
+        } else if self.their_error(field)
+            && let Some(io) = io_cause(value)
+        {
+            // Another library's error that comes from an I/O error: only that.
+            self.push(field, &io_summary(io));
         } else {
             self.hidden(field);
         }
@@ -245,6 +330,50 @@ mod tests {
         fs::read_to_string(&ring.files()[0]).unwrap()
     }
 
+    /// What a [`RedactedLayer`] gives the platform log.
+    fn platform_logged(f: impl FnOnce()) -> String {
+        #[derive(Clone, Default)]
+        struct Captured(Arc<std::sync::Mutex<Vec<u8>>>);
+        impl std::io::Write for Captured {
+            fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(buf);
+                Ok(buf.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let captured = Captured::default();
+        let writer = captured.clone();
+        let subscriber = tracing_subscriber::registry().with(RedactedLayer::new(move || writer.clone()));
+        tracing::subscriber::with_default(subscriber, f);
+        String::from_utf8(captured.0.lock().unwrap().clone()).unwrap()
+    }
+
+    #[test]
+    fn the_platform_log_gets_the_activity_logs_redacted_text() {
+        let emit = || {
+            tracing::warn!(
+                target: "nectarlink_core::canary",
+                title = "CANARY-NOTE Mum",
+                peer = "ybndrfg8",
+                count = 3,
+                "posted to 203.0.113.77:53319"
+            );
+            tracing::warn!(target: "iroh::canary", path = "CANARY-THIRD-PARTY", "library line");
+        };
+        let platform = platform_logged(emit);
+        for marker in ["CANARY-", "Mum", "203.0.113.77"] {
+            assert!(!platform.contains(marker), "{marker} reached the platform log:\n{platform}");
+        }
+        assert!(platform.contains("title=<hidden>"), "{platform}");
+        assert!(platform.contains("peer=ybndrfg8 count=3"), "{platform}");
+        // The activity log's lines, without their time and level.
+        let ring = logged(emit);
+        let bodies: Vec<&str> = ring.lines().filter_map(|line| line.splitn(3, ' ').nth(2)).collect();
+        assert_eq!(platform.lines().collect::<Vec<_>>(), bodies);
+    }
+
     /// Personal details the way real code tends to log them by mistake: none
     /// may reach the file.
     #[test]
@@ -303,6 +432,48 @@ mod tests {
         assert!(out.contains("/os10049"), "{out}");
         assert!(out.contains("peer=<hidden>"), "{out}");
         assert!(out.contains("port=5353"), "{out}");
+    }
+
+    #[test]
+    fn other_libraries_errors_given_as_text_keep_only_the_os_error() {
+        #[derive(Debug)]
+        struct Wrapped(std::io::Error);
+        impl fmt::Display for Wrapped {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                write!(f, "CANARY-WRAPPED relay handshake failed")
+            }
+        }
+        impl Error for Wrapped {
+            fn source(&self) -> Option<&(dyn Error + 'static)> {
+                Some(&self.0)
+            }
+        }
+        let shown = "CANARY-DISPLAY can't bind to bees-pc.local: refused (os error 98)";
+        let io = std::io::Error::from_raw_os_error(2);
+        let wrapped = Wrapped(std::io::Error::from_raw_os_error(13));
+        let out = logged(|| {
+            tracing::warn!(target: "iroh::net", error = %shown, "bind failed");
+            tracing::warn!(target: "iroh::net", error = ?io, "open failed");
+            tracing::warn!(target: "iroh::net", error = %"CANARY-PLAIN no route to bee@example.com", "dial failed");
+            tracing::warn!(target: "iroh::net", error = "CANARY-STR certificate for DESKTOP-7QK2L1M", "tls failed");
+            tracing::warn!(target: "iroh::net", error = &wrapped as &(dyn Error + 'static), "relay failed");
+        });
+        assert!(!out.contains("CANARY-"), "{out}");
+        let lines: Vec<&str> = out.lines().collect();
+        assert_eq!(lines.len(), 5, "{out}");
+        assert!(lines[0].contains("bind failed error=io:") && lines[0].ends_with("/os98"), "{out}");
+        assert!(lines[1].contains("open failed error=io:") && lines[1].ends_with("/os2"), "{out}");
+        assert!(lines[2].ends_with("dial failed error=<hidden>"), "{out}");
+        assert!(lines[3].ends_with("tls failed error=<hidden>"), "{out}");
+        assert!(lines[4].contains("relay failed error=io:") && lines[4].ends_with("/os13"), "{out}");
+    }
+
+    #[test]
+    fn our_own_errors_keep_their_redacted_text() {
+        let out = logged(|| {
+            tracing::warn!(target: "nectarlink_core::x", error = %"can't reach the phone: timed out", "send failed");
+        });
+        assert!(out.contains("error=\"can't reach the phone: timed out\""), "{out}");
     }
 
     #[test]

@@ -3573,9 +3573,13 @@
         <translation>Не удалось отправить отчёт о сбое. Нажмите «Сначала посмотреть», чтобы отправить его иначе.</translation>
     </message>
     <message>
-        <location filename="../qml/components/CrashCard.qml" line="65"/>
         <source>A crash report helps fix it. It says where in NectarLink it happened and which versions you run, nothing personal.</source>
-        <translation>Отчёт о сбое помогает его исправить. В нём только то, где в NectarLink произошёл сбой и какие версии вы используете, ничего личного.</translation>
+        <translation type="vanished">Отчёт о сбое помогает его исправить. В нём только то, где в NectarLink произошёл сбой и какие версии вы используете, ничего личного.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/CrashCard.qml" line="65"/>
+        <source>A crash report helps fix it. It becomes a public issue on GitHub, with where in NectarLink it happened, your devices&apos; versions, systems and models, their checks and how features have been doing.</source>
+        <translation>Отчёт о сбое помогает его исправить. Он публикуется как открытый issue на GitHub: где в NectarLink произошёл сбой, версии, системы и модели ваших устройств, результаты их проверок и как работали функции.</translation>
     </message>
     <message>
         <location filename="../qml/components/CrashCard.qml" line="73"/>
@@ -8892,91 +8896,91 @@ What it needs
 <context>
     <name>IslandWindow</name>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="20"/>
-        <location filename="../qml/IslandWindow.qml" line="20"/>
+        <location filename="../qml/IslandWindow.qml" line="21"/>
+        <location filename="../qml/IslandWindow.qml" line="21"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="894"/>
+        <location filename="../qml/IslandWindow.qml" line="907"/>
         <source>Phone call</source>
         <translation>Звонок</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="897"/>
+        <location filename="../qml/IslandWindow.qml" line="910"/>
         <source>Transfer complete</source>
         <translation>Передача завершена</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="897"/>
+        <location filename="../qml/IslandWindow.qml" line="910"/>
         <source>Transfer failed</source>
         <translation>Ошибка передачи</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="900"/>
+        <location filename="../qml/IslandWindow.qml" line="913"/>
         <source>Transferring %1 file(s)…</source>
         <translation>Передача файлов: %1…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="903"/>
+        <location filename="../qml/IslandWindow.qml" line="916"/>
         <source>Now playing</source>
         <translation>Сейчас играет</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="909"/>
+        <location filename="../qml/IslandWindow.qml" line="922"/>
         <source>%1 phone notification(s)</source>
         <translation>Уведомления телефона: %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="911"/>
-        <location filename="../qml/IslandWindow.qml" line="955"/>
-        <location filename="../qml/IslandWindow.qml" line="964"/>
+        <location filename="../qml/IslandWindow.qml" line="924"/>
+        <location filename="../qml/IslandWindow.qml" line="968"/>
+        <location filename="../qml/IslandWindow.qml" line="977"/>
         <source>%1 waiting</source>
         <translation>Ожидает: %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="913"/>
+        <location filename="../qml/IslandWindow.qml" line="926"/>
         <source>Nectar Island · %1</source>
         <translation>Nectar Island · %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="914"/>
+        <location filename="../qml/IslandWindow.qml" line="927"/>
         <source>Nectar Island · Ready</source>
         <translation>Nectar Island · Готово</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="938"/>
+        <location filename="../qml/IslandWindow.qml" line="951"/>
         <source>Incoming call</source>
         <translation>Входящий вызов</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="942"/>
+        <location filename="../qml/IslandWindow.qml" line="955"/>
         <source>On hold</source>
         <translation>На удержании</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="944"/>
-        <location filename="../qml/IslandWindow.qml" line="1739"/>
+        <location filename="../qml/IslandWindow.qml" line="957"/>
+        <location filename="../qml/IslandWindow.qml" line="1753"/>
         <source>On PC</source>
         <translation>На ПК</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="944"/>
+        <location filename="../qml/IslandWindow.qml" line="957"/>
         <source>On phone</source>
         <translation>На телефоне</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="945"/>
+        <location filename="../qml/IslandWindow.qml" line="958"/>
         <source>Mic off</source>
         <translation>Микрофон выкл.</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="945"/>
+        <location filename="../qml/IslandWindow.qml" line="958"/>
         <source>Mic on</source>
         <translation>Микрофон вкл.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="971"/>
+        <location filename="../qml/IslandWindow.qml" line="984"/>
         <source>%1 · %n notification(s)</source>
         <translation>
             <numerusform>%1 · %n уведомление</numerusform>
@@ -8985,12 +8989,12 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1739"/>
+        <location filename="../qml/IslandWindow.qml" line="1753"/>
         <source>Back to phone</source>
         <translation>Вернуть на телефон</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1776"/>
+        <location filename="../qml/IslandWindow.qml" line="1790"/>
         <source>Switch to the next player</source>
         <translation>Переключиться на следующий плеер</translation>
     </message>
@@ -8999,42 +9003,42 @@ What it needs
         <translation type="vanished">Идёт разговор</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="959"/>
+        <location filename="../qml/IslandWindow.qml" line="972"/>
         <source>This PC</source>
         <translation>Этот ПК</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="959"/>
+        <location filename="../qml/IslandWindow.qml" line="972"/>
         <source>Phone</source>
         <translation>Телефон</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="969"/>
+        <location filename="../qml/IslandWindow.qml" line="982"/>
         <source>Click to view in NectarLink</source>
         <translation>Нажмите, чтобы открыть в NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="976"/>
+        <location filename="../qml/IslandWindow.qml" line="989"/>
         <source>Will send when %1 is back</source>
         <translation>Отправится, когда %1 вернётся</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="977"/>
+        <location filename="../qml/IslandWindow.qml" line="990"/>
         <source>Will send when connected</source>
         <translation>Отправится при подключении</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="979"/>
+        <location filename="../qml/IslandWindow.qml" line="992"/>
         <source>Live calls, transfers &amp; media</source>
         <translation>Вызовы, передачи и медиа в реальном времени</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1859"/>
+        <location filename="../qml/IslandWindow.qml" line="1873"/>
         <source>Hide media</source>
         <translation>Скрыть медиа</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1884"/>
+        <location filename="../qml/IslandWindow.qml" line="1898"/>
         <source>Transfer options</source>
         <translation>Параметры передачи</translation>
     </message>
@@ -10212,28 +10216,74 @@ What it needs
 <context>
     <name>MessagesPage</name>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="199"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="222"/>
         <source>Attach image or voice note</source>
         <translation>Прикрепить изображение или голосовую заметку</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="201"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="224"/>
         <source>Media (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>Медиа (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="202"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="225"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</source>
         <translation>Изображения (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="203"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="226"/>
         <source>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>Аудио (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="329"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1108"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="365"/>
+        <source>Mark %n as read</source>
+        <translation>
+            <numerusform>Отметить %n как прочитанную</numerusform>
+            <numerusform>Отметить %n как прочитанные</numerusform>
+            <numerusform>Отметить %n как прочитанные</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="365"/>
+        <source>Mark as read</source>
+        <translation>Отметить как прочитанную</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="369"/>
+        <source>Archive %n conversation(s)</source>
+        <translation>
+            <numerusform>Отправить %n переписку в архив</numerusform>
+            <numerusform>Отправить %n переписки в архив</numerusform>
+            <numerusform>Отправить %n переписок в архив</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="369"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="417"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="847"/>
+        <source>Archive</source>
+        <translation>В архив</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
+        <source>Unarchive %n conversation(s)</source>
+        <translation>
+            <numerusform>Вернуть %n переписку из архива</numerusform>
+            <numerusform>Вернуть %n переписки из архива</numerusform>
+            <numerusform>Вернуть %n переписок из архива</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="416"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="855"/>
+        <source>Unarchive</source>
+        <translation>Вернуть из архива</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="391"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1321"/>
         <source>Mark %n messages as unread</source>
         <translation>
             <numerusform>Отметить %n сообщение непрочитанным</numerusform>
@@ -10242,149 +10292,154 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="385"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="457"/>
         <source>Today</source>
         <translation>Сегодня</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="386"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="612"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="458"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="685"/>
         <source>Yesterday</source>
         <translation>Вчера</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="635"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="708"/>
         <source>Text from your PC</source>
         <translation>Сообщения с ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="636"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="709"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 не подключён</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="637"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="710"/>
         <source>Messages are off for %1</source>
         <translation>Сообщения отключены для %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="638"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="711"/>
         <source>Allow texting on %1</source>
         <translation>Разрешите сообщения на %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="639"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="712"/>
         <source>Couldn&apos;t load messages</source>
         <translation>Не удалось загрузить сообщения</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="647"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="720"/>
         <source>Pair your phone to read and send texts.</source>
         <translation>Свяжите телефон, чтобы читать и отправлять сообщения.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="648"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="721"/>
         <source>Connect %1 to view messages.</source>
         <translation>Подключите %1, чтобы видеть сообщения.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="649"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="722"/>
         <source>Enable Messages in Settings.</source>
         <translation>Включите «Сообщения» в настройках.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="650"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="723"/>
         <source>Grant SMS permission on %1.</source>
         <translation>Дайте разрешение на SMS на %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="651"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="724"/>
         <source>Unable to load messages.</source>
         <translation>Не удалось загрузить сообщения.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="657"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="730"/>
         <source>Try again</source>
         <translation>Повторить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="686"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="759"/>
         <source>Conversations</source>
         <translation>Переписки</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="696"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="769"/>
         <source>New message (Ctrl+N)</source>
         <translation>Новое сообщение (Ctrl+N)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="707"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="780"/>
         <source>Refresh</source>
         <translation>Обновить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="718"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="720"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="791"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="793"/>
         <source>Mark all as read</source>
         <translation>Отметить все как прочитанные</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="719"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="792"/>
         <source>Mark all %1 conversations as read</source>
         <translation>Отметить все переписки из %1 как прочитанные</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="815"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="906"/>
         <source>Search conversations</source>
         <translation>Поиск переписок</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="825"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="916"/>
         <source>Search</source>
         <translation>Поиск</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="836"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="927"/>
         <source>Clear search</source>
         <translation>Очистить поиск</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="909"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1044"/>
+        <source>Archived (%1)</source>
+        <translation>В архиве (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
         <source>No conversations match.</source>
         <translation>Нет подходящих переписок.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="909"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
         <source>No conversations yet.</source>
         <translation>Переписок пока нет.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="960"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1173"/>
         <source>Drop image to attach (MMS)</source>
         <translation>Бросьте изображение, чтобы прикрепить (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="966"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1179"/>
         <source>PNG, JPEG, WebP, GIF, or BMP up to 900 KB</source>
         <translation>PNG, JPEG, WebP, GIF или BMP до 900 КБ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="976"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1189"/>
         <source>Select a conversation</source>
         <translation>Выберите переписку</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="991"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1204"/>
         <source>Back to conversations (Esc)</source>
         <translation>К перепискам (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1057"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1270"/>
         <source>Call %1</source>
         <translation>Позвонить %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1057"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1270"/>
         <source>Call</source>
         <translation>Позвонить</translation>
     </message>
@@ -10393,68 +10448,68 @@ What it needs
         <translation type="vanished">Удалить переписку с ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1135"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1348"/>
         <source>To</source>
         <translation>Кому</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1260"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1473"/>
         <source>Name or phone number</source>
         <translation>Имя или номер телефона</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1264"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1477"/>
         <source>Up to %1 people in a group text</source>
         <translation>До %1 человек в групповом сообщении</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1458"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1671"/>
         <source>No mirrored messages yet</source>
         <translation>Пока нет сообщений из уведомлений</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1459"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1672"/>
         <source>No messages</source>
         <translation>Нет сообщений</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1509"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1722"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · Отправлено как MMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1519"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1732"/>
         <source>Remove attachment</source>
         <translation>Удалить вложение</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1583"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1796"/>
         <source>Attach image (MMS)</source>
         <translation>Прикрепить изображение (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1609"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1822"/>
         <source>Sending from %1. Switch SIM</source>
         <translation>Отправка с %1. Сменить SIM</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1641"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1854"/>
         <source>Reply in %1</source>
         <translation>Ответить в %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1642"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1680"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1855"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1893"/>
         <source>Text message</source>
         <translation>Сообщение</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1671"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1884"/>
         <source>Replies are available while the notification is active on your phone</source>
         <translation>Ответить можно, пока уведомление есть на телефоне</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1673"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1886"/>
         <source>Reply in %1…</source>
         <translation>Ответить в %1…</translation>
     </message>
@@ -10463,17 +10518,17 @@ What it needs
         <translation type="vanished">Групповые сообщения пока нельзя отправлять с ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1677"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1890"/>
         <source>Add a caption (optional)…</source>
         <translation>Добавьте подпись (необязательно)…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1692"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1905"/>
         <source>Send</source>
         <translation>Отправить</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="1710"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1923"/>
         <source>%1 characters · %n text(s)</source>
         <translation>
             <numerusform>%1 символов · %n сообщение</numerusform>
@@ -10482,120 +10537,120 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2021"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2234"/>
         <source>Open image attachment</source>
         <translation>Открыть вложенное изображение</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2093"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2306"/>
         <source>Voice note</source>
         <translation>Голосовая заметка</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2099"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2312"/>
         <source> · Click to play</source>
         <translation> · Нажмите, чтобы воспроизвести</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2099"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2312"/>
         <source> · Loading…</source>
         <translation> · Загрузка…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2122"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2335"/>
         <source>Attachment (open it on the phone)</source>
         <translation>Вложение (откройте его на телефоне)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2217"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2430"/>
         <source>Not sent</source>
         <translation>Не отправлено</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2218"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2431"/>
         <source>Sending…</source>
         <translation>Отправка…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="328"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1097"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2233"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="390"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1310"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2446"/>
         <source>Copy text</source>
         <translation>Копировать текст</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2251"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2464"/>
         <source>Copied</source>
         <translation>Скопировано</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2251"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2464"/>
         <source>Copy code %1</source>
         <translation>Копировать код %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2284"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2497"/>
         <source>Image attachment</source>
         <translation>Вложенное изображение</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2291"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2504"/>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2327"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2540"/>
         <source>Open externally</source>
         <translation>Открыть в другом приложении</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2321"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2534"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2390"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2603"/>
         <source>Attach from</source>
         <translation>Прикрепить из</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2403"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2616"/>
         <source>From this computer</source>
         <translation>С этого компьютера</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2404"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2617"/>
         <source>From the phone</source>
         <translation>С телефона</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="233"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="256"/>
         <source>Save picture</source>
         <translation>Сохранить изображение</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="106"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="110"/>
         <source>SMS</source>
         <translation>SMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="235"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="258"/>
         <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
         <translation>Изображения (*.jpg *.jpeg *.png *.gif *.webp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="235"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="258"/>
         <source>All files (*)</source>
         <translation>Все файлы (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="308"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="326"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="363"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="388"/>
         <source>Select</source>
         <translation>Выбрать</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="309"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="367"/>
         <source>Mark %n as unread</source>
         <translation>
             <numerusform>Отметить %n как непрочитанную</numerusform>
@@ -10604,16 +10659,16 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="309"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="329"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="350"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="764"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1108"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="367"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="391"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="415"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="837"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1321"/>
         <source>Mark as unread</source>
         <translation>Отметить как непрочитанную</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="312"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="374"/>
         <source>Delete %n conversation(s)</source>
         <translation>
             <numerusform>Удалить %n переписку</numerusform>
@@ -10622,16 +10677,16 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="312"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="351"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="772"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1116"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2534"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="374"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="418"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="863"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1329"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2747"/>
         <source>Delete</source>
         <translation>Удалить</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="328"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="390"/>
         <source>Copy text of %n messages</source>
         <translation>
             <numerusform>Копировать текст %n сообщения</numerusform>
@@ -10644,7 +10699,7 @@ What it needs
         <translation type="vanished">Отметить переписку как непрочитанную</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="332"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
         <source>Delete %n messages</source>
         <translation>
             <numerusform>Удалить %n сообщение</numerusform>
@@ -10653,30 +10708,30 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="332"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
         <source>Delete message</source>
         <translation>Удалить сообщение</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="349"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1048"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="414"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1261"/>
         <source>Select messages</source>
         <translation>Выбрать сообщения</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="731"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="804"/>
         <source>Select conversations (or Ctrl+click)</source>
         <translation>Выбрать переписки (или Ctrl+щелчок)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="747"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1081"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="820"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1294"/>
         <source>Cancel selection (Esc)</source>
         <translation>Отменить выбор (Esc)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="757"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1090"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="830"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1303"/>
         <source>%n selected</source>
         <translation>
             <numerusform>Выбрано: %n</numerusform>
@@ -10685,37 +10740,37 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1265"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1478"/>
         <source>Update NectarLink on the phone to text a group</source>
         <translation>Обновите NectarLink на телефоне, чтобы писать группе</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1675"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1888"/>
         <source>Update NectarLink on the phone to reply to a group</source>
         <translation>Обновите NectarLink на телефоне, чтобы ответить группе</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1679"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1892"/>
         <source>Group text (MMS)</source>
         <translation>Групповое сообщение (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2336"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2549"/>
         <source>Share</source>
         <translation>Поделиться</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2343"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2556"/>
         <source>Save as…</source>
         <translation>Сохранить как…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2353"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2566"/>
         <source>Copy image</source>
         <translation>Копировать изображение</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2474"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2687"/>
         <source>Delete %n conversation(s)?</source>
         <translation>
             <numerusform>Удалить %n переписку?</numerusform>
@@ -10724,7 +10779,7 @@ What it needs
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2475"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2688"/>
         <source>Delete %n message(s)?</source>
         <translation>
             <numerusform>Удалить %n сообщение?</numerusform>
@@ -10733,62 +10788,62 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2482"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2695"/>
         <source>Choose where to delete. Deleting on the phone can&apos;t be undone.</source>
         <translation>Выберите, где удалить. Удаление на телефоне нельзя отменить.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2483"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2696"/>
         <source>Removes them from this PC. They stay on your phone.</source>
         <translation>Они будут удалены с этого ПК. На телефоне они останутся.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2484"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2697"/>
         <source>Removes it from this PC. It stays on your phone.</source>
         <translation>Будет удалено с этого ПК. На телефоне останется.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2495"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2708"/>
         <source>Delete here and on the phone</source>
         <translation>Удалить здесь и на телефоне</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2504"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2717"/>
         <source>Also deletes it from your phone&apos;s messages. This can&apos;t be undone.</source>
         <translation>Также удаляет из сообщений на вашем телефоне. Это нельзя отменить.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2511"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2724"/>
         <source>Remove from this PC only</source>
         <translation>Удалить только с этого ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2519"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2732"/>
         <source>It stays on your phone.</source>
         <translation>Остаётся на вашем телефоне.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2528"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2741"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1064"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1277"/>
         <source>More</source>
         <translation>Ещё</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1186"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1399"/>
         <source>Remove %1</source>
         <translation>Удалить %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1262"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1475"/>
         <source>Add another recipient</source>
         <translation>Добавить ещё получателя</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1275"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1488"/>
         <source>Add recipient</source>
         <translation>Добавить получателя</translation>
     </message>
@@ -12060,57 +12115,57 @@ What it needs
 <context>
     <name>NowPlaying</name>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="444"/>
-        <location filename="../qml/components/NowPlaying.qml" line="512"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1406"/>
+        <location filename="../qml/components/NowPlaying.qml" line="454"/>
+        <location filename="../qml/components/NowPlaying.qml" line="522"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1418"/>
         <source>This PC</source>
         <translation>Этот ПК</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="444"/>
-        <location filename="../qml/components/NowPlaying.qml" line="465"/>
-        <location filename="../qml/components/NowPlaying.qml" line="495"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1407"/>
+        <location filename="../qml/components/NowPlaying.qml" line="454"/>
+        <location filename="../qml/components/NowPlaying.qml" line="475"/>
+        <location filename="../qml/components/NowPlaying.qml" line="505"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1419"/>
         <source>Phone</source>
         <translation>Телефон</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="541"/>
+        <location filename="../qml/components/NowPlaying.qml" line="551"/>
         <source>PC</source>
         <translation>ПК</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="139"/>
-        <location filename="../qml/components/NowPlaying.qml" line="559"/>
-        <location filename="../qml/components/NowPlaying.qml" line="672"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1403"/>
+        <location filename="../qml/components/NowPlaying.qml" line="569"/>
+        <location filename="../qml/components/NowPlaying.qml" line="684"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1415"/>
         <source>Now playing</source>
         <translation>Сейчас играет</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="588"/>
+        <location filename="../qml/components/NowPlaying.qml" line="600"/>
         <source>Play on %1</source>
         <translation>Воспроизвести на %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="602"/>
+        <location filename="../qml/components/NowPlaying.qml" line="614"/>
         <source>Artwork color sync is on (click to turn off)</source>
         <translation>Цвета по обложке включены (нажмите, чтобы выключить)</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="603"/>
+        <location filename="../qml/components/NowPlaying.qml" line="615"/>
         <source>Sync app colors &amp; blur to playing artwork</source>
         <translation>Подстраивать цвета и размытие приложения под обложку</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="631"/>
-        <location filename="../qml/components/NowPlaying.qml" line="835"/>
+        <location filename="../qml/components/NowPlaying.qml" line="643"/>
+        <location filename="../qml/components/NowPlaying.qml" line="847"/>
         <source>Compact player</source>
         <translation>Компактный плеер</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="631"/>
-        <location filename="../qml/components/NowPlaying.qml" line="835"/>
+        <location filename="../qml/components/NowPlaying.qml" line="643"/>
+        <location filename="../qml/components/NowPlaying.qml" line="847"/>
         <source>More controls</source>
         <translation>Ещё элементы управления</translation>
     </message>
@@ -12125,135 +12180,135 @@ What it needs
         <translation>Открыть приложение</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="630"/>
+        <location filename="../qml/components/NowPlaying.qml" line="642"/>
         <source>Hide volume</source>
         <translation>Скрыть громкость</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="630"/>
+        <location filename="../qml/components/NowPlaying.qml" line="642"/>
         <source>Show volume</source>
         <translation>Показать громкость</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="931"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1131"/>
+        <location filename="../qml/components/NowPlaying.qml" line="943"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1143"/>
         <source>Previous</source>
         <translation>Назад</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="943"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1144"/>
+        <location filename="../qml/components/NowPlaying.qml" line="955"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1156"/>
         <source>Pause</source>
         <translation>Пауза</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="943"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1144"/>
+        <location filename="../qml/components/NowPlaying.qml" line="955"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1156"/>
         <source>Play</source>
         <translation>Воспроизвести</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="953"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1154"/>
+        <location filename="../qml/components/NowPlaying.qml" line="965"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1166"/>
         <source>Next</source>
         <translation>Далее</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="977"/>
+        <location filename="../qml/components/NowPlaying.qml" line="989"/>
         <source>Playback position</source>
         <translation>Позиция воспроизведения</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1121"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1133"/>
         <source>Rewind 10 seconds</source>
         <translation>Назад на 10 секунд</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1164"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1176"/>
         <source>Forward 10 seconds</source>
         <translation>Вперёд на 10 секунд</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1185"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1197"/>
         <source>Unmute</source>
         <translation>Включить звук</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1185"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1197"/>
         <source>Mute</source>
         <translation>Выключить звук</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1280"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1312"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1292"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1324"/>
         <source>Phone speaker</source>
         <translation>Динамик телефона</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1280"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1312"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1292"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1324"/>
         <source>PC speaker</source>
         <translation>Динамик ПК</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1081"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1093"/>
         <source>Time shown: %1. Click to switch</source>
         <translation>Показано время: %1. Нажмите, чтобы переключить</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="141"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1421"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1433"/>
         <source>Playing</source>
         <translation>Воспроизводится</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="141"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1421"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1433"/>
         <source>Paused</source>
         <translation>На паузе</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1199"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1211"/>
         <source>Volume</source>
         <translation>Громкость</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="617"/>
+        <location filename="../qml/components/NowPlaying.qml" line="629"/>
         <source>Show one player</source>
         <translation>Показать один плеер</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="617"/>
+        <location filename="../qml/components/NowPlaying.qml" line="629"/>
         <source>Show all players</source>
         <translation>Показать все плееры</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1389"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1401"/>
         <source>Other players</source>
         <translation>Другие плееры</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1420"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1432"/>
         <source>%1 on %2</source>
         <translation>%1 (%2)</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1507"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1519"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1524"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1536"/>
         <source>Pause %1</source>
         <translation>Пауза: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1524"/>
+        <location filename="../qml/components/NowPlaying.qml" line="1536"/>
         <source>Play %1</source>
         <translation>Воспроизвести: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="685"/>
+        <location filename="../qml/components/NowPlaying.qml" line="697"/>
         <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
         <translation>Перетащите или нажмите Ctrl и стрелку, чтобы переместить.</translation>
     </message>
@@ -12587,32 +12642,33 @@ What it needs
         <translation>Зарегистрирована для Zoom, Teams и Meet.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="251"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="253"/>
         <source>One-time setup (admin required) for Zoom, Teams &amp; Meet.</source>
         <translation>Однократная настройка (нужны права администратора) для Zoom, Teams и Meet.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="264"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="266"/>
         <source>Set up</source>
         <translation>Настроить</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="272"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="274"/>
         <source>Ready</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="284"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="286"/>
         <source>Unlock this PC with the phone</source>
         <translation>Разблокировать этот ПК телефоном</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="285"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="252"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="287"/>
         <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
         <translation>Нужно, чтобы NectarLink был в папке по умолчанию, Program Files. Переустановите его туда, чтобы пользоваться этим; настройки и сопряжения сохранятся.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="295"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="297"/>
         <source>Nothing to set up on this PC.</source>
         <translation>На этом ПК ничего не нужно настраивать.</translation>
     </message>
@@ -15926,85 +15982,85 @@ What it needs
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6492"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6494"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5347"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5350"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5349"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5352"/>
         <source>Detailed log</source>
         <translation>Подробный журнал</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6449"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6451"/>
         <source>Live</source>
         <translation>В реальном времени</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6410"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6412"/>
         <source>Log</source>
         <translation>Журнал</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5348"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5350"/>
         <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
         <translation>Записывает больше о USB-кабеле, соединении и звуке звонков, чтобы найти причину сбоя. Имена, номера и сообщения никогда не записываются.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6471"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6473"/>
         <source>Nothing logged that matches.</source>
         <translation>Нет подходящих записей.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6442"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6444"/>
         <source>Only lines with…</source>
         <translation>Только строки с…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6486"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6488"/>
         <source>Open folder</source>
         <translation>Открыть папку</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6435"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6437"/>
         <source>Show only lines with</source>
         <translation>Показывать только строки с</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5360"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5362"/>
         <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
         <translation>Конец журнала этого приложения в реальном времени. Введите слово, чтобы видеть только строки с ним, например usb.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5359"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5361"/>
         <source>View the log</source>
         <translation>Открыть журнал</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5364"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5366"/>
         <source>View</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4828"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4831"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4830"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4833"/>
         <source>Hide from screen sharing</source>
         <translation>Скрывать при демонстрации экрана</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4829"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4831"/>
         <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
         <translation>Окна NectarLink, зеркалируемые экраны и всплывающие окна не попадают в демонстрацию экрана и на снимки экрана.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5146"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5149"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5148"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5151"/>
         <source>Clear photo thumbnails when disconnected</source>
         <translation>Очищать миниатюры фото при отключении</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5147"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5149"/>
         <source>Remove cached photo thumbnails from this PC as soon as a phone disconnects.</source>
         <translation>Удалять кэшированные миниатюры фото с этого ПК сразу после отключения телефона.</translation>
     </message>
@@ -16190,7 +16246,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="67"/>
         <location filename="../qml/pages/SettingsPage.qml" line="117"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4118"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4120"/>
         <source>Calls</source>
         <translation>Вызовы</translation>
     </message>
@@ -16332,166 +16388,166 @@ What it needs
         <translation>Связать новое устройство</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3294"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3378"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3296"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3380"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3297"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3299"/>
         <source>Hive</source>
         <translation>Hive</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3298"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3300"/>
         <source>Bloom</source>
         <translation>Bloom</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3299"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3301"/>
         <source>Glass</source>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3300"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3302"/>
         <source>Graphite</source>
         <translation>Graphite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3312"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3314"/>
         <source>Mode</source>
         <translation>Режим</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3315"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3379"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3899"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3317"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3381"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3901"/>
         <source>System</source>
         <translation>Система</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3316"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3318"/>
         <source>Light</source>
         <translation>Светлый</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3317"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4259"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3319"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4261"/>
         <source>Dark</source>
         <translation>Тёмный</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3424"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3982"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3426"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3984"/>
         <source>Color</source>
         <translation>Цвет</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3449"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3451"/>
         <source>Wallpaper</source>
         <translation>Обои</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3525"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3527"/>
         <source>AMOLED</source>
         <translation>AMOLED</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3533"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3741"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3745"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3535"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3743"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3747"/>
         <source>Pure black (AMOLED)</source>
         <translation>Чёрный (AMOLED)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3560"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3591"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3562"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3593"/>
         <source>Media artwork</source>
         <translation>Обложка трека</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3698"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3707"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3700"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3709"/>
         <source>Animated comb</source>
         <translation>Анимированные соты</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3702"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3704"/>
         <source>Still while animations are off in system settings.</source>
         <translation>Не двигаются, пока анимации выключены в системных настройках.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3701"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3703"/>
         <source>Still while animations are off in Windows.</source>
         <translation>Не двигаются, пока анимации выключены в Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3704"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3706"/>
         <source>Still while energy saver is on.</source>
         <translation>Не двигаются, пока включена экономия энергии.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3705"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3707"/>
         <source>The honeycomb breathes and pulses.</source>
         <translation>Соты дышат и пульсируют.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3742"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3744"/>
         <source>Pitch-black #000000 surfaces.</source>
         <translation>Абсолютно чёрные (#000000) поверхности.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3777"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3784"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3779"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3786"/>
         <source>Mica backdrop</source>
         <translation>Фон Mica</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3779"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3781"/>
         <source>Tint window with desktop wallpaper.</source>
         <translation>Подкрашивать окно цветом обоев рабочего стола.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3780"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3782"/>
         <source>Only on Windows 11.</source>
         <translation>Только в Windows 11.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3891"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6185"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3893"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6187"/>
         <source>Language</source>
         <translation>Язык</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3894"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3896"/>
         <source>NectarLink follows the system unless you pick one.</source>
         <translation>NectarLink следует языку системы, если вы не выберете другой.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3893"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3895"/>
         <source>NectarLink follows Windows unless you pick one.</source>
         <translation>NectarLink следует языку Windows, если вы не выберете другой.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3381"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3902"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3383"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3904"/>
         <source>More</source>
         <translation>Ещё</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3932"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3935"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3937"/>
         <source>Start with Windows</source>
         <translation>Запускать вместе с Windows</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3932"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3935"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3934"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3937"/>
         <source>Start at login</source>
         <translation>Запускать при входе</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3933"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3935"/>
         <source>Launch in the tray when you sign in.</source>
         <translation>Запускаться в трее при входе в систему.</translation>
     </message>
@@ -16505,13 +16561,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="301"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4063"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4068"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4065"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4070"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4066"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4068"/>
         <source>Top-screen pill for calls, transfers &amp; media.</source>
         <translation>Плашка вверху экрана для вызовов, передач и медиа.</translation>
     </message>
@@ -16527,27 +16583,27 @@ What it needs
         <translation type="vanished">Сообщать, когда батарея телефона разряжена или заряжена.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4107"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4109"/>
         <source>Island triggers</source>
         <translation>Когда показывать Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4110"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4112"/>
         <source>Choose when the top pill appears.</source>
         <translation>Выберите, когда появляется плашка вверху.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4119"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4121"/>
         <source>Transfers</source>
         <translation>Передачи</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4120"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4122"/>
         <source>Media</source>
         <translation>Медиа</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4121"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4123"/>
         <source>Alerts</source>
         <translation>Оповещения</translation>
     </message>
@@ -16628,7 +16684,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1125"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6604"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6606"/>
         <source>Unpair</source>
         <translation>Отвязать</translation>
     </message>
@@ -16659,26 +16715,26 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1836"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5018"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5447"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5545"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5558"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5571"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5607"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5621"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5635"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5020"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5449"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5547"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5560"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5573"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5609"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5623"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5637"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="301"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2911"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2914"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2913"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2916"/>
         <source>Stream PC audio to phone</source>
         <translation>Передавать звук ПК на телефон</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2912"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2914"/>
         <source>Listen to PC audio through your phone.</source>
         <translation>Слушать звук ПК через телефон.</translation>
     </message>
@@ -16700,7 +16756,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="169"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2962"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2964"/>
         <source>Phone as microphone</source>
         <translation>Телефон как микрофон</translation>
     </message>
@@ -16725,7 +16781,7 @@ What it needs
         <translation type="vanished">Claude Code, Codex, Cursor и другие</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5643"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5645"/>
         <source>Support NectarLink</source>
         <translation>Поддержать NectarLink</translation>
     </message>
@@ -16753,12 +16809,12 @@ What it needs
         <translation>Разрешить этому телефону просматривать и скачивать общие файлы ПК через мобильные данные.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3301"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3303"/>
         <source>Fluent</source>
         <translation>Fluent</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3328"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3330"/>
         <source>App size</source>
         <translation>Размер приложения</translation>
     </message>
@@ -16807,42 +16863,42 @@ What it needs
         <translation>Пока не в macOS.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5686"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5689"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5688"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5691"/>
         <source>Keep phone screen off</source>
         <translation>Держать экран телефона выключенным</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5687"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5689"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
         <translation>Показ экрана и окна приложений запускаются с выключенным экраном этого телефона. Нужен Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5713"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5715"/>
         <source>Beside this PC</source>
         <translation>Рядом с этим ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5717"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5719"/>
         <source>Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>Переместите мышь за этот край экрана, чтобы пользоваться ею на этом телефоне и печатать на нём. Верните её обратно или нажмите Ctrl+Alt+Esc, чтобы вернуться. Нужен Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3685"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4018"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5720"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3687"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4020"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5722"/>
         <source>Off</source>
         <translation>Выкл.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4224"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5721"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4226"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5723"/>
         <source>Left</source>
         <translation>Слева</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4226"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5722"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4228"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5724"/>
         <source>Right</source>
         <translation>Справа</translation>
     </message>
@@ -16883,51 +16939,51 @@ What it needs
         <translation>Плавнее</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2964"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2966"/>
         <source>Live from %1, playing into %2.</source>
         <translation>Прямо с %1, воспроизводится в %2.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2966"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2968"/>
         <source>Tap Start on %1.</source>
         <translation>Нажмите «Начать» на %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2968"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2970"/>
         <source>Plays into %1, so apps can pick its other end as a microphone.</source>
         <translation>Воспроизводится в %1, чтобы приложения могли выбрать его другой конец как микрофон.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2969"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2971"/>
         <source>Plays into %1. To use it as a microphone in other apps, install a virtual audio cable such as VB-CABLE.</source>
         <translation>Воспроизводится в %1. Чтобы использовать его как микрофон в других приложениях, установите виртуальный аудиокабель, например VB-CABLE.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2975"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2977"/>
         <source>Output</source>
         <translation>Выход</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2985"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5532"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2987"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5534"/>
         <source>Start</source>
         <translation>Начать</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2985"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3027"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2987"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3029"/>
         <source>Stop</source>
         <translation>Остановить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2994"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3002"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2996"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3004"/>
         <source>Microphone volume</source>
         <translation>Громкость микрофона</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2995"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3003"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2997"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3005"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
@@ -16943,27 +16999,27 @@ What it needs
         <translation>Зарегистрирована для Zoom, Teams и Meet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2595"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2597"/>
         <source>One-time setup (admin required) for Zoom, Teams &amp; Meet.</source>
         <translation>Однократная настройка (нужны права администратора) для Zoom, Teams и Meet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2614"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3259"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2616"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3261"/>
         <source>Ready</source>
         <translation>Готово</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2146"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2622"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4769"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2624"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4771"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="200"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2570"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2622"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2624"/>
         <source>Set up</source>
         <translation>Настроить</translation>
     </message>
@@ -16973,7 +17029,7 @@ What it needs
         <translation>Ассистенты, которые используют ваши устройства</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5596"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5598"/>
         <source>Community</source>
         <translation>Сообщество</translation>
     </message>
@@ -16983,7 +17039,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="304"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5527"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5529"/>
         <source>Report a problem</source>
         <translation>Сообщить о проблеме</translation>
     </message>
@@ -17014,27 +17070,27 @@ What it needs
         <translation>Нет настроек, подходящих под «%1».</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3974"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3976"/>
         <source>Tray icon</source>
         <translation>Значок в трее</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3976"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3978"/>
         <source>One color turns white or black to match the taskbar.</source>
         <translation>Одноцветный становится белым или чёрным под цвет панели задач.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3979"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3981"/>
         <source>One color takes the panel&apos;s colors where the desktop recolors tray icons, as KDE Plasma does.</source>
         <translation>Одноцветный значок берёт цвета панели там, где рабочий стол перекрашивает значки в трее, как KDE Plasma.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3983"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3985"/>
         <source>One color</source>
         <translation>Одноцветный</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4220"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4222"/>
         <source>Island position</source>
         <translation>Положение Island</translation>
     </message>
@@ -17043,44 +17099,44 @@ What it needs
         <translation type="vanished">Где плашка находится вверху экрана.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4225"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4227"/>
         <source>Center</source>
         <translation>По центру</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4255"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4257"/>
         <source>Island look</source>
         <translation>Вид Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4241"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4244"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4243"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4246"/>
         <source>Keep out of the way</source>
         <translation>Не мешать</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4242"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4244"/>
         <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
         <translation>Если под плашкой окно, она уменьшается, а нажатия проходят в окно. Задержите на ней указатель, чтобы вернуть её. Скрыта за полноэкранными приложениями, кроме звонков.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4256"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4258"/>
         <source>Always dark, or light and dark with the app.</source>
         <translation>Всегда тёмный или светлый и тёмный, как приложение.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4260"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4262"/>
         <source>Like the app</source>
         <translation>Как приложение</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4294"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4297"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4296"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4299"/>
         <source>This PC&apos;s players too</source>
         <translation>И плееры этого ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4295"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4297"/>
         <source>Also show music and videos playing on this PC. With more than one, a button switches between them.</source>
         <translation>Показывает и музыку и видео, которые играют на этом ПК. Если их несколько, кнопка переключает между ними.</translation>
     </message>
@@ -17224,91 +17280,91 @@ What it needs
         <translation>Вдвое меньше кадров: бережёт батарею телефона и слабый Wi-Fi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2942"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2944"/>
         <source>Phone sound buffer</source>
         <translation>Буфер звука телефона</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2943"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2945"/>
         <source>If phone sound on this PC skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.</source>
         <translation>Если звук телефона на этом ПК прерывается в загруженной Wi-Fi, больший буфер сгладит его ценой небольшой задержки.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2946"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2948"/>
         <source>Low</source>
         <translation>Низкий</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2947"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2949"/>
         <source>Medium</source>
         <translation>Средний</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2948"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2950"/>
         <source>High</source>
         <translation>Высокий</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2633"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2635"/>
         <source>Phone</source>
         <translation>Телефон</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="74"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2654"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2656"/>
         <source>Camera</source>
         <translation>Камера</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2657"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2659"/>
         <source>Back</source>
         <translation>Задняя</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2658"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2660"/>
         <source>Front</source>
         <translation>Фронтальная</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2668"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2670"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2672"/>
         <source>Mirror image</source>
         <translation>Зеркальное отображение</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2483"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2679"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2681"/>
         <source>Resolution</source>
         <translation>Разрешение</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2695"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2698"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2697"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2700"/>
         <source>Torch on with the back camera</source>
         <translation>Фонарик с задней камерой</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2696"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2698"/>
         <source>Turns the phone&apos;s torch on when the webcam starts with the back camera.</source>
         <translation>Включает фонарик телефона, когда веб-камера запускается с задней камерой.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2724"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2726"/>
         <source>Preview · %1</source>
         <translation>Превью · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2725"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2727"/>
         <source>Pair a phone to use its camera as a webcam</source>
         <translation>Свяжите телефон, чтобы использовать его камеру как веб-камеру</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2736"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2738"/>
         <source>Stop webcam</source>
         <translation>Остановить веб-камеру</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2737"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2739"/>
         <source>Start webcam</source>
         <translation>Запустить веб-камеру</translation>
     </message>
@@ -17483,11 +17539,11 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2068"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4364"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4441"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4514"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4591"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4659"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4366"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4443"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4516"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4593"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4661"/>
         <source>Reset</source>
         <translation>Сбросить</translation>
     </message>
@@ -17594,68 +17650,68 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="304"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4355"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4357"/>
         <source>Command palette</source>
         <translation>Палитра команд</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4356"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4358"/>
         <source>Open from any app.</source>
         <translation>Открывается из любого приложения.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4403"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4405"/>
         <source>Command palette shortcut</source>
         <translation>Сочетание для палитры команд</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="304"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4432"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4434"/>
         <source>File shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4433"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4435"/>
         <source>Toggle screen-edge shelf.</source>
         <translation>Показать или скрыть Shelf у края экрана.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4480"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4482"/>
         <source>Shelf shortcut</source>
         <translation>Сочетание для Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4505"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4507"/>
         <source>Take photo</source>
         <translation>Сделать фото</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4506"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4508"/>
         <source>Capture &amp; paste photo.</source>
         <translation>Сделать и вставить фото.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4553"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4555"/>
         <source>Take photo shortcut</source>
         <translation>Сочетание для фото</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4582"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4584"/>
         <source>Scan document</source>
         <translation>Сканировать документ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4583"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4585"/>
         <source>Scan &amp; paste document.</source>
         <translation>Отсканировать и вставить документ.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4630"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4632"/>
         <source>Scan document shortcut</source>
         <translation>Сочетание для сканирования</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4721"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4723"/>
         <source>Trigger-action rules</source>
         <translation>Правила «событие — действие»</translation>
     </message>
@@ -17664,68 +17720,68 @@ What it needs
         <translation type="vanished">Выполнять действия, когда телефон подключается, отключается или звонит.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4729"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4731"/>
         <source>Lock PC on disconnect</source>
         <translation>Блокировать ПК при отключении</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4743"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4745"/>
         <source>Pause media on ring</source>
         <translation>Пауза медиа при звонке</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3097"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3099"/>
         <source>OBS Studio</source>
         <translation>OBS Studio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3098"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3100"/>
         <source>For Deck tiles that run obs: commands. Turn on OBS&apos;s WebSocket server in Tools › WebSocket Server Settings.</source>
         <translation>Для плиток Deck с командами obs:. Включите сервер WebSocket в OBS: Инструменты › Настройки сервера WebSocket.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3106"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3108"/>
         <source>Port</source>
         <translation>Порт</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3131"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3133"/>
         <source>OBS WebSocket port</source>
         <translation>Порт OBS WebSocket</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3138"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3140"/>
         <source>Password</source>
         <translation>Пароль</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3163"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3165"/>
         <source>OBS WebSocket password</source>
         <translation>Пароль OBS WebSocket</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3171"/>
         <source>Saved</source>
         <translation>Сохранён</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3171"/>
         <source>None</source>
         <translation>Нет</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3178"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6033"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3180"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6035"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3189"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3191"/>
         <source>Test connection</source>
         <translation>Проверить подключение</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3196"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3198"/>
         <source>Remove password</source>
         <translation>Удалить пароль</translation>
     </message>
@@ -17737,51 +17793,51 @@ What it needs
         <translation>Синхронизировать скопированные пароли</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4844"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4848"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4846"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4850"/>
         <source>Send an anonymous daily count</source>
         <translation>Отправлять анонимный ежедневный счётчик</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4846"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4848"/>
         <source>Once a day: the app&apos;s version, the platform and model, and how often each feature worked or failed. No ID and nothing personal.</source>
         <translation>Раз в день: версия приложения, платформа и модель и сколько раз каждая функция сработала или нет. Без ID и личных данных.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4871"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4895"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4873"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4897"/>
         <source>Clipboard history</source>
         <translation>История буфера обмена</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4875"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4877"/>
         <source>%1 clips · %2 · kept 7 days</source>
         <translation>Фрагментов: %1 · %2 · хранятся 7 дней</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4884"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4942"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5005"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5065"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5096"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5133"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6649"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4886"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4944"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5007"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5067"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5098"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5135"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6651"/>
         <source>Clear</source>
         <translation>Очистить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4886"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4888"/>
         <source>Clear clipboard history?</source>
         <translation>Очистить историю буфера обмена?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4887"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4889"/>
         <source>Deletes the clips kept on this PC. What&apos;s on the clipboard now stays.</source>
         <translation>Удаляет фрагменты, сохранённые на этом ПК. То, что сейчас в буфере обмена, останется.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4928"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4950"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4930"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4952"/>
         <source>Notification history</source>
         <translation>История уведомлений</translation>
     </message>
@@ -17790,319 +17846,319 @@ What it needs
         <translation type="vanished">Оповещений: %1 · %2 · хранятся 24 ч</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4944"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4946"/>
         <source>Clear notification history?</source>
         <translation>Очистить историю уведомлений?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4945"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4947"/>
         <source>Deletes the notifications kept after they went away. Ones still showing stay.</source>
         <translation>Удаляет уведомления, сохранённые после их исчезновения. Те, что ещё показываются, останутся.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4991"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4993"/>
         <source>Cross-device timeline</source>
         <translation>Timeline для всех устройств</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4995"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4997"/>
         <source>1 item stored (max 5,000).</source>
         <translation>Сохранён 1 элемент (максимум 5 000).</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4996"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4998"/>
         <source>%1 items stored (max 5,000).</source>
         <translation>Сохранено элементов: %1 (максимум 5 000).</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5007"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5009"/>
         <source>Clear the Timeline?</source>
         <translation>Очистить Timeline?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5008"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5010"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
         <translation>Удаляет записи Timeline на этом ПК. Файлы остаются там, где были сохранены.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5024"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5026"/>
         <source>30d</source>
         <translation>30 дн.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5025"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5027"/>
         <source>90d</source>
         <translation>90 дн.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5026"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5028"/>
         <source>1y</source>
         <translation>1 год</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5027"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5029"/>
         <source>All</source>
         <translation>Все</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5042"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5044"/>
         <source>Cached messages</source>
         <translation>Кэш сообщений</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5050"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5052"/>
         <source>1 chat</source>
         <translation>1 чат</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5050"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5052"/>
         <source>%1 chats</source>
         <translation>Чатов: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5051"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5053"/>
         <source>1 message</source>
         <translation>1 сообщение</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5051"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5053"/>
         <source>%1 messages</source>
         <translation>Сообщений: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5052"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5054"/>
         <source>%1 · %2 · %3 · kept 90 days</source>
         <translation>%1 · %2 · %3 · хранятся 90 дней</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5086"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5088"/>
         <source>Photo thumbnails</source>
         <translation>Миниатюры фото</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5090"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5092"/>
         <source>%1 cached · %2 · kept 30 days</source>
         <translation>В кэше: %1 · %2 · хранятся 30 дней</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5124"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5126"/>
         <source>Transfer history</source>
         <translation>История передач</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5127"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5129"/>
         <source>%1 records · kept with timeline</source>
         <translation>Записей: %1 · хранятся вместе с Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5135"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5137"/>
         <source>Clear transfer history?</source>
         <translation>Очистить историю передач?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5136"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5138"/>
         <source>Deletes the list of past transfers. The files stay where they were saved.</source>
         <translation>Удаляет список прошлых передач. Файлы остаются там, где были сохранены.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5160"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5162"/>
         <source>Clear all local history &amp; caches</source>
         <translation>Очистить всю локальную историю и кэш</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5161"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5163"/>
         <source>Wipes local history and caches; keeps paired devices and settings.</source>
         <translation>Стирает локальную историю и кэш; связанные устройства и настройки сохраняются.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5166"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5168"/>
         <source>Clear everything…</source>
         <translation>Очистить всё…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5195"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5197"/>
         <source>Connection Doctor</source>
         <translation>Диагностика подключения</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5196"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5198"/>
         <source>Diagnose and fix firewall, network, or VPN issues.</source>
         <translation>Найти и исправить проблемы с брандмауэром, сетью или VPN.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5200"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5202"/>
         <source>Check</source>
         <translation>Проверить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5208"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5210"/>
         <source>Connect over mobile data</source>
         <translation>Подключаться через мобильные данные</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5209"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5211"/>
         <source>Stay connected over LTE/5G or relay when away from Wi-Fi.</source>
         <translation>Оставаться на связи через LTE/5G или ретранслятор вдали от Wi-Fi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5220"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5228"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5222"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5230"/>
         <source>Use USB debugging</source>
         <translation>Использовать отладку по USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5223"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5225"/>
         <source>Applies when NectarLink restarts.</source>
         <translation>Вступит в силу после перезапуска NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5225"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5227"/>
         <source>Connect, pair, install the app and start Elevated over a USB cable. Your phone asks once to allow USB debugging.</source>
         <translation>Подключение, сопряжение, установка приложения и запуск Elevated по USB-кабелю. Телефон один раз спросит разрешение на отладку по USB.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5226"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5228"/>
         <source>Off: NectarLink never asks a phone on a cable for USB debugging. Wi-Fi works as usual.</source>
         <translation>Выключено: NectarLink никогда не запрашивает отладку по USB у телефона на кабеле. Wi-Fi работает как обычно.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5253"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6064"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5255"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6066"/>
         <source>Network interface</source>
         <translation>Сетевой интерфейс</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5254"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5256"/>
         <source>Local connections switch after a restart. Relays switch right away if the app started with an interface selected.</source>
         <translation>Локальные подключения переключатся после перезапуска. Ретрансляторы переключаются сразу, если приложение запущено с выбранным интерфейсом.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1374"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5258"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6071"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5260"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6073"/>
         <source>System default</source>
         <translation>Системный по умолчанию</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6070"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6072"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · Напрямую (без VPN)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6094"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6096"/>
         <source>Could not use this network interface.</source>
         <translation>Не удалось использовать этот сетевой интерфейс.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5270"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5272"/>
         <source>Iroh relay servers</source>
         <translation>Серверы-ретрансляторы iroh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4932"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4934"/>
         <source>%1 alerts · %2</source>
         <translation>Оповещений: %1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4967"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4969"/>
         <source>Keep notification history for</source>
         <translation>Хранить историю уведомлений</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4969"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4971"/>
         <source>Notifications that went away stay in the feed&apos;s history this long.</source>
         <translation>Исчезнувшие уведомления остаются в истории столько времени.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4972"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4974"/>
         <source>1 day</source>
         <translation>1 день</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4973"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4975"/>
         <source>3 days</source>
         <translation>3 дня</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4974"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4976"/>
         <source>1 week</source>
         <translation>1 неделя</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4975"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4977"/>
         <source>30 days</source>
         <translation>30 дней</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5271"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5273"/>
         <source>View active routes, check latency and manage relay servers.</source>
         <translation>Смотреть активные маршруты, проверять задержку и управлять ретрансляторами.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5275"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5277"/>
         <source>Manage</source>
         <translation>Управлять</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="303"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3239"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3241"/>
         <source>Wake from your phone</source>
         <translation>Будить с телефона</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3244"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3246"/>
         <source>No active network adapter found.</source>
         <translation>Активный сетевой адаптер не найден.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3246"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3248"/>
         <source>%1 · Wake on Magic Packet ready.</source>
         <translation>%1 · Пробуждение по Magic Packet готово.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3247"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3249"/>
         <source>%1 · Enable Wake on Magic Packet in Device Manager.</source>
         <translation>%1 · Включите «Пробуждение по Magic Packet» в диспетчере устройств.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3261"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3263"/>
         <source>Off in Windows</source>
         <translation>Выключено в Windows</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3261"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3263"/>
         <source>Off in the adapter&apos;s settings</source>
         <translation>Выключено в настройках адаптера</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3262"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3264"/>
         <source>Check settings</source>
         <translation>Проверить настройки</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3263"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3265"/>
         <source>No adapter</source>
         <translation>Нет адаптера</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5283"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5323"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5285"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5325"/>
         <source>Local automation API</source>
         <translation>Локальный API автоматизации</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5285"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5287"/>
         <source>Listening on 127.0.0.1:%1 · Token in %2</source>
         <translation>Слушает 127.0.0.1:%1 · Токен в %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5286"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5288"/>
         <source>Local HTTP/SSE server (127.0.0.1:%1) for scripts and tools.</source>
         <translation>Локальный HTTP/SSE-сервер (127.0.0.1:%1) для скриптов и утилит.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5334"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5338"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5336"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5340"/>
         <source>Notifications and messages</source>
         <translation>Уведомления и сообщения</translation>
     </message>
@@ -18111,56 +18167,56 @@ What it needs
         <translation type="vanished">Инструменты, использующие API, смогут читать уведомления и переписки с ваших телефонов. Скрытые приложения остаются скрытыми.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5393"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5579"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5395"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5581"/>
         <source>NectarLink %1</source>
         <translation>NectarLink %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5580"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5582"/>
         <source>This PC: %1</source>
         <translation>Этот ПК: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5412"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5414"/>
         <source>Update download</source>
         <translation>Загрузка обновления</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5433"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5435"/>
         <source>Update to %1</source>
         <translation>Обновить до %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5434"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5458"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5463"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5436"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5460"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5465"/>
         <source>Check for updates</source>
         <translation>Проверять обновления</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5585"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5587"/>
         <source>Open logs</source>
         <translation>Открыть журналы</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5444"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5446"/>
         <source>What&apos;s new</source>
         <translation>Что нового</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5445"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5447"/>
         <source>What changed since your last update.</source>
         <translation>Что изменилось с последнего обновления.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5477"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5479"/>
         <source>It&apos;s the same for everyone who uses NectarLink on this PC.</source>
         <translation>Он общий для всех, кто пользуется NectarLink на этом ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5494"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5497"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5496"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5499"/>
         <source>Install updates automatically</source>
         <translation>Устанавливать обновления автоматически</translation>
     </message>
@@ -18174,82 +18230,82 @@ What it needs
         <translation type="vanished">Проверка, канал и что нового</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5397"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5399"/>
         <source>This copy doesn&apos;t update itself: it runs from its folder, or it&apos;s the Mac app, which doesn&apos;t yet.</source>
         <translation>Эта копия не обновляется сама: она запущена из своей папки или это приложение для Mac, которое пока так не умеет.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5399"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5401"/>
         <source>Last checked %1</source>
         <translation>Последняя проверка: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5400"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5402"/>
         <source>Not checked yet.</source>
         <translation>Ещё не проверялось.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5495"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5497"/>
         <source>When nobody is using the PC and nothing is in progress.</source>
         <translation>Когда ПК никто не использует и ничего не выполняется.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5553"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5555"/>
         <source>Setup walkthrough</source>
         <translation>Пошаговая настройка</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5554"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5556"/>
         <source>Re-open the setup guide.</source>
         <translation>Снова открыть руководство по настройке.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5566"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5568"/>
         <source>Features guide</source>
         <translation>Обзор функций</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5567"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5569"/>
         <source>What each feature needs and where to find it.</source>
         <translation>Что нужно каждой функции и где её найти.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5601"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5603"/>
         <source>Discord</source>
         <translation>Discord</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5602"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5604"/>
         <source>Our server. Ask questions, share ideas and try new builds with others.</source>
         <translation>Наш сервер. Задавайте вопросы, делитесь идеями и пробуйте новые сборки вместе с другими.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5617"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5619"/>
         <source>Follow me. I post what&apos;s coming to NectarLink and other things I make.</source>
         <translation>Подписывайтесь. Я пишу о том, что скоро появится в NectarLink, и о других своих проектах.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5630"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5632"/>
         <source>GitHub</source>
         <translation>GitHub</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5631"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5633"/>
         <source>Source code, issues and releases.</source>
         <translation>Исходный код, задачи и выпуски.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5644"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5646"/>
         <source>NectarLink is free and open source. If it makes your days a little easier, you can help keep it going. Thank you!</source>
         <translation>NectarLink бесплатный и с открытым кодом. Если он делает ваши дни немного проще, вы можете поддержать его. Спасибо!</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5649"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5651"/>
         <source>Support</source>
         <translation>Поддержать</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5528"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5530"/>
         <source>Tell us what went wrong. You see the whole report before it goes anywhere.</source>
         <translation>Расскажите, что пошло не так. Вы увидите весь отчёт, прежде чем он куда-либо уйдёт.</translation>
     </message>
@@ -18258,175 +18314,175 @@ What it needs
         <translation type="vanished">Синхронизировать папку</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5888"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5890"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>Телефон один раз спросит, пускать ли этот ПК. NectarLink на нём также нужен доступ ко всем файлам или эта папка в списке «Только выбранные папки».</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5891"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5893"/>
         <source>Folder on the phone</source>
         <translation>Папка на телефоне</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5925"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5927"/>
         <source>Another folder on the phone</source>
         <translation>Другая папка на телефоне</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5937"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5939"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>Другая папка, например WhatsApp/Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5942"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5944"/>
         <source>Folder on this PC</source>
         <translation>Папка на этом ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5949"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5951"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>Для каждой — своя папка в «Изображениях», «Музыке», «Видео» или «Документах»</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5959"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5961"/>
         <source>Choose…</source>
         <translation>Выбрать…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5966"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5969"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5968"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5971"/>
         <source>Keep each folder&apos;s name</source>
         <translation>Сохранять имя каждой папки</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5967"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5969"/>
         <source>Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.</source>
         <translation>Каждая папка телефона попадает в папку с таким же именем внутри выбранной, а не прямо в неё.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5995"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5997"/>
         <source>Phone to PC</source>
         <translation>С телефона на ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5996"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5998"/>
         <source>PC to phone</source>
         <translation>С ПК на телефон</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5997"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5999"/>
         <source>Both ways</source>
         <translation>В обе стороны</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6008"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6010"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
         <translation>Новые и изменённые файлы на ПК копируются на телефон. С телефона на ПК ничего не попадает, и ничего не удаляется.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6010"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6012"/>
         <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
         <translation>Изменения с любой стороны копируются на другую. Если файл изменился на обеих, сохраняются обе версии.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6011"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6013"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
         <translation>Новые и изменённые файлы на телефоне копируются на ПК. С ПК на телефон ничего не попадает.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6017"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6022"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6019"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6024"/>
         <source>Also remove from the PC</source>
         <translation>Также удалять с ПК</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6017"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6022"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6019"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6024"/>
         <source>Also remove deleted files</source>
         <translation>Также удалять удалённые файлы</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6019"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6021"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
         <translation>Синхронизированный файл, удалённый с одной стороны, исчезает и с другой. На ПК он попадает в корзину. На телефоне фото и видео уходят в корзину, если она есть в Android, а другие файлы удаляются насовсем.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6020"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6022"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin.</source>
         <translation>Синхронизированный файл, удалённый на телефоне, попадает в корзину ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6034"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6036"/>
         <source>Add %1 folders</source>
         <translation>Добавить папки: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6035"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6037"/>
         <source>Add</source>
         <translation>Добавить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6123"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6125"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>Сеть точки доступа телефона</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6131"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6133"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>Сети Wi-Fi, к которым этот ПК уже подключался. Пароли хранит система; NectarLink их никогда не видит.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6132"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6134"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>Этот ПК пока не сохранил ни одной сети Wi-Fi. Сначала один раз подключитесь к точке доступа телефона из системного списка Wi-Fi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6134"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6136"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>Сети Wi-Fi, к которым этот ПК уже подключался. Пароли хранит Windows; NectarLink их никогда не видит.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6135"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6137"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>Этот ПК пока не сохранил ни одной сети Wi-Fi. Сначала один раз подключитесь к точке доступа телефона из списка Wi-Fi Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6165"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6167"/>
         <source>Don&apos;t join</source>
         <translation>Не подключаться</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6096"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6174"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6202"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6376"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6495"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6530"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6550"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6578"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6098"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6176"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6204"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6378"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6497"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6532"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6552"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6580"/>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6561"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6563"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>Выводить микрофон телефона в</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6591"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6593"/>
         <source>Unpair %1?</source>
         <translation>Отвязать %1?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6597"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6599"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>Оба устройства забудут друг друга. Связать их снова можно в любой момент.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6031"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6602"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6646"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6682"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6033"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6604"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6648"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6684"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
@@ -18452,127 +18508,127 @@ What it needs
         <translation>Также передаёт то, что менеджеры паролей помечают личным. Там, где Android позволяет, оно исчезает из буфера обмена телефона через минуту и никогда не сохраняется в истории.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4065"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4067"/>
         <source>Live calls, transfers and media in the menu bar, or as a floating pill.</source>
         <translation>Текущие вызовы, передачи и медиа в строке меню или в плавающей плашке.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4089"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4091"/>
         <source>Island style</source>
         <translation>Вид Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4090"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4092"/>
         <source>On the menu bar icon, like the Mac&apos;s own Live Activities, or as a pill floating below the menu bar.</source>
         <translation>На значке в строке меню, как собственные Live Activities на Mac, или плашкой под строкой меню.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4094"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4096"/>
         <source>In the menu bar</source>
         <translation>В строке меню</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4095"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4097"/>
         <source>Floating</source>
         <translation>Плавающая</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4109"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4111"/>
         <source>Choose what shows in the menu bar. Notifications stay banners.</source>
         <translation>Выберите, что показывать в строке меню. Уведомления остаются баннерами.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4196"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4198"/>
         <source>Island edge</source>
         <translation>Край для Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4199"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4201"/>
         <source>Top of the screen, or the bottom just above the taskbar.</source>
         <translation>Вверху экрана или внизу, прямо над панелью задач.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4201"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4203"/>
         <source>Top of the screen, or the bottom just above the Dock.</source>
         <translation>Вверху экрана или внизу, прямо над Dock.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4202"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4204"/>
         <source>Top of the screen, or the bottom just above the panel.</source>
         <translation>Вверху экрана или внизу, прямо над панелью.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4205"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4207"/>
         <source>Top</source>
         <translation>Вверху</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4206"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4208"/>
         <source>Bottom</source>
         <translation>Внизу</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4221"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4223"/>
         <source>Where the pill sits along that edge.</source>
         <translation>Где плашка находится у этого края.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4272"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4274"/>
         <source>Island size</source>
         <translation>Размер Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4274"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4276"/>
         <source>How big the Island is, on top of App size.</source>
         <translation>Размер Island поверх размера приложения.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4277"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4279"/>
         <source>Small</source>
         <translation>Мелкий</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4278"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4280"/>
         <source>Normal</source>
         <translation>Обычный</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5336"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5338"/>
         <source>Tools using the API can also read your phones&apos; notifications, conversations, call history and photos. Apps you hide stay hidden.</source>
         <translation>Инструменты, использующие API, смогут читать уведомления, переписки, историю звонков и фото с ваших телефонов. Скрытые приложения остаются скрытыми.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5460"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5462"/>
         <source>Looks for a new build every couple of hours, and tells your phone.</source>
         <translation>Ищет новую сборку раз в пару часов и сообщает телефону.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5461"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5463"/>
         <source>Looks for a new release twice a day, and tells your phone.</source>
         <translation>Ищет новый выпуск дважды в день и сообщает телефону.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5472"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5474"/>
         <source>Update channel</source>
         <translation>Канал обновлений</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5474"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5476"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
         <translation>Новейшая сборка раз в пару часов, с последними исправлениями и функциями, а иногда и с новыми ошибками. При возврате на Stable этот ПК оставит свою сборку, пока следующий выпуск не будет новее.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5475"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5477"/>
         <source>Releases, tested and less often.</source>
         <translation>Выпуски: проверенные и реже.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5481"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5483"/>
         <source>Stable</source>
         <translation>Stable</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5482"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5484"/>
         <source>Nightly</source>
         <translation>Nightly</translation>
     </message>
@@ -18582,73 +18638,73 @@ What it needs
         <translation>Отправлено. Завершите на %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5766"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5768"/>
         <source>Try Settings on one page?</source>
         <translation>Попробовать настройки на одной странице?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5775"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5777"/>
         <source>Every section on one page, each opening where it is. You can switch back any time in Appearance.</source>
         <translation>Все разделы на одной странице, каждый раскрывается на своём месте. Вернуться можно в любой момент в разделе «Оформление».</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5782"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5784"/>
         <source>Not now</source>
         <translation>Не сейчас</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5789"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5791"/>
         <source>Try</source>
         <translation>Попробовать</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5879"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5881"/>
         <source>Edit synced folder</source>
         <translation>Изменить синхронизируемую папку</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5879"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5881"/>
         <source>Sync folders</source>
         <translation>Синхронизировать папки</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6281"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6296"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6283"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6298"/>
         <source>Search fonts</source>
         <translation>Поиск шрифтов</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6365"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6367"/>
         <source>No fonts match.</source>
         <translation>Подходящих шрифтов нет.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6372"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6374"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>Показаны только шрифты с буквами для языка %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6506"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6508"/>
         <source>Talk on calls through</source>
         <translation>Говорить в звонках через</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6525"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6527"/>
         <source>No microphone found on this PC.</source>
         <translation>На этом ПК не найден микрофон.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6668"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6670"/>
         <source>Clear all local history &amp; caches?</source>
         <translation>Очистить всю локальную историю и кэш?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6677"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6679"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
         <translation>Удаляет историю буфера обмена, Timeline, историю уведомлений, кэш сообщений, миниатюры фото и историю передач на этом ПК. Связанные устройства, настройки и загруженные файлы сохраняются.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6685"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6687"/>
         <source>Clear everything</source>
         <translation>Очистить всё</translation>
     </message>
@@ -18673,28 +18729,28 @@ What it needs
         <translation>80% (защита батареи)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5540"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5542"/>
         <source>Your reports</source>
         <translation>Ваши отчёты</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5541"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5543"/>
         <source>The reports you sent, the answers to them, and a place to reply without a GitHub account.</source>
         <translation>Отправленные отчёты, ответы на них и место, чтобы ответить без аккаунта GitHub.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5716"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5718"/>
         <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard &amp; Deck for this PC there.</source>
         <translation>Уведите мышь за этот край экрана, чтобы управлять тем ПК и печатать там с этой клавиатуры. Вернуться можно, уведя мышь обратно, или клавишами Ctrl+Alt+Esc. Тот ПК спросит в первый раз, или включите там «Удалённая мышь, клавиатура и Deck» для этого ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5239"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5243"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5241"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5245"/>
         <source>Bluetooth when there&apos;s no network</source>
         <translation>Bluetooth, когда нет сети</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5241"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="5243"/>
         <source>A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone&apos;s Settings too.</source>
         <translation>Телефон, сопряжённый с этим ПК в настройках Bluetooth, остаётся на связи без Wi-Fi и мобильных данных: уведомления, SMS, звонки и буфер обмена. Включите это и в настройках телефона.</translation>
     </message>
@@ -18710,27 +18766,27 @@ What it needs
         <translation>Как этот ПК отображается на ваших телефонах и других ПК. Оставьте пустым, чтобы использовать имя компьютера, %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2803"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2805"/>
         <source>Now playing time</source>
         <translation>Время в «Сейчас играет»</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2805"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2807"/>
         <source>What the time on the right of Now playing on Home shows. Clicking it there switches too.</source>
         <translation>Что показывает время справа в «Сейчас играет» на главной. Нажатие на него там тоже переключает.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2808"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2810"/>
         <source>Remaining</source>
         <translation>Осталось</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2809"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2811"/>
         <source>Total</source>
         <translation>Всего</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2810"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2812"/>
         <source>Both</source>
         <translation>Оба</translation>
     </message>
@@ -19105,65 +19161,65 @@ What it needs
         <translation>Все на телефоне</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2867"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2869"/>
         <source>Now playing layout</source>
         <translation>Вид блока «Сейчас играет»</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2868"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2870"/>
         <source>Which controls Now playing opens with on Home and in the tray flyout.</source>
         <translation>Какие элементы управления «Сейчас играет» показывает сразу на главной и во всплывающем окне трея.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2872"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2874"/>
         <source>Controls</source>
         <translation>Кнопки</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2873"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2875"/>
         <source>Full</source>
         <translation>Полный</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2884"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2887"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2886"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2889"/>
         <source>Active player at bottom</source>
         <translation>Активный плеер внизу</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2885"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2887"/>
         <source>In the all-players list, put the active player below the other players so its buttons sit closer to a bottom taskbar.</source>
         <translation>В списке всех плееров размещает активный плеер под остальными, ближе к нижней панели задач.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2897"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2900"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2899"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2902"/>
         <source>Show Open app button</source>
         <translation>Показывать кнопку «Открыть приложение»</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2898"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2900"/>
         <source>Keep the open-app button in Now playing&apos;s header. Clicking the cover or title still opens the app.</source>
         <translation>Оставляет кнопку открытия приложения в заголовке «Сейчас играет». Нажатие на обложку или название всё равно открывает приложение.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2927"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2932"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2929"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2934"/>
         <source>Mute this PC while a phone plays its sound</source>
         <translation>Выключать звук ПК, пока телефон воспроизводит его звук</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2929"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2931"/>
         <source>With Stream PC audio to phone, Play on phone or Sound on phone. The phone still gets the sound, and this PC&apos;s speakers come back when it stops.</source>
         <translation>При «Передавать звук ПК на телефон», «Смотреть на телефоне» или «Звук на телефоне». Звук всё равно идёт на телефон, а динамики ПК включатся снова, когда это закончится.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2930"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2932"/>
         <source>With Play on phone or Sound on phone. The phone still gets the sound, and this PC&apos;s speakers come back when it stops.</source>
         <translation>При «Смотреть на телефоне» или «Звук на телефоне». Звук всё равно идёт на телефон, а динамики ПК включатся снова, когда это закончится.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6700"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6702"/>
         <source>Remove from list</source>
         <translation>Убрать из списка</translation>
     </message>
@@ -19305,175 +19361,175 @@ What it needs
         <translation>Приложения видят веб-камеру, когда дополнение виртуальной камеры настроено.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2764"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2766"/>
         <source>Take photo and Scan document shortcuts are in</source>
         <translation>Ярлыки «Сделать фото» и «Сканировать документ» находятся в разделе</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3329"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3331"/>
         <source>Makes everything bigger, text included. Applies when you restart NectarLink.</source>
         <translation>Увеличивает всё, включая текст. Применяется после перезапуска NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3347"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3349"/>
         <source>Text size</source>
         <translation>Размер текста</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3349"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3351"/>
         <source>Makes text bigger without changing the rest.</source>
         <translation>Увеличивает текст, не меняя остальное.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3352"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3354"/>
         <source>Default</source>
         <translation>По умолчанию</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3353"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4279"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3355"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4281"/>
         <source>Large</source>
         <translation>Крупный</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3354"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3356"/>
         <source>Larger</source>
         <translation>Ещё крупнее</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3368"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6248"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6316"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3370"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6250"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="6318"/>
         <source>Font</source>
         <translation>Шрифт</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3370"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3372"/>
         <source>The theme&apos;s own font, the system&apos;s, or another one on this PC.</source>
         <translation>Шрифт темы, системный или другой шрифт на этом ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3400"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3402"/>
         <source>Text</source>
         <translation>Текст</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3403"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3405"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp for Chinese and Japanese on Windows.</source>
         <translation>«Чёткий» выравнивает буквы по пикселям экрана. «Плавный» сохраняет их точную форму. «Автоматически» использует «Чёткий» для китайского и японского в Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3404"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3406"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Smooth.</source>
         <translation>«Чёткий» выравнивает буквы по пикселям экрана. «Плавный» сохраняет их точную форму. «Автоматически» использует «Плавный».</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3408"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3410"/>
         <source>Sharp</source>
         <translation>Чёткий</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3409"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3411"/>
         <source>Smooth</source>
         <translation>Плавный</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3672"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3674"/>
         <source>Backdrop</source>
         <translation>Фон</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3674"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3676"/>
         <source>More of your wallpaper&apos;s color, as in tabbed apps.</source>
         <translation>Больше цвета обоев, как в приложениях со вкладками.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3676"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3678"/>
         <source>Blurs what&apos;s behind the window.</source>
         <translation>Размывает то, что за окном.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3678"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3680"/>
         <source>Solid colors, no wallpaper tint.</source>
         <translation>Сплошные цвета, без оттенка обоев.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3679"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3681"/>
         <source>Tinted with your wallpaper, as in Windows&apos; own apps.</source>
         <translation>С оттенком ваших обоев, как в приложениях Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3682"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3684"/>
         <source>Mica</source>
         <translation>Mica</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3683"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3685"/>
         <source>Mica Alt</source>
         <translation>Mica Alt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3684"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3686"/>
         <source>Acrylic</source>
         <translation>Акрил</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3811"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3813"/>
         <source>Settings layout</source>
         <translation>Вид настроек</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3814"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3816"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is.</source>
         <translation>Боковая панель показывает один раздел за раз. Одна страница показывает все разделы, и каждый раскрывается на своём месте.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3815"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3817"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is. A narrow window always shows one page.</source>
         <translation>Боковая панель показывает один раздел за раз. Одна страница показывает все разделы, и каждый раскрывается на своём месте. Узкое окно всегда показывает одну страницу.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3819"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3821"/>
         <source>Sidebar</source>
         <translation>Боковая панель</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3822"/>
         <source>One page</source>
         <translation>Одна страница</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3838"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3840"/>
         <source>Home layout</source>
         <translation>Макет главной</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3840"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3842"/>
         <source>Every phone&apos;s Home is back to the default.</source>
         <translation>Главная на всех телефонах сброшена до исходного вида.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3841"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3843"/>
         <source>Each phone&apos;s Home keeps the cards you arranged. Customize it from Home.</source>
         <translation>Главная каждого телефона сохраняет расставленные вами карточки. Настроить её можно на главной.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3848"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3850"/>
         <source>Undo</source>
         <translation>Отменить</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3849"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3851"/>
         <source>Undo resetting Home</source>
         <translation>Отменить сброс главной</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3859"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3861"/>
         <source>Reset Home on all devices</source>
         <translation>Сбросить главную на всех устройствах</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3978"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3980"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>Одноцветный значок становится белым или чёрным под цвет строки меню.</translation>
     </message>
@@ -19490,7 +19546,7 @@ What it needs
         <translation type="vanished">Открыть NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4019"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4021"/>
         <source>Now playing</source>
         <translation>Сейчас играет</translation>
     </message>
@@ -19503,7 +19559,7 @@ What it needs
         <translation type="vanished">Действует на то, что сейчас играет. Если играют оба, приоритет у телефона.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4037"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4039"/>
         <source>Nothing</source>
         <translation>Ничего</translation>
     </message>
@@ -19512,27 +19568,27 @@ What it needs
         <translation type="vanished">Воспроизведение или пауза</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4013"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4015"/>
         <source>Tray hover</source>
         <translation>Наведение на значок в трее</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4014"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4016"/>
         <source>Rest the pointer on the tray icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
         <translation>Задержите курсор на значке в трее, чтобы показать «Сейчас играет». Панель заменяет подсказку значка.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4032"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4034"/>
         <source>Tray mouse wheel</source>
         <translation>Колесо мыши над значком в трее</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4033"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4035"/>
         <source>Scroll over the tray icon to change the volume of what&apos;s playing. The phone comes first when both play.</source>
         <translation>Прокрутка над значком в трее меняет громкость того, что сейчас играет. Если играют оба, приоритет у телефона.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4038"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4040"/>
         <source>Volume</source>
         <translation>Громкость</translation>
     </message>
@@ -19547,47 +19603,47 @@ What it needs
         <translation>Звуки (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3013"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3015"/>
         <source>Ring sound</source>
         <translation>Звук вызова</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3016"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3018"/>
         <source>The default sound plays when a phone rings this PC.</source>
         <translation>Когда телефон вызывает этот ПК, играет звук по умолчанию.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3018"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3020"/>
         <source>Can&apos;t find %1, so the default sound plays.</source>
         <translation>Не удаётся найти %1, поэтому играет звук по умолчанию.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3019"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3021"/>
         <source>Plays %1 when a phone rings this PC.</source>
         <translation>Когда телефон вызывает этот ПК, играет %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3027"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3029"/>
         <source>Play</source>
         <translation>Воспроизвести</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3028"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3030"/>
         <source>Stop the ring sound</source>
         <translation>Остановить звук вызова</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3028"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3030"/>
         <source>Play the ring sound</source>
         <translation>Воспроизвести звук вызова</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3043"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3045"/>
         <source>Use default</source>
         <translation>По умолчанию</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3053"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3055"/>
         <source>Choose file</source>
         <translation>Выбрать файл</translation>
     </message>
@@ -19608,7 +19664,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2448"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2871"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2873"/>
         <source>Compact</source>
         <translation>Компактно</translation>
     </message>
@@ -19666,6 +19722,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="70"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2596"/>
         <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
         <translation>Нужно, чтобы NectarLink был в папке по умолчанию, Program Files. Переустановите его туда, чтобы пользоваться этим; настройки и сопряжения сохранятся.</translation>
     </message>
@@ -19675,50 +19732,50 @@ What it needs
         <translation>Windows загружает это только из NectarLink в Program Files. Переустановите его в папку по умолчанию, затем выключите и включите это снова.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2821"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2825"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2823"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2827"/>
         <source>Play one at a time</source>
         <translation>Играть по одному</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2823"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2825"/>
         <source>Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.</source>
         <translation>Нажатие «Воспроизвести» в NectarLink ставит на паузу всё остальное, что играет на этом ПК и ваших телефонах.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2835"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2839"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2837"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2841"/>
         <source>Plain Now playing</source>
         <translation>Простой «Сейчас играет»</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2837"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2839"/>
         <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>«Сейчас играет» на главной и во всплывающем окне в трее использует цвета приложения, а не обложки.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2849"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2851"/>
         <source>Player order</source>
         <translation>Порядок плееров</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2851"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2853"/>
         <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
         <translation>Порядок кнопок плееров этого ПК в «Сейчас играет». В режиме «Свой» перетащите кнопку там, чтобы переместить её.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2854"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3407"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2856"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3409"/>
         <source>Automatic</source>
         <translation>Автоматически</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2855"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2857"/>
         <source>A to Z</source>
         <translation>От А до Я</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2856"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2858"/>
         <source>Custom</source>
         <translation>Свой</translation>
     </message>
@@ -19743,23 +19800,23 @@ What it needs
         <translation>Убирать автоматически скопированный код из буфера обмена через 45 секунд, если с тех пор ничего не копировалось.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4646"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4704"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4648"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4706"/>
         <source>Type latest code</source>
         <translation>Ввести последний код</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4648"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4650"/>
         <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
         <translation>Вводит последний одноразовый код за 2 минуты в поле, где стоит курсор. Буфер обмена не используется.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4649"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4651"/>
         <source>Typing a code with a shortcut works on Windows for now.</source>
         <translation>Ввод кода сочетанием клавиш пока работает только в Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4699"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4701"/>
         <source>Type latest code shortcut</source>
         <translation>Сочетание для ввода последнего кода</translation>
     </message>
@@ -19835,12 +19892,12 @@ What it needs
         <translation>Этот ПК не может передавать сигнал Bluetooth, поэтому телефон может проверить только, что он в той же сети.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4722"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4724"/>
         <source>Run actions when your phone connects, disconnects, moves away, or rings.</source>
         <translation>Выполнять действия, когда телефон подключается, отключается, отдаляется или звонит.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4736"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="4738"/>
         <source>Lock PC when phone moves away</source>
         <translation>Блокировать ПК, когда телефон отдаляется</translation>
     </message>
@@ -20188,205 +20245,205 @@ What it needs
 <context>
     <name>ShelfWindow</name>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="16"/>
+        <location filename="../qml/ShelfWindow.qml" line="17"/>
         <source>NectarLink Shelf</source>
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="53"/>
+        <location filename="../qml/ShelfWindow.qml" line="54"/>
         <source>phone</source>
         <translation>телефон</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="160"/>
+        <location filename="../qml/ShelfWindow.qml" line="161"/>
         <source>%1 B</source>
         <translation>%1 Б</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="162"/>
+        <location filename="../qml/ShelfWindow.qml" line="163"/>
         <source>%1 KB</source>
         <translation>%1 КБ</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="164"/>
+        <location filename="../qml/ShelfWindow.qml" line="165"/>
         <source>%1 MB</source>
         <translation>%1 МБ</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="165"/>
+        <location filename="../qml/ShelfWindow.qml" line="166"/>
         <source>%1 GB</source>
         <translation>%1 ГБ</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="317"/>
+        <location filename="../qml/ShelfWindow.qml" line="320"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="326"/>
+        <location filename="../qml/ShelfWindow.qml" line="329"/>
         <source>No phone connected</source>
         <translation>Телефон не подключён</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="338"/>
+        <location filename="../qml/ShelfWindow.qml" line="341"/>
         <source>Refresh Shelf</source>
         <translation>Обновить Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="344"/>
+        <location filename="../qml/ShelfWindow.qml" line="347"/>
         <source>Close Shelf</source>
         <translation>Закрыть Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="397"/>
+        <location filename="../qml/ShelfWindow.qml" line="400"/>
         <source>Release to send to %1</source>
         <translation>Отпустите, чтобы отправить на %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="400"/>
+        <location filename="../qml/ShelfWindow.qml" line="403"/>
         <source>Sent to %1</source>
         <translation>Отправлено на %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="401"/>
+        <location filename="../qml/ShelfWindow.qml" line="404"/>
         <source>Queued for %1</source>
         <translation>В очереди для %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="403"/>
+        <location filename="../qml/ShelfWindow.qml" line="406"/>
         <source>Send cancelled</source>
         <translation>Отправка отменена</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="404"/>
+        <location filename="../qml/ShelfWindow.qml" line="407"/>
         <source>Drop or flick items here to send</source>
         <translation>Бросьте или смахните сюда, чтобы отправить</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="438"/>
+        <location filename="../qml/ShelfWindow.qml" line="441"/>
         <source>Sending %1 to %2…</source>
         <translation>Отправка %1 на %2…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="439"/>
+        <location filename="../qml/ShelfWindow.qml" line="442"/>
         <source>Sending to %1…</source>
         <translation>Отправка на %1…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="449"/>
+        <location filename="../qml/ShelfWindow.qml" line="452"/>
         <source>Undo</source>
         <translation>Отменить</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="489"/>
+        <location filename="../qml/ShelfWindow.qml" line="492"/>
         <source>Latest photo</source>
         <translation>Последнее фото</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="490"/>
+        <location filename="../qml/ShelfWindow.qml" line="493"/>
         <source>No recent photo</source>
         <translation>Нет недавних фото</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="496"/>
+        <location filename="../qml/ShelfWindow.qml" line="499"/>
         <source>Latest screenshot</source>
         <translation>Последний скриншот</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="497"/>
+        <location filename="../qml/ShelfWindow.qml" line="500"/>
         <source>No recent screenshot</source>
         <translation>Нет недавних скриншотов</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="738"/>
+        <location filename="../qml/ShelfWindow.qml" line="741"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="750"/>
+        <location filename="../qml/ShelfWindow.qml" line="753"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="845"/>
+        <location filename="../qml/ShelfWindow.qml" line="848"/>
         <source>Current clip</source>
         <translation>Текущий фрагмент</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="863"/>
+        <location filename="../qml/ShelfWindow.qml" line="866"/>
         <source>Send clip to %1</source>
         <translation>Отправить фрагмент на %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="864"/>
+        <location filename="../qml/ShelfWindow.qml" line="867"/>
         <source>Send clip to phone</source>
         <translation>Отправить фрагмент на телефон</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="868"/>
-        <location filename="../qml/ShelfWindow.qml" line="988"/>
+        <location filename="../qml/ShelfWindow.qml" line="871"/>
+        <location filename="../qml/ShelfWindow.qml" line="991"/>
         <source>the copied image</source>
         <translation>скопированное изображение</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="870"/>
-        <location filename="../qml/ShelfWindow.qml" line="991"/>
+        <location filename="../qml/ShelfWindow.qml" line="873"/>
+        <location filename="../qml/ShelfWindow.qml" line="994"/>
         <source>the copied text</source>
         <translation>скопированный текст</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="878"/>
+        <location filename="../qml/ShelfWindow.qml" line="881"/>
         <source>Copy clip</source>
         <translation>Копировать фрагмент</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="913"/>
-        <location filename="../qml/ShelfWindow.qml" line="934"/>
+        <location filename="../qml/ShelfWindow.qml" line="916"/>
+        <location filename="../qml/ShelfWindow.qml" line="937"/>
         <source>Clipboard is empty</source>
         <translation>Буфер обмена пуст</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="933"/>
+        <location filename="../qml/ShelfWindow.qml" line="936"/>
         <source>Current clip: %1</source>
         <translation>Текущий фрагмент: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1049"/>
+        <location filename="../qml/ShelfWindow.qml" line="1052"/>
         <source>Recent received files</source>
         <translation>Недавно полученные файлы</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1064"/>
+        <location filename="../qml/ShelfWindow.qml" line="1067"/>
         <source>No received files yet</source>
         <translation>Полученных файлов пока нет</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1248"/>
+        <location filename="../qml/ShelfWindow.qml" line="1251"/>
         <source>Send to %1</source>
         <translation>Отправить на %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1249"/>
+        <location filename="../qml/ShelfWindow.qml" line="1252"/>
         <source>Send to phone</source>
         <translation>Отправить на телефон</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1260"/>
+        <location filename="../qml/ShelfWindow.qml" line="1263"/>
         <source>Open file</source>
         <translation>Открыть файл</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1268"/>
+        <location filename="../qml/ShelfWindow.qml" line="1271"/>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1284"/>
+        <location filename="../qml/ShelfWindow.qml" line="1287"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>Смахните карточку вверх, чтобы отправить на %1, вытащите, чтобы использовать, или бросьте сюда файлы</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1285"/>
+        <location filename="../qml/ShelfWindow.qml" line="1288"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>Смахните карточку вверх, чтобы отправить на телефон, вытащите, чтобы использовать, или бросьте сюда файлы</translation>
     </message>

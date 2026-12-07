@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -113,28 +114,52 @@ private fun UpdatePanel(updater: AppUpdater, state: AppUpdater.State, update: Ap
     }
 }
 
-/** Updates in Settings: automatic installs on or off, the channel, a check, and what it found. */
+/** A setting with a title, a line about it and its switch. */
 @Composable
-fun CheckForUpdates(updater: AppUpdater) {
-    if (!updater.enabled) return
-    val state by updater.state.collectAsStateWithLifecycle()
-    val auto by updater.autoInstall.collectAsStateWithLifecycle()
-    val channel by updater.channel.collectAsStateWithLifecycle()
+private fun SwitchRow(title: String, text: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.update_auto_title), style = MaterialTheme.typography.titleSmall)
+        // The switch dims itself when it's off limits; its words dim with it.
+        Column(Modifier.weight(1f).padding(end = 12.dp).alpha(if (enabled) 1f else 0.5f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
             Text(
-                stringResource(R.string.update_auto_text),
+                text,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Switch(
-            checked = auto,
-            onCheckedChange = updater::setAutoInstall,
+            checked = checked,
+            onCheckedChange = onChange,
+            enabled = enabled,
             colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
         )
     }
+}
+
+/**
+ * Updates in Settings: automatic checks and installs on or off, the channel, a check, and
+ * what it found. Installing by itself needs automatic checks, as on the PC.
+ */
+@Composable
+fun CheckForUpdates(updater: AppUpdater) {
+    if (!updater.enabled) return
+    val state by updater.state.collectAsStateWithLifecycle()
+    val autoCheck by updater.autoCheck.collectAsStateWithLifecycle()
+    val auto by updater.autoInstall.collectAsStateWithLifecycle()
+    val channel by updater.channel.collectAsStateWithLifecycle()
+    SwitchRow(
+        title = stringResource(R.string.update_check_auto_title),
+        text = stringResource(R.string.update_check_auto_text),
+        checked = autoCheck,
+        onChange = updater::setAutoCheck,
+    )
+    SwitchRow(
+        title = stringResource(R.string.update_auto_title),
+        text = stringResource(R.string.update_auto_text),
+        checked = auto,
+        enabled = autoCheck,
+        onChange = updater::setAutoInstall,
+    )
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.update_channel_title), style = MaterialTheme.typography.titleSmall)
         app.nectarlink.android.ui.settings.Choice(

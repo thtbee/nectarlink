@@ -292,6 +292,8 @@ pub(crate) async fn start_host(shared: &Arc<Shared>) -> Result<PairingUri> {
         generation: shared.pairing.next_generation(),
         claimed_by: None,
     });
+    // Nearby devices can list this one by name while its code is shown.
+    shared.announce_name_on_lan();
 
     // Expire quietly; tell the UI if nobody paired in time.
     let weak = Arc::downgrade(shared);
@@ -303,6 +305,9 @@ pub(crate) async fn start_host(shared: &Arc<Shared>) -> Result<PairingUri> {
                 shared.pairing.end_host();
                 shared.emit(NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Expired)));
             }
+            // Even when it isn't (a check found it expired first), the name
+            // may still be out.
+            shared.announce_name_on_lan();
         }
     });
 
@@ -368,6 +373,7 @@ pub(crate) fn cancel(shared: &Shared) {
     shared.pairing.end_host();
     shared.pairing.clear_decision();
     shared.pairing.cancel_ceremonies();
+    shared.announce_name_on_lan();
 }
 
 /// Runs `step` unless the user cancels pairing first.
@@ -576,6 +582,9 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
         Ok(device)
     })
     .await;
+    // Pairing mode may have ended (paired, or too many failed tries): the
+    // name leaves the LAN announcement with it.
+    shared.announce_name_on_lan();
 
     match result {
         Ok(device) => match shared.complete_pairing(peer, device).await {

@@ -164,8 +164,9 @@ fn dll_path() -> Option<PathBuf> {
 
 /// Whether `path` is under Program Files, where only administrators can write.
 /// A DLL that LogonUI (SYSTEM) loads from anywhere a user can change would let
-/// that user become SYSTEM, so nothing else is ever registered.
-fn protected(path: &Path) -> bool {
+/// that user become SYSTEM, so nothing else is ever registered. The virtual
+/// camera's DLL, which Windows' camera service loads, is held to the same.
+pub(crate) fn protected(path: &Path) -> bool {
     // From Windows, not the environment, which the user can set to anything.
     let Some(base) = crate::win::shortcut::known_folder(&windows::Win32::UI::Shell::FOLDERID_ProgramFiles)
     else {

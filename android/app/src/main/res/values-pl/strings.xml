@@ -1531,6 +1531,8 @@
     <string name="update_done_text">Dotknij, aby otworzyć. Komputery połączą się ponownie automatycznie.</string>
     <string name="update_auto_title">Instaluj aktualizacje automatycznie</string>
     <string name="update_auto_text">Nowe wersje z GitHub są instalowane w tle.</string>
+    <string name="update_check_auto_title">Sprawdzaj aktualizacje automatycznie</string>
+    <string name="update_check_auto_text">Szuka nowej wersji na GitHubie raz dziennie, a na kanale Nightly co sześć godzin.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Kanał aktualizacji</string>
@@ -1723,7 +1725,7 @@
     <string name="crash_card_sent">Dzięki, raport o awarii został wysłany</string>
     <string name="crash_card_title">NectarLink niespodziewanie się zamknął</string>
     <string name="crash_card_failed">Nie udało się wysłać raportu o awarii. Użyj opcji Najpierw zobacz, aby wysłać go inaczej.</string>
-    <string name="crash_card_body">Raport o awarii pomaga ją naprawić. Mówi, gdzie w NectarLink do niej doszło i jakich wersji używasz, nic osobistego.</string>
+    <string name="crash_card_body">Raport o awarii pomaga ją naprawić. Staje się publicznym zgłoszeniem na GitHubie i zawiera miejsce w NectarLink, w którym do niej doszło, wersje, systemy i modele twoich urządzeń, wyniki ich sprawdzeń oraz to, jak działały funkcje.</string>
     <string name="crash_card_look">Najpierw zobacz</string>
     <string name="crash_card_off">Nie pytaj o awarie</string>
     <string name="crash_card_fixed">Ta awaria jest naprawiona w NectarLink %1$s. Zaktualizuj, aby dostać poprawkę.</string>

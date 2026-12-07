@@ -248,6 +248,8 @@ Column {
                     title: qsTr("Virtual camera add-on")
                     description: Webcam.addonRegistered
                         ? qsTr("Registered for Zoom, Teams & Meet.")
+                        : Webcam.addonNeedsProgramFiles
+                        ? qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
                         : qsTr("One-time setup (admin required) for Zoom, Teams & Meet.")
                     Row {
                         spacing: 12
@@ -260,7 +262,7 @@ Column {
                             visible: !Webcam.addonRegistered
                             variant: "tonal"
                             size: "sm"
-                            enabled: !Webcam.addonBusy
+                            enabled: !Webcam.addonBusy && !Webcam.addonNeedsProgramFiles
                             text: qsTr("Set up")
                             onClicked: Webcam.setupAddon()
                         }

@@ -1518,6 +1518,8 @@
     <string name="update_done_text">Tippe zum Öffnen. Deine PCs verbinden sich automatisch wieder.</string>
     <string name="update_auto_title">Updates automatisch installieren</string>
     <string name="update_auto_text">Neue Versionen von GitHub werden im Hintergrund installiert.</string>
+    <string name="update_check_auto_title">Automatisch nach Updates suchen</string>
+    <string name="update_check_auto_text">Sucht einmal am Tag auf GitHub nach einer neuen Version, auf Nightly alle sechs Stunden.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Update-Kanal</string>
@@ -1709,7 +1711,7 @@
     <string name="crash_card_sent">Danke, der Absturzbericht ist gesendet</string>
     <string name="crash_card_title">NectarLink wurde unerwartet beendet</string>
     <string name="crash_card_failed">Der Absturzbericht konnte nicht gesendet werden. Nutze „Erst ansehen“, um ihn anders zu senden.</string>
-    <string name="crash_card_body">Ein Absturzbericht hilft, das zu beheben. Er sagt, wo in NectarLink es passiert ist und welche Versionen du nutzt, nichts Persönliches.</string>
+    <string name="crash_card_body">Ein Absturzbericht hilft, das zu beheben. Er wird zu einem öffentlichen Issue auf GitHub, mit der Stelle in NectarLink, an der es passiert ist, Versionen, Systemen und Modellen deiner Geräte, ihren Prüfungen und wie die Funktionen zuletzt liefen.</string>
     <string name="crash_card_look">Erst ansehen</string>
     <string name="crash_card_off">Nicht nach Abstürzen fragen</string>
     <string name="crash_card_fixed">Dieser Absturz ist in NectarLink %1$s behoben. Aktualisiere, um die Korrektur zu bekommen.</string>

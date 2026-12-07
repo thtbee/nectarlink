@@ -19,6 +19,7 @@ QtObject {
     property string appFilter: ""
     property bool phoneCanDelete: false
     property bool unreadSyncs: false
+    property string archivedThreads: "[]"
     property string availableApps: "[]"
     property bool hasChatThreads: false
     property bool currentIsChat: false
@@ -60,6 +61,9 @@ QtObject {
     property string askedDevice: ""
     property string askedThread: ""
     function markThreadsUnread(device, ids) { askedDevice = device; ask("markThreadsUnread", ids) }
+    function markThreadsRead(device, ids) { askedDevice = device; ask("markThreadsRead", ids) }
+    function archiveThreads(device, ids) { askedDevice = device; ask("archiveThreads", ids) }
+    function unarchiveThreads(device, ids) { askedDevice = device; ask("unarchiveThreads", ids) }
     function markAllRead(device, appFilter) { askedDevice = device; ask("markAllRead", appFilter) }
     function deleteThreads(device, ids, onPhone) { askedDevice = device; ask("deleteThreads", ids); ask("deleteThreadsOnPhone", onPhone) }
     function deleteMessages(device, thread, ids, onPhone) { askedDevice = device; askedThread = thread; ask("deleteMessages", ids); ask("deleteMessagesOnPhone", onPhone) }

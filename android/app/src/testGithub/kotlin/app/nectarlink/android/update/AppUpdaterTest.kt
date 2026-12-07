@@ -74,6 +74,20 @@ class AppUpdaterTest {
     }
 
     @Test
+    fun scheduledChecksFollowTheChannelAndStopWhenTurnedOff() {
+        val hour = 3600L * 1000
+        val now = 100 * 24 * hour
+        assertTrue(AppUpdater.checkDue(true, AppUpdater.Channel.Stable, lastCheck = now - 24 * hour, now = now))
+        assertFalse(AppUpdater.checkDue(true, AppUpdater.Channel.Stable, lastCheck = now - 23 * hour, now = now))
+        assertTrue(AppUpdater.checkDue(true, AppUpdater.Channel.Nightly, lastCheck = now - 6 * hour, now = now))
+        assertFalse(AppUpdater.checkDue(true, AppUpdater.Channel.Nightly, lastCheck = now - 5 * hour, now = now))
+        assertTrue("never checked", AppUpdater.checkDue(true, AppUpdater.Channel.Stable, lastCheck = 0, now = now))
+        // Off: never due, however long ago the last check was.
+        assertFalse(AppUpdater.checkDue(false, AppUpdater.Channel.Stable, lastCheck = 0, now = now))
+        assertFalse(AppUpdater.checkDue(false, AppUpdater.Channel.Nightly, lastCheck = now - 30 * 24 * hour, now = now))
+    }
+
+    @Test
     fun theChannelComesFromTheVersion() {
         assertEquals(AppUpdater.Channel.Nightly, AppUpdater.channelOf("0.1.5-nightly.3"))
         assertEquals(AppUpdater.Channel.Stable, AppUpdater.channelOf("0.1.5"))

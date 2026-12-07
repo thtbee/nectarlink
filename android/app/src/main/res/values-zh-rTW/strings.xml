@@ -1379,6 +1379,8 @@
     <string name="update_done_text">輕觸開啟。你的電腦會自動重新連線。</string>
     <string name="update_auto_title">自動安裝更新</string>
     <string name="update_auto_text">來自 GitHub 的新版本會在背景安裝。</string>
+    <string name="update_check_auto_title">自動檢查更新</string>
+    <string name="update_check_auto_text">每天在 GitHub 上尋找一次新版本，Nightly 頻道每六小時一次。</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d（%2$s）</string>
     <string name="update_channel_title">更新頻道</string>
@@ -1567,7 +1569,7 @@
     <string name="crash_card_sent">謝謝，當機報告已傳送</string>
     <string name="crash_card_title">NectarLink 意外關閉</string>
     <string name="crash_card_failed">無法傳送當機報告。請使用「先看看」以其他方式傳送。</string>
-    <string name="crash_card_body">當機報告有助於修復問題。它只說明在 NectarLink 的哪個位置發生以及你使用的版本，不含任何個人資訊。</string>
+    <string name="crash_card_body">當機報告有助於修復問題。它會成為 GitHub 上的公開 issue，包含在 NectarLink 的哪個位置發生、你的裝置的版本、系統和型號、它們的檢查結果以及各功能的運作情況。</string>
     <string name="crash_card_look">先看看</string>
     <string name="crash_card_off">不再詢問當機報告</string>
     <string name="crash_card_fixed">此當機問題已在 NectarLink %1$s 中修復。請更新以取得修正。</string>

@@ -7,6 +7,7 @@ import QtQuick
 QtObject {
     property bool addonRegistered: false
     property bool addonBusy: false
+    property bool addonNeedsProgramFiles: false
     property int setupCalls: 0
     function setupAddon() { setupCalls++ }
     function removeAddon() { addonRegistered = false }

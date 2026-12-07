@@ -13,6 +13,13 @@ change things that need a step from you, and its notes say so.
   package, or one built from source with it) places them as on X11, and Settings offers the
   Island's edge and position there. GNOME and X11 stay as they are. Thanks to
   [@Konakonai](https://github.com/Konakonai) ([#1185](https://github.com/thtbee/nectarlink/pull/1185)).
+- **Archive conversations and mark them read in Messages on the PC.** Right-click a conversation,
+  or select several, for **Archive**: it moves to **Archived**, a folded section above the list,
+  until you **Unarchive** it. Archiving is only on this PC; archived conversations still count in
+  the badge and still notify. **Mark as read** shows when a conversation has something new, and
+  follows **Sync read state with the phone** like **Mark all as read**. Thanks to
+  [@m-uvex](https://github.com/m-uvex)
+  ([#1189](https://github.com/thtbee/nectarlink/pull/1189)).
 - **Customize Screen controls and pin Deck actions on Android.** In **Control PC › Screen**, tap
   the edit button to rearrange or hide built-in controls, pin Deck actions, and optionally hide the
   touchpad, with separate per-PC layouts for normal and fullscreen views and a one-tap reset to
@@ -564,10 +571,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
-- **A call moved to the PC comes back to the phone at once when the connection drops.** Before,
-  the call stayed silent for about 15 seconds, until the connection timed out, with the phone's
-  call volume turned down meanwhile. Now the phone takes the call back as soon as it sees the PC
-  is gone, or after 3 seconds without the PC's microphone.
+- **Hyphenated, bare, multi-code, and longer than 1 KiB one-time codes no longer slip past AI agent
+  redaction.** `clean_message` previously replaced only the single unhyphenated code returned by
+  `one_time_code` within 1 KiB, leaving codes like `482-913`, bare clipboard codes, additional
+  codes in one message, and codes in longer text visible and searchable unless codes were allowed.
 - **A narrow Now playing never cuts off its Phone / PC switch.** With every button showing in its
   header, the switch was cut off under them. When it gets tight, **Play on phone** and the artwork
   colours button now step aside first. Thanks to [@liqianlong441](https://github.com/liqianlong441)
@@ -674,6 +681,20 @@ change things that need a step from you, and its notes say so.
   Android only worked out its colours again, doesn't resend its features to the PC when they didn't
   change, and lets go of the pairing screen's fast discovery and multicast lock when that screen is
   left open in the background ([#800](https://github.com/thtbee/nectarlink/issues/800)).
+- **Your device's name is no longer announced to everyone on the network.** NectarLink put the
+  device's name (like "Bee's Galaxy S24") in its local network announcement all the time, so anyone
+  on the same Wi-Fi, at a café say, could see it. Now the name goes out only while a pairing screen
+  is open. Pairing nearby works as before, with the pairing screen open on both devices; a device
+  without its pairing screen open no longer shows in the other's list of nearby devices, since it
+  couldn't be paired with anyway.
+- **Update checks on Android can be turned off.** The GitHub build of the phone app checked for
+  updates on its own with no way to stop it, though the privacy page said there was one. Settings ›
+  About now has **Check for updates automatically**, on by default. With it off, the phone only
+  checks when you tap **Check for updates**, and doesn't install updates by itself.
+- **The crash card says what a crash report holds.** It said the report had nothing personal in
+  it, but a report also lists your devices' versions, systems and models, their checks and how
+  features have been doing, and it becomes a public issue on GitHub. The card on the phone and the
+  PC now says so.
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to
