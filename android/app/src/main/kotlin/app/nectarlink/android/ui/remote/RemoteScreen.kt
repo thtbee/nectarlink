@@ -912,10 +912,11 @@ private fun TouchpadView(
                 )
             }
 
-            // Mouse buttons + Keyboard toggle row
+            // Mouse buttons + Keyboard toggle row. Left to right in every language,
+            // like the mouse's own buttons.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.Absolute.spacedBy(6.dp),
             ) {
                 FilledTonalButton(
                     onClick = { core.remoteButton(pcId, "left", "click", onStatus) },
@@ -1405,10 +1406,10 @@ private fun AirMouseView(
                 )
             }
         }
-        // Left / Right click buttons under the air mouse pad
+        // Left / Right click buttons under the air mouse pad, left to right in every language
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.Absolute.spacedBy(8.dp),
         ) {
             FilledTonalButton(
                 onClick = { core.remoteButton(pcId, "left", "click", onStatus) },
@@ -1865,7 +1866,8 @@ private fun SpecialKeysBar(
             }
         }
 
-        // Navigation & special keys row: 6 equal columns across the full width
+        // Navigation & special keys row: 6 equal columns across the full width, in the
+        // keyboard's own order (left arrow on the left) in every language
         val keys = listOf(
             RemoteNavKey("escape", stringResource(R.string.remote_key_esc), null, stringResource(R.string.remote_key_esc_desc)),
             RemoteNavKey("tab", stringResource(R.string.remote_key_tab), null, stringResource(R.string.remote_key_tab)),
@@ -1876,7 +1878,7 @@ private fun SpecialKeysBar(
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.Absolute.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for (navKey in keys) {
