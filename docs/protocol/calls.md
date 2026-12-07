@@ -182,7 +182,7 @@ Moves the call in progress's sound to the PC, and back:
 ```
 t = "call.audio.start"  id = n  body = { id: "<call id>" }   // PC to phone
 t = "ok"                re = n
-t = "call.audio.stop"   [id = n]                             // either way
+t = "call.audio.stop"   [id = n]  [body = { ? reason: "lost" }]  // either way
 t = "ok"                re = n                               // when it had an id
 ```
 
@@ -197,6 +197,12 @@ can't reach the call's sound after all (its audio HAL doesn't allow it).
 phone stops carrying it; from the phone (its user tapped Back to phone),
 the PC stops playing and recording. Ending either stream means the same.
 The call ending ends both streams.
+
+A phone that stops carrying the sound by itself while the call goes on (its
+system stopped letting it reach the sound) sends `reason: "lost"`, and the
+PC tells its user the sound went back to the phone and why, rather than
+going quiet. The body is optional: older phones send none, older PCs ignore
+it, and a reason a PC doesn't know reads as a plain stop.
 
 Each direction is its own bidirectional QUIC stream, written one way with
 the packets of the [webcam stream](webcam.md) §3, a `config` packet
@@ -225,6 +231,16 @@ HAL to have the telephony Rx and Tx devices
 (`isPstnCallAudioInterceptable`), which is up to the phone's maker. The
 phone checks it each time Elevated starts and offers `call.audio` only
 when it holds.
+
+Some phones pass that check but refuse or drop those streams once a real
+call runs. The helper then falls back, at the start and whenever one stops
+mid-call: for the other party to the plain `VOICE_DOWNLINK` source, then
+`VOICE_CALL`; for the PC's voice to `USAGE_CALL_ASSISTANT` without
+redirection. A fallback source that brings only exact silence for 3 seconds
+counts as stopped. A stream stopping is never taken for the call ending:
+the helper asks Telecom (`isInCall`), and only where Telecom won't answer
+goes by the audio mode. When nothing works any more, the phone sends
+`call.audio.stop` with `reason: "lost"`.
 
 #### 2.6.1 `call.audio.test.start` and `call.audio.test.stop`
 

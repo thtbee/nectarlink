@@ -291,6 +291,9 @@ impl Platform for DesktopPlatform {
     fn call_audio_stop_requested(&self, peer: &nectarlink_core::DeviceId) {
         call_audio::end(*peer);
     }
+    fn call_audio_lost(&self, peer: &nectarlink_core::DeviceId) {
+        call_audio::lost(*peer);
+    }
     fn mirror_volume_changed(&self, peer: &nectarlink_core::DeviceId, level: u8) {
         phone_sound::volume_from_phone(*peer, level);
     }

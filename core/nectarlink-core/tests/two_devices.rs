@@ -340,6 +340,9 @@ impl Platform for RecordingPlatform {
     fn call_audio_stop_requested(&self, _peer: &nectarlink_core::DeviceId) {
         self.call_audio_asks.lock().unwrap().push("stop".into());
     }
+    fn call_audio_lost(&self, _peer: &nectarlink_core::DeviceId) {
+        self.call_audio_asks.lock().unwrap().push("lost".into());
+    }
     fn webcam_sink(&self, _peer: &nectarlink_core::DeviceId) -> Option<Arc<dyn nectarlink_core::WebcamSink>> {
         self.webcam_asks.lock().unwrap().push("sink".into());
         Some(self.webcam.clone())
@@ -10856,6 +10859,16 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
         assert!(std::time::Instant::now() < deadline, "the phone wasn't told to stop");
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
+
+    // The phone loses the call's sound while the call goes on (#1183): the PC is told
+    // why, not just that it stopped.
+    phone.node.call_audio_lost(pc_id).await;
+    let deadline = std::time::Instant::now() + WAIT;
+    while !pc.platform.call_audio_asks.lock().unwrap().contains(&"lost".to_owned()) {
+        assert!(std::time::Instant::now() < deadline, "the PC wasn't told the phone lost the sound");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(!pc.platform.call_audio_asks.lock().unwrap().contains(&"stop".to_owned()));
 
     // With the call's sound (or calls) off for the PC on the phone, the PC's ask is refused.
     phone.node.set_device_toggle(pc_id, "call_audio", false).unwrap();

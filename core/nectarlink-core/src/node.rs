@@ -4601,6 +4601,17 @@ impl Node {
         }
     }
 
+    /// On a phone: stops carrying the call's sound to `pc` because the phone's
+    /// system stopped letting it reach the sound while the call went on, and
+    /// tells `pc` why (`call.audio.stop` with reason `lost`).
+    pub async fn call_audio_lost(&self, pc: DeviceId) {
+        tracing::warn!(peer = %pc.short(), "the call's sound stopped reaching the PC while the call went on");
+        self.shared.stop_call_audio(&pc);
+        if let Ok(session) = self.connected(&pc) {
+            let _ = crate::call_audio::lost(&session).await;
+        }
+    }
+
     /// Opens this device's side of a call's sound with `peer`: the PC's
     /// microphone (`uplink`) or the phone's other party (`downlink`).
     pub async fn call_audio_open(&self, peer: DeviceId, uplink: bool) -> Result<crate::MirrorStream> {

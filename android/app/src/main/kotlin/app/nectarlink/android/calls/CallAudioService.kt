@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.calls
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,8 +10,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
 import android.os.Build
 import android.os.IBinder
+import android.telecom.TelecomManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -23,10 +26,12 @@ import app.nectarlink.android.elevated.ElevatedCallAudioStream
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorAudioConfig
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -35,6 +40,9 @@ import kotlinx.coroutines.launch
  * PC and the PC's microphone into the call. Runs in the foreground with an
  * ongoing notification saying where the sound went, whose Back to phone
  * button gives it back. Ends with the call, when the PC stops, or on that tap.
+ * When the phone stops letting the helper reach the sound while the call goes
+ * on, the PC is told so (`call.audio.stop` with reason `lost`) rather than
+ * seeing it flip back.
  */
 class CallAudioService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -86,7 +94,12 @@ class CallAudioService : Service() {
                     val chunk = ByteArray(CallAudio.CHUNK_BYTES)
                     var samples = 0L
                     while (true) {
-                        val read = input.read(chunk)
+                        // A connection closed under it (the PC stopped, or Back to phone) ends here too.
+                        val read = try {
+                            input.read(chunk)
+                        } catch (_: IOException) {
+                            -1
+                        }
                         if (read <= 0) break
                         val timeUs = samples * 1_000_000L / CallAudio.RATE
                         samples += read / 2
@@ -100,8 +113,9 @@ class CallAudioService : Service() {
                     stream.end()
                     stream.close()
                 }
-                // The call ended (or the helper went): the PC stops too.
-                if (synchronized(lock) { active === call }) core().callAudioStop(call.pcId)
+                // The helper stopped sending by itself: the call ended, or the phone
+                // stopped letting it reach the sound while the call went on (#1183).
+                if (synchronized(lock) { active === call }) ended(call)
             } catch (e: Exception) {
                 Log.w(TAG, "call sound failed", e)
                 core().callAudioStop(call.pcId)
@@ -110,6 +124,32 @@ class CallAudioService : Service() {
             }
         }
     }
+
+    /**
+     * The helper stopped sending [call]'s sound with nobody asking: tells the PC whether
+     * the call ended or the phone lost the sound while the call goes on, which a PC
+     * says out loud instead of flipping back with no word (#1183).
+     */
+    private suspend fun ended(call: Active) {
+        // On a hang-up the helper can stop a moment before Telecom says the call is over.
+        delay(END_SETTLE_MS)
+        if (synchronized(lock) { active !== call }) return
+        if (CallAudio.inCall(telecomInCall(), audioMode())) {
+            Log.w(TAG, "the call's sound stopped reaching the PC while the call went on")
+            core().callAudioLost(call.pcId)
+        } else {
+            core().callAudioStop(call.pcId)
+        }
+    }
+
+    /** Whether Telecom has a call, or null without the phone permission to ask. */
+    @SuppressLint("MissingPermission")
+    private fun telecomInCall(): Boolean? {
+        if (!PhoneCalls.canFollow(this)) return null
+        return runCatching { getSystemService(TelecomManager::class.java)?.isInCall }.getOrNull()
+    }
+
+    private fun audioMode(): Int = getSystemService(AudioManager::class.java)?.mode ?: AudioManager.MODE_NORMAL
 
     /** Closes [call]'s connection (the helper gives the sound back) and, if it's the last, stops. */
     private fun end(call: Active?) {
@@ -167,6 +207,9 @@ class CallAudioService : Service() {
         private const val ACTION_START = "app.nectarlink.android.calls.CALL_AUDIO_START"
         private const val ACTION_BACK = "app.nectarlink.android.calls.CALL_AUDIO_BACK"
         private const val EXTRA_PC = "pc"
+
+        /** How long after the helper stops the call is checked, so a hang-up isn't taken for a lost sound. */
+        private const val END_SETTLE_MS = 400L
 
         private val lock = Any()
         private var active: Active? = null

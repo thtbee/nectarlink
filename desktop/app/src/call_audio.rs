@@ -352,6 +352,20 @@ pub fn end(device: DeviceId) -> bool {
     true
 }
 
+/// The phone stopped carrying the call's sound by itself while the call went
+/// on (#1183): its system stopped letting NectarLink reach the sound. The
+/// sound is back on the phone, and the person hears why instead of seeing it
+/// flip back with no word.
+pub fn lost(device: DeviceId) {
+    end(device);
+    if crate::calls::active(device).is_some() {
+        show_message(tr!(
+            "Calls",
+            "The call's sound went back to the phone because the phone stopped sending it. Some phones don't let apps keep a call's sound."
+        ));
+    }
+}
+
 fn set_phase(phase: Phase) {
     state(|s| s.phase = phase);
     core_host::host().hub.changed(Changes::CALLS);

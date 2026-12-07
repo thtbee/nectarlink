@@ -584,6 +584,13 @@ change things that need a step from you, and its notes say so.
   second, slightly darker card inside it, in every theme. Inside the phone card it keeps its glass
   panel. Thanks to [@jed84](https://github.com/jed84)
   ([#1172](https://github.com/thtbee/nectarlink/issues/1172)).
+- **Moving a call's sound to the PC no longer flips straight back on phones that cut it off.** On
+  some phones (a TECNO Spark 30 Pro, for one), **On PC** during a real call sent the sound back to
+  the phone at once, while **Test call audio** worked. When the phone refuses or drops the way
+  NectarLink first reaches the call, it now tries the other ways Android has, also in the middle of
+  a call, and goes by whether the call is still on rather than whether the sound stopped. If none
+  keeps working, the sound goes back to the phone and the PC says why instead of flipping back
+  without a word ([#1183](https://github.com/thtbee/nectarlink/issues/1183)).
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to

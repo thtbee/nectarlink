@@ -59,7 +59,7 @@ On Windows, calls use Windows' default communications microphone, and on a Mac t
 
 If Windows' default communications microphone is off or missing, NectarLink uses the default microphone instead. If NectarLink says Windows keeps it off the microphone, turn on **Settings › Privacy & security › Microphone › Let desktop apps access your microphone** in Windows.
 
-Whether your phone allows this is up to its maker: the phone's audio system must let apps reach the call (Android calls this call audio interception). It works on Google Pixel phones. NectarLink checks this when Elevated starts; on a phone that doesn't allow it, the PC shows no **On PC** button. Details are in [`docs/research/hfp.md`](../research/hfp.md).
+Whether your phone allows this is up to its maker: the phone's audio system must let apps reach the call (Android calls this call audio interception). It works on Google Pixel phones. NectarLink checks this when Elevated starts; on a phone that doesn't allow it, the PC shows no **On PC** button. Some phones say they allow it but cut the sound off once a real call runs; NectarLink then tries the other ways Android has to reach the call, and if none keeps working, the call's sound goes back to the phone and the PC tells you why. Details are in [`docs/research/hfp.md`](../research/hfp.md).
 
 On Linux, call audio goes to the PC over Bluetooth instead, as for a headset.
 

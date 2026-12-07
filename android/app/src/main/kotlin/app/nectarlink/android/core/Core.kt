@@ -1579,6 +1579,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /**
+     * The phone stopped letting NectarLink reach the call's sound while the call went on
+     * (#1183): the sound is back on this phone, and [pcId] is told why, so it says so.
+     */
+    fun callAudioLost(pcId: String) {
+        command { it.callAudioLost(pcId) }
+    }
+
+    /**
      * Asks paired device [id] for its part of the report being made (and, with [log], its
      * user to share its recent log). Null when the core isn't running.
      */

@@ -5792,6 +5792,18 @@ impl NectarlinkNode {
         .await
     }
 
+    /// The phone's system stopped letting it reach the call's sound while the
+    /// call went on: the sound is back on the phone, and the PC is told why.
+    pub async fn call_audio_lost(&self, pc_id: String) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.call_audio_lost(id).await;
+            Ok(())
+        })
+        .await
+    }
+
     /// Stops this phone's microphone stream to a paired PC and tells the PC.
     pub async fn mic_stop(&self, pc_id: String) -> Result<()> {
         let id = parse_id(&pc_id)?;

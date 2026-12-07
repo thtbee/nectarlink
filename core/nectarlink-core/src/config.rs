@@ -881,6 +881,13 @@ pub trait Platform: Send + Sync + 'static {
     /// The other side stopped the call's sound (`call.audio.stop`).
     fn call_audio_stop_requested(&self, _peer: &nectarlink_protocol::DeviceId) {}
 
+    /// The phone stopped carrying the call's sound by itself while the call
+    /// went on (`call.audio.stop` with reason `lost`): its system stopped
+    /// letting it reach the sound. The sound is back on the phone; a PC says so.
+    fn call_audio_lost(&self, peer: &nectarlink_protocol::DeviceId) {
+        self.call_audio_stop_requested(peer);
+    }
+
     /// The PC stopped using this phone's webcam: stop streaming.
     fn webcam_stop_requested(&self, _peer: &nectarlink_protocol::DeviceId) {}
 

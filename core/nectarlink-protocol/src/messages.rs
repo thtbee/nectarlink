@@ -3152,6 +3152,10 @@ pub mod calls {
     pub const AUDIO_RATE: u32 = 16_000;
     /// Stream reset code: the call's sound stopped (or was refused).
     pub const AUDIO_STOPPED: u32 = 14;
+    /// `call.audio.stop`'s `reason` from a phone that stopped carrying the
+    /// call's sound by itself while the call went on: the phone's system
+    /// stopped letting it reach the sound, not its user moving it back.
+    pub const AUDIO_STOP_LOST: &str = "lost";
     /// Most SIMs (phone accounts that place calls) in one answer.
     pub const MAX_SIMS: usize = 8;
     /// A caller's photo: a JPEG of at most this many bytes.
@@ -3375,6 +3379,23 @@ pub struct CallAudioStart {
 impl CallAudioStart {
     pub fn is_valid(&self) -> bool {
         !self.id.is_empty() && self.id.len() <= calls::MAX_ID_BYTES
+    }
+}
+
+/// Body of `call.audio.stop`, optional: why the sound stopped. Older devices
+/// send it with no body, and a reason they don't know reads as a plain stop.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct CallAudioStop {
+    /// [`calls::AUDIO_STOP_LOST`], or none when a person stopped it or the
+    /// call ended.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl CallAudioStop {
+    /// Whether the phone lost the call's sound while the call went on.
+    pub fn lost(&self) -> bool {
+        self.reason.as_deref() == Some(calls::AUDIO_STOP_LOST)
     }
 }
 
@@ -7881,6 +7902,16 @@ name"
         assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<CallAudioStart>().unwrap(), start);
         assert!(!CallAudioStart { id: String::new() }.is_valid());
         assert!(!CallAudioStart { id: "1".repeat(calls::MAX_ID_BYTES + 1) }.is_valid());
+        // `call.audio.stop`: no body from older devices, a reason from newer phones.
+        let plain = Envelope::empty(types::CALL_AUDIO_STOP);
+        assert!(!plain.body::<CallAudioStop>().unwrap().lost());
+        let lost = CallAudioStop { reason: Some(calls::AUDIO_STOP_LOST.into()) };
+        let env = Envelope::new(types::CALL_AUDIO_STOP, &lost).unwrap();
+        let read = Envelope::from_cbor(&env.to_cbor()).unwrap().body::<CallAudioStop>().unwrap();
+        assert_eq!(read, lost);
+        assert!(read.lost());
+        assert!(!CallAudioStop { reason: Some("later".into()) }.lost());
+        assert!(!CallAudioStop::default().lost());
         let old = Envelope::new(types::CALL_DIAL, &CallDial { number: "555".into(), sim: None }).unwrap();
         assert_eq!(old.body::<CallDial>().unwrap().sim, None);
         let sims = CallSims {
