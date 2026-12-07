@@ -35,6 +35,7 @@ import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.RingActivity
+import app.nectarlink.core.countHealth
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -335,6 +336,9 @@ class ConnectionService : LifecycleService() {
         postedLook = look
     }.onFailure {
         android.util.Log.w("ConnectionService", "can't enter foreground", it)
+        // Kept in the report's feature counts too: the log is often left out,
+        // and this is what turns into Android's foreground-service crash (#1184).
+        runCatching { countHealth("foreground", foregroundFailureCode(it)) }
     }.isSuccess
 
     /** The connection, as the ongoing notification reads it ([OngoingLook]). */
@@ -598,4 +602,16 @@ class ConnectionService : LifecycleService() {
             app.nectarlink.android.webcam.WebcamRequests.createChannel(context)
         }
     }
+}
+
+/**
+ * Why entering the foreground failed, as a feature health code: `denied` when
+ * Android refused it (a background start it doesn't allow, or a missing
+ * permission), else `other`.
+ */
+internal fun foregroundFailureCode(error: Throwable): String = when {
+    error is SecurityException -> "denied"
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        error is android.app.ForegroundServiceStartNotAllowedException -> "denied"
+    else -> "other"
 }

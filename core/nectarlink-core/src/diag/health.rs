@@ -70,6 +70,9 @@ closed_enum! {
         Crash => "crash",
         UncleanExit => "unclean_exit",
         BackgroundKill => "background_kill",
+        // The phone's connection service couldn't enter the foreground,
+        // the step Android turns into a crash when it's missed (#1184).
+        Foreground => "foreground",
     }
 }
 
@@ -95,7 +98,7 @@ closed_enum! {
     }
 }
 
-const CELLS: usize = 12 * 16;
+const CELLS: usize = 13 * 16;
 const _: () = assert!(Feature::ALL.len() * Code::ALL.len() == CELLS);
 
 static COUNTS: [AtomicU32; CELLS] = [const { AtomicU32::new(0) }; CELLS];
