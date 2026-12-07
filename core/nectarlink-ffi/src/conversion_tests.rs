@@ -4,6 +4,8 @@
 //! to the core and back comes out the same, every enum variant maps to its
 //! namesake, and every core error lands on the variant the app acts on.
 
+use nectarlink_core as core;
+
 use super::*;
 
 /// The app's value, through the core's type and back.
@@ -356,7 +358,7 @@ fn small_records_round_trip() {
 
 #[test]
 fn core_enums_map_to_their_namesakes() {
-    use core::QueueKind as Q;
+    use nectarlink_core::QueueKind as Q;
     for kind in [
         Q::Files,
         Q::Folder,
@@ -370,17 +372,17 @@ fn core_enums_map_to_their_namesakes() {
     ] {
         assert_eq!(format!("{:?}", FfiQueueKind::from(kind)), format!("{kind:?}"));
     }
-    use core::ClipKind as K;
+    use nectarlink_core::ClipKind as K;
     for kind in [K::WebLink, K::StreetAddress, K::PhoneNumber, K::TrackingNumber, K::Email] {
         assert_eq!(format!("{:?}", ClipKind::from(kind)), format!("{kind:?}"));
     }
-    use core::HandoffKind as H;
+    use nectarlink_core::HandoffKind as H;
     for kind in [H::WebLink, H::VideoLink, H::MapLocation] {
         assert_eq!(format!("{:?}", HandoffKind::from(kind)), format!("{kind:?}"));
     }
     assert_eq!(ClipboardItemKind::from(core::ClipboardItemKind::Text), ClipboardItemKind::Text);
     assert_eq!(ClipboardItemKind::from(core::ClipboardItemKind::Image), ClipboardItemKind::Image);
-    use core::unlock::PcUnlockRefusal as R;
+    use nectarlink_core::unlock::PcUnlockRefusal as R;
     for reason in [R::Off, R::Away, R::NotLocked, R::PasswordFirst, R::NotEnrolled, R::NotReady, R::Busy] {
         assert_eq!(format!("{:?}", PcUnlockRefusal::from(reason)), format!("{reason:?}"));
     }
@@ -411,7 +413,7 @@ fn queue_statuses_and_pairing_failures_keep_their_reasons() {
         FfiQueueStatus::from(core::QueueStatus::Expired { error: "too old".into() }),
         FfiQueueStatus::Expired { error: "too old".into() }
     );
-    use core::PairingFailure as F;
+    use nectarlink_core::PairingFailure as F;
     assert_eq!(PairingFailure::from(F::Rejected), PairingFailure::Rejected);
     assert_eq!(PairingFailure::from(F::Declined), PairingFailure::Declined);
     assert_eq!(PairingFailure::from(F::Expired), PairingFailure::Expired);
@@ -422,7 +424,7 @@ fn queue_statuses_and_pairing_failures_keep_their_reasons() {
 
 #[test]
 fn links_say_which_path_they_use() {
-    use core::ConnectionPath as P;
+    use nectarlink_core::ConnectionPath as P;
     let online = |path| Link::from(LinkState::Online { path, rtt_ms: 12 });
     let flags = |link: Link| match link {
         Link::Online { relayed, usb, bluetooth, usb_network, rtt_ms } => {
@@ -549,7 +551,7 @@ fn records_for_the_app_keep_every_field() {
 #[test]
 fn every_core_error_maps_to_the_variant_the_app_acts_on() {
     use NectarlinkError as N;
-    use core::Error as E;
+    use nectarlink_core::Error as E;
     let io = std::io::Error::other("disk full");
     let io_text = io.to_string();
     let cases = [
@@ -592,7 +594,7 @@ fn every_core_error_maps_to_the_variant_the_app_acts_on() {
 #[test]
 fn the_apps_failures_map_to_the_cores_errors() {
     use UnlockRefusal as U;
-    use core::unlock::KeyRefusal as K;
+    use nectarlink_core::unlock::KeyRefusal as K;
     for (refusal, expected) in [
         (U::Declined, K::Declined),
         (U::Unsupported, K::Unsupported),
@@ -601,15 +603,15 @@ fn the_apps_failures_map_to_the_cores_errors() {
     ] {
         assert_eq!(K::from(refusal), expected);
     }
-    use core::NotificationError as NE;
+    use nectarlink_core::NotificationError as NE;
     assert_eq!(NE::from(NotificationFailure::NotFound), NE::NotFound);
     assert_eq!(NE::from(NotificationFailure::Unsupported), NE::Unsupported);
     assert_eq!(NE::from(NotificationFailure::Failed { reason: "r".into() }), NE::Failed("r".into()));
-    use core::MediaError as ME;
+    use nectarlink_core::MediaError as ME;
     assert_eq!(ME::from(MediaFailure::NotFound), ME::NotFound);
     assert_eq!(ME::from(MediaFailure::Unsupported), ME::Unsupported);
     assert_eq!(ME::from(MediaFailure::Failed { reason: "r".into() }), ME::Failed("r".into()));
-    use core::StorageError as SE;
+    use nectarlink_core::StorageError as SE;
     assert_eq!(SE::from(StorageFailure::NotFound), SE::NotFound);
     assert_eq!(SE::from(StorageFailure::Denied), SE::Denied);
     assert_eq!(SE::from(StorageFailure::Invalid { reason: "..".into() }), SE::Invalid("..".into()));

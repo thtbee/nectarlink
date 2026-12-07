@@ -76,5 +76,10 @@ $lines += 'HomePage 1.0 HomePage.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)
 
 $env:PATH = "$(Join-Path $QtRoot 'bin');$env:PATH"
-& $runner -platform offscreen -import $imports -input $tests -o "-,txt"
-if ($LASTEXITCODE -ne 0) { throw "QML tests failed" }
+# The results also go to a file: CI's log doesn't show the runner's own output.
+$results = Join-Path $imports 'results.txt'
+& $runner -platform offscreen -import $imports -input $tests -o "-,txt" -o "$results,txt"
+if ($LASTEXITCODE -ne 0) {
+    if (Test-Path $results) { Get-Content $results }
+    throw "QML tests failed"
+}
