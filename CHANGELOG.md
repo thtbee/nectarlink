@@ -598,6 +598,12 @@ change things that need a step from you, and its notes say so.
   a call, and goes by whether the call is still on rather than whether the sound stopped. If none
   keeps working, the sound goes back to the phone and the PC says why instead of flipping back
   without a word ([#1183](https://github.com/thtbee/nectarlink/issues/1183)).
+- **The Connection Doctor's progress ring turns again, and two Settings footers line up.** The
+  ring on Test the connection, like every progress ring on the PC, now turns by itself instead of
+  waiting for something else on screen to change. Under a feature's device cards in Settings, the
+  Permissions link now sits level with its line, and Clipboard ends in one footer like the other
+  sections. Thanks to [@Del235](https://github.com/Del235) for reporting
+  ([#1182](https://github.com/thtbee/nectarlink/issues/1182)).
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to

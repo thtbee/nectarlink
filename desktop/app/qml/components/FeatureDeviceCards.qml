@@ -198,30 +198,19 @@ Column {
         }
     }
 
-    // What the feature uses, once nothing is missing.
-    Item {
+    // What the feature uses, once nothing is missing. The same footer as the
+    // other "is in" lines, so its link sits level with the words (#1182).
+    RelatedLink {
+        objectName: "usesLine"
         visible: cards.uses.length > 0 && cards.shown.some(d => d.role !== "pc") && !cards.anyMissing
         width: parent.width
-        height: usesRow.implicitHeight
-        Flow {
-            id: usesRow
-            width: parent.width
-            spacing: 4
-            Txt {
-                role: "bodySmall"
-                muted: true
-                text: cards.uses.length === 1
-                    ? qsTr("Uses %1 on your phones.").arg(cards.logic.permissionName(cards.uses[0]))
-                    : qsTr("Uses %1 and %2 on your phones.")
-                        .arg(cards.uses.slice(0, -1).map(u => cards.logic.permissionName(u)).join(", "))
-                        .arg(cards.logic.permissionName(cards.uses[cards.uses.length - 1]))
-            }
-            Button {
-                variant: "text"
-                size: "sm"
-                text: qsTr("Permissions")
-                onClicked: cards.openPermissions()
-            }
-        }
+        text: cards.uses.length === 0 ? ""
+            : cards.uses.length === 1
+            ? qsTr("Uses %1 on your phones.").arg(cards.logic.permissionName(cards.uses[0]))
+            : qsTr("Uses %1 and %2 on your phones.")
+                .arg(cards.uses.slice(0, -1).map(u => cards.logic.permissionName(u)).join(", "))
+                .arg(cards.logic.permissionName(cards.uses[cards.uses.length - 1]))
+        linkText: qsTr("Permissions")
+        onActivated: cards.openPermissions()
     }
 }

@@ -188,6 +188,7 @@ Sheet {
             }
             Button {
                 id: testButton
+                objectName: "testConnection"
                 anchors.right: parent.right
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter

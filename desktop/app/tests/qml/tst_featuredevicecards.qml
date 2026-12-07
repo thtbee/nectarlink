@@ -32,6 +32,31 @@ Item {
         rows: root.rows
     }
 
+    // Only the Uses line under the cards (Calls: Phone and Contacts).
+    FeatureDeviceCards {
+        id: usesCards
+        y: 600
+        // Wide enough for the sentence and the link on one row even with the
+        // test runner's 11 px placeholder glyphs.
+        width: 900
+        logic: logic
+        uses: ["phone", "contacts"]
+    }
+
+    // The Clipboard section's footer: two settings that live elsewhere.
+    RelatedLink {
+        id: twoLinks
+        y: 760
+        width: 600
+        text: "Clipboard history is in"
+        linkText: "Storage and privacy"
+        moreText: "Copy received files is in"
+        moreLinkText: "Files"
+        property string opened: ""
+        onActivated: opened = "storage"
+        onMoreActivated: opened = "files"
+    }
+
     TestCase {
         name: "FeatureDeviceCards"
         when: windowShown
@@ -195,6 +220,56 @@ Item {
             verify(toggle.enabled)
             mouseClick(toggle)
             compare(AppController.deviceToggles("pc1")[0].on, false)
+        }
+
+        // Where the middle of the words is drawn, in root's coordinates.
+        function textMiddle(words) {
+            const offset = words.verticalAlignment === Text.AlignVCenter ? (words.height - words.contentHeight) / 2
+                : words.verticalAlignment === Text.AlignBottom ? words.height - words.contentHeight : 0
+            return words.mapToItem(root, 0, offset + words.contentHeight / 2).y
+        }
+        function middle(item) { return item.mapToItem(root, 0, item.height / 2).y }
+
+        function test_the_uses_line_has_its_permissions_link_level_with_the_words() {
+            const line = findChild(usesCards, "usesLine")
+            verify(line)
+            tryVerify(() => line.visible)
+            const words = findChild(line, "relatedWords")
+            const link = findChild(line, "relatedLink")
+            compare(words.text, "Uses Phone and Contacts on your phones.")
+            compare(link.text, "Permissions")
+            verify(link.height > words.contentHeight, "the link is a button, taller than the text")
+            verify(Math.abs(textMiddle(words) - middle(link)) <= 1,
+                   "words at " + textMiddle(words) + ", link at " + middle(link))
+            let opened = 0
+            const count = () => opened++
+            usesCards.openPermissions.connect(count)
+            mouseClick(link)
+            usesCards.openPermissions.disconnect(count)
+            compare(opened, 1)
+        }
+
+        function test_two_related_settings_share_one_footer() {
+            const more = findChild(twoLinks, "relatedMore")
+            verify(more.visible)
+            // The second line sits right under the first, inside the one footer.
+            compare(twoLinks.height, more.y + more.height)
+            verify(more.y > 0)
+            const moreLink = findChild(more, "relatedLink")
+            compare(moreLink.text, "Files")
+            mouseClick(moreLink)
+            compare(twoLinks.opened, "files")
+            const first = twoLinks.children[0]
+            mouseClick(findChild(first, "relatedLink"))
+            compare(twoLinks.opened, "storage")
+        }
+
+        function test_a_single_related_setting_has_no_empty_second_line() {
+            const line = findChild(usesCards, "usesLine")
+            tryVerify(() => line.visible)
+            verify(!findChild(line, "relatedMore").visible)
+            const first = line.children[0]
+            compare(line.height, first.height)
         }
 
         function test_no_devices_says_to_pair_one() {

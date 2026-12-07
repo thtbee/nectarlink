@@ -2310,15 +2310,14 @@ Item {
                     }
                 }
 
+                // One footer with both, like every other section (#1182).
                 RelatedLink {
                     text: qsTr("Clipboard history is in")
                     linkText: page.sectionTitle("storage")
                     onActivated: page.showSection("storage")
-                }
-                RelatedLink {
-                    text: qsTr("Copy received files is in")
-                    linkText: page.sectionTitle("files")
-                    onActivated: page.showSection("files")
+                    moreText: qsTr("Copy received files is in")
+                    moreLinkText: page.sectionTitle("files")
+                    onMoreActivated: page.showSection("files")
                 }
             }
 
