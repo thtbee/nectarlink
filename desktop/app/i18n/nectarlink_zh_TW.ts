@@ -10227,177 +10227,222 @@ What it needs
 <context>
     <name>MessagesPage</name>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="199"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="222"/>
         <source>Attach image or voice note</source>
         <translation>新增圖片或語音留言</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="201"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="224"/>
         <source>Media (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>媒體 (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="202"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="225"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</source>
         <translation>圖片 (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="203"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="226"/>
         <source>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>音訊 (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="329"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1108"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="365"/>
+        <source>Mark %n as read</source>
+        <translation>
+            <numerusform>將 %n 個標為已讀</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="365"/>
+        <source>Mark as read</source>
+        <translation>標為已讀</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="369"/>
+        <source>Archive %n conversation(s)</source>
+        <translation>
+            <numerusform>封存 %n 個對話</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="369"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="417"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="847"/>
+        <source>Archive</source>
+        <translation>封存</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
+        <source>Unarchive %n conversation(s)</source>
+        <translation>
+            <numerusform>取消封存 %n 個對話</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="416"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="855"/>
+        <source>Unarchive</source>
+        <translation>取消封存</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="391"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1321"/>
         <source>Mark %n messages as unread</source>
         <translation>
             <numerusform>將 %n 則訊息標為未讀</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="385"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="457"/>
         <source>Today</source>
         <translation>今天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="386"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="612"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="458"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="685"/>
         <source>Yesterday</source>
         <translation>昨天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="635"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="708"/>
         <source>Text from your PC</source>
         <translation>從電腦傳簡訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="636"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="709"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1未連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="637"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="710"/>
         <source>Messages are off for %1</source>
         <translation>%1的訊息功能已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="638"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="711"/>
         <source>Allow texting on %1</source>
         <translation>在%1上允許收發簡訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="639"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="712"/>
         <source>Couldn&apos;t load messages</source>
         <translation>無法載入訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="647"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="720"/>
         <source>Pair your phone to read and send texts.</source>
         <translation>配對手機以閱讀和傳送簡訊。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="648"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="721"/>
         <source>Connect %1 to view messages.</source>
         <translation>連線%1以檢視訊息。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="649"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="722"/>
         <source>Enable Messages in Settings.</source>
         <translation>請在設定中啟用訊息。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="650"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="723"/>
         <source>Grant SMS permission on %1.</source>
         <translation>請在%1上授予簡訊權限。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="651"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="724"/>
         <source>Unable to load messages.</source>
         <translation>無法載入訊息。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="657"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="730"/>
         <source>Try again</source>
         <translation>重試</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="686"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="759"/>
         <source>Conversations</source>
         <translation>對話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="696"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="769"/>
         <source>New message (Ctrl+N)</source>
         <translation>新增訊息 (Ctrl+N)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="707"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="780"/>
         <source>Refresh</source>
         <translation>重新整理</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="718"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="720"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="791"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="793"/>
         <source>Mark all as read</source>
         <translation>全部標為已讀</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="719"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="792"/>
         <source>Mark all %1 conversations as read</source>
         <translation>將所有 %1 對話標為已讀</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="815"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="906"/>
         <source>Search conversations</source>
         <translation>搜尋對話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="825"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="916"/>
         <source>Search</source>
         <translation>搜尋</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="836"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="927"/>
         <source>Clear search</source>
         <translation>清除搜尋</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="909"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1044"/>
+        <source>Archived (%1)</source>
+        <translation>已封存 (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
         <source>No conversations match.</source>
         <translation>沒有符合的對話。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="909"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
         <source>No conversations yet.</source>
         <translation>目前沒有對話。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="960"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1173"/>
         <source>Drop image to attach (MMS)</source>
         <translation>拖入圖片以新增 (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="966"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1179"/>
         <source>PNG, JPEG, WebP, GIF, or BMP up to 900 KB</source>
         <translation>PNG、JPEG、WebP、GIF 或 BMP，最大 900 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="976"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1189"/>
         <source>Select a conversation</source>
         <translation>選擇一個對話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="991"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1204"/>
         <source>Back to conversations (Esc)</source>
         <translation>返回對話清單 (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1057"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1270"/>
         <source>Call %1</source>
         <translation>呼叫%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1057"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1270"/>
         <source>Call</source>
         <translation>呼叫</translation>
     </message>
@@ -10406,68 +10451,68 @@ What it needs
         <translation type="vanished">從電腦移除對話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1135"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1348"/>
         <source>To</source>
         <translation>收件人</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1260"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1473"/>
         <source>Name or phone number</source>
         <translation>姓名或電話號碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1264"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1477"/>
         <source>Up to %1 people in a group text</source>
         <translation>群組簡訊最多 %1 人</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1458"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1671"/>
         <source>No mirrored messages yet</source>
         <translation>目前沒有同步的訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1459"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1672"/>
         <source>No messages</source>
         <translation>目前沒有訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1509"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1722"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · 以多媒體簡訊傳送</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1519"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1732"/>
         <source>Remove attachment</source>
         <translation>移除附件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1583"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1796"/>
         <source>Attach image (MMS)</source>
         <translation>新增圖片 (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1609"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1822"/>
         <source>Sending from %1. Switch SIM</source>
         <translation>從 %1 傳送。切換 SIM 卡</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1641"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1854"/>
         <source>Reply in %1</source>
         <translation>在%1中回覆</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1642"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1680"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1855"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1893"/>
         <source>Text message</source>
         <translation>簡訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1671"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1884"/>
         <source>Replies are available while the notification is active on your phone</source>
         <translation>手機上的通知處於活動狀態時才能回覆</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1673"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1886"/>
         <source>Reply in %1…</source>
         <translation>在%1中回覆…</translation>
     </message>
@@ -10476,169 +10521,169 @@ What it needs
         <translation type="vanished">目前無法從電腦傳送群組簡訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1677"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1890"/>
         <source>Add a caption (optional)…</source>
         <translation>新增說明文字（可選）…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1692"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1905"/>
         <source>Send</source>
         <translation>傳送</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="1710"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1923"/>
         <source>%1 characters · %n text(s)</source>
         <translation>
             <numerusform>%1 個字元 · %n 則簡訊</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2021"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2234"/>
         <source>Open image attachment</source>
         <translation>開啟圖片附件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2093"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2306"/>
         <source>Voice note</source>
         <translation>語音留言</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2099"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2312"/>
         <source> · Click to play</source>
         <translation> · 點選播放</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2099"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2312"/>
         <source> · Loading…</source>
         <translation> · 載入中…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2122"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2335"/>
         <source>Attachment (open it on the phone)</source>
         <translation>附件（請在手機上開啟）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2217"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2430"/>
         <source>Not sent</source>
         <translation>未傳送</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2218"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2431"/>
         <source>Sending…</source>
         <translation>正在傳送…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="328"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1097"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2233"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="390"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1310"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2446"/>
         <source>Copy text</source>
         <translation>複製文字</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2251"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2464"/>
         <source>Copied</source>
         <translation>已複製</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2251"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2464"/>
         <source>Copy code %1</source>
         <translation>複製驗證碼 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2284"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2497"/>
         <source>Image attachment</source>
         <translation>圖片附件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2291"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2504"/>
         <source>Close</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2327"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2540"/>
         <source>Open externally</source>
         <translation>用外部程式開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2321"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2534"/>
         <source>Done</source>
         <translation>完成</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2390"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2603"/>
         <source>Attach from</source>
         <translation>附加自</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2403"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2616"/>
         <source>From this computer</source>
         <translation>從這台電腦</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2404"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2617"/>
         <source>From the phone</source>
         <translation>從手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="233"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="256"/>
         <source>Save picture</source>
         <translation>儲存圖片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="106"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="110"/>
         <source>SMS</source>
         <translation>簡訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="235"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="258"/>
         <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
         <translation>圖片 (*.jpg *.jpeg *.png *.gif *.webp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="235"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="258"/>
         <source>All files (*)</source>
         <translation>所有檔案 (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="308"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="326"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="363"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="388"/>
         <source>Select</source>
         <translation>選擇</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="309"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="367"/>
         <source>Mark %n as unread</source>
         <translation>
             <numerusform>將 %n 個對話標為未讀</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="309"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="329"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="350"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="764"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1108"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="367"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="391"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="415"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="837"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1321"/>
         <source>Mark as unread</source>
         <translation>標為未讀</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="312"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="374"/>
         <source>Delete %n conversation(s)</source>
         <translation>
             <numerusform>刪除 %n 個對話</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="312"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="351"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="772"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1116"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2534"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="374"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="418"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="863"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1329"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2747"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="328"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="390"/>
         <source>Copy text of %n messages</source>
         <translation>
             <numerusform>複製 %n 則訊息的文字</numerusform>
@@ -10649,143 +10694,143 @@ What it needs
         <translation type="vanished">將對話標為未讀</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="332"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
         <source>Delete %n messages</source>
         <translation>
             <numerusform>刪除 %n 則訊息</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="332"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
         <source>Delete message</source>
         <translation>刪除訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="349"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1048"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="414"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1261"/>
         <source>Select messages</source>
         <translation>選擇訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="731"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="804"/>
         <source>Select conversations (or Ctrl+click)</source>
         <translation>選擇對話（或按住 Ctrl 並點選）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="747"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1081"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="820"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1294"/>
         <source>Cancel selection (Esc)</source>
         <translation>取消選擇 (Esc)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="757"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1090"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="830"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1303"/>
         <source>%n selected</source>
         <translation>
             <numerusform>已選擇 %n 項</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1265"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1478"/>
         <source>Update NectarLink on the phone to text a group</source>
         <translation>更新手機上的 NectarLink 即可傳簡訊給群組</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1675"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1888"/>
         <source>Update NectarLink on the phone to reply to a group</source>
         <translation>更新手機上的 NectarLink 即可回覆群組</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1679"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1892"/>
         <source>Group text (MMS)</source>
         <translation>群組簡訊 (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2336"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2549"/>
         <source>Share</source>
         <translation>分享</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2343"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2556"/>
         <source>Save as…</source>
         <translation>另存為…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2353"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2566"/>
         <source>Copy image</source>
         <translation>複製圖片</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2474"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2687"/>
         <source>Delete %n conversation(s)?</source>
         <translation>
             <numerusform>刪除 %n 個對話？</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2475"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2688"/>
         <source>Delete %n message(s)?</source>
         <translation>
             <numerusform>刪除 %n 則訊息？</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2482"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2695"/>
         <source>Choose where to delete. Deleting on the phone can&apos;t be undone.</source>
         <translation>選擇刪除的位置。在手機上刪除無法復原。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2483"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2696"/>
         <source>Removes them from this PC. They stay on your phone.</source>
         <translation>將從這台電腦上移除。手機上仍會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2484"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2697"/>
         <source>Removes it from this PC. It stays on your phone.</source>
         <translation>將從這台電腦上移除。手機上仍會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2495"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2708"/>
         <source>Delete here and on the phone</source>
         <translation>在此處和手機上刪除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2504"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2717"/>
         <source>Also deletes it from your phone&apos;s messages. This can&apos;t be undone.</source>
         <translation>同時從手機的簡訊中刪除。此操作無法復原。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2511"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2724"/>
         <source>Remove from this PC only</source>
         <translation>僅從此電腦移除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2519"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2732"/>
         <source>It stays on your phone.</source>
         <translation>仍保留在手機上。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2528"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2741"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1064"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1277"/>
         <source>More</source>
         <translation>更多</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1186"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1399"/>
         <source>Remove %1</source>
         <translation>移除 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1262"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1475"/>
         <source>Add another recipient</source>
         <translation>新增其他收件人</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1275"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1488"/>
         <source>Add recipient</source>
         <translation>新增收件人</translation>
     </message>

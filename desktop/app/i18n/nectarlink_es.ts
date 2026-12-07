@@ -10206,28 +10206,71 @@ Qué necesitas
 <context>
     <name>MessagesPage</name>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="199"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="222"/>
         <source>Attach image or voice note</source>
         <translation>Adjuntar imagen o nota de voz</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="201"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="224"/>
         <source>Media (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>Medios (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="202"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="225"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</source>
         <translation>Imágenes (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="203"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="226"/>
         <source>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="329"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1108"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="365"/>
+        <source>Mark %n as read</source>
+        <translation>
+            <numerusform>Marcar %n como leída</numerusform>
+            <numerusform>Marcar %n como leídas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="365"/>
+        <source>Mark as read</source>
+        <translation>Marcar como leída</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="369"/>
+        <source>Archive %n conversation(s)</source>
+        <translation>
+            <numerusform>Archivar %n conversación</numerusform>
+            <numerusform>Archivar %n conversaciones</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="369"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="417"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="847"/>
+        <source>Archive</source>
+        <translation>Archivar</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
+        <source>Unarchive %n conversation(s)</source>
+        <translation>
+            <numerusform>Desarchivar %n conversación</numerusform>
+            <numerusform>Desarchivar %n conversaciones</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="416"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="855"/>
+        <source>Unarchive</source>
+        <translation>Desarchivar</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="391"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1321"/>
         <source>Mark %n messages as unread</source>
         <translation>
             <numerusform>Marcar %n mensaje como no leído</numerusform>
@@ -10235,149 +10278,154 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="385"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="457"/>
         <source>Today</source>
         <translation>Hoy</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="386"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="612"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="458"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="685"/>
         <source>Yesterday</source>
         <translation>Ayer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="635"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="708"/>
         <source>Text from your PC</source>
         <translation>Enviar mensajes desde tu PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="636"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="709"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 no está conectado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="637"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="710"/>
         <source>Messages are off for %1</source>
         <translation>Los mensajes están desactivados para %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="638"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="711"/>
         <source>Allow texting on %1</source>
         <translation>Permitir mensajes de texto en %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="639"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="712"/>
         <source>Couldn&apos;t load messages</source>
         <translation>No se pudieron cargar mensajes</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="647"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="720"/>
         <source>Pair your phone to read and send texts.</source>
         <translation>Empareja tu teléfono para leer y enviar mensajes de texto.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="648"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="721"/>
         <source>Connect %1 to view messages.</source>
         <translation>Conecta %1 para ver los mensajes.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="649"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="722"/>
         <source>Enable Messages in Settings.</source>
         <translation>Activa Mensajes en Ajustes.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="650"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="723"/>
         <source>Grant SMS permission on %1.</source>
         <translation>Concede permiso de SMS en %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="651"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="724"/>
         <source>Unable to load messages.</source>
         <translation>No se pueden cargar mensajes.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="657"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="730"/>
         <source>Try again</source>
         <translation>Reintentar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="686"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="759"/>
         <source>Conversations</source>
         <translation>Conversaciones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="696"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="769"/>
         <source>New message (Ctrl+N)</source>
         <translation>Nuevo mensaje (Ctrl+N)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="707"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="780"/>
         <source>Refresh</source>
         <translation>Actualizar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="718"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="720"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="791"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="793"/>
         <source>Mark all as read</source>
         <translation>Marcar todo como leído</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="719"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="792"/>
         <source>Mark all %1 conversations as read</source>
         <translation>Marcar todas las conversaciones de %1 como leídas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="815"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="906"/>
         <source>Search conversations</source>
         <translation>Buscar conversaciones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="825"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="916"/>
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="836"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="927"/>
         <source>Clear search</source>
         <translation>Borrar búsqueda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="909"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1044"/>
+        <source>Archived (%1)</source>
+        <translation>Archivadas (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
         <source>No conversations match.</source>
         <translation>Ninguna conversación coincide.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="909"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
         <source>No conversations yet.</source>
         <translation>Aún no hay conversaciones.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="960"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1173"/>
         <source>Drop image to attach (MMS)</source>
         <translation>Soltar imagen para adjuntar (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="966"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1179"/>
         <source>PNG, JPEG, WebP, GIF, or BMP up to 900 KB</source>
         <translation>PNG, JPEG, WebP, GIF o BMP hasta 900 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="976"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1189"/>
         <source>Select a conversation</source>
         <translation>Selecciona una conversación</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="991"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1204"/>
         <source>Back to conversations (Esc)</source>
         <translation>Volver a conversaciones (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1057"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1270"/>
         <source>Call %1</source>
         <translation>Llamar a %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1057"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1270"/>
         <source>Call</source>
         <translation>Llamar</translation>
     </message>
@@ -10386,68 +10434,68 @@ Qué necesitas
         <translation type="vanished">Eliminar la conversación del PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1135"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1348"/>
         <source>To</source>
         <translation>A</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1260"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1473"/>
         <source>Name or phone number</source>
         <translation>Nombre o número de teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1264"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1477"/>
         <source>Up to %1 people in a group text</source>
         <translation>Hasta %1 personas en un mensaje grupal</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1458"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1671"/>
         <source>No mirrored messages yet</source>
         <translation>Aún no hay mensajes sincronizados</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1459"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1672"/>
         <source>No messages</source>
         <translation>Sin mensajes</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1509"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1722"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · Enviado como MMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1519"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1732"/>
         <source>Remove attachment</source>
         <translation>Quitar archivo adjunto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1583"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1796"/>
         <source>Attach image (MMS)</source>
         <translation>Adjuntar imagen (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1609"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1822"/>
         <source>Sending from %1. Switch SIM</source>
         <translation>Se envía desde %1. Cambiar SIM</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1641"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1854"/>
         <source>Reply in %1</source>
         <translation>Responder en %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1642"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1680"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1855"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1893"/>
         <source>Text message</source>
         <translation>Mensaje de texto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1671"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1884"/>
         <source>Replies are available while the notification is active on your phone</source>
         <translation>Las respuestas están disponibles mientras la notificación está activa en tu teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1673"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1886"/>
         <source>Reply in %1…</source>
         <translation>Responder en %1…</translation>
     </message>
@@ -10456,17 +10504,17 @@ Qué necesitas
         <translation type="vanished">Los mensajes de texto grupales aún no se pueden enviar desde el PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1677"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1890"/>
         <source>Add a caption (optional)…</source>
         <translation>Añade un comentario (opcional)…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1692"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1905"/>
         <source>Send</source>
         <translation>Enviar</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="1710"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1923"/>
         <source>%1 characters · %n text(s)</source>
         <translation>
             <numerusform>%1 caracteres · %n mensaje</numerusform>
@@ -10474,120 +10522,120 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2021"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2234"/>
         <source>Open image attachment</source>
         <translation>Abrir imagen adjunta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2093"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2306"/>
         <source>Voice note</source>
         <translation>Nota de voz</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2099"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2312"/>
         <source> · Click to play</source>
         <translation> · Haz clic para reproducir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2099"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2312"/>
         <source> · Loading…</source>
         <translation> · Cargando…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2122"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2335"/>
         <source>Attachment (open it on the phone)</source>
         <translation>Adjunto (ábrelo en el teléfono)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2217"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2430"/>
         <source>Not sent</source>
         <translation>No enviado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2218"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2431"/>
         <source>Sending…</source>
         <translation>Enviando…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="328"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1097"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2233"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="390"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1310"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2446"/>
         <source>Copy text</source>
         <translation>Copiar texto</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2251"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2464"/>
         <source>Copied</source>
         <translation>Copiado</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2251"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2464"/>
         <source>Copy code %1</source>
         <translation>Copiar código %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2284"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2497"/>
         <source>Image attachment</source>
         <translation>Imagen adjunta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2291"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2504"/>
         <source>Close</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2327"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2540"/>
         <source>Open externally</source>
         <translation>Abrir en otra aplicación</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2321"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2534"/>
         <source>Done</source>
         <translation>Listo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2390"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2603"/>
         <source>Attach from</source>
         <translation>Adjuntar desde</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2403"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2616"/>
         <source>From this computer</source>
         <translation>Desde este equipo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2404"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2617"/>
         <source>From the phone</source>
         <translation>Desde el teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="233"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="256"/>
         <source>Save picture</source>
         <translation>Guardar imagen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="106"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="110"/>
         <source>SMS</source>
         <translation>SMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="235"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="258"/>
         <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
         <translation>Imágenes (*.jpg *.jpeg *.png *.gif *.webp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="235"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="258"/>
         <source>All files (*)</source>
         <translation>Todos los archivos (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="308"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="326"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="363"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="388"/>
         <source>Select</source>
         <translation>Seleccionar</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="309"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="367"/>
         <source>Mark %n as unread</source>
         <translation>
             <numerusform>Marcar %n como no leída</numerusform>
@@ -10595,16 +10643,16 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="309"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="329"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="350"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="764"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1108"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="367"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="391"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="415"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="837"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1321"/>
         <source>Mark as unread</source>
         <translation>Marcar como no leída</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="312"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="374"/>
         <source>Delete %n conversation(s)</source>
         <translation>
             <numerusform>Eliminar %n conversación</numerusform>
@@ -10612,16 +10660,16 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="312"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="351"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="772"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1116"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2534"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="374"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="418"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="863"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1329"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2747"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="328"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="390"/>
         <source>Copy text of %n messages</source>
         <translation>
             <numerusform>Copiar el texto de %n mensaje</numerusform>
@@ -10633,7 +10681,7 @@ Qué necesitas
         <translation type="vanished">Marcar la conversación como no leída</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="332"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
         <source>Delete %n messages</source>
         <translation>
             <numerusform>Eliminar %n mensaje</numerusform>
@@ -10641,30 +10689,30 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="332"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
         <source>Delete message</source>
         <translation>Eliminar mensaje</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="349"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1048"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="414"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1261"/>
         <source>Select messages</source>
         <translation>Seleccionar mensajes</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="731"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="804"/>
         <source>Select conversations (or Ctrl+click)</source>
         <translation>Seleccionar conversaciones (o Ctrl+clic)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="747"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1081"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="820"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1294"/>
         <source>Cancel selection (Esc)</source>
         <translation>Cancelar la selección (Esc)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="757"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1090"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="830"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1303"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n seleccionado</numerusform>
@@ -10672,37 +10720,37 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1265"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1478"/>
         <source>Update NectarLink on the phone to text a group</source>
         <translation>Actualiza NectarLink en el teléfono para escribir a un grupo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1675"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1888"/>
         <source>Update NectarLink on the phone to reply to a group</source>
         <translation>Actualiza NectarLink en el teléfono para responder a un grupo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1679"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1892"/>
         <source>Group text (MMS)</source>
         <translation>Mensaje grupal (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2336"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2549"/>
         <source>Share</source>
         <translation>Compartir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2343"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2556"/>
         <source>Save as…</source>
         <translation>Guardar como…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2353"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2566"/>
         <source>Copy image</source>
         <translation>Copiar imagen</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2474"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2687"/>
         <source>Delete %n conversation(s)?</source>
         <translation>
             <numerusform>¿Eliminar %n conversación?</numerusform>
@@ -10710,7 +10758,7 @@ Qué necesitas
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2475"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2688"/>
         <source>Delete %n message(s)?</source>
         <translation>
             <numerusform>¿Eliminar %n mensaje?</numerusform>
@@ -10718,62 +10766,62 @@ Qué necesitas
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2482"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2695"/>
         <source>Choose where to delete. Deleting on the phone can&apos;t be undone.</source>
         <translation>Elige dónde eliminar. Eliminar en el teléfono no se puede deshacer.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2483"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2696"/>
         <source>Removes them from this PC. They stay on your phone.</source>
         <translation>Se quitan de este PC. Siguen en tu teléfono.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2484"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2697"/>
         <source>Removes it from this PC. It stays on your phone.</source>
         <translation>Se quita de este PC. Sigue en tu teléfono.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2495"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2708"/>
         <source>Delete here and on the phone</source>
         <translation>Eliminar aquí y en el teléfono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2504"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2717"/>
         <source>Also deletes it from your phone&apos;s messages. This can&apos;t be undone.</source>
         <translation>También lo elimina de los mensajes de tu teléfono. No se puede deshacer.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2511"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2724"/>
         <source>Remove from this PC only</source>
         <translation>Quitar solo de este PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2519"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2732"/>
         <source>It stays on your phone.</source>
         <translation>Se queda en tu teléfono.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2528"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2741"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1064"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1277"/>
         <source>More</source>
         <translation>Más</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1186"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1399"/>
         <source>Remove %1</source>
         <translation>Eliminar %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1262"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1475"/>
         <source>Add another recipient</source>
         <translation>Añadir otro destinatario</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1275"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1488"/>
         <source>Add recipient</source>
         <translation>Añadir destinatario</translation>
     </message>

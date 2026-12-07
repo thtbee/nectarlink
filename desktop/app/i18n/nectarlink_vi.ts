@@ -10196,177 +10196,222 @@ Nó cần gì
 <context>
     <name>MessagesPage</name>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="199"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="222"/>
         <source>Attach image or voice note</source>
         <translation>Đính kèm ảnh hoặc ghi chú thoại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="201"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="224"/>
         <source>Media (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>Nội dung đa phương tiện (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="202"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="225"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</source>
         <translation>Hình ảnh (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="203"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="226"/>
         <source>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>Âm thanh (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="329"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1108"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="365"/>
+        <source>Mark %n as read</source>
+        <translation>
+            <numerusform>Đánh dấu %n là đã đọc</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="365"/>
+        <source>Mark as read</source>
+        <translation>Đánh dấu là đã đọc</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="369"/>
+        <source>Archive %n conversation(s)</source>
+        <translation>
+            <numerusform>Lưu trữ %n cuộc trò chuyện</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="369"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="417"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="847"/>
+        <source>Archive</source>
+        <translation>Lưu trữ</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
+        <source>Unarchive %n conversation(s)</source>
+        <translation>
+            <numerusform>Bỏ lưu trữ %n cuộc trò chuyện</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="416"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="855"/>
+        <source>Unarchive</source>
+        <translation>Bỏ lưu trữ</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/pages/MessagesPage.qml" line="391"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1321"/>
         <source>Mark %n messages as unread</source>
         <translation>
             <numerusform>Đánh dấu %n tin nhắn là chưa đọc</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="385"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="457"/>
         <source>Today</source>
         <translation>Hôm nay</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="386"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="612"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="458"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="685"/>
         <source>Yesterday</source>
         <translation>Hôm qua</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="635"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="708"/>
         <source>Text from your PC</source>
         <translation>Tin nhắn từ PC của bạn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="636"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="709"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 chưa kết nối</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="637"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="710"/>
         <source>Messages are off for %1</source>
         <translation>Tin nhắn đang tắt cho %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="638"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="711"/>
         <source>Allow texting on %1</source>
         <translation>Cho phép nhắn tin trên %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="639"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="712"/>
         <source>Couldn&apos;t load messages</source>
         <translation>Không tải được tin nhắn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="647"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="720"/>
         <source>Pair your phone to read and send texts.</source>
         <translation>Ghép nối điện thoại của bạn để đọc và gửi tin nhắn.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="648"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="721"/>
         <source>Connect %1 to view messages.</source>
         <translation>Kết nối %1 để xem tin nhắn.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="649"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="722"/>
         <source>Enable Messages in Settings.</source>
         <translation>Bật Tin nhắn trong Cài đặt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="650"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="723"/>
         <source>Grant SMS permission on %1.</source>
         <translation>Cấp quyền SMS trên %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="651"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="724"/>
         <source>Unable to load messages.</source>
         <translation>Không thể tải tin nhắn.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="657"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="730"/>
         <source>Try again</source>
         <translation>Thử lại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="686"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="759"/>
         <source>Conversations</source>
         <translation>Cuộc trò chuyện</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="696"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="769"/>
         <source>New message (Ctrl+N)</source>
         <translation>Tin nhắn mới (Ctrl+N)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="707"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="780"/>
         <source>Refresh</source>
         <translation>Làm mới</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="718"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="720"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="791"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="793"/>
         <source>Mark all as read</source>
         <translation>Đánh dấu tất cả là đã đọc</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="719"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="792"/>
         <source>Mark all %1 conversations as read</source>
         <translation>Đánh dấu tất cả cuộc trò chuyện %1 là đã đọc</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="815"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="906"/>
         <source>Search conversations</source>
         <translation>Tìm kiếm cuộc trò chuyện</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="825"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="916"/>
         <source>Search</source>
         <translation>Tìm kiếm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="836"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="927"/>
         <source>Clear search</source>
         <translation>Xóa tìm kiếm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="909"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1044"/>
+        <source>Archived (%1)</source>
+        <translation>Đã lưu trữ (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
         <source>No conversations match.</source>
         <translation>Không có cuộc trò chuyện nào phù hợp.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="909"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1122"/>
         <source>No conversations yet.</source>
         <translation>Chưa có cuộc trò chuyện nào.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="960"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1173"/>
         <source>Drop image to attach (MMS)</source>
         <translation>Thả ảnh vào để đính kèm (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="966"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1179"/>
         <source>PNG, JPEG, WebP, GIF, or BMP up to 900 KB</source>
         <translation>PNG, JPEG, WebP, GIF hoặc BMP tối đa 900 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="976"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1189"/>
         <source>Select a conversation</source>
         <translation>Chọn một cuộc trò chuyện</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="991"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1204"/>
         <source>Back to conversations (Esc)</source>
         <translation>Quay lại cuộc trò chuyện (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1057"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1270"/>
         <source>Call %1</source>
         <translation>Gọi %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1057"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1270"/>
         <source>Call</source>
         <translation>Gọi</translation>
     </message>
@@ -10375,68 +10420,68 @@ Nó cần gì
         <translation type="vanished">Xóa cuộc trò chuyện khỏi PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1135"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1348"/>
         <source>To</source>
         <translation>Đến</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1260"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1473"/>
         <source>Name or phone number</source>
         <translation>Tên hoặc số điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1264"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1477"/>
         <source>Up to %1 people in a group text</source>
         <translation>Tối đa %1 người trong một tin nhắn nhóm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1458"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1671"/>
         <source>No mirrored messages yet</source>
         <translation>Chưa có tin nhắn phản chiếu nào</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1459"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1672"/>
         <source>No messages</source>
         <translation>Không có tin nhắn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1509"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1722"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · Đã gửi dưới dạng MMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1519"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1732"/>
         <source>Remove attachment</source>
         <translation>Xóa tệp đính kèm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1583"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1796"/>
         <source>Attach image (MMS)</source>
         <translation>Đính kèm ảnh (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1609"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1822"/>
         <source>Sending from %1. Switch SIM</source>
         <translation>Gửi từ %1. Đổi SIM</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1641"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1854"/>
         <source>Reply in %1</source>
         <translation>Trả lời trong %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1642"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1680"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1855"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1893"/>
         <source>Text message</source>
         <translation>Tin nhắn văn bản</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1671"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1884"/>
         <source>Replies are available while the notification is active on your phone</source>
         <translation>Chỉ có thể trả lời khi thông báo còn hiệu lực trên điện thoại của bạn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1673"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1886"/>
         <source>Reply in %1…</source>
         <translation>Trả lời trong %1…</translation>
     </message>
@@ -10445,169 +10490,169 @@ Nó cần gì
         <translation type="vanished">Chưa thể gửi tin nhắn nhóm từ PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1677"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1890"/>
         <source>Add a caption (optional)…</source>
         <translation>Thêm chú thích (không bắt buộc)…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1692"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1905"/>
         <source>Send</source>
         <translation>Gửi</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="1710"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1923"/>
         <source>%1 characters · %n text(s)</source>
         <translation>
             <numerusform>%1 ký tự · %n tin nhắn</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2021"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2234"/>
         <source>Open image attachment</source>
         <translation>Mở ảnh đính kèm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2093"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2306"/>
         <source>Voice note</source>
         <translation>Ghi chú thoại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2099"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2312"/>
         <source> · Click to play</source>
         <translation> · Nhấp để phát</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2099"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2312"/>
         <source> · Loading…</source>
         <translation> · Đang tải…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2122"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2335"/>
         <source>Attachment (open it on the phone)</source>
         <translation>Tệp đính kèm (mở trên điện thoại)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2217"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2430"/>
         <source>Not sent</source>
         <translation>Chưa gửi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2218"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2431"/>
         <source>Sending…</source>
         <translation>Đang gửi…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="328"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1097"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2233"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="390"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1310"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2446"/>
         <source>Copy text</source>
         <translation>Sao chép văn bản</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2251"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2464"/>
         <source>Copied</source>
         <translation>Đã sao chép</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2251"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2464"/>
         <source>Copy code %1</source>
         <translation>Sao chép mã %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2284"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2497"/>
         <source>Image attachment</source>
         <translation>Ảnh đính kèm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2291"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2504"/>
         <source>Close</source>
         <translation>Đóng</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2327"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2540"/>
         <source>Open externally</source>
         <translation>Mở bằng ứng dụng khác</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2321"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2534"/>
         <source>Done</source>
         <translation>Xong</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2390"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2603"/>
         <source>Attach from</source>
         <translation>Đính kèm từ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2403"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2616"/>
         <source>From this computer</source>
         <translation>Từ máy tính này</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2404"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2617"/>
         <source>From the phone</source>
         <translation>Từ điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="233"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="256"/>
         <source>Save picture</source>
         <translation>Lưu ảnh</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="106"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="110"/>
         <source>SMS</source>
         <translation>SMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="235"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="258"/>
         <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
         <translation>Ảnh (*.jpg *.jpeg *.png *.gif *.webp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="235"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="258"/>
         <source>All files (*)</source>
         <translation>Tất cả tệp (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="308"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="326"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="363"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="388"/>
         <source>Select</source>
         <translation>Chọn</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="309"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="367"/>
         <source>Mark %n as unread</source>
         <translation>
             <numerusform>Đánh dấu %n cuộc trò chuyện là chưa đọc</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="309"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="329"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="350"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="764"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1108"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="367"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="391"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="415"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="837"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1321"/>
         <source>Mark as unread</source>
         <translation>Đánh dấu là chưa đọc</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="312"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="374"/>
         <source>Delete %n conversation(s)</source>
         <translation>
             <numerusform>Xóa %n cuộc trò chuyện</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="312"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="351"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="772"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1116"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2534"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="374"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="418"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="863"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1329"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2747"/>
         <source>Delete</source>
         <translation>Xóa</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="328"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="390"/>
         <source>Copy text of %n messages</source>
         <translation>
             <numerusform>Sao chép văn bản của %n tin nhắn</numerusform>
@@ -10618,143 +10663,143 @@ Nó cần gì
         <translation type="vanished">Đánh dấu cuộc trò chuyện là chưa đọc</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="332"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
         <source>Delete %n messages</source>
         <translation>
             <numerusform>Xóa %n tin nhắn</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="332"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
         <source>Delete message</source>
         <translation>Xóa tin nhắn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="349"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1048"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="414"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1261"/>
         <source>Select messages</source>
         <translation>Chọn tin nhắn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="731"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="804"/>
         <source>Select conversations (or Ctrl+click)</source>
         <translation>Chọn cuộc trò chuyện (hoặc Ctrl+nhấp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="747"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1081"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="820"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1294"/>
         <source>Cancel selection (Esc)</source>
         <translation>Hủy chọn (Esc)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="757"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1090"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="830"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1303"/>
         <source>%n selected</source>
         <translation>
             <numerusform>Đã chọn %n</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1265"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1478"/>
         <source>Update NectarLink on the phone to text a group</source>
         <translation>Cập nhật NectarLink trên điện thoại để nhắn tin cho nhóm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1675"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1888"/>
         <source>Update NectarLink on the phone to reply to a group</source>
         <translation>Cập nhật NectarLink trên điện thoại để trả lời nhóm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1679"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1892"/>
         <source>Group text (MMS)</source>
         <translation>Tin nhắn nhóm (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2336"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2549"/>
         <source>Share</source>
         <translation>Chia sẻ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2343"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2556"/>
         <source>Save as…</source>
         <translation>Lưu thành…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2353"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2566"/>
         <source>Copy image</source>
         <translation>Sao chép ảnh</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2474"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2687"/>
         <source>Delete %n conversation(s)?</source>
         <translation>
             <numerusform>Xóa %n cuộc trò chuyện?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2475"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2688"/>
         <source>Delete %n message(s)?</source>
         <translation>
             <numerusform>Xóa %n tin nhắn?</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2482"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2695"/>
         <source>Choose where to delete. Deleting on the phone can&apos;t be undone.</source>
         <translation>Chọn nơi xóa. Xóa trên điện thoại không thể hoàn tác.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2483"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2696"/>
         <source>Removes them from this PC. They stay on your phone.</source>
         <translation>Xóa khỏi PC này. Chúng vẫn còn trên điện thoại của bạn.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2484"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2697"/>
         <source>Removes it from this PC. It stays on your phone.</source>
         <translation>Xóa khỏi PC này. Nó vẫn còn trên điện thoại của bạn.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2495"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2708"/>
         <source>Delete here and on the phone</source>
         <translation>Xóa ở đây và trên điện thoại</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2504"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2717"/>
         <source>Also deletes it from your phone&apos;s messages. This can&apos;t be undone.</source>
         <translation>Cũng xóa khỏi tin nhắn trên điện thoại của bạn. Không thể hoàn tác.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2511"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2724"/>
         <source>Remove from this PC only</source>
         <translation>Chỉ xóa khỏi PC này</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2519"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2732"/>
         <source>It stays on your phone.</source>
         <translation>Vẫn còn trên điện thoại của bạn.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2528"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="2741"/>
         <source>Cancel</source>
         <translation>Hủy</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1064"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1277"/>
         <source>More</source>
         <translation>Thêm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1186"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1399"/>
         <source>Remove %1</source>
         <translation>Gỡ %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1262"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1475"/>
         <source>Add another recipient</source>
         <translation>Thêm người nhận khác</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1275"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1488"/>
         <source>Add recipient</source>
         <translation>Thêm người nhận</translation>
     </message>

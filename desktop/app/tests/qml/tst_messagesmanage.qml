@@ -42,6 +42,20 @@ Item {
         return out
     }
 
+    // Archived conversations, newer than the others so a mix-up shows.
+    function archivedRows(count) {
+        const out = []
+        for (let i = 0; i < count; i++) {
+            out.push({
+                id: "a" + i, title: "Archived " + i, addresses: "+1666" + i, snippet: "old " + i,
+                date: 2000000 - i, unread: 0, group: false, photo: "", isChat: false, app: "",
+                appName: "SMS", appIcon: "", canReply: true, lastSender: "", active: true,
+                archived: true
+            })
+        }
+        return out
+    }
+
     // Oldest first, as the page gets them.
     function messageRows(count) {
         const out = []
@@ -60,6 +74,19 @@ Item {
 
         function row(index) {
             return root.find(page, "threadList").itemAtIndex(index)
+        }
+        function archivedRow(index) {
+            return root.find(page, "archivedList").itemAtIndex(index)
+        }
+        // Two archived conversations, their section opened by a click and laid out.
+        function showArchived() {
+            Messages.archivedThreads = JSON.stringify(root.archivedRows(2))
+            wait(50)
+            click(root.find(page, "archivedHeader"))
+            verify(page.archivedExpanded)
+            tryVerify(() => root.find(page, "archivedList").visible && archivedRow(1) !== null)
+            // The fold has played: the rows are where they show.
+            wait(300)
         }
         function bubbleOf(id) {
             const list = root.find(page, "messageList")
@@ -82,6 +109,8 @@ Item {
             Messages.currentIsChat = false
             Messages.appFilter = ""
             Messages.availableApps = "[]"
+            Messages.archivedThreads = "[]"
+            page.archivedExpanded = false
             Messages.threads = JSON.stringify(root.threadRows(10))
             wait(50)
             page.closeChat()
@@ -233,7 +262,7 @@ Item {
             click(row(2), Qt.RightButton)
             const menu = root.find(page, "contextMenu")
             verify(menu.opened)
-            compare(menu.entries.map(e => e.key).join(), "select,unread,delete")
+            compare(menu.entries.map(e => e.key).join(), "select,unread,archive,delete")
             page.menuChosen("unread")
             compare(Messages.lastAsk("markThreadsUnread"), '["t2"]')
             menu.close()
@@ -242,7 +271,7 @@ Item {
             click(row(3), Qt.LeftButton, Qt.ControlModifier)
             click(row(3), Qt.RightButton)
             verify(menu.opened)
-            compare(menu.entries.map(e => e.key).join(), "unread,delete", "already selecting")
+            compare(menu.entries.map(e => e.key).join(), "unread,archive,delete", "already selecting")
             page.menuChosen("delete")
             compare(page.pendingDelete.ids.join(), "t1,t3")
             root.find(page, "deleteSheet").close()
@@ -256,9 +285,183 @@ Item {
             click(root.find(page, "moreButton"))
             const menu = root.find(page, "contextMenu")
             verify(menu.opened)
-            compare(menu.entries.map(e => e.key).join(), "select,unread,delete")
+            compare(menu.entries.map(e => e.key).join(), "select,unread,archive,delete")
             page.menuChosen("unread")
             compare(Messages.lastAsk("markThreadsUnread"), '["t1"]')
+            menu.close()
+        }
+
+        function test_archive_and_mark_read_from_thread_menu() {
+            const rows = root.threadRows(3)
+            rows[0].unread = 2
+            Messages.threads = JSON.stringify(rows)
+            wait(50)
+            // Unread conversation offers Mark as read.
+            click(row(0), Qt.RightButton)
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "select,read,archive,delete")
+            page.menuChosen("read")
+            compare(Messages.lastAsk("markThreadsRead"), '["t0"]')
+            menu.close()
+            // Archive from the menu.
+            click(row(1), Qt.RightButton)
+            verify(menu.opened)
+            page.menuChosen("archive")
+            compare(Messages.lastAsk("archiveThreads"), '["t1"]')
+            menu.close()
+        }
+
+        // Archived conversations sit folded above the others: folded, they can't be reached.
+        function test_the_archived_section_folds_and_opens() {
+            Messages.archivedThreads = JSON.stringify(root.archivedRows(2))
+            wait(50)
+            const header = root.find(page, "archivedHeader")
+            const list = root.find(page, "archivedList")
+            verify(header.visible)
+            verify(!page.archivedExpanded)
+            tryVerify(() => !list.visible, 1000, "folded rows take no focus")
+            compare(page.threadOrder.indexOf("a0"), -1)
+            compare(page.openThread, null)
+
+            click(header)
+            verify(page.archivedExpanded)
+            tryVerify(() => list.visible)
+            compare(page.threadOrder.slice(0, 3).join(), "a0,a1,t0", "archived first, as they show")
+
+            // By the keyboard too.
+            header.forceActiveFocus()
+            keyClick(Qt.Key_Space)
+            verify(!page.archivedExpanded)
+            tryVerify(() => !list.visible)
+            keyClick(Qt.Key_Return)
+            verify(page.archivedExpanded)
+            keyClick(Qt.Key_Enter)
+            verify(!page.archivedExpanded)
+
+            // None left: no section.
+            Messages.archivedThreads = "[]"
+            wait(50)
+            verify(!header.visible)
+        }
+
+        // Select all and Delete with the section folded: only what can be seen.
+        function test_select_all_with_the_archived_section_folded_takes_only_what_shows() {
+            Messages.archivedThreads = JSON.stringify(root.archivedRows(2))
+            wait(50)
+            click(row(0), Qt.LeftButton, Qt.ControlModifier)
+            page.forceActiveFocus()
+            keyClick(Qt.Key_A, Qt.ControlModifier)
+            compare(page.selectedThreads.length, 10)
+            verify(page.selectedThreads.every(id => id.charAt(0) === "t"), page.selectedThreads.join())
+            click(root.find(page, "deleteSelected"))
+            verify(page.pendingDelete.ids.indexOf("a0") < 0 && page.pendingDelete.ids.indexOf("a1") < 0)
+            root.find(page, "deleteSheet").close()
+            tryVerify(() => !root.find(page, "deleteSheet").visible)
+        }
+
+        // Open, Select all and Shift + click follow the order on screen; folding lets go of them.
+        function test_selection_follows_the_archived_rows_while_they_show() {
+            showArchived()
+            click(archivedRow(1), Qt.LeftButton, Qt.ControlModifier)
+            click(row(1), Qt.LeftButton, Qt.ShiftModifier)
+            compare(page.selectedThreads.join(), "a1,t0,t1")
+            page.forceActiveFocus()
+            keyClick(Qt.Key_A, Qt.ControlModifier)
+            compare(page.selectedThreads.length, 12)
+            compare(page.selectedThreads.slice(0, 2).join(), "a0,a1")
+            click(root.find(page, "archivedHeader"))
+            verify(!page.archivedExpanded)
+            compare(page.selectedThreads.length, 10, "folded away, no longer selected")
+            verify(page.selectedThreads.indexOf("a0") < 0)
+        }
+
+        function test_archived_conversations_are_unarchived_from_the_menu_and_the_bar() {
+            showArchived()
+            click(archivedRow(0), Qt.RightButton)
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "select,unread,unarchive,delete")
+            page.menuChosen("unarchive")
+            compare(Messages.lastAsk("unarchiveThreads"), '["a0"]')
+            menu.close()
+
+            // All archived: the bar offers Unarchive.
+            click(archivedRow(0), Qt.LeftButton, Qt.ControlModifier)
+            click(archivedRow(1), Qt.LeftButton, Qt.ControlModifier)
+            verify(root.find(page, "unarchiveSelected").visible)
+            verify(!root.find(page, "archiveSelected").visible)
+            // A mix: neither.
+            click(row(0), Qt.LeftButton, Qt.ControlModifier)
+            verify(!root.find(page, "unarchiveSelected").visible)
+            verify(!root.find(page, "archiveSelected").visible)
+            click(row(0), Qt.RightButton)
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "unread,delete")
+            menu.close()
+            click(row(0), Qt.LeftButton, Qt.ControlModifier)
+            verify(root.find(page, "unarchiveSelected").visible)
+            // The button just appeared: let the bar lay out before aiming at it.
+            waitForRendering(page)
+            click(root.find(page, "unarchiveSelected"))
+            compare(Messages.lastAsk("unarchiveThreads"), '["a0","a1"]')
+            compare(page.selectedThreads.length, 0)
+
+            // None archived: Archive.
+            click(row(2), Qt.LeftButton, Qt.ControlModifier)
+            verify(root.find(page, "archiveSelected").visible)
+            verify(!root.find(page, "unarchiveSelected").visible)
+            waitForRendering(page)
+            click(root.find(page, "archiveSelected"))
+            compare(Messages.lastAsk("archiveThreads"), '["t2"]')
+        }
+
+        function test_an_archived_conversation_opens_and_its_menu_unarchives() {
+            showArchived()
+            click(archivedRow(1))
+            compare(Messages.lastAsk("openThread"), "a1")
+            verify(page.openThread !== null)
+            compare(page.openThread.id, "a1")
+            Messages.messages = JSON.stringify(root.messageRows(3))
+            wait(80)
+            click(root.find(page, "moreButton"))
+            const menu = root.find(page, "contextMenu")
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "select,unread,unarchive,delete")
+            page.menuChosen("unarchive")
+            compare(Messages.lastAsk("unarchiveThreads"), '["a1"]')
+            menu.close()
+        }
+
+        // The open conversation is read here, whatever the phone says (read state not synced):
+        // its menus offer Mark as unread, as before.
+        function test_the_open_conversation_offers_mark_as_unread() {
+            const rows = root.threadRows(3)
+            rows[1].unread = 2
+            Messages.threads = JSON.stringify(rows)
+            Messages.messages = JSON.stringify(root.messageRows(3))
+            Messages.thread = "t1"
+            wait(80)
+            const menu = root.find(page, "contextMenu")
+            click(root.find(page, "moreButton"))
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "select,unread,archive,delete")
+            menu.close()
+            click(row(1), Qt.RightButton)
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "select,unread,archive,delete", "its row too")
+            menu.close()
+            // Another conversation the phone calls unread, with a badge: Mark as read.
+            click(row(0), Qt.RightButton)
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "select,unread,archive,delete", "nothing unread")
+            menu.close()
+            rows[0].unread = 1
+            Messages.threads = JSON.stringify(rows)
+            wait(50)
+            click(row(0), Qt.RightButton)
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key).join(), "select,read,archive,delete")
             menu.close()
         }
 

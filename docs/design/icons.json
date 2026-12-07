@@ -163,6 +163,8 @@
     "compass": "explore",
     "shield": "shield",
     "mail": "mail",
+    "archive": "archive",
+    "unarchive": "unarchive",
     "checkSquare": "check_box",
     "undo": {
       "glyph": "undo",
