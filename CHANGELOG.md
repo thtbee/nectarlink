@@ -637,6 +637,11 @@ change things that need a step from you, and its notes say so.
   log says which tray icon was clicked, how, and what it did, and how each media command and Open
   the player's app went for players on this PC, without titles, artists, window names or app IDs
   (a player shows as a short code).
+- **The logs say why screen mirroring ended, and which side ended it.** When the phone's screen
+  stopped showing on the PC, neither the phone's log nor the PC's said why, so a mirror that drops
+  when a notification comes in couldn't be traced. Both now give the reason, and the PC's log notes
+  video it couldn't decode. Thanks to [@princemalikxp](https://github.com/princemalikxp) for the
+  reports ([#1113](https://github.com/thtbee/nectarlink/issues/1113)).
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to

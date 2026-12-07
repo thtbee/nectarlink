@@ -16,6 +16,7 @@ import android.util.Log
 import android.view.Display
 import android.view.Surface
 import android.view.WindowManager
+import app.nectarlink.core.MirrorEndReason
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
 import app.nectarlink.core.VideoPacketKind
@@ -46,6 +47,8 @@ internal class ScreenEncoder(
     private val codecName = selectCodec(preferredCodec)
 
     @Volatile private var running = true
+    /** Why it was stopped ([stop]), for the phone's log. */
+    @Volatile private var stoppedFor: MirrorEndReason? = null
     @Volatile private var keyframeWanted = false
     @Volatile private var resizeWanted = false
     @Volatile private var size: Size = screenSize()
@@ -69,8 +72,9 @@ internal class ScreenEncoder(
         Thread(::run, "screen-encoder").start()
     }
 
-    /** Stops (the encoder thread ends and calls `onEnded`). */
-    fun stop() {
+    /** Stops (the encoder thread ends and calls `onEnded`); [reason] goes to the phone's log. */
+    fun stop(reason: MirrorEndReason = MirrorEndReason.STOPPED) {
+        if (stoppedFor == null) stoppedFor = reason
         running = false
     }
 
@@ -81,6 +85,7 @@ internal class ScreenEncoder(
 
     private fun run() {
         var display: VirtualDisplay? = null
+        var failed = false
         try {
             while (running) {
                 size = screenSize()
@@ -112,11 +117,13 @@ internal class ScreenEncoder(
             }
         } catch (e: Exception) {
             Log.w(TAG, "screen sharing failed", e)
+            failed = true
         } finally {
             running = false
             main.post { displays.unregisterDisplayListener(rotation) }
             display?.release()
-            stream.end()
+            // A stream the PC's side closed first keeps the reason the core logged.
+            stream.endBecause(if (failed) MirrorEndReason.CAPTURE_FAILED else stoppedFor ?: MirrorEndReason.STOPPED)
             onEnded()
         }
     }

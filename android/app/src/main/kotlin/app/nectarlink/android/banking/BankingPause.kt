@@ -246,7 +246,7 @@ object BankingPause {
         outcome.stayedOn.forEach { Log.w(TAG, "$it stayed on") }
         _shortfall.value = outcome.shortfall
         if (outcome.stopsMirroring) {
-            app.nectarlink.android.mirror.MirrorService.stopCurrent()
+            app.nectarlink.android.mirror.MirrorService.stopCurrent(app.nectarlink.core.MirrorEndReason.BANKING_PAUSE)
             app.nectarlink.android.mirror.AppWindows.closeAllCurrent()
         }
         if (outcome.stopsElevated) Elevated.pauseForBanking()

@@ -104,7 +104,9 @@ pub use localsend::{
 };
 pub use media::{MediaAction, MediaError};
 pub use mic::{MicSink, TOGGLE as MIC_TOGGLE};
-pub use mirror::{AppManageError, AppManageRefusal, MirrorSend, MirrorSink, MirrorStream, PC_MIRROR_TOGGLE};
+pub use mirror::{
+    AppManageError, AppManageRefusal, MirrorEndReason, MirrorSend, MirrorSink, MirrorStream, PC_MIRROR_TOGGLE,
+};
 pub use nectarlink_adb::{
     configured_server as configured_adb_server, locate_adb, server_answers as adb_server_answers,
     start_server as start_adb_server,

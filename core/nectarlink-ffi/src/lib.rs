@@ -1445,6 +1445,42 @@ pub enum MirrorSendResult {
     Closed,
 }
 
+/// Why the phone ended a stream ([`MirrorStream::end_because`]), for the log.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum MirrorEndReason {
+    /// Nothing more is known.
+    Stopped,
+    /// The phone's user stopped it.
+    StoppedHere,
+    /// The PC asked to stop.
+    StoppedByViewer,
+    /// Paused for a banking app.
+    BankingPause,
+    /// The screen capture or the Elevated helper ended by itself.
+    CaptureEnded,
+    /// The screen capture or the Elevated helper failed.
+    CaptureFailed,
+    /// The Elevated helper sent something that can't be right.
+    BadPacket,
+    /// A new session for the same PC took its place.
+    Replaced,
+}
+
+impl From<MirrorEndReason> for core::MirrorEndReason {
+    fn from(reason: MirrorEndReason) -> Self {
+        match reason {
+            MirrorEndReason::Stopped => core::MirrorEndReason::Stopped,
+            MirrorEndReason::StoppedHere => core::MirrorEndReason::StoppedHere,
+            MirrorEndReason::StoppedByViewer => core::MirrorEndReason::StoppedByViewer,
+            MirrorEndReason::BankingPause => core::MirrorEndReason::BankingPause,
+            MirrorEndReason::CaptureEnded => core::MirrorEndReason::CaptureEnded,
+            MirrorEndReason::CaptureFailed => core::MirrorEndReason::CaptureFailed,
+            MirrorEndReason::BadPacket => core::MirrorEndReason::BadPacket,
+            MirrorEndReason::Replaced => core::MirrorEndReason::Replaced,
+        }
+    }
+}
+
 /// This phone's screen (or its sound) going to one PC.
 #[derive(Debug, uniffi::Object)]
 pub struct MirrorStream(core::MirrorStream);
@@ -1483,6 +1519,12 @@ impl MirrorStream {
     /// Ends the stream (`close` frees the object, as for every object).
     pub fn end(&self) {
         self.0.close();
+    }
+
+    /// Ends the stream, saying why for the phone's log (#1113). The first
+    /// reason given stays.
+    pub fn end_because(&self, reason: MirrorEndReason) {
+        self.0.close_because(reason.into());
     }
 }
 

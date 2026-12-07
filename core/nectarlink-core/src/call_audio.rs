@@ -212,7 +212,7 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, uplink: bool) 
     let (mut send, recv) = session.conn.open_bi().await.map_err(crate::error::net)?;
     let op = if uplink { calls::OP_UPLINK } else { calls::OP_DOWNLINK };
     write_stream_header(&mut send, op).await?;
-    Ok(MirrorStream::spawn_stream(send, recv, true, false, None))
+    Ok(MirrorStream::spawn_stream(send, recv, true, false, None, None))
 }
 
 /// Hands each sound packet on until the stream ends or `call.audio.stop`.
@@ -296,7 +296,7 @@ pub(crate) async fn open_test(shared: &Arc<Shared>, session: &Session) -> Result
     }
     let (mut send, recv) = session.conn.open_bi().await.map_err(crate::error::net)?;
     write_stream_header(&mut send, calls::OP_TEST_UPLINK).await?;
-    Ok(MirrorStream::spawn_stream(send, recv, true, false, None))
+    Ok(MirrorStream::spawn_stream(send, recv, true, false, None, None))
 }
 
 async fn write_stream_header(send: &mut SendStream, op: &str) -> Result<()> {

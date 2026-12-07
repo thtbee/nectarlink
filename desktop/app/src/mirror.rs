@@ -3031,6 +3031,8 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
                         decoder.flush();
                         gate.reset();
                         keyframe_please();
+                        // Counted, so a picture that froze on them says so (#1113).
+                        stats.failed(window);
                         continue;
                     }
                 };
@@ -3205,6 +3207,8 @@ struct Stats {
     since: Instant,
     shown: u32,
     skipped: u32,
+    /// Packets the decoder refused.
+    failed: u32,
     decode: Duration,
     convert: Duration,
     queue_max: Duration,
@@ -3218,6 +3222,7 @@ impl Stats {
             since: Instant::now(),
             shown: 0,
             skipped: 0,
+            failed: 0,
             decode: Duration::ZERO,
             convert: Duration::ZERO,
             queue_max: Duration::ZERO,
@@ -3251,6 +3256,13 @@ impl Stats {
         self.tick(window);
     }
 
+    /// A packet the decoder refused: counted, not fed to Adaptive quality,
+    /// which goes by what's shown and skipped.
+    fn failed(&mut self, window: Window) {
+        self.failed += 1;
+        self.tick(window);
+    }
+
     fn maybe_log(&mut self) {
         let elapsed = self.since.elapsed();
         if elapsed < STATS_EVERY {
@@ -3258,8 +3270,8 @@ impl Stats {
         }
         if self.shown == 0 {
             // Decoding but showing nothing: say so rather than go quiet.
-            if self.skipped > 0 {
-                tracing::warn!(skipped = self.skipped, "mirroring: no picture shown");
+            if self.skipped > 0 || self.failed > 0 {
+                tracing::warn!(skipped = self.skipped, failed = self.failed, "mirroring: no picture shown");
             }
             self.restart_log();
             return;
@@ -3267,6 +3279,7 @@ impl Stats {
         tracing::info!(
             fps = format!("{:.1}", f64::from(self.shown) / elapsed.as_secs_f64()),
             skipped = self.skipped,
+            failed = self.failed,
             decode_ms = format!("{:.1}", self.decode.as_secs_f64() * 1000.0 / f64::from(self.shown)),
             convert_ms = format!("{:.1}", self.convert.as_secs_f64() * 1000.0 / f64::from(self.shown)),
             queue_max_ms = self.queue_max.as_millis(),
@@ -3869,5 +3882,20 @@ Error type 3
         assert_eq!(super::join_by(vec![quick, stuck], Instant::now() + Duration::from_millis(300)), 1);
         assert!(started.elapsed() < Duration::from_secs(2));
         release.send(()).unwrap();
+    }
+
+    #[test]
+    fn packets_the_decoder_refuses_are_counted_until_the_next_log() {
+        // A picture frozen on undecodable packets logged nothing before (#1113).
+        let window = super::Window { device: nectarlink_core::DeviceId([4; 32]), session: 3 };
+        let mut stats = super::Stats::new();
+        stats.failed(window);
+        stats.failed(window);
+        assert_eq!((stats.failed, stats.shown, stats.skipped), (2, 0, 0));
+        // A stretch later, the next one is logged and the count starts over.
+        stats.since =
+            std::time::Instant::now().checked_sub(super::STATS_EVERY).expect("ten seconds of uptime");
+        stats.failed(window);
+        assert_eq!(stats.failed, 0);
     }
 }

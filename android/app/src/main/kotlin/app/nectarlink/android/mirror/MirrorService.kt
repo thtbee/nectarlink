@@ -29,6 +29,7 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.ElevatedDisplayStream
+import app.nectarlink.core.MirrorEndReason
 import app.nectarlink.services.client.NectarlinkServiceContract
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +68,8 @@ class MirrorService : Service() {
     @Volatile private var elevatedStarting = false
     /** When this session started sharing (elapsed realtime). */
     @Volatile private var startedAtMs = 0L
+    /** Why this session was stopped, once it was: the first reason given (#1113). */
+    @Volatile private var stoppedFor: MirrorEndReason? = null
     private var elevatedDisplayListener: android.hardware.display.DisplayManager.DisplayListener? = null
     private var resizeChannel: Channel<Triple<Int, Int, Int>>? = null
     private var resizeJob: Job? = null
@@ -83,7 +86,7 @@ class MirrorService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            stopSharing()
+            stopSharing(MirrorEndReason.STOPPED_HERE)
             return START_NOT_STICKY
         }
         val pc = intent?.getStringExtra(EXTRA_PC)
@@ -128,6 +131,7 @@ class MirrorService : Service() {
             pcId = pc
             current = this
             startedAtMs = SystemClock.elapsedRealtime()
+            stoppedFor = null
             _session.value = MirrorSession(
                 active = true,
                 pcId = pc,
@@ -172,6 +176,7 @@ class MirrorService : Service() {
         pcId = pc
         current = this
         startedAtMs = SystemClock.elapsedRealtime()
+        stoppedFor = null
         _session.value = MirrorSession(
             active = true,
             pcId = pc,
@@ -182,7 +187,7 @@ class MirrorService : Service() {
         )
         granted.registerCallback(object : MediaProjection.Callback() {
             // The user stopped it (from the status bar, or by locking).
-            override fun onStop() = main.post { stopSharing() }.let {}
+            override fun onStop() = main.post { stopSharing(MirrorEndReason.CAPTURE_ENDED) }.let {}
         }, main)
         if (soundOnly) {
             scope.launch { startSound(core, pc) }
@@ -309,17 +314,20 @@ class MirrorService : Service() {
         }
         if (request.audio && SoundCapture.canCapture(this@MirrorService)) startSound(core, pc)
         var gotConfig = false
+        // What ended the helper's stream, when it ended by itself.
+        var seen: MirrorEndReason? = null
+        var streamClosed = false
         try {
             val input = java.io.DataInputStream(socket.inputStream.buffered(1 shl 16))
             while (elevatedSocket === socket) {
                 val length = input.readInt()
-                if (length < 9 || length > 16 * 1024 * 1024) break
+                if (length < 9 || length > 16 * 1024 * 1024) throw BadHelperPacket("packet length")
                 val kind = input.readUnsignedByte()
                 val time = input.readLong().toULong()
                 val data = ByteArray(length - 9).also { input.readFully(it) }
                 val result = when (kind) {
                     AppDisplay.KIND_CONFIG -> {
-                        if (data.size != 16) throw java.io.IOException("Invalid screen configuration length")
+                        if (data.size != 16) throw BadHelperPacket("Invalid screen configuration length")
                         val fields = java.nio.ByteBuffer.wrap(data)
                         val (w, h) = fields.int to fields.int
                         fields.int // display id
@@ -327,7 +335,7 @@ class MirrorService : Service() {
                             AppDisplay.CODEC_ID_H264 -> "h264"
                             AppDisplay.CODEC_ID_H265 -> "h265"
                             AppDisplay.CODEC_ID_AV1 -> "av1"
-                            else -> throw java.io.IOException("Unsupported screen codec")
+                            else -> throw BadHelperPacket("Unsupported screen codec")
                         }
                         gotConfig = true
                         stream.send(
@@ -342,17 +350,28 @@ class MirrorService : Service() {
                         stream.send(app.nectarlink.core.VideoPacketKind.FRAME, time, data)
                 }
                 when (result) {
-                    app.nectarlink.core.MirrorSendResult.CLOSED -> break
+                    app.nectarlink.core.MirrorSendResult.CLOSED -> {
+                        // The stream to the PC ended first; the core logged why.
+                        streamClosed = true
+                        break
+                    }
                     app.nectarlink.core.MirrorSendResult.NEED_KEYFRAME,
                     app.nectarlink.core.MirrorSendResult.DROPPED -> requestElevatedKeyframe()
                     app.nectarlink.core.MirrorSendResult.QUEUED -> {}
                 }
             }
         } catch (_: java.io.EOFException) {
+            seen = MirrorEndReason.CAPTURE_ENDED
+        } catch (e: BadHelperPacket) {
+            Log.w(TAG, "the Elevated helper sent a bad screen packet: ${e.message}")
+            seen = MirrorEndReason.BAD_PACKET
         } catch (e: java.io.IOException) {
             Log.d(TAG, "Elevated screen mirror ended", e)
+            seen = MirrorEndReason.CAPTURE_FAILED
         } finally {
-            stream.end()
+            val reason = elevatedEndReason(closedHere = elevatedSocket !== socket, stoppedFor = stoppedFor, seen = seen)
+            Log.i(TAG, "Elevated screen mirror ended: ${if (streamClosed) "the stream to the PC closed" else reason.name}")
+            stream.endBecause(reason)
             val shouldFallback = !gotConfig && pcId == pc
             main.post {
                 stopSharing()
@@ -525,7 +544,9 @@ class MirrorService : Service() {
             .build()
     }
 
-    private fun stopSharing() {
+    /** Ends this session; [reason] says why in the phone's log (#1113), when it's the first given. */
+    private fun stopSharing(reason: MirrorEndReason = MirrorEndReason.STOPPED) {
+        if (stoppedFor == null) stoppedFor = reason
         val stoppedPc = pcId
         stoppedPc?.let { SoftKeyboardHider.onSessionEnded(it) }
         releaseRotation()
@@ -544,9 +565,11 @@ class MirrorService : Service() {
         resizeJob = null
         resizeChannel?.close()
         resizeChannel = null
-        elevatedSocket?.let { runCatching { it.close() } }
+        // Cleared before it's closed: the reader then knows the end came from here.
+        val socket = elevatedSocket
         elevatedSocket = null
-        encoder?.stop()
+        socket?.let { runCatching { it.close() } }
+        encoder?.stop(stoppedFor ?: reason)
         encoder = null
         sound?.stop()
         sound = null
@@ -653,7 +676,11 @@ class MirrorService : Service() {
                     // over once that session has stopped instead of asking for
                     // screen-capture consent (#893, #894).
                     pendingElevated = PendingElevated(context.applicationContext, request, SystemClock.elapsedRealtime())
-                    if (running != null) running.main.post { if (running.pcId == request.pcId) running.stopSharing() }
+                    if (running != null) {
+                        running.main.post {
+                            if (running.pcId == request.pcId) running.stopSharing(MirrorEndReason.REPLACED)
+                        }
+                    }
                     true
                 }
                 ElevatedStart.No -> false
@@ -717,7 +744,7 @@ class MirrorService : Service() {
                 lastTakeover = null
                 return
             }
-            service.main.post { if (service.pcId == pcId) service.stopSharing() }
+            service.main.post { if (service.pcId == pcId) service.stopSharing(MirrorEndReason.STOPPED_BY_VIEWER) }
         }
 
         /** The PC whose session was taken over, and when (elapsed realtime). */
@@ -734,11 +761,22 @@ class MirrorService : Service() {
         internal fun lateStop(takeoverPc: String?, takeoverAt: Long?, pcId: String, startedAt: Long, now: Long): Boolean =
             takeoverPc == pcId && takeoverAt != null && startedAt >= takeoverAt && now - takeoverAt < LATE_STOP_MS
 
-        /** Stops any active screen mirroring session from the UI. */
-        fun stopCurrent() {
+        /** Stops any active screen mirroring session: from the UI unless [reason] says otherwise. */
+        fun stopCurrent(reason: MirrorEndReason = MirrorEndReason.STOPPED_HERE) {
             val service = current ?: return
-            service.main.post { service.stopSharing() }
+            service.main.post { service.stopSharing(reason) }
         }
+
+        /**
+         * Why the helper's stream to the PC ended, for the phone's log (#1113):
+         * closed here, why it was stopped; otherwise what the stream saw end it.
+         */
+        internal fun elevatedEndReason(
+            closedHere: Boolean,
+            stoppedFor: MirrorEndReason?,
+            seen: MirrorEndReason?,
+        ): MirrorEndReason =
+            if (closedHere) stoppedFor ?: MirrorEndReason.STOPPED else seen ?: MirrorEndReason.STOPPED
 
         /** The PC needs a keyframe. */
         fun keyframe(pcId: String) {
@@ -814,3 +852,6 @@ class MirrorService : Service() {
 
 /** What to do with an Elevated start, given the session running now (if any). */
 internal enum class ElevatedStart { Now, AfterCurrent, No }
+
+/** The Elevated helper sent a screen packet that can't be right. */
+private class BadHelperPacket(message: String) : java.io.IOException(message)
