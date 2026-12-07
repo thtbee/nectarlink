@@ -52,6 +52,7 @@
             pkgs.libx11
             pkgs.libxkbcommon
             pkgs.ffmpeg_8
+            pkgs.kdePackages.layer-shell-qt
           ];
 
           # Runtime helpers invoked via PATH (virtual mic, PC audio stream, BT HFP, Deck audio).
@@ -194,6 +195,7 @@ EOF
             libx11
             libxkbcommon
             ffmpeg_8
+            kdePackages.layer-shell-qt
           ];
 
           shellHook = ''

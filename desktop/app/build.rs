@@ -461,9 +461,137 @@ fn compile_translations() {
     }
 }
 
+#[cfg(target_os = "linux")]
+fn detect_linux_layer_shell() -> Option<(PathBuf, PathBuf)> {
+    for var in [
+        "NECTARLINK_DISABLE_LAYER_SHELL",
+        "CPATH",
+        "CPLUS_INCLUDE_PATH",
+        "LIBRARY_PATH",
+        "CMAKE_PREFIX_PATH",
+        "NIX_CFLAGS_COMPILE",
+        "NIX_LDFLAGS",
+    ] {
+        println!("cargo:rerun-if-env-changed={var}");
+    }
+    if matches!(
+        std::env::var("NECTARLINK_DISABLE_LAYER_SHELL").as_deref(),
+        Ok("1" | "true" | "TRUE" | "yes" | "YES")
+    ) {
+        return None;
+    }
+
+    let qmake_query = |prop: &str| -> Option<PathBuf> {
+        let qmake = std::env::var("QMAKE").unwrap_or_else(|_| "qmake6".into());
+        let out = std::process::Command::new(&qmake)
+            .args(["-query", prop])
+            .output()
+            .or_else(|_| std::process::Command::new("qmake").args(["-query", prop]).output())
+            .ok()?;
+        if !out.status.success() {
+            return None;
+        }
+        let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        (!s.is_empty()).then(|| PathBuf::from(s))
+    };
+
+    let mut include_dirs = Vec::new();
+    if let Ok(flags) = std::env::var("NIX_CFLAGS_COMPILE") {
+        let mut iter = flags.split_whitespace();
+        while let Some(tok) = iter.next() {
+            if tok == "-isystem" || tok == "-I" {
+                if let Some(dir) = iter.next() {
+                    include_dirs.push(PathBuf::from(dir));
+                }
+            } else if let Some(dir) = tok.strip_prefix("-I")
+                && !dir.is_empty()
+            {
+                include_dirs.push(PathBuf::from(dir));
+            }
+        }
+    }
+    for var in ["CPATH", "CPLUS_INCLUDE_PATH"] {
+        if let Ok(paths) = std::env::var(var) {
+            include_dirs.extend(std::env::split_paths(&paths));
+        }
+    }
+    if let Ok(prefixes) = std::env::var("CMAKE_PREFIX_PATH") {
+        for prefix in std::env::split_paths(&prefixes) {
+            include_dirs.push(prefix.join("include"));
+        }
+    }
+    if let Some(qt_inc) = qmake_query("QT_INSTALL_HEADERS") {
+        include_dirs.push(qt_inc);
+    }
+    include_dirs.extend(["/usr/include", "/usr/local/include"].into_iter().map(PathBuf::from));
+
+    let inc_dir = include_dirs.into_iter().find(|d| d.join("LayerShellQt/window.h").is_file())?;
+
+    let mut lib_dirs = Vec::new();
+    if let Ok(flags) = std::env::var("NIX_LDFLAGS") {
+        let mut iter = flags.split_whitespace();
+        while let Some(tok) = iter.next() {
+            if tok == "-L" {
+                if let Some(dir) = iter.next() {
+                    lib_dirs.push(PathBuf::from(dir));
+                }
+            } else if let Some(dir) = tok.strip_prefix("-L")
+                && !dir.is_empty()
+            {
+                lib_dirs.push(PathBuf::from(dir));
+            }
+        }
+    }
+    if let Ok(paths) = std::env::var("LIBRARY_PATH") {
+        lib_dirs.extend(std::env::split_paths(&paths));
+    }
+    if let Ok(prefixes) = std::env::var("CMAKE_PREFIX_PATH") {
+        for prefix in std::env::split_paths(&prefixes) {
+            lib_dirs.push(prefix.join("lib"));
+            lib_dirs.push(prefix.join("lib64"));
+        }
+    }
+    if let Some(qt_lib) = qmake_query("QT_INSTALL_LIBS") {
+        lib_dirs.push(qt_lib);
+    }
+    lib_dirs.extend(
+        [
+            "/usr/lib",
+            "/usr/lib64",
+            "/usr/local/lib",
+            "/usr/lib/x86_64-linux-gnu",
+            "/usr/lib/aarch64-linux-gnu",
+        ]
+        .into_iter()
+        .map(PathBuf::from),
+    );
+
+    // Require both the unversioned link symlink and the Qt 6 SONAME so a Plasma 5
+    // installation (libLayerShellQtInterface.so.5) is never linked into a Qt 6 build.
+    let lib_dir = lib_dirs.into_iter().find(|d| {
+        d.join("libLayerShellQtInterface.so").exists() && d.join("libLayerShellQtInterface.so.6").exists()
+    })?;
+
+    Some((inc_dir, lib_dir))
+}
+
 fn main() {
     println!("cargo::rustc-check-cfg=cfg(linux_ffmpeg_video)");
     println!("cargo::rustc-check-cfg=cfg(linux_gst_nvenc)");
+    println!("cargo::rustc-check-cfg=cfg(linux_layer_shell)");
+    let layer_shell: Option<(PathBuf, PathBuf)> =
+        if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+            #[cfg(target_os = "linux")]
+            {
+                detect_linux_layer_shell()
+            }
+            #[cfg(not(target_os = "linux"))]
+            {
+                None
+            }
+        } else {
+            None
+        };
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         build_linux_video_codec();
         println!("cargo:rerun-if-changed=cpp/linux_gst_nvenc.cpp");
@@ -490,6 +618,16 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         compile_translations();
     }
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    let layer_shell_hdr = out_dir.join("nl_layer_shell_config.h");
+    let layer_shell_cfg = format!(
+        "#pragma once\n#define NECTARLINK_HAS_LAYER_SHELL {}\n",
+        if layer_shell.is_some() { 1 } else { 0 }
+    );
+    if fs::read_to_string(&layer_shell_hdr).ok().as_deref() != Some(&layer_shell_cfg) {
+        fs::write(&layer_shell_hdr, layer_shell_cfg).expect("write nl_layer_shell_config.h");
+    }
+
     let module = QmlModule::new("app.nectarlink")
         .qml_files(QML.iter().map(|f| QmlFile::from(*f)))
         .qml_files(QML_SINGLETONS.iter().map(|f| QmlFile::from(*f).singleton(true)));
@@ -497,8 +635,14 @@ fn main() {
     if matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("linux" | "macos")) {
         builder = builder.qt_module("Widgets");
     }
+    builder = builder.include_dir("cpp").include_dir(&out_dir);
+    if let Some((ref inc_dir, _)) = layer_shell
+        && inc_dir != Path::new("/usr/include")
+        && inc_dir != Path::new("/usr/local/include")
+    {
+        builder = builder.include_dir(inc_dir);
+    }
     builder
-        .include_dir("cpp")
         .cpp_files([
             "cpp/app_helpers.cpp",
             "cpp/input_region.h",
@@ -562,6 +706,20 @@ fn main() {
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         println!("cargo:rustc-link-lib=Qt6Quick");
         println!("cargo:rustc-link-lib=Qt6Widgets");
+        if let Some((_, ref lib_dir)) = layer_shell {
+            println!("cargo::rustc-cfg=linux_layer_shell");
+            let std_lib_dirs = [
+                "/usr/lib",
+                "/usr/lib64",
+                "/usr/local/lib",
+                "/usr/lib/x86_64-linux-gnu",
+                "/usr/lib/aarch64-linux-gnu",
+            ];
+            if !std_lib_dirs.iter().any(|d| lib_dir == Path::new(d)) {
+                println!("cargo:rustc-link-search=native={}", lib_dir.display());
+            }
+            println!("cargo:rustc-link-lib=LayerShellQtInterface");
+        }
         println!(
             "cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN:$ORIGIN/lib:$ORIGIN/../lib:$ORIGIN/../lib/nectarlink/lib"
         );

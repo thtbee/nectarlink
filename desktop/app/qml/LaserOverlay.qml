@@ -7,16 +7,27 @@ import app.nectarlink
 // in presentation mode (docs/protocol/remote.md).
 Window {
     id: overlay
+    objectName: "nectarLaser"
+    property bool layerReady: false
+    Component.onCompleted: {
+        AppController.styleShelfWindow()
+        layerReady = true
+    }
 
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
         | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus
     color: "transparent"
     width: 56
     height: 56
-    visible: dotRoot.opacity > 0.01
+    visible: layerReady && dotRoot.opacity > 0.01
 
-    x: Math.round(Screen.virtualX + AppController.laserX * Math.max(1, Screen.width) - width / 2)
-    y: Math.round(Screen.virtualY + AppController.laserY * Math.max(1, Screen.height) - height / 2)
+    readonly property int targetX: Math.round(AppController.laserX * Math.max(1, Screen.width) - width / 2)
+    readonly property int targetY: Math.round(AppController.laserY * Math.max(1, Screen.height) - height / 2)
+    onTargetXChanged: if (AppController.layerShellSupported) AppController.styleShelfWindow()
+    onTargetYChanged: if (AppController.layerShellSupported) AppController.styleShelfWindow()
+
+    x: Screen.virtualX + targetX
+    y: Screen.virtualY + targetY
 
     Item {
         id: dotRoot

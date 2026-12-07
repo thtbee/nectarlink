@@ -80,7 +80,9 @@ QtObject {
     function startContinuityCamera(kind) {}
     function cancelContinuityCamera() {}
     function triggerHighlight(target) { highlightTarget = target }
-    function styleShelfWindow(window) {}
+    property bool layerShellSupported: false
+    property int styleShelfWindowCalls: 0
+    function styleShelfWindow(window) { styleShelfWindowCalls++ }
     function featureState(device, feature) {
         if (feature === undefined)
             return ({})

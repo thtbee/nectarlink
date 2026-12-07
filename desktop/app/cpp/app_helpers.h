@@ -29,6 +29,14 @@ void apply_app_icon();
 // Keeps the app running with no windows open (it lives in the tray).
 void keep_running_without_windows();
 
+// Whether LayerShellQt is compiled in, Qt is on Wayland, and its shell
+// integration plugin is available to load (Linux).
+bool linux_layer_shell_ready();
+
+// Promotes Wayland overlay windows (Island, Shelf, Laser) to wlr-layer-shell
+// and keeps the Island's layer anchors in sync with its edge and position.
+void linux_attach_layer_shell_overlays();
+
 // Asks the session manager not to restart the app at the next login (Linux).
 void stay_out_of_session_restore();
 

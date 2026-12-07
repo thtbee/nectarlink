@@ -1334,5 +1334,27 @@ Item {
                 NotificationList.count = 0
             }
         }
+
+        function test_layer_shell_enables_bottom_edge_and_clears_kept_for_minutes() {
+            const callsBefore = AppController.styleShelfWindowCalls
+            island.keptForMinutes = true
+            island.layerShellActive = true
+            try {
+                compare(island.keptForMinutes, false, "layer-shell does not linger invisibly")
+                compare(island.title, qsTr("Nectar Island"), "layer-shell omits GNOME PiP title suffix")
+
+                Preferences.nectarIslandEdge = "bottom"
+                compare(island.atBottom, true, "layer-shell honors bottom edge even on Wayland")
+                verify(AppController.styleShelfWindowCalls > callsBefore, "re-syncs layer-shell anchors on edge change")
+
+                const afterEdge = AppController.styleShelfWindowCalls
+                Preferences.nectarIslandPosition = "right"
+                verify(AppController.styleShelfWindowCalls > afterEdge, "re-syncs layer-shell anchors on position change")
+            } finally {
+                island.layerShellActive = false
+                Preferences.nectarIslandEdge = "top"
+                Preferences.nectarIslandPosition = "center"
+            }
+        }
     }
 }
