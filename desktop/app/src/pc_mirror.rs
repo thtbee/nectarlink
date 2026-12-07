@@ -3752,6 +3752,12 @@ mod imp {
             .is_some_and(|s| s.pending.is_some())
     }
 
+    /// Why a capture ended early, for the log and the phone's notice.
+    #[cfg(target_os = "linux")]
+    type CaptureError = anyhow::Error;
+    #[cfg(windows)]
+    type CaptureError = &'static str;
+
     /// One stream to the phone. On Wayland, `portal` is the session the
     /// capture runs in; it stays open for the next capture after a switch.
     fn capture_once(
@@ -3761,13 +3767,13 @@ mod imp {
         stop: &Arc<AtomicBool>,
         force_keyframe: &AtomicBool,
         #[cfg(target_os = "linux")] mut portal: Option<&mut ScreenPortal>,
-    ) -> anyhow::Result<()> {
+    ) -> Result<(), CaptureError> {
         let runtime = &core_host::host().runtime;
         #[cfg(windows)]
         let chosen_window = if let Some(id) = options.window.as_deref() {
             win::browser::use_physical_pixels();
             let Some(hwnd) = win::browser::shareable_window(id) else {
-                return Err(anyhow::anyhow!("the selected window is unavailable"));
+                return Err("the selected window is unavailable");
             };
             Some(hwnd)
         } else {
@@ -3871,7 +3877,7 @@ mod imp {
             win::browser::use_physical_pixels();
             let Some(display) = win::displays::for_capture(options.display) else {
                 sender.close();
-                return Err(anyhow::anyhow!("the selected screen is unavailable"));
+                return Err("the selected screen is unavailable");
             };
             Some(display)
         } else {
@@ -4000,7 +4006,7 @@ mod imp {
             #[cfg(windows)]
             if chosen_window.is_some() && !window_has_video && started.elapsed() >= Duration::from_secs(12) {
                 sender.close();
-                return Err(anyhow::anyhow!("the selected window did not produce video"));
+                return Err("the selected window did not produce video");
             }
             #[cfg(target_os = "linux")]
             if let Some(portal) = portal.as_deref_mut() {
@@ -4018,7 +4024,7 @@ mod imp {
             if let Some(display) = selected_display {
                 let Some(area) = display.current_area() else {
                     sender.close();
-                    return Err(anyhow::anyhow!("the selected screen was disconnected"));
+                    return Err("the selected screen was disconnected");
                 };
                 let now = Some(area);
                 let dims = screen_size(now);
@@ -4093,11 +4099,11 @@ mod imp {
             let place = if let Some(hwnd) = chosen_window {
                 if win::browser::shareable_id(hwnd).as_deref() != options.window.as_deref() {
                     sender.close();
-                    return Err(anyhow::anyhow!("the selected window closed or was minimized"));
+                    return Err("the selected window closed or was minimized");
                 }
                 let Some(place) = crate::play_on_phone::Place::whole_window(hwnd) else {
                     sender.close();
-                    return Err(anyhow::anyhow!("the selected window has no visible bounds"));
+                    return Err("the selected window has no visible bounds");
                 };
                 Some(place)
             } else {
@@ -4140,7 +4146,7 @@ mod imp {
                     #[cfg(windows)]
                     if chosen_window.is_some() && window_capture.is_none() {
                         sender.close();
-                        return Err(anyhow::anyhow!("Windows could not capture the selected window"));
+                        return Err("Windows could not capture the selected window");
                     }
                 }
             }
