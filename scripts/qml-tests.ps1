@@ -45,6 +45,8 @@ Copy-Item (Join-Path $qml 'pages\PhotosPage.qml') $module
 Copy-Item (Join-Path $qml 'MirrorWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\AppsPage.qml') $module
 Copy-Item (Join-Path $qml 'CameraWindow.qml') $module
+Copy-Item (Join-Path $qml 'pages\SettingsPage.qml') $module
+Copy-Item (Join-Path $qml 'pages\HomePage.qml') $module
 $stubs = Get-ChildItem (Join-Path $tests 'stubs') -Filter *.qml
 $stubs | Copy-Item -Destination $module
 # Stand-ins for the app's C++ items, such as the mirror window's VideoView.
@@ -69,6 +71,8 @@ $lines += 'PhotosPage 1.0 PhotosPage.qml'
 $lines += 'MirrorWindow 1.0 MirrorWindow.qml'
 $lines += 'AppsPage 1.0 AppsPage.qml'
 $lines += 'CameraWindow 1.0 CameraWindow.qml'
+$lines += 'SettingsPage 1.0 SettingsPage.qml'
+$lines += 'HomePage 1.0 HomePage.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)
 
 $env:PATH = "$(Join-Path $QtRoot 'bin');$env:PATH"

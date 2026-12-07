@@ -186,4 +186,63 @@ QtObject {
     function copiedLink() { return copiedLinkForTest }
     function isHandoffText(text) { return /^(https?:\/\/\S+|geo:\S+)$/i.test(String(text).trim()) }
     function openLinkOn(device, text) { linksOpened = linksOpened.concat([device + "|" + text]) }
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    function askProximityOnPhone(deviceId) {}
+    function canAskProximityOnPhone(deviceId) { return false }
+    property bool canInstallUnattended: false
+    property bool canUpdate: false
+    function checkRelays() {}
+    function clearClipboardHistory() {}
+    function clearEverything() {}
+    function clearMessageCache() {}
+    function clearNotificationHistory() {}
+    function clearPhotoThumbnails() {}
+    function clearReceivedFileHistory() {}
+    property string clipboardHistory: "[]"
+    function copyClipboardHistory(id) {}
+    property int currentDevice: 0
+    property string dataRetentionSummary: "{}"
+    function deleteClipboardHistory(id) {}
+    property string deviceName: "Desk PC"
+    function editRelay(url, action) { return "" }
+    function homeSummary(device) { return "{}" }
+    property int homeSummaryRevision: 0
+    function hotspotNetwork(device) { return "" }
+    function installUpdate() {}
+    property bool localsendEnabled: false
+    property string localsendPeersJson: "[]"
+    property bool localsendReceiving: false
+    function logsUrl() { return "" }
+    function networkInterfaces() { return "[]" }
+    function openWhatsNew() {}
+    property string pcBeacon: ""
+    function pinClipboardHistory(id, pinned) {}
+    function readLog(filter) { return "" }
+    function refreshDataRetention() {}
+    function refreshLocalsend() {}
+    property bool relayCheckBusy: false
+    property string relayProbes: "[]"
+    function relaySnapshot() { return JSON.stringify({ servers: [], home: [], routes: [] }) }
+    function ring(device, on) {}
+    function selectRelayInterface(name) { return "" }
+    function sendClipboard(device) {}
+    function sendClipboardHistory(device, id) {}
+    function setHotspotNetwork(device, network) {}
+    function setPhoneToggle(device, id, value) {}
+    function setProximityCalibrating(deviceId) {}
+    function setReconnect(device, on) {}
+    property string timelinePreview: "[]"
+    function toggleLocalsend(enabled) {}
+    function unpair(device) {}
+    property bool updateBusy: false
+    property double updateCheckedAt: 0
+    property double updateProgress: 0
+    property string updateStatus: ""
+    property string updateVersion: ""
+    property string version: "0.1.7"
+    property string wakeAdapter: ""
+    property string wakeState: "none"
+    function watchHomeSummary(device) {}
+    function wifiNetworks() { return "[]" }
 }

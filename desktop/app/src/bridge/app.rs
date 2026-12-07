@@ -2361,22 +2361,7 @@ impl qobject::AppController {
             s.localsend_peers = peers.clone();
             Changes::NONE
         });
-        let entries: Vec<serde_json::Value> = peers
-            .into_iter()
-            .map(|p| {
-                serde_json::json!({
-                    "id": p.id.to_string(),
-                    "alias": p.alias,
-                    "deviceModel": p.device_model.unwrap_or_default(),
-                    "deviceType": p.device_type,
-                    "fingerprint": p.fingerprint,
-                    "ip": p.ip,
-                    "port": p.port,
-                    "protocol": p.protocol,
-                })
-            })
-            .collect();
-        let json = serde_json::Value::Array(entries).to_string();
+        let json = localsend_peers_json(peers);
         self.as_mut().set_localsend_enabled(enabled);
         self.as_mut().set_localsend_receiving(receiving);
         self.as_mut().set_localsend_peers_json(QString::from(&json));
@@ -4661,6 +4646,26 @@ fn compute_shelf_items_json(current_device_idx: i32) -> String {
     .to_string()
 }
 
+/// The LocalSend devices nearby, as Home's LocalSend card reads them.
+fn localsend_peers_json(peers: Vec<nectarlink_core::LocalSendPeer>) -> String {
+    let entries: Vec<serde_json::Value> = peers
+        .into_iter()
+        .map(|p| {
+            serde_json::json!({
+                "id": p.id.to_string(),
+                "alias": p.alias,
+                "deviceModel": p.device_model.unwrap_or_default(),
+                "deviceType": p.device_type,
+                "fingerprint": p.fingerprint,
+                "ip": p.ip,
+                "port": p.port,
+                "protocol": p.protocol,
+            })
+        })
+        .collect();
+    serde_json::Value::Array(entries).to_string()
+}
+
 fn compute_data_retention_json() -> String {
     let counts = core_host::node().map(|n| n.data_retention_counts()).unwrap_or_default();
     let (notification_history, notification_history_enabled, transfer_records) =
@@ -4669,8 +4674,25 @@ fn compute_data_retention_json() -> String {
             (s.history.len(), s.history_enabled, finished)
         });
     let notification_image_bytes = crate::notifications::cached_image_bytes();
-    let (cached_sms_threads, cached_sms_messages, message_attachment_bytes) = crate::messages::cache_stats();
-    let (photo_thumb_files, photo_thumb_bytes) = crate::photos::cache_stats();
+    data_retention_json(
+        &counts,
+        (notification_history, notification_history_enabled, notification_image_bytes),
+        transfer_records,
+        crate::messages::cache_stats(),
+        crate::photos::cache_stats(),
+    )
+}
+
+/// What Storage and privacy lists, as QML reads it: the core's counts, then
+/// notification history (count, on, image bytes), finished transfers, cached
+/// texts (threads, messages, attachment bytes) and photo thumbnails (files, bytes).
+fn data_retention_json(
+    counts: &nectarlink_core::DataRetentionCounts,
+    (notification_history, notification_history_enabled, notification_image_bytes): (usize, bool, u64),
+    transfer_records: usize,
+    (cached_sms_threads, cached_sms_messages, message_attachment_bytes): (usize, usize, u64),
+    (photo_thumb_files, photo_thumb_bytes): (usize, u64),
+) -> String {
     serde_json::json!({
         "clipboardItems": counts.clipboard_items,
         "clipboardBytes": counts.clipboard_bytes,
@@ -5559,5 +5581,190 @@ mod tests {
         }
         assert_eq!(flyout_pixel_ratio(0.0, 1.5), 1.5);
         assert_eq!(flyout_pixel_ratio(f64::NAN, 1.0), 1.0);
+    }
+
+    // ---- The JSON QML reads (refactor characterisation): field names and types stay put ----
+
+    fn parse(json: &str) -> serde_json::Value {
+        serde_json::from_str(json).expect("valid JSON")
+    }
+
+    // Home's cards read AppController.homeSummary(device).
+    #[test]
+    fn home_summary_keeps_the_shape_qml_reads() {
+        let device = DeviceId([0xA7; 32]);
+        home_store(|s| {
+            s.devices.insert(
+                device,
+                HomeDeviceSummary {
+                    sms_loaded: true,
+                    sms_busy: false,
+                    unread_messages: 3,
+                    unread_sender: "Sam".into(),
+                    calls_loaded: true,
+                    calls_busy: false,
+                    missed_calls: 1,
+                    missed_caller: "Alex".into(),
+                    photo_loaded: true,
+                    photo_busy: false,
+                    photo_id: "p1".into(),
+                    photo_name: "IMG_1.jpg".into(),
+                    photo_date: 1_700_000_000,
+                    photo_thumb: "data:image/jpeg;base64,AAAA".into(),
+                    photo_is_video: false,
+                    photo_is_screenshot: true,
+                },
+            )
+        });
+        let summary = home_summary_json(device);
+        home_store(|s| s.devices.remove(&device));
+        assert_eq!(
+            parse(&summary),
+            serde_json::json!({
+                "smsReady": true,
+                "unreadMessages": 3,
+                "unreadSender": "Sam",
+                "callsReady": true,
+                "missedCalls": 1,
+                "missedCaller": "Alex",
+                "photoReady": true,
+                "photoId": "p1",
+                "photoName": "IMG_1.jpg",
+                "photoDate": 1_700_000_000,
+                "photoThumb": "data:image/jpeg;base64,AAAA",
+                "photoIsVideo": false,
+                "photoIsScreenshot": true,
+            })
+        );
+        assert_eq!(home_summary_json(DeviceId([0xA8; 32])), "", "a phone Home hasn't read yet");
+    }
+
+    // Home's LocalSend card reads AppController.localsendPeersJson.
+    #[test]
+    fn localsend_peers_keep_the_shape_qml_reads() {
+        let id = DeviceId([0x5C; 32]);
+        let peer = |device_model: Option<&str>| nectarlink_core::LocalSendPeer {
+            id,
+            alias: "Nice Mango".into(),
+            device_model: device_model.map(Into::into),
+            device_type: "mobile".into(),
+            fingerprint: "ab12".into(),
+            ip: "192.168.1.20".into(),
+            port: 53317,
+            protocol: "https".into(),
+        };
+        assert_eq!(
+            parse(&localsend_peers_json(vec![peer(Some("Pixel 9")), peer(None)])),
+            serde_json::json!([
+                {
+                    "id": id.to_string(),
+                    "alias": "Nice Mango",
+                    "deviceModel": "Pixel 9",
+                    "deviceType": "mobile",
+                    "fingerprint": "ab12",
+                    "ip": "192.168.1.20",
+                    "port": 53317,
+                    "protocol": "https",
+                },
+                {
+                    "id": id.to_string(),
+                    "alias": "Nice Mango",
+                    "deviceModel": "",
+                    "deviceType": "mobile",
+                    "fingerprint": "ab12",
+                    "ip": "192.168.1.20",
+                    "port": 53317,
+                    "protocol": "https",
+                },
+            ])
+        );
+        assert_eq!(localsend_peers_json(Vec::new()), "[]");
+    }
+
+    // Settings' Storage and privacy reads AppController.dataRetentionSummary.
+    #[test]
+    fn data_retention_keeps_the_shape_qml_reads() {
+        let counts = nectarlink_core::DataRetentionCounts {
+            clipboard_items: 4,
+            clipboard_bytes: 2048,
+            timeline_items: 12,
+            timeline_retention_days: 30,
+            chat_threads: 2,
+            chat_messages: 9,
+            received_file_records: 5,
+        };
+        assert_eq!(
+            parse(&data_retention_json(&counts, (7, true, 4096), 3, (6, 120, 8192), (10, 65536))),
+            serde_json::json!({
+                "clipboardItems": 4,
+                "clipboardBytes": 2048,
+                "timelineItems": 12,
+                "timelineRetentionDays": 30,
+                "notificationHistory": 7,
+                "notificationHistoryEnabled": true,
+                "notificationImageBytes": 4096,
+                "chatThreads": 2,
+                "chatMessages": 9,
+                "cachedSmsThreads": 6,
+                "cachedSmsMessages": 120,
+                "messageAttachmentBytes": 8192,
+                "photoThumbFiles": 10,
+                "photoThumbBytes": 65536,
+                // The core's received files and the finished transfers here.
+                "receivedFileRecords": 8,
+            })
+        );
+    }
+
+    // The relay sheet reads AppController.relaySnapshot() and relayProbes,
+    // which are the core's types as serde writes them.
+    #[test]
+    fn relay_snapshot_and_probes_keep_the_shape_qml_reads() {
+        use nectarlink_core::relays::{
+            HomeRelay, RelayProbe, RelayRegion, RelayRoute, RelayServer, RelaySnapshot,
+        };
+        let url = "https://relay.example.net/";
+        let snapshot = RelaySnapshot {
+            servers: vec![RelayServer {
+                url: url.into(),
+                provider: "number 0".into(),
+                region: RelayRegion::Europe,
+                enabled: true,
+            }],
+            home: vec![HomeRelay { url: url.into(), connected: true, failed: false }],
+            routes: vec![RelayRoute { device: "Pixel 9".into(), url: url.into() }],
+        };
+        assert_eq!(
+            serde_json::to_value(&snapshot).unwrap(),
+            serde_json::json!({
+                "servers": [{ "url": url, "provider": "number 0", "region": "europe", "enabled": true }],
+                "home": [{ "url": url, "connected": true, "failed": false }],
+                "routes": [{ "device": "Pixel 9", "url": url }],
+            })
+        );
+        let regions = [
+            RelayRegion::NorthAmericaEast,
+            RelayRegion::NorthAmericaWest,
+            RelayRegion::Europe,
+            RelayRegion::AsiaPacific,
+            RelayRegion::Custom,
+        ]
+        .map(|r| serde_json::to_value(r).unwrap());
+        assert_eq!(
+            regions,
+            ["north_america_east", "north_america_west", "europe", "asia_pacific", "custom"]
+                .map(serde_json::Value::from)
+        );
+        let probes = vec![
+            RelayProbe { url: url.into(), rtt_ms: Some(42), timed_out: false },
+            RelayProbe { url: url.into(), rtt_ms: None, timed_out: true },
+        ];
+        assert_eq!(
+            serde_json::to_value(&probes).unwrap(),
+            serde_json::json!([
+                { "url": url, "rtt_ms": 42, "timed_out": false },
+                { "url": url, "rtt_ms": null, "timed_out": true },
+            ])
+        );
     }
 }

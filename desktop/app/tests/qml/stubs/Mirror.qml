@@ -84,4 +84,15 @@ QtObject {
     function setScreenOff(key, on) {}
     function rotate(key, landscape) {}
     function toggleSound() {}
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    property string keepScreenOffPhones: "[]"
+    property string keyboardDevice: ""
+    function keyboardPaste(device) {}
+    function keyboardPress(device, name) {}
+    function keyboardText(device, text) {}
+    function setKeepScreenOff(device, on) {}
+    function start(device) {}
+    function stopKeyboard() {}
+    function toggleKeyboard(device) {}
 }

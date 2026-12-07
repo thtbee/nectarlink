@@ -141,23 +141,32 @@ pub fn history_json() -> String {
     let items: Vec<serde_json::Value> = entries
         .into_iter()
         .map(|entry| {
-            let kind = match entry.kind {
-                ClipboardItemKind::Text => "text",
-                ClipboardItemKind::Image => "image",
-            };
-            json!({
-                "id": entry.id,
-                "kind": kind,
-                "text": entry.text,
-                "imageDataUrl": cached.get(&entry.id).cloned().unwrap_or_default(),
-                "deviceName": entry.device_name,
-                "incoming": entry.incoming,
-                "timestamp": entry.timestamp,
-                "pinned": entry.pinned,
-            })
+            let image_data_url = cached.get(&entry.id).cloned().unwrap_or_default();
+            history_item_json(entry, image_data_url)
         })
         .collect();
     serde_json::Value::Array(items).to_string()
+}
+
+/// One clip of the history, as QML reads it.
+fn history_item_json(
+    entry: nectarlink_core::ClipboardHistoryEntry,
+    image_data_url: String,
+) -> serde_json::Value {
+    let kind = match entry.kind {
+        ClipboardItemKind::Text => "text",
+        ClipboardItemKind::Image => "image",
+    };
+    json!({
+        "id": entry.id,
+        "kind": kind,
+        "text": entry.text,
+        "imageDataUrl": image_data_url,
+        "deviceName": entry.device_name,
+        "incoming": entry.incoming,
+        "timestamp": entry.timestamp,
+        "pinned": entry.pinned,
+    })
 }
 
 /// Decrypts and shrinks the given history images on a worker thread, then
@@ -479,5 +488,71 @@ pub fn run_last_suggestion() {
     };
     if let Err(e) = result {
         tracing::debug!(kind = ?suggestion.kind, error = %e, "clipboard suggestion action failed");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use nectarlink_core::ClipboardHistoryEntry;
+
+    use super::*;
+
+    fn entry(
+        id: &str,
+        kind: ClipboardItemKind,
+        text: &str,
+        incoming: bool,
+        pinned: bool,
+    ) -> ClipboardHistoryEntry {
+        ClipboardHistoryEntry {
+            id: id.into(),
+            kind,
+            text: text.into(),
+            mime: (kind == ClipboardItemKind::Image).then(|| "image/png".into()),
+            device_name: "Pixel 9".into(),
+            incoming,
+            timestamp: 1_700_000_000,
+            pinned,
+        }
+    }
+
+    // What Home's clipboard card and the history sheet read from
+    // AppController.clipboardHistory: field names and types stay put.
+    #[test]
+    fn history_items_keep_the_shape_qml_reads() {
+        assert_eq!(
+            history_item_json(entry("c1", ClipboardItemKind::Text, "hello", true, true), String::new()),
+            json!({
+                "id": "c1",
+                "kind": "text",
+                "text": "hello",
+                "imageDataUrl": "",
+                "deviceName": "Pixel 9",
+                "incoming": true,
+                "timestamp": 1_700_000_000,
+                "pinned": true,
+            })
+        );
+        assert_eq!(
+            history_item_json(
+                entry("c2", ClipboardItemKind::Image, "", false, false),
+                "data:image/png;base64,AAAA".into()
+            ),
+            json!({
+                "id": "c2",
+                "kind": "image",
+                "text": "",
+                "imageDataUrl": "data:image/png;base64,AAAA",
+                "deviceName": "Pixel 9",
+                "incoming": false,
+                "timestamp": 1_700_000_000,
+                "pinned": false,
+            })
+        );
+    }
+
+    #[test]
+    fn history_is_an_empty_list_without_a_node() {
+        assert_eq!(history_json(), "[]");
     }
 }

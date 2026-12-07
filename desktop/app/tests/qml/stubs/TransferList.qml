@@ -9,4 +9,20 @@ ListModel {
     property int waitingCount: 0
     property var cancelledIds: []
     function cancel(id) { cancelledIds = cancelledIds.concat([id]) }
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    function accept(id) {}
+    function cancelAllQueued(device) {}
+    function cancelQueueItem(id) {}
+    function clearFinished() {}
+    function clearFinishedQueue() {}
+    property bool hasFailedOrExpiredQueue: false
+    function open(id) {}
+    function pause(id) {}
+    function resume(id) {}
+    function retryQueueItem(id) {}
+    function send(device, urls) {}
+    function sendHandoff(device, urls) {}
+    property string sendQueue: "[]"
+    function showInFolder(id) {}
 }

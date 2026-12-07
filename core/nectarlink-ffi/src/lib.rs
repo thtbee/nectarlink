@@ -7052,6 +7052,9 @@ pub fn report_reply_sent(rid: String) {
 }
 
 #[cfg(test)]
+mod conversion_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

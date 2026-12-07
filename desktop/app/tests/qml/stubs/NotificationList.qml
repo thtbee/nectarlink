@@ -71,4 +71,9 @@ QtObject {
     }
     function markSeen(device, key) { markSeenCalls = markSeenCalls.concat([{ device: device, key: key }]) }
     function removeApp(app) { removeAppCalls = removeAppCalls.concat([app]) }
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    function clearHistory() {}
+    function rankFor(device, row) { return 0 }
+    function setHistoryEnabled(on) {}
 }
