@@ -3335,6 +3335,29 @@ async fn files_arrive_intact_under_free_names() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn files_for_sharing_preserve_the_request_from_queue_to_receiver() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let src = tempfile::tempdir().unwrap();
+    let files =
+        vec![outgoing(src.path(), "photo.jpg", b"photo"), outgoing(src.path(), "notes.txt", b"notes")];
+    let id = with_timeout("share files", pc.node.send_share_files(phone_id, files)).await.unwrap();
+
+    let received = wait_transfer(&mut phone, &id, "received for sharing", |t| {
+        assert_eq!(t.direction, Direction::Incoming);
+        assert!(t.share_on_arrival);
+        assert!(!t.open_on_arrival);
+        saved(t)
+    })
+    .await;
+    assert_eq!(received.len(), 2);
+    assert_eq!(std::fs::read(&received[0]).unwrap(), b"photo");
+    assert_eq!(std::fs::read(&received[1]).unwrap(), b"notes");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn folders_arrive_with_their_layout() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;

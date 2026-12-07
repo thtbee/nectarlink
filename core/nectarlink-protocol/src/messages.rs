@@ -4088,6 +4088,9 @@ pub struct FilesOffer {
     /// with the OS default application once it finishes arriving (Rich Handoff).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub open_on_arrival: bool,
+    /// Asks the receiver to show its share chooser after the files are saved.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub share_on_arrival: bool,
 }
 
 /// Never prints file names (protocol v0 §11).
@@ -4099,6 +4102,7 @@ impl std::fmt::Debug for FilesOffer {
             .field("recording", &self.recording)
             .field("markers", &self.markers.len())
             .field("open_on_arrival", &self.open_on_arrival)
+            .field("share_on_arrival", &self.share_on_arrival)
             .finish()
     }
 }
@@ -7431,6 +7435,7 @@ name"
             recording: false,
             markers: Vec::new(),
             open_on_arrival: false,
+            share_on_arrival: false,
         };
         assert!(offer("abcdefghijklmnop", &["photo.jpg", "Résumé (final).pdf"]).is_valid());
         for bad in ["", ".", "..", "a/b", "a\\b", "x\u{0}y", "tab\there"] {
@@ -7443,6 +7448,29 @@ name"
     }
 
     #[test]
+    fn file_share_request_is_an_optional_wire_field() {
+        #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+        struct LegacyOffer {
+            id: String,
+            files: Vec<FileEntry>,
+        }
+
+        let legacy = LegacyOffer {
+            id: "abcdefghijklmnop".into(),
+            files: vec![FileEntry { name: "a.jpg".into(), size: 3, folder: None, blake3: None }],
+        };
+        let before = Envelope::new(files::OFFER, &legacy).unwrap();
+        let mut offer = before.body::<FilesOffer>().unwrap();
+        assert!(!offer.share_on_arrival);
+        assert_eq!(Envelope::new(files::OFFER, &offer).unwrap().to_cbor(), before.to_cbor());
+
+        offer.share_on_arrival = true;
+        let after = Envelope::new(files::OFFER, &offer).unwrap();
+        assert_eq!(after.body::<LegacyOffer>().unwrap(), legacy);
+        assert_eq!(after.body::<FilesOffer>().unwrap(), offer);
+    }
+
+    #[test]
     fn file_blake3_and_control_are_validated() {
         let good_hex = "a".repeat(64);
         let offer_with_hash = |blake3: Option<String>| FilesOffer {
@@ -7451,6 +7479,7 @@ name"
             recording: false,
             markers: Vec::new(),
             open_on_arrival: false,
+            share_on_arrival: false,
         };
         assert!(offer_with_hash(None).is_valid());
         assert!(offer_with_hash(Some(good_hex)).is_valid());
@@ -7472,6 +7501,7 @@ name"
             recording,
             markers: Vec::new(),
             open_on_arrival: true,
+            share_on_arrival: false,
         };
         assert!(offer(vec![file(None)], false).is_valid());
         assert!(!offer(vec![file(None), file(None)], false).is_valid(), "only one document opens on arrival");
@@ -7495,6 +7525,7 @@ name"
             recording: false,
             markers: Vec::new(),
             open_on_arrival: false,
+            share_on_arrival: false,
         };
         for good in ["Trip", "Trip/Day 1", "Trip/Day 1/raw"] {
             assert!(offer(good).is_valid(), "{good:?}");
@@ -7523,6 +7554,7 @@ name"
                 RecordingMarker { at_ms: 5400, label: Some("Action item".into()) },
             ],
             open_on_arrival: false,
+            share_on_arrival: false,
         };
         assert!(rec.is_valid());
         assert!(!format!("{:?}", rec.markers[1]).contains("Action item"));

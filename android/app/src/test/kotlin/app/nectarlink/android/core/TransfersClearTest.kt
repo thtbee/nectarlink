@@ -24,6 +24,7 @@ class TransfersClearTest {
         recording = false,
         markers = emptyList(),
         openOnArrival = false,
+        shareOnArrival = false,
     )
 
     @Test

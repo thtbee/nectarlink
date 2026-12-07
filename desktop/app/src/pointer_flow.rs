@@ -79,6 +79,11 @@ impl EdgeWatch {
     /// edge before it can go over again.
     pub fn disarm(&mut self) {
         self.armed = false;
+        self.clear_push();
+    }
+
+    /// A drag or touch gesture interrupts a push against the edge.
+    pub fn clear_push(&mut self) {
         self.pushes = 0;
         self.last = None;
     }
@@ -696,6 +701,17 @@ mod tests {
         assert!(!watch.moved(-1920, 300, SCREEN));
         assert!(!watch.moved(-1920, 300, SCREEN));
         assert!(watch.moved(-1920, 300, SCREEN));
+    }
+
+    #[test]
+    fn a_local_drag_interrupts_the_edge_push() {
+        let mut watch = EdgeWatch::new(Side::Right);
+        assert!(!watch.moved(2559, 700, SCREEN));
+        assert!(!watch.moved(2559, 700, SCREEN));
+        watch.clear_push();
+        assert!(!watch.moved(2559, 700, SCREEN));
+        assert!(!watch.moved(2559, 700, SCREEN));
+        assert!(watch.moved(2559, 700, SCREEN));
     }
 
     #[test]

@@ -11,6 +11,7 @@ import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import java.io.File
+import java.nio.file.Files
 
 /**
  * Files from a PC land in the app's cache first (the core writes them
@@ -18,7 +19,15 @@ import java.io.File
  */
 object ReceivedFiles {
     /** A received file where the user can open it. */
-    data class Published(val uri: Uri, val name: String, val mime: String)
+    data class Published(val uri: Uri, val name: String, val mime: String, val shareUri: Uri? = null)
+
+    internal const val SHARE_CACHE = "received-share"
+
+    internal fun pruneShareCache(context: Context, cutoff: Long) {
+        context.cacheDir.resolve(SHARE_CACHE).listFiles()?.forEach { dir ->
+            if (dir.lastModified() in 1 until cutoff) runCatching { dir.deleteRecursively() }
+        }
+    }
 
     fun mimeOf(name: String): String =
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
@@ -29,20 +38,20 @@ object ReceivedFiles {
      * Downloads. Returns what's there now; a file that failed stays where
      * it is and is left out.
      */
-    fun publish(context: Context, item: File): List<Published> =
+    fun publish(context: Context, item: File, forSharing: Boolean = false): List<Published> =
         if (item.isDirectory) {
             item.walkTopDown().filter { it.isFile }.mapNotNull { file ->
                 val fileParent = file.parentFile ?: return@mapNotNull null
                 val itemParent = item.parentFile ?: return@mapNotNull null
                 val folder = fileParent.relativeTo(itemParent).invariantSeparatorsPath
-                publishFile(context, file, folder)
+                publishFile(context, file, folder, forSharing)
             }.toList().also {
                 item.walkBottomUp().filter { it.isDirectory }.forEach { dir ->
                     if (dir.list()?.isEmpty() == true) dir.delete()
                 }
             }
         } else {
-            listOfNotNull(publishFile(context, item, folder = null))
+            listOfNotNull(publishFile(context, item, folder = null, forSharing = forSharing))
         }
 
     /**
@@ -65,15 +74,37 @@ object ReceivedFiles {
     }.getOrNull()
 
     /** `folder`: where it goes in Download/Nectarlink (`Trip/Day 1`). */
-    private fun publishFile(context: Context, file: File, folder: String?): Published? = runCatching {
+    private fun publishFile(context: Context, file: File, folder: String?, forSharing: Boolean): Published? = runCatching {
+        if (!file.isFile) return null
         val mime = mimeOf(file.name)
         val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             toMediaStore(context, file, file.name, mime, folder)
         } else {
             toAppDownloads(context, file, file.name, folder)
         }
+        val shareUri = when {
+            !forSharing -> null
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.Q -> uri
+            else -> cacheForSharing(context, file)
+        }
         file.delete()
-        Published(uri, file.name, mime)
+        Published(uri, file.name, mime, shareUri)
+    }.getOrNull()
+
+    // MediaStore already has the permanent Downloads copy. Move the received
+    // cache file within cache so the chooser can also grant a FileProvider URI.
+    private fun cacheForSharing(context: Context, file: File): Uri? = runCatching {
+        val root = context.cacheDir.resolve(SHARE_CACHE).apply { mkdirs() }
+        val dir = Files.createTempDirectory(root.toPath(), "share-").toFile()
+        try {
+            val target = dir.resolve(file.name)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", target)
+            Files.move(file.toPath(), target.toPath())
+            uri
+        } catch (e: Exception) {
+            dir.deleteRecursively()
+            throw e
+        }
     }.getOrNull()
 
     @RequiresApi(Build.VERSION_CODES.Q)

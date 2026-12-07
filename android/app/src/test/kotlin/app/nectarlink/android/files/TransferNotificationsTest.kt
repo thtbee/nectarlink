@@ -15,6 +15,14 @@ import org.junit.Test
 
 class TransferNotificationsTest {
     @Test
+    fun `the chooser preserves a common MIME type or uses a wildcard for mixed files`() {
+        assertEquals("application/pdf", TransferNotifications.shareMimeType(listOf("application/pdf")))
+        assertEquals("image/jpeg", TransferNotifications.shareMimeType(listOf("image/jpeg", "image/jpeg")))
+        assertEquals("image/*", TransferNotifications.shareMimeType(listOf("image/jpeg", "image/png")))
+        assertEquals("*/*", TransferNotifications.shareMimeType(listOf("image/png", "text/plain")))
+    }
+
+    @Test
     fun `documents from the PC don't open by themselves unless the user turns it on`() {
         assertFalse(TransferNotifications.OPEN_SHARED_FILES_DEFAULT)
     }
