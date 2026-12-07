@@ -7682,13 +7682,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="475"/>
-        <location filename="../qml/pages/HomePage.qml" line="3277"/>
+        <location filename="../qml/pages/HomePage.qml" line="3291"/>
         <source>Transfers</source>
         <translation>전송</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="484"/>
-        <location filename="../qml/pages/HomePage.qml" line="3294"/>
+        <location filename="../qml/pages/HomePage.qml" line="3308"/>
         <source>Clear finished</source>
         <translation>완료된 항목 지우기</translation>
     </message>
@@ -7724,13 +7724,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="651"/>
-        <location filename="../qml/pages/HomePage.qml" line="3171"/>
+        <location filename="../qml/pages/HomePage.qml" line="3185"/>
         <source>Away · %1 ms</source>
         <translation>외부 · %1 ms</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="651"/>
-        <location filename="../qml/pages/HomePage.qml" line="3171"/>
+        <location filename="../qml/pages/HomePage.qml" line="3185"/>
         <source>Away</source>
         <translation>외부</translation>
     </message>
@@ -7771,19 +7771,19 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="663"/>
-        <location filename="../qml/pages/HomePage.qml" line="3173"/>
+        <location filename="../qml/pages/HomePage.qml" line="3187"/>
         <source>Not reconnecting</source>
         <translation>다시 연결 안 함</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="664"/>
-        <location filename="../qml/pages/HomePage.qml" line="3174"/>
+        <location filename="../qml/pages/HomePage.qml" line="3188"/>
         <source>Offline · %1</source>
         <translation>오프라인 · %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="665"/>
-        <location filename="../qml/pages/HomePage.qml" line="3175"/>
+        <location filename="../qml/pages/HomePage.qml" line="3189"/>
         <source>Offline</source>
         <translation>오프라인</translation>
     </message>
@@ -7834,33 +7834,33 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1727"/>
-        <location filename="../qml/pages/HomePage.qml" line="3197"/>
-        <location filename="../qml/pages/HomePage.qml" line="3725"/>
+        <location filename="../qml/pages/HomePage.qml" line="3211"/>
+        <location filename="../qml/pages/HomePage.qml" line="3739"/>
         <source>Send files</source>
         <translation>파일 보내기</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1733"/>
         <location filename="../qml/pages/HomePage.qml" line="1808"/>
-        <location filename="../qml/pages/HomePage.qml" line="3203"/>
+        <location filename="../qml/pages/HomePage.qml" line="3217"/>
         <source>Send a folder</source>
         <translation>폴더 보내기</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1728"/>
-        <location filename="../qml/pages/HomePage.qml" line="3209"/>
+        <location filename="../qml/pages/HomePage.qml" line="3223"/>
         <source>Send clipboard</source>
         <translation>클립보드 보내기</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1809"/>
-        <location filename="../qml/pages/HomePage.qml" line="2861"/>
+        <location filename="../qml/pages/HomePage.qml" line="2875"/>
         <source>Clipboard history</source>
         <translation>클립보드 기록</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1729"/>
-        <location filename="../qml/pages/HomePage.qml" line="3228"/>
+        <location filename="../qml/pages/HomePage.qml" line="3242"/>
         <source>Stop ringing</source>
         <translation>벨소리 중지</translation>
     </message>
@@ -7871,7 +7871,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="696"/>
-        <location filename="../qml/pages/HomePage.qml" line="3252"/>
+        <location filename="../qml/pages/HomePage.qml" line="3266"/>
         <source>Send to %1</source>
         <translation>%1에 보내기</translation>
     </message>
@@ -7882,7 +7882,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="718"/>
-        <location filename="../qml/pages/HomePage.qml" line="3258"/>
+        <location filename="../qml/pages/HomePage.qml" line="3272"/>
         <source>Send a folder to %1</source>
         <translation>%1에 폴더 보내기</translation>
     </message>
@@ -7950,77 +7950,77 @@ What it needs
         <location filename="../qml/pages/HomePage.qml" line="1044"/>
         <location filename="../qml/pages/HomePage.qml" line="1619"/>
         <location filename="../qml/pages/HomePage.qml" line="1810"/>
-        <location filename="../qml/pages/HomePage.qml" line="2702"/>
+        <location filename="../qml/pages/HomePage.qml" line="2716"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3286"/>
+        <location filename="../qml/pages/HomePage.qml" line="3300"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2153"/>
+        <location filename="../qml/pages/HomePage.qml" line="2167"/>
         <source>Notifications · %1</source>
         <translation>알림 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2153"/>
+        <location filename="../qml/pages/HomePage.qml" line="2167"/>
         <source>Notifications</source>
         <translation>알림</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2160"/>
+        <location filename="../qml/pages/HomePage.qml" line="2174"/>
         <source>Resume pop-ups</source>
         <translation>팝업 다시 표시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2160"/>
+        <location filename="../qml/pages/HomePage.qml" line="2174"/>
         <source>Pause pop-ups</source>
         <translation>팝업 일시 중지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2168"/>
+        <location filename="../qml/pages/HomePage.qml" line="2182"/>
         <source>History</source>
         <translation>기록</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2169"/>
+        <location filename="../qml/pages/HomePage.qml" line="2183"/>
         <source>Notification history (last 24 hours)</source>
         <translation>알림 기록(최근 24시간)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2182"/>
+        <location filename="../qml/pages/HomePage.qml" line="2196"/>
         <source>Clear all</source>
         <translation>모두 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2300"/>
+        <location filename="../qml/pages/HomePage.qml" line="2314"/>
         <source>No notifications</source>
         <translation>알림 없음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2302"/>
+        <location filename="../qml/pages/HomePage.qml" line="2316"/>
         <source>Notifications unavailable</source>
         <translation>알림을 사용할 수 없음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2303"/>
+        <location filename="../qml/pages/HomePage.qml" line="2317"/>
         <source>Connect %1 to view notifications</source>
         <translation>알림을 보려면 %1을(를) 연결하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2330"/>
+        <location filename="../qml/pages/HomePage.qml" line="2344"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>데스크톱 알림이 꺼져 있습니다. 시스템 알림 설정에서 켜세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2329"/>
+        <location filename="../qml/pages/HomePage.qml" line="2343"/>
         <source>Windows notifications are off.</source>
         <translation>Windows 알림이 꺼져 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2337"/>
+        <location filename="../qml/pages/HomePage.qml" line="2351"/>
         <source>Turn on</source>
         <translation>켜기</translation>
     </message>
@@ -8185,7 +8185,7 @@ What it needs
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1482"/>
         <location filename="../qml/pages/HomePage.qml" line="2008"/>
-        <location filename="../qml/pages/HomePage.qml" line="3411"/>
+        <location filename="../qml/pages/HomePage.qml" line="3425"/>
         <source>When connected</source>
         <translation>연결되면</translation>
     </message>
@@ -8196,74 +8196,74 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="2052"/>
-        <location filename="../qml/pages/HomePage.qml" line="2132"/>
+        <location filename="../qml/pages/HomePage.qml" line="2146"/>
         <source>Clipboard</source>
         <translation>클립보드</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2112"/>
+        <location filename="../qml/pages/HomePage.qml" line="2126"/>
         <source>Type here: keys go to %1</source>
         <translation>여기에 입력하세요: 키 입력이 %1에 전송됩니다</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2113"/>
+        <location filename="../qml/pages/HomePage.qml" line="2127"/>
         <source>Click to focus keyboard</source>
         <translation>키보드를 사용하려면 클릭하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2120"/>
+        <location filename="../qml/pages/HomePage.qml" line="2134"/>
         <source>Ctrl+V pastes · Esc stops</source>
         <translation>Ctrl+V 붙여넣기 · Esc 중지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2129"/>
+        <location filename="../qml/pages/HomePage.qml" line="2143"/>
         <source>Paste</source>
         <translation>붙여넣기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2481"/>
+        <location filename="../qml/pages/HomePage.qml" line="2495"/>
         <source>View all</source>
         <translation>모두 보기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2495"/>
+        <location filename="../qml/pages/HomePage.qml" line="2509"/>
         <source>No recent activity</source>
         <translation>최근 활동 없음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2376"/>
+        <location filename="../qml/pages/HomePage.qml" line="2390"/>
         <source>Open</source>
         <translation>열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2377"/>
+        <location filename="../qml/pages/HomePage.qml" line="2391"/>
         <source>Chat with %1</source>
         <translation>%1와(과) 채팅</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2441"/>
+        <location filename="../qml/pages/HomePage.qml" line="2455"/>
         <source>Write a note to %1</source>
         <translation>%1에 메모 쓰기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2452"/>
+        <location filename="../qml/pages/HomePage.qml" line="2466"/>
         <source>From %1 · %2</source>
         <translation>%1에서 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2439"/>
         <location filename="../qml/pages/HomePage.qml" line="2453"/>
+        <location filename="../qml/pages/HomePage.qml" line="2467"/>
         <source>You · %1</source>
         <translation>나 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3245"/>
+        <location filename="../qml/pages/HomePage.qml" line="3259"/>
         <source>Sync clipboard is off in Settings, so copies only go over with Send clipboard.</source>
         <translation>설정에서 클립보드 동기화가 꺼져 있어 클립보드 보내기를 사용할 때만 복사한 내용이 전송됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2838"/>
-        <location filename="../qml/pages/HomePage.qml" line="3084"/>
+        <location filename="../qml/pages/HomePage.qml" line="2852"/>
+        <location filename="../qml/pages/HomePage.qml" line="3098"/>
         <source>Done</source>
         <translation>완료</translation>
     </message>
@@ -8339,157 +8339,157 @@ What it needs
         <translation>여기에 입력한 키는 %1에 전송됩니다</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2438"/>
+        <location filename="../qml/pages/HomePage.qml" line="2452"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2608"/>
+        <location filename="../qml/pages/HomePage.qml" line="2622"/>
         <source>Nothing on Home yet</source>
         <translation>홈에 아직 아무것도 없음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2616"/>
+        <location filename="../qml/pages/HomePage.qml" line="2630"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>카드를 추가하거나 기본 레이아웃으로 초기화하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2624"/>
+        <location filename="../qml/pages/HomePage.qml" line="2638"/>
         <source>Reset</source>
         <translation>재설정</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2629"/>
+        <location filename="../qml/pages/HomePage.qml" line="2643"/>
         <source>Add cards</source>
         <translation>카드 추가</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2707"/>
+        <location filename="../qml/pages/HomePage.qml" line="2721"/>
         <source>Save</source>
         <translation>저장</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2728"/>
+        <location filename="../qml/pages/HomePage.qml" line="2742"/>
         <source>Notification history</source>
         <translation>알림 기록</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2736"/>
-        <location filename="../qml/pages/HomePage.qml" line="2869"/>
+        <location filename="../qml/pages/HomePage.qml" line="2750"/>
+        <location filename="../qml/pages/HomePage.qml" line="2883"/>
         <source>Clear history</source>
         <translation>기록 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2746"/>
+        <location filename="../qml/pages/HomePage.qml" line="2760"/>
         <source>Dismissed notifications from the last 24 hours.</source>
         <translation>최근 24시간 동안 닫은 알림입니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2747"/>
+        <location filename="../qml/pages/HomePage.qml" line="2761"/>
         <source>No recent notifications.</source>
         <translation>최근 알림이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2791"/>
-        <location filename="../qml/pages/HomePage.qml" line="2797"/>
+        <location filename="../qml/pages/HomePage.qml" line="2805"/>
+        <location filename="../qml/pages/HomePage.qml" line="2811"/>
         <source>Search notification history</source>
         <translation>알림 기록 검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2834"/>
-        <location filename="../qml/pages/HomePage.qml" line="3080"/>
+        <location filename="../qml/pages/HomePage.qml" line="2848"/>
+        <location filename="../qml/pages/HomePage.qml" line="3094"/>
         <source>Nothing matches “%1”.</source>
         <translation>“%1”와(과) 일치하는 항목이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2879"/>
+        <location filename="../qml/pages/HomePage.qml" line="2893"/>
         <source>Last 50 shared clips.</source>
         <translation>최근 공유한 클립 50개.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2880"/>
+        <location filename="../qml/pages/HomePage.qml" line="2894"/>
         <source>No shared clips yet.</source>
         <translation>아직 공유한 클립이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2922"/>
-        <location filename="../qml/pages/HomePage.qml" line="2928"/>
+        <location filename="../qml/pages/HomePage.qml" line="2936"/>
+        <location filename="../qml/pages/HomePage.qml" line="2942"/>
         <source>Search clipboard history</source>
         <translation>클립보드 기록 검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2948"/>
+        <location filename="../qml/pages/HomePage.qml" line="2962"/>
         <source>From %1</source>
         <translation>%1에서</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2948"/>
+        <location filename="../qml/pages/HomePage.qml" line="2962"/>
         <source>From phone</source>
         <translation>휴대폰에서</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2949"/>
+        <location filename="../qml/pages/HomePage.qml" line="2963"/>
         <source>Sent to %1</source>
         <translation>%1에 보냄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2949"/>
+        <location filename="../qml/pages/HomePage.qml" line="2963"/>
         <source>From this PC</source>
         <translation>이 PC에서</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2955"/>
+        <location filename="../qml/pages/HomePage.qml" line="2969"/>
         <source>Image</source>
         <translation>이미지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2993"/>
+        <location filename="../qml/pages/HomePage.qml" line="3007"/>
         <source>Pinned</source>
         <translation>고정됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3038"/>
+        <location filename="../qml/pages/HomePage.qml" line="3052"/>
         <source>Open on phone</source>
         <translation>휴대폰에서 열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3047"/>
+        <location filename="../qml/pages/HomePage.qml" line="3061"/>
         <source>Send to phone</source>
         <translation>휴대폰으로 보내기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3055"/>
+        <location filename="../qml/pages/HomePage.qml" line="3069"/>
         <source>Copy</source>
         <translation>복사</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3061"/>
+        <location filename="../qml/pages/HomePage.qml" line="3075"/>
         <source>Unpin</source>
         <translation>고정 해제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3061"/>
+        <location filename="../qml/pages/HomePage.qml" line="3075"/>
         <source>Pin</source>
         <translation>고정</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3066"/>
+        <location filename="../qml/pages/HomePage.qml" line="3080"/>
         <source>Delete</source>
         <translation>삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3172"/>
+        <location filename="../qml/pages/HomePage.qml" line="3186"/>
         <source>Connected · %1 ms</source>
         <translation>연결됨 · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3172"/>
+        <location filename="../qml/pages/HomePage.qml" line="3186"/>
         <source>Connected</source>
         <translation>연결됨</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="673"/>
-        <location filename="../qml/pages/HomePage.qml" line="3177"/>
+        <location filename="../qml/pages/HomePage.qml" line="3191"/>
         <source>%1% · charging</source>
         <translation>%1% · 충전 중</translation>
     </message>
@@ -8497,57 +8497,57 @@ What it needs
         <location filename="../qml/pages/HomePage.qml" line="671"/>
         <location filename="../qml/pages/HomePage.qml" line="1568"/>
         <location filename="../qml/pages/HomePage.qml" line="1576"/>
-        <location filename="../qml/pages/HomePage.qml" line="3178"/>
-        <location filename="../qml/pages/HomePage.qml" line="3487"/>
-        <location filename="../qml/pages/HomePage.qml" line="3498"/>
+        <location filename="../qml/pages/HomePage.qml" line="3192"/>
+        <location filename="../qml/pages/HomePage.qml" line="3501"/>
+        <location filename="../qml/pages/HomePage.qml" line="3512"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3219"/>
+        <location filename="../qml/pages/HomePage.qml" line="3233"/>
         <source>Open a link</source>
         <translation>링크 열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3228"/>
+        <location filename="../qml/pages/HomePage.qml" line="3242"/>
         <source>Ring PC</source>
         <translation>PC 벨 울리기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3244"/>
+        <location filename="../qml/pages/HomePage.qml" line="3258"/>
         <source>What you copy here also goes to %1, and what you copy there comes here.</source>
         <translation>여기에서 복사한 내용은 %1에도 전송되고, 그쪽에서 복사한 내용은 여기로 전송됩니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1923"/>
-        <location filename="../qml/pages/HomePage.qml" line="3639"/>
+        <location filename="../qml/pages/HomePage.qml" line="3653"/>
         <source>LocalSend nearby · %1</source>
         <translation>근처 LocalSend · %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1924"/>
-        <location filename="../qml/pages/HomePage.qml" line="3640"/>
+        <location filename="../qml/pages/HomePage.qml" line="3654"/>
         <source>LocalSend nearby</source>
         <translation>근처 LocalSend</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="1930"/>
-        <location filename="../qml/pages/HomePage.qml" line="3649"/>
+        <location filename="../qml/pages/HomePage.qml" line="3663"/>
         <source>Refresh</source>
         <translation>새로고침</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3667"/>
+        <location filename="../qml/pages/HomePage.qml" line="3681"/>
         <source>Listening for LocalSend devices on your Wi‑Fi network.</source>
         <translation>Wi‑Fi 네트워크에서 LocalSend 기기를 찾는 중입니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3668"/>
+        <location filename="../qml/pages/HomePage.qml" line="3682"/>
         <source>LocalSend port 53317 is busy on this PC (another LocalSend app may be running).</source>
         <translation>이 PC에서 LocalSend 포트 53317이 사용 중입니다(다른 LocalSend 앱이 실행 중일 수 있음).</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3707"/>
+        <location filename="../qml/pages/HomePage.qml" line="3721"/>
         <source>Nearby device</source>
         <translation>근처 기기</translation>
     </message>
@@ -8567,12 +8567,12 @@ What it needs
         <translation>휴대폰에서 텍스트 입력란을 탭한 후 입력하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2666"/>
+        <location filename="../qml/pages/HomePage.qml" line="2680"/>
         <source>Phone nickname</source>
         <translation>휴대폰 별명</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2674"/>
+        <location filename="../qml/pages/HomePage.qml" line="2688"/>
         <source>Set a custom name for this phone on your PC. Leave blank to use &quot;%1&quot;.</source>
         <translation>PC에서 이 휴대폰에 사용할 이름을 설정하세요. 비워 두면 &quot;%1&quot;을(를) 사용합니다.</translation>
     </message>
@@ -8582,37 +8582,37 @@ What it needs
         <translation>Bluetooth: 알림, 문자, 전화</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2288"/>
+        <location filename="../qml/pages/HomePage.qml" line="2302"/>
         <source>See all</source>
         <translation>모두 보기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2289"/>
+        <location filename="../qml/pages/HomePage.qml" line="2303"/>
         <source>See all notifications</source>
         <translation>모든 알림 보기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2219"/>
+        <location filename="../qml/pages/HomePage.qml" line="2233"/>
         <source>Notifications held while %1 is away</source>
         <translation>%1이(가) 외부에 있는 동안 보류된 알림</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2228"/>
+        <location filename="../qml/pages/HomePage.qml" line="2242"/>
         <source>Can&apos;t tell: Bluetooth is off on %1</source>
         <translation>알 수 없음: %1에서 Bluetooth가 꺼져 있음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2229"/>
+        <location filename="../qml/pages/HomePage.qml" line="2243"/>
         <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
         <translation>알 수 없음: %1에 근처 기기 찾기 권한이 없음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2230"/>
+        <location filename="../qml/pages/HomePage.qml" line="2244"/>
         <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
         <translation>알 수 없음: 이 PC가 Bluetooth 신호를 보내지 않음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2231"/>
+        <location filename="../qml/pages/HomePage.qml" line="2245"/>
         <source>Can&apos;t tell if %1 is near</source>
         <translation>%1이(가) 근처에 있는지 알 수 없음</translation>
     </message>
@@ -16342,9 +16342,8 @@ What it needs
         <translation>Enter로 메시지 보내기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2402"/>
         <source>In mirroring and app windows, Enter presses the app&apos;s Send and Ctrl+Enter makes a new line. Needs Assist on the phone.</source>
-        <translation>미러링 및 앱 창에서 Enter를 누르면 앱의 보내기 버튼이 눌리고, Ctrl+Enter를 누르면 줄이 바뀝니다. 휴대폰에 Assist가 필요합니다.</translation>
+        <translation type="vanished">미러링 및 앱 창에서 Enter를 누르면 앱의 보내기 버튼이 눌리고, Ctrl+Enter를 누르면 줄이 바뀝니다. 휴대폰에 Assist가 필요합니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2415"/>
@@ -17752,6 +17751,11 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="2352"/>
         <source>Phone screen on this PC</source>
         <translation>이 PC의 휴대폰 화면</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="2402"/>
+        <source>When you type on the phone from this PC, Enter presses the app&apos;s Send and Shift+Enter or Ctrl+Enter makes a new line. Needs Assist on the phone.</source>
+        <translation>이 PC에서 휴대폰에 입력할 때 Enter를 누르면 앱의 보내기 버튼이 눌리고, Shift+Enter 또는 Ctrl+Enter를 누르면 줄이 바뀝니다. 휴대폰에 Assist가 필요합니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2480"/>

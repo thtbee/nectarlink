@@ -1870,6 +1870,10 @@
     <string name="share_confirm_send">Send</string>
     <string name="settings_open_shared_files">Open files shared from the PC</string>
     <string name="settings_open_shared_files_hint">A photo or document the PC hands off opens as soon as it arrives. When off, tap its notification to open it.</string>
+    <string name="settings_received_folder">Show received files in</string>
+    <string name="settings_received_folder_downloads">Android\'s Downloads</string>
+    <string name="settings_received_folder_hint">The app that Show in folder opens, from a received file\'s notification or the Timeline.</string>
+    <string name="settings_received_folder_none">No other app on this phone can show a folder.</string>
     <string name="proximity_section_title">When you\'re away from %1$s</string>
     <string name="proximity_notify_title">Hide notifications while I\'m away</string>
     <string name="proximity_notify_hint">%1$s gets your notifications only while this phone is near it. What comes in meanwhile shows up in its feed when you\'re back, without pop-ups.</string>

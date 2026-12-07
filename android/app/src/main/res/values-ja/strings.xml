@@ -1853,6 +1853,10 @@
     <string name="share_confirm_send">送信</string>
     <string name="settings_open_shared_files">PCから共有されたファイルを開く</string>
     <string name="settings_open_shared_files_hint">PCから引き継いだ写真やドキュメントを、届いたらすぐに開きます。オフのときは通知をタップして開きます。</string>
+    <string name="settings_received_folder">受信したファイルを表示するアプリ</string>
+    <string name="settings_received_folder_downloads">Android のダウンロード</string>
+    <string name="settings_received_folder_hint">受信したファイルの通知や Timeline で「フォルダーで表示」を押したときに開くアプリです。</string>
+    <string name="settings_received_folder_none">このスマートフォンには、フォルダーを表示できる他のアプリがありません。</string>
     <string name="app_menu">その他のオプション</string>
     <string name="app_quit">NectarLink を終了</string>
     <string name="app_quit_confirm_title">NectarLink を終了しますか？</string>

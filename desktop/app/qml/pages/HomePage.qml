@@ -2053,6 +2053,20 @@ Item {
                                 event.accepted = true
                                 return
                             }
+                            // Enter sends messages (#1191): as in a mirroring window, a plain
+                            // Enter presses the app's Send; with Shift or Ctrl, a new line.
+                            if (Preferences.enterSends && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                                    && !(event.modifiers & Qt.AltModifier)) {
+                                if (event.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) {
+                                    Mirror.keyboardText(home.deviceId, "\n")
+                                    typeOnPhoneCard.sentKey("enter")
+                                } else {
+                                    Mirror.keyboardPress(home.deviceId, "send")
+                                    typeOnPhoneCard.sentKey("send")
+                                }
+                                event.accepted = true
+                                return
+                            }
                             let keyName = ""
                             switch (event.key) {
                             case Qt.Key_Return:

@@ -91,6 +91,8 @@ When your phone is sitting on a stand next to your monitor and you just want to 
 2. While the **Type on phone** card is active on your PC, every keystroke you type (including letters, numbers, Unicode text, **Arrow keys**, **Backspace**, **Enter**, and `Ctrl+V` clipboard paste) goes straight into the focused text field on your phone.
 3. Your phone displays a top banner (**Typing from `<PC>`**) with a one-tap **Stop typing** button, and pressing **Escape** on your PC ends keyboard capture immediately.
 
+To send a message with Enter, turn on **Enter sends messages** in PC **Settings › Screen**. Enter then presses the app's Send button, even in apps whose own Enter makes a new line, and **Shift+Enter** or **Ctrl+Enter** makes a new line. It works the same in mirroring and app windows and with the mouse over the screen edge, and needs `Assist` on the phone. Without `Assist`, Enter stays Enter.
+
 With `Assist` running on the phone (including with **Assist only while a PC uses the phone**), NectarLink hides the phone's on-screen keyboard while you type from the PC (through **Type on phone**, screen mirroring, or the mouse over the screen edge) so more of the screen stays visible. The keyboard comes back as soon as you stop typing, close mirroring, leave the phone's screen, disconnect, or after 30 seconds without keys from the PC. Turn off **Hide the phone's keyboard while typing from your PC** in Android **Settings › Permissions › Control from your PC** if you prefer to keep it showing.
 
 #### Your PC's mouse on the phone, over the screen edge (Windows)

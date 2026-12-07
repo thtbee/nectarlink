@@ -1863,6 +1863,10 @@
     <string name="share_confirm_send">Enviar</string>
     <string name="settings_open_shared_files">Abrir arquivos compartilhados do PC</string>
     <string name="settings_open_shared_files_hint">Uma foto ou documento que o PC passa para cá abre assim que chega. Desativado, toque na notificação para abrir.</string>
+    <string name="settings_received_folder">Mostrar arquivos recebidos em</string>
+    <string name="settings_received_folder_downloads">Downloads do Android</string>
+    <string name="settings_received_folder_hint">O app que Mostrar na pasta abre, na notificação de um arquivo recebido ou no Timeline.</string>
+    <string name="settings_received_folder_none">Nenhum outro app neste celular consegue mostrar uma pasta.</string>
     <string name="app_menu">Mais opções</string>
     <string name="app_quit">Sair do NectarLink</string>
     <string name="app_quit_confirm_title">Sair do NectarLink?</string>

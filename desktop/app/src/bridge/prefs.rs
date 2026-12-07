@@ -140,7 +140,8 @@ pub mod qobject {
         #[qproperty(bool, settings_layout_offer, cxx_name = "settingsLayoutOffer")]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
         #[qproperty(bool, sync_dnd)]
-        /// In mirroring and app windows, Enter sends and Ctrl+Enter makes a new line.
+        /// Wherever this PC types on the phone, Enter sends and Shift+Enter or
+        /// Ctrl+Enter makes a new line.
         #[qproperty(bool, enter_sends)]
         /// In mirroring and app windows, right-click is a long press instead of Back.
         #[qproperty(bool, right_click_long_press)]
@@ -1317,7 +1318,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
                 p.save();
             })
             .release();
-        self.as_mut().on_enter_sends_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_enter_sends_changed(|p| {
+                crate::settings::set_enter_sends(p.enter_sends);
+                p.save();
+            })
+            .release();
         self.as_mut().on_right_click_long_press_changed(|p| p.save()).release();
         self.as_mut().on_hide_mirror_toolbar_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_bottom_changed(|p| p.save()).release();

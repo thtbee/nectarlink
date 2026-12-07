@@ -2399,7 +2399,7 @@ Item {
                             width: parent.width
                             iconPath: StrokeIcons.keyboard
                             title: qsTr("Enter sends messages")
-                            description: qsTr("In mirroring and app windows, Enter presses the app's Send and Ctrl+Enter makes a new line. Needs Assist on the phone.")
+                            description: qsTr("When you type on the phone from this PC, Enter presses the app's Send and Shift+Enter or Ctrl+Enter makes a new line. Needs Assist on the phone.")
                             Toggle {
                                 label: qsTr("Enter sends messages")
                                 checked: Preferences.enterSends

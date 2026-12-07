@@ -1878,6 +1878,10 @@
     <string name="share_confirm_send">Надіслати</string>
     <string name="settings_open_shared_files">Відкривати файли, надіслані з ПК</string>
     <string name="settings_open_shared_files_hint">Фото чи документ, передані з ПК, відкриваються, щойно надійдуть. Коли вимкнено, торкніться сповіщення, щоб відкрити.</string>
+    <string name="settings_received_folder">Показувати отримані файли в</string>
+    <string name="settings_received_folder_downloads">Завантаження Android</string>
+    <string name="settings_received_folder_hint">Застосунок, який відкриває «Показати в папці» в сповіщенні про отриманий файл або в Timeline.</string>
+    <string name="settings_received_folder_none">Інших застосунків, які можуть показати папку, на цьому телефоні немає.</string>
     <string name="app_menu">Інші параметри</string>
     <string name="app_quit">Вийти з NectarLink</string>
     <string name="app_quit_confirm_title">Вийти з NectarLink?</string>

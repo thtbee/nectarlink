@@ -2,7 +2,6 @@
 package app.nectarlink.android.files
 
 import android.Manifest
-import android.app.DownloadManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -201,10 +200,11 @@ internal object TransferNotifications {
     }
 
     /**
-     * Files from a PC are saved: tap to open the first one, or the
-     * Downloads list when a folder came. A single safe document the PC handed
-     * off (`openOnArrival`) opens by itself only with [openSharedFiles] on;
-     * otherwise its notification has an Open button.
+     * Files from a PC are saved: tap to open the first one, or their folder
+     * when a folder came. A single safe document the PC handed off
+     * (`openOnArrival`) opens by itself only with [openSharedFiles] on;
+     * otherwise its notification has an Open button. Show in folder opens
+     * where they are, in the file manager the user picked ([ReceivedFolder]).
      */
     fun received(context: Context, transfer: Transfer, files: List<ReceivedFiles.Published>, pcName: String) {
         if (files.isEmpty()) return
@@ -231,6 +231,7 @@ internal object TransferNotifications {
         // except in the Play build (tapFor).
         val tapTo = tapFor(BuildConfig.PLAY, files.size, first.mime, allNamed = transfer.files.toInt() == transfer.names.size)
         val isApp = tapTo == Tap.INSTALL
+        val showFolder = ReceivedFolder.intent(context, ReceivedFolder.commonFolder(files.map { it.folder }))
         val open = when (tapTo) {
             Tap.INSTALL ->
                 Intent(Intent.ACTION_VIEW).setDataAndType(first.uri, first.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -238,7 +239,7 @@ internal object TransferNotifications {
                 Intent(Intent.ACTION_VIEW).setDataAndType(first.uri, first.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
                 null,
             )
-            Tap.DOWNLOADS -> Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
+            Tap.DOWNLOADS -> Intent(showFolder)
         }
         val tap = PendingIntent.getActivity(
             context, idOf(transfer), open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -273,6 +274,14 @@ internal object TransferNotifications {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 )
             }.getOrNull()?.let { builder.addAction(0, context.getString(R.string.chat_action_share), it) }
+        }
+        // The tap already shows the folder when that's what it opens.
+        if (tapTo != Tap.DOWNLOADS) {
+            val folder = PendingIntent.getActivity(
+                context, idOf(transfer) + 1, showFolder.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            builder.addAction(0, context.getString(R.string.timeline_action_folder), folder)
         }
         post(context, idOf(transfer), builder.build())
     }

@@ -18,8 +18,8 @@ import java.nio.file.Files
  * there); this puts them where the user finds them: Download/Nectarlink.
  */
 object ReceivedFiles {
-    /** A received file where the user can open it. */
-    data class Published(val uri: Uri, val name: String, val mime: String, val shareUri: Uri? = null)
+    /** A received file where the user can open it, and its [folder] in Download/Nectarlink (`Trip/Day 1`). */
+    data class Published(val uri: Uri, val name: String, val mime: String, val shareUri: Uri? = null, val folder: String? = null)
 
     internal const val SHARE_CACHE = "received-share"
 
@@ -88,7 +88,7 @@ object ReceivedFiles {
             else -> cacheForSharing(context, file)
         }
         file.delete()
-        Published(uri, file.name, mime, shareUri)
+        Published(uri, file.name, mime, shareUri, folder)
     }.getOrNull()
 
     // MediaStore already has the permanent Downloads copy. Move the received

@@ -34,6 +34,8 @@ You can send files or entire folders from your PC using any of these entry point
 
 Received files on your phone are saved to `Download/Nectarlink` (preserving subfolder structure when you send a folder).
 
+The phone's notification for them has **Show in folder**, and tapping it after a folder came opens that folder. To have that open in your own file manager, pick it in Android **Settings › Photos and videos › Show received files in**: the list has the apps on the phone that can show a folder. NectarLink remembers the app and opens `Download/Nectarlink`, or the folder you sent, in it. **Show in folder** on a received file in the Timeline uses it too. Until you pick one, or if that app is uninstalled, it's Android's Downloads list.
+
 ### Sending Files and Folders from Phone to PC
 
 1. **From any Android app**: Tap **Share**, then tap your PC's Direct Share target at the top of the Android share sheet (or tap **NectarLink**). The transfer starts right away; with more than one PC connected, you pick one first. Its progress shows in a notification with a **Cancel** button, followed by a **Sent to** confirmation.
@@ -164,6 +166,7 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 - **Your PC in your pocket** (`Settings › Files` on PC, default: **Off**): Allows paired phones with storage permission to browse your PC's user folders (`Downloads`, `Documents`, `Desktop`, `Pictures`).
 - **LocalSend on local network** (`Settings › Files` on PC and `Settings › Features & Data › LocalSend` on Android, default: **Off**): Enables un-paired LAN file sharing with LocalSend devices.
 - **Synced folders** (`Settings › Files` on PC): Manages one-way and two-way folder synchronization rules.
+- **Show received files in** (`Settings › Photos and videos` on Android, default: **Android's Downloads**): The file manager that **Show in folder** opens on the phone, from a received file's notification or the Timeline.
 - **Copy received files** (`Settings › Files` on PC, default: **On**): Places small incoming files on the Windows clipboard for immediate `Ctrl+V` pasting.
 - **Transfer history** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Clears the record of completed transfers without deleting any saved files in your `Downloads` folder.
 

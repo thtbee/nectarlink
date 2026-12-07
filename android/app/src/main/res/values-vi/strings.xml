@@ -1788,6 +1788,10 @@
     <string name="share_confirm_send">Gửi</string>
     <string name="settings_open_shared_files">Mở tệp được chia sẻ từ PC</string>
     <string name="settings_open_shared_files_hint">Ảnh hoặc tài liệu PC chuyển sang sẽ mở ngay khi đến. Khi tắt, chạm vào thông báo để mở.</string>
+    <string name="settings_received_folder">Hiển thị tệp đã nhận trong</string>
+    <string name="settings_received_folder_downloads">Tải xuống của Android</string>
+    <string name="settings_received_folder_hint">Ứng dụng mà Hiển thị trong thư mục mở ra, từ thông báo của tệp đã nhận hoặc từ Timeline.</string>
+    <string name="settings_received_folder_none">Không có ứng dụng nào khác trên điện thoại này hiển thị được thư mục.</string>
     <string name="app_menu">Tùy chọn khác</string>
     <string name="app_quit">Thoát NectarLink</string>
     <string name="app_quit_confirm_title">Thoát NectarLink?</string>

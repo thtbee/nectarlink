@@ -2827,10 +2827,15 @@ private fun TimelineRow(
                 }
                 if (canShowFolder) {
                     TextButton(onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
+                        if (entry.incoming) {
+                            // Download/Nectarlink, in the file manager picked in Settings (#1162).
+                            app.nectarlink.android.files.ReceivedFolder.open(context)
+                        } else {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
                         }
                     }) {
                         Text(stringResource(R.string.timeline_action_folder))

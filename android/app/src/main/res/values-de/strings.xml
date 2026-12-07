@@ -1863,6 +1863,10 @@
     <string name="share_confirm_send">Senden</string>
     <string name="settings_open_shared_files">Vom PC geteilte Dateien öffnen</string>
     <string name="settings_open_shared_files_hint">Ein Foto oder Dokument, das der PC übergibt, öffnet sich sofort nach dem Empfang. Wenn aus, tippe zum Öffnen auf die Benachrichtigung.</string>
+    <string name="settings_received_folder">Empfangene Dateien anzeigen in</string>
+    <string name="settings_received_folder_downloads">Android-Downloads</string>
+    <string name="settings_received_folder_hint">Die App, die „Im Ordner anzeigen“ öffnet, in der Benachrichtigung einer empfangenen Datei oder in Timeline.</string>
+    <string name="settings_received_folder_none">Keine andere App auf diesem Smartphone kann einen Ordner anzeigen.</string>
     <string name="app_menu">Weitere Optionen</string>
     <string name="app_quit">NectarLink beenden</string>
     <string name="app_quit_confirm_title">Möchtest du NectarLink beenden?</string>

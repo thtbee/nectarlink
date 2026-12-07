@@ -1877,6 +1877,10 @@
     <string name="share_confirm_send">Wyślij</string>
     <string name="settings_open_shared_files">Otwieraj pliki udostępnione z komputera</string>
     <string name="settings_open_shared_files_hint">Zdjęcie lub dokument przekazany z komputera otwiera się zaraz po odebraniu. Gdy wyłączone, dotknij powiadomienia, aby go otworzyć.</string>
+    <string name="settings_received_folder">Pokazuj odebrane pliki w</string>
+    <string name="settings_received_folder_downloads">Pobieranie Androida</string>
+    <string name="settings_received_folder_hint">Aplikacja, którą otwiera Pokaż w folderze, z powiadomienia o odebranym pliku lub z Timeline.</string>
+    <string name="settings_received_folder_none">Żadna inna aplikacja na tym telefonie nie potrafi pokazać folderu.</string>
     <string name="app_menu">Więcej opcji</string>
     <string name="app_quit">Zamknij NectarLink</string>
     <string name="app_quit_confirm_title">Zamknąć NectarLink?</string>

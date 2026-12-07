@@ -1862,6 +1862,10 @@
     <string name="share_confirm_send">Gönder</string>
     <string name="settings_open_shared_files">Bilgisayardan paylaşılan dosyaları aç</string>
     <string name="settings_open_shared_files_hint">Bilgisayarın aktardığı fotoğraf veya belge gelir gelmez açılır. Kapalıyken açmak için bildirimine dokunun.</string>
+    <string name="settings_received_folder">Alınan dosyaları şurada göster</string>
+    <string name="settings_received_folder_downloads">Android İndirilenler</string>
+    <string name="settings_received_folder_hint">Alınan bir dosyanın bildiriminde veya Timeline\'da Klasörde göster dediğinizde açılan uygulama.</string>
+    <string name="settings_received_folder_none">Bu telefonda klasör gösterebilen başka uygulama yok.</string>
     <string name="app_menu">Diğer seçenekler</string>
     <string name="app_quit">NectarLink uygulamasından çık</string>
     <string name="app_quit_confirm_title">NectarLink uygulamasından çıkılsın mı?</string>

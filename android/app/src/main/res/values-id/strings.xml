@@ -422,6 +422,10 @@
     <string name="settings_own_name_hint">Cara ponsel ini tampil di PC Anda. Kosongkan untuk memakai %1$s.</string>
     <string name="settings_open_shared_files">Buka berkas yang dibagikan dari PC</string>
     <string name="settings_open_shared_files_hint">Foto atau dokumen yang dikirim PC terbuka begitu tiba. Jika nonaktif, ketuk notifikasinya untuk membukanya.</string>
+    <string name="settings_received_folder">Tampilkan berkas yang diterima di</string>
+    <string name="settings_received_folder_downloads">Unduhan Android</string>
+    <string name="settings_received_folder_hint">Aplikasi yang dibuka oleh Tampilkan di folder, dari notifikasi berkas yang diterima atau dari Timeline.</string>
+    <string name="settings_received_folder_none">Tidak ada aplikasi lain di ponsel ini yang dapat menampilkan folder.</string>
 
     <!-- Features guide: photos to storage -->
     <string name="guide_photos_title">Foto</string>

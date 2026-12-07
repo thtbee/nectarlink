@@ -794,9 +794,12 @@ impl Flow {
             return;
         }
         let State::OnPhone { out, .. } = &self.state else { return };
-        let input = match pointer_flow::key_action(code, self.mods.ctrl, self.mods.alt) {
+        let (ctrl, alt, shift) = (self.mods.ctrl, self.mods.alt, self.mods.shift);
+        let action = pointer_flow::phone_key_action(code, ctrl, alt, shift, crate::settings::enter_sends());
+        let input = match action {
             KeyAction::Key(key) => Some(MirrorInput::Key { key: key.into() }),
             KeyAction::Text => self.mods.text(code, scan).map(|text| MirrorInput::Text { text }),
+            KeyAction::NewLine => Some(MirrorInput::Text { text: "\n".into() }),
             KeyAction::Paste => match super::clipboard::read_for_paste() {
                 super::clipboard::Clip::Text { text, .. }
                     if !text.is_empty() && text.len() <= nectarlink_core::MIRROR_MAX_TEXT_BYTES =>

@@ -1721,6 +1721,10 @@
     <string name="share_confirm_send">发送</string>
     <string name="settings_open_shared_files">打开从电脑共享的文件</string>
     <string name="settings_open_shared_files_hint">电脑转过来的照片或文档一到就会打开。关闭时，点按通知即可打开。</string>
+    <string name="settings_received_folder">用此应用显示收到的文件</string>
+    <string name="settings_received_folder_downloads">Android 的“下载”</string>
+    <string name="settings_received_folder_hint">在收到文件的通知或 Timeline 中点按“在文件夹中显示”时打开的应用。</string>
+    <string name="settings_received_folder_none">此手机上没有其他可以显示文件夹的应用。</string>
     <string name="app_menu">更多选项</string>
     <string name="app_quit">退出 NectarLink</string>
     <string name="app_quit_confirm_title">要退出 NectarLink 吗？</string>

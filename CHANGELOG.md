@@ -35,6 +35,17 @@ change things that need a step from you, and its notes say so.
   edge, so a drag stays on the PC. The screen-edge file drop now only comes out during a file
   drag. Thanks to [@aihehye](https://github.com/aihehye)
   ([#881](https://github.com/thtbee/nectarlink/pull/881)).
+- **Enter sends messages everywhere the PC types on the phone.** The option in **Settings ›
+  Screen** now also works in **Type on phone** on Home and with the PC's mouse over the screen
+  edge on the phone: Enter presses the app's Send, and Shift+Enter or Ctrl+Enter makes a new line.
+  It still needs Assist on the phone. Thanks to [@jed84](https://github.com/jed84)
+  ([#1191](https://github.com/thtbee/nectarlink/issues/1191)).
+- **Show received files in your own file manager on the phone.** A received file's notification
+  has **Show in folder**, and Android **Settings › Photos and videos › Show received files in**
+  picks the app it opens: `Download/Nectarlink`, or the folder the PC sent, opens there. The
+  Timeline's **Show in folder** uses it too. Until you pick one, it's Android's Downloads list.
+  Thanks to [@yibanm](https://github.com/yibanm)
+  ([#1162](https://github.com/thtbee/nectarlink/issues/1162)).
 - **Customize Screen controls and pin Deck actions on Android.** In **Control PC › Screen**, tap
   the edit button to rearrange or hide built-in controls, pin Deck actions, and optionally hide the
   touchpad, with separate per-PC layouts for normal and fullscreen views and a one-tap reset to

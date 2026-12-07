@@ -691,6 +691,7 @@ static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static USB_DEBUGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static SYNC_WIFI_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static OPEN_SHARED_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static ENTER_SENDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static RING_SOUND: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 /// The folder the user chose for received files (`None` = `Downloads\Nectarlink`).
 static RECEIVED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
@@ -808,6 +809,18 @@ pub fn open_shared_files() -> bool {
 
 pub fn set_open_shared_files(on: bool) {
     OPEN_SHARED_FILES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// "Enter sends messages": Enter presses the app's Send wherever this PC
+/// types on the phone, the phone beside it too (#1191). Only Windows has
+/// the phone beside it so far.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn enter_sends() -> bool {
+    ENTER_SENDS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_enter_sends(on: bool) {
+    ENTER_SENDS.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// The sound file chosen for ringing this PC, if any (`None` is the default sound).
@@ -1565,7 +1578,9 @@ pub struct Settings {
     /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
     #[serde(alias = "sync_dnd")]
     pub sync_dnd: bool,
-    /// In mirroring and app windows, Enter sends and Ctrl+Enter makes a new line.
+    /// Wherever this PC types on the phone (mirroring and app windows, Type on
+    /// phone, the phone beside it), Enter sends and Shift+Enter or Ctrl+Enter
+    /// makes a new line.
     #[serde(default, alias = "enter_sends")]
     pub enter_sends: bool,
     /// In mirroring and app windows, right-click is a long press instead of Back.
@@ -2260,6 +2275,7 @@ impl Settings {
         set_media_tray(self.media_tray, self.media_tray_keep);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
+        set_enter_sends(self.enter_sends);
         set_received_folder(self.received_folder.clone());
         crate::win::toast::set_sound(self.notification_sound);
         set_screen_edge_drop(self.screen_edge_drop, &self.screen_edge_drop_side);

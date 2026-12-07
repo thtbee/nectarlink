@@ -194,7 +194,7 @@ Per paired device:
 | :--- | :--- | :--- |
 | **Mirror quality** | **Balanced** | **Sharper** is the phone's full resolution, **Smoother** holds up on weak Wi-Fi, **Adaptive** lowers the picture while this PC can't keep up. |
 | **Frame rate** | **60** | 30, 60, 90 or 120 frames a second, where the phone's screen refreshes that fast. |
-| **Enter sends messages**, **Right-click is a long press** | **Off** | How the keyboard and mouse act in mirroring and app windows. |
+| **Enter sends messages**, **Right-click is a long press** | **Off** | How the keyboard and mouse act on the phone. Enter sends messages works wherever this PC types on the phone: mirroring and app windows, **Type on phone**, and the mouse over the screen edge. Right-click is a long press works in mirroring and app windows. |
 | **Toolbar in mirroring and app windows**, **Toolbar layout**, **Toolbar beside the picture** | On, **Top bar**, Off | Whether the window's toolbar shows, as a row, a side bar or compact, and whether it gets its own strip beside the picture. |
 | **Resolution**, **Frame rate** *(under This PC's screen on your phones)* | **Follow phone** | The quality of the next stream when a phone views this PC: 480p, 720p or 1080p, and 15, 30 or 60 frames a second. **Follow phone** uses what the phone asks for; anything else wins over the phone's choice. |
 
@@ -498,6 +498,7 @@ Each permission row shows its live state (**On** / **Allowed** vs **Off**) and a
 | **Photos and videos › Photos and videos on your PC** | Grants media access (`Allow all` or `Select photos`) so you can browse your camera roll and get new screenshot alerts on your PC. |
 | **Photos and videos › All files access / Selected folders only** | Configures whether File Explorer storage mounting and folder sync can access your whole shared storage (`MANAGE_EXTERNAL_STORAGE`) or only specific folders you pick with Android's folder picker (`Add folder` / `Remove`). |
 | **Photos and videos › Open files shared from the PC** | **Off** by default. A photo or document the PC hands off to the phone opens as soon as it arrives. When off, it's saved to `Download/Nectarlink` and its notification has an **Open** button. |
+| **Photos and videos › Show received files in** | **Android's Downloads** by default. The file manager that **Show in folder** opens, from a received file's notification or the Timeline, at `Download/Nectarlink` or the folder the PC sent. Lists the apps on the phone that can show a folder. |
 
 ### 4. Features & Data (and About)
 

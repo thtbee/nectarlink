@@ -411,6 +411,9 @@ pub enum KeyAction {
     Text,
     /// Ctrl+V: types what's on the PC's clipboard.
     Paste,
+    /// A new line, typed as text: Shift+Enter or Ctrl+Enter with "Enter
+    /// sends messages" on.
+    NewLine,
     /// Ctrl+Alt+Esc: the mouse comes back to the PC, wherever it is.
     Leave,
     /// Nothing on the phone.
@@ -497,6 +500,20 @@ pub fn key_action(code: u16, ctrl: bool, alt: bool) -> KeyAction {
         (false, true) => KeyAction::Ignore,
         _ => KeyAction::Text,
     }
+}
+
+/// [`key_action`], with "Enter sends messages" (`enter_sends`) as in a
+/// mirroring window (#1191): Enter presses the app's Send, and Shift+Enter or
+/// Ctrl+Enter makes a new line. Alt+Enter stays the PC's.
+pub fn phone_key_action(code: u16, ctrl: bool, alt: bool, shift: bool, enter_sends: bool) -> KeyAction {
+    if enter_sends && code == vk::RETURN && !alt {
+        return if ctrl || shift {
+            KeyAction::NewLine
+        } else {
+            KeyAction::Key(nectarlink_core::mirror_keys::SEND)
+        };
+    }
+    key_action(code, ctrl, alt)
 }
 
 /// Modifiers held on this PC, for another PC's keys (D432).
@@ -677,6 +694,22 @@ mod tests {
         assert_eq!(key_action(0x51, false, true), KeyAction::Ignore, "Alt+Q is a shortcut");
         assert_eq!(key_action(vk::LSHIFT, false, false), KeyAction::Ignore);
         assert_eq!(key_action(vk::ESCAPE, true, true), KeyAction::Leave, "the way back, always");
+    }
+
+    #[test]
+    fn enter_sends_presses_send_and_a_modifier_makes_a_new_line() {
+        use nectarlink_core::mirror_keys as keys;
+        let on = |code, ctrl, alt, shift| phone_key_action(code, ctrl, alt, shift, true);
+        assert_eq!(on(vk::RETURN, false, false, false), KeyAction::Key(keys::SEND));
+        assert_eq!(on(vk::RETURN, false, false, true), KeyAction::NewLine, "Shift+Enter");
+        assert_eq!(on(vk::RETURN, true, false, false), KeyAction::NewLine, "Ctrl+Enter");
+        assert_eq!(on(vk::RETURN, false, true, false), KeyAction::Ignore, "Alt+Enter is the PC's");
+        assert_eq!(on(0x51, false, false, false), KeyAction::Text, "other keys as before");
+        assert_eq!(on(vk::ESCAPE, true, true, false), KeyAction::Leave);
+        let off = |code, ctrl, alt, shift| phone_key_action(code, ctrl, alt, shift, false);
+        assert_eq!(off(vk::RETURN, false, false, false), KeyAction::Key(keys::ENTER));
+        assert_eq!(off(vk::RETURN, false, false, true), KeyAction::Key(keys::ENTER), "off, Enter is Enter");
+        assert_eq!(off(vk::RETURN, true, false, false), KeyAction::Key(keys::ENTER));
     }
 
     const SCREEN: Bounds = Bounds { left: -1920, top: 0, right: 2560, bottom: 1440 };
