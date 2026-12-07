@@ -98,10 +98,14 @@ Item {
     readonly property var messages: { try { return JSON.parse(Messages.messages) } catch (e) { return [] } }
     readonly property var contacts: { try { return JSON.parse(PhoneCall.contacts) } catch (e) { return [] } }
     readonly property var availableApps: { try { return JSON.parse(Messages.availableApps) } catch (e) { return [] } }
-    // Something Mark all as read would change: a badge, a conversation marked unread here, or,
-    // when read state is synced, one the phone calls unread (otherwise that stays bold).
-    readonly property bool hasUnreadThreads: threads.some(t => (t.fresh === undefined ? t.unread : t.fresh) > 0
-        || t.markedUnread === true || (Preferences.markReadOnPhone && t.unread > 0))
+    // Something Mark as read would change in `t`: a badge, a mark of unread here, or, when read
+    // state is synced, texts the phone calls unread (otherwise those stay bold).
+    function readChanges(t) {
+        return (t.fresh === undefined ? t.unread : t.fresh) > 0
+            || t.markedUnread === true || (Preferences.markReadOnPhone && t.unread > 0)
+    }
+    // Mark all as read covers the archived conversations too: they count in the badges.
+    readonly property bool hasUnreadThreads: threads.some(readChanges) || archivedThreads.some(readChanges)
     readonly property string activeAppLabel: {
         if (Messages.appFilter === "sms") return qsTr("SMS")
         for (let i = 0; i < availableApps.length; i++) {
@@ -110,7 +114,14 @@ Item {
         }
         return ""
     }
+    // Archived here: listed apart, above the others, folded until opened.
     readonly property var archivedThreads: { try { return JSON.parse(Messages.archivedThreads) } catch (e) { return [] } }
+    readonly property var archivedIds: {
+        const out = {}
+        for (let i = 0; i < archivedThreads.length; i++)
+            out[archivedThreads[i].id] = true
+        return out
+    }
     property bool archivedExpanded: false
     readonly property var openThread: threads.find(t => t.id === Messages.thread) || archivedThreads.find(t => t.id === Messages.thread) || null
     readonly property bool ready: Messages.status === "ready"
@@ -122,8 +133,13 @@ Item {
     // What is selected: conversations in the list, or messages in the open one.
     Selection { id: threadSel }
     Selection { id: msgSel }
-    readonly property var threadOrder: shownThreads.map(t => t.id).concat(shownArchivedThreads.map(t => t.id))
+    // The conversations that can be seen, in the order they show: the archived ones first, while
+    // their section is open. Select all, Shift + click and the selection follow it.
+    readonly property var threadOrder: (archivedExpanded ? shownArchivedThreads.map(t => t.id) : [])
+        .concat(shownThreads.map(t => t.id))
     readonly property var selectedThreads: threadSel.inOrder(threadOrder)
+    // How many of those are archived: the selection bar offers Archive or Unarchive by it.
+    readonly property int selectedArchived: selectedThreads.filter(id => archivedIds[id] === true).length
     readonly property var selectedMessages: msgSel.inOrder(messageOrder)
     // Oldest first, as the messages are read.
     readonly property var messageOrder: messages.map(m => m.id)
@@ -142,14 +158,10 @@ Item {
         }
         return out
     }
-    onShownThreadsChanged: {
-        threadModel.sync(shownThreads)
-        threadSel.prune(threadOrder)
-    }
-    onShownArchivedThreadsChanged: {
-        archivedModel.sync(shownArchivedThreads)
-        threadSel.prune(threadOrder)
-    }
+    onShownThreadsChanged: threadModel.sync(shownThreads)
+    onShownArchivedThreadsChanged: archivedModel.sync(shownArchivedThreads)
+    // What can no longer be seen (gone, filtered out, folded away) is no longer selected.
+    onThreadOrderChanged: threadSel.prune(threadOrder)
     onMessageRowsChanged: {
         messageModel.sync(messageRows)
         msgSel.prune(messageOrder)
@@ -332,21 +344,31 @@ Item {
             if (archivedThreads[i].id === id) return archivedThreads[i]
         return null
     }
-    function threadEntries(n, selecting, unread, archived) {
+    // `ids`' entries: Mark as read when that would change one of them (the open conversation is
+    // read already), else Mark as unread; Archive when none is archived, Unarchive when all
+    // are, and neither for a mix.
+    function threadEntries(ids, selecting) {
+        const n = ids.length
+        let readable = false
+        let archived = 0
+        for (let i = 0; i < n; i++) {
+            const t = threadById(ids[i])
+            if (t && t.id !== Messages.thread && readChanges(t))
+                readable = true
+            if (archivedIds[ids[i]] === true)
+                archived++
+        }
         const out = []
         if (!selecting)
             out.push({ key: "select", label: qsTr("Select"), icon: Icons.checkSquare })
-        if (unread)
+        if (readable)
             out.push({ key: "read", icon: Icons.check, label: n > 1 ? qsTr("Mark %n as read", "", n) : qsTr("Mark as read") })
         else
             out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n as unread", "", n) : qsTr("Mark as unread") })
-        out.push({
-            key: archived ? "unarchive" : "archive",
-            icon: Icons.archive,
-            label: archived
-                ? (n > 1 ? qsTr("Unarchive %n", "", n) : qsTr("Unarchive"))
-                : (n > 1 ? qsTr("Archive %n", "", n) : qsTr("Archive"))
-        })
+        if (archived === 0)
+            out.push({ key: "archive", icon: Icons.archive, label: n > 1 ? qsTr("Archive %n conversation(s)", "", n) : qsTr("Archive") })
+        else if (archived === n)
+            out.push({ key: "unarchive", icon: Icons.unarchive, label: n > 1 ? qsTr("Unarchive %n conversation(s)", "", n) : qsTr("Unarchive") })
         out.push({
             key: "delete", icon: Icons.trash, danger: true,
             label: n > 1 ? qsTr("Delete %n conversation(s)", "", n) : qsTr("Delete")
@@ -357,14 +379,7 @@ Item {
         const inSelection = threadSel.has(thread.id)
         menuKind = "thread"
         menuTargets = inSelection ? threadSel.inOrder(threadOrder) : [thread.id]
-        let unread = 0
-        let archived = false
-        for (let i = 0; i < menuTargets.length; i++) {
-            const t = threadById(menuTargets[i])
-            if (t && t.unread > 0) unread++
-            if (t && t.archived) archived = true
-        }
-        menu.openAt(source, x, y, threadEntries(menuTargets.length, inSelection, unread > 0, archived))
+        menu.openAt(source, x, y, threadEntries(menuTargets, inSelection))
     }
     function messageEntries(ids, selecting) {
         const n = ids.length
@@ -390,23 +405,18 @@ Item {
     function openConversationMenu(source) {
         if (!page.openThread)
             return
-        const t = page.openThread
+        const archived = archivedIds[page.openThread.id] === true
         menuKind = "conversation"
-        menuTargets = [t.id]
-        const items = [
-            { key: "select", label: qsTr("Select messages"), icon: Icons.checkSquare }
-        ]
-        if (t.unread > 0)
-            items.push({ key: "read", label: qsTr("Mark as read"), icon: Icons.check })
-        else
-            items.push({ key: "unread", label: qsTr("Mark as unread"), icon: Icons.mail })
-        items.push({
-            key: t.archived ? "unarchive" : "archive",
-            label: t.archived ? qsTr("Unarchive") : qsTr("Archive"),
-            icon: Icons.archive
-        })
-        items.push({ key: "delete", label: qsTr("Delete"), icon: Icons.trash, danger: true })
-        menu.openAt(source, 0, source.height + 4, items)
+        menuTargets = [page.openThread.id]
+        // Open, it's read: what the phone still calls unread (read state not synced) is no
+        // reason to offer Mark as read.
+        menu.openAt(source, 0, source.height + 4, [
+            { key: "select", label: qsTr("Select messages"), icon: Icons.checkSquare },
+            { key: "unread", label: qsTr("Mark as unread"), icon: Icons.mail },
+            archived ? { key: "unarchive", label: qsTr("Unarchive"), icon: Icons.unarchive }
+                     : { key: "archive", label: qsTr("Archive"), icon: Icons.archive },
+            { key: "delete", label: qsTr("Delete"), icon: Icons.trash, danger: true }
+        ])
     }
     function menuChosen(key) {
         const ids = menuTargets
@@ -424,7 +434,6 @@ Item {
             else if (key === "delete") askDelete("messages", ids)
         } else if (menuKind === "conversation") {
             if (key === "select") msgSel.start()
-            else if (key === "read") markThreadsRead(ids)
             else if (key === "unread") markThreadsUnread(ids)
             else if (key === "archive") archiveThreads(ids)
             else if (key === "unarchive") unarchiveThreads(ids)
@@ -578,6 +587,7 @@ Item {
     onOnScreenChanged: Messages.setOnScreen(onScreen)
     Component.onCompleted: {
         threadModel.sync(shownThreads)
+        archivedModel.sync(shownArchivedThreads)
         messageModel.sync(messageRows)
         load()
         switchDraft()
@@ -724,13 +734,13 @@ Item {
 
     Spinner {
         anchors.centerIn: parent
-        visible: Messages.status === "loading" && page.threads.length === 0 && !Messages.hasChatThreads
+        visible: Messages.status === "loading" && page.threads.length === 0 && page.archivedThreads.length === 0 && !Messages.hasChatThreads
     }
 
     // ---- Conversations ----
     Item {
         id: list
-        visible: page.threads.length > 0 || Messages.hasChatThreads || (page.ready && page.deviceId.length > 0)
+        visible: page.threads.length > 0 || page.archivedThreads.length > 0 || Messages.hasChatThreads || (page.ready && page.deviceId.length > 0)
         width: Math.min(340, Math.max(260, page.width * 0.34))
         height: parent.height
 
@@ -792,7 +802,7 @@ Item {
                 objectName: "selectThreads"
                 iconPath: Icons.checkSquare
                 label: qsTr("Select conversations (or Ctrl+click)")
-                enabled: page.shownThreads.length > 0
+                enabled: page.threadOrder.length > 0
                 onClicked: threadSel.start()
             }
             // Selecting: how many, and what to do with them.
@@ -827,13 +837,23 @@ Item {
                     label: qsTr("Mark as unread")
                     onClicked: page.markThreadsUnread(threadSel.inOrder(page.threadOrder))
                 }
+                // Archive when none of them is archived, Unarchive when all are; a mix has neither.
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
                     objectName: "archiveSelected"
+                    visible: page.selectedArchived === 0
                     enabled: threadSel.count > 0
                     iconPath: Icons.archive
                     label: qsTr("Archive")
-                    onClicked: page.archiveThreads(threadSel.inOrder(page.threadOrder))
+                    onClicked: page.archiveThreads(page.selectedThreads)
+                }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    objectName: "unarchiveSelected"
+                    visible: page.selectedArchived > 0 && page.selectedArchived === page.selectedThreads.length
+                    iconPath: Icons.unarchive
+                    label: qsTr("Unarchive")
+                    onClicked: page.unarchiveThreads(page.selectedThreads)
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
@@ -954,22 +974,44 @@ Item {
             }
         }
 
+        // Archived conversations: a header that opens and folds them, above the others. Folded,
+        // they can't be reached (by Tab, a screen reader, Select all or Shift + click).
         Item {
             id: archivedSection
+            readonly property bool shown: page.shownArchivedThreads.length > 0
             anchors.top: appFilterBar.bottom
-            anchors.topMargin: page.shownArchivedThreads.length > 0 ? 4 : 0
+            anchors.topMargin: shown ? 4 : 0
             anchors.left: parent.left
             anchors.right: parent.right
-            height: page.shownArchivedThreads.length > 0 ? (archivedHeader.height + (page.archivedExpanded ? Math.min(archivedList.contentHeight, 72 * 4) + archivedDivider.height : 0)) : 0
-            visible: page.shownArchivedThreads.length > 0
+            height: shown ? archivedHeader.height + (page.archivedExpanded ? archivedList.height + archivedDivider.height + 4 : 0) : 0
+            visible: shown
             clip: true
-            Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on height {
+                enabled: !Theme.reduceMotion
+                NumberAnimation { id: archivedFold; duration: 180; easing.type: Easing.OutCubic }
+            }
 
             Item {
                 id: archivedHeader
+                objectName: "archivedHeader"
                 anchors.left: parent.left
                 anchors.right: parent.right
                 height: 44
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: archivedLabel.text
+                Accessible.expandable: true
+                Accessible.expanded: page.archivedExpanded
+                Accessible.onPressAction: toggle()
+                function toggle() {
+                    page.archivedExpanded = !page.archivedExpanded
+                }
+                Keys.onPressed: (event) => {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                        toggle()
+                        event.accepted = true
+                    }
+                }
 
                 Rectangle {
                     anchors.fill: parent
@@ -977,6 +1019,8 @@ Item {
                     anchors.rightMargin: 8
                     radius: Theme.radiusLg
                     color: archivedHeaderHover.hovered ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.06) : "transparent"
+                    border.width: Theme.focusVisible(archivedHeader) ? 2 : 0
+                    border.color: Theme.primary
                 }
 
                 Icon {
@@ -984,41 +1028,49 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: 20
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18
+                    size: 18
                     name: Icons.archive
                     color: Theme.surfaceContentVariant
                 }
 
                 Txt {
+                    id: archivedLabel
                     anchors.left: archivedIcon.right
                     anchors.leftMargin: 12
+                    anchors.right: archivedChevron.left
+                    anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
+                    elide: Text.ElideRight
                     text: qsTr("Archived (%1)").arg(page.shownArchivedThreads.length)
                     role: "body"
-                    weight: 500
+                    // Bold while one of them is unread, as a conversation is: they still count
+                    // in the badges.
+                    weight: page.shownArchivedThreads.some(t => t.unread > 0) ? 700 : 500
                 }
 
                 Icon {
+                    id: archivedChevron
                     anchors.right: parent.right
                     anchors.rightMargin: 20
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 16; height: 16
+                    size: 16
                     name: page.archivedExpanded ? Icons.chevronDown : Icons.chevronRight
                     color: Theme.surfaceContentVariant
                 }
 
                 HoverHandler { id: archivedHeaderHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler {
-                    onTapped: page.archivedExpanded = !page.archivedExpanded
-                }
+                TapHandler { onTapped: archivedHeader.toggle() }
             }
 
             ListView {
                 id: archivedList
+                objectName: "archivedList"
                 anchors.top: archivedHeader.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
                 height: Math.min(contentHeight, 72 * 4)
+                // Folded away once the fold has played.
+                visible: page.archivedExpanded || archivedFold.running
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: archivedModel
@@ -1032,6 +1084,7 @@ Item {
             Rectangle {
                 id: archivedDivider
                 anchors.top: archivedList.bottom
+                anchors.topMargin: 4
                 anchors.left: parent.left
                 anchors.leftMargin: 20
                 anchors.right: parent.right
@@ -1039,7 +1092,7 @@ Item {
                 height: 1
                 color: Theme.outlineVariant
                 opacity: page.archivedExpanded ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 120 } }
+                Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
             }
         }
 
@@ -1048,7 +1101,7 @@ Item {
             id: threadList
             objectName: "threadList"
             anchors.top: archivedSection.bottom
-            anchors.topMargin: 4
+            anchors.topMargin: archivedSection.shown ? 4 : 8
             anchors.bottom: parent.bottom
             width: parent.width
             clip: true

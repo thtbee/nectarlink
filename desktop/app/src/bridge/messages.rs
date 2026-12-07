@@ -47,10 +47,8 @@ pub mod qobject {
         /// Marking unread here marks the phone's own messages too: it offers that and the user
         /// turned on syncing the read state.
         #[qproperty(bool, unread_syncs, cxx_name = "unreadSyncs")]
-        /// Archived conversations, newest first (JSON).
+        /// Archived conversations, listed apart, newest first: a JSON array, as `threads`.
         #[qproperty(QString, archived_threads, cxx_name = "archivedThreads")]
-        /// Number of archived conversations.
-        #[qproperty(i32, archived_count, cxx_name = "archivedCount")]
         /// Filter chips JSON array (`[{ key, label }, ...]`).
         #[qproperty(QString, available_apps, cxx_name = "availableApps")]
         /// True when at least one MessagingStyle chat thread exists for this phone.
@@ -137,11 +135,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "markAllRead"]
         fn mark_all_read(self: &Messages, device: &QString, app_filter: &QString);
-        /// Marks a phone's conversations read (a JSON array of IDs). Only on this PC.
+        /// Marks a phone's conversations read (a JSON array of IDs) as `markAllRead` does: here,
+        /// and on the phone for the texts it calls unread when read state is synced. Only while
+        /// that phone is shown.
         #[qinvokable]
         #[cxx_name = "markThreadsRead"]
         fn mark_threads_read(self: &Messages, device: &QString, ids: &QString);
-        /// Archives a phone's conversations (a JSON array of IDs) on this PC.
+        /// Archives a phone's conversations (a JSON array of IDs) on this PC; the phone keeps
+        /// them as they are. Only while that phone is shown.
         #[qinvokable]
         #[cxx_name = "archiveThreads"]
         fn archive_threads(self: &Messages, device: &QString, ids: &QString);
@@ -237,7 +238,6 @@ pub struct MessagesRust {
     phone_can_delete: bool,
     unread_syncs: bool,
     archived_threads: QString,
-    archived_count: i32,
     available_apps: QString,
     has_chat_threads: bool,
     current_is_chat: bool,
@@ -265,7 +265,6 @@ impl cxx_qt::Initialize for qobject::Messages {
         self.as_mut().set_available_apps(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
         self.as_mut().set_archived_threads(QString::from("[]"));
-        self.as_mut().set_archived_count(0);
         super::subscribe(self.qt_thread(), Changes::MESSAGES, Self::update_view);
         self.update_view();
     }
@@ -309,7 +308,6 @@ impl qobject::Messages {
         if differs(|v| &v.archived_threads) {
             self.as_mut().set_archived_threads(QString::from(&view.archived_threads.to_string()));
         }
-        self.as_mut().set_archived_count(view.archived_count as i32);
         if differs(|v| &v.available_apps) {
             self.as_mut().set_available_apps(QString::from(&view.available_apps.to_string()));
         }
