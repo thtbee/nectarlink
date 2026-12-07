@@ -1581,6 +1581,33 @@ fn every_message_type_encodes_the_same_bytes_both_ways() {
     assert!(checked > 1500, "only {checked} samples were checked");
 }
 
+/// `notify.posted.same_pictures` is a `notify.posted` with its picture and
+/// avatars left out: a plain `Notification` body, written and read as every
+/// release does. Only a peer offering it gets one (older PCs get every
+/// picture in `notify.posted`), and a peer that doesn't know the type ignores it.
+#[test]
+fn a_post_without_its_pictures_is_a_plain_notification_both_ways() {
+    let mut rng = Rng::new(0x4E4C_5749_5245_0717);
+    let mut samples = generated::<Notification>(&mut rng).unwrap();
+    for n in &mut samples {
+        n.image = None;
+        if let Some(c) = n.conversation.as_mut() {
+            c.avatar = None;
+            for m in &mut c.messages {
+                m.avatar = None;
+            }
+        }
+    }
+    for (i, n) in samples.iter().enumerate() {
+        let new = Envelope::new(types::NOTIFY_POSTED_SAME_PICTURES, n).unwrap().to_cbor();
+        let old = legacy::Envelope::new(types::NOTIFY_POSTED_SAME_PICTURES, n).unwrap().to_cbor();
+        assert_eq!(new, old, "sample {i} encodes differently");
+        if let Err(e) = decoders_agree(&new, Some(typed_agree::<Notification> as Typed)) {
+            panic!("sample {i}: {e}");
+        }
+    }
+}
+
 #[test]
 fn bodiless_and_error_envelopes_encode_the_same_bytes_both_ways() {
     let codes = [

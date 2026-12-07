@@ -97,6 +97,10 @@ pub mod types {
 
     pub const NOTIFY_SNAPSHOT: &str = "notify.snapshot";
     pub const NOTIFY_POSTED: &str = "notify.posted";
+    /// A `notify.posted` without its picture and avatars, the same as last
+    /// sent for that key on this session: the receiver keeps the ones it has.
+    /// Only to a peer that offers this as a capability.
+    pub const NOTIFY_POSTED_SAME_PICTURES: &str = "notify.posted.same_pictures";
     pub const NOTIFY_REMOVED: &str = "notify.removed";
     pub const NOTIFY_SYNC: &str = "notify.sync";
     /// PC to phone: send nothing until told otherwise, or carry on.

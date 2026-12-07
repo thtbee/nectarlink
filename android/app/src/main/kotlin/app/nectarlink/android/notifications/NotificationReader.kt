@@ -42,8 +42,10 @@ internal class NotificationReader(private val context: Context) {
     private val packages: PackageManager = context.packageManager
     private val icons = LruCache<String, ByteArray>(48)
     private val names = LruCache<String, String>(128)
-    /** Pictures already made, by notification and picture (updates repeat them). */
+    /** Pictures already made, by their pixels or by notification and picture (updates repeat them). */
     private val images = LruCache<String, ByteArray>(16)
+    /** Avatars already made, by their pixels: chats and calls show the same faces again and again. */
+    private val avatars = LruCache<String, ByteArray>(64)
 
     /** `null` when this notification isn't mirrored. */
     fun read(sbn: StatusBarNotification, ranking: RankingMap?, update: Boolean): Mirrored? {
@@ -209,10 +211,17 @@ internal class NotificationReader(private val context: Context) {
         messaging: NotificationCompat.MessagingStyle?,
     ): ByteArray? = runCatching {
         val source = pictureSource(n, postingUid, messaging) ?: return null
-        // Apps reuse a key for new posts (X does), and a bitmap's size and
-        // generation ID can repeat, so the post's text is part of the key too:
-        // an update to the same post reuses its picture, a new post never does.
-        val cacheKey = "$key\u0001${source.id}\u0001${title.orEmpty()}\u0001${text.orEmpty()}"
+        val cacheKey = if (source.byPixels) {
+            // The same pixels make the same JPEG, whichever post or bitmap they
+            // came in: an app that rebuilds its notification for each update
+            // hands over a new bitmap every time, with new text.
+            "pixels\u0001${source.id}"
+        } else {
+            // Apps reuse a key for new posts (X does), and a bitmap's size and
+            // generation ID can repeat, so the post's text is part of the key too:
+            // an update to the same post reuses its picture, a new post never does.
+            "$key\u0001${source.id}\u0001${title.orEmpty()}\u0001${text.orEmpty()}"
+        }
         images.get(cacheKey)?.let { return it }
         val bitmap = source.load() ?: return null
         jpeg(bitmap).also { bytes ->
@@ -221,8 +230,30 @@ internal class NotificationReader(private val context: Context) {
         }
     }.getOrNull()
 
-    /** Where a picture comes from: an ID for caching, and how to load it. */
-    private class Picture(val id: String, val owned: Bitmap?, val load: () -> Bitmap?)
+    /**
+     * Where a picture comes from: an ID for caching (made from its pixels when
+     * [byPixels]), and how to load it.
+     */
+    private class Picture(
+        val id: String,
+        val owned: Bitmap?,
+        val byPixels: Boolean = false,
+        val load: () -> Bitmap?,
+    )
+
+    /**
+     * An ID for a bitmap's pixels, when reading them costs little next to
+     * scaling and encoding them; `null` for a hardware bitmap (its pixels
+     * can't be read here), one too large to read cheaply, or a failed read.
+     */
+    private fun pixelKey(bitmap: Bitmap): String? = runCatching {
+        if (bitmap.isRecycled || bitmap.config == Bitmap.Config.HARDWARE) return null
+        val size = bitmap.byteCount
+        if (size <= 0 || size > MAX_HASHED_PIXEL_BYTES) return null
+        val pixels = java.nio.ByteBuffer.allocate(size)
+        bitmap.copyPixelsToBuffer(pixels)
+        "${bitmap.width}x${bitmap.height}:${bitmap.config}:${pixelsHash(pixels.array())}"
+    }.getOrNull()
 
     private fun canPostingAppReadUri(uri: Uri, postingUid: Int): Boolean {
         val scheme = uri.scheme
@@ -285,6 +316,8 @@ internal class NotificationReader(private val context: Context) {
             extras.getParcelable(Notification.EXTRA_PICTURE) as? Bitmap
         }
         if (bitmap != null) {
+            val pixels = pixelKey(bitmap)
+            if (pixels != null) return Picture(pixels, bitmap, byPixels = true) { bitmap }
             return Picture("${bitmap.width}x${bitmap.height}:${bitmap.generationId}", bitmap) { bitmap }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -473,12 +506,19 @@ internal class NotificationReader(private val context: Context) {
         val targetH = (h * scale).toInt().coerceAtLeast(1)
         val bitmap = drawable.toBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
         try {
+            // The same face again (each update of a chat or call brings its
+            // avatars anew): the JPEG made last time.
+            val pixels = pixelKey(bitmap)
+            pixels?.let { avatars.get(it) }?.let { return it }
             for (quality in intArrayOf(80, 65, 50)) {
                 val bytes = ByteArrayOutputStream().use { out ->
                     bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
                     out.toByteArray()
                 }
-                if (bytes.isNotEmpty() && bytes.size <= MAX_AVATAR_BYTES) return bytes
+                if (bytes.isNotEmpty() && bytes.size <= MAX_AVATAR_BYTES) {
+                    if (pixels != null) avatars.put(pixels, bytes)
+                    return bytes
+                }
             }
             null
         } finally {
@@ -498,6 +538,19 @@ internal class NotificationReader(private val context: Context) {
         const val IMAGE_PX = 512
         const val SMALL_IMAGE_PX = 360
         const val MAX_IMAGE_BYTES = 160 * 1024
+        /** Most pixel bytes read to tell pictures apart (1024 x 1024 at 4 bytes a pixel). */
+        const val MAX_HASHED_PIXEL_BYTES = 4 * 1024 * 1024
+
+        /**
+         * A 64-bit fingerprint of a picture's pixels: CRC-32 and Adler-32 side
+         * by side, both run natively, so it costs far less than encoding the
+         * picture.
+         */
+        internal fun pixelsHash(pixels: ByteArray): String {
+            val crc = java.util.zip.CRC32().apply { update(pixels) }.value
+            val adler = java.util.zip.Adler32().apply { update(pixels) }.value
+            return "%08x%08x".format(crc, adler)
+        }
         const val MAX_CHIP_CHARS = 16
         const val MAX_SEGMENTS = 16
         const val MAX_POINTS = 16

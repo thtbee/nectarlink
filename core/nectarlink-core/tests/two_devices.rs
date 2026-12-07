@@ -2346,6 +2346,59 @@ async fn notifications_mirror_to_the_pc_and_actions_reach_the_phone() {
     assert!(matches!(gone, Err(Error::NotFound)), "{gone:?}");
 }
 
+/// A progress notification posted again and again with the same picture: the
+/// phone sends the picture once, and the PC still shows it with every update.
+#[tokio::test(flavor = "multi_thread")]
+async fn updates_with_the_same_picture_keep_it_on_the_pc() {
+    // A 256 x 256 JPEG as far as the size check reads it.
+    fn jpeg(fill: u8) -> Vec<u8> {
+        let mut bytes =
+            vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x0B, 8, 0x01, 0x00, 0x01, 0x00, 1, 1, 0x11, 0, 0xFF, 0xD9];
+        bytes.resize(20_000, fill);
+        bytes
+    }
+    async fn next_post(pc: &mut TestDevice, phone: nectarlink_core::DeviceId, text: &str) -> Notification {
+        wait_for(pc, text, |e| match e {
+            NodeEvent::NotificationPosted { device, notification }
+                if *device == phone && notification.text.as_deref() == Some(text) =>
+            {
+                Some(notification.clone())
+            }
+            _ => None,
+        })
+        .await
+    }
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    grant_notification_access(&phone).await;
+    eventually("the phone knows the PC keeps pictures", || {
+        phone.node.peer_offers(pc_id, nectarlink_core::NOTIFY_SAME_PICTURES)
+    })
+    .await;
+
+    let mut upload = note("up", "com.cloud", "Uploading", false);
+    upload.silent = true;
+    upload.image = Some(jpeg(1));
+    for text in ["10%", "50%", "90%"] {
+        upload.text = Some(text.into());
+        phone.node.notification_posted(upload.clone()).await;
+        let posted = next_post(&mut pc, phone_id, text).await;
+        assert!(posted.image == upload.image, "{text}: the PC still has the picture");
+    }
+
+    // A new picture comes in full.
+    upload.image = Some(jpeg(2));
+    upload.text = Some("Done".into());
+    phone.node.notification_posted(upload.clone()).await;
+    assert!(next_post(&mut pc, phone_id, "Done").await.image == upload.image);
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_held_pc_gets_no_notifications_and_catches_up_afterwards() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;

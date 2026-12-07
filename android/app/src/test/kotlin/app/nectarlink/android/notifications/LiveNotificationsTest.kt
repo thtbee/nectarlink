@@ -116,6 +116,87 @@ class LiveNotificationsTest {
         assertEquals(0, limiter.pendingCountForTest())
     }
 
+    private fun plainNote(text: String, silent: Boolean, key: String = "0|com.cloud|7"): Notification = Notification(
+        key = key,
+        app = "com.cloud",
+        appName = "Cloud",
+        title = "Backing up",
+        text = text,
+        sub = null,
+        `when` = 1_700_000_000_000L,
+        actions = emptyList(),
+        silent = silent,
+        icon = null,
+        image = null,
+        live = null,
+    )
+
+    @Test
+    fun `silent updates to a plain notification go at most every 2s with the latest delivered`() {
+        var now = 20_000L
+        val scheduled = mutableListOf<Pair<Runnable, Long>>()
+        val delivered = mutableListOf<Notification>()
+        val limiter = LiveRateLimiter(
+            windowMs = 1_000L,
+            silentWindowMs = 2_000L,
+            nowMs = { now },
+            schedule = { r, delayMs -> scheduled += r to delayMs },
+            unschedule = { r -> scheduled.removeAll { it.first === r } },
+            deliver = { delivered += it },
+        )
+
+        limiter.onPosted(plainNote("1 of 9", silent = true))
+        assertEquals(1, delivered.size)
+        now = 20_500L
+        limiter.onPosted(plainNote("2 of 9", silent = true))
+        now = 21_200L
+        limiter.onPosted(plainNote("3 of 9", silent = true))
+        assertEquals(1, delivered.size)
+        assertEquals(1, scheduled.size)
+        assertEquals(1_500L, scheduled.single().second)
+
+        now = 22_000L
+        scheduled.removeAt(0).first.run()
+        assertEquals(listOf("1 of 9", "3 of 9"), delivered.map { it.text })
+        assertEquals(0, limiter.pendingCountForTest())
+
+        // Two seconds on, the next goes at once.
+        now = 24_000L
+        limiter.onPosted(plainNote("4 of 9", silent = true))
+        assertEquals("4 of 9", delivered.last().text)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test
+    fun `an update that alerts goes at once and drops a waiting silent one`() {
+        var now = 30_000L
+        val scheduled = mutableListOf<Runnable>()
+        val delivered = mutableListOf<Notification>()
+        val limiter = LiveRateLimiter(
+            windowMs = 1_000L,
+            silentWindowMs = 2_000L,
+            nowMs = { now },
+            schedule = { r, _ -> scheduled += r },
+            unschedule = { r -> scheduled.remove(r) },
+            deliver = { delivered += it },
+        )
+
+        limiter.onPosted(plainNote("Uploading", silent = true))
+        now = 30_300L
+        limiter.onPosted(plainNote("Still uploading", silent = true))
+        assertEquals(1, scheduled.size)
+
+        now = 30_400L
+        limiter.onPosted(plainNote("Upload failed", silent = false))
+        assertEquals(listOf("Uploading", "Upload failed"), delivered.map { it.text })
+        assertTrue(scheduled.isEmpty())
+        assertEquals(0, limiter.pendingCountForTest())
+
+        // Another key isn't held back by this one.
+        limiter.onPosted(plainNote("Other", silent = true, key = "other"))
+        assertEquals("Other", delivered.last().text)
+    }
+
     @Test
     fun `rate limiter cancels pending timer on removal or clear leaving zero timers`() {
         var now = 10_000L
@@ -338,5 +419,15 @@ class LiveNotificationsTest {
         assertEquals(post + 5_000L, NotificationReader.notificationWhenMs(post + 5_000L, post))
         // A countdown's end time is kept: the PC shows the timer from it.
         assertEquals(post + 600_000L, NotificationReader.notificationWhenMs(post + 600_000L, post, chronometer = true))
+    }
+
+    @Test
+    fun `the same pixels in a new bitmap are known again and other pixels are not`() {
+        val picture = ByteArray(64 * 64 * 4) { (it % 251).toByte() }
+        val again = picture.copyOf()
+        val other = picture.copyOf().also { it[1_000] = (it[1_000] + 1).toByte() }
+        assertEquals(NotificationReader.pixelsHash(picture), NotificationReader.pixelsHash(again))
+        assertFalse(NotificationReader.pixelsHash(picture) == NotificationReader.pixelsHash(other))
+        assertEquals(16, NotificationReader.pixelsHash(picture).length)
     }
 }

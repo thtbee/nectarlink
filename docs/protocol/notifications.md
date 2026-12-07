@@ -22,6 +22,7 @@ a `notify.removed` must never overtake the `notify.posted` it removes.
 | `notify.sensitive` | phone | Includes notifications Android hides from apps as sensitive (one-time codes) |
 | `notify.show` | phone, tablet | Shows a paired phone's or tablet's notifications; a phone sends them to it as to a PC (PCs needn't offer it) |
 | `notify.hide` | any device of this version | Takes `notify.hide` and keeps the notifications of the apps a PC hides |
+| `notify.posted.same_pictures` | any device of this version | Takes `notify.posted.same_pictures` (§3): keeps a notification's picture and avatars across its updates |
 
 A PC that doesn't offer anything still receives these events; a peer that
 doesn't know them ignores them (v0 §3.1).
@@ -59,9 +60,10 @@ enforce the same limits. A notification with neither `title` nor `text` is
 not sent.
 
 `image` is sent with every post of a notification that shows a picture,
-scaled so its longest side is at most 512 pixels. Receivers drop an image
-over the limit. A snapshot carries pictures only while they fit its size
-budget; the rest arrive without one.
+scaled so its longest side is at most 512 pixels, except in a
+`notify.posted.same_pictures` (§3) to a receiver that keeps it. Receivers
+drop an image over the limit. A snapshot carries pictures only while they
+fit its size budget; the rest arrive without one.
 
 ### 2.1 App icons
 
@@ -101,7 +103,9 @@ Point = {
 
 Senders coalesce rapid `notify.posted` updates for the same `key` to at most
 one update per second while always delivering the final update (`progress >= max`
-or `notify.removed`). Receivers pin live notifications above regular
+or `notify.removed`). Silent updates to other notifications are coalesced
+the same way to at most one every 2 seconds, always delivering the latest;
+an update that alerts goes at once. Receivers pin live notifications above regular
 notifications in the feed and update both the feed card and the native toast in
 place without re-alerting.
 
@@ -140,6 +144,7 @@ Replies from the unified inbox use `notify.action` (§4) with the notification's
 ```
 t = "notify.snapshot"   b = { items: [Notification] }
 t = "notify.posted"     b = Notification
+t = "notify.posted.same_pictures"   b = Notification
 t = "notify.removed"    b = { key: text }
 ```
 
@@ -151,6 +156,15 @@ t = "notify.removed"    b = { key: text }
 - **`notify.posted`** adds a notification, or replaces the one with the same
   `key` (an update, such as a new message in the same conversation). The PC
   alerts unless `silent` is set.
+- **`notify.posted.same_pictures`** is a `notify.posted` whose `image`,
+  conversation `avatar` and message `avatar`s are left out because they're
+  the same, message for message, as in the last `notify.posted` or
+  `notify.snapshot` item with this `key` on this session. The receiver puts
+  back the ones it kept for the key (each message's avatar at its place) and
+  handles it as a `notify.posted`; with none kept, it shows the notification
+  without. A phone sends it only to a peer offering
+  `notify.posted.same_pictures`: one from before (0.1.6 and earlier) gets
+  every post in full.
 - **`notify.removed`** removes it: the user or the app dismissed it on the
   phone. The PC removes its toast too.
 

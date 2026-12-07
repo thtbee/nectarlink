@@ -108,6 +108,7 @@ const BASE_CAPABILITIES: &[&str] = &[
     nectarlink_protocol::messages::diag::REPORT,
     nectarlink_protocol::messages::diag::LINK_TEST,
     crate::notifications::HIDE,
+    crate::notifications::SAME_PICTURES,
     nectarlink_protocol::messages::chat::CAP,
 ];
 

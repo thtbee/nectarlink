@@ -319,6 +319,9 @@ pub(crate) struct Session {
     local_nets: Arc<crate::usb_net::LocalNetworks>,
     /// Apps whose notification icon this peer already got.
     sent_icons: crate::notifications::SentIcons,
+    /// Phone side: a fingerprint of the picture and avatars this peer last
+    /// got with each notification, by key.
+    sent_pictures: crate::notifications::SentPictures,
     /// Serializes media snapshots and remembers the artwork queued for this device.
     pub(crate) sent_art: tokio::sync::Mutex<HashSet<String>>,
     /// This peer asked for no notifications for now. Ends with the session: a
@@ -407,6 +410,7 @@ impl Session {
             bt_bridge_ports: shared.bt_bridge_ports.clone(),
             local_nets: shared.local_nets.clone(),
             sent_icons: Default::default(),
+            sent_pictures: Default::default(),
             sent_art: Default::default(),
             notifications_held: Default::default(),
             proximity_held: Default::default(),
@@ -648,6 +652,10 @@ impl Session {
 
     pub(crate) fn sent_icons(&self) -> std::sync::MutexGuard<'_, std::collections::HashSet<String>> {
         self.sent_icons.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub(crate) fn sent_pictures(&self) -> std::sync::MutexGuard<'_, std::collections::HashMap<String, u64>> {
+        self.sent_pictures.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Whether notifications are held for this peer: by the PC's own word

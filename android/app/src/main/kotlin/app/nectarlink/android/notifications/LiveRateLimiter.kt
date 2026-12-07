@@ -7,19 +7,21 @@ import app.nectarlink.core.Notification as Mirrored
 
 /**
  * Coalesces rapid updates to live/ongoing notifications to at most one update
- * per [windowMs] (1 second) per notification `key`.
+ * per [windowMs] (1 second) per notification `key`, and silent updates to
+ * other notifications to at most one per [silentWindowMs] (2 seconds).
  *
  * - The first post of a key goes out immediately.
- * - Updates arriving within [windowMs] of the last sent post for that key
+ * - Updates arriving within the window of the last sent post for that key
  *   replace the pending state and schedule a single runnable for the end of
  *   the window so the final state is always delivered.
- * - Non-live notifications (or transitions from live to non-live) cancel any
- *   pending runnable for that key and go out immediately.
+ * - A non-live notification that alerts (not silent) cancels any pending
+ *   runnable for that key and goes out immediately, so the PC alerts with it.
  * - [cancel] and [clear] immediately unschedule pending runnables so no timers
  *   run when idle or after a notification is removed.
  */
 internal class LiveRateLimiter(
     private val windowMs: Long = DEFAULT_WINDOW_MS,
+    private val silentWindowMs: Long = DEFAULT_SILENT_WINDOW_MS,
     private val nowMs: () -> Long = System::currentTimeMillis,
     private val schedule: (Runnable, Long) -> Unit,
     private val unschedule: (Runnable) -> Unit,
@@ -30,6 +32,7 @@ internal class LiveRateLimiter(
         deliver: (Mirrored) -> Unit,
     ) : this(
         windowMs = DEFAULT_WINDOW_MS,
+        silentWindowMs = DEFAULT_SILENT_WINDOW_MS,
         nowMs = System::currentTimeMillis,
         schedule = { r, delayMs -> handler.postDelayed(r, delayMs) },
         unschedule = { r -> handler.removeCallbacks(r) },
@@ -38,6 +41,8 @@ internal class LiveRateLimiter(
 
     private class Entry(
         var lastSentAtMs: Long,
+        /** How long after a sent post the next one for this key waits. */
+        var windowMs: Long,
         var pending: Mirrored? = null,
         var runnable: Runnable? = null,
     )
@@ -51,26 +56,36 @@ internal class LiveRateLimiter(
         val key = notification.key
 
         val live = notification.live
-        if (live == null) {
-            cancel(key)
-            deliver(notification)
-            return
+        val window = when {
+            live != null -> windowMs
+            // Apps post these again for changes the PC doesn't show (a timer, a
+            // progress bar), each time with the picture and avatars.
+            notification.silent -> silentWindowMs
+            else -> {
+                cancel(key)
+                deliver(notification)
+                return
+            }
         }
 
-        val progress = live.progress
-        val max = live.max
-        val isComplete = !live.indeterminate && progress != null && max != null && max > 0u && progress >= max
+        val progress = live?.progress
+        val max = live?.max
+        val isComplete = live != null && !live.indeterminate && progress != null && max != null &&
+            max > 0u && progress >= max
         val existing = entries[key]
-        if (existing == null || isComplete || now - existing.lastSentAtMs >= windowMs) {
+        // The window of the post last sent: one that goes from live to plain
+        // silent still waits out the shorter one it started with.
+        if (existing == null || isComplete || now - existing.lastSentAtMs >= minOf(existing.windowMs, window)) {
             existing?.runnable?.let(unschedule)
-            entries[key] = Entry(lastSentAtMs = now)
+            entries[key] = Entry(lastSentAtMs = now, windowMs = window)
             deliver(notification)
             return
         }
 
         existing.pending = notification
+        existing.windowMs = minOf(existing.windowMs, window)
         if (existing.runnable == null) {
-            val delayMs = (windowMs - (now - existing.lastSentAtMs)).coerceAtLeast(1L)
+            val delayMs = (existing.windowMs - (now - existing.lastSentAtMs)).coerceAtLeast(1L)
             val task = Runnable { flush(key) }
             existing.runnable = task
             schedule(task, delayMs)
@@ -112,7 +127,7 @@ internal class LiveRateLimiter(
         val iter = entries.entries.iterator()
         while (iter.hasNext()) {
             val e = iter.next().value
-            if (e.runnable == null && e.pending == null && now - e.lastSentAtMs >= windowMs) {
+            if (e.runnable == null && e.pending == null && now - e.lastSentAtMs >= e.windowMs) {
                 iter.remove()
             }
         }
@@ -120,5 +135,6 @@ internal class LiveRateLimiter(
 
     companion object {
         const val DEFAULT_WINDOW_MS = 1_000L
+        const val DEFAULT_SILENT_WINDOW_MS = 2_000L
     }
 }
