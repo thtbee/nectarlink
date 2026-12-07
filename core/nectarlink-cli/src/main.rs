@@ -2825,6 +2825,8 @@ async fn start_node(cli: &Cli) -> Result<Node> {
             cell_bars: None,
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         })
         .await;
     }

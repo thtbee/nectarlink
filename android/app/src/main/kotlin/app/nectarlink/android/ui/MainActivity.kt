@@ -933,6 +933,7 @@ private fun App(
                 app.nectarlink.android.ui.desk.DeskScreen(
                     device = dev,
                     core = core,
+                    appearance = appearance,
                     onBack = { deskPcId = null },
                     onOpenRemote = { mode ->
                         val id = dev.id

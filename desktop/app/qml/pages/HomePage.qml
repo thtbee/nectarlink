@@ -575,6 +575,8 @@ Item {
         required property bool charging
         required property string batteryPlugged
         required property int batteryFullIn
+        required property int batteryUnplugAt
+        required property int batteryPlugInAt
         required property int cellBars
         required property string cellType
         required property int wifiBars
@@ -1181,15 +1183,18 @@ Item {
                                 wifiBars: home.wifiBars
                                 battery: home.battery
                                 charging: home.charging
-                                // Only when charging or low: never the battery text again.
-                                statusText: {
-                                    if (home.charging) {
-                                        const eta = page.formatChargeEta(home.batteryFullIn)
-                                        return eta.length > 0 ? eta : qsTr("Charging")
-                                    }
-                                    if (home.battery <= 20)
-                                        return qsTr("Low")
-                                    return ""
+                                // Only when charging, at the phone's own limit or low:
+                                // never the battery text again.
+                                statusText: batteryPill.text
+
+                                BatteryPillText {
+                                    id: batteryPill
+                                    battery: home.battery
+                                    charging: home.charging
+                                    plugged: home.batteryPlugged.length > 0
+                                    chargeEta: page.formatChargeEta(home.batteryFullIn)
+                                    unplugAt: home.batteryUnplugAt
+                                    plugInAt: home.batteryPlugInAt
                                 }
                             }
 

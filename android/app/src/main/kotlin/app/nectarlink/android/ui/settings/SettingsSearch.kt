@@ -85,6 +85,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("background", R.string.background_title),
     SettingsSearchEntry("background", R.string.background_text),
     SettingsSearchEntry("background", R.string.battery_open_oem_settings),
+    SettingsSearchEntry("background", R.string.battery_limits_title),
     SettingsSearchEntry("calls_contacts", R.string.settings_calls_and_contacts),
     SettingsSearchEntry("calls_contacts", R.string.calls_title),
     SettingsSearchEntry("calls_contacts", R.string.contacts_title),

@@ -5486,6 +5486,8 @@ mod tests {
             cell_bars: Some(4),
             cell_type: Some("5G".into()),
             wifi_bars: Some(3),
+            unplug_at: None,
+            plug_in_at: None,
         };
         assert_eq!(format_tray_device_summary("Pixel 9", &b), "Pixel 9 · 85%, charging · Wi-Fi 3/4 · 5G 4/4");
 
@@ -5497,6 +5499,8 @@ mod tests {
             cell_bars: Some(2),
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         };
         assert_eq!(format_tray_device_summary("Galaxy", &basic), "Galaxy · 40% · Cell 2/4");
     }

@@ -1449,6 +1449,8 @@ async fn ring_and_battery_flow_between_devices() {
         cell_bars: Some(4),
         cell_type: Some("5G".into()),
         wifi_bars: Some(3),
+        unplug_at: None,
+        plug_in_at: None,
     };
     phone.node.update_battery(battery.clone()).await;
     let received = wait_for(&mut pc, "battery", |e| match e {
@@ -9354,6 +9356,8 @@ async fn battery_signal_strength_and_peer_diagnostics_flow() {
         cell_bars: Some(4),
         cell_type: Some("5G".into()),
         wifi_bars: Some(3),
+        unplug_at: None,
+        plug_in_at: None,
     };
     phone.node.update_battery(signal_battery.clone()).await;
     let received = wait_for(&mut pc, "battery with signal", |e| match e {

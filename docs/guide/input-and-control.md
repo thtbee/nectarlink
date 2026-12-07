@@ -182,7 +182,27 @@ The **Phone controls** section on your PC's Home screen lets you check and toggl
 
 ### 5. Desk Mode (`Desk clock`) on Android
 
-When your phone is resting on a charger or desk stand, tap **Desk clock** on the Android Home screen to switch into **Desk Mode**: a calm, high-contrast landscape or portrait stand display showing the time, connection status, live PC media artwork and transport controls, and quick actions designed for OLED screens.
+Put your phone on a stand or charger and tap **Desk clock** on your PC's card on Home. It opens with the PC asleep or off too, as a bedside clock.
+
+- **At rest** it shows only the time, as big as the screen allows, the date, one line with the phone's battery and the PC, and what the PC plays. Nothing to press. The time follows your phone's 12 or 24 hour setting.
+- **Tap anywhere** to bring up one tray from the bottom: the song with its controls and the PC's volume, then **Remote**, **Deck** and **Lock PC**, then **Night**, **Customize** and **Exit**. It slips away 6 seconds after your last touch. In landscape the song and its controls are on the left and the actions on the right. With the PC asleep, the tray offers **Wake** instead of the player.
+- **Lock PC** locks only when you hold it until it fills, so a stray tap on a bedside clock can't lock your PC. A tap just says **Hold to lock**. With TalkBack, its action locks at once.
+- **Night** takes the screen as dim as it goes, dims the time and hides seconds and album art. Turn it on from the tray, or leave **Dim in the dark** on (the default) to follow the light sensor.
+- **Burn-in:** everything lit on the screen moves together a little once a minute, so no pixel shows the same thing all night.
+- **Customize** sets the background (Black, Graphite or Accent), the clock's font (Theme follows your theme: Figtree in Bloom, Instrument Serif in Graphite), **Wide** or **Stacked** digits (hours above minutes, in portrait), what to show (date, battery, PC media, seconds) and **Charging limits**.
+- On a charger the screen stays on; on battery it stays on for 10 minutes after your last touch, and not at all once the battery is at its lower limit.
+
+#### Charging limits
+
+Older phones can't stop charging at 80% by themselves, and Android doesn't let an app stop charging (that takes root or the phone maker's own tools). NectarLink reminds you instead. Turn on **Battery limit alerts** in **Settings › Background & battery** or in Desk clock's **Customize**. They're off until you do.
+
+- **Unplug alert** (70 to 95%, 80% by default): once the phone reaches it on a charger, **Unplug your phone** with **Snooze 15 min** and **Dismiss**. It comes once, not again while the phone holds there, and again only after you unplug or it drops 5% below. Snooze reminds you once more after 15 minutes if it's still plugged in.
+- **Plug in alert** (10 to 30%, 20% by default): once the phone gets down to it off the charger, **Plug in your phone**. It comes again after you charge or it climbs 10% past it.
+- **Silent at night** (on by default): no sound from 22:00 to 07:00, or while Desk clock is dimmed for the night. The alert still shows.
+- **Also alert on your PC** (on by default): the phone sends its limits, and your PCs alert at the same levels instead of their own, with a toast and a pill on the phone's card on Home.
+- With Desk clock open, the alert shows there as a pill under the time instead of a notification: **Unplug** in your theme's color, **Plug in** in amber, and 10% or less in red. Tap it to put it away.
+
+The alerts come while NectarLink runs on the phone. To turn off their sound only, use Android's notification settings for NectarLink (**Battery limits**).
 
 ### 6. Lock, Sleep, Find My Device, and Wake-on-LAN
 

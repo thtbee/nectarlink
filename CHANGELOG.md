@@ -44,6 +44,21 @@ change things that need a step from you, and its notes say so.
   [@nagargit](https://github.com/nagargit) for the report
   ([#780](https://github.com/thtbee/nectarlink/pull/780),
   [#885](https://github.com/thtbee/nectarlink/issues/885)).
+- **A calmer Desk clock, and charging limit alerts on Android.** At rest Desk clock shows only
+  the time, as big as the screen allows, the date, one line with the phone's battery and the PC,
+  and what the PC plays. A tap brings up one tray from the bottom with every control: the song
+  and the PC's volume, **Remote**, **Deck**, **Lock PC** (hold it to lock, so a stray tap can't),
+  **Night**, **Customize** and **Exit**; it slips away after 6 seconds. **Night** takes the screen
+  as dim as it goes, by hand or by the light sensor, and everything lit moves a little each minute
+  against burn-in. It follows your theme's colors and fonts and your 12 or 24 hour setting, works
+  in landscape and on small phones, has **Stacked** digits in **Customize**, and opens with the PC
+  asleep, offering **Wake**. **Battery limit alerts** (off until you turn them on, in **Settings ›
+  Background & battery** or **Customize**) remind you to unplug at 80% and plug in at 20%, or the
+  levels you pick, with **Snooze 15 min**, quiet at night. Android doesn't let apps stop charging,
+  so they only remind. The phone sends its limits so your PCs alert at the same levels, and the
+  PC's **Full charge target** now goes 75, 80, 85, 90 or 100%. On the PC, **Use USB debugging**
+  now says Elevated also starts over Wireless debugging on the phone. Thanks to whoever sent the
+  report ([#1219](https://github.com/thtbee/nectarlink/issues/1219)).
 - **The Island, Shelf and laser dot dock on Wayland desktops with layer-shell.** On KDE Plasma,
   Sway, Hyprland, Niri and other compositors with layer-shell, a build with LayerShellQt (the Nix
   package, or one built from source with it) places them as on X11, and Settings offers the

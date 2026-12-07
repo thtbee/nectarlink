@@ -251,6 +251,11 @@
             android:name=".notifications.PcNotificationPoster$DismissReceiver"
             android:exported="false" />
 
+        <!-- Snooze 15 min and Dismiss on the phone's own charging limit alerts (#1219). -->
+        <receiver
+            android:name=".notifications.PhoneBatteryAlerts$ActionReceiver"
+            android:exported="false" />
+
         <!-- Reconnects after the phone restarts or NectarLink updates. -->
         <receiver
             android:name=".service.StartupReceiver"

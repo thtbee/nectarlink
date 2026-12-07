@@ -330,10 +330,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private fun pushBatteryAndSignal() {
         val base = lastBattery ?: return
         val sig = lastSignal
+        // The phone's own charging limits, so its PCs alert at the same levels (#1219).
+        val limits = app.nectarlink.android.notifications.BatteryLimits.current(context)
         val merged = base.copy(
             cellBars = sig.cellBars,
             cellType = sig.cellType,
             wifiBars = sig.wifiBars,
+            unplugAt = limits.unplugAtForPc?.toUByte(),
+            plugInAt = limits.plugInAtForPc?.toUByte(),
         )
         if (merged != lastReportedBattery) {
             lastReportedBattery = merged
@@ -343,6 +347,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     private val battery = BatteryMonitor(this.context) { battery ->
         lastBattery = battery
+        app.nectarlink.android.notifications.PhoneBatteryAlerts.onBattery(context, battery)
         pushBatteryAndSignal()
     }
     private val signal = SignalMonitor(this.context) { snapshot ->
@@ -747,6 +752,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // Allow first Compose frame to draw before registering BroadcastReceivers and ContentObservers on Main.
                 delay(48L)
                 battery.start()
+                // New charging limits: the PCs hear them, and what's posted is checked again (#1219).
+                launch {
+                    app.nectarlink.android.notifications.BatteryLimits.flow(context).collect {
+                        pushBatteryAndSignal()
+                        app.nectarlink.android.notifications.PhoneBatteryAlerts.onLimits(context)
+                    }
+                }
                 accent.start()
                 network.start()
                 if (NotificationListener.hasAccess(context)) phoneMedia.start()

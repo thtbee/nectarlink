@@ -1538,7 +1538,8 @@ Item {
                                 onToggled: (on) => Preferences.batteryAlerts = on
                             }
                         }
-                        // Sub-row: Full charge alert target (100% or 80% Protect battery)
+                        // Sub-rows: the levels to alert at. A phone with its own charging
+                        // limits on sends them, and those win (#1219).
                         Column {
                             id: batteryThresholdBlock
                             visible: Preferences.batteryAlerts
@@ -1565,14 +1566,10 @@ Item {
                                 width: parent.width
                                 iconPath: StrokeIcons.bolt
                                 title: qsTr("Full charge target")
-                                description: qsTr("Alert at 100%, or at 80% if your phone has battery protection enabled.")
-                                Segmented {
-                                    options: [
-                                        { value: 100, label: qsTr("100% (Standard)") },
-                                        { value: 80, label: qsTr("80% (Protect battery)") }
-                                    ]
-                                    value: Preferences.batteryFullThreshold <= 80 ? 80 : 100
-                                    onPicked: (val) => Preferences.batteryFullThreshold = val
+                                description: qsTr("Alert once when a charging phone reaches this level. A phone with its own limits uses those.")
+                                ChargeTargetPicker {
+                                    target: Preferences.batteryFullThreshold
+                                    onPicked: (val) => Preferences.batteryFullThreshold = Number(val)
                                 }
                             }
                         }
@@ -5064,8 +5061,8 @@ Item {
                             description: Preferences.usbDebugging !== Preferences.usbDebuggingAtStart()
                                 ? qsTr("Applies when NectarLink restarts.")
                                 : Preferences.usbDebugging
-                                    ? qsTr("Connect, pair, install the app and start Elevated over a USB cable. Your phone asks once to allow USB debugging.")
-                                    : qsTr("Off: NectarLink never asks a phone on a cable for USB debugging. Wi-Fi works as usual.")
+                                    ? qsTr("Connect, pair, install the app and start Elevated over a USB cable. Your phone asks once to allow USB debugging. Elevated also starts without a cable over Wireless debugging on the phone.")
+                                    : qsTr("Off: NectarLink never asks a phone on a cable for USB debugging. Wi-Fi works as usual, and Elevated can still start over Wireless debugging on the phone.")
                             Toggle {
                                 label: qsTr("Use USB debugging")
                                 checked: Preferences.usbDebugging

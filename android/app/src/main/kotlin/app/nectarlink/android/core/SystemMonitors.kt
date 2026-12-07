@@ -399,44 +399,52 @@ internal fun buildNormalizedSvgPath(
     return out.takeIf { it.isNotEmpty() && it.length <= 512 }
 }
 
+/**
+ * The battery as an [Intent.ACTION_BATTERY_CHANGED] broadcast tells it, with
+ * Android's estimate of the time to full while charging; null if it's unreadable.
+ */
+fun batteryFrom(context: Context, intent: Intent): Battery? {
+    val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+    val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+    if (level < 0 || scale <= 0) return null
+    val plugged = when (intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)) {
+        BatteryManager.BATTERY_PLUGGED_AC -> "ac"
+        BatteryManager.BATTERY_PLUGGED_USB -> "usb"
+        BatteryManager.BATTERY_PLUGGED_WIRELESS -> "wireless"
+        else -> null
+    }
+    val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+    val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+        status == BatteryManager.BATTERY_STATUS_FULL
+    val fullIn: UShort? = if (charging && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val bm = context.getSystemService(BatteryManager::class.java)
+        val remainingMs = runCatching { bm?.computeChargeTimeRemaining() ?: -1L }.getOrDefault(-1L)
+        if (remainingMs > 0L) {
+            ((remainingMs + 59_999L) / 60_000L).coerceIn(1L, 1440L).toUShort()
+        } else {
+            null
+        }
+    } else {
+        null
+    }
+    return Battery(
+        level = (level * 100 / scale).coerceIn(0, 100).toUByte(),
+        charging = charging,
+        plugged = plugged,
+        fullIn = fullIn,
+        cellBars = null,
+        cellType = null,
+        wifiBars = null,
+    )
+}
+
 /** Reports the battery whenever it changes meaningfully. */
 class BatteryMonitor(private val context: Context, private val onChange: (Battery) -> Unit) {
     private var last: Battery? = null
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-            if (level < 0 || scale <= 0) return
-            val plugged = when (intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)) {
-                BatteryManager.BATTERY_PLUGGED_AC -> "ac"
-                BatteryManager.BATTERY_PLUGGED_USB -> "usb"
-                BatteryManager.BATTERY_PLUGGED_WIRELESS -> "wireless"
-                else -> null
-            }
-            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-            val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                status == BatteryManager.BATTERY_STATUS_FULL
-            val fullIn: UShort? = if (charging && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val bm = context.getSystemService(BatteryManager::class.java)
-                val remainingMs = runCatching { bm?.computeChargeTimeRemaining() ?: -1L }.getOrDefault(-1L)
-                if (remainingMs > 0L) {
-                    ((remainingMs + 59_999L) / 60_000L).coerceIn(1L, 1440L).toUShort()
-                } else {
-                    null
-                }
-            } else {
-                null
-            }
-            val battery = Battery(
-                level = (level * 100 / scale).coerceIn(0, 100).toUByte(),
-                charging = charging,
-                plugged = plugged,
-                fullIn = fullIn,
-                cellBars = null,
-                cellType = null,
-                wifiBars = null,
-            )
+            val battery = batteryFrom(context, intent) ?: return
             if (battery != last) {
                 last = battery
                 onChange(battery)

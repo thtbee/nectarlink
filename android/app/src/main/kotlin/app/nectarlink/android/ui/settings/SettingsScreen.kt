@@ -1117,6 +1117,8 @@ fun SettingsScreen(
                     SettingRowDivider()
                     BackgroundBatteryAccess(state.backgroundUnrestricted)
                     SettingRowDivider()
+                    BatteryLimitsSetting()
+                    SettingRowDivider()
                     CompanionWakeAccess(
                         associated = state.companionAssociated,
                         devices = state.devices,

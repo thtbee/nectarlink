@@ -222,6 +222,12 @@ fn changed_roles(old: &Row, new: &Row) -> QList<i32> {
         if ob.and_then(|b| b.wifi_bars) != nb.and_then(|b| b.wifi_bars) {
             push("wifiBars");
         }
+        if ob.and_then(|b| b.unplug_at) != nb.and_then(|b| b.unplug_at) {
+            push("batteryUnplugAt");
+        }
+        if ob.and_then(|b| b.plug_in_at) != nb.and_then(|b| b.plug_in_at) {
+            push("batteryPlugInAt");
+        }
     }
     if old.power != new.power {
         push("power");
@@ -298,6 +304,9 @@ const ROLES: &[&str] = &[
     "charging",
     "batteryPlugged",
     "batteryFullIn",
+    // The phone's own charging limits (#1219), or -1 when it sent none.
+    "batteryUnplugAt",
+    "batteryPlugInAt",
     "cellBars",
     "cellType",
     "wifiBars",
@@ -362,6 +371,12 @@ fn role_value(device: &Row, role: &str) -> QVariant {
         }
         "batteryFullIn" => {
             QVariant::from(&device.battery.as_ref().and_then(|b| b.full_in).map_or(-1, i32::from))
+        }
+        "batteryUnplugAt" => {
+            QVariant::from(&device.battery.as_ref().and_then(|b| b.unplug_at).map_or(-1, i32::from))
+        }
+        "batteryPlugInAt" => {
+            QVariant::from(&device.battery.as_ref().and_then(|b| b.plug_in_at).map_or(-1, i32::from))
         }
         "cellBars" => {
             QVariant::from(&device.battery.as_ref().and_then(|b| b.cell_bars).map_or(-1, i32::from))
@@ -559,6 +574,8 @@ mod tests {
             cell_bars: Some(4),
             cell_type: Some("5G".into()),
             wifi_bars: Some(3),
+            unplug_at: Some(80),
+            plug_in_at: None,
         });
         d.info.accent = Some(0xFF8A5100);
         d.info.screen = Some(nectarlink_core::ScreenShape {
@@ -578,6 +595,8 @@ mod tests {
             Some("usb")
         );
         assert_eq!(role_value(&d, "batteryFullIn").value::<i32>(), Some(42));
+        assert_eq!(role_value(&d, "batteryUnplugAt").value::<i32>(), Some(80));
+        assert_eq!(role_value(&d, "batteryPlugInAt").value::<i32>(), Some(-1));
         assert_eq!(role_value(&d, "cellBars").value::<i32>(), Some(4));
         assert_eq!(role_value(&d, "cellType").value::<QString>().map(String::from).as_deref(), Some("5G"));
         assert_eq!(role_value(&d, "wifiBars").value::<i32>(), Some(3));
@@ -641,6 +660,8 @@ mod tests {
             cell_bars: Some(4),
             cell_type: Some("5G".into()),
             wifi_bars: Some(3),
+            unplug_at: None,
+            plug_in_at: None,
         });
         type Change = Box<dyn Fn(&mut DeviceView)>;
         let changes: Vec<(&str, Change)> = vec![
@@ -680,6 +701,8 @@ mod tests {
                 Box::new(|d: &mut DeviceView| d.battery.as_mut().unwrap().cell_type = Some("LTE".into())),
             ),
             ("wifi bars", Box::new(|d: &mut DeviceView| d.battery.as_mut().unwrap().wifi_bars = None)),
+            ("unplug at", Box::new(|d: &mut DeviceView| d.battery.as_mut().unwrap().unplug_at = Some(85))),
+            ("plug in at", Box::new(|d: &mut DeviceView| d.battery.as_mut().unwrap().plug_in_at = Some(20))),
             ("power", Box::new(|d: &mut DeviceView| d.power = PowerLevel::Elevated)),
             ("paired at", Box::new(|d: &mut DeviceView| d.paired_at += 1)),
             ("reconnect", Box::new(|d: &mut DeviceView| d.reconnect = false)),

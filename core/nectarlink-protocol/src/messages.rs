@@ -584,9 +584,23 @@ pub struct Battery {
     /// Wi-Fi signal strength in bars (`0..=4`), if connected to Wi-Fi and known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wifi_bars: Option<u8>,
+    /// The phone's own charging limits (#1219), when it has them on and wants
+    /// its PCs to alert at the same levels: say "unplug" at or above this
+    /// percent while plugged in. Absent from apps before 0.1.7, and when the
+    /// phone has no upper limit: the receiver then uses its own level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unplug_at: Option<u8>,
+    /// The lower limit: say "plug in" at or below this percent while unplugged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plug_in_at: Option<u8>,
 }
 
 impl Battery {
+    /// What an upper limit can be: below half it isn't a charging limit.
+    pub const UNPLUG_AT: std::ops::RangeInclusive<u8> = 50..=100;
+    /// What a lower limit can be.
+    pub const PLUG_IN_AT: std::ops::RangeInclusive<u8> = 5..=50;
+
     pub fn sanitized(mut self) -> Self {
         self.level = self.level.min(100);
         if !self.charging {
@@ -601,6 +615,8 @@ impl Battery {
             clean_text(self.cell_type.map(|s| s.chars().filter(|c| !c.is_control()).collect()), 8);
         self.wifi_bars = self.wifi_bars.map(|b| b.min(4));
         self.plugged = self.plugged.filter(|p| matches!(p.as_str(), "ac" | "usb" | "wireless"));
+        self.unplug_at = self.unplug_at.filter(|l| Self::UNPLUG_AT.contains(l));
+        self.plug_in_at = self.plug_in_at.filter(|l| Self::PLUG_IN_AT.contains(l));
         self
     }
 }
@@ -6969,6 +6985,8 @@ name"
             cell_bars: None,
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         };
         assert_eq!(battery("usb").sanitized().plugged.as_deref(), Some("usb"));
         assert_eq!(battery("<b>dock</b>").sanitized().plugged, None);
@@ -7170,6 +7188,8 @@ name"
             cell_bars: None,
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         };
         let env = Envelope::new(types::EVENT_BATTERY, &b).unwrap();
         let back: Battery = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
@@ -7183,6 +7203,8 @@ name"
                 cell_bars: None,
                 cell_type: None,
                 wifi_bars: None,
+                unplug_at: None,
+                plug_in_at: None,
             }
             .sanitized(),
             Battery {
@@ -7193,8 +7215,58 @@ name"
                 cell_bars: None,
                 cell_type: None,
                 wifi_bars: None,
+                unplug_at: None,
+                plug_in_at: None,
             }
         );
+    }
+
+    #[test]
+    fn battery_limits_round_trip_stay_off_the_wire_when_unset_and_are_sanitized() {
+        let phone = |unplug_at, plug_in_at| Battery {
+            level: 80,
+            charging: true,
+            plugged: Some("ac".into()),
+            full_in: None,
+            cell_bars: None,
+            cell_type: None,
+            wifi_bars: None,
+            unplug_at,
+            plug_in_at,
+        };
+        // A phone with limits on sends them, and they come back as sent.
+        let with = phone(Some(80), Some(20));
+        let env = Envelope::new(types::EVENT_BATTERY, &with).unwrap();
+        let back: Battery = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back.sanitized(), with);
+
+        // Without them nothing new goes on the wire, so older PCs see what they always did.
+        let without = phone(None, None);
+        let env = Envelope::new(types::EVENT_BATTERY, &without).unwrap();
+        let wire = format!("{:?}", env.body_value().unwrap());
+        assert!(!wire.contains("unplug_at") && !wire.contains("plug_in_at"), "{wire}");
+
+        // An older PC reading a newer phone's report just skips the limits.
+        #[derive(Debug, Deserialize, PartialEq)]
+        struct OlderPc {
+            level: u8,
+            charging: bool,
+        }
+        let env = Envelope::new(types::EVENT_BATTERY, &with).unwrap();
+        let old: OlderPc = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(old, OlderPc { level: 80, charging: true });
+
+        // Limits outside what a phone offers aren't limits.
+        for (unplug_at, plug_in_at, want) in [
+            (Some(50), Some(5), (Some(50), Some(5))),
+            (Some(100), Some(50), (Some(100), Some(50))),
+            (Some(49), Some(4), (None, None)),
+            (Some(101), Some(51), (None, None)),
+            (Some(0), Some(0), (None, None)),
+        ] {
+            let s = phone(unplug_at, plug_in_at).sanitized();
+            assert_eq!((s.unplug_at, s.plug_in_at), want, "{unplug_at:?} {plug_in_at:?}");
+        }
     }
 
     #[test]
@@ -7207,6 +7279,8 @@ name"
             cell_bars: Some(4),
             cell_type: Some("5G".into()),
             wifi_bars: Some(3),
+            unplug_at: None,
+            plug_in_at: None,
         };
         let env = Envelope::new(types::EVENT_BATTERY, &valid).unwrap();
         let back: Battery = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
@@ -7221,6 +7295,8 @@ name"
             cell_bars: Some(9),
             cell_type: Some("  5G\n\tUltraWideband  ".into()),
             wifi_bars: Some(255),
+            unplug_at: None,
+            plug_in_at: None,
         }
         .sanitized();
         assert_eq!(dirty.cell_bars, Some(4));
@@ -7236,6 +7312,8 @@ name"
             cell_bars: Some(0),
             cell_type: Some(" \n\0\t ".into()),
             wifi_bars: Some(0),
+            unplug_at: None,
+            plug_in_at: None,
         }
         .sanitized();
         assert_eq!(empty_type.cell_bars, Some(0));
@@ -7261,6 +7339,8 @@ name"
                 cell_bars: None,
                 cell_type: None,
                 wifi_bars: None,
+                unplug_at: None,
+                plug_in_at: None,
             }
         );
         // None signal fields are omitted on the wire.

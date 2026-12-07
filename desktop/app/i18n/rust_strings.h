@@ -83,9 +83,13 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Apps", "Turned on %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Apps", "Uninstalled %1."), // desktop/app/src/bridge/mirror.rs
     QT_TRANSLATE_NOOP("Battery", "%1 has reached %2% charge"), // desktop/app/src/battery.rs
+    QT_TRANSLATE_NOOP("Battery", "%1 is at %2%"), // desktop/app/src/battery.rs
     QT_TRANSLATE_NOOP("Battery", "%1 is fully charged"), // desktop/app/src/battery.rs
+    QT_TRANSLATE_NOOP("Battery", "%1 reached %2%"), // desktop/app/src/battery.rs
     QT_TRANSLATE_NOOP("Battery", "%1% left. Charge it soon."), // desktop/app/src/battery.rs
     QT_TRANSLATE_NOOP("Battery", "%1's battery is low"), // desktop/app/src/battery.rs
+    QT_TRANSLATE_NOOP("Battery", "Plug it in soon."), // desktop/app/src/battery.rs
+    QT_TRANSLATE_NOOP("Battery", "Unplug it to protect the battery."), // desktop/app/src/battery.rs
     QT_TRANSLATE_NOOP("Battery", "You can unplug it."), // desktop/app/src/battery.rs
     QT_TRANSLATE_NOOP("Battery", "Your phone"), // desktop/app/src/battery.rs
     QT_TRANSLATE_NOOP("Calls", "%1 call on %2"), // desktop/app/src/calls.rs

@@ -1431,6 +1431,8 @@ mod tests {
             cell_bars: None,
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         };
         assert_eq!(battery_json(&battery), json!({ "level": 42, "charging": true, "fullInMinutes": 75 }));
         for (charging, full_in) in [(false, Some(75)), (true, None), (true, Some(0))] {

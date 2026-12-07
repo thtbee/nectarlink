@@ -430,11 +430,12 @@ internal fun ControlCardBody(
                 enabled = device.online,
                 onClick = { onDeck(device.id) },
             )
+            // A bedside clock works while the PC sleeps; it offers Wake then (#1219).
             HomeCardItemIds.DESK -> CardActionTile(
                 id = id,
                 label = deskLabel,
                 icon = NectarIcons.Schedule,
-                enabled = device.online,
+                enabled = true,
                 onClick = { onDesk(device.id) },
             )
             HomeCardItemIds.WEBCAM -> CardActionTile(

@@ -1436,6 +1436,8 @@ mod tests {
             cell_bars: None,
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         };
         assert_eq!(
             s.apply(&NodeEvent::Battery { device: id, battery: battery.clone() }),

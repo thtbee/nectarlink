@@ -108,6 +108,13 @@ pub struct Battery {
     /// Wi-Fi signal bars (0-4), if known.
     #[uniffi(default = None)]
     pub wifi_bars: Option<u8>,
+    /// The phone's upper charging limit, for its PCs to alert at (#1219):
+    /// set only while the phone's limit alerts are on and shared with PCs.
+    #[uniffi(default = None)]
+    pub unplug_at: Option<u8>,
+    /// The phone's lower charging limit, likewise.
+    #[uniffi(default = None)]
+    pub plug_in_at: Option<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
@@ -2576,6 +2583,8 @@ impl From<core::Battery> for Battery {
             cell_bars: b.cell_bars,
             cell_type: b.cell_type,
             wifi_bars: b.wifi_bars,
+            unplug_at: b.unplug_at,
+            plug_in_at: b.plug_in_at,
         }
     }
 }
@@ -2590,6 +2599,8 @@ impl From<Battery> for core::Battery {
             cell_bars: b.cell_bars,
             cell_type: b.cell_type,
             wifi_bars: b.wifi_bars,
+            unplug_at: b.unplug_at,
+            plug_in_at: b.plug_in_at,
         }
         .sanitized()
     }
@@ -7164,6 +7175,8 @@ mod tests {
             cell_bars: Some(7),
             cell_type: Some("  5G\n".into()),
             wifi_bars: Some(9),
+            unplug_at: None,
+            plug_in_at: None,
         }
         .into();
         assert_eq!(b.level, 100);
@@ -7175,6 +7188,26 @@ mod tests {
         assert_eq!(back.cell_bars, Some(4));
         assert_eq!(back.cell_type.as_deref(), Some("5G"));
         assert_eq!(back.wifi_bars, Some(4));
+    }
+
+    #[test]
+    fn battery_limits_cross_the_boundary_and_out_of_range_ones_are_dropped() {
+        let phone = |unplug_at, plug_in_at| Battery {
+            level: 64,
+            charging: true,
+            plugged: Some("usb".into()),
+            full_in: None,
+            cell_bars: None,
+            cell_type: None,
+            wifi_bars: None,
+            unplug_at,
+            plug_in_at,
+        };
+        let b: core::Battery = phone(Some(80), Some(20)).into();
+        assert_eq!((b.unplug_at, b.plug_in_at), (Some(80), Some(20)));
+        assert_eq!(Battery::from(b), phone(Some(80), Some(20)));
+        let odd: core::Battery = phone(Some(30), Some(70)).into();
+        assert_eq!((odd.unplug_at, odd.plug_in_at), (None, None));
     }
 
     #[test]
