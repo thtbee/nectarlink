@@ -157,6 +157,7 @@
         <item quantity="other">%1$d uygulama bir bilgisayarda pencerelerde açık</item>
     </plurals>
     <string name="app_windows_text">%1$s cihazında gösteriliyor. Burada, ekranınızdakilerin yanında çalışırlar.</string>
+    <string name="app_window_locked">Telefon kilitli. Kilidini açın, ardından uygulamayı yeniden açın.</string>
     <string name="action_close_all">Tümünü kapat</string>
     <string name="settings_calls_and_contacts">Aramalar, kişiler ve mesajlar</string>
     <string name="sms_title">Bilgisayarınızdan mesajlaşın</string>

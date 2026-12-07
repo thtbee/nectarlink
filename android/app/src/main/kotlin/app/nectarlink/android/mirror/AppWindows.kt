@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.mirror
 
+import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -32,6 +33,7 @@ import java.io.EOFException
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -67,6 +69,10 @@ class AppWindows(
         /** The PC's zoom, in percent of [dpi]. */
         @Volatile var zoom: Int = 100
         @Volatile var display: Int = -1
+        /** Whether a picture has gone to the PC yet. */
+        @Volatile var shown = false
+        /** Why the window ended, when the phone says so rather than its helper. */
+        @Volatile var endReason: String? = null
     }
 
     private val windows = ConcurrentHashMap<Pair<String, UInt>, Window>()
@@ -108,6 +114,7 @@ class AppWindows(
         power[pc] = options.stayAwake to options.screenOff
         windows.put(pc to options.session, window)?.let { runCatching { it.socket.close() } }
         changed()
+        if (locked()) watchLockedStart(window)
         scope.launch(Dispatchers.IO) {
             val stream = runCatching { open(pc) }.getOrElse {
                 Log.w(TAG, "can't stream an app window", it)
@@ -139,8 +146,14 @@ class AppWindows(
                         window.display = fields.int
                         stream.send(VideoPacketKind.CONFIG, 0u, mirrorConfig(w.toUInt(), h.toUInt(), window.session))
                     }
-                    AppDisplay.KIND_KEYFRAME -> stream.send(VideoPacketKind.KEYFRAME, time, data)
-                    AppDisplay.KIND_FRAME -> stream.send(VideoPacketKind.FRAME, time, data)
+                    AppDisplay.KIND_KEYFRAME -> {
+                        window.shown = true
+                        stream.send(VideoPacketKind.KEYFRAME, time, data)
+                    }
+                    AppDisplay.KIND_FRAME -> {
+                        window.shown = true
+                        stream.send(VideoPacketKind.FRAME, time, data)
+                    }
                     AppDisplay.KIND_END -> {
                         reason = data.toString(Charsets.UTF_8).trim().takeIf { it.isNotEmpty() }
                         continue
@@ -159,11 +172,30 @@ class AppWindows(
         } finally {
             // Said before the stream ends, so the PC has it when the window does,
             // but a stalled link doesn't hold the window open waiting for it.
-            reason?.let { why -> sayBriefly { ended(window.pc, window.session, why) } }
+            (reason ?: window.endReason)?.let { why -> sayBriefly { ended(window.pc, window.session, why) } }
             stream.end()
             close(window)
         }
     }
+
+    /**
+     * A window opened while the phone is locked: Android may not start its
+     * app until the phone is unlocked (#1221). When nothing has shown by the
+     * time the PC would give up on it and the phone is still locked, the
+     * window ends saying to unlock the phone, rather than only that the app
+     * didn't open. The lock screen stays as it is.
+     */
+    private fun watchLockedStart(window: Window) {
+        scope.launch(Dispatchers.IO) {
+            delay(LOCKED_START_WAIT_MS)
+            if (window.shown || windows[window.pc to window.session] !== window || !locked()) return@launch
+            Log.i(TAG, "an app window didn't start while the phone was locked")
+            window.endReason = context.getString(R.string.app_window_locked)
+            close(window)
+        }
+    }
+
+    private fun locked(): Boolean = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
 
     /** The PC closed a window. */
     fun close(pc: String, session: UInt) {
@@ -296,6 +328,12 @@ class AppWindows(
     companion object {
         private const val TAG = "AppWindows"
         private const val NOTIFICATION_ID = 10
+        /**
+         * How long a window opened on a locked phone has to show something
+         * before it ends asking for the phone to be unlocked: under the 15
+         * seconds the PC waits for an app window's first picture.
+         */
+        private const val LOCKED_START_WAIT_MS = 10_000L
         /** Packets from the helper, at most. */
         private const val MAX_PACKET = 8 shl 20
 

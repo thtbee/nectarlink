@@ -161,6 +161,7 @@
         <item quantity="other">PC에서 앱 %1$d개가 창으로 열려 있습니다</item>
     </plurals>
     <string name="app_windows_text">%1$s에 표시됩니다. 앱은 화면에 표시된 내용과 함께 이 휴대폰에서 실행됩니다.</string>
+    <string name="app_window_locked">휴대폰이 잠겨 있습니다. 잠금을 해제한 다음 앱을 다시 여세요.</string>
     <string name="action_close_all">모두 닫기</string>
     <string name="settings_calls_and_contacts">전화, 연락처 및 메시지</string>
     <string name="sms_title">PC에서 문자 메시지</string>

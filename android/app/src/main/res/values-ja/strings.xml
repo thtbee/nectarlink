@@ -156,6 +156,7 @@
         <item quantity="other">%1$d 個のアプリが PC のウィンドウで開いています</item>
     </plurals>
     <string name="app_windows_text">%1$sに表示されます。画面の内容と並んで、ここで動作します。</string>
+    <string name="app_window_locked">スマートフォンがロックされています。ロックを解除してから、もう一度アプリを開いてください。</string>
     <string name="action_close_all">すべて閉じる</string>
     <string name="settings_calls_and_contacts">通話、連絡先、メッセージ</string>
     <string name="sms_title">PCからのテキスト</string>

@@ -93,10 +93,17 @@ class AppDisplay(
             codecForKeyframes = first.codec
             writeConfig(data, curW, curH, displayId, first.codecName)
             if (!fullScreen) {
+                stayInteractive(displayId)
+                // An app doesn't come up on a display that's asleep: wake the
+                // phone (its own screen kept dark) before starting it (#1221).
+                // A plain display's window woke it when the display was made.
+                val phone = if (sleepsWithPhone) phoneInteractive?.invoke() else null
+                if (WindowWake.wakeToStart(displayInteractive?.invoke(), phone, sleepsWithPhone, plainDisplay = device == null)) {
+                    wakePhone()
+                }
                 launch(pkg, displayId, userId)
                 watchActivities(displayId)
                 keepActive(displayId)
-                stayInteractive(displayId)
             }
             while (running) {
                 val activeCodec = codec ?: break

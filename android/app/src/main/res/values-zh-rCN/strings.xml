@@ -151,6 +151,7 @@
         <item quantity="other">有 %1$d 个应用在电脑上的窗口中打开</item>
     </plurals>
     <string name="app_windows_text">显示在 %1$s 上。它们在这里运行，与屏幕上的内容并排显示。</string>
+    <string name="app_window_locked">手机已锁定。请解锁后再打开应用。</string>
     <string name="action_close_all">全部关闭</string>
     <string name="settings_calls_and_contacts">通话、联系人和消息</string>
     <string name="sms_title">从电脑收发短信</string>

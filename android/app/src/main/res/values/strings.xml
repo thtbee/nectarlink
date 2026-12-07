@@ -164,6 +164,7 @@
         <item quantity="other">%1$d apps are open in windows on a PC</item>
     </plurals>
     <string name="app_windows_text">Shown on %1$s. They run here, beside what\'s on your screen.</string>
+    <string name="app_window_locked">The phone is locked. Unlock it, then open the app again.</string>
     <string name="action_close_all">Close all</string>
     <string name="settings_calls_and_contacts">Calls, contacts and messages</string>
     <string name="sms_title">Text from your PC</string>

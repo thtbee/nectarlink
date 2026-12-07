@@ -576,6 +576,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **An app window opened on a locked phone starts, or says to unlock the phone.** The phone now
+  wakes first, with its own screen kept dark, when the window's display would be asleep, so the
+  app can come up. Where the phone still won't start the app until it's unlocked, the window ends
+  after 10 seconds saying so, instead of the PC saying only that the app didn't open
+  ([#1221](https://github.com/thtbee/nectarlink/issues/1221)).
 - **Every app on the phone has its icon in the PC's list of phone apps.** On a phone with a few
   hundred apps, the ones at the end of the list (all the apps with Chinese names, for one) came
   without an icon, since all the icons together went over what one answer holds. The phone now

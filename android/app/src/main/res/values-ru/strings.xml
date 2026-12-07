@@ -153,6 +153,7 @@
         <item quantity="other">%1$d приложения открыто в окнах на ПК</item>
     </plurals>
     <string name="app_windows_text">Показываются на %1$s. Они работают здесь, рядом с тем, что на вашем экране.</string>
+    <string name="app_window_locked">Телефон заблокирован. Разблокируйте его и снова откройте приложение.</string>
     <string name="action_close_all">Закрыть все</string>
     <string name="settings_calls_and_contacts">Вызовы, контакты и сообщения</string>
     <string name="sms_title">Сообщения с ПК</string>

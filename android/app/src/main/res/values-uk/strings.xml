@@ -159,6 +159,7 @@
         <item quantity="other">%1$d застосунку відкрито у вікнах на ПК</item>
     </plurals>
     <string name="app_windows_text">Показано на %1$s. Вони працюють тут, поруч із тим, що на екрані.</string>
+    <string name="app_window_locked">Телефон заблоковано. Розблокуйте його й знову відкрийте застосунок.</string>
     <string name="action_close_all">Закрити всі</string>
     <string name="settings_calls_and_contacts">Дзвінки, контакти й повідомлення</string>
     <string name="sms_title">SMS з ПК</string>

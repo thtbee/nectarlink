@@ -23,9 +23,10 @@ import android.view.MotionEvent
  * touches themselves isn't open to the helper: Android reports a touch it
  * dropped for the lock as delivered.
  *
- * Even there the phone is woken only when a touch, scroll or gamepad goes to
- * a window, not while one is only watched, and that input waits for the wake
- * so it isn't lost. While it's woken for windows its own screen counts as
+ * Even there the phone is woken only when a window opens (its app can't
+ * start otherwise, #1221) or a touch, scroll or gamepad goes to one, not
+ * while one is only watched, and that input waits for the wake so it isn't
+ * lost. While it's woken for windows its own screen counts as
  * used, so it doesn't time out and go back to sleep between taps.
  *
  * Awake isn't enough on its own: a screen dimmed for want of use took the
@@ -56,6 +57,21 @@ internal object WindowWake {
         sleepsWithPhone: Boolean,
         wokenForWindows: Boolean,
     ): Boolean = displayInteractive == false || (sleepsWithPhone && wokenForWindows && phoneInteractive == false)
+
+    /**
+     * Whether a new window wakes the phone before its app starts: an app
+     * doesn't come up on a display that's asleep, so a window opened on a
+     * locked phone with its screen off stayed empty (#1221). Asleep as for
+     * input ([asleep]), so on HyperOS a phone that's asleep is woken for a
+     * new window even though one only watched never wakes it. A window on a
+     * plain display ([plainDisplay]) woke the phone when its display was made.
+     */
+    fun wakeToStart(
+        displayInteractive: Boolean?,
+        phoneInteractive: Boolean?,
+        sleepsWithPhone: Boolean,
+        plainDisplay: Boolean,
+    ): Boolean = !plainDisplay && asleep(displayInteractive, phoneInteractive, sleepsWithPhone)
 
     /**
      * Whether the phone's own screen counts as used now: only while it was

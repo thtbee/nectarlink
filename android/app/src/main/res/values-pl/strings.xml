@@ -159,6 +159,7 @@
         <item quantity="other">%1$d aplikacje są otwarte w oknach na PC</item>
     </plurals>
     <string name="app_windows_text">Wyświetlane na urządzeniu %1$s. Działają tutaj, niezależnie od tego, co widać na ekranie telefonu.</string>
+    <string name="app_window_locked">Telefon jest zablokowany. Odblokuj go, a potem ponownie otwórz aplikację.</string>
     <string name="action_close_all">Zamknij wszystkie</string>
     <string name="settings_calls_and_contacts">Rozmowy, kontakty i wiadomości</string>
     <string name="sms_title">Wiadomości z komputera</string>
