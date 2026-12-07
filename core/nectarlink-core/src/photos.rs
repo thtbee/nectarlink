@@ -198,10 +198,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::PHOTOS_NEW => {
             let photo: PhotoNew = env.body()?;
             let shows = shared.we_offer(photos::SHOW);
-            if shows && shared.toggle_on(&peer, TOGGLE) {
-                if let Some(photo) = photo.with_valid_thumb() {
-                    shared.emit(NodeEvent::PhotoAdded { device: peer, photo });
-                }
+            if shows
+                && shared.toggle_on(&peer, TOGGLE)
+                && let Some(photo) = photo.with_valid_thumb()
+            {
+                shared.emit(NodeEvent::PhotoAdded { device: peer, photo });
             }
             Ok(true)
         }
