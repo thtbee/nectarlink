@@ -283,8 +283,16 @@ impl qobject::DeckController {
 
     pub fn test_tile(self: Pin<&mut Self>, tile_id: &QString) {
         let id = String::from(tile_id);
-        if let Err(e) = deck::execute_tile(&id) {
-            show_message(e);
+        // Off the GUI thread, as a phone's tap runs it: some actions wait on
+        // Windows (Lock PC checks the lock took, up to a few seconds), and the
+        // window mustn't freeze meanwhile. The message is queued back to Qt.
+        let spawned = std::thread::Builder::new().name("deck-test".into()).spawn(move || {
+            if let Err(e) = deck::execute_tile(&id) {
+                show_message(e);
+            }
+        });
+        if let Err(e) = spawned {
+            show_message(e.to_string());
         }
     }
 
