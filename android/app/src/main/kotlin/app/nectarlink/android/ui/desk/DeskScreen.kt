@@ -168,13 +168,16 @@ fun DeskScreen(
         val look = DeskLook(
             graphite = appearance.theme == "graphite",
             fonts = LocalAppFonts.current,
-            warning = if (appearance.theme == "graphite") Tokens.graphiteSlateWarning else Tokens.warningDark,
+            warning = if (appearance.theme == "graphite") GRAPHITE_SLATE_WARNING else Tokens.warningDark,
         )
         CompositionLocalProvider(LocalDeskLook provides look) {
             DeskContent(device, core, onOpenRemote, onOpenDeck, onBack, modifier)
         }
     }
 }
+
+/** Graphite Slate's warning (docs/design/tokens.json, themes.graphite.slate.warning). */
+private val GRAPHITE_SLATE_WARNING = Color(0xFFE2C47A)
 
 /** What the Desk clock's pieces share of the theme: Graphite draws labels in Space Mono capitals. */
 @Immutable
@@ -346,6 +349,13 @@ private fun DeskContent(
             label = "stripAlpha",
         )
 
+        // Room above the time in portrait, from the screen's width as in the design.
+        val topGap = when {
+            stacked -> maxWidth * 0.04f
+            small -> maxWidth * 0.12f
+            else -> maxWidth * 0.15f
+        }
+
         // The stage: everything lit at rest, drifting together.
         Box(
             Modifier
@@ -421,11 +431,6 @@ private fun DeskContent(
                     }
                 }
             } else {
-                val topGap = when {
-                    stacked -> maxWidth * 0.04f
-                    small -> maxWidth * 0.12f
-                    else -> maxWidth * 0.15f
-                }
                 top(Modifier.fillMaxWidth().padding(top = topGap))
                 if (hasMedia && summary != null) {
                     NowPlayingStrip(
