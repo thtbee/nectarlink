@@ -8,6 +8,14 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Draw on a Windows or Linux PC with a phone's or tablet's stylus.** Viewing the PC's screen, a
+  stylus is the PC's own pen, as a pen display plugged into it: pressure, tilt, hovering, the
+  eraser end and the side buttons reach drawing apps through Windows Ink on Windows and libinput on
+  Linux. Every sample the screen measures is sent (as it comes, on Android 11 and later), and the
+  PC plays them back at the pace your hand drew them, not the bursts Wi-Fi delivers them in, so
+  strokes keep their shape and speed. Tuned for the Samsung S Pen. Fingers keep working as before;
+  while the pen is near they're ignored, so a palm beside it draws nothing. Needs **Remote mouse,
+  keyboard & Deck** for the phone; with an older PC or a Mac the stylus acts as a finger.
 - **The Island, Shelf and laser dot dock on Wayland desktops with layer-shell.** On KDE Plasma,
   Sway, Hyprland, Niri and other compositors with layer-shell, a build with LayerShellQt (the Nix
   package, or one built from source with it) places them as on X11, and Settings offers the
