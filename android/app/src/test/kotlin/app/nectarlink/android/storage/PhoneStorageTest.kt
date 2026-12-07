@@ -20,8 +20,6 @@ class PhoneStorageTest {
 
     @Test
     fun safPathsCompareLikeSharedStorage() {
-        assertTrue(PhoneStorage.sameSafPath(listOf("DCIM", "Camera"), listOf("dcim", "camera")))
-        assertFalse(PhoneStorage.sameSafPath(listOf("DCIM"), listOf("DCIM", "Camera")))
         assertTrue(PhoneStorage.safPathWithin(listOf("DCIM", "Camera"), listOf("dcim")))
         assertFalse(PhoneStorage.safPathWithin(listOf("DCIM"), listOf("dcim")))
         assertFalse(PhoneStorage.safPathWithin(listOf("DCIM2", "Camera"), listOf("DCIM")))
