@@ -282,7 +282,6 @@ assets/fonts/            Fonts both apps ship with                         (OFL-
 assets/brand/            The app icon (see the trademark policy)
 tools/xtask/             Code generation (theme tokens) and checks         (GPL)
 third_party/             Patched copies of dependencies, under their own licenses
-spikes/                  Technical experiments with their results
 scripts/                 Build, packaging and check scripts
 docs/                    Guide, technical docs, protocol, design system    (CC BY 4.0)
 ```

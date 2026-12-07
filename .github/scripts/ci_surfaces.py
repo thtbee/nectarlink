@@ -49,7 +49,7 @@ CHECKS_ONLY = re.compile(
 # installers run `cargo xtask notices`.
 CORE = re.compile(r"^(core/|tools/xtask/|docs/design/tokens\.json$|CHANGELOG\.md$)")
 DESKTOP = re.compile(
-    r"^(desktop/(?!packaging/)|scripts/|spikes/|assets/|tools/xtask/"
+    r"^(desktop/(?!packaging/)|scripts/|assets/|tools/xtask/"
     r"|desktop/packaging/linux/nectarlink-symbolic\.svg$"
     r"|core/nectarlink-(protocol|core|adb|actions|mcp)/)"
 )

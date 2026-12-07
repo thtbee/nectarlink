@@ -355,7 +355,8 @@ void prepare_qt_without_log()
 {
     // Windows get an alpha channel so the Mica backdrop can show through, and
     // D3D swap chains are presented with DirectComposition, without which
-    // transparent pixels render white (see spikes/s1-qt-rust, lesson 7).
+    // transparent pixels render white (lesson 7 of the Qt + Rust spike:
+    // `git show 34985f5bc:spikes/s1-qt-rust/README.md`).
     QQuickWindow::setDefaultAlphaBuffer(true);
     qputenv("QT_QPA_DISABLE_REDIRECTION_SURFACE", "1");
     qputenv("QSG_RENDER_LOOP", "basic");

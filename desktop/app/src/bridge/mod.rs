@@ -2,7 +2,8 @@
 //! The Qt objects QML talks to. Each one is a thin view over the shared
 //! [`crate::state::Hub`]: it subscribes to the parts it shows and refreshes
 //! on the Qt thread, coalesced so a burst of core events costs one refresh
-//! (spikes/s1-qt-rust, lesson 1).
+//! (lesson 1 of the Qt + Rust spike:
+//! `git show 34985f5bc:spikes/s1-qt-rust/README.md`).
 
 // cxx-qt generates FFI code with `unsafe`; these modules are the boundary.
 #[allow(unsafe_code)]
