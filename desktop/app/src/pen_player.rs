@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The stylus of a phone or tablet viewing this PC's screen, played on a pen
 //! tablet of this PC's own (`docs/protocol/mirror.md` §4.2): a uinput tablet
-//! on Linux (`linux/pen.rs`).
+//! on Linux (`linux/pen.rs`), a synthetic pen on Windows (`win/pen.rs`).
 //!
 //! Each sample is shown at the pace the phone measured it, whatever bursts the
 //! network delivered it in ([`PenPlayout`]), by a thread of its own that wakes

@@ -234,13 +234,9 @@ mod imp {
         core_host::refresh_capabilities();
         // The pen tablet is made for this screen once the phone says it has a
         // stylus, ahead of the first stroke; `remote_input` may come on later.
-        #[cfg(target_os = "linux")]
-        {
-            let shows_whole_screen =
-                options.watch.is_none() && options.window.is_none() && !options.sound_only;
-            if shows_whole_screen && crate::pen_player::is_available() {
-                crate::pen_player::prepare();
-            }
+        let shows_whole_screen = options.watch.is_none() && options.window.is_none() && !options.sound_only;
+        if shows_whole_screen && crate::pen_player::is_available() {
+            crate::pen_player::prepare();
         }
 
         let stop_on_failure = Arc::clone(&stop);
@@ -298,7 +294,6 @@ mod imp {
     /// Lets go of whatever the viewer held down: mouse buttons, and the pen.
     fn release_held_input() {
         win::input::release_held_buttons();
-        #[cfg(target_os = "linux")]
         crate::pen_player::release();
     }
 
@@ -394,16 +389,27 @@ mod imp {
     /// Moves the pen tablet for the stylus of the phone viewing this PC's
     /// screen (`mirror.pen`, `Platform::mirror_pen`): only while it views the
     /// whole screen, not a player or one window.
-    #[cfg(target_os = "linux")]
     pub fn handle_pen(peer: &DeviceId, samples: &[nectarlink_core::PenSample]) {
         let viewing = {
             let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
             let active = guard
                 .as_ref()
                 .filter(|s| s.peer == *peer && !s.watching && s.window.is_none() && s.video_ready);
+            // The pen draws on the screen this session shows, whatever
+            // another session set before it.
+            #[cfg(windows)]
+            if let Some(active) = active {
+                win::input::set_absolute_area(active.area);
+            }
             active.is_some()
         };
         if !viewing {
+            return;
+        }
+        // Not on Windows' secure desktop, which takes no input from this app
+        // (#1110): the pen is lifted once nothing comes, as for a lost link.
+        #[cfg(windows)]
+        if !win::input::desktop_ready() {
             return;
         }
         // A pen that only went away (the phone saying it has one) takes
