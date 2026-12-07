@@ -558,6 +558,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Pairing on Android 17 says when local network access is off.** Without Android 17's local network
+  permission no PC can be reached, and pairing only said to check both were on the same network.
+  It now explains why and offers **Allow**, and a phone's report says whether it's on
+  ([#1204](https://github.com/thtbee/nectarlink/issues/1204)).
 - **Cards you move on the PC's Home stay where you put them.** A card moved to the left edge of a
   phone's Home went back to the right the next time NectarLink started, or when another card
   was picked up and dropped with the keyboard, on every phone using that layout. The left edge is

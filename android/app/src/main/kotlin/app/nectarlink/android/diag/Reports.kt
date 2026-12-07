@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.core.Link
@@ -67,6 +68,8 @@ object Reports {
                 add(pair("post_notifications", granted(context, Manifest.permission.POST_NOTIFICATIONS)))
                 add(pair("nearby_wifi", granted(context, Manifest.permission.NEARBY_WIFI_DEVICES)))
             }
+            // Android 17: without it no PC on the network can be reached (#1204).
+            if (LocalNetwork.needed()) add(pair("local_network", granted(context, LocalNetwork.PERMISSION)))
             add(pair("background_kills", Crashes.backgroundKills(context).toString()))
             // How the PC's taps reach the phone: without either, a mirror only shows the
             // screen, and most "it takes no clicks" reports turn on this (#696).
