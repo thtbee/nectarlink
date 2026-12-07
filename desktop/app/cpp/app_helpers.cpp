@@ -1327,6 +1327,21 @@ void syncIslandLayer(QWindow *win, LayerShellQt::Window *ls)
         win->requestUpdate();
 }
 
+void syncLaserLayer(QWindow *win, LayerShellQt::Window *ls)
+{
+    if (!win || !ls)
+        return;
+
+    const int tx = win->property("targetX").toInt();
+    const int ty = win->property("targetY").toInt();
+    const QMargins margins(std::max(0, tx), std::max(0, ty), 0, 0);
+    if (ls->margins() == margins)
+        return;
+    ls->setMargins(margins);
+    if (win->isVisible())
+        win->requestUpdate();
+}
+
 // Promotes NectarLink's overlay windows (Island, Shelf, Laser) to native
 // wlr-layer-shell surfaces on Wayland compositors that advertise
 // zwlr_layer_shell_v1, leaving MainWindow and MirrorWindow as xdg_toplevels.
@@ -1345,6 +1360,8 @@ void attachLayerShellOverlay(QWindow *win)
     if (win->property("_nl_ls_attached").toBool()) {
         if (isIsland)
             syncIslandLayer(win, LayerShellQt::Window::get(win));
+        else if (isLaser)
+            syncLaserLayer(win, LayerShellQt::Window::get(win));
         return;
     }
 
@@ -1388,17 +1405,7 @@ void attachLayerShellOverlay(QWindow *win)
         ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
         ls->setScope(QStringLiteral("nectarlink-laser"));
         win->setProperty("_nl_ls_attached", true);
-        auto syncLaser = [win, ls]() {
-            const QRect geom = win->screen() ? win->screen()->geometry() : QRect();
-            ls->setMargins(QMargins(
-                std::max(0, win->x() - geom.x()),
-                std::max(0, win->y() - geom.y()),
-                0,
-                0));
-        };
-        syncLaser();
-        QObject::connect(win, &QWindow::xChanged, win, syncLaser);
-        QObject::connect(win, &QWindow::yChanged, win, syncLaser);
+        syncLaserLayer(win, ls);
     }
 
     if (wasVisible)
@@ -1414,9 +1421,12 @@ protected:
     {
         if (event->type() == QEvent::Show) {
             if (auto *win = qobject_cast<QWindow *>(watched)) {
-                if (win->objectName() == QLatin1String("nectarIsland")
-                    && win->property("_nl_ls_attached").toBool()) {
-                    syncIslandLayer(win, LayerShellQt::Window::get(win));
+                if (win->property("_nl_ls_attached").toBool()) {
+                    const QString name = win->objectName();
+                    if (name == QLatin1String("nectarIsland"))
+                        syncIslandLayer(win, LayerShellQt::Window::get(win));
+                    else if (name == QLatin1String("nectarLaser"))
+                        syncLaserLayer(win, LayerShellQt::Window::get(win));
                 }
             }
         }

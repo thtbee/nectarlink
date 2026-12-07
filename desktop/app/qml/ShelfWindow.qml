@@ -281,10 +281,11 @@ Window {
                     width: parent.width
                     height: 36
 
-                    // Wayland ignores where we ask to put the window, so let it be dragged.
+                    // Wayland ignores where we ask to put the window, so let it be dragged
+                    // unless wlr-layer-shell anchors it to the screen edge.
                     DragHandler {
                         target: null
-                        enabled: Qt.platform.pluginName === "wayland"
+                        enabled: Qt.platform.pluginName === "wayland" && !AppController.layerShellSupported
                         onActiveChanged: if (active) shelfWin.startSystemMove()
                     }
 
