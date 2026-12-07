@@ -249,10 +249,11 @@ impl Platform for RecordingPlatform {
         let watch = options.watch.as_deref().map(|p| format!(" watching {p}")).unwrap_or_default();
         let only = if options.sound_only { ", sound only" } else { "" };
         let on = options.display.map(|d| format!(" on screen {d}")).unwrap_or_default();
+        let from = options.notification_key.as_deref().map(|k| format!(" from {k}")).unwrap_or_default();
         self.mirror_asks
             .lock()
             .unwrap()
-            .push(format!("start {}{sound}{only}{app}{watch}{on}", options.max_size));
+            .push(format!("start {}{sound}{only}{app}{watch}{on}{from}", options.max_size));
         Ok(())
     }
     fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
@@ -4015,6 +4016,19 @@ async fn phone_apps_open_in_windows_of_their_own() {
         with_timeout("apps without phone profile cap", pc.node.mirror_apps(phone_id)).await.unwrap();
     assert!(old_phone_apps.iter().all(|a| a.user_id.is_none()));
     assert!(matches!(pc.node.mirror_start(phone_id, app(9, Some(999))).await, Err(Error::Unsupported)));
+    // Nor does it open a notification's screen (`mirror.notification_link`, #879): a window
+    // opened from one opens the app as from its icon, and an open one isn't sent any.
+    let from_notification = nectarlink_core::MirrorStart {
+        notification_key: Some("0|com.example.chat|4|null|10123".into()),
+        ..app(5, None)
+    };
+    with_timeout("start from a notification", pc.node.mirror_start(phone_id, from_notification))
+        .await
+        .unwrap();
+    assert!(matches!(
+        pc.node.mirror_open_notification(phone_id, 5, "0|com.example.chat|4|null|10123".into()).await,
+        Err(Error::Unsupported)
+    ));
 
     // 3. Both offer `mirror.app_profiles`: main, work, and clone profiles appear cleanly.
     phone
@@ -4025,11 +4039,14 @@ async fn phone_apps_open_in_windows_of_their_own() {
                 nectarlink_core::MIRROR_CAPTURE.into(),
                 nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into(),
                 nectarlink_core::MIRROR_APP_PROFILES.into(),
+                nectarlink_core::MIRROR_NOTIFICATION_LINK.into(),
             ],
         )
         .await;
     let deadline = tokio::time::Instant::now() + WAIT;
-    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_PROFILES) {
+    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_PROFILES)
+        || !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_NOTIFICATION_LINK)
+    {
         assert!(tokio::time::Instant::now() < deadline, "phone app_profiles missing");
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
@@ -4053,7 +4070,11 @@ async fn phone_apps_open_in_windows_of_their_own() {
     // An app window is a session of its own; the screen's (0) can't have an app.
     assert!(pc.node.mirror_start(phone_id, app(0, None)).await.is_err());
     with_timeout("start cloned", pc.node.mirror_start(phone_id, app(9, Some(999)))).await.unwrap();
-    with_timeout("start", pc.node.mirror_start(phone_id, app(7, None))).await.unwrap();
+    let from_notification = nectarlink_core::MirrorStart {
+        notification_key: Some("0|com.example.chat|4|null|10123".into()),
+        ..app(7, None)
+    };
+    with_timeout("start", pc.node.mirror_start(phone_id, from_notification)).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
     let config = nectarlink_core::MirrorConfig {
         codec: "h264".into(),
@@ -4099,8 +4120,9 @@ async fn phone_apps_open_in_windows_of_their_own() {
     // The phone handles some of these off the control stream, so give it a
     // moment to get to all of them.
     for wanted in [
+        "start 1280 com.example.chat as 5",
         "start 1280 com.example.chat@999 as 9",
-        "start 1280 com.example.chat as 7",
+        "start 1280 com.example.chat as 7 from 0|com.example.chat|4|null|10123",
         "resize 7 1024x768",
         "open notification 7 synthetic-key",
         "Key(back) on 7",

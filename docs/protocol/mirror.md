@@ -23,6 +23,7 @@ windows of their own (§6).
 | `mirror.audio` | phone | Shares all its sound while mirrored (planned, Elevated) |
 | `mirror.sound` | phone | Shares its sound on its own, without the screen (`sound_only`, §5) |
 | `mirror.virtual_display` | phone | Runs apps on displays of their own, shown in windows on the PC (Elevated, Android 11+) |
+| `mirror.notification_link` | phone | Opens a notification's own screen in its app's window (`notification_key`, `mirror.open_notification`, §6; Elevated, Android 12+) |
 | `mirror.apps.manage` | phone | Looks after its apps for a PC: App info, Force stop, Clear storage, Turn off and on (Elevated, the main user only; §6.1) |
 | `mirror.touch.multi` | phone | Holds several of the PC's fingers down at once (`pointer` on `touch`, §4): Elevated through the shell helper, not the system service or Assist |
 | `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
@@ -45,12 +46,13 @@ t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, 
                                      ? session: uint, ? app: text, ? app_user: uint,
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
                                      ? sound_only: bool, ? display: uint, ? window: text,
-                                     ? no_prompt: bool }
+                                     ? no_prompt: bool, ? notification_key: text }
 t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
 t = "mirror.keyframe"           b = { ? session: uint }
 t = "mirror.resize"             b = { session: uint, width: uint, height: uint, ? zoom: uint }
+t = "mirror.open_notification"  b = { session: uint, key: text }
 t = "mirror.notice"             b = { ? session: uint, code: text }
 t = "mirror.apps"      id = n   b = { ? off: bool }
 t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: bytes, ? user_id: uint, ? profile_kind: text,
@@ -351,6 +353,19 @@ window of its own, beside whatever the phone's screen shows:
   virtual display (clamped to even dimensions within encoder limits, keeping
   density sensible) and restarts its H.264 encoder, sending a new `config`
   packet and keyframe so the app re-lays out at the new aspect ratio.
+- `notification_key` on `mirror.start` with `app` (at most 256 bytes; only
+  to a phone offering `mirror.notification_link`, which others ignore): the
+  window opens because its user clicked this notification (Android's
+  `StatusBarNotification.key`) on the PC. Once the app is on its display,
+  the phone sends the notification's content intent to that display, so
+  the window shows the conversation or screen it's about, and clears the
+  notification if a tap would have. It does this only for an activity
+  intent of the window's own app and user, on Android 12+, and never on the
+  phone's own screen. When it can't (the notification is gone, or Android
+  refuses), the app stays as it started.
+- `mirror.open_notification` (PC → phone, only to a phone offering
+  `mirror.notification_link`): the same for a window `session` that's
+  already open. Not answered; ignored for a window that isn't open.
 - `mirror.stop` and `mirror.keyframe` with a `session` are about that
   window; stopping one closes the app's display (the app closes with it).
   When the app closes its last activity on the phone, the phone finishes

@@ -194,6 +194,7 @@ internal class GuardedPlatform internal constructor(
     override fun mirrorKeyframeRequested(pcId: String, session: UInt) = guard("mirrorKeyframeRequested", Unit) { inner.mirrorKeyframeRequested(pcId, session) }
 
     override fun mirrorOpenNotification(pcId: String, session: UInt, key: String) = guard("mirrorOpenNotification", Unit) { inner.mirrorOpenNotification(pcId, session, key) }
+
     override fun mirrorResizeRequested(pcId: String, session: UInt, width: UInt, height: UInt, zoom: UInt) = guard("mirrorResizeRequested", Unit) { inner.mirrorResizeRequested(pcId, session, width, height, zoom) }
 
     override fun mirrorPowerRequested(pcId: String, stayAwake: Boolean, screenOff: Boolean) = guard("mirrorPowerRequested", Unit) { inner.mirrorPowerRequested(pcId, stayAwake, screenOff) }

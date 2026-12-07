@@ -425,9 +425,14 @@ change things that need a step from you, and its notes say so.
   running. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) and
   [@jed84](https://github.com/jed84) ([#875](https://github.com/thtbee/nectarlink/pull/875),
   [#868](https://github.com/thtbee/nectarlink/issues/868)).
-- **Open phone notifications in context.** With `Elevated`, clicking a notification on your PC
-  can open its conversation or screen in the app window, including one that's already open.
-
+- **A clicked notification opens on its own screen in the app window.** With `Elevated` on
+  Android 12 or newer, clicking a phone notification on your PC opens its app window on that
+  conversation or screen instead of the app's start screen. If the app's window is already open,
+  the notification opens there and the window comes to the front. A notification that a tap on
+  the phone would clear is cleared there too. When the app can't open it in the window, the
+  window shows the app as before. Thanks to [@aihehye](https://github.com/aihehye)
+  ([#879](https://github.com/thtbee/nectarlink/pull/879),
+  [#878](https://github.com/thtbee/nectarlink/discussions/878)).
 - **Keep Messages to SMS only when you want.** Turn off **Show chat apps in Messages** in
   Settings to hide mirrored Telegram, WhatsApp and other third-party chat-app threads from the
   Messages tab and its unread count while keeping SMS, RCS from your phone's SMS app, and all

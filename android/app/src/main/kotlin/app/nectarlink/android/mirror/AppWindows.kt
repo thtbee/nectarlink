@@ -76,8 +76,10 @@ class AppWindows(
         @Volatile var shown = false
         /** Why the window ended, when the phone says so rather than its helper. */
         @Volatile var endReason: String? = null
+        /** Notifications clicked on the PC (their keys), to open here in turn (#879). */
         val notifications = Channel<String>(Channel.BUFFERED)
-        var notificationWorkerStarted = false
+        /** Whether [notifications] are opened yet: from the first picture ([forward]'s thread only). */
+        var opensNotifications = false
     }
 
     private val windows = ConcurrentHashMap<Pair<String, UInt>, Window>()
@@ -115,17 +117,8 @@ class AppWindows(
             if (options.screenOff && windows.isEmpty()) Elevated.setScreenOff(false)
             return false
         }
-        val window = Window(
-            pc,
-            options.session,
-            socket,
-            width,
-            height,
-            dpi,
-            maxSize,
-            pkg = pkg,
-            userId = userId,
-        )
+        val window = Window(pc, options.session, socket, width, height, dpi, maxSize, pkg, userId)
+        // Opened from a notification on the PC: its screen opens once the app is there.
         options.notificationKey?.let { window.notifications.trySend(it) }
         power[pc] = options.stayAwake to options.screenOff
         windows.put(pc to options.session, window)?.let(::close)
@@ -164,12 +157,12 @@ class AppWindows(
                     }
                     AppDisplay.KIND_KEYFRAME -> {
                         window.shown = true
-                        startNotificationWorker(window)
+                        openNotifications(window)
                         stream.send(VideoPacketKind.KEYFRAME, time, data)
                     }
                     AppDisplay.KIND_FRAME -> {
                         window.shown = true
-                        startNotificationWorker(window)
+                        openNotifications(window)
                         stream.send(VideoPacketKind.FRAME, time, data)
                     }
                     AppDisplay.KIND_END -> {
@@ -215,10 +208,15 @@ class AppWindows(
 
     private fun locked(): Boolean = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
 
-    /** Wait for the first frame before opening targets so the app is on its display. */
-    private fun startNotificationWorker(window: Window) {
-        if (window.notificationWorkerStarted || window.display < 0) return
-        window.notificationWorkerStarted = true
+    /**
+     * Opens the window's clicked notifications from its first picture on,
+     * once the helper has started the app on its display: the screen opens
+     * in the app's task there, and Android lets the app start screens on a
+     * private display only once it runs on it.
+     */
+    private fun openNotifications(window: Window) {
+        if (window.opensNotifications || window.display <= 0) return
+        window.opensNotifications = true
         scope.launch(Dispatchers.IO) {
             for (key in window.notifications) {
                 NotificationDeepLink.open(context, window.pkg, window.userId, key, window.display)
@@ -226,6 +224,7 @@ class AppWindows(
         }
     }
 
+    /** The PC clicked a notification (its [key]) of the app in its open window. */
     fun openNotification(pc: String, session: UInt, key: String) {
         windows[pc to session]?.notifications?.trySend(key)
     }

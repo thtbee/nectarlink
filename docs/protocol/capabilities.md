@@ -78,6 +78,7 @@ capability is missing.
 | `mirror.decode.hevc` | Decodes H.265 screen-mirroring streams | app update |
 | `mirror.input` | Accepts touch, key and scroll input while mirrored | Assist |
 | `mirror.virtual_display` | Runs apps on displays of their own, shown in windows on the PC ([mirroring](mirror.md)) | Elevated, Android 11+ |
+| `mirror.notification_link` | Opens a notification's own screen in its app's window when it's clicked on the PC (`notification_key`, `mirror.open_notification`, [mirroring](mirror.md) §6) | Elevated, Android 12+ |
 | `mirror.audio` | Streams all audio while mirrored | Elevated |
 | `mirror.audio.playback` | Streams audio from apps that allow playback capture | app update |
 | `mirror.sound` | Streams its sound on its own, without the screen ([mirroring](mirror.md) §5) | app update |

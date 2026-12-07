@@ -207,7 +207,8 @@ pub struct Shown {
     /// Stopped to start again (flexible display turned off): its stream's
     /// end starts it again instead of ending the window.
     pub restarting: bool,
-    /// The newest notification clicked while the app window was starting.
+    /// The newest notification (its key) clicked while the app window was
+    /// starting, to open in it once it shows (#879).
     pending_notification: Option<String>,
 }
 
@@ -298,6 +299,7 @@ impl SavedWindows {
 #[derive(Debug)]
 struct State {
     windows: HashMap<Window, Shown>,
+    /// See [`take_focus_request`].
     focus_requested: Option<Window>,
     /// Most recently focused or interacted-with mirror window.
     active_window: Option<Window>,
@@ -986,6 +988,8 @@ pub fn phase(window: &Window) -> Option<Phase> {
     state(|s| s.windows.get(window).map(|w| w.phase.clone()))
 }
 
+/// The app window to bring to the front, once: a notification of its app
+/// was clicked while it was open (#879).
 pub fn take_focus_request() -> Option<Window> {
     state(|s| s.focus_requested.take())
 }
@@ -1363,8 +1367,10 @@ pub fn start_app(device: DeviceId, app_key: String, label: String) {
     start_app_with_notification(device, app_key, label, None);
 }
 
-/// Opens one of the phone's apps in a window of its own from a notification,
-/// carrying the notification's key so the phone can open its deep link.
+/// Opens one of the phone's apps in a window of its own from one of its
+/// notifications (`notification_key`): on that notification's screen where
+/// the phone can, and in the app's window if it's open already, which comes
+/// to the front (#879).
 pub fn start_app_from_notification(
     device: DeviceId,
     app_key: String,
@@ -1384,21 +1390,14 @@ fn start_app_with_notification(
     let Some((raw_pkg, app_user)) = nectarlink_core::parse_app_key(&app_key) else { return };
     let pkg = raw_pkg.to_owned();
     let key = nectarlink_core::app_key(&pkg, app_user);
-    let mut notification_key = notification_key;
-    let focus = notification_key.is_some();
-    let (window, already_open) = state(|s| {
-        if let Some((&window, shown)) = s.windows.iter_mut().find(|(w, shown)| {
-            w.device == device
-                && shown.pkg.as_deref() == Some(key.as_str())
-                && matches!(shown.phase, Phase::Asking | Phase::Showing)
-        }) {
-            if focus {
-                s.focus_requested = Some(window);
-                if shown.phase == Phase::Asking {
-                    shown.pending_notification = notification_key.take();
-                }
+    let from_notification = notification_key.is_some();
+    let opened = state(|s| {
+        if let Some(open) = open_app_window(&mut s.windows, &device, &key, notification_key.clone()) {
+            // From a notification: the window comes to the front too.
+            if from_notification {
+                s.focus_requested = Some(open.0);
             }
-            return (window, true);
+            return Err(open);
         }
         record_recent(s, &device, &key);
         let ended = s
@@ -1419,17 +1418,20 @@ fn start_app_with_notification(
                 pending_notification: None,
             },
         );
-        (window, false)
+        Ok(window)
     });
-    if already_open {
-        if let Some(key) = notification_key {
-            open_notification_in_window(window, key);
+    let window = match opened {
+        Ok(window) => window,
+        Err((window, now)) => {
+            if let Some(notification) = now {
+                open_notification_in_window(window, notification);
+            }
+            if from_notification {
+                core_host::host().hub.changed(Changes::MIRROR);
+            }
+            return;
         }
-        if focus {
-            core_host::host().hub.changed(Changes::MIRROR);
-        }
-        return;
-    }
+    };
     let (stay_awake, screen_off) = app_power(&window);
     let relayed = on_relay(&device);
     let quality = crate::settings::mirror_quality().for_device(&device);
@@ -1450,6 +1452,29 @@ fn start_app_with_notification(
     );
 }
 
+/// The window of `key` on `device` that's open or opening, for a click that
+/// would open another. Clicked from a `notification` (#879), that opens in
+/// it: given back to send now when the window shows, or kept until it does
+/// while it's starting (the newest click wins).
+fn open_app_window(
+    windows: &mut HashMap<Window, Shown>,
+    device: &DeviceId,
+    key: &str,
+    notification: Option<String>,
+) -> Option<(Window, Option<String>)> {
+    let (&window, shown) = windows.iter_mut().find(|(w, shown)| {
+        w.device == *device
+            && shown.pkg.as_deref() == Some(key)
+            && matches!(shown.phase, Phase::Asking | Phase::Showing)
+    })?;
+    if shown.phase == Phase::Asking && notification.is_some() {
+        shown.pending_notification = notification;
+        return Some((window, None));
+    }
+    Some((window, notification))
+}
+
+/// Opens a clicked notification's screen (`key`) in its app's open window.
 fn open_notification_in_window(window: Window, key: String) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
@@ -3575,6 +3600,45 @@ mod tests {
         )));
         // A phone app before 0.1.7 never says so, and a phone not heard from yet has no state.
         assert!(!input_blocked(None));
+    }
+
+    #[test]
+    fn a_notification_for_an_open_app_window_opens_in_it() {
+        use super::{Phase, Shown, Window, open_app_window};
+        use nectarlink_core::DeviceId;
+        let device = DeviceId([5; 32]);
+        let chat = Window { device, session: 4 };
+        let mut windows = std::collections::HashMap::from([(
+            chat,
+            Shown {
+                phase: Phase::Asking,
+                app: Some("Chat".into()),
+                pkg: Some("com.example.chat".into()),
+                restarting: false,
+                pending_notification: None,
+            },
+        )]);
+        let mut open = |key: &str, notification: Option<&str>| {
+            open_app_window(&mut windows, &device, key, notification.map(str::to_owned))
+        };
+        // Another app, or another phone's: a window of its own.
+        assert_eq!(open("com.example.mail", Some("m")), None);
+        // From its icon: only the window it has.
+        assert_eq!(open("com.example.chat", None), Some((chat, None)));
+        // Still starting: kept for when it shows, the newest click winning.
+        assert_eq!(open("com.example.chat", Some("a")), Some((chat, None)));
+        assert_eq!(open("com.example.chat", Some("b")), Some((chat, None)));
+        assert_eq!(windows[&chat].pending_notification.as_deref(), Some("b"));
+        // Showing: sent at once.
+        windows.get_mut(&chat).unwrap().phase = Phase::Showing;
+        let mut open = |key: &str, notification: Option<&str>| {
+            open_app_window(&mut windows, &device, key, notification.map(str::to_owned))
+        };
+        assert_eq!(open("com.example.chat", Some("c")), Some((chat, Some("c".into()))));
+        // Ended: it opens again, with the notification in its start.
+        windows.get_mut(&chat).unwrap().phase = Phase::Ended(None);
+        assert_eq!(open_app_window(&mut windows, &device, "com.example.chat", Some("d".into())), None);
+        assert_eq!(open_app_window(&mut windows, &DeviceId([6; 32]), "com.example.chat", None), None);
     }
 
     #[test]

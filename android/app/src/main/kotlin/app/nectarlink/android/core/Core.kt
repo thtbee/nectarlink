@@ -3074,11 +3074,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY) &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                     context.packageManager.hasSystemFeature(PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS)) {
-                if (Elevated.supportsAppProfiles) {
-                    listOf("mirror.virtual_display", "mirror.app_profiles")
-                } else {
-                    listOf("mirror.virtual_display")
-                }
+                listOf("mirror.virtual_display") +
+                    (if (Elevated.supportsAppProfiles) listOf("mirror.app_profiles") else emptyList()) +
+                    // A clicked notification's own screen in its app's window (#879): from
+                    // Android 12, which says whether its intent starts an activity.
+                    (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf("mirror.notification_link") else emptyList())
             } else {
                 emptyList()
             }) +

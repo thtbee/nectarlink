@@ -10,123 +10,100 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NotificationDeepLinkTest {
-    @Test
-    fun firesMatchingActivityTargetWithDisplayOptions() {
-        var sentDisplay = -1
-        var sentBundle: Bundle? = null
-        val ok = NotificationDeepLink.openWith(
-            pkg = "com.example.chat",
-            key = "0|com.example.chat|42|null|1000",
-            displayId = 7,
-            lookup = {
-                NotificationDeepLink.Target(
-                    packageName = "com.example.chat",
-                    isActivity = true,
-                    send = { opts -> sentBundle = opts },
-                )
-            },
-            buildOptions = { id ->
-                sentDisplay = id
-                null
-            },
-        )
-        assertTrue(ok)
-        assertEquals(7, sentDisplay)
-        assertEquals(null, sentBundle)
-    }
+    private val chat = "com.example.chat"
+
+    private fun target(
+        packageName: String = chat,
+        creatorPackage: String? = chat,
+        isActivity: Boolean = true,
+        flags: Int = 0,
+        send: (Bundle?) -> Unit = {},
+    ) = NotificationDeepLink.Target(packageName, creatorPackage, isActivity, flags, send)
+
+    private fun open(
+        found: NotificationDeepLink.Target?,
+        displayId: Int = 7,
+        key: String = "0|com.example.chat|42|null|10123",
+        dismiss: (String) -> Unit = {},
+        buildOptions: (Int) -> Bundle? = { null },
+    ) = NotificationDeepLink.openWith(chat, key, displayId, { found }, dismiss, buildOptions)
 
     @Test
-    fun dismissesAutoCancelNotificationAfterSendingItsIntent() {
-        val calls = mutableListOf<String>()
-        assertTrue(NotificationDeepLink.openWith(
-            pkg = "com.example.chat",
-            key = "k",
-            displayId = 4,
-            lookup = {
-                NotificationDeepLink.Target("com.example.chat", true, Notification.FLAG_AUTO_CANCEL) {
-                    calls.add("sent")
-                }
-            },
-            dismiss = { calls.add("dismissed $it") },
-            buildOptions = { null },
-        ))
-        assertEquals(listOf("sent", "dismissed k"), calls)
-    }
-
-    @Test
-    fun keepsNotificationWithoutAutoCancelAfterSendingItsIntent() {
-        var dismissed = false
-        assertTrue(NotificationDeepLink.openWith(
-            pkg = "com.example.chat",
-            key = "k",
-            displayId = 4,
-            lookup = { NotificationDeepLink.Target("com.example.chat", true, Notification.FLAG_ONGOING_EVENT) {} },
-            dismiss = { dismissed = true },
-            buildOptions = { null },
-        ))
-        assertFalse(dismissed)
-    }
-
-    @Test
-    fun skipsInvalidDisplayOrEmptyKeyOrMissingNotification() {
-        var called = false
-        val lookup: (String) -> NotificationDeepLink.Target? = {
-            called = true
-            null
-        }
-        assertFalse(NotificationDeepLink.openWith("com.example.chat", "k", -1, lookup) { null })
-        assertFalse(NotificationDeepLink.openWith("com.example.chat", "", 3, lookup) { null })
-        assertFalse(called)
-        assertFalse(NotificationDeepLink.openWith("com.example.chat", "k", 3, lookup) { null })
-        assertTrue(called)
-    }
-
-    @Test
-    fun skipsMismatchedPackageOrNonActivityPendingIntent() {
+    fun sendsTheIntentWithTheWindowsDisplay() {
+        var display = -1
         var sent = false
-        val wrongPkg = NotificationDeepLink.openWith(
-            pkg = "com.example.chat",
-            key = "k",
-            displayId = 4,
-            lookup = {
-                NotificationDeepLink.Target("com.other.app", isActivity = true) { sent = true }
-            },
-            buildOptions = { null },
+        assertTrue(open(target(send = { sent = true }), buildOptions = { display = it; null }))
+        assertEquals(7, display)
+        assertTrue(sent)
+    }
+
+    @Test
+    fun neverOnThePhonesOwnScreen() {
+        var looked = false
+        val lookup: (String) -> NotificationDeepLink.Target? = { looked = true; target() }
+        assertFalse(NotificationDeepLink.openWith(chat, "k", 0, lookup) { null })
+        assertFalse(NotificationDeepLink.openWith(chat, "k", -1, lookup) { null })
+        assertFalse(NotificationDeepLink.openWith(chat, "", 7, lookup) { null })
+        assertFalse(looked)
+    }
+
+    @Test
+    fun clearsAnAutoCancelNotificationOnceOpened() {
+        val calls = mutableListOf<String>()
+        assertTrue(
+            open(
+                target(flags = Notification.FLAG_AUTO_CANCEL, send = { calls.add("sent") }),
+                key = "k",
+                dismiss = { calls.add("cleared $it") },
+            ),
         )
-        val nonActivity = NotificationDeepLink.openWith(
-            pkg = "com.example.chat",
-            key = "k",
-            displayId = 4,
-            lookup = {
-                NotificationDeepLink.Target("com.example.chat", isActivity = false) { sent = true }
-            },
-            buildOptions = { null },
+        assertEquals(listOf("sent", "cleared k"), calls)
+    }
+
+    @Test
+    fun keepsANotificationATapWouldKeep() {
+        var cleared = false
+        assertTrue(open(target(flags = Notification.FLAG_ONGOING_EVENT), dismiss = { cleared = true }))
+        assertFalse(cleared)
+    }
+
+    @Test
+    fun aClearThatFailsStillOpened() {
+        assertTrue(
+            open(target(flags = Notification.FLAG_AUTO_CANCEL), dismiss = { throw SecurityException("listener gone") }),
         )
-        assertFalse(wrongPkg)
-        assertFalse(nonActivity)
+    }
+
+    @Test
+    fun nothingWhenTheNotificationIsGone() {
+        assertFalse(open(null))
+    }
+
+    @Test
+    fun onlyTheWindowsOwnAppsActivity() {
+        var sent = false
+        val send: (Bundle?) -> Unit = { sent = true }
+        assertFalse("another app's notification", open(target(packageName = "com.other.app", send = send)))
+        assertFalse("an intent another app made", open(target(creatorPackage = "com.other.app", send = send)))
+        assertFalse("no maker known", open(target(creatorPackage = null, send = send)))
+        assertFalse("a broadcast or service", open(target(isActivity = false, send = send)))
         assertFalse(sent)
     }
 
     @Test
-    fun fallsBackCleanlyWhenPendingIntentIsCanceledOrBlocked() {
-        var dismissed = false
-        for (ex in listOf(
-            PendingIntent.CanceledException("expired"),
-            SecurityException("oem app lock"),
-            IllegalStateException("background launch restricted"),
+    fun staysAsItIsWhenAndroidRefuses() {
+        var cleared = false
+        for (refusal in listOf(
+            PendingIntent.CanceledException("cancelled"),
+            SecurityException("not allowed on that display"),
+            IllegalStateException("background start refused"),
         )) {
-            val ok = NotificationDeepLink.openWith(
-                pkg = "com.example.chat",
-                key = "k",
-                displayId = 5,
-                lookup = {
-                    NotificationDeepLink.Target("com.example.chat", true, Notification.FLAG_AUTO_CANCEL) { throw ex }
-                },
-                dismiss = { dismissed = true },
-                buildOptions = { null },
+            val opened = open(
+                target(flags = Notification.FLAG_AUTO_CANCEL, send = { throw refusal }),
+                dismiss = { cleared = true },
             )
-            assertFalse("expected graceful fallback for ${ex::class.simpleName}", ok)
+            assertFalse("${refusal::class.simpleName}", opened)
         }
-        assertFalse(dismissed)
+        assertFalse("the notification stays when it didn't open", cleared)
     }
 }

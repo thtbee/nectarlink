@@ -173,6 +173,13 @@ fn pc_sound_if_offered(mut options: MirrorStart, offered: bool) -> MirrorStart {
     options
 }
 
+/// The notification that opened an app window goes only to a phone that
+/// opens its screen there ([`mirror::NOTIFICATION_LINK`], #879); without it
+/// the app opens as it would from its icon.
+fn without_unoffered_notification(options: MirrorStart, offered: bool) -> MirrorStart {
+    if offered { options } else { MirrorStart { notification_key: None, ..options } }
+}
+
 pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorStart) -> Result<()> {
     let desktop = is_local_desktop(shared);
     // A phone asking a PC for its screen: with its sound only if the PC sends it.
@@ -181,6 +188,11 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
     } else {
         pc_sound_if_offered(options, peer_offers(shared, &session.peer, mirror::CAPTURE_SOUND))
     };
+    // The app opens all the same on a phone that can't open the notification's screen.
+    let options = without_unoffered_notification(
+        options,
+        peer_offers(shared, &session.peer, mirror::NOTIFICATION_LINK),
+    );
     let allowed = if desktop {
         shared.toggle_on(&session.peer, TOGGLE)
     } else {
@@ -284,7 +296,8 @@ pub(crate) async fn request_keyframe(session: &Session, mirroring: u32) {
     }
 }
 
-/// Opens a notification in an app window that is already streaming.
+/// Opens a notification's screen (`key`) in the phone's app window
+/// `mirroring`, which is already open (#879). Not answered.
 pub(crate) async fn open_notification(
     shared: &Shared,
     session: &Session,
@@ -296,7 +309,11 @@ pub(crate) async fn open_notification(
     }
     let msg = MirrorOpenNotification { session: mirroring, key };
     if !msg.is_valid() {
-        return Err(Error::Protocol("invalid mirrored notification request".into()));
+        return Err(Error::Protocol("invalid notification to open".into()));
+    }
+    // A phone from before it would only answer that it doesn't know it.
+    if !peer_offers(shared, &session.peer, mirror::NOTIFICATION_LINK) {
+        return Err(Error::Unsupported);
     }
     session.send(Envelope::new(types::MIRROR_OPEN_NOTIFICATION, &msg)?).await
 }
@@ -732,6 +749,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else {
                 options
             };
+            let options = without_unoffered_notification(options, shared.we_offer(mirror::NOTIFICATION_LINK));
             let needs = if desktop && options.window.is_some() {
                 mirror::WINDOWS
             } else if options.sound_only {
@@ -847,9 +865,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             let request: MirrorOpenNotification = env.body()?;
             if request.is_valid()
                 && shared.toggle_on(&peer, TOGGLE)
-                && shared.we_offer(mirror::VIRTUAL_DISPLAY)
+                && shared.we_offer(mirror::NOTIFICATION_LINK)
             {
-                platform.mirror_open_notification(&peer, request.session, &request.key);
+                let MirrorOpenNotification { session: mirroring, key } = request;
+                tokio::task::spawn_blocking(move || {
+                    platform.mirror_open_notification(&peer, mirroring, &key)
+                });
             }
         }
         types::MIRROR_RESIZE => {
@@ -1776,6 +1797,21 @@ mod tests {
         assert!(pc_sound_if_offered(sound_only, false).audio);
         let app = MirrorStart { app: Some("com.example".into()), session: 3, ..screen_view(true) };
         assert!(pc_sound_if_offered(app, false).audio);
+    }
+
+    #[test]
+    fn a_notification_goes_with_its_app_only_to_a_phone_that_opens_it() {
+        let app = MirrorStart {
+            app: Some("com.example.chat".into()),
+            session: 3,
+            notification_key: Some("0|com.example.chat|42|null|10123".into()),
+            ..screen_view(false)
+        };
+        assert_eq!(without_unoffered_notification(app.clone(), true), app);
+        // A phone from before it opens the app as from its icon.
+        let older = without_unoffered_notification(app.clone(), false);
+        assert_eq!(older.notification_key, None);
+        assert_eq!(MirrorStart { notification_key: app.notification_key.clone(), ..older }, app);
     }
 
     #[test]

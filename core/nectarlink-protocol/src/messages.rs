@@ -171,6 +171,8 @@ pub mod types {
     /// if its user had turned it on; answered `ok`.
     pub const MIRROR_LISTEN_ASK: &str = "mirror.listen.ask";
     pub const MIRROR_KEYFRAME: &str = "mirror.keyframe";
+    /// PC → phone: open a notification's screen in an app window that's
+    /// already open (`mirror::NOTIFICATION_LINK`); not answered.
     pub const MIRROR_OPEN_NOTIFICATION: &str = "mirror.open_notification";
     pub const MIRROR_RESIZE: &str = "mirror.resize";
     pub const MIRROR_INPUT: &str = "mirror.input";
@@ -1663,6 +1665,11 @@ pub mod mirror {
     /// Offered by phones that run an app on a display of its own, shown in
     /// a window of its own (Elevated).
     pub const VIRTUAL_DISPLAY: &str = "mirror.virtual_display";
+    /// Offered with [`VIRTUAL_DISPLAY`] by phones that open a notification's
+    /// own screen in an app window: `notification_key` on `mirror.start` and
+    /// `mirror.open_notification` (#879). A PC sends neither to a phone
+    /// without it.
+    pub const NOTIFICATION_LINK: &str = "mirror.notification_link";
     /// Offered by both devices that distinguish secondary Android app profiles
     /// (`user_id` and `profile_kind` on `mirror.apps`, `app_user` on `mirror.start`).
     pub const APP_PROFILES: &str = "mirror.app_profiles";
@@ -1879,9 +1886,11 @@ pub struct MirrorStart {
     /// instead (#1061). Phones from before it ignore it and may still ask.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub no_prompt: bool,
-    /// Notification key (Android `StatusBarNotification.key`) that triggered
-    /// opening [`MirrorStart::app`], so the phone can fire its `contentIntent`
-    /// into the mirrored virtual display instead of only the launcher activity.
+    /// The notification (its Android `StatusBarNotification.key`) whose
+    /// click opened [`MirrorStart::app`]: the phone opens its screen in the
+    /// window once the app is there, or leaves the app as it starts (#879).
+    /// Only with `app`, and only to a phone offering
+    /// [`mirror::NOTIFICATION_LINK`]; others ignore it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notification_key: Option<String>,
 }
@@ -2094,13 +2103,15 @@ impl MirrorWindows {
     }
 }
 
-/// Body of `mirror.open_notification`: open a notification in an existing app window.
-#[derive(Clone, Serialize, Deserialize)]
+/// Body of `mirror.open_notification`: open the screen of a notification
+/// (its `StatusBarNotification.key`) in the app window `session` (#879).
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorOpenNotification {
     pub session: u32,
     pub key: String,
 }
 
+// Without the key: a notification's tag can name the person it's about.
 impl std::fmt::Debug for MirrorOpenNotification {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("MirrorOpenNotification").field("session", &self.session).finish_non_exhaustive()
@@ -2108,6 +2119,7 @@ impl std::fmt::Debug for MirrorOpenNotification {
 }
 
 impl MirrorOpenNotification {
+    /// An app window (never the phone's screen) and a key of a sensible size.
     pub fn is_valid(&self) -> bool {
         self.session != mirror::SCREEN && (1..=notify_limits::KEY_BYTES).contains(&self.key.len())
     }
@@ -8851,6 +8863,19 @@ name"
         let decoded: MirrorStart = ciborium::from_reader(legacy_bytes.as_slice()).unwrap();
         assert_eq!(decoded.notification_key, None);
         assert!(decoded.is_valid());
+
+        // The same for a window that's already open, which only an app window has.
+        let open = MirrorOpenNotification { session: 2, key: "0|com.example.chat|42|null|1000".into() };
+        assert!(open.is_valid());
+        assert!(!MirrorOpenNotification { session: mirror::SCREEN, ..open.clone() }.is_valid());
+        assert!(!MirrorOpenNotification { key: String::new(), ..open.clone() }.is_valid());
+        assert!(
+            !MirrorOpenNotification { key: "k".repeat(notify_limits::KEY_BYTES + 1), ..open.clone() }
+                .is_valid()
+        );
+        let env = crate::Envelope::new(types::MIRROR_OPEN_NOTIFICATION, &open).unwrap();
+        assert_eq!(env.body::<MirrorOpenNotification>().unwrap(), open);
+        assert!(!format!("{open:?}").contains("example"), "the key stays out of logs");
 
         assert_eq!(app_key("com.example.chat", None), "com.example.chat");
         assert_eq!(app_key("com.example.chat", Some(0)), "com.example.chat");

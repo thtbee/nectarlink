@@ -61,7 +61,8 @@ pub mod qobject {
     impl cxx_qt::Initialize for Mirror {}
 
     unsafe extern "RustQt" {
-        /// Brings an existing mirrored app window forward.
+        /// A notification was clicked for an app whose window (`key`) is
+        /// open: bring it to the front (#879).
         #[qsignal]
         #[cxx_name = "focusRequested"]
         fn focus_requested(self: Pin<&mut Mirror>, key: QString);
@@ -73,8 +74,9 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "startApp"]
         fn start_app(self: &Mirror, device: &QString, pkg: &QString, label: &QString);
-        /// Opens one of a phone's apps in a window of its own from a notification,
-        /// carrying the notification's key so the phone can open its deep link.
+        /// Opens one of a phone's apps in a window of its own from one of its
+        /// notifications (`notification_key`), on that notification's screen
+        /// where the phone can (#879).
         #[qinvokable]
         #[cxx_name = "startAppFromNotification"]
         fn start_app_from_notification(

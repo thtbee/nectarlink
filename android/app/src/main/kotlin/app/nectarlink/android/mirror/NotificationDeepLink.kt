@@ -6,56 +6,69 @@ import android.app.PendingIntent
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
-import android.os.Process
 import android.util.Log
+import android.view.Display
+import androidx.annotation.RequiresApi
 import app.nectarlink.android.notifications.ActionStarts
 import app.nectarlink.android.notifications.NotificationListener
 
 /**
- * Fires a notification's `contentIntent` into a mirrored app's virtual display
- * so tapping a notification on the PC lands inside that conversation/screen
- * instead of the app's launcher home.
+ * Opens a notification clicked on a PC in its app's window (#879): sends
+ * its content intent to the window's display, as a tap on the phone sends
+ * it to the phone's screen, so the window lands on the conversation or
+ * screen the notification is about.
  *
- * Always best-effort: if the notification was dismissed, its `PendingIntent`
- * is null/non-activity/canceled, or an OEM app lock / background-start policy
- * blocks virtual-display launch, it returns false and leaves the launcher
- * activity already running on the virtual display.
+ * Only an activity intent the window's own app made, for a notification of
+ * that app and user, on Android 12+ (where Android says what an intent
+ * starts), and never on the phone's own screen. When it can't (the
+ * notification is gone, its intent was cancelled, Android refuses that
+ * display), the window stays on the app as it is.
  */
 internal object NotificationDeepLink {
     private const val TAG = "NotificationDeepLink"
 
+    /** What [openWith] needs of a notification in the shade. */
     internal data class Target(
+        /** The app that posted it. */
         val packageName: String,
+        /** The app that made its content intent. */
+        val creatorPackage: String?,
+        /** Whether its content intent starts an activity. */
         val isActivity: Boolean,
+        /** `Notification.flags`. */
         val flags: Int = 0,
+        /** Sends its content intent with these activity options. */
         val send: (Bundle?) -> Unit,
     )
 
+    /**
+     * Opens the notification [key] on [displayId], the window of [pkg] for
+     * Android user [userId]; true if its intent went.
+     */
     fun open(context: Context, pkg: String, userId: Int, key: String, displayId: Int): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
         val listener = NotificationListener.instance ?: return false
         return openWith(
             pkg = pkg,
             key = key,
             displayId = displayId,
-            lookup = { lookupKey ->
-                val sbn = listener.find(lookupKey) ?: return@openWith null
-                val matchesUser = if (userId == 0) {
-                    sbn.user == Process.myUserHandle()
-                } else {
-                    AppWindows.userIdOf(sbn.user) == userId
-                }
-                if (!matchesUser) return@openWith null
-                val intent = sbn.notification.contentIntent ?: return@openWith null
-                val isActivity = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || intent.isActivity
-                Target(
-                    packageName = sbn.packageName,
-                    isActivity = isActivity,
-                    flags = sbn.notification.flags,
-                    send = { options -> intent.send(context, 0, null, null, null, null, options) },
-                )
-            },
+            lookup = { lookup(context, listener, userId, it) },
             dismiss = listener::dismiss,
-            buildOptions = { id -> ActionStarts.options(id) },
+            buildOptions = { ActionStarts.options(it) },
+        )
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun lookup(context: Context, listener: NotificationListener, userId: Int, key: String): Target? {
+        val sbn = listener.find(key) ?: return null
+        if (AppWindows.userIdOf(sbn.user) != userId) return null
+        val intent = sbn.notification.contentIntent ?: return null
+        return Target(
+            packageName = sbn.packageName,
+            creatorPackage = intent.creatorPackage,
+            isActivity = intent.isActivity,
+            flags = sbn.notification.flags,
+            send = { options -> intent.send(context, 0, null, null, null, null, options) },
         )
     }
 
@@ -67,24 +80,26 @@ internal object NotificationDeepLink {
         dismiss: (String) -> Unit = {},
         buildOptions: (Int) -> Bundle?,
     ): Boolean {
-        if (displayId < 0 || key.isEmpty()) return false
+        // Never the phone's own screen: the phone stays as it was.
+        if (displayId <= Display.DEFAULT_DISPLAY || key.isEmpty()) return false
         val target = lookup(key) ?: return false
-        if (target.packageName != pkg || !target.isActivity) return false
-        val options = buildOptions(displayId)
+        if (target.packageName != pkg || target.creatorPackage != pkg || !target.isActivity) return false
         try {
-            target.send(options)
+            target.send(buildOptions(displayId))
         } catch (_: PendingIntent.CanceledException) {
-            runCatching { Log.d(TAG, "notification target expired") }
+            runCatching { Log.d(TAG, "the notification's intent was cancelled") }
             return false
         } catch (_: RuntimeException) {
-            runCatching { Log.d(TAG, "notification target failed to open") }
+            // Android refused the display (SecurityException) or the start.
+            runCatching { Log.d(TAG, "the notification's screen couldn't open in its window") }
             return false
         }
-        if ((target.flags and Notification.FLAG_AUTO_CANCEL) != 0) {
+        // As a tap on the phone would: an auto-cancel notification goes once opened.
+        if (target.flags and Notification.FLAG_AUTO_CANCEL != 0) {
             try {
                 dismiss(key)
             } catch (_: RuntimeException) {
-                runCatching { Log.d(TAG, "opened notification could not be dismissed") }
+                runCatching { Log.d(TAG, "the opened notification couldn't be cleared") }
             }
         }
         return true

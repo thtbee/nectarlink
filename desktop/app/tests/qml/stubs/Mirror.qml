@@ -39,7 +39,7 @@ QtObject {
     }
 
     function startApp(device, app, label) {
-        startedApps = startedApps.concat([{ device: device, app: app, label: label }])
+        startedApps = startedApps.concat([{ device: device, app: app, label: label, notificationKey: "" }])
     }
     function loadApps(device) { loadedApps = loadedApps.concat([device]) }
     function manageApp(device, pkg, label, action) {
@@ -56,7 +56,7 @@ QtObject {
     function addAppShortcut(device, key, label) {}
     function removeAppShortcut(device, key, label) {}
     function startAppFromNotification(device, app, label, notificationKey) {
-        startApp(device, app, label)
+        startedApps = startedApps.concat([{ device: device, app: app, label: label, notificationKey: notificationKey }])
     }
     function resize(key, w, h) { lastResize = { width: w, height: h } }
     function press(key, what) { presses = presses.concat([what]) }
