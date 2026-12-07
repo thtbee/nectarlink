@@ -118,26 +118,36 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Whether a phone is set beside the PC (the edge-drop worker runs for it).
 pub(super) fn is_configured() -> bool {
     lock(&TARGET).is_some()
 }
 
+/// The phone or tablet beside the PC, while files dropped at its edge can
+/// go to it: it's online and the mouse is on the PC. Not a PC beside this
+/// one, which has no Share sheet, and not an offline phone, whose Share
+/// sheet would open whenever the queued files reached it.
 pub(super) fn phone_drop_target() -> Option<(DeviceId, Side)> {
     let target = (*lock(&TARGET))?;
     if ON_PHONE.load(Ordering::Acquire) || pc_has_the_mouse().is_some() {
         return None;
     }
-    use nectarlink_core::DeviceKind;
+    use nectarlink_core::{DeviceKind, LinkState};
     crate::core_host::try_host()?
         .hub
         .read(|s| {
-            s.devices
-                .iter()
-                .any(|d| d.id == target.0 && matches!(d.info.kind, DeviceKind::Phone | DeviceKind::Tablet))
+            s.devices.iter().any(|d| {
+                d.id == target.0
+                    && matches!(d.info.kind, DeviceKind::Phone | DeviceKind::Tablet)
+                    && matches!(d.link, LinkState::Online { .. })
+            })
         })
         .then_some(target)
 }
 
+/// Hands files dropped at the phone's edge to the flow for `target`, which
+/// sends them for the Share sheet and the mouse over at (`x`, `y`). False
+/// when that phone isn't beside the PC any more.
 pub(super) fn queue_file_drop(target: (DeviceId, Side), x: i32, y: i32, paths: Vec<PathBuf>) -> bool {
     if phone_drop_target() != Some(target) {
         return false;
@@ -207,15 +217,33 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
     }
 }
 
-fn hook_thread(ready: mpsc::SyncSender<Option<u32>>) {
+/// The mouse buttons physically down now, in `HELD_BUTTONS`' bits.
+fn buttons_down() -> u8 {
     // SAFETY: these calls just read the buttons' physical state.
-    let held = unsafe {
+    unsafe {
         [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2]
             .into_iter()
             .enumerate()
             .fold(0, |held, (i, key)| held | (u8::from(GetAsyncKeyState(i32::from(key.0)) < 0) << i))
-    };
-    HELD_BUTTONS.store(held, Ordering::Relaxed);
+    }
+}
+
+/// Whether a PC mouse button is held. The hooks miss a button going up on
+/// a secure desktop (UAC, Ctrl+Alt+Del); with none down any more, what they
+/// hold is cleared, so a lost release can't keep the mouse on the PC.
+fn buttons_held() -> bool {
+    if HELD_BUTTONS.load(Ordering::Relaxed) == 0 {
+        return false;
+    }
+    if buttons_down() == 0 {
+        HELD_BUTTONS.store(0, Ordering::Relaxed);
+        return false;
+    }
+    true
+}
+
+fn hook_thread(ready: mpsc::SyncSender<Option<u32>>) {
+    HELD_BUTTONS.store(buttons_down(), Ordering::Relaxed);
     // SAFETY: plain thread-wide low-level hooks with procedures that live
     // for the whole program; removed before the thread ends.
     let hooks = unsafe {
@@ -585,6 +613,8 @@ impl Flow {
             (State::Watching(watch), Event::Moved(x, y, can_push)) => {
                 if !can_push {
                     watch.clear_push();
+                    // Clears a release the hooks missed, for the next move.
+                    let _ = buttons_held();
                     return;
                 }
                 if watch.moved(x, y, desktop()) {
@@ -594,7 +624,7 @@ impl Flow {
                         return;
                     }
                     tracing::debug!(x, y, "the mouse pushed against the edge facing the phone");
-                    if HELD_BUTTONS.load(Ordering::Relaxed) == 0 {
+                    if !buttons_held() {
                         self.go_over(x, y);
                     }
                 }
@@ -608,7 +638,7 @@ impl Flow {
             }
             (State::Entering { at, y }, Event::Entered(Ok(screen))) => {
                 // A new local gesture can begin while the phone answers.
-                if HELD_BUTTONS.load(Ordering::Relaxed) != 0 || pc_has_the_mouse().is_some() {
+                if buttons_held() || pc_has_the_mouse().is_some() {
                     let _ = sender(self.device, self.handoff).send(Out::Leave);
                     self.come_back(None, "a local drag began");
                     return;
