@@ -19,6 +19,16 @@
 //!   Now playing, Play or pause) is never undone by the click that made it a
 //!   double-click, whether or not the tray reports double-clicks.
 //!
+//! Windows 11's taskbar was seen running a middle double-click's single
+//! action (#1157): its tray doesn't report every press of a quick pair of
+//! middle-clicks. So after a middle-click that waits, the Windows trays also
+//! look at the middle button themselves for the double-click time
+//! ([`SecondPress`]), and a second press there, close to the first, is the
+//! middle double-click. A double-click the tray reports with no left-click
+//! before it, just after a middle-click, is taken as the middle one too. The
+//! late reports of a double-click's second press are all ignored for the
+//! double-click time after it ran, however many come.
+//!
 //! A dispatcher only holds the timing of the clicks it was given, so another
 //! tray icon (#911) gets its own [`Dispatcher`] and its own [`Actions`]: the
 //! media icon's are its own choices of the same [`TrayClickAction`]s (#1100),
@@ -48,6 +58,19 @@ pub enum Click {
     /// Only Windows reports one; elsewhere it's two quick middle-clicks.
     #[cfg_attr(not(windows), allow(dead_code))]
     MiddleDouble,
+}
+
+impl Click {
+    /// The click's name in the log.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn name(self) -> &'static str {
+        match self {
+            Click::Left => "left",
+            Click::Double => "double",
+            Click::Middle => "middle",
+            Click::MiddleDouble => "middle_double",
+        }
+    }
 }
 
 /// What one button's click and double-click are set to do.
@@ -148,9 +171,11 @@ struct Button {
     pending: Option<Instant>,
     /// The last click that ran at once, while a double-click does nothing else.
     last_single: Option<Instant>,
-    /// A double-click just ran: the system's late report of its second press
-    /// is ignored until then.
+    /// A double-click just ran: the system's late reports of its second press
+    /// are ignored until then.
     swallow_until: Option<Instant>,
+    /// When the system last reported a click of this button, ignored or not.
+    last_press: Option<Instant>,
 }
 
 impl Button {
@@ -170,8 +195,20 @@ impl Button {
         self.pending.map(|at| interval.saturating_sub(now.saturating_duration_since(at)))
     }
 
+    /// Whether a report comes within the double-click time after a
+    /// double-click ran: one of its second press, however many the system
+    /// sends (the second press as a click, as a double-click, or both, and
+    /// the press [`SecondPress`] saw).
     fn swallowed(&mut self, now: Instant) -> bool {
-        self.swallow_until.take().is_some_and(|until| now < until)
+        if self.swallow_until.is_some_and(|until| now < until) {
+            return true;
+        }
+        self.swallow_until = None;
+        false
+    }
+
+    fn pressed_within(&self, interval: Duration, now: Instant) -> bool {
+        self.last_press.is_some_and(|at| now.saturating_duration_since(at) < interval)
     }
 
     fn single<A: ClickAction>(
@@ -181,6 +218,7 @@ impl Button {
         now: Instant,
         out: &mut Outcome<A>,
     ) {
+        self.last_press = Some(now);
         if self.swallowed(now) {
             return;
         }
@@ -242,6 +280,14 @@ impl Dispatcher {
         let mut out = self.expire(actions, interval, now);
         match click {
             Click::Left => self.left.single(actions.left, interval, now, &mut out),
+            // A double-click with no left-click before it, just after a
+            // middle-click: a tray that doesn't say which button's
+            // double-click it is.
+            Click::Double
+                if !self.left.pressed_within(interval, now) && self.middle.pressed_within(interval, now) =>
+            {
+                self.middle.double(actions.middle, interval, now, &mut out)
+            }
             Click::Double => self.left.double(actions.left, interval, now, &mut out),
             Click::Middle => self.middle.single(actions.middle, interval, now, &mut out),
             Click::MiddleDouble => self.middle.double(actions.middle, interval, now, &mut out),
@@ -279,6 +325,13 @@ impl Dispatcher {
         out
     }
 
+    /// Whether a middle-click waits to see if a second one follows, which the
+    /// Windows trays then look for themselves ([`SecondPress`]).
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn middle_waiting(&self) -> bool {
+        self.middle.pending.is_some()
+    }
+
     /// How long until the next waiting click runs, if one is waiting.
     pub fn wait(&self, interval: Duration, now: Instant) -> Option<Duration> {
         match (self.left.wait(interval, now), self.middle.wait(interval, now)) {
@@ -308,6 +361,83 @@ impl Dispatcher {
         }
         out
     }
+}
+
+/// The mouse's middle button and pointer, as one look at them saw them.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mouse {
+    /// The button is down now.
+    pub down: bool,
+    /// The system saw it go down since the last look, even if it's up again.
+    pub pressed: bool,
+    /// The pointer, in screen pixels.
+    pub at: (i32, i32),
+}
+
+/// What a look for a middle double-click's second press found.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    /// The button went down again close to the first click: the double-click.
+    Pressed,
+    /// Nothing yet: look again.
+    Waiting,
+    /// The double-click time is up, or the second press was too far away:
+    /// stop looking.
+    Over,
+}
+
+/// Looks for the second press of a middle double-click the tray may not
+/// report (#1157), from the first click until the double-click time is up,
+/// the way the system tells a double-click: the button goes down again
+/// within the double-click time and inside the double-click rectangle,
+/// centred on where the first click was.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, Clone, Copy)]
+pub struct SecondPress {
+    since: Instant,
+    at: (i32, i32),
+    was_down: bool,
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl SecondPress {
+    /// Starts looking as the first click is reported. A button still down
+    /// then is the first press: only going down again counts. `mouse.pressed`
+    /// is about the first press too, and is left out.
+    pub fn start(mouse: Mouse, now: Instant) -> SecondPress {
+        SecondPress { since: now, at: mouse.at, was_down: mouse.down }
+    }
+
+    /// One look. `slop` is the double-click rectangle's width and height.
+    pub fn look(&mut self, mouse: Mouse, now: Instant, interval: Duration, slop: (i32, i32)) -> Look {
+        if now.saturating_duration_since(self.since) >= interval {
+            return Look::Over;
+        }
+        let went_down = (mouse.down && !self.was_down) || mouse.pressed;
+        self.was_down = mouse.down;
+        if !went_down {
+            return Look::Waiting;
+        }
+        let near = |a: i32, b: i32, room: i32| a.abs_diff(b) <= room.max(0).unsigned_abs() / 2;
+        if near(mouse.at.0, self.at.0, slop.0) && near(mouse.at.1, self.at.1, slop.1) {
+            Look::Pressed
+        } else {
+            Look::Over
+        }
+    }
+}
+
+/// Writes a click on a tray icon to the detailed log: which icon
+/// (`"main"` or `"media"`), which click (a [`Click::name`], `"key"`,
+/// `"timer"` or `"second_press"`), what it ran and whether a click now
+/// waits. Only the actions' names, nothing about what plays.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn log(icon: &'static str, click: &'static str, outcome: &Outcome) {
+    let ran: Vec<&str> = outcome.run.iter().map(|a| a.key()).collect();
+    let ran = if ran.is_empty() { "nothing".to_owned() } else { ran.join("+") };
+    tracing::debug!(trigger = icon, kind = click, state = %ran, waits = outcome.wait.is_some(), "tray click");
 }
 
 #[cfg(test)]
@@ -606,5 +736,103 @@ mod tests {
         assert!(d.click(Click::Left, a, T, t0).run.is_empty());
         assert_eq!(d.click(Click::Left, a, T, ms(t0, 200)).run, vec![Media::Previous]);
         assert_eq!(d.click(Click::Middle, a, T, ms(t0, 900)), Outcome::default());
+    }
+
+    #[test]
+    fn a_middle_double_click_the_tray_half_reports_still_runs_once() {
+        // Windows 11 (#1157): only the first middle-click comes from the tray;
+        // the tray's own look at the button reports the second press.
+        let a = middle(A::Open, A::Open, A::Next, A::Previous);
+        let t0 = Instant::now();
+        let mut d = Dispatcher::default();
+        assert_eq!(d.click(Click::Middle, a, T, t0), Outcome { run: vec![], wait: Some(T) });
+        assert!(d.middle_waiting(), "the tray looks for the second press now");
+        assert_eq!(d.click(Click::MiddleDouble, a, T, ms(t0, 180)).run, runs(&[A::Previous]));
+        assert!(!d.middle_waiting());
+        // The tray's late reports of that press, as a click and as a
+        // double-click, all belong to it.
+        assert_eq!(d.click(Click::MiddleDouble, a, T, ms(t0, 185)), Outcome::default());
+        assert_eq!(d.click(Click::Middle, a, T, ms(t0, 260)), Outcome::default());
+        assert_eq!(d.timer(a, T, ms(t0, 900)), Outcome::default(), "the single click never runs");
+        // A middle-click after the double-click time waits again.
+        assert_eq!(d.click(Click::Middle, a, T, ms(t0, 1500)), Outcome { run: vec![], wait: Some(T) });
+        assert_eq!(d.timer(a, T, ms(t0, 2000)).run, runs(&[A::Next]));
+    }
+
+    #[test]
+    fn every_late_report_of_a_double_clicks_second_press_is_ignored() {
+        let a = actions(A::Flyout, A::Open);
+        let t0 = Instant::now();
+        let mut d = Dispatcher::default();
+        d.click(Click::Left, a, T, t0);
+        assert_eq!(d.click(Click::Double, a, T, ms(t0, 150)).run, runs(&[A::Open]));
+        for at in [200, 210, 220] {
+            assert_eq!(d.click(Click::Left, a, T, ms(t0, at)), Outcome::default(), "{at}");
+        }
+        assert_eq!(d.click(Click::Double, a, T, ms(t0, 230)), Outcome::default());
+        assert_eq!(d.timer(a, T, ms(t0, 800)), Outcome::default());
+        // Past the double-click time it's a new click.
+        assert_eq!(d.click(Click::Left, a, T, ms(t0, 900)), Outcome { run: vec![], wait: Some(T) });
+    }
+
+    #[test]
+    fn a_double_click_with_no_left_click_before_it_is_the_middle_ones() {
+        let a = middle(A::Shelf, A::Open, A::Next, A::Previous);
+        let t0 = Instant::now();
+        let mut d = Dispatcher::default();
+        // A tray that reports the second middle press as a plain double-click.
+        assert!(d.click(Click::Middle, a, T, t0).run.is_empty());
+        assert_eq!(d.click(Click::Double, a, T, ms(t0, 200)).run, runs(&[A::Previous]));
+        assert_eq!(d.timer(a, T, ms(t0, 900)), Outcome::default());
+        // A left double-click is still the left one.
+        assert!(d.click(Click::Left, a, T, ms(t0, 2000)).run.is_empty());
+        assert_eq!(d.click(Click::Double, a, T, ms(t0, 2150)).run, runs(&[A::Open]));
+        // Even right after a middle-click, which then runs on its own.
+        assert!(d.click(Click::Middle, a, T, ms(t0, 4000)).run.is_empty());
+        assert!(d.click(Click::Left, a, T, ms(t0, 4100)).run.is_empty());
+        assert_eq!(d.click(Click::Double, a, T, ms(t0, 4200)).run, runs(&[A::Open]));
+        assert_eq!(d.timer(a, T, ms(t0, 4600)).run, runs(&[A::Next]));
+    }
+
+    const SLOP: (i32, i32) = (4, 4);
+
+    fn mouse(down: bool, pressed: bool, x: i32, y: i32) -> Mouse {
+        Mouse { down, pressed, at: (x, y) }
+    }
+
+    #[test]
+    fn the_second_press_is_the_button_going_down_again_where_the_first_was() {
+        let t0 = Instant::now();
+        let mut look = SecondPress::start(mouse(false, true, 100, 100), t0);
+        // The first press's own "pressed since" is left out.
+        assert_eq!(look.look(mouse(false, false, 100, 100), ms(t0, 10), T, SLOP), Look::Waiting);
+        assert_eq!(look.look(mouse(true, false, 101, 98), ms(t0, 190), T, SLOP), Look::Pressed);
+
+        // Too far from the first click: not a double-click.
+        let mut look = SecondPress::start(mouse(false, false, 100, 100), t0);
+        assert_eq!(look.look(mouse(true, false, 103, 100), ms(t0, 190), T, SLOP), Look::Over);
+
+        // Nothing within the double-click time.
+        let mut look = SecondPress::start(mouse(false, false, 100, 100), t0);
+        assert_eq!(look.look(mouse(false, false, 100, 100), ms(t0, 499), T, SLOP), Look::Waiting);
+        assert_eq!(look.look(mouse(true, false, 100, 100), ms(t0, 500), T, SLOP), Look::Over);
+    }
+
+    #[test]
+    fn a_button_still_down_at_the_start_must_come_up_first() {
+        let t0 = Instant::now();
+        let mut look = SecondPress::start(mouse(true, false, 50, 50), t0);
+        assert_eq!(look.look(mouse(true, false, 50, 50), ms(t0, 10), T, SLOP), Look::Waiting);
+        assert_eq!(look.look(mouse(false, false, 50, 50), ms(t0, 60), T, SLOP), Look::Waiting);
+        assert_eq!(look.look(mouse(true, false, 50, 51), ms(t0, 200), T, SLOP), Look::Pressed);
+    }
+
+    #[test]
+    fn a_press_quicker_than_the_looks_still_counts() {
+        // Down and up again between two looks: the system still says it went down.
+        let t0 = Instant::now();
+        let mut look = SecondPress::start(mouse(false, false, 10, 10), t0);
+        assert_eq!(look.look(mouse(false, false, 10, 10), ms(t0, 10), T, SLOP), Look::Waiting);
+        assert_eq!(look.look(mouse(false, true, 11, 10), ms(t0, 120), T, SLOP), Look::Pressed);
     }
 }

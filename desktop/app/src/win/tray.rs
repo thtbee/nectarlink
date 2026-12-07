@@ -35,9 +35,9 @@ use windows::{
             Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
             HiDpi::{GetDpiForMonitor, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI},
             Input::KeyboardAndMouse::{
-                GetDoubleClickTime, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE, MOD_ALT, MOD_CONTROL,
-                MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT, RegisterHotKey, SendInput,
-                UnregisterHotKey,
+                GetAsyncKeyState, GetDoubleClickTime, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE,
+                MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT,
+                RegisterHotKey, SendInput, UnregisterHotKey, VK_MBUTTON,
             },
             Shell::{
                 NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION,
@@ -49,17 +49,17 @@ use windows::{
                 AppendMenuW, BringWindowToTop, CreateIconIndirect, CreatePopupMenu, CreateWindowExW,
                 DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow, EVENT_SYSTEM_FOREGROUND,
                 FindWindowW, GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetForegroundWindow,
-                GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
+                GetSystemMetrics, GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
                 GetWindowThreadProcessId, HICON, HMENU, HWND_TOPMOST, ICONINFO, IsIconic, IsWindow,
                 IsWindowVisible, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
-                RegisterClassExW, RegisterWindowMessageW, SM_CXSMICON, SW_RESTORE, SWP_NOACTIVATE,
-                SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow, SetTimer, SetWindowLongW,
-                SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx,
-                WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU,
-                WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP,
-                WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_TIMER, WM_WTSSESSION_CHANGE,
-                WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WTS_SESSION_LOCK,
-                WTS_SESSION_UNLOCK,
+                RegisterClassExW, RegisterWindowMessageW, SM_CXDOUBLECLK, SM_CXSMICON, SM_CYDOUBLECLK,
+                SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow,
+                SetTimer, SetWindowLongW, SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD,
+                TPM_RIGHTBUTTON, TrackPopupMenuEx, WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT,
+                WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY,
+                WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST,
+                WM_SETTINGCHANGE, WM_TIMER, WM_WTSSESSION_CHANGE, WNDCLASSEXW, WS_EX_NOACTIVATE,
+                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
             },
         },
     },
@@ -136,6 +136,11 @@ const WM_PASTE_MSG: u32 = 0x0302;
 const TIMER_MOUSE_HOOK: usize = 1;
 /// A click waiting to see if it's the start of a double-click.
 const TIMER_CLICK: usize = 2;
+/// Looks at the middle button for a middle double-click's second press (#1157).
+const TIMER_MIDDLE_LOOK: usize = 3;
+/// How often the middle button is looked at while a middle-click waits: the
+/// shortest timer Windows runs.
+const MIDDLE_LOOK_MS: u32 = 10;
 const HOTKEY_PHOTO_ID: i32 = 101;
 const HOTKEY_SCAN_ID: i32 = 102;
 const HOTKEY_PALETTE_ID: i32 = 103;
@@ -190,6 +195,8 @@ thread_local! {
     static LAST_ANCHOR_PT: Cell<Option<POINT>> = const { Cell::new(None) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
     static CLICKS: RefCell<tray_clicks::Dispatcher> = RefCell::new(tray_clicks::Dispatcher::default());
+    /// The look for a middle double-click's second press, while a middle-click waits.
+    static MIDDLE_LOOK: Cell<Option<tray_clicks::SecondPress>> = const { Cell::new(None) };
 }
 
 /// Whether Windows tells the tray's window when the session is locked or
@@ -828,6 +835,7 @@ impl Drop for Tray {
         WHEEL_ACCUM.with(|a| a.set(0));
         tray_hook::stop();
         CLICKS.with(|c| *c.borrow_mut() = tray_clicks::Dispatcher::default());
+        MIDDLE_LOOK.with(|l| l.set(None));
         let data = icon_data(self.hwnd);
         // SAFETY: removing our own icon, hotkeys, event hook, timer, and destroying our own window/icon.
         unsafe {
@@ -835,6 +843,7 @@ impl Drop for Tray {
                 let _ = WTSUnRegisterSessionNotification(self.hwnd);
             }
             let _ = KillTimer(Some(self.hwnd), TIMER_CLICK);
+            let _ = KillTimer(Some(self.hwnd), TIMER_MIDDLE_LOOK);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PHOTO_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SCAN_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PALETTE_ID);
@@ -1055,8 +1064,20 @@ fn finish_click(hwnd: HWND, outcome: tray_clicks::Outcome) {
 
 /// Feeds a click on the icon to the dispatcher.
 fn on_click(hwnd: HWND, click: Click) {
+    dispatch_click(hwnd, click, click.name());
+}
+
+fn dispatch_click(hwnd: HWND, click: Click, name: &'static str) {
     let actions = tray_clicks::Actions::current();
-    let outcome = CLICKS.with(|c| c.borrow_mut().click(click, actions, double_click_time(), Instant::now()));
+    let (outcome, middle_waits) = CLICKS.with(|c| {
+        let mut clicks = c.borrow_mut();
+        let outcome = clicks.click(click, actions, double_click_time(), Instant::now());
+        (outcome, clicks.middle_waiting())
+    });
+    tray_clicks::log("main", name, &outcome);
+    if click == Click::Middle && middle_waits {
+        start_middle_look(hwnd, TIMER_MIDDLE_LOOK, &MIDDLE_LOOK);
+    }
     finish_click(hwnd, outcome);
 }
 
@@ -1064,7 +1085,68 @@ fn on_click(hwnd: HWND, click: Click) {
 fn on_key(hwnd: HWND) {
     let action = tray_clicks::Actions::current().keyboard();
     let outcome = CLICKS.with(|c| c.borrow_mut().key(action, double_click_time(), Instant::now()));
+    tray_clicks::log("main", "key", &outcome);
     finish_click(hwnd, outcome);
+}
+
+/// The middle button and the pointer now, for a look for a middle
+/// double-click's second press (#1157). Also for the media icon.
+fn middle_mouse() -> tray_clicks::Mouse {
+    // SAFETY: plain queries; `at` is a live POINT on the stack.
+    unsafe {
+        let state = GetAsyncKeyState(i32::from(VK_MBUTTON.0));
+        let mut at = POINT::default();
+        let _ = GetCursorPos(&mut at);
+        tray_clicks::Mouse { down: state < 0, pressed: state & 1 != 0, at: (at.x, at.y) }
+    }
+}
+
+/// The system's double-click rectangle: how far apart two presses can be
+/// and still be a double-click.
+fn double_click_slop() -> (i32, i32) {
+    // SAFETY: GetSystemMetrics has no preconditions.
+    unsafe { (GetSystemMetrics(SM_CXDOUBLECLK), GetSystemMetrics(SM_CYDOUBLECLK)) }
+}
+
+/// Where a tray window keeps its look for a middle double-click's second press.
+pub(super) type MiddleLook = std::thread::LocalKey<Cell<Option<tray_clicks::SecondPress>>>;
+
+/// Starts looking at the middle button for a middle double-click's second
+/// press, which Windows 11's tray may not report (#1157), every
+/// [`MIDDLE_LOOK_MS`] on `hwnd`'s timer `timer` until the middle-click
+/// stops waiting. Also for the media icon.
+pub(super) fn start_middle_look(hwnd: HWND, timer: usize, look: &'static MiddleLook) {
+    look.with(|l| l.set(Some(tray_clicks::SecondPress::start(middle_mouse(), Instant::now()))));
+    // SAFETY: `hwnd` is one of our tray windows on this thread.
+    unsafe {
+        let _ = SetTimer(Some(hwnd), timer, MIDDLE_LOOK_MS, None);
+    }
+}
+
+/// One look at the middle button, on `timer`: true when the second press
+/// came. The look ends then, when the double-click time is up, or once the
+/// middle-click no longer `waiting` (the tray reported the second press
+/// itself, or the click ran).
+pub(super) fn middle_look_tick(hwnd: HWND, timer: usize, look: &'static MiddleLook, waiting: bool) -> bool {
+    let found = if waiting {
+        look.with(|l| {
+            let mut second = l.get()?;
+            let found = second.look(middle_mouse(), Instant::now(), double_click_time(), double_click_slop());
+            l.set(Some(second));
+            Some(found)
+        })
+    } else {
+        None
+    };
+    if found == Some(tray_clicks::Look::Waiting) {
+        return false;
+    }
+    look.with(|l| l.set(None));
+    // SAFETY: `hwnd` is one of our tray windows on this thread.
+    unsafe {
+        let _ = KillTimer(Some(hwnd), timer);
+    }
+    found == Some(tray_clicks::Look::Pressed)
 }
 
 fn run_click(hwnd: HWND, action: TrayClickAction) {
@@ -1340,7 +1422,16 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 let actions = tray_clicks::Actions::current();
                 let outcome =
                     CLICKS.with(|c| c.borrow_mut().timer(actions, double_click_time(), Instant::now()));
+                if !outcome.run.is_empty() {
+                    tray_clicks::log("main", "timer", &outcome);
+                }
                 finish_click(hwnd, outcome);
+            }
+            if wparam.0 == TIMER_MIDDLE_LOOK {
+                let waiting = CLICKS.with(|c| c.borrow().middle_waiting());
+                if middle_look_tick(hwnd, TIMER_MIDDLE_LOOK, &MIDDLE_LOOK, waiting) {
+                    dispatch_click(hwnd, Click::MiddleDouble, "second_press");
+                }
             }
             if wparam.0 == TIMER_MOUSE_HOOK {
                 let mut cur = POINT::default();

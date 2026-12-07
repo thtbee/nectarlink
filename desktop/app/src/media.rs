@@ -222,6 +222,8 @@ fn exclusive_playback() -> bool {
 
 /// The players to pause before `target` plays, with Play one at a time on:
 /// every other one that's playing and can pause, on the phones and this PC.
+/// A player on this PC is paused even when it doesn't offer Pause: some
+/// offer only a play/pause toggle, which pausing falls back to (#1157).
 fn players_to_pause(
     target: (DeviceId, &str),
     phones: &[PlayerView],
@@ -230,9 +232,26 @@ fn players_to_pause(
     phones
         .iter()
         .chain(locals)
-        .filter(|p| p.player.playing && p.player.actions.iter().any(|a| a == "pause"))
+        .filter(|p| {
+            p.player.playing && (p.device == LOCAL_DEVICE || p.player.actions.iter().any(|a| a == "pause"))
+        })
         .filter(|p| (p.device, p.player.id.as_str()) != target)
         .map(|p| (p.device, p.player.id.clone()))
+        .collect()
+}
+
+/// This PC's players that play now, by ID: as their sessions say at this
+/// moment when that can be told (`fresh`), among the players shown, else as
+/// last seen. A player doesn't always say at once that it started or
+/// stopped (#1157).
+fn playing_locals(locals: &[PlayerView], fresh: Option<&[String]>) -> Vec<String> {
+    locals
+        .iter()
+        .filter(|p| match fresh {
+            Some(ids) => ids.contains(&p.player.id),
+            None => p.player.playing,
+        })
+        .map(|p| p.player.id.clone())
         .collect()
 }
 
@@ -276,14 +295,14 @@ fn started_playing<'a>(
 /// Runs a command on a phone's player (or this PC's local player if `device == LOCAL_DEVICE`); says so if it didn't work.
 pub fn command(device: DeviceId, player: String, action: MediaAction, position: Option<u64>) {
     choose(device, &player);
-    let others = if action == MediaAction::Play && exclusive_playback() {
+    let location = if device == LOCAL_DEVICE { "pc" } else { "phone" };
+    let exclusive = action == MediaAction::Play && exclusive_playback();
+    tracing::debug!(kind = action.as_str(), location, exclusive, "media command");
+    if exclusive {
+        // Play one at a time: the others pause first, off this thread. This
+        // PC's players are asked again there whether they play.
         let phones = core_host::host().hub.read(|s| s.media.clone());
-        players_to_pause((device, &player), &phones, &local_views())
-    } else {
-        Vec::new()
-    };
-    if !others.is_empty() {
-        // Play one at a time: the others pause first, off this thread.
+        let others = players_to_pause((device, &player), &phones, &local_views());
         core_host::spawn(play_after_pauses(std::sync::Arc::new(Live), (device, player), others, PAUSE_WAIT));
         return;
     }
@@ -304,6 +323,11 @@ const PAUSE_WAIT: std::time::Duration = std::time::Duration::from_millis(1250);
 trait MediaTargets: Send + Sync + 'static {
     /// Runs a command on one of this PC's sessions; blocks until it's done.
     fn run_local(&self, player: &str, action: MediaAction, position: Option<u64>);
+    /// This PC's players that play now, asked again (blocks for a moment):
+    /// one may not have said yet that it plays.
+    fn playing_here(&self) -> Vec<String> {
+        Vec::new()
+    }
     /// Runs a command on a phone's player; done when the phone has answered.
     /// `tell` shows the user a failure.
     fn run_phone(
@@ -324,6 +348,10 @@ impl MediaTargets for Live {
         if let Err(e) = crate::win::media_sessions::command(player, action, position) {
             tracing::debug!(error = ?e, "media command on this PC failed");
         }
+    }
+
+    fn playing_here(&self) -> Vec<String> {
+        playing_locals(&local_views(), crate::win::media_sessions::playing_now().as_deref())
     }
 
     fn run_phone(
@@ -351,10 +379,18 @@ async fn play_after_pauses<T: MediaTargets>(
     let (local, phones): (Vec<_>, Vec<_>) = others.into_iter().partition(|(d, _)| *d == LOCAL_DEVICE);
     let waiting = local.len() + phones.len();
     let mut pauses = tokio::task::JoinSet::new();
-    if !local.is_empty() {
+    {
         let targets = targets.clone();
+        let target_here = (target.0 == LOCAL_DEVICE).then(|| target.1.clone());
         pauses.spawn_blocking(move || {
-            for (_, id) in local {
+            let mut local: Vec<String> = local.into_iter().map(|(_, id)| id).collect();
+            // One that plays now though it hadn't said so.
+            for id in targets.playing_here() {
+                if target_here.as_ref() != Some(&id) && !local.contains(&id) {
+                    local.push(id);
+                }
+            }
+            for id in local {
                 targets.run_local(&id, MediaAction::Pause, None);
             }
         });
@@ -431,8 +467,38 @@ fn step_volume(current: u8, steps: i32, step_size: i32) -> u8 {
 /// Toggles play or pause on the current active player (phone or this PC).
 pub fn toggle_play_pause_current() {
     let Some(current) = current_player() else { return };
-    let action = if current.player.playing { MediaAction::Pause } else { MediaAction::Play };
-    command(current.device, current.player.id, action, None);
+    toggle_play_pause(current);
+}
+
+/// Play or Pause, whichever comes next for a player that plays (`playing`)
+/// or doesn't.
+fn play_or_pause(playing: bool) -> MediaAction {
+    if playing { MediaAction::Pause } else { MediaAction::Play }
+}
+
+/// Plays or pauses `player`, whichever comes next. One on this PC goes by
+/// what its session says at this moment, off this thread: a player that
+/// didn't say it paused (AIMP, Spotifast) was paused again by a second
+/// press instead of played (#1157).
+pub fn toggle_play_pause(player: PlayerView) {
+    if player.device != LOCAL_DEVICE {
+        command(player.device, player.player.id, play_or_pause(player.player.playing), None);
+        return;
+    }
+    let spawned = std::thread::Builder::new().name("media-play-pause".into()).spawn(move || {
+        let now = crate::win::media_sessions::is_playing(&player.player.id);
+        let playing = now.unwrap_or(player.player.playing);
+        tracing::debug!(
+            asked_again = now.is_some(),
+            was = player.player.playing,
+            playing,
+            "play or pause on this PC"
+        );
+        command(LOCAL_DEVICE, player.player.id, play_or_pause(playing), None);
+    });
+    if let Err(e) = spawned {
+        tracing::debug!(error = %e, "can't play or pause on this PC");
+    }
 }
 
 /// Sets a player's volume: this PC's speakers, or the phone's media volume.
@@ -832,14 +898,25 @@ mod tests {
         log: Mutex<Vec<String>>,
         local_pause: std::time::Duration,
         phone_pause: Option<std::time::Duration>,
+        /// What this PC's sessions say plays, asked again.
+        here: Vec<String>,
     }
 
     impl Slow {
         fn new(local_pause_ms: u64, phone_pause_ms: Option<u64>) -> std::sync::Arc<Self> {
+            Self::with_here(local_pause_ms, phone_pause_ms, &[])
+        }
+
+        fn with_here(
+            local_pause_ms: u64,
+            phone_pause_ms: Option<u64>,
+            here: &[&str],
+        ) -> std::sync::Arc<Self> {
             std::sync::Arc::new(Self {
                 log: Mutex::new(Vec::new()),
                 local_pause: std::time::Duration::from_millis(local_pause_ms),
                 phone_pause: phone_pause_ms.map(std::time::Duration::from_millis),
+                here: here.iter().map(|id| (*id).to_owned()).collect(),
             })
         }
 
@@ -854,6 +931,10 @@ mod tests {
                 std::thread::sleep(self.local_pause);
             }
             lock(&self.log).push(format!("{action:?} {player}"));
+        }
+
+        fn playing_here(&self) -> Vec<String> {
+            self.here.clone()
         }
 
         fn run_phone(
@@ -950,9 +1031,48 @@ mod tests {
     }
 
     #[test]
-    fn players_to_pause_skips_players_that_cannot_pause() {
-        let locals = [player(LOCAL_DEVICE, "radio", true, &["next"])];
-        assert!(players_to_pause((LOCAL_DEVICE, "aimp"), &[], &locals).is_empty());
+    fn players_to_pause_skips_phone_players_that_cannot_pause() {
+        let phones = [player(PHONE, "radio", true, &["next"])];
+        assert!(players_to_pause((LOCAL_DEVICE, "aimp"), &phones, &[]).is_empty());
+        // This PC's are paused anyway: pausing falls back to their play/pause toggle.
+        let locals = [player(LOCAL_DEVICE, "spotifast", true, &["next"])];
+        assert_eq!(
+            players_to_pause((LOCAL_DEVICE, "aimp"), &[], &locals),
+            [(LOCAL_DEVICE, "spotifast".to_owned())]
+        );
+    }
+
+    #[test]
+    fn this_pcs_players_that_play_now_go_by_what_their_sessions_say_now() {
+        let locals = [
+            player(LOCAL_DEVICE, "aimp", false, &["play"]),
+            player(LOCAL_DEVICE, "spotifast", true, &["pause"]),
+            player(LOCAL_DEVICE, "vlc", false, &["play"]),
+        ];
+        // Asked again: AIMP plays though it hadn't said so, Spotifast paused.
+        let fresh = ["aimp".to_owned(), "nectarlink-own".to_owned()];
+        assert_eq!(playing_locals(&locals, Some(fresh.as_slice())), ["aimp"]);
+        // Can't be asked: as last seen.
+        assert_eq!(playing_locals(&locals, None), ["spotifast"]);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn play_one_at_a_time_pauses_a_player_that_plays_without_having_said_so() {
+        // AIMP plays, but NectarLink last saw it paused; VLC is the one pressed.
+        let slow = Slow::with_here(0, Some(0), &["aimp", "vlc"]);
+        play_after_pauses(slow.clone(), (LOCAL_DEVICE, "vlc".into()), Vec::new(), LONG).await;
+        assert_eq!(slow.log(), ["Pause aimp", "Play vlc"], "the one pressed isn't paused");
+        // Listed and found again: paused once.
+        let slow = Slow::with_here(0, Some(0), &["aimp"]);
+        let others = vec![(LOCAL_DEVICE, "aimp".to_owned())];
+        play_after_pauses(slow.clone(), (PHONE, "music".into()), others, LONG).await;
+        assert_eq!(slow.log(), ["Pause aimp", "Play music"]);
+    }
+
+    #[test]
+    fn play_or_pause_is_the_other_one() {
+        assert_eq!(play_or_pause(true), MediaAction::Pause);
+        assert_eq!(play_or_pause(false), MediaAction::Play);
     }
 
     #[test]

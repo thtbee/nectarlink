@@ -49,7 +49,7 @@ use super::tray::{self, TrayAnchor};
 use crate::{
     media_tray::{self, Event, Glyph, MenuCommand, View, glyph},
     settings::TrayClickAction,
-    tray_clicks::{Actions, Click, Dispatcher, Outcome},
+    tray_clicks::{self, Actions, Click, Dispatcher, Outcome, SecondPress},
 };
 
 const CALLBACK_MESSAGE: u32 = WM_APP + 1;
@@ -64,6 +64,8 @@ const CMD_OPEN: u32 = 4;
 const NIN_KEYSELECT: u32 = NIN_SELECT | 0x1;
 /// Runs a click that waited to see if a second one followed.
 const TIMER_CLICK: usize = 1;
+/// Looks at the middle button for a middle double-click's second press (#1157).
+const TIMER_MIDDLE_LOOK: usize = 2;
 
 type Handler = Box<dyn Fn(Event)>;
 
@@ -81,6 +83,8 @@ thread_local! {
     static ADDED: Cell<bool> = const { Cell::new(false) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
     static CLICKS: RefCell<Dispatcher> = RefCell::new(Dispatcher::default());
+    /// The look for a middle double-click's second press, while a middle-click waits.
+    static MIDDLE_LOOK: Cell<Option<SecondPress>> = const { Cell::new(None) };
 }
 
 /// The media tray icon. Removed when dropped. Create, use and drop on the
@@ -170,6 +174,7 @@ impl Drop for MediaTray {
         // SAFETY: destroying our own timer, window and icon.
         unsafe {
             let _ = KillTimer(Some(self.hwnd), TIMER_CLICK);
+            let _ = KillTimer(Some(self.hwnd), TIMER_MIDDLE_LOOK);
             let _ = DestroyWindow(self.hwnd);
             let icon = ICON.with(|i| i.replace(HICON::default()));
             if !icon.is_invalid() {
@@ -180,6 +185,7 @@ impl Drop for MediaTray {
         VIEW.with(|v| *v.borrow_mut() = None);
         HANDLER.with(|h| *h.borrow_mut() = None);
         CLICKS.with(|c| *c.borrow_mut() = Dispatcher::default());
+        MIDDLE_LOOK.with(|l| l.set(None));
     }
 }
 
@@ -324,9 +330,23 @@ fn run_click(hwnd: HWND, action: TrayClickAction) {
 
 /// A click on the icon.
 fn on_click(hwnd: HWND, click: Click) {
+    dispatch_click(hwnd, click, click.name());
+}
+
+/// A click on the icon, by the name the log gives it. A middle-click that
+/// waits starts the look for the second press Windows 11 may not report
+/// (#1157).
+fn dispatch_click(hwnd: HWND, click: Click, name: &'static str) {
     let actions = Actions::media();
-    let outcome =
-        CLICKS.with(|c| c.borrow_mut().click(click, actions, tray::double_click_time(), Instant::now()));
+    let (outcome, middle_waits) = CLICKS.with(|c| {
+        let mut clicks = c.borrow_mut();
+        let outcome = clicks.click(click, actions, tray::double_click_time(), Instant::now());
+        (outcome, clicks.middle_waiting())
+    });
+    tray_clicks::log("media", name, &outcome);
+    if click == Click::Middle && middle_waits {
+        tray::start_middle_look(hwnd, TIMER_MIDDLE_LOOK, &MIDDLE_LOOK);
+    }
     finish_click(hwnd, outcome);
 }
 
@@ -334,6 +354,7 @@ fn on_click(hwnd: HWND, click: Click) {
 fn on_key(hwnd: HWND) {
     let action = Actions::media().keyboard_or(media_tray::KEYBOARD_FALLBACK);
     let outcome = CLICKS.with(|c| c.borrow_mut().key(action, tray::double_click_time(), Instant::now()));
+    tray_clicks::log("media", "key", &outcome);
     finish_click(hwnd, outcome);
 }
 
@@ -413,7 +434,17 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         WM_TIMER if wparam.0 == TIMER_CLICK => {
             let outcome = CLICKS
                 .with(|c| c.borrow_mut().timer(Actions::media(), tray::double_click_time(), Instant::now()));
+            if !outcome.run.is_empty() {
+                tray_clicks::log("media", "timer", &outcome);
+            }
             finish_click(hwnd, outcome);
+            LRESULT(0)
+        }
+        WM_TIMER if wparam.0 == TIMER_MIDDLE_LOOK => {
+            let waiting = CLICKS.with(|c| c.borrow().middle_waiting());
+            if tray::middle_look_tick(hwnd, TIMER_MIDDLE_LOOK, &MIDDLE_LOOK, waiting) {
+                dispatch_click(hwnd, Click::MiddleDouble, "second_press");
+            }
             LRESULT(0)
         }
         WM_SETTINGCHANGE => {

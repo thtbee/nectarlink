@@ -1500,6 +1500,16 @@ fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, event: crate::m
         other => other,
     };
     let Some(player) = crate::media::current_player() else { return };
+    // This PC's player plays or pauses by what its session says now, not
+    // what it last said (#1157).
+    let play_pause = matches!(
+        item,
+        Event::Click(TrayClickAction::PlayPause) | Event::Menu(crate::media_tray::MenuCommand::PlayPause)
+    );
+    if play_pause && player.device == crate::media::LOCAL_DEVICE {
+        crate::media::toggle_play_pause(player);
+        return;
+    }
     let now = NowPlaying::from_view(&player, None);
     let action = match item {
         Event::Click(click) => click_action(Some(&now), click),

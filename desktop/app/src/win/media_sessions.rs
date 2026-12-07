@@ -47,6 +47,13 @@ const MAX_ID_BYTES: usize = 256;
 type OnChange = Box<dyn Fn(Vec<MediaPlayer>) + Send + Sync>;
 
 static MANAGER: OnceLock<GlobalSystemMediaTransportControlsSessionManager> = OnceLock::new();
+/// Wakes the watcher to read the sessions again.
+static RECHECK: OnceLock<mpsc::Sender<()>> = OnceLock::new();
+/// When the sessions are read again after a command from NectarLink: some
+/// players (AIMP, Spotifast) don't always say they paused or played, and
+/// Now playing, the media icon and the next Play or pause went by what they
+/// said before (#1157).
+const RECHECK_AFTER: [Duration; 2] = [Duration::from_millis(350), Duration::from_millis(1200)];
 static SESSIONS: Mutex<Option<SessionIds<GlobalSystemMediaTransportControlsSession>>> = Mutex::new(None);
 /// Players that say they play a video (most browsers say "music" for
 /// everything, so this is a hint, not the whole answer).
@@ -187,6 +194,7 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
         Ok(())
     }));
     let _ = MANAGER.set(manager.clone());
+    let _ = RECHECK.set(changed.clone());
 
     let mut watched: Vec<GlobalSystemMediaTransportControlsSession> = Vec::new();
     let mut art = ArtCache::default();
@@ -335,10 +343,26 @@ impl SteadyTimelines {
             } else if let Some(s) = same_track.filter(|s| s.lasts(now)) {
                 let moved =
                     if s.playing { now.saturating_duration_since(s.at).as_millis() as u64 } else { 0 };
-                p.duration = Some(s.duration);
-                p.position = Some(s.position.saturating_add(moved).min(s.duration));
-                if !offers_seek && s.could_seek() {
+                let position = s.position.saturating_add(moved).min(s.duration);
+                let (duration, could_seek) = (s.duration, s.could_seek());
+                // A player that stops reporting its timeline as it pauses
+                // stays where the first look saw it paused, rather than
+                // running on as if it still played (#1157), and runs on
+                // from there once it plays again.
+                let (paused_now, resumed_now) = (s.playing && !p.playing, !s.playing && p.playing);
+                p.duration = Some(duration);
+                p.position = Some(position);
+                if !offers_seek && could_seek {
                     p.actions.push("seek".to_owned());
+                }
+                if (paused_now || resumed_now)
+                    && let Some(seen) = self.seen.get_mut(&p.id)
+                {
+                    seen.position = position;
+                    seen.playing = p.playing;
+                    if resumed_now {
+                        seen.at = now;
+                    }
                 }
             } else {
                 self.seen.remove(&p.id);
@@ -885,73 +909,282 @@ fn activate_aumid(aumid: &str) -> bool {
     }
 }
 
-fn focus_running_window(player: &str, title: &str) -> bool {
-    let Some(win) = crate::win::browser::focus_window_for(player, title) else {
-        return false;
-    };
-    crate::win::tray::focus_window(win.hwnd.0 as isize)
+/// What kind of app ID a session has, for the log: never the ID itself,
+/// which can be a path with the user's name in it.
+fn id_kind(aumid: &str) -> &'static str {
+    let id = strip_instance_suffix(aumid.trim()).to_ascii_lowercase();
+    if id.contains('!') {
+        "packaged"
+    } else if id.ends_with(".exe") && id.contains(['\\', '/']) {
+        "exe_path"
+    } else if id.ends_with(".exe") {
+        "exe"
+    } else {
+        "name"
+    }
 }
 
-/// Opens or brings to the foreground the application owning local media session `player` (#868).
+/// A short hash of a session's app ID, so the log's lines about one player
+/// can be told from another's without saying which it is.
+fn log_id(aumid: &str) -> String {
+    let hash = fnv(aumid.as_bytes());
+    format!("{:08x}", (hash ^ (hash >> 32)) as u32)
+}
+
+/// How Open the player's app went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Opened {
+    /// One of its shown windows came up.
+    Window,
+    /// Its hidden window (the app in the notification area) showed again.
+    Restored,
+    /// A window found by the media's title, for an ID that names no program.
+    ByTitle,
+    /// Windows activated the app by its ID.
+    Activated,
+    /// The app was started again, which brings up a running copy.
+    Launched,
+    Failed,
+}
+
+impl Opened {
+    fn as_str(self) -> &'static str {
+        match self {
+            Opened::Window => "window",
+            Opened::Restored => "restored",
+            Opened::ByTitle => "by_title",
+            Opened::Activated => "activated",
+            Opened::Launched => "launched",
+            Opened::Failed => "failed",
+        }
+    }
+}
+
+/// Opens or brings to the front the app that owns this PC's media session
+/// `player` (#868): one of its windows (`player_window`), its hidden main
+/// window when it sits in the notification area (#1157), activation by its
+/// ID for a packaged app, a window with the media's title for an ID that
+/// names no program, else starting it again, which an app that only runs
+/// once answers by showing itself.
 pub fn open_app(player: &str, title: &str) -> bool {
     let player = player.trim();
     if player.is_empty() {
         return false;
     }
     let aumid = aumid_for(player);
-    if !aumid.contains('!') && focus_running_window(&aumid, title) {
-        return true;
-    }
-    if activate_aumid(&aumid) {
-        return true;
-    }
-    if aumid.contains('!') && focus_running_window(&aumid, title) {
-        return true;
-    }
-    let path = Path::new(&aumid);
-    path.is_file()
-        && path.extension().and_then(|e| e.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("exe"))
-        && crate::win::shell::launch_app(path).is_ok()
+    let (opened, front) = open_app_by(&aumid, title);
+    tracing::debug!(
+        kind = id_kind(&aumid),
+        session = %log_id(&aumid),
+        state = opened.as_str(),
+        front,
+        "open the player's app"
+    );
+    opened != Opened::Failed
 }
 
-/// Runs a phone's command on one of this PC's sessions.
-pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Result<(), MediaError> {
-    // SAFETY: ensures the caller thread is in the multithreaded COM apartment before WinRT async calls.
-    unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-    }
-    let manager = MANAGER.get().ok_or(MediaError::Unsupported)?;
-    let failed = |e: windows::core::Error| MediaError::Failed(e.to_string());
-    let session = match with_sessions(|ids| ids.session_for(player).cloned()) {
-        Some(session) => session,
-        None => {
-            let aumid = aumid_for(player);
-            manager
-                .GetSessions()
-                .map_err(failed)?
-                .into_iter()
-                .find(|s| {
-                    s.SourceAppUserModelId().is_ok_and(|id| id == aumid)
-                        && s.GetPlaybackInfo().and_then(|info| info.PlaybackStatus()).is_ok_and(|st| {
-                            st != GlobalSystemMediaTransportControlsSessionPlaybackStatus::Closed
-                        })
-                })
-                .ok_or(MediaError::NotFound)?
+/// [`open_app`] for app ID `aumid`; whether the window ended up in front,
+/// where that's known.
+fn open_app_by(aumid: &str, title: &str) -> (Opened, bool) {
+    use super::player_window::{self, Bring};
+    let found = player_window::find(aumid);
+    if let Some(bring) = player_window::choose(&found.windows, title) {
+        let (shows, front) = player_window::bring_up(bring);
+        if shows {
+            return (
+                if matches!(bring, Bring::Restore(_)) { Opened::Restored } else { Opened::Window },
+                front,
+            );
         }
-    };
-    let done = match action {
-        MediaAction::Play => session.TryPlayAsync(),
-        MediaAction::Pause => session.TryPauseAsync(),
+    }
+    let packaged = aumid.contains('!');
+    if packaged && activate_aumid(aumid) {
+        return (Opened::Activated, false);
+    }
+    if found.process.is_none()
+        && let Some(win) = crate::win::browser::focus_window_for(aumid, title)
+        && crate::win::tray::focus_window(win.hwnd.0 as isize)
+    {
+        return (Opened::ByTitle, false);
+    }
+    let path = player_window::wanted(aumid).path.filter(|p| Path::new(p).is_file());
+    let running = found.process.as_ref().map(|(pid, _)| *pid);
+    if let Some(path) = path.or_else(|| found.process.map(|(_, path)| path)) {
+        player_window::allow_front(running);
+        if crate::win::shell::launch_app(Path::new(&path)).is_ok() {
+            return (Opened::Launched, false);
+        }
+    }
+    if !packaged && activate_aumid(aumid) {
+        return (Opened::Activated, false);
+    }
+    (Opened::Failed, false)
+}
+
+/// The session for this PC's player `player`.
+fn session_for(
+    manager: &GlobalSystemMediaTransportControlsSessionManager,
+    player: &str,
+) -> Result<GlobalSystemMediaTransportControlsSession, MediaError> {
+    if let Some(session) = with_sessions(|ids| ids.session_for(player).cloned()) {
+        return Ok(session);
+    }
+    let aumid = aumid_for(player);
+    manager
+        .GetSessions()
+        .map_err(|e| MediaError::Failed(e.to_string()))?
+        .into_iter()
+        .find(|s| {
+            s.SourceAppUserModelId().is_ok_and(|id| id == aumid)
+                && s.GetPlaybackInfo()
+                    .and_then(|info| info.PlaybackStatus())
+                    .is_ok_and(|st| st != GlobalSystemMediaTransportControlsSessionPlaybackStatus::Closed)
+        })
+        .ok_or(MediaError::NotFound)
+}
+
+/// One call that makes a session play or pause.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Call {
+    Play,
+    Pause,
+    Toggle,
+}
+
+/// The calls that make a session play (`play`) or pause, tried in order
+/// until one works: the one asked for, then the session's play/pause toggle
+/// when it offers one (`toggle`) and isn't already where it's asked to be.
+/// Some players offer only the toggle, or don't take the button they show
+/// (#1157).
+fn play_pause_tries(play: bool, playing: bool, toggle: bool) -> Vec<Call> {
+    let mut tries = vec![if play { Call::Play } else { Call::Pause }];
+    if toggle && playing != play {
+        tries.push(Call::Toggle);
+    }
+    tries
+}
+
+/// Runs a command on `session`: how it went, for the log.
+fn run_on(
+    session: &GlobalSystemMediaTransportControlsSession,
+    action: MediaAction,
+    position: Option<u64>,
+) -> Result<&'static str, MediaError> {
+    let failed = |e: windows::core::Error| MediaError::Failed(e.to_string());
+    let call = match action {
+        MediaAction::Play | MediaAction::Pause => {
+            let play = action == MediaAction::Play;
+            let info = session.GetPlaybackInfo().map_err(failed)?;
+            let playing = info
+                .PlaybackStatus()
+                .is_ok_and(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
+            let toggle = info.Controls().and_then(|c| c.IsPlayPauseToggleEnabled()).unwrap_or(false);
+            let mut error = None;
+            for call in play_pause_tries(play, playing, toggle) {
+                let done = match call {
+                    Call::Play => session.TryPlayAsync(),
+                    Call::Pause => session.TryPauseAsync(),
+                    Call::Toggle => session.TryTogglePlayPauseAsync(),
+                }
+                .and_then(|op| op.join());
+                match done {
+                    Ok(true) => return Ok(if call == Call::Toggle { "toggled" } else { "done" }),
+                    Ok(false) => {}
+                    Err(e) => error = Some(e),
+                }
+            }
+            return Err(error.map_or(MediaError::Unsupported, failed));
+        }
         MediaAction::Next => session.TrySkipNextAsync(),
         MediaAction::Previous => session.TrySkipPreviousAsync(),
         MediaAction::Seek => {
             let ticks = i64::try_from(position.unwrap_or(0)).unwrap_or(0).saturating_mul(10_000);
             session.TryChangePlaybackPositionAsync(ticks)
         }
+    };
+    if call.and_then(|op| op.join()).map_err(failed)? { Ok("done") } else { Err(MediaError::Unsupported) }
+}
+
+/// Runs a command from a phone or NectarLink on one of this PC's sessions,
+/// then reads the sessions again shortly after, in case the player doesn't
+/// say what changed (#1157).
+pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Result<(), MediaError> {
+    // SAFETY: ensures the caller thread is in the multithreaded COM apartment before WinRT async calls.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
     }
-    .and_then(|op| op.join())
-    .map_err(failed)?;
-    if done { Ok(()) } else { Err(MediaError::Unsupported) }
+    let manager = MANAGER.get().ok_or(MediaError::Unsupported)?;
+    let result = session_for(manager, player).and_then(|session| run_on(&session, action, position));
+    let state = match &result {
+        Ok(how) => *how,
+        Err(MediaError::NotFound) => "not_found",
+        Err(MediaError::Unsupported) => "refused",
+        Err(MediaError::Failed(_)) => "failed",
+    };
+    tracing::debug!(
+        kind = action.as_str(),
+        session = %log_id(&aumid_for(player)),
+        state,
+        "media command on this PC"
+    );
+    recheck_soon();
+    result.map(|_| ())
+}
+
+/// Reads the sessions again in a moment, and once more a little later.
+fn recheck_soon() {
+    let Some(recheck) = RECHECK.get().cloned() else { return };
+    let spawned = std::thread::Builder::new().name("media-recheck".into()).spawn(move || {
+        let mut slept = Duration::ZERO;
+        for at in RECHECK_AFTER {
+            std::thread::sleep(at.saturating_sub(slept));
+            slept = at;
+            if recheck.send(()).is_err() {
+                return;
+            }
+        }
+    });
+    if let Err(e) = spawned {
+        tracing::debug!(error = %e, "can't read the media sessions again");
+    }
+}
+
+/// Whether this PC's player `player` plays now, as its session says at this
+/// moment rather than as last seen: for Play or pause (#1157). `None` when
+/// it can't be told.
+pub fn is_playing(player: &str) -> Option<bool> {
+    // SAFETY: COM for the calling thread, as for a command.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    }
+    let manager = MANAGER.get()?;
+    let session = session_for(manager, player).ok()?;
+    let status = session.GetPlaybackInfo().and_then(|info| info.PlaybackStatus()).ok()?;
+    Some(status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing)
+}
+
+/// This PC's players that play now, by player ID, as their sessions say at
+/// this moment: for Play one at a time (#1157). `None` when it can't be told.
+pub fn playing_now() -> Option<Vec<String>> {
+    // SAFETY: COM for the calling thread, as for a command.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    }
+    let manager = MANAGER.get()?;
+    let sessions = manager.GetSessions().ok()?;
+    let playing = sessions
+        .into_iter()
+        .filter_map(|session| {
+            let aumid = session.SourceAppUserModelId().ok()?.to_string();
+            if is_own_id(&aumid) {
+                return None;
+            }
+            let status = session.GetPlaybackInfo().and_then(|info| info.PlaybackStatus()).ok()?;
+            (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing)
+                .then(|| with_sessions(|ids| ids.id_for(&session).map(str::to_owned)).unwrap_or(aumid))
+        })
+        .collect();
+    Some(playing)
 }
 
 /// Tracks which PC media sessions were actively playing when a phone call
@@ -1180,6 +1413,59 @@ mod tests {
         let mut seekless = [playing("Clip", Some((600_000, 10_000)), false)];
         steady.steady(&mut seekless, start + TIMELINE_HOLD * 3);
         assert!(!seekless[0].actions.iter().any(|a| a == "seek"));
+    }
+
+    #[test]
+    fn a_player_that_pauses_without_a_timeline_stops_where_it_paused() {
+        let secs = Duration::from_secs;
+        let paused = |p: MediaPlayer| MediaPlayer { playing: false, ..p };
+        let mut steady = SteadyTimelines::default();
+        let start = Instant::now();
+        steady.steady(&mut [playing("Song", Some((300_000, 10_000)), true)], start);
+        // Paused 2 s on, and the timeline went with it.
+        let mut first = [paused(playing("Song", None, false))];
+        steady.steady(&mut first, start + secs(2));
+        assert_eq!(first[0].position, Some(12_000));
+        // Still paused a while later: the bar stays there.
+        let mut later = [paused(playing("Song", None, false))];
+        steady.steady(&mut later, start + secs(30));
+        assert_eq!(later[0].position, Some(12_000));
+        // Playing again, it runs on from there.
+        let mut again = [playing("Song", None, false)];
+        steady.steady(&mut again, start + secs(40));
+        assert_eq!(again[0].position, Some(12_000));
+        let mut on = [playing("Song", None, false)];
+        steady.steady(&mut on, start + secs(45));
+        assert_eq!(on[0].position, Some(17_000));
+    }
+
+    #[test]
+    fn play_or_pause_falls_back_to_the_toggle_only_to_change_state() {
+        use Call::*;
+        // The button asked for first; the toggle when it's offered and the
+        // player isn't already there.
+        assert_eq!(play_pause_tries(false, true, true), [Pause, Toggle]);
+        assert_eq!(play_pause_tries(true, false, true), [Play, Toggle]);
+        // Already there: a toggle would undo it.
+        assert_eq!(play_pause_tries(false, false, true), [Pause]);
+        assert_eq!(play_pause_tries(true, true, true), [Play]);
+        // No toggle offered.
+        assert_eq!(play_pause_tries(false, true, false), [Pause]);
+    }
+
+    #[test]
+    fn app_ids_are_logged_by_kind_and_a_short_hash() {
+        assert_eq!(id_kind("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), "packaged");
+        assert_eq!(id_kind(r"C:\Program Files\AIMP\AIMP.exe"), "exe_path");
+        assert_eq!(id_kind("AIMP.exe"), "exe");
+        assert_eq!(id_kind("mpc-be64.exe#2"), "exe");
+        assert_eq!(id_kind("Spotifast"), "name");
+        let id = log_id(r"C:\Users\someone\AIMP\AIMP.exe");
+        assert_eq!(id.len(), 8);
+        assert!(id.chars().all(|c| c.is_ascii_hexdigit()));
+        assert!(!id.contains("someone"));
+        assert_eq!(id, log_id(r"C:\Users\someone\AIMP\AIMP.exe"), "the same player reads the same");
+        assert_ne!(id, log_id("AIMP.exe"));
     }
 
     #[test]

@@ -611,6 +611,27 @@ change things that need a step from you, and its notes say so.
   show in a small notice above the bottom bar instead of a card in the list, so the buttons on
   Home stay where they are. Thanks to [@jed84](https://github.com/jed84) for reporting
   ([#1197](https://github.com/thtbee/nectarlink/issues/1197)).
+- **A middle double-click on the tray icons does what it's set to on Windows 11.** The taskbar
+  doesn't always pass on the second press of a quick pair of middle-clicks, so the main icon and
+  the media icon ran the middle-click's action instead. After a middle-click that waits for a
+  second one, the icon now watches the middle button itself for the double-click time, the way
+  Windows tells a double-click. Thanks to [@jed84](https://github.com/jed84) for reporting
+  ([#1157](https://github.com/thtbee/nectarlink/issues/1157)).
+- **Play or pause, Open the player's app and Play one at a time work with Spotifast and AIMP
+  again.** Play or pause on the media icon, in the menu and from the tray now asks the player
+  whether it plays before choosing, and tries the player's own play and pause toggle when it
+  doesn't take Play or Pause, so a second press no longer pauses again. After any command the PC
+  reads its players again shortly, so the media icon and the progress bar follow a player that
+  doesn't say it paused, and the bar stops where it paused. Play one at a time also pauses a
+  player that plays without having said so. Open the player's app now finds a player hiding in
+  the notification area and shows its window again, or starts it again so the running copy comes
+  up. Thanks to [@jed84](https://github.com/jed84) for reporting
+  ([#1157](https://github.com/thtbee/nectarlink/issues/1157),
+  [#1105](https://github.com/thtbee/nectarlink/issues/1105)).
+- **Detailed log notes tray clicks and this PC's media commands.** With **Detailed log** on, the
+  log says which tray icon was clicked, how, and what it did, and how each media command and Open
+  the player's app went for players on this PC, without titles, artists, window names or app IDs
+  (a player shows as a short code).
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to

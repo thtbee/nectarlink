@@ -21,6 +21,18 @@ pub fn open_app(_player: &str, _title: &str) -> bool {
     false
 }
 
+/// Whether a player plays now, as its session says: not known here, so Play
+/// or pause goes by what was last seen.
+pub fn is_playing(_player: &str) -> Option<bool> {
+    None
+}
+
+/// The players that play now: not known here, so Play one at a time goes by
+/// what was last seen.
+pub fn playing_now() -> Option<Vec<String>> {
+    None
+}
+
 #[allow(dead_code)]
 pub fn says_video(_id: &str) -> bool {
     false

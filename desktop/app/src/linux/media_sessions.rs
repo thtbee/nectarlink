@@ -1172,6 +1172,18 @@ pub fn open_app(_player: &str, _title: &str) -> bool {
     false
 }
 
+/// Whether a player plays now, asked again: MPRIS players say when they
+/// change, so Play or pause goes by what was last seen.
+pub fn is_playing(_player: &str) -> Option<bool> {
+    None
+}
+
+/// The players that play now, asked again: as for [`is_playing`], what was
+/// last seen is used.
+pub fn playing_now() -> Option<Vec<String>> {
+    None
+}
+
 pub fn resume_after_call() {
     let _ = std::thread::Builder::new().name("call-media-resume".into()).spawn(resume_after_call_blocking);
 }
