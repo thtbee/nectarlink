@@ -80,6 +80,9 @@ struct RecordingPlatform {
     delete_refused: std::sync::atomic::AtomicBool,
     mirror_asks: Mutex<Vec<String>>,
     mirror_reject: std::sync::atomic::AtomicBool,
+    /// The new pen samples a phone sent, and how often it only repeated itself.
+    pen: Mutex<Vec<nectarlink_core::PenSample>>,
+    pen_repeats: std::sync::atomic::AtomicUsize,
     /// Says no computer can be reaching it through adb.
     adb_off: std::sync::atomic::AtomicBool,
     watch_offers: Mutex<Vec<String>>,
@@ -310,6 +313,12 @@ impl Platform for RecordingPlatform {
         input: nectarlink_core::MirrorInput,
     ) {
         self.mirror_asks.lock().unwrap().push(format!("{input:?} on {session}"));
+    }
+    fn mirror_pen(&self, _peer: &nectarlink_core::DeviceId, samples: &[nectarlink_core::PenSample]) {
+        if samples.is_empty() {
+            self.pen_repeats.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+        self.pen.lock().unwrap().extend_from_slice(samples);
     }
     fn mic_sink(&self, _peer: &nectarlink_core::DeviceId) -> Option<Arc<dyn nectarlink_core::MicSink>> {
         Some(self.mic.clone())
@@ -10059,6 +10068,86 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
     assert_eq!(pc.platform.mirror_asks.lock().unwrap().len(), 2);
 
     phone.node.mirror_stop(pc_id, MIRROR_SCREEN).await;
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn phone_stylus_reaches_a_pc_that_takes_its_pen() {
+    use nectarlink_core::{MIRROR_CAPTURE, MIRROR_PEN, PC_MIRROR_TOGGLE, PenContact, PenSample, PenTool};
+    use std::sync::atomic::Ordering;
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_PEN]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+
+    let pen_at = |x: f32, contact: PenContact| PenSample {
+        x,
+        y: 0.25,
+        contact,
+        tool: PenTool::Pen,
+        pressure: if contact == PenContact::Touch { 0.5 } else { 0.0 },
+        tilt_x: 20.0,
+        tilt_y: -10.0,
+        buttons: 0,
+        time_us: (x * 1_000_000.0) as u64,
+    };
+
+    // A PC that takes no pen is never sent one.
+    assert!(matches!(
+        pc.node.mirror_pen(phone_id, &[pen_at(0.1, PenContact::Hover)]),
+        Err(Error::Unsupported)
+    ));
+
+    // A phone with a stylus says so with a pen away: that asks nothing.
+    phone.node.mirror_pen(pc_id, &[pen_at(0.05, PenContact::Away)]).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    while let Ok(event) = pc.events.try_recv() {
+        assert!(
+            !matches!(event, NodeEvent::RemoteInputRequested { .. }),
+            "a pen that only went away asks for nothing"
+        );
+    }
+
+    // `remote_input` is the PC's to decide: while it's off there, the pen is
+    // refused and the PC asks.
+    phone.node.mirror_pen(pc_id, &[pen_at(0.1, PenContact::Hover)]).unwrap();
+    wait_for(&mut pc, "pc remote input prompt event", |e| match e {
+        NodeEvent::RemoteInputRequested { device } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert!(pc.platform.pen.lock().unwrap().is_empty());
+
+    // Once it's on, every sample arrives once and in order, and none it
+    // refused before, though the first report it takes repeats them.
+    pc.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+    let stroke = [
+        pen_at(0.2, PenContact::Hover),
+        pen_at(0.3, PenContact::Touch),
+        pen_at(0.4, PenContact::Touch),
+        pen_at(0.5, PenContact::Hover),
+        pen_at(0.5, PenContact::Away),
+    ];
+    for sample in stroke {
+        phone.node.mirror_pen(pc_id, &[sample]).unwrap();
+    }
+    let expected: Vec<PenSample> = stroke.to_vec();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while pc.platform.pen.lock().unwrap().len() < expected.len() && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert_eq!(*pc.platform.pen.lock().unwrap(), expected);
+
+    // The phone repeats the pen going away, for a PC that might have missed it.
+    while pc.platform.pen_repeats.load(Ordering::SeqCst) == 0 && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(pc.platform.pen_repeats.load(Ordering::SeqCst) > 0);
+    assert_eq!(pc.platform.pen.lock().unwrap().len(), expected.len(), "a repeat brings nothing new");
+
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }

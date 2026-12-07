@@ -40,6 +40,7 @@ mod notifications;
 pub mod otp;
 mod pairing;
 pub mod palette;
+mod pen;
 mod photos;
 mod pkarr;
 pub mod play_on_phone;
@@ -155,7 +156,7 @@ pub use nectarlink_protocol::{
             NOTICE_PC_CAPTURE_FAILED as MIRROR_NOTICE_PC_CAPTURE_FAILED,
             NOTICE_PC_DESKTOP_BACK as MIRROR_NOTICE_PC_DESKTOP_BACK,
             NOTICE_PC_LOCKED as MIRROR_NOTICE_PC_LOCKED,
-            NOTICE_PC_SECURE_SCREEN as MIRROR_NOTICE_PC_SECURE_SCREEN, PCM as MIRROR_PCM,
+            NOTICE_PC_SECURE_SCREEN as MIRROR_NOTICE_PC_SECURE_SCREEN, PCM as MIRROR_PCM, PEN as MIRROR_PEN,
             POINTER as MIRROR_POINTER, SCREEN as MIRROR_SCREEN, SOUND as MIRROR_SOUND,
             TOUCH_MULTI as MIRROR_TOUCH_MULTI, VIEW as MIRROR_VIEW,
             VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
@@ -198,6 +199,7 @@ pub use palette::{
     achromatic_scheme, downsample_rgb, downsample_rgba, extract_artwork_scheme_rgb,
     extract_artwork_scheme_rgba, scheme_from_seed_rgb, scheme_json, seed_from_grid, seed_from_pixels,
 };
+pub use pen::{PenContact, PenSample, PenTool};
 pub use play_on_phone::PlayOnPhone;
 pub use proximity::{
     Gates as ProximityGates, Level as ProximityLevel, PcBeacon, Radio as ProximityRadio,

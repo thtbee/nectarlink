@@ -32,6 +32,7 @@ windows of their own (§6).
 | `mirror.windows` | PC | Lists shareable app windows and streams the one a phone picks (`window`) |
 | `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
 | `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows or Linux |
+| `mirror.pen` | PC | Takes the stylus of a phone viewing its screen as its pen tablet (§4.2): Windows, and Linux with uinput |
 
 Both devices must allow it: the `mirroring` device toggle, on by default,
 on each side.
@@ -287,6 +288,73 @@ t = "pointer.leave"          b = {}
 - A PC places its cursor rather than nudging it (`scale` 1), so its pointer
   speed doesn't change the distances counted, and lets go of any held button
   on `pointer.leave` or when the session ends.
+
+### 4.2 A phone's stylus as the PC's pen (`mirror.pen`)
+
+A phone or tablet viewing a PC's screen (`session` 0, no `watch` or
+`window`) draws on it with its stylus as the PC's pen tablet: pressure,
+tilt, hovering, the eraser end and the side buttons. Fingers keep sending
+`mirror.input` as before.
+
+Pen reports travel only in QUIC datagrams, after the one-byte channel tag
+`0x02` (`remote.*` input is `0x01`), at most 1 KiB of CBOR:
+
+```
+report = { seq: uint32, samples: [1*8 sample] }      ; the last sample is number seq
+sample = { x: float32, y: float32,                   ; 0..=1 of the screen shown
+           contact: "away" | "hover" | "touch",
+           ? tool: "pen" | "eraser",                 ; left out for pen
+           ? pressure: float32,                      ; 0..=1, 0 unless touching
+           ? tilt_x: float32, ? tilt_y: float32,     ; degrees, -90..=90
+           ? buttons: uint8,                         ; 1 nearer the tip, 2 the other
+           time_us: uint64 }                         ; when measured, phone's steady clock
+```
+
+- Every sample is the whole pen, never a change. `tilt_x` and `tilt_y` are a
+  W3C `PointerEvent`'s `tiltX` and `tiltY`: positive when the pen's top leans
+  right, and towards the user; both 0 when the pen can't tell.
+- `time_us` is when the phone measured the sample, in microseconds of its
+  own steady clock (Android: the `MotionEvent`'s event time), from any
+  start. The PC plays each sample back at that pace rather than as it
+  arrives: it matches the two clocks by the quickest samples have come over
+  the last 2 s, and holds every sample for the jitter that 99% of them have
+  had on top of that (at least 2 ms, at most 30 ms). A stroke on the PC is
+  then the stroke on the phone, later by that delay, with its spacing kept.
+  Within a stroke the delay moves gradually (the pen's time stretched by at
+  most 25% or squeezed by 5%); during a pause of 40 ms or more it moves at
+  once. A sample later than its time goes out as it comes, in order. A
+  sample timed up to 100 ms before the one ahead of it counts as measured
+  with it; a clock that steps back further, or jumps 10 s or more (a
+  restart), is matched again.
+- Samples are numbered one after another (wrapping at 2³²), and each report
+  carries the new samples with up to 3 sent just before, so one lost report
+  costs nothing. A receiver applies only the samples newer than the newest it
+  has, and starts over when the numbers jump far back (the phone's app
+  restarted).
+- While the pen is near (`hover` or `touch`), the phone repeats its newest
+  report every 50 ms even when the pen is still, and sends `away` twice more
+  after it leaves. A PC that hears nothing from a near pen for 300 ms lifts it,
+  so a phone that drops off never leaves the pen pressed.
+- The phone sends reports only to a PC that offers `mirror.pen`. The PC takes
+  them from a phone it shares its screen with, while that phone views the
+  whole screen, under the same `remote_input` toggle as
+  [remote input](remote.md): while it's off, reports are dropped and the user
+  is asked once, when the pen first comes near. Their samples still count as
+  seen, so none of them is played once the toggle is on. It drops reports
+  beyond a burst of 250 and 1000 a second.
+- A phone with a stylus sends one `away` sample once the PC's screen shows,
+  before the pen comes near: the PC readies its pen then, so the first
+  stroke isn't lost while the system takes in a new device.
+- The PC lifts the pen and lets its device go when that screen's viewing
+  ends. On Linux it places
+  it with a virtual tablet (`uinput`, absolute axes the screen's shape) that
+  libinput hands to apps as a real pen: a touch counts from a little
+  pressure, so the lightest stroke still draws. On Windows it's a synthetic
+  pen (`CreateSyntheticPointerDevice`) on the screen shown, in its physical
+  pixels, that apps get through Windows Ink: pressure 1 to 1024 while
+  touching, tilt in whole degrees, either button as the barrel button, the
+  eraser as the pen inverted. Windows may drop a pen it hasn't heard about
+  for a while, so the PC shows a pen held still again every 50 ms.
 
 ## 5. Sound
 
