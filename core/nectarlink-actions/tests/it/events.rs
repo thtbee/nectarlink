@@ -92,3 +92,10 @@ async fn a_wait_with_nothing_happening_ends_empty_and_never_beyond_the_cap() {
     assert!(events.is_empty());
     assert!(started.elapsed() <= nectarlink_actions::events::MAX_WAIT + Duration::from_secs(1));
 }
+
+#[tokio::test]
+async fn wait_with_u64_max_cursor_does_not_overflow_or_report_missed() {
+    let log = EventLog::new();
+    log.push(&NodeEvent::SmsChanged { device: device(1), thread: None });
+    assert_eq!(log.wait(u64::MAX, Duration::ZERO, 10, |_| true).await, (vec![], false));
+}

@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::{
     def::HandlerFuture,
-    error::ActionError,
+    error::{ActionError, Code},
     gateway::Ctx,
     untrusted::{FIELD_MAX, clean, clean_message, clean_opt, search_query, shown_contains},
 };
@@ -628,29 +628,51 @@ handler!(link_open, LinkArgs, |ctx, a| {
     Ok(ok())
 });
 
+fn transfer_device(t: &Value) -> Option<nectarlink_core::DeviceId> {
+    t.get("device").and_then(Value::as_str).and_then(|d| d.parse().ok())
+}
+
+fn may_see_transfer(ctx: &Ctx, device: nectarlink_core::DeviceId) -> bool {
+    ctx.may_see(device, crate::def::Scope::Files)
+        || (ctx.devices.is_none()
+            && ctx
+                .node()
+                .is_ok_and(|n| matches!(n.device_toggles(device), Err(nectarlink_core::Error::NotPaired))))
+}
+
 handler!(transfers_list, NoArgs, |ctx, _a| {
     let transfers: Vec<Value> = ctx
         .host
         .transfers()
         .into_iter()
-        .filter(|t| {
-            t.get("device")
-                .and_then(Value::as_str)
-                .and_then(|d| d.parse::<nectarlink_core::DeviceId>().ok())
-                .is_none_or(|d| {
-                    ctx.may_see(d, crate::def::Scope::Files)
-                        || (ctx.devices.is_none()
-                            && ctx.node().is_ok_and(|n| {
-                                matches!(n.device_toggles(d), Err(nectarlink_core::Error::NotPaired))
-                            }))
-                })
-        })
+        .filter(|t| transfer_device(t).is_none_or(|d| may_see_transfer(&ctx, d)))
         .collect();
     Ok(json!({ "transfers": transfers, "_untrusted": ["transfers[].names"] }))
 });
 
 handler!(transfer_control, TransferControlArgs, |ctx, a| {
     let node = ctx.node()?;
+    let owner = ctx
+        .host
+        .transfers()
+        .into_iter()
+        .find(|t| t.get("id").and_then(Value::as_str) == Some(a.id.as_str()))
+        .and_then(|t| transfer_device(&t))
+        .or_else(|| {
+            node.send_queue(None).ok()?.into_iter().find(|item| item.id == a.id).map(|item| item.peer)
+        });
+    let Some(device) = owner else {
+        return Err(ActionError::new(Code::NotFound, "No transfer with that id."));
+    };
+    if ctx.devices.as_ref().is_some_and(|set| !set.contains(&device.to_string())) {
+        return Err(ActionError::new(
+            Code::DeviceNotAllowed,
+            "This agent isn't allowed to control transfers for that device.",
+        ));
+    }
+    if !may_see_transfer(&ctx, device) {
+        return Err(ActionError::new(Code::Denied, "Files sharing is turned off for that device."));
+    }
     match a.action {
         TransferAction::Pause => node.pause_transfer(&a.id),
         TransferAction::Resume => node.resume_transfer(&a.id),
