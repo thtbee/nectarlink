@@ -670,6 +670,12 @@ change things that need a step from you, and its notes say so.
   Android only worked out its colours again, doesn't resend its features to the PC when they didn't
   change, and lets go of the pairing screen's fast discovery and multicast lock when that screen is
   left open in the background ([#800](https://github.com/thtbee/nectarlink/issues/800)).
+- **Your device's name is no longer announced to everyone on the network.** NectarLink put the
+  device's name (like "Bee's Galaxy S24") in its local network announcement all the time, so anyone
+  on the same Wi-Fi, at a café say, could see it. Now the name goes out only while a pairing screen
+  is open. Pairing nearby works as before, with the pairing screen open on both devices; a device
+  without its pairing screen open no longer shows in the other's list of nearby devices, since it
+  couldn't be paired with anyway.
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to

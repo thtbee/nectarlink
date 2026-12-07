@@ -445,6 +445,53 @@ impl Shared {
         (fast, mdns_cadence(fast, interactive))
     }
 
+    /// Whether this device can be paired with nearby right now: it shows a
+    /// pairing code (its pairing screen is open) or a list of nearby devices.
+    fn open_to_nearby_pairing(&self) -> bool {
+        self.discovery_fast.load(std::sync::atomic::Ordering::Relaxed) || self.pairing.is_hosting()
+    }
+
+    /// The name this device announces on the LAN now: its own while LAN
+    /// discovery runs and it's open to nearby pairing, none otherwise.
+    fn lan_announcement(&self) -> Option<UserData> {
+        if lock(&self.lan_discovery).is_none() || !self.open_to_nearby_pairing() {
+            return None;
+        }
+        lan_name(&self.local.read().unwrap_or_else(|e| e.into_inner()).device.name)
+    }
+
+    /// Puts this device's name in its mDNS announcement while it's open to
+    /// nearby pairing, and takes it out again after. Anyone on the network
+    /// sees what mDNS announces, and a name like "Bee's Galaxy S24" says
+    /// whose device it is; paired devices find each other by ID and already
+    /// know each other's names. Call after anything [`Self::lan_announcement`]
+    /// reads changes.
+    pub(crate) fn announce_name_on_lan(&self) {
+        if self.endpoint.is_closed() {
+            return;
+        }
+        let _switch = lock(&self.mdns_switch);
+        self.endpoint.set_user_data_for_address_lookup(self.lan_announcement());
+    }
+
+    /// A device not paired with this one was seen on the LAN, with the name
+    /// it announces. Only a device open to pairing announces one (versions
+    /// before 0.1.7 always do), and only those can be paired with nearby, so
+    /// one without a name leaves the nearby list.
+    fn lan_device_seen(&self, id: DeviceId, name: Option<String>) {
+        let Some(name) = name else {
+            if self.usb_peer_addr(&id).is_none() && lock(&self.discovered).remove(&id).is_some() {
+                self.emit(NodeEvent::DiscoveryExpired(id));
+            }
+            return;
+        };
+        let device = DiscoveredDevice { id, name: Some(name) };
+        let is_new = lock(&self.discovered).insert(id, device.clone()).as_ref() != Some(&device);
+        if is_new {
+            self.emit(NodeEvent::Discovered(device));
+        }
+    }
+
     pub(crate) fn peer_name(&self, peer: &DeviceId) -> String {
         self.store
             .get_peer(peer)
@@ -2774,7 +2821,7 @@ impl Node {
         if config.lan_discovery && !config.usb_only {
             // Right after sign-in the network may not be up yet, and mDNS can't
             // open its sockets: start without it and keep trying (#466).
-            if let Err(e) = start_lan_discovery(&shared, &config.device.name) {
+            if let Err(e) = start_lan_discovery(&shared) {
                 tracing::warn!(error = %e, "LAN discovery isn't available yet; trying again");
                 retry_lan_discovery(&shared);
             }
@@ -3179,8 +3226,7 @@ impl Node {
             && !self.shared.usb_only()
             && lock(&self.shared.lan_discovery).is_none()
         {
-            let name = self.shared.local.read().unwrap_or_else(|e| e.into_inner()).device.name.clone();
-            match start_lan_discovery(&self.shared, &name) {
+            match start_lan_discovery(&self.shared) {
                 Ok(()) => tracing::info!("LAN discovery started after a network change"),
                 Err(e) => tracing::debug!(error = %e, "LAN discovery still isn't available"),
             }
@@ -3240,6 +3286,7 @@ impl Node {
         if let Err(e) = apply_mdns_cadence(&self.shared, fast) {
             tracing::warn!(error = %e, fast, "can't change how often mDNS asks");
         }
+        self.shared.announce_name_on_lan();
     }
 
     /// Tells the core whether the device screen is interactive (on).
@@ -5886,6 +5933,7 @@ impl Node {
     pub async fn update_device_info(&self, device: DeviceInfo) {
         let device = device.sanitized();
         self.shared.local.write().unwrap_or_else(|e| e.into_inner()).device = device.clone();
+        self.shared.announce_name_on_lan();
         let update = HelloUpdate { device: Some(device), ..Default::default() };
         if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update) {
             self.shared.broadcast(env).await;
@@ -6475,8 +6523,7 @@ async fn apply_internet_services(shared: &Arc<Shared>) {
     } else if shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
         && lock(&shared.lan_discovery).is_none()
     {
-        let name = shared.local.read().unwrap_or_else(|e| e.into_inner()).device.name.clone();
-        if let Err(e) = start_lan_discovery(shared, &name) {
+        if let Err(e) = start_lan_discovery(shared) {
             tracing::warn!(error = %e, "LAN discovery isn't available yet; trying again");
             retry_lan_discovery(shared);
         }
@@ -6587,8 +6634,7 @@ fn retry_lan_discovery(shared: &Arc<Shared>) {
             if lock(&shared.lan_discovery).is_some() || shared.usb_only() {
                 break; // A network change started it meanwhile, or only the cable is wanted.
             }
-            let name = shared.local.read().unwrap_or_else(|e| e.into_inner()).device.name.clone();
-            match start_lan_discovery(&shared, &name) {
+            match start_lan_discovery(&shared) {
                 Ok(()) => {
                     tracing::info!("LAN discovery started");
                     break;
@@ -6603,21 +6649,24 @@ fn retry_lan_discovery(shared: &Arc<Shared>) {
     });
 }
 
-fn start_lan_discovery(shared: &Arc<Shared>, name: &str) -> Result<()> {
+fn start_lan_discovery(shared: &Arc<Shared>) -> Result<()> {
     {
         let _switch = lock(&shared.mdns_switch);
         let (_, cadence) = shared.desired_mdns_cadence();
         install_mdns_locked(shared, cadence, false)?;
     }
-    // Announce our name so nearby pairing can show it; truncate safely.
+    // The name goes out only while nearby pairing can use it.
+    shared.announce_name_on_lan();
+    Ok(())
+}
+
+/// `name` as mDNS can carry it, cut short to fit if it's too long.
+fn lan_name(name: &str) -> Option<UserData> {
     let mut announced = name.to_owned();
     while announced.len() > UserData::MAX_LENGTH {
         announced.pop();
     }
-    if let Ok(data) = UserData::try_from(announced) {
-        shared.endpoint.set_user_data_for_address_lookup(Some(data));
-    }
-    Ok(())
+    UserData::try_from(announced).ok()
 }
 
 /// Updates the running mDNS instance's cadence if LAN discovery is active and
@@ -6696,13 +6745,7 @@ fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered
                         shared.wake_supervisor(&id);
                         continue;
                     }
-                    let device =
-                        DiscoveredDevice { id, name: endpoint_info.user_data().map(|d| d.to_string()) };
-                    let is_new =
-                        lock(&shared.discovered).insert(id, device.clone()).as_ref() != Some(&device);
-                    if is_new {
-                        shared.emit(NodeEvent::Discovered(device));
-                    }
+                    shared.lan_device_seen(id, endpoint_info.user_data().map(|d| d.to_string()));
                 }
                 DiscoveryEvent::Expired { endpoint_id } => {
                     let id = crate::device_id(&endpoint_id);
@@ -7539,6 +7582,96 @@ mod away_tests {
         assert!(!second.stop.is_cancelled());
         drop(second);
         assert!(lock(&shared.incoming_turns).is_empty(), "nothing left behind");
+        node.shutdown().await;
+    }
+
+    #[test]
+    fn a_long_name_is_cut_to_what_mdns_carries() {
+        assert_eq!(lan_name("Bee's PC").map(|d| d.to_string()).as_deref(), Some("Bee's PC"));
+        // Two bytes a character: cut on a character boundary, not mid-character.
+        let long = "é".repeat(UserData::MAX_LENGTH);
+        let cut = lan_name(&long).expect("still a name").to_string();
+        assert!(cut.len() <= UserData::MAX_LENGTH);
+        assert!(cut.len() >= UserData::MAX_LENGTH - 1);
+        assert!(long.starts_with(&cut));
+    }
+
+    #[tokio::test]
+    async fn the_name_is_on_the_lan_only_while_pairing_is_possible() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let mut config = NodeConfig::new(
+            dir.path().to_path_buf(),
+            DeviceInfo {
+                name: "Bee's PC".into(),
+                kind: DeviceKind::Desktop,
+                os: "windows".into(),
+                os_ver: "11".into(),
+                model: None,
+                accent: None,
+                screen: None,
+                install_id: None,
+            },
+            "0.0.0-test",
+        );
+        config.localsend_port = 0;
+        let node = Node::start(config, Arc::new(NoopPlatform)).await.unwrap();
+        // mDNS can fail to start where there's no multicast (a sandbox).
+        if lock(&node.shared.lan_discovery).is_none() {
+            node.shutdown().await;
+            return;
+        }
+        let announced = |node: &Node| node.shared.lan_announcement().map(|d| d.to_string());
+        assert_eq!(announced(&node), None, "nothing open: no name on the network");
+
+        node.set_discovery_fast(true);
+        assert_eq!(announced(&node).as_deref(), Some("Bee's PC"), "a nearby list is open");
+        node.set_discovery_fast(false);
+        assert_eq!(announced(&node), None, "the nearby list closed");
+
+        node.pairing_start_qr().await.unwrap();
+        assert_eq!(announced(&node).as_deref(), Some("Bee's PC"), "a pairing code is shown");
+        node.pairing_cancel();
+        assert_eq!(announced(&node), None, "the pairing screen closed");
+
+        node.set_usb_only(true);
+        settled(&node).await;
+        node.set_discovery_fast(true);
+        assert_eq!(announced(&node), None, "no LAN discovery: nothing to announce on");
+        node.set_discovery_fast(false);
+        node.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn only_devices_announcing_a_name_are_listed_nearby() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let node = node(&dir, false).await;
+        let mut events = node.events();
+        let mut nearby_events = move || {
+            let mut seen = Vec::new();
+            while let Ok(event) = events.try_recv() {
+                if matches!(event, NodeEvent::Discovered(_) | NodeEvent::DiscoveryExpired(_)) {
+                    seen.push(event);
+                }
+            }
+            seen
+        };
+        let (open, closed) = (DeviceId([3; 32]), DeviceId([4; 32]));
+
+        node.shared.lan_device_seen(closed, None);
+        assert!(node.discovered_devices().is_empty(), "a device not open to pairing isn't listed");
+        assert!(nearby_events().is_empty(), "nothing about a device that never announced a name");
+
+        node.shared.lan_device_seen(open, Some("Pixel".into()));
+        assert_eq!(
+            node.discovered_devices(),
+            vec![DiscoveredDevice { id: open, name: Some("Pixel".into()) }]
+        );
+        assert!(matches!(nearby_events().as_slice(), [NodeEvent::Discovered(d)] if d.id == open));
+
+        // Its pairing screen closed: it announces no name any more.
+        node.shared.lan_device_seen(open, None);
+        assert!(node.discovered_devices().is_empty());
+        assert!(matches!(nearby_events().as_slice(), [NodeEvent::DiscoveryExpired(id)] if *id == open));
         node.shutdown().await;
     }
 }
