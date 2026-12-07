@@ -3584,7 +3584,9 @@ impl PhotoNew {
     /// which can be larger than [`photos::MAX_THUMB_SIDE`]. `None` when the ID
     /// or name itself is invalid.
     pub fn with_valid_thumb(mut self) -> Option<Self> {
-        if !self.thumb.is_empty() && !valid_jpeg_within(&self.thumb, photos::MAX_THUMB_BYTES, photos::MAX_THUMB_SIDE) {
+        if !self.thumb.is_empty()
+            && !valid_jpeg_within(&self.thumb, photos::MAX_THUMB_BYTES, photos::MAX_THUMB_SIDE)
+        {
             self.thumb = Vec::new();
         }
         self.is_valid().then_some(self)
@@ -7842,12 +7844,18 @@ name"
 
         // A preview over the bounds costs the preview, never the photo: phones
         // before 0.1.7 sent Android's thumbnails as they came, often 600 px tall.
-        let kept = PhotoNew { thumb: jpeg(270, 600), ..photo.clone() }.with_valid_thumb().expect("photo kept");
+        let kept =
+            PhotoNew { thumb: jpeg(270, 600), ..photo.clone() }.with_valid_thumb().expect("photo kept");
         assert!(kept.thumb.is_empty());
         assert_eq!(kept.id, photo.id);
-        let kept = PhotoNew { thumb: vec![0xff, 0xd8], ..photo.clone() }.with_valid_thumb().expect("photo kept");
+        let kept =
+            PhotoNew { thumb: vec![0xff, 0xd8], ..photo.clone() }.with_valid_thumb().expect("photo kept");
         assert!(kept.thumb.is_empty());
-        assert_eq!(photo.clone().with_valid_thumb().expect("valid").thumb, photo.thumb, "a good preview stays");
+        assert_eq!(
+            photo.clone().with_valid_thumb().expect("valid").thumb,
+            photo.thumb,
+            "a good preview stays"
+        );
         assert!(PhotoNew { id: "../x".into(), ..photo }.with_valid_thumb().is_none(), "a bad ID still fails");
     }
 

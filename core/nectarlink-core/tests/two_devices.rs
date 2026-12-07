@@ -4480,9 +4480,15 @@ async fn new_photos_reach_the_pc_and_come_when_asked() {
     // The phone's user turned photos off for this PC: nothing more comes.
     phone.node.set_device_toggle(pc_id, "photos", false).unwrap();
     assert!(matches!(pc.node.fetch_photo(phone_id, "media:1".into()).await, Err(Error::Denied)));
-    // An oversized preview isn't sent.
-    let big = nectarlink_core::Photo { thumb: vec![0; nectarlink_core::PHOTO_MAX_THUMB_BYTES + 1], ..photo };
-    assert!(matches!(phone.node.photo_taken(big).await, Err(Error::TooLarge)));
+    // An oversized preview costs the preview, not the photo: it goes without one.
+    let big = nectarlink_core::Photo {
+        thumb: vec![0; nectarlink_core::PHOTO_MAX_THUMB_BYTES + 1],
+        ..photo.clone()
+    };
+    assert!(phone.node.photo_taken(big).await.is_ok());
+    // A photo whose name can't be valid still isn't.
+    let bad = nectarlink_core::Photo { name: "../x.jpg".into(), ..photo };
+    assert!(phone.node.photo_taken(bad).await.is_err());
 }
 
 #[tokio::test(flavor = "multi_thread")]
