@@ -532,22 +532,30 @@ bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
     QPixmap dragPixmap;
     if (!path.isEmpty() && QFileInfo::exists(path)) {
         mime->setUrls({QUrl::fromLocalFile(path)});
-        // Decode only a small drag preview instead of a full multi-megapixel
-        // camera image on the GUI thread; targets receive the original file URL.
+        // Targets that take only image data (an image editor, a chat box)
+        // get the picture too, decoded once at a bounded size rather than a
+        // full multi-megapixel camera image on the GUI thread; the preview
+        // under the pointer is scaled from it. Targets that take files get
+        // the original through its URL.
+        constexpr int kImageSide = 2048;
+        constexpr qint64 kMaxSourcePixels = 64LL * 1000 * 1000;
+        constexpr int kPreviewSide = 96;
         QImageReader reader(path);
         reader.setAutoTransform(true);
         const QSize srcSize = reader.size();
-        if (srcSize.isValid()) {
-            QSize thumbSize = srcSize;
-            thumbSize.scale(96, 96, Qt::KeepAspectRatio);
-            if (!thumbSize.isEmpty())
-                reader.setScaledSize(thumbSize);
-        }
-        QImage preview = reader.read();
-        if (!preview.isNull()) {
-            if (preview.width() > 96 || preview.height() > 96)
-                preview = preview.scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-            dragPixmap = QPixmap::fromImage(preview);
+        // A square bound, so it doesn't matter whether the size is before
+        // or after the photo's EXIF rotation.
+        if (srcSize.isValid() && qint64(srcSize.width()) * srcSize.height() <= kMaxSourcePixels) {
+            if (srcSize.width() > kImageSide || srcSize.height() > kImageSide)
+                reader.setScaledSize(srcSize.scaled(kImageSide, kImageSide, Qt::KeepAspectRatio));
+            QImage image = reader.read();
+            if (!image.isNull()) {
+                if (image.width() > kImageSide || image.height() > kImageSide)
+                    image = image.scaled(kImageSide, kImageSide, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+                dragPixmap = QPixmap::fromImage(
+                    image.scaled(kPreviewSide, kPreviewSide, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+                mime->setImageData(image);
+            }
         }
     } else if (!text.isEmpty()) {
         mime->setText(text);
@@ -556,14 +564,15 @@ bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
         return false;
     }
 
-    QObject *dragSource = QGuiApplication::focusWindow();
-    if (!dragSource)
-        dragSource = app;
-    QDrag drag(dragSource);
-    drag.setMimeData(mime);
+    // On the heap and owned by the application, which outlives the drag:
+    // a window can close during exec's nested event loop, and as the parent
+    // it would delete a QDrag still in use. Qt deletes the drag (and with
+    // it the mime data) once it's over; it isn't touched after exec.
+    auto *drag = new QDrag(app);
+    drag->setMimeData(mime);
     if (!dragPixmap.isNull())
-        drag.setPixmap(dragPixmap);
-    return drag.exec(Qt::CopyAction) != Qt::IgnoreAction;
+        drag->setPixmap(dragPixmap);
+    return drag->exec(Qt::CopyAction) != Qt::IgnoreAction;
 }
 
 namespace {
