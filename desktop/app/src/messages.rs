@@ -2825,7 +2825,10 @@ pub fn on_event(event: &NodeEvent) {
                 load_chat_threads();
             }
         }
-        NodeEvent::LinkChanged { device: d, link: LinkState::Online { .. } } if Some(*d) == device => {
+        // Read again on a new connection, not on another path for the same one.
+        NodeEvent::LinkChanged { device: d, link: LinkState::Online { .. } }
+            if Some(*d) == device && core_host::link_is_news(d) =>
+        {
             load_threads();
         }
         NodeEvent::DeviceRemoved(d) => {

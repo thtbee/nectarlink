@@ -43,6 +43,28 @@ static HOST: OnceLock<CoreHost> = OnceLock::new();
 static ONLINE_WAKE: Notify = Notify::const_new();
 /// Wakes [`watch_received_folder`] when the chosen received folder changes.
 static RECEIVED_FOLDER_WAKE: Notify = Notify::const_new();
+/// Devices whose latest link change kept the connection the app already
+/// knew: another path or round-trip time on the same session (see
+/// [`link_is_news`]).
+static SAME_CONNECTION: Mutex<Vec<nectarlink_core::DeviceId>> = Mutex::new(Vec::new());
+
+/// While a device's `LinkChanged` is handed out: whether it's news, so pages
+/// should ask the phone again for what they show. Not when it only moved to
+/// another path (Wi-Fi, the relay, a cable) on the same session, which on a
+/// flapping link can be every few seconds: the phone still sends what
+/// changes. See [`LinkChange::asks_again`].
+pub fn link_is_news(device: &nectarlink_core::DeviceId) -> bool {
+    !SAME_CONNECTION.lock().unwrap_or_else(|e| e.into_inner()).contains(device)
+}
+
+/// Records whether `device`'s link change being handed out is news.
+fn set_link_news(device: nectarlink_core::DeviceId, news: bool) {
+    let mut same = SAME_CONNECTION.lock().unwrap_or_else(|e| e.into_inner());
+    same.retain(|d| *d != device);
+    if !news {
+        same.push(device);
+    }
+}
 
 /// Whether at least one paired device is online.
 pub fn has_online_device() -> bool {
@@ -594,16 +616,25 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
 /// Hands one core event to everything in the app that follows it. A
 /// `LinkChanged` that only brings a new round-trip time goes to the hub and
 /// nowhere else: to every module, `LinkChanged` online means the phone came
-/// online or moved, and they ask it for what they show. `replayed` events
-/// are given again after the app fell behind.
+/// online or moved. Those that ask it for what they show (texts, calls,
+/// Home) check [`link_is_news`] first, so a move to another path on the same
+/// session asks nothing. `replayed` events are given again after the app
+/// fell behind.
 fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::NodeEvent, replayed: bool) {
     let change = match event {
         nectarlink_core::NodeEvent::LinkChanged { device, link } => {
             let session = host.node.get().and_then(|n| n.session_epoch(device));
-            Some(links.observe(*device, link, session, replayed))
+            let session_before = links.session(device);
+            let change = links.observe(*device, link, session, replayed);
+            let new_session = matches!((session_before, session), (Some(a), Some(b)) if a != b);
+            let same_connection = matches!(change, LinkChange::Moved | LinkChange::RoundTrip)
+                && !change.asks_again(new_session, replayed);
+            set_link_news(*device, !same_connection);
+            Some(change)
         }
         nectarlink_core::NodeEvent::DeviceRemoved(device) => {
             links.forget(device);
+            set_link_news(*device, true);
             // An unpaired device leaves the sidebar (#873). Preferences shows
             // and saves that on the UI thread: no file work on this one.
             if crate::settings::unpin_rail_device(&device.to_string()) {
@@ -934,6 +965,23 @@ pub fn shutdown() {
         if done.is_err() {
             tracing::warn!("core shutdown timed out");
         }
+    }
+}
+
+#[cfg(test)]
+mod link_news_tests {
+    use super::*;
+
+    #[test]
+    fn a_move_on_the_same_connection_is_not_news_until_something_new_comes() {
+        // Its own device, so other tests sharing the list don't interfere.
+        let phone = nectarlink_core::DeviceId([0xB4; 32]);
+        assert!(link_is_news(&phone), "a phone never seen is news");
+        set_link_news(phone, false);
+        assert!(!link_is_news(&phone));
+        set_link_news(phone, false);
+        set_link_news(phone, true);
+        assert!(link_is_news(&phone), "listed once however often it moved");
     }
 }
 

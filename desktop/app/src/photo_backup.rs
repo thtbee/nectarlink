@@ -26,7 +26,9 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{DeviceId, Error, LinkState, NodeEvent, PhotoItem, Transfer, TransferState};
+use nectarlink_core::{
+    ConnectionPath, DeviceId, Error, LinkState, NodeEvent, PhotoItem, Transfer, TransferState,
+};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
 
@@ -345,9 +347,17 @@ fn save_to(dir: &Path, device: DeviceId, backup: &DeviceBackup) -> std::io::Resu
 
 pub fn on_event(event: &NodeEvent) {
     match event {
-        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }
-        | NodeEvent::PhotoAdded { device, .. }
-        | NodeEvent::PhotosChanged { device } => {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } => {
+            let resumes = {
+                let s = state();
+                s.devices.get(device).is_some_and(|b| b.enabled)
+                    && resumes_on(core_host::link_is_news(device), *path, s.activity.get(device))
+            };
+            if resumes {
+                back_up_now(*device);
+            }
+        }
+        NodeEvent::PhotoAdded { device, .. } | NodeEvent::PhotosChanged { device } => {
             if state().devices.get(device).is_some_and(|b| b.enabled) {
                 back_up_now(*device);
             }
@@ -355,6 +365,16 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::Transfer(t) => on_transfer(t),
         _ => {}
     }
+}
+
+/// Whether a phone's link coming up or moving starts a pass: a new connection
+/// does; another path on the same one only when the backup was held back
+/// ("Sync on Wi-Fi only" while away, or a download cut short) and the phone
+/// is now near, on Wi-Fi or a cable. A link that flips between Wi-Fi and the
+/// relay doesn't look through the library each time.
+fn resumes_on(news: bool, path: ConnectionPath, activity: Option<&Activity>) -> bool {
+    let near = !matches!(path, ConnectionPath::Relay | ConnectionPath::Bluetooth);
+    news || (near && matches!(activity, Some(Activity::WaitingForWifi | Activity::Waiting)))
 }
 
 /// Whether this transfer is (or may be) one of the backup's own downloads,
@@ -967,6 +987,19 @@ mod tests {
 
         // The clock set back by a day: the wait isn't a day longer.
         assert!(!waiting_to_retry(&backup.retries, "media:1", now - 24 * 3_600_000));
+    }
+
+    #[test]
+    fn only_a_new_connection_or_a_held_back_backup_coming_near_starts_a_pass() {
+        let waiting = Some(&Activity::WaitingForWifi);
+        let idle = Some(&Activity::Idle);
+        assert!(resumes_on(true, ConnectionPath::Relay, idle), "a new connection");
+        assert!(!resumes_on(false, ConnectionPath::Lan, idle), "another path, nothing held back");
+        assert!(!resumes_on(false, ConnectionPath::Relay, waiting), "still away");
+        assert!(!resumes_on(false, ConnectionPath::Bluetooth, waiting), "Bluetooth carries no photos");
+        assert!(resumes_on(false, ConnectionPath::Lan, waiting), "back on Wi-Fi");
+        assert!(resumes_on(false, ConnectionPath::Usb, Some(&Activity::Waiting)), "a cut-short download");
+        assert!(!resumes_on(false, ConnectionPath::Lan, None));
     }
 
     #[test]

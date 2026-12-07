@@ -441,7 +441,13 @@ pub fn on_event(event: &NodeEvent) {
             publish();
             recheck_if_waiting(*device);
         }
-        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } => refresh(*device),
+        // A new connection: what came while it was away. Not another path on
+        // the same one, which on a flapping link is every few seconds.
+        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }
+            if core_host::link_is_news(device) =>
+        {
+            refresh(*device);
+        }
         NodeEvent::DeviceRemoved(device) => {
             state(|b| {
                 if b.remembered.remove(device).is_some() {

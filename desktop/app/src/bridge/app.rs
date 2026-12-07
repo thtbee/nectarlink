@@ -4788,7 +4788,10 @@ pub(crate) fn on_home_event(event: &nectarlink_core::NodeEvent) {
     let shelf_active = is_shelf_open();
     match event {
         NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } if watched == Some(*device) => {
-            refresh_home_if_needed(*device, true, true, true);
+            // A new connection reads it all again; another path on the same
+            // one only fills in what hasn't loaded yet.
+            let news = core_host::link_is_news(device);
+            refresh_home_if_needed(*device, news, news, news);
         }
         NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } => {
             home_store(|s| {
