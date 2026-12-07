@@ -6924,6 +6924,7 @@ name"
             app_user: None,
             window: None,
             no_prompt: true,
+            notification_key: None,
         };
         assert!(quiet.is_valid());
         // A newer phone reads it as sent.
