@@ -84,9 +84,7 @@ QtObject {
             return null
         }
     }
-    readonly property string artworkUrl: MediaList.activeArt
     readonly property bool isArtworkSeed: Preferences.seed === "artwork"
-    readonly property bool artworkAmbientActive: false
     readonly property bool ambientBlurActive: glass
     // Material You color schemes from paired phones (`[{ id, key, name, label, hasAccent, scheme }]`).
     readonly property var phoneSeeds: AppController.phoneColors !== ""
@@ -181,10 +179,6 @@ QtObject {
     // Menus sit above content. Keep the Glass tint over an opaque surface so
     // photos and the desktop wallpaper never bleed through the text.
     readonly property color menuSurface: glass ? Qt.tint(surfaceContainerHigh, cardColor) : surfaceContainerHigh
-    readonly property color menuHighlight: primaryContainer
-    readonly property color menuHighlightContent: primaryContainerContent
-    readonly property color menuDisabled: Qt.tint(menuSurface, Qt.rgba(
-        surfaceContentVariant.r, surfaceContentVariant.g, surfaceContentVariant.b, 0.58))
 
     // ---- Component colors (docs/design/assets/nl.css) ----
     // Hive: nearly opaque, so the comb shows through as texture without
@@ -211,14 +205,12 @@ QtObject {
                     Qt.rgba(1, 1, 1, 0.58),
                     Qt.rgba(primary.r, primary.g, primary.b, 0.05)
                 ))
-            : (artworkAmbientActive
-                ? Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, dark ? 0.74 : 0.80)
-                : (amoled
-                    ? Qt.tint(surfaceContainer, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, 0.08))
-                    : Qt.tint(
-                        surfaceContainer,
-                        Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.28 : 0.36) : (dark ? 0.16 : 0.22))
-                    ))))
+            : (amoled
+                ? Qt.tint(surfaceContainer, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, 0.08))
+                : Qt.tint(
+                    surfaceContainer,
+                    Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.28 : 0.36) : (dark ? 0.16 : 0.22))
+                )))
     // Hive: a faint honey edge, like wax around a cell.
     readonly property color cardBorder: fluent
         ? (dark ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(0, 0, 0, 0.059))
@@ -227,9 +219,7 @@ QtObject {
         : graphite ? outlineVariant
         : (glass
             ? (dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.58))
-            : (artworkAmbientActive
-                ? Qt.rgba(outlineVariant.r, outlineVariant.g, outlineVariant.b, dark ? 0.36 : 0.45)
-                : (amoled ? "#1D1F27" : "transparent")))
+            : (amoled ? "#1D1F27" : "transparent"))
     readonly property color tileColor: fluent
         ? (dark ? Qt.rgba(1, 1, 1, 0.061) : Qt.rgba(1, 1, 1, 0.70))
         : hive
@@ -240,14 +230,12 @@ QtObject {
                 Qt.rgba(1, 1, 1, dark ? (amoled ? 0.07 : 0.095) : 0.54),
                 Qt.rgba(primary.r, primary.g, primary.b, dark ? 0.07 : 0.05)
             )
-            : (artworkAmbientActive
-                ? Qt.rgba(surfaceContainerHigh.r, surfaceContainerHigh.g, surfaceContainerHigh.b, dark ? 0.76 : 0.82)
-                : (amoled
-                    ? Qt.tint(surfaceContainerHigh, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, 0.10))
-                    : Qt.tint(
-                        surfaceContainerHigh,
-                        Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.32 : 0.42) : (dark ? 0.18 : 0.24))
-                    ))))
+            : (amoled
+                ? Qt.tint(surfaceContainerHigh, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, 0.10))
+                : Qt.tint(
+                    surfaceContainerHigh,
+                    Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.32 : 0.42) : (dark ? 0.18 : 0.24))
+                )))
     readonly property color heroColor: fluent ? cardColor
         : hive
         ? Qt.tint(surface, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, dark ? 0.55 : 0.62))
@@ -256,21 +244,19 @@ QtObject {
             ambientBlurActive
                 ? Qt.rgba(surface.r, surface.g, surface.b, glass ? (amoled ? 0.44 : (dark ? 0.30 : 0.46)) : (dark ? 0.65 : 0.72))
                 : (amoled ? "#090A0E" : surface),
-            Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, glass ? (dark ? 0.26 : 0.32) : (artworkAmbientActive ? 0.52 : (amoled ? 0.32 : 0.68)))
+            Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, glass ? (dark ? 0.26 : 0.32) : (amoled ? 0.32 : 0.68))
         )
     readonly property color heroContent: graphite || fluent ? surfaceContent : primaryContainerContent
     // Hive's rail is the comb itself; Fluent's sits straight on Mica.
     readonly property color railColor: graphite || hive || fluent ? "transparent"
         : (glass
             ? Qt.rgba(surfaceLow.r, surfaceLow.g, surfaceLow.b, amoled ? 0.40 : (dark ? 0.28 : 0.42))
-            : (artworkAmbientActive
-                ? Qt.rgba(surfaceLow.r, surfaceLow.g, surfaceLow.b, dark ? 0.62 : 0.68)
-                : (amoled
-                    ? "#030305"
-                    : Qt.tint(
-                        surfaceLow,
-                        Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.24 : 0.32) : (dark ? 0.14 : 0.18))
-                    ))))
+            : (amoled
+                ? "#030305"
+                : Qt.tint(
+                    surfaceLow,
+                    Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? (dark ? 0.24 : 0.32) : (dark ? 0.14 : 0.18))
+                )))
     readonly property color indicator: graphite ? surfaceContent
         : (hive ? primaryContainer : (fluent ? subtleFillSecondary : secondaryContainer))
     readonly property color indicatorContent: graphite ? surface
@@ -466,9 +452,7 @@ QtObject {
 
     // ---- Motion ----
     // QML springs take a strength and a damping ratio; these are tuned to
-    // match the token springs (gentle / standard / snappy).
-    readonly property real springGentle: 2.4
-    readonly property real dampingGentle: 0.36
+    // match the token springs (standard / snappy).
     readonly property real springStandard: 3.6
     readonly property real dampingStandard: 0.32
     readonly property real springSnappy: 5.6

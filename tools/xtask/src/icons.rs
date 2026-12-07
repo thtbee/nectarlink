@@ -406,7 +406,9 @@ fn render_qml(spec: &Spec) -> Result<String> {
         "    readonly property string markLarge: \"{}\"",
         mark::svg_path(&mark::glyph_outlines(true), 24.0)
     )?;
-    writeln!(out, "    // Brand marks, from Simple Icons (CC0).")?;
+    if !spec.paths.is_empty() {
+        writeln!(out, "    // Brand marks, from Simple Icons (CC0).")?;
+    }
     for (name, d) in &spec.paths {
         writeln!(out, "    readonly property string {name}: \"{d}\"")?;
     }

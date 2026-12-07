@@ -79,12 +79,6 @@ Item {
         return role === "tablet" ? qsTr("Ask on tablet") : role === "pc" ? qsTr("Ask on PC") : qsTr("Ask on phone")
     }
 
-    function deviceById(id) {
-        for (let i = 0; i < devices.length; i++)
-            if (devices[i].id === id) return devices[i]
-        return null
-    }
-
     // The device's own switches for this PC and what it lets this PC do.
     function permissionsOf(deviceId) {
         void logic.revision
