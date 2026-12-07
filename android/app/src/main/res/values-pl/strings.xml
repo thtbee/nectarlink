@@ -1761,7 +1761,7 @@
     <string name="community_invite_join">Dołącz do Discorda</string>
     <string name="community_invite_later">Nie teraz</string>
     <string name="settings_daily_count_title">Wysyłaj anonimowe dzienne zliczenie</string>
-    <string name="settings_daily_count_body">Raz dziennie: wersja aplikacji, platforma i model oraz ile razy każda funkcja zadziałała lub nie. Bez ID i niczego osobistego.</string>
+    <string name="settings_daily_count_body">Raz dziennie: wersja aplikacji, platforma i model, ile razy każda funkcja zadziałała lub nie, oraz losowe ID utworzone tylko do liczenia instalacji. Nic osobistego.</string>
     <string name="deck_confirm_restart_title">Uruchomić ponownie %1$s?</string>
     <string name="deck_confirm_shut_down_title">Wyłączyć %1$s?</string>
     <string name="deck_confirm_power_text">Aplikacje z niezapisaną pracą wciąż mogą to zatrzymać.</string>

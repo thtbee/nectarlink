@@ -404,7 +404,7 @@
     <string name="report_reply_title">Ada balasan untuk laporan Anda</string>
     <string name="report_closed_title">Laporan Anda ditutup</string>
     <string name="settings_daily_count_title">Kirim hitungan harian anonim</string>
-    <string name="settings_daily_count_body">Sekali sehari: versi aplikasi, platform dan model, serta seberapa sering tiap fitur berhasil atau gagal. Tanpa ID dan tanpa data pribadi.</string>
+    <string name="settings_daily_count_body">Sekali sehari: versi aplikasi, platform dan model, seberapa sering tiap fitur berhasil atau gagal, serta ID acak yang dibuat hanya untuk menghitung instalasi. Tanpa data pribadi.</string>
     <string name="report_answer_line">%1$s: %2$s</string>
     <string name="report_notice_open_text">Laporan #%1$d. Ketuk untuk membacanya.</string>
     <string name="report_reply_action">Balas</string>

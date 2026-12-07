@@ -23,6 +23,7 @@ import app.nectarlink.core.ReportOutcome
 import app.nectarlink.core.ReportPair
 import app.nectarlink.core.crashCardFixedIn
 import app.nectarlink.core.dailyCountDue
+import app.nectarlink.core.dailyCountForget
 import app.nectarlink.core.knownCrashesUrl
 import app.nectarlink.core.dailyCountSent
 import app.nectarlink.core.reportAnswer
@@ -208,6 +209,8 @@ object Reports {
 
     fun setDailyCount(context: Context, on: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_DAILY_COUNT, on).apply()
+        // Off: the install's count ID goes, so turning it on again makes a new one.
+        if (!on) runCatching { dailyCountForget() }
     }
 
     /**
@@ -220,12 +223,17 @@ object Reports {
 
     /**
      * Sends today's count (`nectarlink_core::diag::usage`) once a day: version, Android version
-     * and phone model, and how features did yesterday. No ID. Blocking.
+     * and phone model, how features did yesterday, and the install's count ID: random, made
+     * the first time a count goes (only while it's on), and sent nowhere else. Blocking.
      */
     private fun dailyCount(context: Context) {
         // Debug builds and test runs aren't installs.
         if (BuildConfig.DEBUG) return
-        if (!dailyCountOn(context)) return
+        if (!dailyCountOn(context)) {
+            // Off (the F-Droid build's default): no count ID is kept.
+            runCatching { dailyCountForget() }
+            return
+        }
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (firstCountWaits(BuildConfig.PLAY, prefs.getBoolean(KEY_DAILY_COUNT_STARTED, false))) {
             // Noted as sent today, so it's due tomorrow.

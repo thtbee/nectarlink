@@ -42,6 +42,8 @@ export interface Env {
   SENDER_DAILY: string;
   /** Secret: the key in the stats page's link. */
   STATS_KEY?: string;
+  /** Secret: keys the hashes of installs' count IDs. Without it no install is told apart. */
+  COUNT_KEY?: string;
 }
 
 const DAY = 86_400;

@@ -6772,6 +6772,13 @@ pub fn daily_count_sent() {
     core::diag::usage::sent(&diag_dir(), now_secs());
 }
 
+/// The daily count is off: deletes the install's count ID, so a count turned
+/// on again later starts with a new one.
+#[uniffi::export]
+pub fn daily_count_forget() {
+    core::diag::usage::forget(&diag_dir());
+}
+
 /// The report that couldn't be sent yet, to send at the next update check.
 #[uniffi::export]
 pub fn report_pending() -> Option<OutgoingReport> {

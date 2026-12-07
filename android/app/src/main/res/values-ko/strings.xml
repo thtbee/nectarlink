@@ -1742,7 +1742,7 @@
     <string name="community_invite_join">Discord 참여</string>
     <string name="community_invite_later">나중에</string>
     <string name="settings_daily_count_title">익명 일일 통계 보내기</string>
-    <string name="settings_daily_count_body">하루에 한 번 앱 버전, 플랫폼 및 모델, 각 기능의 성공 및 실패 횟수를 보냅니다. ID나 개인 정보는 포함되지 않습니다.</string>
+    <string name="settings_daily_count_body">하루에 한 번 앱 버전, 플랫폼 및 모델, 각 기능의 성공 및 실패 횟수, 설치 수를 세는 데만 쓰는 임의의 ID를 보냅니다. 개인 정보는 포함되지 않습니다.</string>
     <string name="deck_confirm_restart_title">%1$s을(를) 다시 시작할까요?</string>
     <string name="deck_confirm_shut_down_title">%1$s을(를) 종료할까요?</string>
     <string name="deck_confirm_power_text">저장하지 않은 작업이 있는 앱이 이를 막을 수 있습니다.</string>

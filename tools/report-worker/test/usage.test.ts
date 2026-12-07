@@ -3,9 +3,9 @@ import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { type GitHub } from "../src/github";
-import { handle, sweep } from "../src/index";
+import { type Env, handle, sweep } from "../src/index";
 import { hex, sha256, solve } from "../src/pow";
-import { parsePing } from "../src/usage";
+import { installHash, parsePing } from "../src/usage";
 
 const NOW = 1_795_000_000;
 const BITS = Number(env.POW_BITS);
@@ -24,7 +24,7 @@ function ping(over: Record<string, unknown> = {}): Record<string, unknown> {
   };
 }
 
-async function send(value: unknown, ip = "198.51.100.7", now = NOW): Promise<Response> {
+async function send(value: unknown, ip = "198.51.100.7", now = NOW, to: Env = env): Promise<Response> {
   const text = JSON.stringify(value);
   const proof = await solve(hex(await sha256(text)), BITS, now);
   return handle(
@@ -33,10 +33,18 @@ async function send(value: unknown, ip = "198.51.100.7", now = NOW): Promise<Res
       headers: { "content-type": "application/json", "x-proof": proof, "cf-connecting-ip": ip },
       body: text,
     }),
-    env,
+    to,
     github,
     now,
   );
+}
+
+const A = "0123456789abcdef0123456789abcdef";
+const B = "fedcba9876543210fedcba9876543210";
+const DAY = 86_400;
+
+async function installs(): Promise<Record<string, unknown>[]> {
+  return (await env.DB.prepare("SELECT * FROM installs ORDER BY day, platform, hash").all()).results;
 }
 
 async function stats(key: string | null, now = NOW): Promise<Response> {
@@ -45,7 +53,7 @@ async function stats(key: string | null, now = NOW): Promise<Response> {
 }
 
 beforeEach(async () => {
-  for (const t of ["usage", "feature_day", "pingers", "salts"]) await env.DB.prepare(`DELETE FROM ${t}`).run();
+  for (const t of ["usage", "feature_day", "pingers", "salts", "installs"]) await env.DB.prepare(`DELETE FROM ${t}`).run();
 });
 
 describe("the daily count", () => {
@@ -93,6 +101,57 @@ describe("the daily count", () => {
   });
 });
 
+describe("distinct installs", () => {
+  it("are counted by a keyed hash of the count ID, never the ID itself", async () => {
+    expect((await send(ping({ id: A }))).status).toBe(204);
+    // The same install again (another network): still one.
+    expect((await send(ping({ id: A }), "203.0.113.9")).status).toBe(204);
+    expect((await send(ping({ id: B, platform: "windows", os: "Windows 11", hardware: "" }), "203.0.113.10")).status).toBe(204);
+    const rows = await installs();
+    expect(rows).toHaveLength(2);
+    const dump = JSON.stringify(rows);
+    for (const secret of [A, B, "198.51.100.7", "203.0.113.9"]) expect(dump).not.toContain(secret);
+    expect(rows.map((r) => r.hash).sort()).toEqual(
+      [await installHash("test-count-key", A), await installHash("test-count-key", B)].sort(),
+    );
+    // Not a plain hash either: without the key it can't be matched.
+    expect(dump).not.toContain(hex(await sha256(A)));
+    // The usage totals count every report as before.
+    expect((await env.DB.prepare("SELECT SUM(count) AS n FROM usage").first<{ n: number }>())?.n).toBe(3);
+  });
+
+  it("keep nothing but the day, platform, channel and hash", async () => {
+    const columns = (await env.DB.prepare("PRAGMA table_info(installs)").all<{ name: string }>()).results.map((c) => c.name);
+    expect(columns.sort()).toEqual(["channel", "day", "hash", "platform"]);
+  });
+
+  it("aren't told apart for apps without an ID or a service without the key", async () => {
+    expect((await send(ping())).status).toBe(204);
+    const keyless = Object.create(env, { COUNT_KEY: { value: undefined } }) as Env;
+    expect((await send(ping({ id: A }), "203.0.113.9", NOW, keyless)).status).toBe(204);
+    expect(await installs()).toEqual([]);
+    expect((await env.DB.prepare("SELECT SUM(count) AS n FROM usage").first<{ n: number }>())?.n).toBe(2);
+  });
+
+  it("refuse an ID that isn't 128 bits of lowercase hex", async () => {
+    for (const id of ["", "xyz", A.toUpperCase(), `${A}0`, 12, null]) {
+      expect(typeof parsePing(ping({ id })), JSON.stringify(id)).toBe("string");
+    }
+    expect((await send(ping({ id: "not-an-id" }))).status).toBe(400);
+    expect(parsePing(ping({ id: A }))).toMatchObject({ id: A });
+    expect(parsePing(ping())).not.toHaveProperty("id");
+  });
+
+  it("are kept for 30 days", async () => {
+    await send(ping({ id: A }), "a", NOW - 30 * DAY);
+    await send(ping({ id: A }), "b", NOW - 29 * DAY);
+    await send(ping({ id: B }), "c", NOW);
+    await sweep(env, github, NOW);
+    const days = (await installs()).map((r) => r.day);
+    expect(days).toEqual([new Date((NOW - 29 * DAY) * 1000).toISOString().slice(0, 10), new Date(NOW * 1000).toISOString().slice(0, 10)]);
+  });
+});
+
 describe("the stats page", () => {
   it("is only for the key", async () => {
     expect((await stats(null)).status).toBe(404);
@@ -110,5 +169,24 @@ describe("the stats page", () => {
     expect(html).toContain("<b>2</b>devices");
     expect(html).toContain("Pixel 9 (A)");
     expect(html).toContain("unreachable");
+  });
+
+  it("shows distinct installs a day and over 30 days", async () => {
+    // A on Android for two days, B on Android yesterday, C on Windows Nightly yesterday.
+    await send(ping({ id: A }), "a", NOW - 2 * DAY);
+    await send(ping({ id: A }), "a", NOW - DAY);
+    await send(ping({ id: B }), "b", NOW - DAY);
+    const nightly = { id: "00000000000000000000000000000001", platform: "windows", channel: "nightly", app: "0.1.7-nightly.3", os: "Windows 11", hardware: "" };
+    await send(ping(nightly), "c", NOW - DAY);
+    const html = await (await stats("test-stats-key")).text();
+    const yesterday = new Date((NOW - DAY) * 1000).toISOString().slice(0, 10);
+    expect(html).toContain(`<em>Installs on ${yesterday}</em><b>3</b>distinct`);
+    expect(html).toContain("<em>Installs, last 30 days</em><b>3</b>distinct");
+    // Per platform and channel: yesterday's, then the last 30 days'.
+    expect(html).toContain("<tr><td>android</td><td>stable</td><td>2</td><td>2</td></tr>");
+    expect(html).toContain("<tr><td>windows</td><td>nightly</td><td>1</td><td>1</td></tr>");
+    // A day's distinct installs.
+    expect(html).toContain(`<tr><td>${yesterday}</td><td>3</td>`);
+    for (const id of [A, B]) expect(html).not.toContain(id);
   });
 });

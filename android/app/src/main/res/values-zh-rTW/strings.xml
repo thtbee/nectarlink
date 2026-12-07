@@ -1605,7 +1605,7 @@
     <string name="community_invite_join">加入 Discord</string>
     <string name="community_invite_later">以後再說</string>
     <string name="settings_daily_count_title">傳送匿名每日計數</string>
-    <string name="settings_daily_count_body">每天一次：應用程式版本、平台和機型，以及各項功能成功或失敗的次數。不含 ID，也不含任何個人資訊。</string>
+    <string name="settings_daily_count_body">每天一次：應用程式版本、平台和機型，各項功能成功或失敗的次數，以及一個僅用於統計安裝數的隨機 ID。不含任何個人資訊。</string>
     <string name="deck_confirm_restart_title">要重新啟動 %1$s 嗎？</string>
     <string name="deck_confirm_shut_down_title">要關閉 %1$s 嗎？</string>
     <string name="deck_confirm_power_text">有未儲存內容的應用程式仍可能阻止此操作。</string>

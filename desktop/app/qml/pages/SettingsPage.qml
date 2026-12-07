@@ -4848,7 +4848,7 @@ Item {
                             iconPath: StrokeIcons.shield
                             title: qsTr("Send an anonymous daily count")
                             newKey: "daily-count"
-                            description: qsTr("Once a day: the app's version, the platform and model, and how often each feature worked or failed. No ID and nothing personal.")
+                            description: qsTr("Once a day: the app's version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.")
                             Toggle {
                                 label: qsTr("Send an anonymous daily count")
                                 checked: Preferences.dailyCount

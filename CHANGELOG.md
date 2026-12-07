@@ -59,6 +59,11 @@ change things that need a step from you, and its notes say so.
 - **NectarLink in Korean.** The phone and the PC apps speak Korean (한국어). It's picked for you on a
   phone or PC set to Korean, or under Settings › Appearance › Language. Thanks to [@1awardjun](https://github.com/1awardjun)
   ([#1202](https://github.com/thtbee/nectarlink/pull/1202)).
+- **The daily count tells installs apart.** So we can see how many installs there are, the daily
+  count now carries a random ID made only for it. It isn't linked to the device or to you, goes
+  nowhere else (never in a problem report), and reinstalling makes a new one. It's sent only while
+  the count is on, and turning the count off deletes it. The report service keeps it only as a
+  keyed hash, for 30 days. See [Privacy and Security](docs/guide/privacy-and-security.md).
 - **The phone app for Google Play and F-Droid.** Next to the app on GitHub, which stays as it is,
   the phone app now builds for Google Play and for F-Droid. The F-Droid build is the GitHub app
   without its own updater, since F-Droid updates it, and its anonymous daily count is off until
