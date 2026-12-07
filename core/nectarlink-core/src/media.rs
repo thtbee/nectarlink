@@ -190,6 +190,9 @@ impl Shared {
     /// Brings both sides in line after the user allowed or stopped media
     /// for a device.
     pub(crate) fn media_toggled(self: &Arc<Self>, peer: DeviceId, enabled: bool) {
+        if !enabled {
+            self.watch_offers.lock().unwrap_or_else(|e| e.into_inner()).remove(&peer);
+        }
         let Some(session) = self.session(&peer) else {
             if !enabled {
                 self.emit(NodeEvent::MediaChanged { device: peer, players: Vec::new() });
@@ -296,9 +299,21 @@ pub(crate) async fn offer_watch(
     answer.map(|_| ())
 }
 
-/// Whether `peer` may watch `player`: this PC offered it, and the phone
-/// takes it (or comes back to it) in time. Taking it renews the offer.
+fn media_allows_watch(shared: &Shared, peer: &DeviceId) -> bool {
+    if shared.toggle_on(peer, TOGGLE) {
+        return true;
+    }
+    shared.watch_offers.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
+    false
+}
+
+/// Whether `peer` may watch `player`: this PC offered it, media sharing is
+/// allowed for it, and the phone takes it (or comes back to it) in time.
+/// Taking it renews the offer.
 pub(crate) fn watch_allowed(shared: &Shared, peer: &DeviceId, player: &str) -> bool {
+    if !media_allows_watch(shared, peer) {
+        return false;
+    }
     let mut offers = shared.watch_offers.lock().unwrap_or_else(|e| e.into_inner());
     match offers.get_mut(peer) {
         Some(offer) if offer.player == player && offer.at.elapsed() < WATCH_OFFER => {
@@ -312,6 +327,9 @@ pub(crate) fn watch_allowed(shared: &Shared, peer: &DeviceId, player: &str) -> b
 /// Whether `peer` has a Play on phone offer from this PC open (so this PC
 /// may open the stream to it).
 pub(crate) fn watch_open(shared: &Shared, peer: &DeviceId) -> bool {
+    if !media_allows_watch(shared, peer) {
+        return false;
+    }
     shared
         .watch_offers
         .lock()
@@ -322,6 +340,9 @@ pub(crate) fn watch_open(shared: &Shared, peer: &DeviceId) -> bool {
 
 /// Watching stopped: the offer stays open for a while from now.
 pub(crate) fn renew_watch(shared: &Shared, peer: &DeviceId) {
+    if !media_allows_watch(shared, peer) {
+        return;
+    }
     if let Some(offer) = shared.watch_offers.lock().unwrap_or_else(|e| e.into_inner()).get_mut(peer) {
         offer.at = std::time::Instant::now();
     }
@@ -329,6 +350,9 @@ pub(crate) fn renew_watch(shared: &Shared, peer: &DeviceId) {
 
 /// The file `peer` may read, while its offer is open (reading renews it).
 fn offered_file(shared: &Shared, peer: &DeviceId) -> Option<std::path::PathBuf> {
+    if !media_allows_watch(shared, peer) {
+        return None;
+    }
     let mut offers = shared.watch_offers.lock().unwrap_or_else(|e| e.into_inner());
     let offer = offers.get_mut(peer).filter(|offer| offer.at.elapsed() < WATCH_OFFER)?;
     offer.at = std::time::Instant::now();
