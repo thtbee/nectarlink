@@ -395,8 +395,8 @@
     </plurals>
     <string name="reconnect_forget">Olvidarlas</string>
     <string name="reconnect_give_up_title">Dejar de buscar tras</string>
-    <string name="reconnect_give_up_body">Si ningún PC está disponible durante ese tiempo, el teléfono deja de buscar hasta que cambie la red o abras NectarLink.</string>
-    <string name="reconnect_give_up_never">Nunca</string>
+    <string name="reconnect_give_up_body">Si ningún PC está disponible durante ese tiempo, el teléfono deja de buscar hasta que cambie la red o abras NectarLink. Con Seguir buscando, nunca deja de buscar.</string>
+    <string name="reconnect_give_up_never_stop">Seguir buscando</string>
     <string name="reconnect_give_up_15_min">15 min</string>
     <string name="reconnect_give_up_1_hour">1 hora</string>
     <string name="reconnect_give_up_4_hours">4 horas</string>
@@ -439,6 +439,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink no aparece en la pantalla de aplicaciones recientes, así que al borrarla no se cierra por error.</string>
     <string name="settings_assist_on_demand">Assist solo mientras un PC usa el teléfono</string>
     <string name="settings_assist_on_demand_hint">Con Elevated, Assist se activa mientras un PC muestra este teléfono o escribe en él, y se desactiva poco después. Para aplicaciones que no se abren con un servicio de accesibilidad activo.</string>
+    <string name="settings_assist_always_listed">Mostrar siempre Assist en Accesibilidad de Android</string>
+    <string name="settings_assist_always_listed_hint">Mientras Assist está desactivado, NectarLink lo oculta de Android para que las aplicaciones bancarias no lo vean. Actívalo si NectarLink no aparece en los ajustes de Accesibilidad de Android. Las aplicaciones bancarias también podrán verlo.</string>
     <string name="settings_hide_phone_keyboard">Ocultar el teclado del teléfono al escribir desde el PC</string>
     <string name="settings_hide_phone_keyboard_hint">Mantiene oculto el teclado en pantalla mientras un PC escribe en este teléfono y lo vuelve a mostrar en cuanto dejas de escribir. Requiere Assist.</string>
     <string name="settings_touchpad_sensitivity">Velocidad del panel táctil</string>

@@ -396,8 +396,8 @@
     </plurals>
     <string name="reconnect_forget">Zapomnij je</string>
     <string name="reconnect_give_up_title">Przestań szukać po</string>
-    <string name="reconnect_give_up_body">Jeśli przez ten czas żaden komputer nie będzie osiągalny, telefon przestanie szukać, aż zmieni się sieć lub otworzysz NectarLink.</string>
-    <string name="reconnect_give_up_never">Nigdy</string>
+    <string name="reconnect_give_up_body">Jeśli przez ten czas żaden komputer nie będzie osiągalny, telefon przestanie szukać, aż zmieni się sieć lub otworzysz NectarLink. Przy opcji Szukaj zawsze telefon nigdy nie przestaje szukać.</string>
+    <string name="reconnect_give_up_never_stop">Szukaj zawsze</string>
     <string name="reconnect_give_up_15_min">15 min</string>
     <string name="reconnect_give_up_1_hour">1 godz.</string>
     <string name="reconnect_give_up_4_hours">4 godz.</string>
@@ -442,6 +442,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink nie pojawia się na ekranie ostatnich aplikacji, więc wyczyszczenie tej listy nie zamknie go przypadkowo.</string>
     <string name="settings_assist_on_demand">Włączaj Assist tylko wtedy, gdy komputer korzysta z telefonu</string>
     <string name="settings_assist_on_demand_hint">Z Elevated funkcja Assist włącza się, gdy komputer wyświetla ekran telefonu lub wpisuje na nim tekst, i wyłącza się chwilę później. Przydatne w przypadku aplikacji, które nie uruchamiają się przy włączonej usłudze ułatwień dostępu.</string>
+    <string name="settings_assist_always_listed">Zawsze pokazuj Assist w ułatwieniach dostępu Androida</string>
+    <string name="settings_assist_always_listed_hint">Gdy Assist jest wyłączony, NectarLink ukrywa go przed Androidem, żeby aplikacje bankowe go nie widziały. Włącz to, jeśli NectarLink nie pojawia się w ustawieniach ułatwień dostępu Androida. Aplikacje bankowe też będą go wtedy widzieć.</string>
     <string name="settings_hide_phone_keyboard">Ukrywaj klawiaturę telefonu podczas pisania z komputera</string>
     <string name="settings_hide_phone_keyboard_hint">Ukrywa klawiaturę ekranową, gdy komputer wpisuje tekst na tym telefonie, i przywraca ją od razu po zakończeniu pisania. Wymaga funkcji Assist.</string>
     <string name="settings_touchpad_sensitivity">Szybkość touchpada</string>

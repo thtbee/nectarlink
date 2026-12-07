@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Keep Assist listed in Android's Accessibility settings.** While Assist is off, NectarLink hides
+  it from Android so banking apps don't see it. If that gets in the way of turning it on, as on some
+  Samsung phones, turn on **Keep Assist in Android's Accessibility list** in **Settings ›
+  Permissions › Control from your PC**. Not in the Google Play build, which always lists it.
+  Thanks to [@Marigo001](https://github.com/Marigo001)
+  ([#892](https://github.com/thtbee/nectarlink/issues/892)).
 - **The Island, Shelf and laser dot dock on Wayland desktops with layer-shell.** On KDE Plasma,
   Sway, Hyprland, Niri and other compositors with layer-shell, a build with LayerShellQt (the Nix
   package, or one built from source with it) places them as on X11, and Settings offers the
@@ -604,6 +610,19 @@ change things that need a step from you, and its notes say so.
   that was gone, and the next check crashed the app. COM now stays up for as long as the app runs.
   The crash reports with the new details made this one findable. Thanks to everyone who sent them
   ([#1099](https://github.com/thtbee/nectarlink/issues/1099), [#1221](https://github.com/thtbee/nectarlink/issues/1221)).
+- **Assist stays in Android's Accessibility settings while you turn it on.** Coming back to
+  NectarLink with Assist still off hid it straight away, so after allowing restricted settings on a
+  Samsung phone and going back to Accessibility, NectarLink was gone. It now stays listed for 2
+  minutes after you come back to NectarLink or leave it again. Thanks to
+  [@Marigo001](https://github.com/Marigo001)
+  ([#892](https://github.com/thtbee/nectarlink/issues/892)).
+- **The Home title on the phone is never cut short.** When the title and its buttons don't fit,
+  as with Polish, **Guide**, **What's new**, **Pair another PC** and then **Edit** move into a
+  **More options** menu until it fits. Thanks to [@jed84](https://github.com/jed84)
+  ([#1173](https://github.com/thtbee/nectarlink/issues/1173)).
+- **Stop looking after says what Never means.** The choice is now **Never stop**, after **4
+  hours**, and the description says the phone then keeps looking. Thanks to
+  [@jed84](https://github.com/jed84) ([#1176](https://github.com/thtbee/nectarlink/issues/1176)).
 - **AI agents don't see one-time codes written with a dash, on their own, or several in one message.**
   Codes like 482-913, a copied code on its own, a second code in the same message and codes in long
   text are hidden from agents now, while balances, dates, prices and phone or order numbers beside

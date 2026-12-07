@@ -22,6 +22,7 @@ class ReconnectPolicyTest {
         assertFalse(ReconnectPolicy.overdue(since = 0, now = 14 * 60_000L, minutes = 15))
         assertTrue(ReconnectPolicy.overdue(since = 0, now = 15 * 60_000L, minutes = 15))
         assertFalse(ReconnectPolicy.overdue(since = 0, now = Long.MAX_VALUE / 2, minutes = 0))
-        assertEquals(listOf(0, 15, 60, 240), ReconnectPolicy.GIVE_UP_CHOICES)
+        // Never stop comes after the longest time, as the longest of all (#1176).
+        assertEquals(listOf(15, 60, 240, 0), ReconnectPolicy.GIVE_UP_CHOICES)
     }
 }

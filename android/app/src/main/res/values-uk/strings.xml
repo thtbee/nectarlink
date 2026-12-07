@@ -396,8 +396,8 @@
     </plurals>
     <string name="reconnect_forget">Забути їх</string>
     <string name="reconnect_give_up_title">Припинити пошук через</string>
-    <string name="reconnect_give_up_body">Якщо ПК недоступний так довго, телефон припиняє пошук, доки не зміниться мережа або ви не відкриєте NectarLink.</string>
-    <string name="reconnect_give_up_never">Ніколи</string>
+    <string name="reconnect_give_up_body">Якщо ПК недоступний так довго, телефон припиняє пошук, доки не зміниться мережа або ви не відкриєте NectarLink. З варіантом «Не припиняти» телефон шукає без зупинки.</string>
+    <string name="reconnect_give_up_never_stop">Не припиняти</string>
     <string name="reconnect_give_up_15_min">15 хв</string>
     <string name="reconnect_give_up_1_hour">1 година</string>
     <string name="reconnect_give_up_4_hours">4 години</string>
@@ -442,6 +442,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink не показується на екрані нещодавніх застосунків, тож його не закриєте випадково, очищаючи цей екран.</string>
     <string name="settings_assist_on_demand">Assist лише тоді, коли ПК використовує телефон</string>
     <string name="settings_assist_on_demand_hint">З Elevated служба Assist вмикається, поки ПК показує цей телефон чи друкує на ньому, і вимикається трохи згодом. Для застосунків, які не відкриваються, поки ввімкнено службу спеціальних можливостей.</string>
+    <string name="settings_assist_always_listed">Завжди показувати Assist у спеціальних можливостях Android</string>
+    <string name="settings_assist_always_listed_hint">Поки Assist вимкнено, NectarLink приховує його від Android, щоб банківські застосунки його не бачили. Увімкніть, якщо NectarLink зник із налаштувань спеціальних можливостей Android. Банківські застосунки тоді теж його бачитимуть.</string>
     <string name="settings_hide_phone_keyboard">Ховати клавіатуру телефону під час друку з ПК</string>
     <string name="settings_hide_phone_keyboard_hint">Приховує екранну клавіатуру, поки ПК друкує на цьому телефоні, і повертає її, щойно ви зупинитесь. Потрібна служба Assist.</string>
     <string name="settings_touchpad_sensitivity">Швидкість тачпада</string>

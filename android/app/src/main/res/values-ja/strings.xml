@@ -387,8 +387,8 @@
     </plurals>
     <string name="reconnect_forget">消去</string>
     <string name="reconnect_give_up_title">探すのをやめるまでの時間</string>
-    <string name="reconnect_give_up_body">この時間 PC に接続できないと、ネットワークが変わるか NectarLink を開くまで探すのをやめます。</string>
-    <string name="reconnect_give_up_never">やめない</string>
+    <string name="reconnect_give_up_body">この時間 PC に接続できないと、ネットワークが変わるか NectarLink を開くまで探すのをやめます。「ずっと探す」にすると探し続けます。</string>
+    <string name="reconnect_give_up_never_stop">ずっと探す</string>
     <string name="reconnect_give_up_15_min">15 分</string>
     <string name="reconnect_give_up_1_hour">1 時間</string>
     <string name="reconnect_give_up_4_hours">4 時間</string>
@@ -427,6 +427,8 @@
     <string name="settings_hide_from_recents_hint">NectarLinkを「最近使ったアプリ」画面に表示しないため、履歴をすべてクリアしても誤って終了されることがありません。</string>
     <string name="settings_assist_on_demand">PCでスマートフォンを操作中のみ Assist を有効にする</string>
     <string name="settings_assist_on_demand_hint">Elevated を有効にすると、PCでこのスマートフォンの画面を表示中や文字入力中だけ Assist がオンになり、操作を終えると少ししてからオフになります。ユーザー補助サービスが有効だと起動しないアプリ向けです。</string>
+    <string name="settings_assist_always_listed">Android の「ユーザー補助」に Assist を常に表示</string>
+    <string name="settings_assist_always_listed_hint">Assist がオフの間、NectarLink は銀行アプリに見えないよう Android から隠します。Android の「ユーザー補助」の設定に NectarLink が表示されない場合はオンにしてください。銀行アプリからも見えるようになります。</string>
     <string name="settings_hide_phone_keyboard">PCから入力中はスマートフォンのキーボードを隠す</string>
     <string name="settings_hide_phone_keyboard_hint">PCからこのスマートフォンに入力している間は画面キーボードを非表示にし、入力を終えると元に戻します。Assist が必要です。</string>
     <string name="settings_touchpad_sensitivity">タッチパッドの速度</string>

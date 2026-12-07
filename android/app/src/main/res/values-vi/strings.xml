@@ -385,8 +385,8 @@
 </plurals>
 <string name="reconnect_forget">Quên các mạng này</string>
 <string name="reconnect_give_up_title">Ngừng tìm sau</string>
-<string name="reconnect_give_up_body">Nếu không kết nối được PC nào trong khoảng thời gian này, điện thoại sẽ ngừng tìm cho đến khi đổi mạng hoặc bạn mở NectarLink.</string>
-<string name="reconnect_give_up_never">Không bao giờ</string>
+<string name="reconnect_give_up_body">Nếu không kết nối được PC nào trong khoảng thời gian này, điện thoại sẽ ngừng tìm cho đến khi đổi mạng hoặc bạn mở NectarLink. Với Luôn tìm, điện thoại sẽ không bao giờ ngừng tìm.</string>
+<string name="reconnect_give_up_never_stop">Luôn tìm</string>
 <string name="reconnect_give_up_15_min">15 phút</string>
 <string name="reconnect_give_up_1_hour">1 giờ</string>
 <string name="reconnect_give_up_4_hours">4 giờ</string>
@@ -426,6 +426,8 @@
 <string name="settings_hide_from_recents_hint">NectarLink không hiện trong màn hình ứng dụng gần đây, nên dọn danh sách sẽ không vô tình đóng nó.</string>
 <string name="settings_assist_on_demand">Chỉ bật Assist khi PC đang dùng điện thoại</string>
 <string name="settings_assist_on_demand_hint">Với Elevated, Assist bật khi PC đang hiển thị hoặc gõ trên điện thoại này và tắt ngay sau đó. Dành cho các ứng dụng không mở khi có dịch vụ trợ năng đang bật.</string>
+<string name="settings_assist_always_listed">Luôn hiện Assist trong Trợ năng của Android</string>
+<string name="settings_assist_always_listed_hint">Khi Assist tắt, NectarLink ẩn nó khỏi Android để ứng dụng ngân hàng không thấy. Bật mục này nếu NectarLink không có trong cài đặt Trợ năng của Android. Khi đó ứng dụng ngân hàng cũng sẽ thấy nó.</string>
 <string name="settings_hide_phone_keyboard">Ẩn bàn phím điện thoại khi gõ từ PC</string>
 <string name="settings_hide_phone_keyboard_hint">Ẩn bàn phím trên màn hình khi PC đang gõ trên điện thoại này và hiện lại ngay khi bạn dừng. Cần Assist.</string>
 <string name="settings_touchpad_sensitivity">Tốc độ Touchpad</string>

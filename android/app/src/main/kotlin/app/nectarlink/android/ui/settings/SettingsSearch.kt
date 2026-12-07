@@ -11,10 +11,11 @@ internal data class SettingsSearchEntry(val section: String, @StringRes val titl
 /**
  * What the Google Play build leaves out of Settings, so search doesn't find it either:
  * All files access, the GitHub and donation rows, starting the camera and microphone
- * without a tap, and looking after apps from a PC.
+ * without a tap, looking after apps from a PC, and keeping Assist listed (Play always lists it).
  */
 private val PLAY_HIDDEN = setOf(
     R.string.storage_all_files_title,
+    R.string.settings_assist_always_listed,
     R.string.community_github_title,
     R.string.support_title,
     R.string.start_without_asking_toggle,
@@ -72,6 +73,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry("control", R.string.elevated_method_root),
     SettingsSearchEntry("control", R.string.write_settings_title),
     SettingsSearchEntry("control", R.string.settings_assist_on_demand),
+    SettingsSearchEntry("control", R.string.settings_assist_always_listed),
     SettingsSearchEntry("control", R.string.settings_hide_phone_keyboard),
     SettingsSearchEntry("control", R.string.control_title),
     SettingsSearchEntry("control", R.string.disclosure_apps_title),

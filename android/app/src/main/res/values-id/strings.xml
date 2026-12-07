@@ -271,6 +271,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink tidak muncul di layar aplikasi terbaru, sehingga membersihkan layar itu tidak menutupnya secara tidak sengaja.</string>
     <string name="settings_assist_on_demand">Assist hanya saat PC memakai ponsel</string>
     <string name="settings_assist_on_demand_hint">Dengan Elevated, Assist menyala saat PC menampilkan ponsel ini atau mengetik di dalamnya, lalu mati beberapa saat setelahnya. Untuk aplikasi yang tidak mau terbuka saat layanan aksesibilitas aktif.</string>
+    <string name="settings_assist_always_listed">Selalu tampilkan Assist di Aksesibilitas Android</string>
+    <string name="settings_assist_always_listed_hint">Saat Assist mati, NectarLink menyembunyikannya dari Android agar aplikasi perbankan tidak melihatnya. Aktifkan ini jika NectarLink tidak muncul di pengaturan Aksesibilitas Android. Aplikasi perbankan juga akan dapat melihatnya.</string>
     <string name="settings_hide_phone_keyboard">Sembunyikan keyboard ponsel saat mengetik dari PC</string>
     <string name="settings_hide_phone_keyboard_hint">Menyembunyikan keyboard di layar saat PC mengetik di ponsel ini, lalu menampilkannya lagi begitu Anda berhenti. Memerlukan Assist.</string>
     <string name="settings_touchpad_sensitivity">Kecepatan touchpad</string>
@@ -1602,8 +1604,8 @@
     </plurals>
     <string name="reconnect_forget">Lupakan semuanya</string>
     <string name="reconnect_give_up_title">Berhenti mencari setelah</string>
-    <string name="reconnect_give_up_body">Jika tidak ada PC yang terjangkau selama itu, ponsel berhenti mencari sampai jaringan berubah atau Anda membuka NectarLink.</string>
-    <string name="reconnect_give_up_never">Jangan pernah</string>
+    <string name="reconnect_give_up_body">Jika tidak ada PC yang terjangkau selama itu, ponsel berhenti mencari sampai jaringan berubah atau Anda membuka NectarLink. Dengan Terus mencari, ponsel tidak pernah berhenti mencari.</string>
+    <string name="reconnect_give_up_never_stop">Terus mencari</string>
     <string name="reconnect_give_up_15_min">15 menit</string>
     <string name="reconnect_give_up_1_hour">1 jam</string>
     <string name="reconnect_give_up_4_hours">4 jam</string>

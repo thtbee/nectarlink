@@ -390,8 +390,8 @@
     </plurals>
     <string name="reconnect_forget">Unut</string>
     <string name="reconnect_give_up_title">Aramayı şu süreden sonra bırak</string>
-    <string name="reconnect_give_up_body">Bu süre boyunca hiçbir bilgisayara ulaşılamazsa telefon, ağ değişene ya da NectarLink\'i açana kadar aramayı bırakır.</string>
-    <string name="reconnect_give_up_never">Asla</string>
+    <string name="reconnect_give_up_body">Bu süre boyunca hiçbir bilgisayara ulaşılamazsa telefon, ağ değişene ya da NectarLink\'i açana kadar aramayı bırakır. Hiç bırakma seçiliyken aramayı hiç bırakmaz.</string>
+    <string name="reconnect_give_up_never_stop">Hiç bırakma</string>
     <string name="reconnect_give_up_15_min">15 dk</string>
     <string name="reconnect_give_up_1_hour">1 saat</string>
     <string name="reconnect_give_up_4_hours">4 saat</string>
@@ -432,6 +432,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink son uygulamalar ekranında görünmez, böylece listeyi temizlemek onu yanlışlıkla kapatmaz.</string>
     <string name="settings_assist_on_demand">Assist yalnızca bir bilgisayar telefonu kullanırken</string>
     <string name="settings_assist_on_demand_hint">Elevated ile Assist, bir bilgisayar bu telefonu gösterirken veya ona yazarken açılır ve kısa süre sonra kapanır. Bir erişilebilirlik hizmeti açıkken açılmayan uygulamalar için.</string>
+    <string name="settings_assist_always_listed">Assist\'i Android Erişilebilirlik listesinde hep göster</string>
+    <string name="settings_assist_always_listed_hint">Assist kapalıyken NectarLink, bankacılık uygulamaları görmesin diye onu Android\'den gizler. NectarLink, Android\'in Erişilebilirlik ayarlarında görünmüyorsa bunu açın. Bankacılık uygulamaları da onu görebilir.</string>
     <string name="settings_hide_phone_keyboard">Bilgisayardan yazarken telefon klavyesini gizle</string>
     <string name="settings_hide_phone_keyboard_hint">Bir bilgisayar bu telefona yazarken ekran klavyesini gizli tutar ve yazmayı bıraktığınızda geri getirir. Assist gerekir.</string>
     <string name="settings_touchpad_sensitivity">Dokunmatik yüzey hızı</string>

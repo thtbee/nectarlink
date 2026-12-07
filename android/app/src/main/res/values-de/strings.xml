@@ -390,8 +390,8 @@
     </plurals>
     <string name="reconnect_forget">Vergessen</string>
     <string name="reconnect_give_up_title">Suche beenden nach</string>
-    <string name="reconnect_give_up_body">Ist so lange kein PC erreichbar, sucht das Handy nicht mehr, bis sich das Netzwerk ändert oder du NectarLink öffnest.</string>
-    <string name="reconnect_give_up_never">Nie</string>
+    <string name="reconnect_give_up_body">Ist so lange kein PC erreichbar, sucht das Handy nicht mehr, bis sich das Netzwerk ändert oder du NectarLink öffnest. Mit Nie beenden sucht es weiter.</string>
+    <string name="reconnect_give_up_never_stop">Nie beenden</string>
     <string name="reconnect_give_up_15_min">15 Min.</string>
     <string name="reconnect_give_up_1_hour">1 Stunde</string>
     <string name="reconnect_give_up_4_hours">4 Stunden</string>
@@ -432,6 +432,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink erscheint nicht in der Übersicht der letzten Apps und wird beim Leeren nicht versehentlich geschlossen.</string>
     <string name="settings_assist_on_demand">Assist nur, während ein PC das Smartphone nutzt</string>
     <string name="settings_assist_on_demand_hint">Mit Elevated schaltet sich Assist ein, während ein PC dieses Smartphone anzeigt oder darauf tippt, und kurz danach wieder aus. Für Apps, die nicht starten, solange eine Bedienungshilfe aktiv ist.</string>
+    <string name="settings_assist_always_listed">Assist in den Bedienungshilfen von Android immer anzeigen</string>
+    <string name="settings_assist_always_listed_hint">Solange Assist aus ist, versteckt NectarLink es vor Android, damit Banking-Apps es nicht sehen. Schalte das ein, wenn NectarLink in den Bedienungshilfen von Android fehlt. Banking-Apps sehen es dann auch.</string>
     <string name="settings_hide_phone_keyboard">Bildschirmtastatur beim Tippen vom PC ausblenden</string>
     <string name="settings_hide_phone_keyboard_hint">Hält die Bildschirmtastatur verborgen, während ein PC auf diesem Smartphone tippt, und zeigt sie wieder an, sobald du aufhörst. Erfordert Assist.</string>
     <string name="settings_touchpad_sensitivity">Touchpad-Geschwindigkeit</string>

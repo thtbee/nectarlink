@@ -83,6 +83,19 @@ object Reports {
                 Build.MANUFACTURER.orEmpty(),
             )?.let { add(pair("harmonyos", it)) }
             add(pair("battery saver", onOff(power?.isPowerSaveMode == true)))
+            // Whether Android lists Assist while it's off (#931, #892); the Play build always does.
+            if (!BuildConfig.PLAY) {
+                add(
+                    pair(
+                        "assist listing",
+                        when {
+                            app.nectarlink.android.mirror.AssistListing.isAlwaysListed(context) -> "always"
+                            app.nectarlink.android.mirror.AssistListing.hidden(context) -> "hidden"
+                            else -> "listed"
+                        },
+                    ),
+                )
+            }
             if (Build.VERSION.SDK_INT >= 28) {
                 val bucket = context.getSystemService(UsageStatsManager::class.java)?.appStandbyBucket
                 add(pair("standby bucket", bucketName(bucket)))

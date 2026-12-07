@@ -385,8 +385,8 @@
     </plurals>
     <string name="reconnect_forget">Забыть</string>
     <string name="reconnect_give_up_title">Прекратить поиск через</string>
-    <string name="reconnect_give_up_body">Если столько времени ни один ПК недоступен, телефон перестаёт искать, пока не сменится сеть или вы не откроете NectarLink.</string>
-    <string name="reconnect_give_up_never">Никогда</string>
+    <string name="reconnect_give_up_body">Если столько времени ни один ПК недоступен, телефон перестаёт искать, пока не сменится сеть или вы не откроете NectarLink. С вариантом «Не прекращать» телефон ищет без остановки.</string>
+    <string name="reconnect_give_up_never_stop">Не прекращать</string>
     <string name="reconnect_give_up_15_min">15 мин</string>
     <string name="reconnect_give_up_1_hour">1 час</string>
     <string name="reconnect_give_up_4_hours">4 часа</string>
@@ -429,6 +429,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink не показывается в недавних приложениях, поэтому очистка списка не закроет его случайно.</string>
     <string name="settings_assist_on_demand">Assist только пока ПК использует телефон</string>
     <string name="settings_assist_on_demand_hint">С Elevated Assist включается, пока ПК показывает этот телефон или печатает на нём, и выключается вскоре после этого. Для приложений, которые не открываются при включённой службе специальных возможностей.</string>
+    <string name="settings_assist_always_listed">Всегда показывать Assist в специальных возможностях Android</string>
+    <string name="settings_assist_always_listed_hint">Пока Assist выключен, NectarLink скрывает его от Android, чтобы банковские приложения его не видели. Включите, если NectarLink пропал из настроек специальных возможностей Android. Банковские приложения тогда тоже будут его видеть.</string>
     <string name="settings_hide_phone_keyboard">Скрывать клавиатуру телефона при вводе с ПК</string>
     <string name="settings_hide_phone_keyboard_hint">Скрывает экранную клавиатуру, пока ПК печатает на этом телефоне, и возвращает её, как только вы перестанете печатать. Требуется Assist.</string>
     <string name="settings_touchpad_sensitivity">Скорость тачпада</string>

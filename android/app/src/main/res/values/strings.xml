@@ -397,8 +397,8 @@
     </plurals>
     <string name="reconnect_forget">Forget them</string>
     <string name="reconnect_give_up_title">Stop looking after</string>
-    <string name="reconnect_give_up_body">With no PC reachable for this long, the phone stops looking until the network changes or you open NectarLink.</string>
-    <string name="reconnect_give_up_never">Never</string>
+    <string name="reconnect_give_up_body">With no PC reachable for this long, the phone stops looking until the network changes or you open NectarLink. With Never stop, it keeps looking.</string>
+    <string name="reconnect_give_up_never_stop">Never stop</string>
     <string name="reconnect_give_up_15_min">15 min</string>
     <string name="reconnect_give_up_1_hour">1 hour</string>
     <string name="reconnect_give_up_4_hours">4 hours</string>
@@ -439,6 +439,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink stays off the recent apps screen, so clearing that screen can\'t close it by accident.</string>
     <string name="settings_assist_on_demand">Assist only while a PC uses the phone</string>
     <string name="settings_assist_on_demand_hint">With Elevated, Assist turns on while a PC shows this phone or types on it, and off a little after. For apps that won\'t open while an accessibility service is on.</string>
+    <string name="settings_assist_always_listed">Keep Assist in Android\'s Accessibility list</string>
+    <string name="settings_assist_always_listed_hint">While Assist is off, NectarLink hides it from Android so banking apps don\'t see it. Turn this on if it goes missing from Android\'s Accessibility settings. Banking apps can then see it too.</string>
     <string name="settings_hide_phone_keyboard">Hide the phone\'s keyboard while typing from your PC</string>
     <string name="settings_hide_phone_keyboard_hint">Keeps the on-screen keyboard out of the way while a PC types on this phone, and brings it back once you stop. Needs Assist.</string>
     <string name="settings_touchpad_sensitivity">Touchpad speed</string>

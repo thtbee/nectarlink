@@ -44,7 +44,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -128,7 +127,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.ui.Disclosures
-import app.nectarlink.android.ui.WhatsNewButton
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.LocalHomeCardColors
@@ -515,70 +513,15 @@ fun HomeScreen(
                         onDone = ::finishEditMode,
                     )
                 } else {
-                    Row(
-                        Modifier.padding(top = 8.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.home_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(
-                            onClick = onOpenFeaturesGuide,
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Text(stringResource(R.string.home_guide_title))
-                        }
-                        if (activeDevice != null) {
-                            IconButton(
-                                onClick = ::enterEditMode,
-                                modifier = Modifier.size(40.dp),
-                            ) {
-                                Icon(
-                                    painter = painterResource(NectarIcons.Edit),
-                                    contentDescription = stringResource(R.string.home_edit),
-                                    modifier = Modifier.size(NectarIconSize.Md),
-                                )
-                            }
-                        }
-                        // What's new (#461), with a dot after an update brought something.
-                        WhatsNewButton()
-                        // Reconnects and syncs with the PCs; spins once to say so.
-                        val spin = remember { androidx.compose.animation.core.Animatable(0f) }
-                        val scope = rememberCoroutineScope()
-                        IconButton(
-                            onClick = {
-                                onRefresh()
-                                if (!reducedMotion) {
-                                    scope.launch {
-                                        spin.snapTo(0f)
-                                        spin.animateTo(360f, tween(700))
-                                    }
-                                }
-                            },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(
-                                painterResource(NectarIcons.Refresh),
-                                contentDescription = stringResource(R.string.action_refresh),
-                                modifier = Modifier.size(NectarIconSize.Lg).graphicsLayer { rotationZ = spin.value },
-                            )
-                        }
-                        FilledTonalIconButton(
-                            onClick = onPairNew,
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(
-                                painterResource(NectarIcons.QrScanner),
-                                contentDescription = stringResource(R.string.action_pair_new),
-                                modifier = Modifier.size(NectarIconSize.Lg),
-                            )
-                        }
-                    }
+                    // What doesn't fit beside the title goes into More options (#1173).
+                    HomeHeader(
+                        canEdit = activeDevice != null,
+                        reducedMotion = reducedMotion,
+                        onOpenFeaturesGuide = onOpenFeaturesGuide,
+                        onEdit = ::enterEditMode,
+                        onRefresh = onRefresh,
+                        onPairNew = onPairNew,
+                    )
                 }
             }
 

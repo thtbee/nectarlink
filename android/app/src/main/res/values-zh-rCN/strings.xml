@@ -378,8 +378,8 @@
     </plurals>
     <string name="reconnect_forget">忘记这些网络</string>
     <string name="reconnect_give_up_title">停止寻找的时间</string>
-    <string name="reconnect_give_up_body">若这段时间内都连不上电脑，手机会停止寻找，直到网络变化或你打开 NectarLink。</string>
-    <string name="reconnect_give_up_never">从不</string>
+    <string name="reconnect_give_up_body">若这段时间内都连不上电脑，手机会停止寻找，直到网络变化或你打开 NectarLink。选择“一直寻找”时，手机不会停止寻找。</string>
+    <string name="reconnect_give_up_never_stop">一直寻找</string>
     <string name="reconnect_give_up_15_min">15 分钟</string>
     <string name="reconnect_give_up_1_hour">1 小时</string>
     <string name="reconnect_give_up_4_hours">4 小时</string>
@@ -418,6 +418,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink 不出现在最近任务中，清理最近任务时不会被误关。</string>
     <string name="settings_assist_on_demand">仅在电脑使用手机时开启 Assist</string>
     <string name="settings_assist_on_demand_hint">开启 Elevated 后，Assist 只在电脑显示此手机或在手机上输入时开启，结束后不久关闭。适用于开启无障碍服务时无法打开的应用。</string>
+    <string name="settings_assist_always_listed">始终在 Android 无障碍列表中显示 Assist</string>
+    <string name="settings_assist_always_listed_hint">Assist 关闭时，NectarLink 会在 Android 中隐藏它，以免银行应用看到。如果 Android 的无障碍设置中找不到 NectarLink，请打开此项。银行应用也会因此看到它。</string>
     <string name="settings_hide_phone_keyboard">从电脑输入时隐藏手机键盘</string>
     <string name="settings_hide_phone_keyboard_hint">当电脑在此手机上输入时保持屏幕键盘隐藏，停止输入后立即恢复。需要 Assist。</string>
     <string name="settings_touchpad_sensitivity">触控板速度</string>
