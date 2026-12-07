@@ -11,8 +11,9 @@ posted once in the thread, so nobody who reads it later runs it.
 Only commands that fetch code from the network and run it are matched: the
 pair of a PowerShell run (`iex`, `Invoke-Expression`) with a download (`irm`,
 `iwr`, `DownloadString` ...), an encoded PowerShell command, `mshta` with a URL,
-and the `certutil`/`bitsadmin` download tricks. Owners, members, collaborators
-and bots (the app's report service among them) are never touched.
+and the `certutil`/`bitsadmin` download tricks. Owners, members and
+collaborators are never touched, nor are bots, except the app's report
+service: what it posts is text people wrote in the app.
 """
 
 import json
@@ -23,6 +24,8 @@ import sys
 import unicodedata
 
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
+# The report service posts what people write in the app, so it's checked.
+CHECKED_BOTS = {"nectarlink-reports[bot]"}
 MARKER = "<!-- comment-guard -->"
 WARNING = (
     "**Warning:** a comment here, now deleted, told people to paste a command that downloads "
@@ -64,8 +67,9 @@ def is_malicious(text):
 
 
 def _trusted(author, association):
-    if (author or {}).get("type") == "Bot":
-        return True
+    author = author or {}
+    if author.get("type") == "Bot":
+        return author.get("login") not in CHECKED_BOTS
     return (association or "").upper() in TRUSTED
 
 

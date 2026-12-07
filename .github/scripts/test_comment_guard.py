@@ -41,7 +41,9 @@ class Trust(unittest.TestCase):
     def test_the_project_and_bots_are_never_touched(self):
         self.assertTrue(_trusted({"login": "thtbee", "type": "User"}, "OWNER"))
         self.assertTrue(_trusted({"login": "x", "type": "User"}, "COLLABORATOR"))
-        self.assertTrue(_trusted({"login": "nectarlink-reports[bot]", "type": "Bot"}, "NONE"))
+        self.assertTrue(_trusted({"login": "dependabot[bot]", "type": "Bot"}, "NONE"))
+        # What the report service posts is text people wrote in the app.
+        self.assertFalse(_trusted({"login": "nectarlink-reports[bot]", "type": "Bot"}, "NONE"))
         self.assertFalse(_trusted({"login": "x", "type": "User"}, "NONE"))
         self.assertFalse(_trusted({"login": "x", "type": "User"}, "CONTRIBUTOR"))
 
