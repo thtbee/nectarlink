@@ -217,6 +217,10 @@ impl Platform for DesktopPlatform {
     ) -> Result<(), MediaError> {
         win::media_sessions::command(player, action, position)
     }
+    #[cfg(target_os = "linux")]
+    fn ordered_pc_mirror_control(&self) -> bool {
+        pc_mirror::wayland_session()
+    }
     fn mirror_requested(
         &self,
         peer: &nectarlink_core::DeviceId,
@@ -225,8 +229,7 @@ impl Platform for DesktopPlatform {
         if options.session != nectarlink_core::MIRROR_SCREEN {
             return Err("unsupported mirror session on PC".into());
         }
-        pc_mirror::start(*peer, options.clone());
-        Ok(())
+        pc_mirror::start(*peer, options.clone())
     }
     #[cfg(windows)]
     fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
@@ -234,7 +237,11 @@ impl Platform for DesktopPlatform {
     }
 
     #[cfg(windows)]
-    fn mirror_displays(&self, want_previews: bool) -> Vec<nectarlink_core::MirrorDisplay> {
+    fn mirror_displays(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        want_previews: bool,
+    ) -> Vec<nectarlink_core::MirrorDisplay> {
         static SNAPSHOTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
         let capture = want_previews.then(|| SNAPSHOTS.try_lock().ok()).flatten();
         win::browser::use_physical_pixels();
@@ -249,6 +256,16 @@ impl Platform for DesktopPlatform {
                 preview: if capture.is_some() { pc_mirror::display_thumbnail(d) } else { Vec::new() },
             })
             .collect()
+    }
+    /// Only the monitors this phone's Wayland portal session was granted, and
+    /// without previews: the portal offers no way to look at them first.
+    #[cfg(target_os = "linux")]
+    fn mirror_displays(
+        &self,
+        peer: &nectarlink_core::DeviceId,
+        _want_previews: bool,
+    ) -> Vec<nectarlink_core::MirrorDisplay> {
+        pc_mirror::displays(peer)
     }
     fn mirror_stop_requested(&self, peer: &nectarlink_core::DeviceId, session: u32) {
         if session == nectarlink_core::MIRROR_SCREEN {

@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! One XDG portal session for sharing a monitor and, when enabled, controlling it.
+//! One XDG portal session for sharing approved monitors and, when enabled, controlling them.
 
 use std::{
     collections::HashMap,
     future::poll_fn,
     os::fd::OwnedFd,
     pin::Pin,
+    sync::{
+        Arc, OnceLock,
+        atomic::{AtomicU32, Ordering},
+    },
     task::{Context as TaskContext, Poll, Waker},
     time::Duration,
 };
@@ -17,6 +21,8 @@ use zbus::{
     message::Type,
     zvariant::{OwnedObjectPath, OwnedValue, Value},
 };
+
+use super::input::RemoteDesktopPortal;
 
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const DESKTOP: &str = "/org/freedesktop/portal/desktop";
@@ -31,18 +37,63 @@ const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
 type Options<'a> = HashMap<&'static str, Value<'a>>;
 type Response = HashMap<String, OwnedValue>;
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ScreenSource {
+    pub(crate) id: u32,
+    pub(crate) node_id: u32,
+    pub(crate) serial: Option<u64>,
+    pub(crate) size: Option<(u32, u32)>,
+}
+
+/// Keep the portal's order (the first stream was already shared by default).
+/// Returns the sources and whether the only granted stream is view-only.
+fn screen_sources(streams: Vec<(u32, Response)>) -> (Vec<ScreenSource>, bool) {
+    static NEXT_ID: OnceLock<AtomicU32> = OnceLock::new();
+    let single_stream = streams.len() == 1;
+    let mut screens = Vec::new();
+    let mut view_only = false;
+    for (node_id, props) in streams {
+        let source_type = props.get("source_type").and_then(|v| u32::try_from(v).ok());
+        let non_monitor = source_type.is_some_and(|kind| !matches!(kind, 0 | 1));
+        // 0 is the PipeWire core; u32::MAX means "any node", not a screen.
+        if matches!(node_id, 0 | u32::MAX)
+            || (non_monitor && !single_stream)
+            || screens.iter().any(|s: &ScreenSource| s.node_id == node_id)
+        {
+            continue;
+        }
+        let size = props
+            .get("size")
+            .and_then(|v| <(i32, i32)>::try_from(v.try_clone().ok()?).ok())
+            .filter(|&(w, h)| (1..=65_536).contains(&w) && (1..=65_536).contains(&h))
+            .map(|(w, h)| (w as u32, h as u32));
+        let serial =
+            props.get("pipewire-serial").and_then(|v| u64::try_from(v).ok()).filter(|&serial| serial != 0);
+        // Don't start reissuing the same IDs after restarting the PC app.
+        // Keep them positive: the Android caller passes them through an Int.
+        let sequence = NEXT_ID.get_or_init(|| AtomicU32::new(rand::random())).fetch_add(1, Ordering::Relaxed);
+        let id = 0x4000_0000 | (sequence & 0x3fff_ffff);
+        screens.push(ScreenSource { id, node_id, serial, size });
+        view_only = non_monitor; // An explicit non-monitor is only accepted on its own.
+    }
+    (screens, view_only)
+}
+
 pub(crate) struct ScreenPortal {
     conn: Connection,
     path: OwnedObjectPath,
-    /// Only `None` once dropping has begun.
+    /// `None` once the session is closed or dropping has begun.
     closed: Option<MessageStream>,
     /// The runtime the portal was opened on. Dropping a zbus signal stream
     /// schedules a Tokio task to remove its match rule, which panics on a
     /// thread with no runtime (#933), so `Drop` hands the stream to this one.
     runtime: tokio::runtime::Handle,
-    pub(crate) node_id: u32,
-    pub(crate) size: (u32, u32),
-    pub(crate) input: bool,
+    pub(crate) sources: Vec<ScreenSource>,
+    /// Number of streams granted by the portal, including ones we don't list.
+    pub(crate) stream_count: usize,
+    pub(crate) view_only: bool,
+    input: bool,
+    screencast_pointer: Option<Arc<RemoteDesktopPortal>>,
 }
 
 impl ScreenPortal {
@@ -51,24 +102,11 @@ impl ScreenPortal {
         token_dir: &std::path::Path,
         cancelled: impl Fn() -> bool,
     ) -> Result<Self> {
-        // Restore tokens only work once. A replacement waits for the cancelled
-        // request to release its session before trying to use the token again.
-        static NEGOTIATING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
-        let timeout = tokio::time::sleep(TIMEOUT);
-        tokio::pin!(timeout);
-
-        let _negotiating = tokio::select! {
-            biased;
-            () = wait_for_cancel(&cancelled) => bail!("Wayland screen sharing was cancelled"),
-            () = &mut timeout => bail!("Timed out waiting for the Wayland screen sharing portal"),
-            guard = NEGOTIATING.lock() => guard,
-        };
         let mut pending = None;
         let result = tokio::select! {
             biased;
             () = wait_for_cancel(&cancelled) => Err(anyhow::anyhow!("Wayland screen sharing was cancelled")),
-            () = &mut timeout => Err(anyhow::anyhow!("Timed out waiting for the Wayland screen sharing portal")),
+            () = tokio::time::sleep(TIMEOUT) => Err(anyhow::anyhow!("Timed out waiting for the Wayland screen sharing portal")),
             result = async {
                 pending.insert(PortalRequest::connect().await?).start(input, token_dir).await
             } => result,
@@ -104,23 +142,44 @@ impl ScreenPortal {
         Ok(remote.into())
     }
 
-    pub(crate) fn input_portal(&self) -> super::input::RemoteDesktopPortal {
-        super::input::RemoteDesktopPortal::for_screencast(
+    /// Closes the session and waits for the portal to let go of it, so the
+    /// next request can use the restore token.
+    pub(crate) async fn close(mut self) {
+        let closed = self.closed.take();
+        close(&self.conn, SESSION, &self.path).await;
+        drop(closed);
+    }
+
+    pub(crate) fn input_portal(&mut self, source: ScreenSource) -> Option<Arc<RemoteDesktopPortal>> {
+        if !self.input || self.view_only {
+            return None;
+        }
+        let multiple = self.sources.len() > 1;
+        // Keep the existing single-stream fallback. Never guess a multi-stream target's size.
+        let size = if multiple { source.size } else { Some(source.size.unwrap_or((1920, 1080))) };
+        let portal = Arc::new(RemoteDesktopPortal::for_screencast(
             self.conn.clone().into(),
             self.path.clone(),
-            self.node_id,
-            self.size,
-        )
+            size.map(|size| (source.node_id, size)),
+        ));
+        if multiple {
+            self.screencast_pointer = Some(Arc::clone(&portal));
+        }
+        Some(portal)
+    }
+
+    pub(crate) fn finish_pointer(&mut self) -> bool {
+        self.screencast_pointer.take().is_none_or(|portal| portal.reset_screencast_pointer(true))
     }
 }
 
 /// Safe on any thread: the session is closed and the signal stream dropped on
-/// the portal's own runtime.
+/// the portal's own runtime. A session already closed with `close` is left alone.
 impl Drop for ScreenPortal {
     fn drop(&mut self) {
+        let Some(closed) = self.closed.take() else { return };
         let conn = self.conn.clone();
         let path = self.path.clone();
-        let closed = self.closed.take();
         // Entered too, so a runtime that has already shut down drops the task
         // right here without panicking.
         let _entered = self.runtime.enter();
@@ -163,8 +222,14 @@ impl PortalRequest {
     async fn start(&mut self, input: bool, token_dir: &std::path::Path) -> Result<ScreenPortal> {
         let input = input && self.input_available().await;
         let interface = if input { REMOTE_DESKTOP } else { SCREEN_CAST };
-        let token_path =
-            token_dir.join(if input { "remote-desktop-restore-token" } else { "screencast-restore-token" });
+        // Ask once for the new multi-monitor grant; a token from the old
+        // single-screen request could otherwise hide the chooser on upgrade.
+        let (token_name, legacy_token_name) = if input {
+            ("remote-desktop-monitors-restore-token", "remote-desktop-restore-token")
+        } else {
+            ("screencast-monitors-restore-token", "screencast-restore-token")
+        };
+        let token_path = token_dir.join(token_name);
         let restore = read_restore_token(&token_path);
         let mut persist = Options::from([("persist_mode", Value::from(2u32))]);
         if let Some(token) = restore.as_deref() {
@@ -198,7 +263,7 @@ impl PortalRequest {
         let mut sources = Options::from([
             ("types", Value::from(1u32)),       // Monitor.
             ("cursor_mode", Value::from(2u32)), // Embedded.
-            ("multiple", Value::from(false)),
+            ("multiple", Value::from(true)),
         ]);
         if input {
             persist.insert("types", Value::from(INPUT_DEVICES));
@@ -216,11 +281,17 @@ impl PortalRequest {
         })
         .await?;
         let results = self.request(interface, "Start", "start", |opts| (&path, "", opts)).await?;
-        if let Some(token) = results.get("restore_token").and_then(|v| <&str>::try_from(v).ok())
-            && let Err(error) = save_restore_token(&token_path, token)
-        {
-            tracing::warn!(%error, "can't save the Wayland screen sharing permission");
-        }
+        let token_saved = results
+            .get("restore_token")
+            .and_then(|v| <&str>::try_from(v).ok())
+            .and_then(usable_restore_token)
+            .is_some_and(|token| match save_restore_token(&token_path, token) {
+                Ok(()) => true,
+                Err(error) => {
+                    tracing::warn!(%error, "can't save the Wayland screen sharing permission");
+                    false
+                }
+            });
         let input = input
             && results.get("devices").and_then(|v| u32::try_from(v).ok()).unwrap_or(0) & INPUT_DEVICES
                 == INPUT_DEVICES;
@@ -229,23 +300,22 @@ impl PortalRequest {
             .find_map(|(key, value)| (key == "streams").then_some(value))
             .context("missing PipeWire streams in the portal response")?;
         let streams: Vec<(u32, Response)> = streams.try_into()?;
-        let (node_id, props) =
-            streams.into_iter().next().context("the portal returned no screen to share")?;
-        let size = props
-            .get("size")
-            .and_then(|v| <(i32, i32)>::try_from(v.try_clone().ok()?).ok())
-            .filter(|&(w, h)| w > 0 && h > 0)
-            .map(|(w, h)| (w as u32, h as u32))
-            .unwrap_or((1920, 1080));
-
+        let stream_count = streams.len();
+        let (sources, view_only) = screen_sources(streams);
+        if sources.is_empty() {
+            bail!("the portal returned no monitor to share");
+        }
+        remove_legacy_restore_token(&token_dir.join(legacy_token_name), token_saved);
         Ok(ScreenPortal {
             conn: self.conn.clone(),
             path,
             closed: Some(closed),
             runtime: tokio::runtime::Handle::current(),
-            node_id,
-            size,
+            sources,
+            stream_count,
+            view_only,
             input,
+            screencast_pointer: None,
         })
     }
 
@@ -333,8 +403,12 @@ async fn close(conn: &Connection, interface: &str, path: &OwnedObjectPath) {
 
 pub(super) fn read_restore_token(path: &std::path::Path) -> Option<String> {
     let token = std::fs::read_to_string(path).ok()?;
+    usable_restore_token(&token).map(str::to_owned)
+}
+
+fn usable_restore_token(token: &str) -> Option<&str> {
     let token = token.trim();
-    (!token.is_empty() && token.len() <= 256).then(|| token.to_owned())
+    (!token.is_empty() && token.len() <= 256).then_some(token)
 }
 
 pub(super) fn save_restore_token(path: &std::path::Path, token: &str) -> std::io::Result<()> {
@@ -345,6 +419,15 @@ pub(super) fn save_restore_token(path: &std::path::Path, token: &str) -> std::io
     file.write_all(token.as_bytes())?;
     drop(file);
     std::fs::rename(&tmp, path)
+}
+
+fn remove_legacy_restore_token(path: &std::path::Path, replacement_saved: bool) {
+    if replacement_saved
+        && let Err(error) = std::fs::remove_file(path)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(%error, "can't remove the old Wayland screen sharing permission");
+    }
 }
 
 #[cfg(test)]
@@ -405,9 +488,11 @@ mod tests {
                 path: path.clone(),
                 closed: Some(closed),
                 runtime: tokio::runtime::Handle::current(),
-                node_id: 1,
-                size: (1920, 1080),
+                sources: Vec::new(),
+                stream_count: 1,
+                view_only: false,
                 input: false,
+                screencast_pointer: None,
             };
             (portal, MessageStream::from(peer))
         });
@@ -430,6 +515,62 @@ mod tests {
             tokio::time::timeout(Duration::from_secs(5), close).await
         });
         assert_eq!(close.expect("the session was never closed"), Some(path.as_str().to_owned()));
+    }
+
+    #[test]
+    fn sources_stay_in_portal_order_with_new_ids_for_each_grant() {
+        fn streams() -> Vec<(u32, Response)> {
+            vec![
+                (
+                    85,
+                    Response::from([
+                        ("source_type".into(), 1u32.into()),
+                        ("size".into(), OwnedValue::try_from(Value::from((2560i32, 1440i32))).unwrap()),
+                        ("pipewire-serial".into(), 26_946u64.into()),
+                    ]),
+                ),
+                (12, Response::from([("source_type".into(), 2u32.into())])),
+                (u32::MAX, Response::new()),
+                (85, Response::new()),
+                (92, Response::new()),
+            ]
+        }
+        let (first, view_only) = screen_sources(streams());
+        let (next, _) = screen_sources(streams());
+        assert!(!view_only);
+        assert_eq!(first.iter().map(|s| s.node_id).collect::<Vec<_>>(), [85, 92]);
+        assert_eq!(first[0].size, Some((2560, 1440)));
+        assert_eq!(first[0].serial, Some(26_946));
+        assert_eq!((first[1].size, first[1].serial), (None, None));
+        assert!(next.iter().all(|source| first.iter().all(|s| s.id != source.id)));
+    }
+
+    #[test]
+    fn a_single_non_monitor_stream_is_view_only() {
+        let window = |node| (node, Response::from([("source_type".into(), 2u32.into())]));
+        let (sources, view_only) = screen_sources(vec![window(12)]);
+        assert!(view_only);
+        assert_eq!(sources.len(), 1);
+        assert_eq!(sources[0].node_id, 12);
+        assert!(screen_sources(vec![window(0)]).0.is_empty());
+        assert!(screen_sources(vec![window(12), window(13)]).0.is_empty());
+    }
+
+    #[test]
+    fn leaves_the_legacy_token_until_its_replacement_is_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let legacy = dir.path().join("legacy");
+        let other_mode = dir.path().join("other-mode");
+        let replacement = dir.path().join("replacement");
+        save_restore_token(&legacy, "old").unwrap();
+        save_restore_token(&other_mode, "other").unwrap();
+        let failed_save = save_restore_token(&dir.path().join("missing/new"), "new");
+        remove_legacy_restore_token(&legacy, failed_save.is_ok());
+        assert!(legacy.exists());
+        remove_legacy_restore_token(&legacy, save_restore_token(&replacement, "new").is_ok());
+        assert_eq!(read_restore_token(&replacement).as_deref(), Some("new"));
+        assert!(!legacy.exists());
+        assert_eq!(read_restore_token(&other_mode).as_deref(), Some("other"));
     }
 
     #[test]

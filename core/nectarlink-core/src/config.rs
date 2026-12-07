@@ -325,6 +325,12 @@ pub trait Platform: Send + Sync + 'static {
         None
     }
 
+    /// Keep PC screen starts and stops in control-stream order. Opt in only
+    /// when the callbacks schedule capture without waiting for user consent.
+    fn ordered_pc_mirror_control(&self) -> bool {
+        false
+    }
+
     /// A PC asked for this phone's screen: ask the user, then (if they
     /// agree) stream it with [`Node::mirror_open`](crate::Node::mirror_open).
     /// Or, with `options.app`, for an app in a window of its own: run it on
@@ -339,13 +345,19 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't share its screen".into())
     }
 
-    /// This PC's screens, the main one first, for a phone to pick the one it
-    /// views (`mirror.displays`). None where it can only share the main one.
+    /// This PC's app windows, for a phone to pick one to view (`mirror.windows`).
     fn mirror_windows(&self, _previews: bool) -> Vec<crate::MirrorWindow> {
         Vec::new()
     }
 
-    fn mirror_displays(&self, _want_previews: bool) -> Vec<crate::MirrorDisplay> {
+    /// Screens available to this phone, default first (`mirror.displays`).
+    /// None where it can only share the main one. A portal-based platform may
+    /// return none until the phone's session is granted.
+    fn mirror_displays(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _want_previews: bool,
+    ) -> Vec<crate::MirrorDisplay> {
         Vec::new()
     }
 

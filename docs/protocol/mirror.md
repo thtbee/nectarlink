@@ -140,13 +140,18 @@ means 0, so PCs and phones that predate sessions work as before.
   desktop (such as a UAC prompt or Ctrl+Alt+Del), `pc_locked` when the lock
   screen holds the secure desktop, and `pc_desktop_back` once the user's own
   desktop returns. Viewers ignore unknown codes and send no reply.
-- `mirror.displays` (phone → PC): the PC's screens, its main one first, at
-  most 16. Only to a PC offering `mirror.displays` that shares its screen
-  with this phone. The phone names one in `mirror.start`'s `display` for a
-  session 0 view of that PC. Windows uses the main screen at stream start
-  when `display` is omitted. If that screen or an explicitly selected screen
-  disappears, the stream ends with `pc_capture_failed`. Older PCs may ignore
-  `display`.
+- `mirror.displays` (phone → PC): up to 16 screens available to this phone,
+  default first. Only to a PC offering `mirror.displays` that shares its
+  screen with this phone. The phone names one in `mirror.start`'s `display`
+  for a session 0 view of that PC, or omits it for the default. Windows uses
+  the main screen at stream start when `display` is omitted. If that screen
+  or an explicitly selected screen disappears, the stream ends with
+  `pc_capture_failed`. On Linux Wayland the list holds the monitors picked
+  in the system's screen sharing dialog: it is empty until sharing starts,
+  its IDs last only for that sharing, and a PC may reject an ID it doesn't
+  know instead of sharing a different screen. Sizes there may be logical
+  rather than physical; the stream's config gives the video size. Older PCs
+  may ignore `display`.
 - `mirror.windows` (phone → PC): at most 64 app windows on a PC that allows
   screen sharing for that phone. The phone can select a window ID in
   `mirror.start`'s `window` for a view-only session 0 stream. Closing the

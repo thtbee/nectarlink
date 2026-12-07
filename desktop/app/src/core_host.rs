@@ -314,6 +314,11 @@ pub fn compute_capabilities(
             caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
             caps.push(nectarlink_core::MIRROR_WINDOWS.into());
         }
+        // On Wayland, the monitors picked in the portal for this sharing (#885).
+        #[cfg(target_os = "linux")]
+        if crate::pc_mirror::wayland_session() {
+            caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
+        }
     }
     #[cfg(windows)]
     let input_available = true;

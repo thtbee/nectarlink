@@ -485,8 +485,9 @@ pub(crate) async fn apps(shared: &Shared, session: &Session, with_off: bool) -> 
     Ok(apps)
 }
 
-/// A PC's screens, for picking the one to view; none from a PC that
-/// doesn't offer `mirror.displays` (it shares its main screen).
+/// The screens a PC offers this viewer; none from a PC that doesn't offer
+/// `mirror.displays` (it shares its main screen). A portal may only list them
+/// after sharing starts.
 pub(crate) async fn displays(
     shared: &Shared,
     session: &Session,
@@ -726,10 +727,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Denied, "this PC doesn't share its screen with this device")
             } else {
                 let request: MirrorDisplays = env.body()?;
-                let mut displays =
-                    tokio::task::spawn_blocking(move || platform.mirror_displays(request.want_previews))
-                        .await
-                        .unwrap_or_default();
+                let mut displays = tokio::task::spawn_blocking(move || {
+                    platform.mirror_displays(&peer, request.want_previews)
+                })
+                .await
+                .unwrap_or_default();
                 displays.truncate(mirror::MAX_DISPLAYS);
                 let body = MirrorDisplays { displays, ..Default::default() };
                 if body.is_valid() {
@@ -844,7 +846,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 crate::media::renew_watch(shared, &peer);
             }
             shared.emit(NodeEvent::Mirroring { device: peer, session: mirroring, on: false });
-            tokio::task::spawn_blocking(move || platform.mirror_stop_requested(&peer, mirroring));
+            let ordered = mirroring == mirror::SCREEN && platform.ordered_pc_mirror_control();
+            let stop = tokio::task::spawn_blocking(move || platform.mirror_stop_requested(&peer, mirroring));
+            if ordered {
+                // The next start must not be overtaken by this stop.
+                let _ = stop.await;
+            }
             session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
         }
         types::MIRROR_NOTICE => {
