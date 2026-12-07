@@ -576,10 +576,20 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
-- **Hyphenated, bare, multi-code, and longer than 1 KiB one-time codes no longer slip past AI agent
-  redaction.** `clean_message` previously replaced only the single unhyphenated code returned by
-  `one_time_code` within 1 KiB, leaving codes like `482-913`, bare clipboard codes, additional
-  codes in one message, and codes in longer text visible and searchable unless codes were allowed.
+- **AI agents don't see one-time codes written with a dash, on their own, or several in one message.**
+  Codes like 482-913, a copied code on its own, a second code in the same message and codes in long
+  text are hidden from agents now, while balances, dates, prices and phone or order numbers beside
+  them stay. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1210](https://github.com/thtbee/nectarlink/pull/1210)).
+- **Turning Media off ends a Play on phone offer.** A PC could keep an offer it was given before
+  Media was turned off for it. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1211](https://github.com/thtbee/nectarlink/pull/1211)).
+- **AI agents' access limits also cover transfers, Timeline search and waiting for events.** An
+  agent limited to some devices can only control their transfers, and Timeline search only matches
+  chat notes when the agent may read messages. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1212](https://github.com/thtbee/nectarlink/pull/1212)).
+- **A PC waking the phone over USB, or Play on phone starting, can't crash the phone app.** Android
+  could end the app when a start like these didn't become a foreground service in time. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1213](https://github.com/thtbee/nectarlink/pull/1213)).
+- **AI agents don't see notifications from apps you set to Hidden.** Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1214](https://github.com/thtbee/nectarlink/pull/1214)).
 - **A connected phone and PC send much less while nothing is happening.** The PC no longer reads
   the phone's texts, calls and Home again each time the connection moves between Wi-Fi and the
   internet, which on an unsteady link was every few seconds. A notification that keeps updating,
