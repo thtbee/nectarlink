@@ -3,14 +3,18 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:uap11="http://schemas.microsoft.com/appx/manifest/uap/windows10/11"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap uap10 desktop rescap">
+  IgnorableNamespaces="uap uap10 uap11 desktop desktop4 desktop5 com rescap">
 
   <Identity
     Name="Nectarlink.Desktop"
     Publisher="CN=The Nectarlink contributors"
-    Version="0.0.1.0"
+    Version="0.0.2.0"
     ProcessorArchitecture="x64" />
 
   <Properties>
@@ -34,7 +38,11 @@
       Executable="nectarlink-desktop.exe"
       uap10:TrustLevel="mediumIL"
       uap10:RuntimeBehavior="win32App">
+      <!-- The installer's own shortcut is the app in Start; listing the
+           package too gave two entries (#544). It only exists for the Share
+           sheet and File Explorer's menu. -->
       <uap:VisualElements
+        AppListEntry="none"
         DisplayName="Nectarlink"
         Description="Your phone, on your PC"
         Square150x150Logo="Assets\Square150x150Logo.png"
@@ -56,11 +64,31 @@
         <desktop:Extension Category="windows.toastNotificationActivation">
           <desktop:ToastNotificationActivation ToastActivatorCLSID="7B9E0E64-5C5A-4E8B-9D31-5A4C2B10F6E1" />
         </desktop:Extension>
+        <!-- "Send with NectarLink" in the first level of File Explorer's
+             right-click menu (#451): desktop/shellmenu. -->
+        <desktop4:Extension Category="windows.fileExplorerContextMenus">
+          <desktop4:FileExplorerContextMenus>
+            <desktop5:ItemType Type="*">
+              <desktop5:Verb Id="NectarlinkSend" Clsid="728FB82F-EBAF-4A6F-B8E2-64008ED454BF" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type="Directory">
+              <desktop5:Verb Id="NectarlinkSend" Clsid="728FB82F-EBAF-4A6F-B8E2-64008ED454BF" />
+            </desktop5:ItemType>
+          </desktop4:FileExplorerContextMenus>
+        </desktop4:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:SurrogateServer DisplayName="Nectarlink">
+              <com:Class Id="728FB82F-EBAF-4A6F-B8E2-64008ED454BF" Path="nectarlink_shellmenu.dll" ThreadingModel="STA" />
+            </com:SurrogateServer>
+          </com:ComServer>
+        </com:Extension>
       </Extensions>
     </Application>
   </Applications>
 
   <Capabilities>
+    <uap11:Capability Name="graphicsCaptureWithoutBorder" />
     <rescap:Capability Name="runFullTrust" />
     <rescap:Capability Name="unvirtualizedResources" />
   </Capabilities>

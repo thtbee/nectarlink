@@ -28,6 +28,11 @@ capability is missing.
 | `clip.image` | Accepts images on its clipboard ([clipboard service](clipboard.md)) | app update |
 | `media.control` | Shares its media players for remote control ([media service](media.md); phone: needs notification access) | phone: notification access · desktop: app update |
 | `media.remote` | Shows and controls other devices' media players | app update |
+| `notify.hide` | Keeps the notifications of apps a PC hides, after `notify.hide` ([notifications](notifications.md)) | app update |
+| `chat.messages` | Takes notes in the chat between two devices ([chat](chat.md)) | app update |
+| `diag.report` | Answers `diag.ask` with its part of a problem report; shares its log only when its user taps Share ([problem reports](diag.md)) | app update |
+| `proximity` | Sends (phone) or follows (PC) whether the phone is near the PC ([proximity](proximity.md)) | app update |
+| `mirror.app_profiles` | Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and `app_user`, [mirroring](mirror.md)) | app update (phone also needs Elevated `mirror.virtual_display`) |
 
 > **LocalSend v2.1 LAN interop:** Unpaired LocalSend discovery and file transfer
 > (`224.0.0.167:53317` UDP multicast + HTTP/HTTPS `/api/localsend/v2/*` on TCP
@@ -44,8 +49,14 @@ capability is missing.
 | `notify.reply` | Accepts inline replies and actions on notifications | notification access |
 | `notify.sensitive` | Forwards notifications Android hides as sensitive (e.g. one-time codes) | Elevated |
 | `notify.show` | Shows a paired phone's or tablet's notifications ([notifications service](notifications.md)) | app update |
+| `unlock.linux.key` | Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key ([Linux session unlock](linux-unlock.md)) | Android 11 or newer with a strong biometric |
 | `sms.read` | Lists conversations and messages ([messages](sms.md)) | SMS permission |
 | `sms.send` | Sends texts when a PC asks ([messages](sms.md)) | SMS permission |
+| `sms.sims` | Lists the SIMs it texts from and sends on the one a PC picks ([messages](sms.md)) | SMS and phone permissions |
+| `sms.group` | Sends one group text (MMS) to several numbers ([messages](sms.md)) | SMS permission, and a phone that sends MMS |
+| `sms.mark_read` | Marks a conversation's texts read in the phone's messages when a PC asks ([messages](sms.md)) | SMS permission, and notification access or Elevated |
+| `sms.mark_unread` | Marks a conversation's latest received text unread in the phone's messages when a PC asks ([messages](sms.md)) | SMS permission and Elevated |
+| `sms.delete` | Deletes a conversation or some of its messages from the phone's messages when a PC asks, only after its user chose it ([messages](sms.md)) | SMS permission and Elevated |
 | `call.state` | Reports incoming and ongoing calls ([calls](calls.md)) | phone permission |
 | `call.control` | Answers, declines and silences calls when a PC asks ([calls](calls.md)) | phone permission |
 | `call.incall` | Mutes, holds and presses keys on the call in progress ([calls](calls.md)) | Elevated, Android 12+ |
@@ -56,8 +67,14 @@ capability is missing.
 | `clip.share` | Sends the clipboard when the user taps "Send" | app update |
 | `clip.read.auto` | Sends clipboard changes automatically, in the background | Elevated |
 | `photos.read` | Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files on request ([photos](photos.md)) | photos permission |
+| `photos.trash-check` | Says whether it can move photos to its trash: a phone with this and without `photos.trash` can't (unless it offers `photos.delete.ask`), and a PC doesn't offer Move | photos permission |
+| `photos.trash` | Moves photos and videos to its trash without asking on the phone (`photos.delete`, [photos](photos.md)) | photos permission, All files access, Android 11+ |
+| `photos.delete.ask` | Moves photos a PC deletes to the trash only after the user confirms on the phone; `photos.delete` answers `0` at once ([photos](photos.md)) | the Google Play build |
+| `mirror.apps.uninstall` | Uninstalls an app a PC asks for, answering once it's gone ([mirroring](mirror.md)) | Elevated; Google Play build: once the app list is allowed |
+| `mirror.apps.uninstall.ask` | With `mirror.apps.uninstall`: asks the user first in Android's own dialog, so the PC says to confirm on the phone | the Google Play build |
 | `elevated.usb` | Starts a USB-connected phone's Elevated helper over adb ([Elevated over USB](elevated-usb.md)) | adb on the PC |
 | `mirror.capture` | Streams its screen (with the system's capture prompt at Basic; [mirroring](mirror.md)) | app update |
+| `mirror.pace` | Reports video packets as they arrive, and paces what it sends by those reports ([mirroring](mirror.md) §3) | app update |
 | `mirror.decode.hevc` | Decodes H.265 screen-mirroring streams | app update |
 | `mirror.input` | Accepts touch, key and scroll input while mirrored | Assist |
 | `mirror.virtual_display` | Runs apps on displays of their own, shown in windows on the PC ([mirroring](mirror.md)) | Elevated, Android 11+ |
@@ -72,19 +89,30 @@ capability is missing.
 | `toggles.brightness` | Changes the screen brightness ([toggles](toggles.md)) | Modify system settings or Elevated |
 | `toggles.wifi` | Turns Wi-Fi on or off ([toggles](toggles.md)) | Elevated |
 | `toggles.bluetooth` | Turns Bluetooth on or off ([toggles](toggles.md)) | Elevated |
+| `toggles.location` | Turns location on or off ([toggles](toggles.md)) | Elevated |
 | `storage.read` | Lists folders and reads files in shared storage or picked SAF folders ([storage](storage.md)) | All files access or picked SAF folder |
 | `storage.write` | Creates folders, writes/uploads files, renames and deletes entries in shared storage or picked SAF folders ([storage](storage.md)) | All files access or picked SAF folder |
 | `camera.stream` | Streams a camera for webcam use ([webcam](webcam.md)) | camera permission |
 | `mic.stream` | Streams its microphone when its user agrees ([mic](mic.md)) | app update (asks for the microphone permission when first used) |
 | `media.watch` | Shows a PC's playback streamed to it (Play on phone, [media](media.md) §4) | app update |
+| `beacon.proximity` | Judges whether it's near a PC by the PC's Bluetooth beacon ([proximity](proximity.md) §4) | app update |
+| `beacon.uuid` | Recognises a PC's beacon sent as a rotating service UUID ([proximity](proximity.md) §5) | app update |
+| `proximity.ask` | Offers its "When you're away" settings when a PC asks ([proximity](proximity.md) §2.4) | app update |
+| `wallpaper.send` | Sends its home-screen wallpaper to a PC that shows it on Home, or why it can't ([wallpaper](wallpaper.md)) | app update (reading it needs All files access on Android 13+, the photos permission before) |
 | `camera.capture` | Captures a photo or document scan on request ([Continuity Camera](v0.md#12-continuity-camera-cameracapture)) | camera permission |
+| `perm.ask` | Shows its user where to allow what a paired PC asks for (`perm.ask`, [v0 §7.5](v0.md#75-asking-for-permission-permask)) | app update (0.1.7) |
+| `os.harmony` | Runs on Huawei's HarmonyOS: the Android-based versions (4 and older), or the Android app layer of HarmonyOS 5 and later. Says what the phone is, unlocks nothing | always offered there (0.1.7) |
+| `input.assist_blocked` | The phone's system won't run NectarLink's accessibility service, so Assist can't give `mirror.input`. A PC shows the phone's screen view-only and says why, and doesn't ask the phone to turn on control (#541) | offered on HarmonyOS 5 and later (0.1.7) |
 
 ## Desktop
 
 | ID | Meaning | Unlocked by |
 |---|---|---|
 | `pc.power` | Locks or sleeps on request ([actions](actions.md)) | app update |
+| `pc.power.hibernate` | Can hibernate on request now ([actions](actions.md)); not while hibernation is off on the PC | app update |
+| `pc.power.shutdown` | Can be shut down on request ([actions](actions.md)); Windows and Linux | app update |
 | `pc.wake` | Shares network adapter addresses (`pc.wake_info`) so a paired phone can wake it with Wake-on-LAN ([actions](actions.md)) | app update |
+| `unlock.linux.pc` | Requests a biometric signature to unlock a Linux session ([Linux session unlock](linux-unlock.md)) | Linux PAM service and desktop unlock relay |
 | `photos.show` | Shows a phone's new photos and gallery ([photos](photos.md)) | app update |
 | `call.show` | Shows a phone's calls, recent calls and dialer ([calls](calls.md)) | app update |
 | `contacts.show` | Shows a phone's contacts ([contacts](contacts.md)) | app update |
@@ -92,9 +120,12 @@ capability is missing.
 | `toggles.show` | Shows a phone's quick settings and sends toggle changes ([toggles](toggles.md)) | app update |
 | `mirror.view` | Shows a phone's screen ([mirroring](mirror.md)) | app update |
 | `mirror.listen` | Plays a mirrored phone's sound ([mirroring](mirror.md)) | app update |
+| `mirror.capture.sound` | Sends its sound with its screen to a phone that views it and asks (Sound on phone, [mirroring](mirror.md) §2) | app update; offered with `mirror.capture` |
 | `files.browse` | Lets a paired phone browse and fetch its files | app update |
 | `storage.mount` | Mounts a paired phone's shared storage in File Explorer ([storage](storage.md)) | app update |
-| `input.inject` | Accepts pointer, keyboard and presentation input ([remote input](remote.md)) | app update |
+| `input.inject` | Accepts pointer, keyboard and presentation input ([remote input](remote.md)). A phone or tablet offers it with Elevated, for another phone's touchpad and keyboard (pointer, buttons, wheel, keys and text, no presentation or controller) | app update |
+| `input.gamepad` | Plugs in a game controller for a phone's Gamepad ([remote input](remote.md) §3.1) | app update |
+| `input.gestures` | Does touchpad gestures from the phone: pinch, three and four fingers ([remote input](remote.md) §3.2) | app update |
 | `recorder` | Saves and converts voice recordings from a phone ([recorder](recorder.md)) | app update |
 | `deck.actions` | Shares its Deck layout and live tile state and runs Deck actions ([deck](deck.md)) | app update |
 | `pc.audio` | Reports active audio output devices in `deck.state` and accepts `pc.audio.set` volume/mute changes ([deck](deck.md)) | app update |
@@ -102,6 +133,7 @@ capability is missing.
 | `mic.listen` | Takes a phone's microphone and plays it into an output ([mic](mic.md)) | app update |
 | `media.stream` | Streams a player's picture and sound to a phone that watches (Play on phone, [media](media.md) §4) | app update |
 | `addon.vcam` | The virtual camera add-on is installed ([webcam](webcam.md)) | installing the add-on |
+| `beacon.uuid` | Broadcasts its Bluetooth beacon as a rotating service UUID ([proximity](proximity.md) §5); macOS | app update |
 | `camera.continuity` | Requests and receives Continuity Camera photos and document scans ([Continuity Camera](v0.md#12-continuity-camera-cameracapture)) | app update |
 
 

@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// A feature's device cards in Settings (#293): a switch the phone hasn't
+// allowed is greyed with its reason and Ask on phone, the ask goes to the
+// phone, and an older phone, a disconnected one and a pair that can't do
+// it each say so instead. All of it from the capability matrix.
+Item {
+    id: root
+    width: 640
+    height: 900
+
+    SettingsLogic {
+        id: logic
+    }
+
+    readonly property var rows: [
+        { toggle: "storage", feature: ["files.storage", "files.browse_phone"], title: "Show the phone in File Explorer",
+          kinds: ["phone", "tablet"] },
+        { toggle: "files", feature: "files.send", pcFeature: "pc.files", title: "Files", kinds: ["phone", "tablet", "pc"] },
+        // One switch, worded for each kind of device (#731).
+        { toggle: "links", feature: "device.links_to_pc", title: "Open links from this phone", kinds: ["phone", "tablet"] },
+        { toggle: "links", title: "Open links from this PC", kinds: ["pc"] }
+    ]
+
+    FeatureDeviceCards {
+        id: cards
+        width: 600
+        logic: logic
+        rows: root.rows
+    }
+
+    TestCase {
+        name: "FeatureDeviceCards"
+        when: windowShown
+
+        function init() {
+            DeviceList.clear()
+            AppController.asks = []
+            logic.asked = ({})
+            AppController.deviceTogglesFor = { p1: [{ name: "storage", on: false }, { name: "files", on: true }] }
+            AppController.peerPermissionsFor = { p1: { power: "assist", permissions: [], allows: [], canAsk: true } }
+            AppController.featureStates = {
+                "p1:files.storage": { state: "locked", action: "allowOnPhone", target: "storage" },
+                "p1:files.send": { state: "available" }
+            }
+            DeviceList.append({ deviceId: "p1", name: "Pixel 9", kind: "phone", os: "android", online: true,
+                                 proximity: "", awayControl: false })
+            tryVerify(() => logic.devices.length === 1)
+            AppController.capsRevision++
+            waitForRendering(cards)
+        }
+
+        function cleanup() {
+            DeviceList.clear()
+            tryVerify(() => logic.devices.length === 0)
+        }
+
+        function storageRow() { return findChild(cards, "row:storage") }
+        function storageToggle() { return findChild(cards, "toggle:storage") }
+        function storageAsk() { return findChild(cards, "ask:storage") }
+
+        function test_a_switch_the_phone_hasnt_allowed_is_greyed_with_its_reason() {
+            const row = storageRow()
+            verify(row)
+            compare(row.reason, "Waiting for Pixel 9 to allow this")
+            verify(row.dimmed)
+            verify(!row.reasonMuted)
+            verify(!storageToggle().enabled)
+            compare(storageToggle().Accessible.description, "Waiting for Pixel 9 to allow this")
+            verify(storageAsk().visible)
+            compare(storageAsk().text, "Ask on phone")
+            // An allowed one is untouched.
+            const files = findChild(cards, "row:files")
+            compare(files.reason, "")
+            verify(!files.dimmed)
+        }
+
+        function test_asking_sends_and_says_where_to_finish() {
+            mouseClick(storageAsk())
+            compare(AppController.asks, ["p1|allow:storage"])
+            tryCompare(storageRow(), "reason", "Sent. Finish on Pixel 9.")
+            verify(!storageAsk().visible)
+        }
+
+        function test_an_older_phone_gets_words_instead_of_a_button() {
+            AppController.peerPermissionsFor = { p1: { power: "assist", permissions: [], allows: null, canAsk: false } }
+            AppController.capsRevision++
+            tryCompare(storageRow(), "reason", "Waiting for Pixel 9 to allow this Open NectarLink on Pixel 9 to allow it.")
+            verify(!storageAsk().visible)
+        }
+
+        function test_a_phone_that_isnt_connected_has_no_ask_button() {
+            DeviceList.setProperty(0, "online", false)
+            tryVerify(() => logic.devices.length === 1 && !logic.devices[0].online)
+            waitForRendering(cards)
+            verify(!storageAsk().visible)
+            compare(storageRow().reason, "Waiting for Pixel 9 to allow this")
+        }
+
+        function test_a_pair_that_cant_do_it_has_no_dead_switch() {
+            AppController.featureStates = {
+                "p1:files.storage": { state: "unsupported", reason: "android:11" },
+                "p1:files.send": { state: "available" }
+            }
+            AppController.capsRevision++
+            tryCompare(storageRow(), "reason", "Not on Pixel 9: needs Android 11")
+            verify(storageRow().reasonMuted)
+            verify(!storageToggle().visible)
+        }
+
+        function test_a_harmony_phone_says_why() {
+            AppController.featureStates = {
+                "p1:files.storage": { state: "unsupported", reason: "harmonyos" },
+                "p1:files.send": { state: "available" }
+            }
+            AppController.capsRevision++
+            tryCompare(storageRow(), "reason", "Not on Pixel 9: HarmonyOS doesn't allow it")
+            verify(!storageToggle().visible)
+        }
+
+        function test_a_blocked_switch_that_is_on_still_turns_off() {
+            AppController.setDeviceToggle("p1", "storage", true)
+            tryCompare(storageToggle(), "enabled", true)
+            mouseClick(storageToggle())
+            compare(AppController.deviceToggles("p1")[0].on, false)
+        }
+
+        function test_a_missing_permission_names_it_and_asks_for_it() {
+            AppController.featureStates = {
+                "p1:files.storage": { state: "locked", action: "grantPermission", target: "storage" },
+                "p1:files.send": { state: "available" }
+            }
+            AppController.capsRevision++
+            tryCompare(storageRow(), "reason", "Needs Storage on Pixel 9")
+            mouseClick(storageAsk())
+            compare(AppController.asks, ["p1|permission:storage"])
+        }
+
+        function test_the_header_chip_is_for_problems_with_switched_on_rows_only() {
+            // Off and blocked: quiet.
+            compare(logic.sectionStatus(root.rows).kind, "")
+            AppController.setDeviceToggle("p1", "storage", true)
+            compare(logic.sectionStatus(root.rows).kind, "need")
+            compare(logic.sectionStatus(root.rows).text, "Needs permission")
+            // Works with a limit.
+            AppController.featureStates = {
+                "p1:files.storage": { state: "available" },
+                "p1:files.send": { state: "partial", limit: "clipboard.limit.manual" }
+            }
+            AppController.capsRevision++
+            compare(logic.sectionStatus(root.rows).kind, "limited")
+            // Only the power level holds it back: no chip.
+            AppController.featureStates = {
+                "p1:files.storage": { state: "locked", action: "raisePower", target: "elevated" },
+                "p1:files.send": { state: "available" }
+            }
+            AppController.capsRevision++
+            compare(logic.sectionStatus(root.rows).kind, "")
+        }
+
+        function test_another_pc_gets_only_its_rows() {
+            DeviceList.clear()
+            AppController.deviceTogglesFor = { pc1: [{ name: "storage", on: false }, { name: "files", on: true }] }
+            DeviceList.append({ deviceId: "pc1", name: "Studio PC", kind: "desktop", os: "windows", online: true,
+                                 proximity: "", awayControl: false })
+            tryVerify(() => logic.devices.length === 1 && logic.devices[0].id === "pc1")
+            compare(logic.devices[0].role, "pc")
+            waitForRendering(cards)
+            verify(findChild(cards, "row:files"))
+            compare(findChild(cards, "row:storage"), null)
+        }
+
+        function test_a_phone_and_another_pc_each_get_their_own_links_switch() {
+            AppController.deviceTogglesFor = { p1: [{ name: "links", on: true }] }
+            AppController.featureStates = { "p1:device.links_to_pc": { state: "available" } }
+            AppController.capsRevision++
+            waitForRendering(cards)
+            compare(findChild(cards, "row:links").title, "Open links from this phone")
+
+            DeviceList.clear()
+            AppController.deviceTogglesFor = { pc1: [{ name: "links", on: true }] }
+            DeviceList.append({ deviceId: "pc1", name: "Studio PC", kind: "laptop", os: "macos", online: false,
+                                 proximity: "", awayControl: false })
+            tryVerify(() => logic.devices.length === 1 && logic.devices[0].role === "pc")
+            waitForRendering(cards)
+            const row = findChild(cards, "row:links")
+            compare(row.title, "Open links from this PC")
+            // No feature behind it: a plain switch, offline or not.
+            compare(row.reason, "")
+            verify(!row.dimmed)
+            const toggle = findChild(cards, "toggle:links")
+            verify(toggle.enabled)
+            mouseClick(toggle)
+            compare(AppController.deviceToggles("pc1")[0].on, false)
+        }
+
+        function test_no_devices_says_to_pair_one() {
+            DeviceList.clear()
+            tryVerify(() => logic.devices.length === 0)
+            compare(findChild(cards, "row:storage"), null)
+        }
+    }
+
+    TestCase {
+        name: "SettingsLinks"
+
+        function test_old_links_open_where_the_setting_lives_now_data() {
+            return [
+                { tag: "camera and audio", section: "camera_audio", row: "", to: "camera" },
+                { tag: "speaker", section: "camera_audio", row: "speaker", to: "sound" },
+                { tag: "webcam", section: "camera_audio", row: "webcam", to: "camera" },
+                { tag: "files and sync", section: "files_sync", row: "", to: "files" },
+                { tag: "folder sync", section: "files_sync", row: "folder_sync", to: "files" },
+                { tag: "island", section: "general", row: "island", to: "general" },
+                { tag: "mark read", section: "general", row: "mark-read-on-phone", to: "messages" },
+                { tag: "toolbar", section: "general", row: "toolbar-layout", to: "screen" },
+                { tag: "own name", section: "general", row: "own-name", to: "devices" },
+                { tag: "play one at a time", section: "general", row: "play-one-at-a-time", to: "sound" },
+                { tag: "unlock", section: "devices", row: "unlock-pc", to: "lock_wake" },
+                { tag: "beside", section: "devices", row: "beside-this-pc", to: "control" },
+                { tag: "wake on LAN", section: "connection", row: "wol", to: "lock_wake" },
+                { tag: "passwords", section: "storage", row: "passwords", to: "clipboard" },
+                { tag: "community", section: "support", row: "", to: "help" },
+                { tag: "report", section: "report", row: "", to: "help" },
+                { tag: "old clipboard alias", section: "clipboard", row: "", to: "clipboard" },
+                { tag: "old automation alias", section: "automation", row: "", to: "shortcuts" },
+                { tag: "a new section", section: "permissions", row: "", to: "permissions" }
+            ]
+        }
+
+        function test_old_links_open_where_the_setting_lives_now(data) {
+            compare(logic.resolveTarget(data.section, data.row).section, data.to)
+        }
+
+        function test_report_opens_its_row() {
+            compare(logic.resolveTarget("report", "").row, "report")
+        }
+    }
+}

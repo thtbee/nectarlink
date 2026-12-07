@@ -5,9 +5,15 @@
 > License: CC BY 4.0.
 
 Lets a PC browse and mount a phone's shared storage in File Explorer (Windows
-Cloud Files API) or inspect it from the CLI: folders list on demand, files
-hydrate when opened via ranged reads, files dropped in upload with resume, and
-renames, folder creation and deletions round-trip to the phone.
+Cloud Files API), browse it in the PC app's Files view, or inspect it from the
+CLI: folders list on demand, files hydrate when opened via ranged reads, files
+dropped in upload with resume, and renames, folder creation and deletions
+round-trip to the phone.
+
+The Files view sends nothing beyond these messages. To delete, it sends
+`storage.delete` without `confirmed` first, so a photo, video or song goes to
+the phone's trash, and sends it again with `confirmed = true` only when the user
+was asked to delete for good.
 
 ## 1. Capabilities
 
@@ -49,7 +55,7 @@ phone's shared storage root:
 t = "storage.list"      id = n   b = { path: text, offset?: uint }
 t = "storage.entries"   re = n   b = { entries: [ StorageEntry, ... ], more?: bool }
 t = "storage.mkdir"     id = n   b = { path: text }
-t = "storage.rename"    id = n   b = { from: text, to: text }
+t = "storage.rename"    id = n   b = { from: text, to: text, replace?: bool }
 t = "storage.delete"    id = n   b = { path: text, confirmed?: bool }
 t = "storage.changed"            b = { path: text }
 ```
@@ -87,6 +93,12 @@ Succeeds if `path` already exists as a directory.
 ### 3.3 `storage.rename`
 
 Renames or moves `from` to `to` within the shared storage root.
+
+Anything already at `to` refuses the rename, unless `replace` is true and both
+`from` and `to` are files: then the file at `to` is replaced, as a rename on a
+disk does. A safe save (write a copy beside the file, then rename it over the
+file) relies on it. A folder at `to` always refuses. A device from before
+`replace` (0.1.6 and earlier) ignores it and refuses.
 
 ### 3.4 `storage.delete`
 
@@ -127,14 +139,18 @@ PC -> phone:  t = "stream"              b = { svc: "storage", op: "write", v: 1 
 PC -> phone:  t = "storage.write" id=1  b = { id: text, path: text, size: uint, modified?: int }
 phone -> PC:  t = "storage.write.accept" re=1  b = { have: uint }
 PC -> phone:  <size - have raw bytes starting at offset have, then FIN>
-phone -> PC:  t = "storage.write.done"         b = { size: uint, modified: int }
+phone -> PC:  t = "storage.write.done"         b = { size: uint, modified: int, actual?: bool }
 ```
 
 Uploads a file of `size` bytes to `path`. Like `files` ([files](files.md) §3),
 writes are staged by `(peer, id, path, size)` so an interrupted upload retried
 with the same `id` resumes from `have` bytes. Once all `size` bytes arrive, the
 phone atomically commits the file to `path` (applying `modified` if given) and
-sends `storage.write.done`.
+sends `storage.write.done`. Its `modified` is the date the file has now, the one
+`storage.list` will show, and `actual` is `true` to say so. That can differ from
+the one asked for: a folder picked through Android's file picker can't take a
+date, and some phones refuse to set one. Phones before 0.1.6 leave `actual` out
+and answer with the date asked for, whatever the file kept.
 
 ## 5. Security and privacy
 

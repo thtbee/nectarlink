@@ -156,14 +156,28 @@ impl Subscribers {
     }
 }
 
+/// Which local IPv4 addresses mDNS runs on (NectarLink patch).
+pub type InterfaceFilter = Arc<dyn Fn(Ipv4Addr) -> bool + Send + Sync>;
+
 /// Builder for [`MdnsAddressLookup`].
-#[derive(Debug)]
 pub struct MdnsAddressLookupBuilder {
     advertise: bool,
     service_name: String,
     filter: AddrFilter,
     cadence: Duration,
-    multicast_interfaces: Option<fn(Ipv4Addr) -> bool>,
+    multicast_interfaces: Option<InterfaceFilter>,
+}
+
+impl std::fmt::Debug for MdnsAddressLookupBuilder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MdnsAddressLookupBuilder")
+            .field("advertise", &self.advertise)
+            .field("service_name", &self.service_name)
+            .field("filter", &self.filter)
+            .field("cadence", &self.cadence)
+            .field("multicast_interfaces", &self.multicast_interfaces.is_some())
+            .finish()
+    }
 }
 
 impl MdnsAddressLookupBuilder {
@@ -233,9 +247,13 @@ impl MdnsAddressLookupBuilder {
     /// only on the interface the OS picks for multicast, so on a PC whose
     /// virtual adapters (Hyper-V, WSL, a VPN) rank above Wi-Fi, mDNS never
     /// reaches the LAN. With it, the interface set follows the endpoint's
-    /// local addresses as they change.
-    pub fn multicast_interfaces(mut self, include: fn(Ipv4Addr) -> bool) -> Self {
-        self.multicast_interfaces = Some(include);
+    /// local addresses as they change, and `include` is asked again each
+    /// time they do.
+    pub fn multicast_interfaces(
+        mut self,
+        include: impl Fn(Ipv4Addr) -> bool + Send + Sync + 'static,
+    ) -> Self {
+        self.multicast_interfaces = Some(Arc::new(include));
         self
     }
 
@@ -317,7 +335,7 @@ impl MdnsAddressLookup {
         service_name: String,
         filter: AddrFilter,
         cadence: Duration,
-        multicast_interfaces: Option<fn(Ipv4Addr) -> bool>,
+        multicast_interfaces: Option<InterfaceFilter>,
     ) -> Result<Self, AddressLookupBuilderError> {
         debug!("Creating new Mdns service");
         let lookup_duration = lookup_duration(cadence);
@@ -354,8 +372,8 @@ impl MdnsAddressLookup {
                     }
                     Ok(Some(data)) = addrs_change.updated() => {
                         tracing::trace!(?data, "Mdns address changed");
-                        if let Some(include) = multicast_interfaces {
-                            let wanted = local_ipv4s(data.ip_addrs(), include);
+                        if let Some(include) = &multicast_interfaces {
+                            let wanted = local_ipv4s(data.ip_addrs(), include.as_ref());
                             for gone in interfaces.difference(&wanted) {
                                 address_lookup.remove_interface_v4(*gone);
                             }
@@ -440,14 +458,12 @@ impl MdnsAddressLookup {
                             ?peer_info,
                             "adding endpoint to Mdns address book"
                         );
-                        let mut resolved = false;
-                        if let Some(senders) = senders.get(&discovered_endpoint_id) {
-                            trace!(?item, senders = senders.len(), "sending AddressLookupItem");
-                            resolved = true;
-                            for sender in senders.values() {
-                                sender.send(Ok(item.clone())).await.ok();
-                            }
-                        }
+                        let resolved = deliver_to_resolvers(
+                            &mut senders,
+                            &discovered_endpoint_id,
+                            &item,
+                        )
+                        .await;
 
                         // only send endpoints to the `subscriber` if they weren't explicitly resolved
                         // in other words, endpoints sent to the `subscribers` should only be the ones that
@@ -579,7 +595,7 @@ impl MdnsAddressLookup {
 /// The IPv4 addresses among `addrs` that `include` accepts (NectarLink patch).
 fn local_ipv4s<'a>(
     addrs: impl Iterator<Item = &'a SocketAddr>,
-    include: fn(Ipv4Addr) -> bool,
+    include: &dyn Fn(Ipv4Addr) -> bool,
 ) -> BTreeSet<Ipv4Addr> {
     addrs
         .filter_map(|addr| match addr.ip().to_canonical() {
@@ -599,6 +615,47 @@ fn lookup_duration(cadence: Duration) -> Duration {
             .saturating_add(cadence / 5)
             .saturating_add(Duration::from_secs(5)),
     )
+}
+
+/// Explicit `resolve` subscribers indexed by peer and request ID (NectarLink patch).
+type ResolverSenders = HashMap<
+    PublicKey,
+    HashMap<usize, mpsc::Sender<Result<AddressLookupItem, AddressLookupError>>>,
+>;
+
+/// Delivers a newly discovered item to any live explicit resolvers for
+/// `endpoint_id`, pruning senders whose receivers were already dropped
+/// (NectarLink patch).
+///
+/// Returns `true` only if at least one live resolver actually received `item`;
+/// if every waiting resolver had already timed out and closed its receiver,
+/// returns `false` so passive subscribers still hear about the sighting.
+async fn deliver_to_resolvers(
+    senders: &mut ResolverSenders,
+    endpoint_id: &PublicKey,
+    item: &AddressLookupItem,
+) -> bool {
+    let mut resolved = false;
+    let mut empty = false;
+    if let Some(peer_senders) = senders.get_mut(endpoint_id) {
+        trace!(?item, senders = peer_senders.len(), "sending AddressLookupItem");
+        let mut closed = Vec::new();
+        for (&id, sender) in peer_senders.iter() {
+            if sender.send(Ok(item.clone())).await.is_ok() {
+                resolved = true;
+            } else {
+                closed.push(id);
+            }
+        }
+        for id in closed {
+            peer_senders.remove(&id);
+        }
+        empty = peer_senders.is_empty();
+    }
+    if empty {
+        senders.remove(endpoint_id);
+    }
+    resolved
 }
 
 /// Caches the latest discovery item for an endpoint.

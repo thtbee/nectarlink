@@ -6,15 +6,18 @@ use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use nectarlink_vcam::channel::{CameraChannel, OWNER_SID_ATTRIBUTE, SECRET_ATTRIBUTE};
+
 use windows::{
     Win32::{
-        Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS},
+        Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS, WAIT_OBJECT_0},
         Media::{
             KernelStreaming::{KSCATEGORY_CAPTURE, KSCATEGORY_VIDEO, KSCATEGORY_VIDEO_CAMERA},
             MediaFoundation::{
-                IMFVirtualCamera, MF_VERSION, MFSTARTUP_NOSOCKET, MFStartup, MFVirtualCameraAccess,
-                MFVirtualCameraAccess_CurrentUser, MFVirtualCameraLifetime, MFVirtualCameraLifetime_Session,
-                MFVirtualCameraType, MFVirtualCameraType_SoftwareCameraSource,
+                IMFVirtualCamera, MF_VERSION, MFSTARTUP_NOSOCKET, MFShutdown, MFStartup,
+                MFVirtualCameraAccess, MFVirtualCameraAccess_CurrentUser, MFVirtualCameraLifetime,
+                MFVirtualCameraLifetime_Session, MFVirtualCameraType,
+                MFVirtualCameraType_SoftwareCameraSource,
             },
         },
         System::{
@@ -95,7 +98,11 @@ fn set_reg_sz(key: HKEY, name: Option<&str>, value: &str) -> Result<(), String> 
     Ok(())
 }
 
-fn create_and_set(root: HKEY, subkey: &str, values: &[(Option<&str>, &str)]) -> Result<(), String> {
+pub(crate) fn create_and_set(
+    root: HKEY,
+    subkey: &str,
+    values: &[(Option<&str>, &str)],
+) -> Result<(), String> {
     let mut hkey = HKEY::default();
     let status = unsafe {
         RegCreateKeyExW(
@@ -171,9 +178,15 @@ pub fn unregister_hklm() -> Result<(), String> {
 /// Launches `nectarlink-desktop.exe <arg>` elevated via `ShellExecuteExW` (`"runas"`)
 /// and invokes `on_done` once the helper process exits.
 pub fn run_elevated(arg: &'static str, on_done: impl FnOnce(bool) + Send + 'static) {
+    run_elevated_for_code(arg, move |code| on_done(code == Some(0)));
+}
+
+/// [`run_elevated`], telling `on_done` the exit code: `None` when it didn't
+/// start (the prompt was declined) or was still running after a minute.
+pub fn run_elevated_for_code(arg: &'static str, on_done: impl FnOnce(Option<u32>) + Send + 'static) {
     std::thread::spawn(move || {
         let Ok(exe) = std::env::current_exe() else {
-            on_done(false);
+            on_done(None);
             return;
         };
         let exe_h = HSTRING::from(exe.as_os_str());
@@ -189,16 +202,18 @@ pub fn run_elevated(arg: &'static str, on_done: impl FnOnce(bool) + Send + 'stat
         };
         let ok = unsafe { ShellExecuteExW(&mut info) }.is_ok();
         if !ok || info.hProcess.is_invalid() {
-            on_done(false);
+            on_done(None);
             return;
         }
-        unsafe {
-            let _ = WaitForSingleObject(info.hProcess, 60_000);
+        // SAFETY: a valid process handle from ShellExecuteExW, closed once here.
+        let code = unsafe {
+            let exited = WaitForSingleObject(info.hProcess, 60_000) == WAIT_OBJECT_0;
             let mut code = 1u32;
-            let _ = GetExitCodeProcess(info.hProcess, &mut code);
+            let read = GetExitCodeProcess(info.hProcess, &mut code).is_ok();
             let _ = CloseHandle(info.hProcess);
-            on_done(code == 0);
-        }
+            (exited && read).then_some(code)
+        };
+        on_done(code);
     });
 }
 
@@ -229,7 +244,10 @@ fn create_virtual_camera() -> Option<CreateVirtualCamera> {
 
 /// Active `IMFVirtualCamera` session handle.
 pub struct VirtualCameraHandle {
-    vcam: IMFVirtualCamera,
+    vcam: Option<IMFVirtualCamera>,
+    /// The shared memory this camera's media source reads, private to this
+    /// account.
+    channel: CameraChannel,
 }
 
 // SAFETY: `IMFVirtualCamera` is a thread-safe COM interface.
@@ -238,7 +256,7 @@ unsafe impl Sync for VirtualCameraHandle {}
 
 impl std::fmt::Debug for VirtualCameraHandle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("VirtualCameraHandle").finish()
+        f.debug_struct("VirtualCameraHandle").field("channel", &self.channel).finish()
     }
 }
 
@@ -246,15 +264,23 @@ impl VirtualCameraHandle {
     /// Creates and starts the `"NectarLink Webcam"` session-lifetime virtual camera.
     /// Succeeds when `nectarlink_vcam.dll` is registered in `HKLM`.
     pub fn start() -> Result<Self, String> {
+        if !super::h264::media_foundation_available() {
+            return Err(super::h264::MF_MISSING.to_owned());
+        }
         let create =
             create_virtual_camera().ok_or_else(|| "the virtual camera needs Windows 11".to_owned())?;
+        // A new secret for every camera, so each one (and each account) gets
+        // its own shared memory.
+        let channel = super::unlock::current_user_sid()
+            .and_then(|sid| CameraChannel::with_random_secret(&sid, rand::random()))
+            .ok_or_else(|| "can't read this account's SID for the virtual camera".to_owned())?;
         unsafe {
             MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET).map_err(|e| e.to_string())?;
             let categories = [KSCATEGORY_VIDEO_CAMERA, KSCATEGORY_VIDEO, KSCATEGORY_CAPTURE];
             let name = HSTRING::from(FRIENDLY_NAME);
             let source = HSTRING::from(CLSID_STR);
             let mut raw = std::ptr::null_mut();
-            create(
+            if let Err(e) = create(
                 MFVirtualCameraType_SoftwareCameraSource,
                 MFVirtualCameraLifetime_Session,
                 MFVirtualCameraAccess_CurrentUser,
@@ -265,20 +291,42 @@ impl VirtualCameraHandle {
                 &mut raw,
             )
             .ok()
-            .map_err(|e| e.to_string())?;
+            {
+                let _ = MFShutdown();
+                return Err(e.to_string());
+            }
             // SAFETY: on success the out parameter holds an owned IMFVirtualCamera reference.
             let vcam = IMFVirtualCamera::from_raw(raw);
-            vcam.Start(None).map_err(|e| e.to_string())?;
-            Ok(Self { vcam })
+            let handle = Self { vcam: Some(vcam), channel };
+            if let Some(vcam) = &handle.vcam {
+                // Frame Server hands the camera's attributes to the media
+                // source when it activates it, so they must be set before Start.
+                vcam.SetString(&OWNER_SID_ATTRIBUTE, &HSTRING::from(handle.channel.owner_sid()))
+                    .map_err(|e| e.to_string())?;
+                vcam.SetString(&SECRET_ATTRIBUTE, &HSTRING::from(handle.channel.secret()))
+                    .map_err(|e| e.to_string())?;
+                vcam.Start(None).map_err(|e| e.to_string())?;
+            }
+            tracing::debug!(channel = handle.channel.id(), "virtual camera started");
+            Ok(handle)
         }
+    }
+
+    /// The shared memory this camera reads frames from.
+    pub fn channel(&self) -> &CameraChannel {
+        &self.channel
     }
 }
 
 impl Drop for VirtualCameraHandle {
     fn drop(&mut self) {
         unsafe {
-            let _ = self.vcam.Stop();
-            let _ = self.vcam.Remove();
+            if let Some(vcam) = self.vcam.take() {
+                let _ = vcam.Stop();
+                let _ = vcam.Remove();
+                drop(vcam);
+            }
+            let _ = MFShutdown();
         }
     }
 }

@@ -72,6 +72,21 @@ pub fn sleep() -> Result<(), String> {
     std::process::Command::new("pmset").arg("sleepnow").spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// Macs aren't shut down on request; they don't offer `pc.power.shutdown`.
+pub fn shutdown() -> Result<(), String> {
+    Err("not on macOS".into())
+}
+
+/// Macs aren't restarted on request either.
+pub fn restart() -> Result<(), String> {
+    Err("not on macOS".into())
+}
+
+/// Macs aren't hibernated on request (#355).
+pub fn hibernate() -> Result<(), String> {
+    Err("not on macOS".into())
+}
+
 /// Opens a directory in Finder.
 pub fn open_folder(path: &Path) -> Result<(), String> {
     std::process::Command::new("open").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
@@ -111,4 +126,18 @@ mod urlencoding {
         }
         out
     }
+}
+
+/// Moves `path` to the Trash in the user's home folder.
+pub fn recycle_file(path: &Path) -> Result<(), String> {
+    let trash = dirs::home_dir().ok_or("no home folder")?.join(".Trash");
+    std::fs::create_dir_all(&trash).map_err(|e| e.to_string())?;
+    let name = path.file_name().ok_or("no file name")?;
+    let mut target = trash.join(name);
+    let mut number = 1;
+    while target.exists() {
+        target = trash.join(format!("{} {number}", name.to_string_lossy()));
+        number += 1;
+    }
+    std::fs::rename(path, &target).map_err(|e| e.to_string())
 }

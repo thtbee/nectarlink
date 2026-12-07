@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Writes a channel's feed (desktop/app/src/feed.rs) for a published release:
 its version, name, notes page, and each file with its download address and
-the SHA-256 from the release's SHA256SUMS.txt. Only files the sums list are
-in it, so the apps never get a file without a hash to check.
+the SHA-256 from the release's SHA256SUMS.txt (or the local copy given with
+--sums, the one the release was made with). Only files the sums list are in
+it, so the apps never get a file without a hash to check.
 
-    write-feed.py <stable|nightly> <tag> <name> <out.json>
+    write-feed.py [--sums SHA256SUMS.txt] <stable|nightly> <tag> <name> <out.json>
 
 Reads the release with `gh` (GH_TOKEN, GITHUB_REPOSITORY)."""
 
+import argparse
 import json
 import os
 import re
@@ -23,7 +25,14 @@ def gh(*args: str) -> str:
 
 
 def main() -> None:
-    channel, tag, name, out = sys.argv[1:5]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sums")
+    parser.add_argument("channel")
+    parser.add_argument("tag")
+    parser.add_argument("name")
+    parser.add_argument("out")
+    args = parser.parse_args()
+    channel, tag, name, out = args.channel, args.tag, args.name, args.out
     if channel not in ("stable", "nightly"):
         sys.exit(f"unknown channel {channel}")
     version = tag.removeprefix("v")
@@ -33,7 +42,11 @@ def main() -> None:
     release = json.loads(gh("release", "view", tag, "--json", "url,publishedAt,assets,isDraft"))
     if release["isDraft"]:
         sys.exit(f"{tag} isn't published")
-    sums_text = gh("release", "download", tag, "--pattern", "SHA256SUMS.txt", "--output", "-")
+    if args.sums:
+        with open(args.sums, encoding="utf-8") as f:
+            sums_text = f.read()
+    else:
+        sums_text = gh("release", "download", tag, "--pattern", "SHA256SUMS.txt", "--output", "-")
     sums = {}
     for line in sums_text.splitlines():
         parts = line.split()

@@ -49,6 +49,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -82,6 +83,7 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -91,6 +93,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.contacts.PhoneContacts
@@ -104,6 +107,11 @@ import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
+import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.launchDisclosed
+import app.nectarlink.services.client.NectarlinkServiceContract
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.pairing.QrScanner
 import app.nectarlink.android.ui.theme.LocalGlassTheme
@@ -144,13 +152,29 @@ fun WalkthroughScreen(
         step.previous?.let(onStepChange)
     }
 
-    val postNotifGranted = remember(state.notificationAccess) {
+    fun checkPostNotifGranted(): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED
         } else {
             true
         }
+
+    var postNotifGranted by remember { mutableStateOf(checkPostNotifGranted()) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, state.notificationAccess) {
+        postNotifGranted = checkPostNotifGranted()
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                postNotifGranted = checkPostNotifGranted()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val notifyAccessAndPostNotifChanged: () -> Unit = {
+        postNotifGranted = checkPostNotifGranted()
+        onAccessChanged()
     }
 
     val permissionGrantedFlags = remember(
@@ -164,7 +188,10 @@ fun WalkthroughScreen(
         state.storageAllFilesAccess,
         state.storageSafFolders,
         state.inputAccess,
+        state.assistBlocked,
         state.elevated,
+        state.romServiceAvailable,
+        state.romServiceCapabilities,
     ) {
         listOf(
             state.notificationAccess && postNotifGranted,
@@ -173,12 +200,15 @@ fun WalkthroughScreen(
             state.smsAccess && state.contactsAccess,
             state.photoAccess,
             state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty(),
-            state.inputAccess || state.elevated,
+            // Nothing to grant where the system won't run it (#541).
+            state.inputAccess || state.assistBlocked ||
+                state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
         )
     }
 
     val hasPairedPc = state.devices.isNotEmpty() || state.pairing is PairingState.Paired
     val activeTierIndex = when {
+        state.hideElevated -> if (state.inputAccess) 1 else 0
         state.elevated -> 2
         state.inputAccess -> 1
         else -> 0
@@ -206,6 +236,7 @@ fun WalkthroughScreen(
                 permissionGrantedFlags = permissionGrantedFlags,
                 hasPairedPc = hasPairedPc,
                 activeTierIndex = activeTierIndex,
+                hideElevated = state.hideElevated,
                 isGlass = isGlass,
                 reducedMotion = reducedMotion,
                 modifier = Modifier
@@ -248,7 +279,7 @@ fun WalkthroughScreen(
                         state = state,
                         postNotifGranted = postNotifGranted,
                         isGlass = isGlass,
-                        onAccessChanged = onAccessChanged,
+                        onAccessChanged = notifyAccessAndPostNotifChanged,
                     )
                     WalkthroughStep.Pair -> PairStepContent(
                         state = state,
@@ -259,10 +290,11 @@ fun WalkthroughScreen(
                     WalkthroughStep.PowerLevel -> PowerLevelStepContent(
                         state = state,
                         isGlass = isGlass,
-                        onAccessChanged = onAccessChanged,
+                        onAccessChanged = notifyAccessAndPostNotifChanged,
                     )
                     WalkthroughStep.Done -> DoneStepContent(
                         state = state,
+                        postNotifGranted = postNotifGranted,
                         isGlass = isGlass,
                     )
                 }
@@ -426,6 +458,7 @@ private fun HoneycombCellStage(
     permissionGrantedFlags: List<Boolean>,
     hasPairedPc: Boolean,
     activeTierIndex: Int,
+    hideElevated: Boolean,
     isGlass: Boolean,
     reducedMotion: Boolean,
     modifier: Modifier = Modifier,
@@ -679,9 +712,18 @@ private fun HoneycombCellStage(
                 WalkthroughStep.PowerLevel -> {
                     val tierR = 18.dp.toPx()
                     val stepX = 36.dp.toPx()
-                    for (tier in 0..2) {
-                        val tx = motifCx + (tier - 1) * stepX
-                        val ty = motifCy + (1 - tier) * 7.dp.toPx()
+                    val maxTier = if (hideElevated) 1 else 2
+                    for (tier in 0..maxTier) {
+                        val tx = if (hideElevated) {
+                            motifCx + (tier - 0.5f) * stepX
+                        } else {
+                            motifCx + (tier - 1) * stepX
+                        }
+                        val ty = if (hideElevated) {
+                            motifCy + (0.5f - tier) * 7.dp.toPx()
+                        } else {
+                            motifCy + (1 - tier) * 7.dp.toPx()
+                        }
                         val isSelected = tier == activeTierIndex
                         val isUnlocked = tier <= activeTierIndex
 
@@ -1009,7 +1051,7 @@ private fun PermissionsStepContent(
     ) {
         onAccessChanged()
         if (!NotificationListener.hasAccess(context)) {
-            runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }
+            Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
         }
     }
 
@@ -1031,6 +1073,8 @@ private fun PermissionsStepContent(
         onAccessChanged()
     }
 
+    // The accessibility card leaves where the system won't run the service
+    // (HarmonyOS 5 and later, #541): there's nothing to ask for.
     val specs = listOf(
         WalkthroughPermissionSpec(
             id = "notifications",
@@ -1045,10 +1089,10 @@ private fun PermissionsStepContent(
                 ) {
                     notifRuntimeLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
-                    runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }
+                    Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
                 }
             },
-            onManage = { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } },
+            onManage = { Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } } },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
         ),
         WalkthroughPermissionSpec(
@@ -1071,7 +1115,7 @@ private fun PermissionsStepContent(
             optional = false,
             granted = state.callAccess,
             onGrant = {
-                callsLauncher.launch(PhoneCalls.permissions)
+                callsLauncher.launchDisclosed(context, PhoneCalls.permissions)
             },
             onManage = { appInfo() },
         ),
@@ -1083,7 +1127,7 @@ private fun PermissionsStepContent(
             optional = false,
             granted = state.smsAccess && state.contactsAccess,
             onGrant = {
-                smsContactsLauncher.launch(PhoneSms.permissions + PhoneContacts.permissions)
+                smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions + PhoneContacts.permissions)
             },
             onManage = { appInfo() },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM,
@@ -1096,7 +1140,7 @@ private fun PermissionsStepContent(
             optional = false,
             granted = state.photoAccess,
             onGrant = {
-                photosLauncher.launch(RecentPhotos.permissions)
+                photosLauncher.launchDisclosed(context, RecentPhotos.permissions)
             },
             onManage = { appInfo() },
         ),
@@ -1104,7 +1148,8 @@ private fun PermissionsStepContent(
             id = "storage",
             titleRes = R.string.walkthrough_perm_storage_title,
             whatItDoesRes = R.string.walkthrough_perm_storage_does,
-            whatAndroidRequiresRes = R.string.walkthrough_perm_storage_requires,
+            // The Play build has picked folders only, no All files access.
+            whatAndroidRequiresRes = if (BuildConfig.PLAY) R.string.walkthrough_perm_storage_requires_play else R.string.walkthrough_perm_storage_requires,
             optional = true,
             granted = state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty(),
             onGrant = {
@@ -1118,14 +1163,14 @@ private fun PermissionsStepContent(
             whatItDoesRes = R.string.walkthrough_perm_access_does,
             whatAndroidRequiresRes = R.string.walkthrough_perm_access_requires,
             optional = true,
-            granted = state.inputAccess || state.elevated,
+            granted = state.inputAccess || state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
             onGrant = {
-                runCatching { context.startActivity(InputService.settingsIntent()) }
+                Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
             },
-            onManage = { runCatching { context.startActivity(InputService.settingsIntent()) } },
+            onManage = { Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) } },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
         ),
-    )
+    ).filterNot { it.id == "accessibility" && state.assistBlocked && !it.granted }
 
     val safeIndex = activeCardIndex.coerceIn(0, specs.lastIndex)
     val currentSpec = specs[safeIndex]
@@ -1213,16 +1258,12 @@ private fun PermissionsStepContent(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (spec.granted) {
-                                val checkPath = remember { Path() }
-                                Canvas(modifier = Modifier.size(14.dp)) {
-                                    drawCheckGlyph(
-                                        path = checkPath,
-                                        center = Offset(size.width * 0.5f, size.height * 0.5f),
-                                        size = size.minDimension * 0.42f,
-                                        color = contentColor,
-                                        strokeWidth = 2.dp.toPx(),
-                                    )
-                                }
+                                Icon(
+                                    painter = painterResource(NectarIcons.Check),
+                                    contentDescription = null,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(NectarIconSize.Xs),
+                                )
                             } else {
                                 Text(
                                     text = stringResource(R.string.walkthrough_perm_pill_number, idx + 1),
@@ -1541,6 +1582,7 @@ private fun PairStepContent(
                         PairingFailure.Declined -> stringResource(R.string.pair_failed_declined)
                         PairingFailure.Expired -> stringResource(R.string.pair_failed_expired)
                         PairingFailure.Unreachable -> stringResource(R.string.pair_failed_unreachable)
+                        PairingFailure.NotPairing -> stringResource(R.string.pair_failed_not_pairing)
                         is PairingFailure.Other -> stringResource(R.string.pair_failed_other)
                     }
                     PairingStatusCard(
@@ -1689,7 +1731,7 @@ private fun PowerLevelStepContent(
 
     val activeTierLabel = stringResource(
         when {
-            state.elevated -> R.string.walkthrough_power_elevated_title
+            !state.hideElevated && state.elevated -> R.string.walkthrough_power_elevated_title
             state.inputAccess -> R.string.walkthrough_power_assist_title
             else -> R.string.walkthrough_power_standard_title
         },
@@ -1739,7 +1781,7 @@ private fun PowerLevelStepContent(
             PowerLevelRow(
                 title = stringResource(R.string.walkthrough_power_standard_title),
                 subtitle = stringResource(R.string.walkthrough_power_standard_sub),
-                active = !state.elevated && !state.inputAccess,
+                active = (state.hideElevated || !state.elevated) && !state.inputAccess,
                 summary = stringResource(R.string.walkthrough_power_standard_desc),
                 actionLabel = null,
                 onAction = null,
@@ -1751,20 +1793,30 @@ private fun PowerLevelStepContent(
             PowerLevelRow(
                 title = stringResource(R.string.walkthrough_power_assist_title),
                 subtitle = stringResource(R.string.walkthrough_power_assist_sub),
-                active = !state.elevated && state.inputAccess,
-                summary = stringResource(R.string.walkthrough_power_assist_desc),
-                actionLabel = stringResource(
-                    if (state.inputAccess) R.string.walkthrough_power_assist_manage else R.string.walkthrough_power_assist_open,
+                active = (state.hideElevated || !state.elevated) && state.inputAccess,
+                // The system won't run it (HarmonyOS 5 and later, #541): why, and no button.
+                summary = stringResource(
+                    if (state.assistBlocked) R.string.control_harmony_blocked else R.string.walkthrough_power_assist_desc,
                 ),
-                onAction = {
-                    runCatching { context.startActivity(InputService.settingsIntent()) }
+                actionLabel = if (state.assistBlocked) {
+                    null
+                } else {
+                    stringResource(
+                        if (state.inputAccess) R.string.walkthrough_power_assist_manage else R.string.walkthrough_power_assist_open,
+                    )
+                },
+                onAction = if (state.assistBlocked) {
+                    null
+                } else {
+                    { Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) } }
                 },
             )
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+            if (!state.hideElevated) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
 
-            // Tier 3: Elevated
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Tier 3: Elevated
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1799,12 +1851,14 @@ private fun PowerLevelStepContent(
                 ) {
                     FilledTonalButton(
                         onClick = {
-                            scope.launch {
-                                PairingNotification.show(context)
-                                if (!Elevated.start()) {
-                                    openDeveloperOptionsFromWalkthrough(context)
+                            Disclosures.before(context, Disclosures.Kind.Elevated) {
+                                scope.launch {
+                                    PairingNotification.show(context)
+                                    if (!Elevated.start()) {
+                                        openDeveloperOptionsFromWalkthrough(context)
+                                    }
+                                    onAccessChanged()
                                 }
-                                onAccessChanged()
                             }
                         },
                         modifier = Modifier.weight(1f),
@@ -1868,6 +1922,7 @@ private fun PowerLevelStepContent(
                         )
                     }
                 }
+                }
             }
         }
     }
@@ -1929,6 +1984,7 @@ private fun PowerLevelRow(
 @Composable
 private fun DoneStepContent(
     state: CoreState,
+    postNotifGranted: Boolean,
     isGlass: Boolean,
 ) {
     val noPcText = stringResource(R.string.walkthrough_done_no_pc)
@@ -1939,7 +1995,7 @@ private fun DoneStepContent(
     }
     val powerLevelText = stringResource(
         when {
-            state.elevated -> R.string.walkthrough_done_power_elevated
+            !state.hideElevated && state.elevated -> R.string.walkthrough_done_power_elevated
             state.inputAccess -> R.string.walkthrough_done_power_assist
             else -> R.string.walkthrough_done_power_standard
         },
@@ -1954,7 +2010,7 @@ private fun DoneStepContent(
     val noneGrantedText = stringResource(R.string.walkthrough_done_no_permissions)
 
     val grantedPermissions = buildList {
-        if (state.notificationAccess) add(notifLabel)
+        if (state.notificationAccess && postNotifGranted) add(notifLabel)
         if (state.backgroundUnrestricted) add(batteryLabel)
         if (state.callAccess) add(callsLabel)
         if (state.smsAccess && state.contactsAccess) add(smsLabel)

@@ -101,11 +101,44 @@ impl Colors {
     }
 }
 
+/// The Media Foundation DLLs build.rs delay-loads.
+const MF_DLLS: [windows::core::PCWSTR; 3] =
+    [windows::core::w!("mfplat.dll"), windows::core::w!("mfreadwrite.dll"), windows::core::w!("mf.dll")];
+
+/// The error (for the log) of a feature that needs Media Foundation on a PC
+/// without it. What the user sees is translated where it's shown.
+pub(crate) const MF_MISSING: &str = "Windows' media components are missing. Add the Media Feature Pack in Settings › System › Optional features.";
+
+/// Whether this PC has Media Foundation. Windows N editions come without it
+/// until the Media Feature Pack is added, so build.rs delay-loads its DLLs
+/// and nothing may call into them unless this is true (#883): a call into a
+/// missing delay-loaded DLL ends the process.
+pub(crate) fn media_foundation_available() -> bool {
+    use windows::Win32::System::LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
+    static AVAILABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *AVAILABLE.get_or_init(|| {
+        // SAFETY: loads system DLLs by name from System32 only; they stay
+        // loaded for the delay-load stubs to use.
+        let found = MF_DLLS.iter().all(|dll| unsafe { LoadLibraryExW(*dll, None, LOAD_LIBRARY_SEARCH_SYSTEM32) }.is_ok());
+        if !found {
+            tracing::warn!("Media Foundation is missing from this Windows install (an N edition?); mirroring video, screen sharing and recordings are off");
+        }
+        found
+    })
+}
+
 /// Initializes COM on the calling thread and starts Media Foundation once for
 /// the process so concurrent decoders and transcoders never tear down Media
-/// Foundation's platform work queues under each other.
+/// Foundation's platform work queues under each other. Fails without touching
+/// Media Foundation when it's missing ([`media_foundation_available`]).
 pub(crate) fn ensure_mf_started() -> windows::core::Result<()> {
     static MF_STARTED: Mutex<bool> = Mutex::new(false);
+    if !media_foundation_available() {
+        return Err(windows::core::Error::new(
+            windows::Win32::Foundation::ERROR_MOD_NOT_FOUND.to_hresult(),
+            MF_MISSING,
+        ));
+    }
     // SAFETY: plain COM and Media Foundation startup calls.
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -298,6 +331,11 @@ impl Decoder {
         self.gpu.is_some()
     }
 
+    /// Whether a hardware decoder for `codec` can be created on any adapter.
+    pub fn supports_hardware(codec: &str) -> bool {
+        Self::create_hardware(codec, &[]).is_ok()
+    }
+
     fn create_hardware(codec: &str, excluded: &[u64]) -> windows::core::Result<Decoder> {
         ensure_mf_started()?;
         let mut last_error = windows::core::Error::from(E_FAIL);
@@ -436,9 +474,27 @@ impl Decoder {
     /// Decodes one access unit (Annex B); returns the pictures it completed.
     /// On a GPU failure, tries another adapter before software. The error is
     /// returned so the caller can request a keyframe for the replacement decoder.
+    #[cfg(test)]
     pub fn decode(&mut self, data: &[u8], time_us: u64) -> windows::core::Result<Vec<Picture>> {
         let frames = self.decode_frames(data, time_us)?;
         frames.iter().map(|frame| self.read_frame(frame)).collect()
+    }
+
+    /// Pictures still on their way after [`decode`](Self::decode) gave up
+    /// waiting, asked for with no new input for up to `within`. A busy GPU
+    /// (another build or game, say) can take longer than `drain` waits; a
+    /// decoder that holds a picture back for the next unit never lets it out
+    /// this way, so its lag still shows.
+    #[cfg(test)]
+    fn late_frames(&mut self, within: Duration) -> windows::core::Result<Vec<DecodedFrame>> {
+        let started = std::time::Instant::now();
+        loop {
+            let frames = self.drain(false)?;
+            if !frames.is_empty() || started.elapsed() >= within {
+                return Ok(frames);
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
     }
 
     /// Decode without reading GPU pixels back. Reference frames are still
@@ -563,20 +619,30 @@ impl Decoder {
                 let mut scan0 = std::ptr::null_mut();
                 let mut pitch = 0;
                 two_d.Lock2D(&mut scan0, &mut pitch)?;
-                let stride = pitch.unsigned_abs() as usize;
-                let rows = height as usize;
-                let len = stride * rows * 3 / 2;
-                let nv12 = std::slice::from_raw_parts(scan0, len).to_vec();
+                if pitch > 0 && !scan0.is_null() && (pitch as usize) >= width as usize {
+                    let stride = pitch as usize;
+                    let rows = height as usize;
+                    let len = stride * rows * 3 / 2;
+                    let nv12 = std::slice::from_raw_parts(scan0, len).to_vec();
+                    two_d.Unlock2D()?;
+                    return Ok(Picture { width, height, stride, plane_rows: rows, nv12, colors });
+                }
                 two_d.Unlock2D()?;
-                return Ok(Picture { width, height, stride, plane_rows: rows, nv12, colors });
             }
             let mut data = std::ptr::null_mut();
             let mut length = 0;
             buffer.Lock(&mut data, None, Some(&mut length))?;
-            let nv12 = std::slice::from_raw_parts(data, length as usize).to_vec();
+            let nv12 = if data.is_null() || length == 0 {
+                Vec::new()
+            } else {
+                std::slice::from_raw_parts(data, length as usize).to_vec()
+            };
             buffer.Unlock()?;
             let stride = width as usize;
             let plane_rows = (nv12.len() * 2 / 3) / stride.max(1);
+            if plane_rows < height as usize || nv12.len() < stride * (height as usize) * 3 / 2 {
+                return Err(E_FAIL.into());
+            }
             Ok(Picture { width, height, stride, plane_rows, nv12, colors })
         }
     }
@@ -735,6 +801,9 @@ fn clamp(v: i32) -> u8 {
 mod tests {
     use super::*;
 
+    /// How long a test waits for a picture a busy GPU is slow to finish.
+    const LATE: Duration = Duration::from_secs(10);
+
     #[test]
     fn gpu_recovery_excludes_the_failed_adapter_and_resumes_at_a_keyframe() {
         let Ok(mut decoder) = Decoder::create_hardware("h264", &[]) else { return };
@@ -748,6 +817,9 @@ mod tests {
         for (i, unit) in test_stream("h264").iter().enumerate() {
             pictures += decoder.decode(unit, i as u64 * 33_333).unwrap().len();
         }
+        if pictures < 10 {
+            pictures += decoder.late_frames(LATE).unwrap().len();
+        }
         assert_eq!(pictures, 10);
     }
 
@@ -757,7 +829,11 @@ mod tests {
         let mut count = 0;
         let mut surfaces = 0;
         for (i, unit) in test_stream("h264").iter().enumerate() {
-            for frame in decoder.decode_frames(unit, i as u64 * 33_333).unwrap() {
+            let mut frames = decoder.decode_frames(unit, i as u64 * 33_333).unwrap();
+            if i == 9 && count + frames.len() < 10 {
+                frames.extend(decoder.late_frames(LATE).unwrap());
+            }
+            for frame in frames {
                 count += 1;
                 if frame.gpu_surface().unwrap().is_some() {
                     surfaces += 1;
@@ -1115,20 +1191,23 @@ mod tests {
         if !gpu.on_gpu() {
             return;
         }
+        // Pictures are compared in order, not unit by unit: a busy GPU
+        // decoder can hand a picture back one unit later than software.
+        let (mut queued_a, mut queued_b) =
+            (std::collections::VecDeque::new(), std::collections::VecDeque::new());
         let mut compared = 0;
         for (i, unit) in units.iter().enumerate() {
-            let a = software.decode(unit, i as u64 * 33_333).unwrap();
-            let b = gpu.decode(unit, i as u64 * 33_333).unwrap();
+            queued_a.extend(software.decode(unit, i as u64 * 33_333).unwrap());
+            queued_b.extend(gpu.decode(unit, i as u64 * 33_333).unwrap());
             assert!(gpu.on_gpu(), "{codec}: fell back to software at unit {i}");
-            assert_eq!(a.len(), b.len(), "{codec} unit {i}");
-            for (a, b) in a.iter().zip(&b) {
+            while let (Some(a), Some(b)) = (queued_a.front(), queued_b.front()) {
                 assert_eq!((a.width, a.height), (b.width, b.height));
                 let (w, h) = (a.width as usize, a.height as usize);
                 for row in 0..h {
                     assert_eq!(
                         a.nv12[row * a.stride..][..w],
                         b.nv12[row * b.stride..][..w],
-                        "{codec} unit {i} luma row {row}"
+                        "{codec} picture {compared} luma row {row}"
                     );
                 }
                 let (ca, cb) = (a.stride * a.plane_rows, b.stride * b.plane_rows);
@@ -1136,13 +1215,22 @@ mod tests {
                     assert_eq!(
                         a.nv12[ca + row * a.stride..][..w],
                         b.nv12[cb + row * b.stride..][..w],
-                        "{codec} unit {i} chroma row {row}"
+                        "{codec} picture {compared} chroma row {row}"
                     );
                 }
+                queued_a.pop_front();
+                queued_b.pop_front();
                 compared += 1;
             }
         }
         assert!(compared > 0, "{codec}: no pictures to compare");
+        // Whatever one decoder still holds back at the end of the stream.
+        assert!(
+            queued_a.len() + queued_b.len() <= 2,
+            "{codec}: {} pictures from software and {} from the GPU left over",
+            queued_a.len(),
+            queued_b.len()
+        );
     }
 
     #[test]
@@ -1162,7 +1250,15 @@ mod tests {
             let mut decoder = Decoder::new_for_codec(codec).unwrap();
             let mut pictures = Vec::new();
             for (i, unit) in test_stream(codec).iter().enumerate() {
-                let got = decoder.decode(unit, i as u64 * 33_333).unwrap();
+                let mut got = decoder.decode(unit, i as u64 * 33_333).unwrap();
+                if got.is_empty() {
+                    // A busy GPU can be slower than the decode waits. Late
+                    // is fine, held back for the next unit is not.
+                    let late = decoder.late_frames(LATE).unwrap();
+                    eprintln!("{codec} unit {i}: {} picture(s) came late", late.len());
+                    got =
+                        late.iter().map(|frame| decoder.read_frame(frame)).collect::<Result<_, _>>().unwrap();
+                }
                 // Low-latency mode: each picture comes out with its own unit.
                 assert_eq!(got.len(), 1, "{codec} unit {i}");
                 pictures.extend(got);

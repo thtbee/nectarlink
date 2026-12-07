@@ -15,7 +15,6 @@ name = "nectarlink-desktop"
 path = "src/main.rs"
 
 [dependencies]
-anyhow.workspace = true
 blake3.workspace = true
 cxx.workspace = true
 cxx-qt.workspace = true
@@ -24,18 +23,36 @@ data-encoding.workspace = true
 dirs.workspace = true
 hostname.workspace = true
 material-colors.workspace = true
+# Inflates Google's platform-tools zip (Settings > Install on a phone).
+miniz_oxide = "0.9"
+nectarlink-adb.workspace = true
 nectarlink-core.workspace = true
+nectarlink-feed-signature.workspace = true
+nectarlink-actions.workspace = true
+# Protocol names the core doesn't re-export (the chat's capability, Linux messages).
+nectarlink-protocol.workspace = true
 nectarlink-vcam.workspace = true
+percent-encoding = "2.3"
+# Pinyin for Chinese names, to search and sort them (search.rs): toneless
+# readings only, with every reading of a character.
+pinyin = { version = "0.11", default-features = false, features = ["plain", "heteronym"] }
 qrcode.workspace = true
+rand.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha1_smol = "1"
 sha2.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+unicode-normalization.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+tempfile.workspace = true
+# A phone's Gamepad as an Xbox 360 controller, through the ViGEmBus driver.
+vigem-client = "0.1.4"
 # For the COM callbacks that `windows::core::implement` generates.
+windows-collections.workspace = true
 windows-core.workspace = true
 windows = { workspace = true, features = [
     "Data_Xml_Dom",
@@ -43,6 +60,8 @@ windows = { workspace = true, features = [
     "Foundation_Collections",
     "Media",
     "Media_Control",
+    "Media_Core",
+    "Media_Playback",
     "Security_Authorization_AppCapabilityAccess",
     "Security_Cryptography",
     "Storage",
@@ -58,12 +77,14 @@ windows = { workspace = true, features = [
     "Devices_Bluetooth_Advertisement",
     "Devices_Bluetooth_Rfcomm",
     "Devices_Enumeration",
+    "Devices_Radios",
     "Gaming_Input",
     "Graphics",
     "Graphics_Capture",
     "Graphics_DirectX",
     "Graphics_DirectX_Direct3D11",
     "UI_Notifications",
+    "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Foundation",
     "Win32_UI_Input_XboxController",
     "Win32_Graphics_Direct3D",
@@ -78,17 +99,24 @@ windows = { workspace = true, features = [
     "Win32_Storage_FileSystem",
     "Win32_System_CorrelationVector",
     "Win32_System_IO",
+    "Win32_System_Kernel",
     "Win32_System_LibraryLoader",
     "Win32_Security",
+    "Win32_Security_Authentication_Identity",
     "Win32_Security_Authorization",
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",
     "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_Memory",
+    "Win32_System_Pipes",
     "Win32_System_Power",
     "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
     "Win32_System_Shutdown",
     "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
     "Win32_NetworkManagement_WiFi",
     "Win32_System_Threading",
     "Win32_System_Time",
@@ -97,12 +125,14 @@ windows = { workspace = true, features = [
     "Win32_System_WinRT_Graphics_Capture",
     "Win32_UI_Accessibility",
     "Win32_UI_HiDpi",
+    "Win32_UI_Input_Ime",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
     "Win32_UI_Shell_Common",
     "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging",
     "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
     "Win32_NetworkManagement_WindowsFirewall",
     "Win32_Networking_NetworkListManager",
     "Win32_Networking_WinHttp",
@@ -119,10 +149,17 @@ windows = { workspace = true, features = [
 libc = "0.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+tokio = { workspace = true, features = ["net"] }
+# The Wayland portal code's errors (linux/screen_portal.rs).
+anyhow.workspace = true
 zbus.workspace = true
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 
 [build-dependencies]
 cc = "1"
+# The .exe icon's 256 px PNG frame (src/mark.rs).
+miniz_oxide = "0.9"
 pkg-config = "0.3"
 cxx-qt-build = { workspace = true, features = ["link_qt_object_files"] }
 embed-resource.workspace = true

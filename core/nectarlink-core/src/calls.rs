@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 //! Calls (docs/protocol/calls.md): a phone tells its PCs when a call rings,
 //! is answered and ends; a PC can answer, decline or silence it. The call's
-//! audio stays on the phone.
+//! sound can move to the PC (`call_audio`).
 
 use std::{
     sync::{Arc, Mutex},
@@ -115,7 +115,7 @@ const RINGING_AT_MOST: Duration = Duration::from_secs(90);
 pub(crate) struct Current(Mutex<Option<(CallState, Instant)>>);
 
 impl Current {
-    fn get(&self) -> Option<CallState> {
+    pub(crate) fn get(&self) -> Option<CallState> {
         self.get_at(Instant::now())
     }
 
@@ -154,6 +154,10 @@ impl Shared {
             });
         }
         self.calls.set(&call);
+        if call.state != calls::ENDED {
+            // A real call rings or is under way: a sound test would cut into it.
+            self.stop_call_audio_tests();
+        }
         let env = Envelope::new(types::CALL_STATE, &call)?;
         for session in self.live_sessions().into_iter().filter(|s| self.call_target(s)) {
             let _ = session.send(env.clone()).await;
@@ -203,10 +207,16 @@ pub(crate) async fn log(
     if !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Denied);
     }
-    let env =
-        Envelope::new(types::CALL_LOG, &CallLogGet { before, limit: limit.clamp(1, calls::MAX_LOG_PAGE) })?;
-    let CallLog { entries } =
+    let limit = limit.clamp(1, calls::MAX_LOG_PAGE);
+    let env = Envelope::new(types::CALL_LOG, &CallLogGet { before, limit })?;
+    let CallLog { mut entries } =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::CALL_LOG)?;
+    entries.truncate(limit as usize);
+    for e in &mut entries {
+        if e.photo.as_ref().is_some_and(|p| p.len() > calls::MAX_LOG_PHOTO_BYTES) {
+            e.photo = None;
+        }
+    }
     Ok(entries)
 }
 
@@ -237,7 +247,7 @@ pub(crate) async fn dial(
 /// Whether the device on `session` said it offers `cap` (in its last hello
 /// or capability update).
 fn peer_offers(shared: &Shared, session: &Session, cap: &str) -> bool {
-    shared.store.get_peer(&session.peer).ok().flatten().is_some_and(|record| record.caps.contains(cap))
+    shared.store.peer_has_cap(&session.peer, cap).unwrap_or(false)
 }
 
 /// The phone's SIMs, to pick one for [`dial`]; none from a phone that
@@ -249,7 +259,7 @@ pub(crate) async fn sims(shared: &Shared, session: &Session) -> Result<CallSims>
     if !peer_offers(shared, session, calls::SIMS) {
         return Ok(CallSims::default());
     }
-    let env = Envelope::new(types::CALL_SIMS, &CallSims::default())?;
+    let env = Envelope::empty(types::CALL_SIMS);
     let sims: CallSims =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::CALL_SIMS)?;
     if !sims.is_valid() {
@@ -283,10 +293,17 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             let current = shared.calls.get();
             let offers = |cap: &str| shared.we_offer(cap);
             let command = CallCommand::parse(&action, digit.as_deref());
+            // A call in an app (#434) is answered, declined and ended through the app's own
+            // buttons, which the phone reports only when it has them: no call control needed,
+            // and none of the phone call's mute, speaker, hold, keypad or silence.
+            let app_call = current.as_ref().is_some_and(|c| c.id == id && c.app.is_some());
             let reply = if !shared.toggle_on(&peer, TOGGLE) {
                 Envelope::error(ErrorCode::Denied, "calls are off for this device")
-            } else if !offers(calls::CONTROL)
-                || command.is_some_and(|c| c.needs_in_call() && !offers(calls::IN_CALL))
+            } else if app_call && command.is_some_and(|c| c.needs_in_call() || c == CallCommand::Silence) {
+                Envelope::error(ErrorCode::Unsupported, "an app call doesn't take that action")
+            } else if !app_call
+                && (!offers(calls::CONTROL)
+                    || command.is_some_and(|c| c.needs_in_call() && !offers(calls::IN_CALL)))
             {
                 Envelope::error(ErrorCode::Unsupported, "this phone doesn't take that call action")
             } else {
@@ -299,6 +316,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             .unwrap_or_else(|e| Err(e.to_string()))
                         {
                             Ok(()) => Envelope::empty(types::OK),
+                            // The call ended meanwhile (a second Hang up, say): it's not there to act on.
+                            Err(_) if shared.calls.get().is_none_or(|c| c.id != call.id) => {
+                                Envelope::error(ErrorCode::NotFound, "no such call")
+                            }
                             Err(reason) => {
                                 tracing::warn!(reason, action = command.as_str(), "a call action failed");
                                 Envelope::error(ErrorCode::Internal, "the phone couldn't do it")
@@ -445,6 +466,8 @@ mod tests {
             missed: false,
             since: None,
             controls: None,
+            app: None,
+            quiet: None,
         };
         current.set(&call);
         assert_eq!(current.get().map(|c| c.id), Some("7".into()));
@@ -465,6 +488,8 @@ mod tests {
             missed: false,
             since: None,
             controls: None,
+            app: None,
+            quiet: None,
         };
         let start = Instant::now();
         current.set(&ringing);

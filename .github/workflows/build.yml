@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds everything a release ships, at a given version: the Windows
-# installers, the Linux packages and the signed Android app, each checked
+# installers, Linux packages and CLI, and signed Android app, each checked
 # before it's uploaded (installs, starts, signature). Called by the release
 # workflow (a tag) and the nightly one (a build from main), so both ship
 # builds made and checked the same way.
@@ -10,9 +10,14 @@ on:
   workflow_call:
     inputs:
       version:
-        description: "The version to build: 1.2.3, or a nightly's 1.2.3-nightly.N"
+        description: "The version to build: 1.2.3, a nightly's 1.2.3-nightly.N, or a canary's 1.2.3-nightly.N+canary.<commit>"
         required: true
         type: string
+      ref:
+        description: "The commit to build; the one that started the workflow when empty"
+        required: false
+        type: string
+        default: ""
     secrets:
       ANDROID_KEYSTORE:
         required: true
@@ -32,7 +37,9 @@ jobs:
     name: Windows installer (x64)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         shell: bash
         run: bash .github/scripts/set-version.sh "$VERSION"
@@ -40,29 +47,37 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       # Reuses what earlier builds on main compiled; only main's runs save it,
       # so nothing from a pull request ever reaches a release.
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: release-windows-x64
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: ${{ env.QT_VERSION }}
           host: windows
           target: desktop
           arch: win64_msvc2022_64
           cache: true
-          aqtsource: git+https://github.com/miurahr/aqtinstall.git
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
       - name: Install NSIS
         shell: pwsh
-        run: |
-          if (-not (Get-Command makensis -ErrorAction SilentlyContinue) -and
-              -not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
-            choco install nsis --yes --no-progress
-          }
+        run: ./scripts/install-nsis.ps1
       - name: Build the installer
         shell: pwsh
+        # Debug info goes to .pdb files beside the build, not into the app, and
+        # is published as a symbols zip so crash dumps can be read (#532).
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: limited
+          CARGO_PROFILE_RELEASE_STRIP: none
         run: ./scripts/package.ps1
+      - name: Keep the debug symbols
+        shell: pwsh
+        run: |
+          $pdbs = Get-ChildItem 'target/release' -Filter *.pdb -File
+          if (-not $pdbs) { throw 'no .pdb files in target/release' }
+          $pdbs | ForEach-Object { $_.Name }
+          Compress-Archive -Path $pdbs.FullName -DestinationPath "target/package/Nectarlink-$env:VERSION-windows-x64-symbols.zip"
       - name: Check it updates the last release, keeping its data
         shell: pwsh
         env:
@@ -71,16 +86,20 @@ jobs:
       - name: Check it installs and uninstalls
         shell: pwsh
         run: ./scripts/smoke-installer.ps1
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows
-          path: target/package/*-setup.exe
+          path: |
+            target/package/*-setup.exe
+            target/package/*-symbols.zip
 
   windows-arm64:
     name: Windows installer (ARM64)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         shell: bash
         run: bash .github/scripts/set-version.sh "$VERSION"
@@ -88,58 +107,73 @@ jobs:
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup target add aarch64-pc-windows-msvc
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: release-windows-arm64
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install Qt (ARM64, with the x64 host tools)
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: ${{ env.QT_VERSION }}
           host: windows
           target: desktop
           arch: win64_msvc2022_arm64_cross_compiled
           cache: true
-          aqtsource: git+https://github.com/miurahr/aqtinstall.git
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
       - name: Install NSIS
         shell: pwsh
-        run: |
-          if (-not (Get-Command makensis -ErrorAction SilentlyContinue) -and
-              -not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
-            choco install nsis --yes --no-progress
-          }
+        run: ./scripts/install-nsis.ps1
       - name: Build the installer
         shell: pwsh
+        # Debug info goes to .pdb files beside the build, not into the app, and
+        # is published as a symbols zip so crash dumps can be read (#532).
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: limited
+          CARGO_PROFILE_RELEASE_STRIP: none
         run: ./scripts/package.ps1 -Arch arm64
-      - uses: actions/upload-artifact@v7
+      - name: Keep the debug symbols
+        shell: pwsh
+        run: |
+          $pdbs = Get-ChildItem 'target/aarch64-pc-windows-msvc/release' -Filter *.pdb -File
+          if (-not $pdbs) { throw 'no .pdb files in target/aarch64-pc-windows-msvc/release' }
+          $pdbs | ForEach-Object { $_.Name }
+          Compress-Archive -Path $pdbs.FullName -DestinationPath "target/package/Nectarlink-$env:VERSION-windows-arm64-symbols.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-arm64
-          path: target/package/*-setup.exe
+          path: |
+            target/package/*-setup.exe
+            target/package/*-symbols.zip
 
   linux:
     name: Linux packages (x86_64)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: release-linux-x64
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install system build dependencies
         run: |
-          sudo apt-get update
+          # The runner image's Microsoft repository sometimes answers 403; nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get install -y --no-install-recommends \
             build-essential pkg-config libgl1-mesa-dev libx11-dev libxcb1-dev \
             libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libfontconfig1-dev \
             libfreetype-dev libdbus-1-dev libxtst-dev libavcodec-dev libavutil-dev \
-            file desktop-file-utils appstream rpm shellcheck
-          pkg-config --exists libavcodec libavutil
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            qt6-l10n-tools file desktop-file-utils appstream rpm shellcheck
+          pkg-config --exists libavcodec libavutil gstreamer-app-1.0 gstreamer-video-1.0
       - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: ${{ env.QT_VERSION }}
           host: linux
@@ -147,7 +181,7 @@ jobs:
           arch: linux_gcc_64
           modules: qtshadertools qtwaylandcompositor
           cache: true
-          aqtsource: git+https://github.com/miurahr/aqtinstall.git
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
       - name: Install appimagetool and the AppImage runtime (pinned, checked)
         run: |
           curl -fsSL -o /tmp/appimagetool \
@@ -168,7 +202,7 @@ jobs:
       - name: Check the install script
         run: shellcheck -s sh desktop/packaging/linux/install.sh
       - name: Cache FFmpeg source archives
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/ffmpeg-sources
           key: ffmpeg-sources-${{ hashFiles('desktop/packaging/linux/build-ffmpeg-backends.sh') }}
@@ -177,7 +211,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           FFMPEG_SOURCE_CACHE: ${{ runner.temp }}/ffmpeg-sources
         run: |
-          cargo build --release -p nectarlink-desktop
+          cargo build --release --locked -p nectarlink-desktop -p nectarlink-mcp
           bash ./desktop/packaging/linux/build-ffmpeg-backends.sh
           ./desktop/packaging/linux/build-deb.sh
           ./desktop/packaging/linux/build-rpm.sh
@@ -223,6 +257,18 @@ jobs:
             dnf install -y -q --nogpgcheck /dist/*.rpm >/dev/null
             nectarlink-desktop --version'
           APPIMAGE_EXTRACT_AND_RUN=1 ./dist/*.AppImage --version
+          # The AppImage says where its updates are, and its .zsync is there (#672).
+          info=$(./dist/*.AppImage --appimage-updateinformation)
+          echo "update information: $info"
+          case "$VERSION" in
+            *+canary*) want="|canary|" ;;
+            *-*) want="" ;;
+            *) want="|latest|" ;;
+          esac
+          if [ -n "$want" ]; then
+            case "$info" in gh-releases-zsync\|*"$want"Nectarlink-\*-x86_64.AppImage.zsync) ;; *) echo "unexpected update information"; exit 1 ;; esac
+            test -s dist/*.AppImage.zsync
+          fi
           mkdir -p /tmp/tarball && tar -xzf dist/*.tar.gz -C /tmp/tarball
           /tmp/tarball/*/nectarlink-desktop --version
       - name: Check that install.sh installs and removes each package
@@ -235,48 +281,82 @@ jobs:
               sh /dist/install.sh
               nectarlink-desktop --version
               sh /dist/install.sh --uninstall
+              # The shell remembers where it last ran the app, and dash
+              # reports that even once the file is gone.
+              hash -r
               ! command -v nectarlink-desktop'
           done
+          # The tarball goes in a home folder and can't add system libraries;
+          # a desktop has them, a bare container doesn't. Installing the .deb
+          # and removing just it leaves exactly the libraries the app needs.
           docker run --rm -v "$PWD/dist:/dist:ro" ubuntu:24.04 sh -euc '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
+            apt-get remove -y -qq nectarlink >/dev/null
             useradd -m user
             su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh && ~/.local/bin/nectarlink-desktop --version"'
           rm dist/SHA256SUMS.txt
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux
           path: |
             dist/*.deb
             dist/*.rpm
             dist/*.AppImage
+            dist/*.AppImage.zsync
             dist/*.tar.gz
             dist/install.sh
+
+  linux-arm64-cli:
+    name: Headless CLI (Linux ARM64)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set the version
+        run: bash .github/scripts/set-version.sh "$VERSION"
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: release-linux-arm64-cli
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build the CLI
+        run: cargo build --locked --release -p nectarlink-cli
+      - name: Check and package the CLI
+        run: bash desktop/packaging/linux/build-cli-tarball.sh "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-arm64-cli
+          path: dist/*-linux-aarch64-cli.tar.gz
 
   android:
     name: Android app (signed)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain and the Android targets
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup target add aarch64-linux-android armv7-linux-androideabi
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: release-android
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-ndk
-        run: cargo install --locked cargo-ndk
-      - uses: actions/setup-java@v6
+        run: cargo install --locked cargo-ndk --version 4.1.2
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           cmdline-tools-version: "16111833"
-          packages: "platforms;android-37.0 ndk;30.0.16248370 build-tools;37.0.0"
-      - uses: gradle/actions/setup-gradle@v6
+          packages: "platforms;android-37.1 ndk;30.0.16248370 build-tools;37.0.0"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: The signing key
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
@@ -288,18 +368,70 @@ jobs:
         env:
           NECTARLINK_KEYSTORE: ${{ runner.temp }}/release.jks
           NECTARLINK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        # Phones: 64-bit ARM, and 32-bit ARM for older ones.
-        run: ./gradlew --no-daemon assembleRelease -Pnectarlink.abis=arm64-v8a,armeabi-v7a
+        # The GitHub build (docs/technical/app-stores.md). Phones: 64-bit ARM, and
+        # 32-bit ARM for older ones.
+        run: ./gradlew --no-daemon assembleGithubRelease -Pnectarlink.abis=arm64-v8a,armeabi-v7a
       - name: Check the signature, and name the app
         run: |
-          apk=android/app/build/outputs/apk/release/app-release.apk
+          apk=android/app/build/outputs/apk/github/release/app-github-release.apk
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
           mkdir -p out
           cp "$apk" "out/Nectarlink-${VERSION}-android.apk"
+      - name: Keep the code map
+        # The release APK is minified, so a crash report from the phone names
+        # classes like HomeScreenKt$$ExternalSyntheticLambda120. R8's mapping
+        # turns them back into the code's names; it's published as a symbols
+        # zip, like the Windows PDBs.
+        run: |
+          mapping=android/app/build/outputs/mapping/githubRelease/mapping.txt
+          test -s "$mapping"
+          (cd "$(dirname "$mapping")" && zip -q -9 "$GITHUB_WORKSPACE/out/Nectarlink-${VERSION}-android-symbols.zip" mapping.txt)
       - name: Forget the key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android
-          path: out/*.apk
+          path: |
+            out/*.apk
+            out/*-symbols.zip
+
+  macos:
+    name: macOS DMG (Apple Silicon)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Set the version
+        run: bash .github/scripts/set-version.sh "$VERSION"
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: release-macos-arm64
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install Qt
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          cache: true
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
+      - name: Build and package macOS DMG
+        run: bash desktop/packaging/macos/build-dmg.sh
+      - name: Check the DMG launches cleanly and carries its translations
+        run: |
+          MNT=$(mktemp -d)
+          hdiutil attach dist/*.dmg -mountpoint "$MNT" -nobrowse -quiet
+          "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop" --version
+          ls "$MNT/NectarLink.app/Contents/Resources/"nectarlink_*.qm
+          codesign --verify --deep --strict "$MNT/NectarLink.app"
+          hdiutil detach "$MNT" -quiet
+          rmdir "$MNT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: macos
+          path: dist/*.dmg

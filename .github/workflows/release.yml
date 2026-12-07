@@ -11,8 +11,8 @@ on:
     # Releases only: nightly tags (v1.2.3-nightly.N) are made by nightly.yml.
     tags: ["v*", "!v*-nightly.*"]
 
-permissions:
-  contents: write
+# Each job asks for what it needs; nothing by default.
+permissions: {}
 
 env:
   CARGO_TERM_COLOR: always
@@ -21,22 +21,26 @@ env:
 jobs:
   version:
     name: The tag matches the version
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.check.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - id: check
         run: |
           version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
-          if [ "v$version" != "${{ github.ref_name }}" ]; then
-            echo "::error::tag ${{ github.ref_name }} but Cargo.toml says $version"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME but Cargo.toml says $version"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build
+    permissions:
+      contents: read
     needs: version
     uses: ./.github/workflows/build.yml
     with:
@@ -47,20 +51,35 @@ jobs:
 
   publish:
     name: Draft the release
+    permissions:
+      contents: write  # the release and the feed
+      id-token: write  # the sums' build provenance
+      attestations: write
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: files
           merge-multiple: true
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: source
           sparse-checkout: |
             Cargo.toml
             CHANGELOG.md
             .github/scripts
+      - name: Sum the files
+        run: |
+          cd files
+          sha256sum *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk install.sh > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      # Proof that these sums came from this workflow, for the tag: Channels
+      # checks it before signing the stable feed, so files swapped into the
+      # release later never get signed.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: files/SHA256SUMS.txt
       - name: Draft it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,13 +88,14 @@ jobs:
           name=$(awk '/^\[workspace.metadata.release\]/{f=1;next} /^\[/{f=0} f && /^name = /{print $3}' source/Cargo.toml | tr -d '"')
           title="NectarLink ${GITHUB_REF_NAME#v}${name:+ $name}"
           cd files
-          sha256sum *.exe *.deb *.rpm *.AppImage *.tar.gz *.apk install.sh > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-          # The notes: this version's section of CHANGELOG.md ("## <version> ..."),
-          # with its wrapped lines joined, or GitHub's generated notes when
-          # there isn't one.
-          awk -v v="${GITHUB_REF_NAME#v}" '$1=="##" && $2==v {f=1; next} f && /^## / {exit} f' \
-            ../source/CHANGELOG.md | awk -f ../source/.github/scripts/unwrap-notes.awk > notes.md || true
+          # The notes: a summary paragraph (the one under this version's heading in
+          # CHANGELOG.md, or written from its section), then the section in a part
+          # that opens on a click. GitHub's generated notes when there's no section.
+          python3 ../source/.github/scripts/release-notes.py changelog "${GITHUB_REF_NAME#v}" \
+            ../source/CHANGELOG.md > notes.md || true
           if [ -s notes.md ]; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
-          gh release create "${{ github.ref_name }}" *.exe *.deb *.rpm *.AppImage *.tar.gz *.apk install.sh SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk install.sh SHA256SUMS.txt \
             --repo "${{ github.repository }}" --draft "${notes[@]}" --title "$title"
+          # The debug symbols and the R8 mapping, which read crash reports from this
+          # release (#532), stay off the release: they're in this run's windows,
+          # windows-arm64 and android artifacts for 90 days. Keep a copy before then.

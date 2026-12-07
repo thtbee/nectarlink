@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+
+// Stands in for the C++ VideoView in QML tests: a phone-shaped picture that
+// fills the item, no video.
+Item {
+    property string stream
+    property bool keepShape: false
+    property bool shapeTurned: false
+    property bool fillsNearShape: false
+    property string windowIcon
+    property string windowAppId
+    property string windowRelaunch
+    property bool acceptsText: false
+    property bool frosted: false
+    property bool frozen: false
+    property bool watchChanges: false
+    property bool changedSinceFrozen: false
+    property bool sizing: false
+    property size frameSize: Qt.size(1080, 2400)
+    signal textCommitted(string text)
+
+    function pictureRect() { return Qt.rect(0, 0, width, height) }
+    // No keyboard in tests: every key press is made up (see Keymap.keyName).
+    function nativeKey() { return -1 }
+    function setWindowFullscreen(on) {}
+}

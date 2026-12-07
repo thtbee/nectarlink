@@ -5,38 +5,73 @@ apps update themselves afterwards.
 
 ## What a release is
 
-A GitHub release with four files:
+A GitHub release with these files, all built by `build.yml` and attached
+by the `Release` workflow's draft job:
 
 | File | Built by |
 |---|---|
-| `Nectarlink-<version>-x64-setup.exe` | The `windows` job: `scripts/package.ps1`, then `scripts/smoke-installer.ps1` installs and uninstalls it |
+| `Nectarlink-<version>-x64-setup.exe` | The `windows` job: `scripts/package.ps1`, then checks that it updates the last release and installs and uninstalls |
 | `Nectarlink-<version>-arm64-setup.exe` | The `windows-arm64` job: cross-compiled and packaged via `scripts/package.ps1 -Arch arm64` |
+| `Nectarlink-<version>-macos-arm64.dmg` | The `macos` job: `desktop/packaging/macos/build-dmg.sh`, for Apple silicon, then checks that it launches |
+| `nectarlink_<version>_amd64.deb`, `nectarlink-<version>-1.x86_64.rpm`, `Nectarlink-<version>-x86_64.AppImage`, its `.AppImage.zsync`, `Nectarlink-<version>-linux-x86_64.tar.gz` | The `linux` job, which checks that each package starts and that `install.sh` installs and removes it |
+| `Nectarlink-<version>-linux-aarch64-cli.tar.gz` | The `linux-arm64-cli` job runs `desktop/packaging/linux/build-cli-tarball.sh` on Ubuntu 24.04 ARM, checks the extracted binary, and includes its GPL-3.0-or-later license |
+| `install.sh` | The one-line Linux install, from `desktop/packaging/linux/install.sh` |
 | `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM, signed with the release key and checked with `apksigner verify` |
-| `SHA256SUMS.txt` | The `publish` job, over all installers and APKs |
+| `SHA256SUMS.txt` | The draft job, over every file above |
+
+The Windows and Android jobs also make `Nectarlink-<version>-windows-x64-symbols.zip`,
+`-windows-arm64-symbols.zip` and `-android-symbols.zip`: debug symbols and the R8 mapping, so crash
+dumps and stack traces from that build can be read. They aren't on the release: they stay in
+the run's `windows`, `windows-arm64` and `android` artifacts for 90 days, so keep a copy of a
+stable release's before then.
+
+A Windows crash outside Rust shows in a problem report as `native at <module>+0x<offset>`, with
+`frames:` (each `<module>+0x<offset>`, innermost first) when the app could note them as it
+crashed. `scripts/resolve-crash.ps1 -Run <run id> -Frames "<those lines>"` downloads that
+run's symbols and names the function and line of each place in NectarLink's own modules
+(`-Symbols <zip or folder>` for symbols already at hand, `-Arm64` for the Arm build). The
+report's version says which run: the Nightly or release run that published it.
 
 Each app's updater needs its own file and `SHA256SUMS.txt`: it only
 accepts an installer that `SHA256SUMS.txt` lists with a matching hash.
-Each Windows updater picks the installer for its own architecture.
+Each Windows updater picks the installer for its own architecture, and each
+Linux install takes its own kind of package.
 
 ## Steps
 
-1. **Version.** `Cargo.toml` (`[workspace.package] version`) is the only
-   place it's set: the Windows app, the installer and the Android app
+1. **Version.** `Cargo.toml` (`[workspace.package] version`) is where
+   it's set: the Windows app, the installer and the Android app
    (`versionName`, and `versionCode` derived from it) all read it. Use
    `MAJOR.MINOR.PATCH`; a pre-release such as `0.2.0-beta.1` is allowed, and
-   `[workspace.metadata.release] name` gives the release a name. The
-   README's download table links straight to the files, so change the
-   version in its two links too.
-2. **Checks.** `./scripts/check.ps1 -Android` locally, and a green CI run on
+   `[workspace.metadata.release] name` gives the release a name. Also
+   change the `version` of the path dependencies in
+   `[workspace.dependencies]`, and add a `<release>` line for it to
+   `desktop/packaging/linux/org.nectarlink.desktop.metainfo.xml`.
+   `.github/scripts/set-version.sh <version>` does the Cargo.toml part and also
+   writes `android/app/version.properties`, the copy F-Droid's update checker
+   reads; the Android build stops if a release's two don't match.
+2. **Changelog.** Give the version's heading in CHANGELOG.md its date, a
+   summary paragraph before the first `###`, and a `### Downloads` table
+   like the last release's.
+3. **Checks.** `./scripts/check.ps1 -Android` locally, and a green CI run on
    the commit to release.
-3. **Tag and push.** `git tag v<version>` on that commit and push the tag.
+4. **Tag and push.** `git tag v<version>` on that commit and push the tag.
    The `Release` workflow refuses a tag that doesn't match `Cargo.toml`. It
    builds with `build.yml`, the same workflow nightlies use.
-4. **Review the draft.** The workflow creates a draft release with generated
-   notes. Edit the notes (what's new, anything users must do), check the
-   files are there, then **Publish**. Publishing runs `channels.yml`, which
+5. **Review the draft.** The workflow creates a draft release whose notes
+   start with a short summary paragraph, then this version's CHANGELOG.md
+   section in a part that opens on a click (`release-notes.py`). The summary
+   is the paragraph under the version's heading in CHANGELOG.md, before its
+   first `###`; without one it's written from the section. Edit the notes if
+   anything users must do is missing, check the files are there, then
+   **Publish**. Publishing runs `channels.yml`, which
    points the stable feed at the release; installed copies on Stable see it
    within half a day, sooner when a paired PC tells its phone.
+6. **README.** Once the release is out, point its download table at the
+   new files. It links straight to each one: the two Windows installers,
+   the four Linux desktop packages, the ARM64 CLI archive, the APK, and the
+   Mac DMG on a row of its own.
+   Change the version in every link.
 
 ## Channels and nightlies
 
@@ -50,7 +85,9 @@ an unchanged feed costs a few hundred bytes; until a feed exists they fall
 back to GitHub's latest release. A Nightly install reads both feeds, so it
 takes a release that's newer than its nightly.
 
-`nightly.yml` runs every two hours. When `main` changed (more than docs) since
+`nightly.yml` runs only when started by hand (Actions, or
+`gh workflow run Nightly`, with `-f summary="..."` for the paragraph that
+opens its notes; without one it's written from the commits). When `main` changed (more than docs) since
 the last nightly and CI passed on it, it builds `<next>-nightly.N` with
 `build.yml`, publishes it as a pre-release named for a flower
 (`nightly-name.py`, "Golden Lavender"), points the nightly feed at it and keeps
@@ -68,6 +105,25 @@ before `1.2.3`. So a nightly install moves to the release when it's out, and
 a phone can't go from a nightly back to an older release without
 reinstalling.
 
+### Canary
+
+`canary.yml` builds `main` as it is, for people who want to try what landed
+before a nightly. It runs after each push to `main` that CI passed, when the
+apps changed (not for docs, `.github/` or `tools/report-worker/` alone), and
+only from a commit CI built and tested. GitHub keeps at most one canary
+waiting behind the running one, and a newer push replaces it, so builds
+never pile up. Start one by hand with `gh workflow run Canary` (`-f force=true`
+builds even when nothing changed).
+
+A canary is the pre-release under the tag `canary`, replaced each time, with
+fixed file names (`Nectarlink-canary-x64-setup.exe`, the APK, the DMG and the
+Linux packages), so a download link keeps working. Its release notes start
+with a warning that it's untested. No feed points at it and the apps never
+offer it: its version is the last nightly's with build metadata,
+`1.2.3-nightly.N+canary.<commit>`, which orders like that nightly. So it
+installs over that nightly (same key, same Android `versionCode`), and the
+next nightly or release updates it as usual.
+
 ## Signing
 
 **Android.** Release builds are signed with the key in the
@@ -78,10 +134,10 @@ update signed with the same key as the installed app, so:
 - Keep an offline backup of the keystore and its password. If the key is
   lost, no existing install can ever be updated again; everyone would have to
   uninstall and reinstall.
-- Builds signed with the debug key (local `assembleRelease` without
+- Builds signed with the debug key (local `assembleGithubRelease` without
   `NECTARLINK_KEYSTORE`) can't update to or from official releases.
 - To sign locally: set `NECTARLINK_KEYSTORE` to the `.jks` path and
-  `NECTARLINK_KEYSTORE_PASSWORD`, then `./gradlew assembleRelease`.
+  `NECTARLINK_KEYSTORE_PASSWORD`, then `./gradlew assembleGithubRelease`.
 
 **Windows.** The installer and the app aren't Authenticode-signed yet, so
 SmartScreen warns on first download until the files build reputation. Options

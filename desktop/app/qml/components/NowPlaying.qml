@@ -28,18 +28,110 @@ Card {
 
     property bool embeddedInHero: false
     property bool hasMultipleSources: false
+    // This PC's players, `[{ id, app, playing }]`: two or more get a picker (#665).
+    property var pcPlayers: []
     property string activeSource: deviceId === "local" ? "local" : "phone"
     property int phoneVolume: 65
     signal sourceSelected(string source)
+    signal playerSelected(string playerId)
+    signal sourceAppOpened()
 
-    // Compact by default; user can expand/collapse at any time.
-    property bool expanded: false
-    padding: expanded ? 14 : 12
+    // Every player the card's selection can show (#869), as
+    // NowPlayingSelection.allPlayers lists them. With two or more, the card
+    // offers a list of the others under it, remembered in Preferences.mediaView.
+    property var allPlayers: []
+    property int listMaxRows: 4
+    signal listPlayerPicked(string device, string playerId)
+    // Custom order (#910): this PC's player buttons can be dragged, or moved
+    // with Ctrl and an arrow key; the parent saves the new place.
+    signal playerMoved(string playerId, int toIndex)
+    readonly property bool arrangePlayers: Preferences.mediaPlayerOrder === "custom"
+    property bool chipDragging: false
+    // The button to focus again once a keyboard move has rebuilt the row.
+    property string chipFocusAfterMove: ""
+    readonly property bool canList: allPlayers.length > 1
+    readonly property bool listView: canList && Preferences.mediaView === "list"
+    readonly property bool activeAtBottom: listView && Preferences.mediaActiveAtBottom
+    // The Phone/PC switch, swipes and pager dots; the list replaces them.
+    readonly property bool sourceSwitch: hasMultipleSources && !listView
+    // The others, the playing ones first and otherwise in the selection's order.
+    // Reversed when the active player sits at the bottom (#1109) so the next
+    // playing track stays closest to it.
+    readonly property var otherPlayers: {
+        const others = allPlayers.filter(p => !(p.device === card.deviceId && p.id === card.playerId))
+        const ordered = others.filter(p => p.playing).concat(others.filter(p => !p.playing))
+        return card.activeAtBottom ? ordered.slice().reverse() : ordered
+    }
+    // The list's rows, updated in place while the same players show, so a
+    // track change or a new position doesn't rebuild them or reload artwork.
+    ListModel { id: otherModel }
+    function syncOtherModel() {
+        const want = card.listView ? card.otherPlayers : []
+        const rowOf = (p) => ({
+            device: String(p.device), playerId: String(p.id), app: String(p.app || ""),
+            title: String(p.title || ""), deviceName: String(p.deviceName || ""), art: String(p.art || ""),
+            playing: Boolean(p.playing), canPlay: Boolean(p.canPlay), canPause: Boolean(p.canPause)
+        })
+        let same = otherModel.count === want.length
+        for (let i = 0; same && i < want.length; i++) {
+            const row = otherModel.get(i)
+            same = row.device === String(want[i].device) && row.playerId === String(want[i].id)
+        }
+        if (!same) {
+            otherModel.clear()
+            want.forEach(p => otherModel.append(rowOf(p)))
+            return
+        }
+        want.forEach((p, i) => {
+            const next = rowOf(p)
+            const row = otherModel.get(i)
+            for (const key in next) {
+                if (row[key] !== next[key])
+                    otherModel.setProperty(i, key, next[key])
+            }
+        })
+    }
+    onOtherPlayersChanged: syncOtherModel()
+    onListViewChanged: syncOtherModel()
+    Component.onCompleted: syncOtherModel()
+
+    // Plain Now playing (#909): the app's colours, no artwork glow behind the card.
+    readonly property bool plain: Preferences.mediaSolidColour
+
+    // Default layout (#1106): compact, extra controls without volume, or full.
+    // Users can expand/collapse at any time with the header chevron.
+    property bool expanded: Preferences.mediaLayout === "full"
+    readonly property bool controlsOnly: !expanded && Preferences.mediaLayout === "controls"
+    readonly property bool showExpandedControls: expanded || controlsOnly
+    readonly property bool showVolumeBar: expanded
+    Connections {
+        target: Preferences
+        function onMediaLayoutChanged() {
+            card.expanded = Preferences.mediaLayout === "full"
+        }
+    }
+    // Floating surfaces (such as the tray flyout) keep rendering even when unactivated.
+    property bool alwaysActive: false
+    padding: showExpandedControls ? 14 : 12
     radius: embeddedInHero ? 22 : Theme.radiusLg
 
-    readonly property bool activelyRendered: card.visible
-        && Qt.application.state === Qt.ApplicationActive
+    readonly property bool windowShown: Window.window !== null
+        && Window.window.visible
+        && Window.window.visibility !== Window.Hidden
+        && Window.window.visibility !== Window.Minimized
+    readonly property bool activelyRendered: card.visible && card.windowShown
+        && (alwaysActive || Qt.application.state === Qt.ApplicationActive)
     readonly property bool windowResizing: Window.window && Window.window.resizing ? true : false
+
+    readonly property string trackSummary: {
+        const track = card.title.length > 0 ? card.title : (card.app.length > 0 ? card.app : qsTr("Now playing"))
+        const by = card.artist.length > 0 ? card.artist : (card.title.length > 0 ? card.app : "")
+        const state = card.playing ? qsTr("Playing") : qsTr("Paused")
+        return by.length > 0 ? (track + ", " + by + ", " + state) : (track + ", " + state)
+    }
+
+    Accessible.role: Accessible.Grouping
+    Accessible.name: trackSummary
 
     color: embeddedInHero
         ? Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, Theme.glass ? (Theme.dark ? 0.46 : 0.56) : (Theme.dark ? 0.52 : 0.68))
@@ -64,9 +156,10 @@ Card {
         width: card.width
         height: card.height
         z: 0
-        visible: card.art.length > 0 && cardArtBg.status === Image.Ready && !Theme.graphite
+        objectName: "cardArtBackdrop"
+        visible: card.art.length > 0 && cardArtBg.status === Image.Ready && !Theme.graphite && !card.plain
         opacity: Theme.dark ? 0.38 : 0.26
-        Behavior on opacity { NumberAnimation { duration: 320 } }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 320 } }
 
         Rectangle {
             id: cardArtMask
@@ -130,7 +223,7 @@ Card {
 
     function switchSource(targetSource) {
         const currentSrc = card.isLocalPc ? "local" : "phone"
-        if (!card.hasMultipleSources || targetSource === currentSrc)
+        if (!card.sourceSwitch || targetSource === currentSrc)
             return
         sourceSlideOffset.x = targetSource === "local" ? 18 : -18
         sourceSlideAnim.restart()
@@ -147,6 +240,8 @@ Card {
     readonly property int remainingSeconds: Math.floor(Math.max(0, card.duration - card.shown) / 1000)
 
     readonly property bool isLocalPc: card.deviceId === "local"
+    readonly property bool canOpenSourceApp: card.isLocalPc && MediaList.canOpenApp && card.playerId.length > 0
+    readonly property string openAppLabel: card.app.length > 0 ? qsTr("Open %1").arg(card.app) : qsTr("Open app")
     property int dragVolume: -1
     readonly property int currentVolume: dragVolume >= 0
         ? dragVolume
@@ -154,6 +249,12 @@ Card {
     readonly property bool currentMuted: isLocalPc ? DeckController.muted : (currentVolume <= 0)
 
     function send(action, to) { MediaList.command(deviceId, playerId, action, to === undefined ? 0 : to) }
+    function openSourceApp() {
+        if (!card.canOpenSourceApp)
+            return
+        card.send("open_app")
+        card.sourceAppOpened()
+    }
     function skipBy(deltaMs) {
         if (!card.canSeek || card.duration <= 0) return
         const target = Math.round(Math.max(0, Math.min(card.duration, card.shown + deltaMs)))
@@ -170,7 +271,7 @@ Card {
     // Horizontal swipe & wheel gesture handler when both Phone and PC media are available
     DragHandler {
         id: cardSwipeDrag
-        enabled: card.hasMultipleSources && !seek.pressed && !volMouse.pressed
+        enabled: card.sourceSwitch && !seek.pressed && !volMouse.pressed && !card.chipDragging
         target: null
         yAxis.enabled: false
         property real startX: 0
@@ -188,7 +289,7 @@ Card {
     }
 
     WheelHandler {
-        enabled: card.hasMultipleSources
+        enabled: card.sourceSwitch
         acceptedDevices: PointerDevice.TouchPad | PointerDevice.Mouse
         onWheel: (event) => {
             const dx = event.angleDelta.x !== 0 ? event.angleDelta.x : ((event.modifiers & Qt.ShiftModifier) ? event.angleDelta.y : 0)
@@ -202,10 +303,12 @@ Card {
         }
     }
 
-    Column {
+    Item {
         id: contentCol
+        readonly property real spacing: card.showExpandedControls ? 10 : 7
         width: parent.width
-        spacing: card.expanded ? 10 : 7
+        implicitHeight: activeSection.implicitHeight + (otherSection.visible ? (otherSection.implicitHeight + spacing) : 0)
+        height: implicitHeight
         z: 2
         transform: Translate { id: sourceSlideOffset; x: 0 }
 
@@ -228,10 +331,27 @@ Card {
             }
         }
 
+        Column {
+            id: activeSection
+            objectName: "activePlayerSection"
+            width: parent.width
+            y: card.activeAtBottom && otherSection.visible ? (otherSection.implicitHeight + contentCol.spacing) : 0
+            spacing: contentCol.spacing
+
         // ---- Compact header row: equalizer indicator + segmented Phone/PC switcher + app label + actions ----
         Item {
+            id: headerBar
+            objectName: "playerHeader"
             width: parent.width
             height: 24
+            // The Phone / PC words show only when they fit with the app's name
+            // beside them; otherwise the switch is its icons. A narrow player
+            // (Now playing beside the phone, a long language) ran the words
+            // over the app name and the buttons.
+            readonly property real room: width - rightHeaderActions.width - 6
+            readonly property real iconPill: Theme.iconXs * 2 + 24 + 2 + 6
+            readonly property bool sourceWords: !card.sourceSwitch
+                || room >= eqBars.width + 6 + iconPill + phoneSegLabel.implicitWidth + pcSegLabel.implicitWidth + 8 + 6 + 48
 
             Row {
                 anchors.left: parent.left
@@ -239,6 +359,7 @@ Card {
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
+                clip: true
 
                 // 3-bar equalizer indicator (settles cleanly without continuous 60fps loop)
                 Row {
@@ -269,23 +390,23 @@ Card {
                 Rectangle {
                     id: sourcePill
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 21
-                    width: card.hasMultipleSources ? dualSourceRow.implicitWidth + 6 : singleSourceRow.implicitWidth + 10
-                    radius: 10.5
+                    height: 24
+                    width: card.sourceSwitch ? dualSourceRow.implicitWidth + 6 : singleSourceRow.implicitWidth + 12
+                    radius: 12
                     color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.12 : 0.08)
-                    border.width: card.hasMultipleSources ? 1 : 0
+                    border.width: card.sourceSwitch ? 1 : 0
                     border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.28)
 
                     // Single source badge when only 1 device has media
                     Row {
                         id: singleSourceRow
-                        visible: !card.hasMultipleSources
+                        visible: !card.sourceSwitch
                         anchors.centerIn: parent
                         spacing: 4
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 11; height: 11
-                            path: card.isLocalPc ? Icons.desktop : Icons.phone
+                            size: 16
+                            name: card.isLocalPc ? Icons.desktop : Icons.phone
                             color: Theme.primary
                         }
                         Txt {
@@ -301,27 +422,45 @@ Card {
                     // Dual source segmented switcher when both Phone and PC have media
                     Row {
                         id: dualSourceRow
-                        visible: card.hasMultipleSources
+                        visible: card.sourceSwitch
                         anchors.centerIn: parent
                         spacing: 2
 
                         Rectangle {
-                            height: 17
-                            width: phoneSegRow.implicitWidth + 10
-                            radius: 8.5
+                            id: phoneSeg
+                            height: 20
+                            width: phoneSegRow.implicitWidth + 12
+                            radius: 10
                             color: !card.isLocalPc ? Theme.primary : "transparent"
+                            border.width: Theme.focusVisible(phoneSeg) ? 2 : 0
+                            border.color: Theme.primary
+                            activeFocusOnTab: card.sourceSwitch
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Phone")
+                            Accessible.checkable: true
+                            Accessible.checked: !card.isLocalPc
+                            Accessible.onPressAction: card.switchSource("phone")
+                            Keys.onPressed: (event) => {
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                    card.switchSource("phone")
+                                    event.accepted = true
+                                }
+                            }
                             Behavior on color { ColorAnimation { duration: 150 } }
                             Row {
                                 id: phoneSegRow
                                 anchors.centerIn: parent
-                                spacing: 3.5
+                                spacing: 4
                                 Icon {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 10; height: 10
-                                    path: Icons.phone
+                                    size: Theme.iconXs
+                                    name: Icons.phone
                                     color: !card.isLocalPc ? Theme.primaryContent : Theme.surfaceContentVariant
                                 }
                                 Txt {
+                                    id: phoneSegLabel
+                                    objectName: "sourceWordPhone"
+                                    visible: headerBar.sourceWords
                                     anchors.verticalCenter: parent.verticalCenter
                                     role: "caption"
                                     size: 10
@@ -335,22 +474,39 @@ Card {
                         }
 
                         Rectangle {
-                            height: 17
-                            width: pcSegRow.implicitWidth + 10
-                            radius: 8.5
+                            id: pcSeg
+                            height: 20
+                            width: pcSegRow.implicitWidth + 12
+                            radius: 10
                             color: card.isLocalPc ? Theme.primary : "transparent"
+                            border.width: Theme.focusVisible(pcSeg) ? 2 : 0
+                            border.color: Theme.primary
+                            activeFocusOnTab: card.sourceSwitch
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("This PC")
+                            Accessible.checkable: true
+                            Accessible.checked: card.isLocalPc
+                            Accessible.onPressAction: card.switchSource("local")
+                            Keys.onPressed: (event) => {
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                    card.switchSource("local")
+                                    event.accepted = true
+                                }
+                            }
                             Behavior on color { ColorAnimation { duration: 150 } }
                             Row {
                                 id: pcSegRow
                                 anchors.centerIn: parent
-                                spacing: 3.5
+                                spacing: 4
                                 Icon {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 10; height: 10
-                                    path: Icons.desktop
+                                    size: Theme.iconXs
+                                    name: Icons.desktop
                                     color: card.isLocalPc ? Theme.primaryContent : Theme.surfaceContentVariant
                                 }
                                 Txt {
+                                    id: pcSegLabel
+                                    visible: headerBar.sourceWords
                                     anchors.verticalCenter: parent.verticalCenter
                                     role: "caption"
                                     size: 10
@@ -367,7 +523,10 @@ Card {
 
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(36, parent.width - eqBars.width - sourcePill.width - 16)
+                    // What's left, never more: it used to keep 36 px even with
+                    // none left and ran under the buttons.
+                    width: Math.max(0, parent.width - eqBars.width - sourcePill.width - 12)
+                    visible: width >= 24
                     role: "caption"
                     weight: 600
                     color: card.playing ? Theme.primary : Theme.surfaceContentVariant
@@ -382,21 +541,34 @@ Card {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
+                IconButton {
+                    objectName: "openSourceAppBtn"
+                    visible: card.canOpenSourceApp && Preferences.mediaShowOpenApp
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
+                    iconPath: Icons.openExternal
+                    iconColor: Theme.surfaceContentVariant
+                    label: card.openAppLabel
+                    onClicked: card.openSourceApp()
+                }
+
                 // Play on phone: this PC's player, on the phone (streamed, or in the service's app).
                 IconButton {
                     visible: card.isLocalPc && MediaList.playOnPhoneName !== ""
-                    width: 24; height: 24
-                    iconSize: 13
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     iconPath: Icons.phone
                     iconColor: Theme.surfaceContentVariant
                     label: qsTr("Play on %1").arg(MediaList.playOnPhoneName)
                     onClicked: card.send("play_on_phone")
                 }
 
+                // Kept with Plain Now playing only while the Artwork colours are on, to turn them off.
                 IconButton {
-                    visible: !Theme.graphite
-                    width: 24; height: 24
-                    iconSize: 13
+                    objectName: "artworkSyncBtn"
+                    visible: !Theme.graphite && (!card.plain || Theme.isArtworkSeed)
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     tonal: Theme.isArtworkSeed
                     iconPath: Icons.colorSwatch
                     iconColor: Theme.isArtworkSeed ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
@@ -409,13 +581,188 @@ Card {
                 }
 
                 IconButton {
-                    width: 24; height: 24
-                    iconSize: 13
+                    objectName: "playersListBtn"
+                    visible: card.canList
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
+                    tonal: card.listView
+                    iconPath: Icons.listBullets
+                    iconColor: card.listView ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
+                    label: card.listView ? qsTr("Show one player") : qsTr("Show all players")
+                    Accessible.checkable: true
+                    Accessible.checked: card.listView
+                    onClicked: Preferences.mediaView = card.listView ? "player" : "list"
+                }
+
+                IconButton {
+                    objectName: "expandMediaBtn"
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
                     iconPath: card.expanded ? Icons.chevronUp : Icons.chevronDown
                     iconColor: Theme.surfaceContentVariant
-                    label: card.expanded ? qsTr("Compact player") : qsTr("More controls")
+                    label: Preferences.mediaLayout === "controls"
+                        ? (card.expanded ? qsTr("Hide volume") : qsTr("Show volume"))
+                        : (card.expanded ? qsTr("Compact player") : qsTr("More controls"))
                     onClicked: card.expanded = !card.expanded
                 }
+            }
+        }
+
+        // ---- This PC's players, when it has several: pick the one to control (#665) ----
+        Item {
+            width: parent.width
+            height: chipFlow.height
+            visible: card.isLocalPc && card.pcPlayers.length > 1 && !card.listView
+
+            Flow {
+                id: chipFlow
+                width: parent.width
+                spacing: 6
+
+                // Where a dragged button would land: its place among the others,
+                // counted in reading order from the pointer at (px, py).
+                function dropIndex(dragged, px, py) {
+                    let before = 0
+                    for (let i = 0; i < chipRepeater.count; i++) {
+                        const other = chipRepeater.itemAt(i)
+                        if (!other || other === dragged)
+                            continue
+                        const rowAbove = other.y + other.height <= py
+                        const sameRow = py >= other.y && py < other.y + other.height
+                        if (rowAbove || (sameRow && other.x + other.width / 2 < px))
+                            before++
+                    }
+                    return before
+                }
+
+                Repeater {
+                    id: chipRepeater
+                    model: card.isLocalPc && card.pcPlayers.length > 1 && !card.listView ? card.pcPlayers : []
+                    delegate: Rectangle {
+                        id: playerChip
+                        required property var modelData
+                        required property int index
+                        readonly property bool current: modelData.id === card.playerId
+                        readonly property string name: modelData.app && modelData.app.length > 0 ? modelData.app : qsTr("Now playing")
+                        height: 24
+                        width: Math.min(card.width, chipRow.implicitWidth + 20)
+                        radius: 12
+                        color: current ? Theme.primary
+                            : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, chipHover.hovered ? 0.14 : 0.08)
+                        border.width: Theme.focusVisible(playerChip) ? 2 : 0
+                        border.color: Theme.primary
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: name
+                        Accessible.checkable: true
+                        Accessible.checked: current
+                        Accessible.description: card.arrangePlayers ? qsTr("Drag it, or press Ctrl and an arrow key, to move it.") : ""
+                        Accessible.onPressAction: card.playerSelected(modelData.id)
+                        Keys.onPressed: (event) => {
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                card.playerSelected(modelData.id)
+                                event.accepted = true
+                            } else if (card.arrangePlayers && (event.modifiers & Qt.ControlModifier)
+                                       && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
+                                const to = playerChip.index + (event.key === Qt.Key_Left ? -1 : 1)
+                                if (to >= 0 && to < chipRepeater.count) {
+                                    card.chipFocusAfterMove = modelData.id
+                                    card.playerMoved(modelData.id, to)
+                                }
+                                event.accepted = true
+                            }
+                        }
+                        Component.onCompleted: {
+                            if (card.chipFocusAfterMove === modelData.id) {
+                                card.chipFocusAfterMove = ""
+                                forceActiveFocus(Qt.TabFocusReason)
+                            }
+                        }
+
+                        // Dragged in a custom order: it follows the pointer above the
+                        // others, which stay put until it's dropped.
+                        z: chipDrag.active ? 2 : 0
+                        opacity: chipDrag.active ? 0.85 : 1
+                        transform: Translate {
+                            x: chipDrag.active ? chipDrag.activeTranslation.x : 0
+                            y: chipDrag.active ? chipDrag.activeTranslation.y : 0
+                        }
+                        readonly property real pointerX: x + width / 2 + (chipDrag.active ? chipDrag.activeTranslation.x : 0)
+                        readonly property real pointerY: y + height / 2 + (chipDrag.active ? chipDrag.activeTranslation.y : 0)
+                        DragHandler {
+                            id: chipDrag
+                            objectName: "chipDrag"
+                            enabled: card.arrangePlayers
+                            target: null
+                            onActiveChanged: {
+                                card.chipDragging = active
+                                if (active) {
+                                    dropMarker.at = chipFlow.dropIndex(playerChip, playerChip.pointerX, playerChip.pointerY)
+                                    dropMarker.dragged = playerChip
+                                    return
+                                }
+                                // The translation is gone once the drag ends: use where it last pointed.
+                                const to = dropMarker.at
+                                dropMarker.dragged = null
+                                dropMarker.at = -1
+                                if (to >= 0 && to !== playerChip.index)
+                                    card.playerMoved(playerChip.modelData.id, to)
+                            }
+                            onActiveTranslationChanged: {
+                                if (active)
+                                    dropMarker.at = chipFlow.dropIndex(playerChip, playerChip.pointerX, playerChip.pointerY)
+                            }
+                        }
+                        Row {
+                            id: chipRow
+                            anchors.centerIn: parent
+                            spacing: 5
+                            Rectangle {
+                                visible: playerChip.modelData.playing
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 6; height: 6; radius: 3
+                                color: playerChip.current ? Theme.primaryContent : Theme.primary
+                            }
+                            Txt {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, card.width - 40)
+                                role: "caption"
+                                size: 11
+                                weight: 600
+                                elide: Text.ElideRight
+                                color: playerChip.current ? Theme.primaryContent : Theme.surfaceContent
+                                text: playerChip.name
+                            }
+                        }
+                        HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: card.playerSelected(playerChip.modelData.id) }
+                    }
+                }
+            }
+
+            // Where the dragged button will land.
+            Rectangle {
+                id: dropMarker
+                property Item dragged: null
+                property int at: -1
+                readonly property var others: {
+                    const list = []
+                    for (let i = 0; i < chipRepeater.count; i++) {
+                        const it = chipRepeater.itemAt(i)
+                        if (it && it !== dragged)
+                            list.push(it)
+                    }
+                    return list
+                }
+                readonly property Item next: dragged && at >= 0 && at < others.length ? others[at] : null
+                readonly property Item last: others.length > 0 ? others[others.length - 1] : null
+                visible: dragged !== null && (next !== null || last !== null)
+                width: 2
+                height: 20
+                radius: 1
+                color: Theme.primary
+                x: next ? next.x - 4 : (last ? last.x + last.width + 2 : 0)
+                y: (next ? next.y : (last ? last.y : 0)) + 2
             }
         }
 
@@ -426,11 +773,11 @@ Card {
 
             Rectangle {
                 id: cover
-                width: card.expanded ? 64 : 46
+                width: card.showExpandedControls ? 64 : 46
                 height: width
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                radius: card.expanded ? Theme.radiusMd : Theme.radiusSm
+                radius: card.showExpandedControls ? Theme.radiusMd : Theme.radiusSm
                 color: (card.art.length > 0 && artwork.status === Image.Ready) ? "transparent" : Theme.secondaryContainer
                 scale: card.playing ? 1.0 : 0.95
                 Behavior on width {
@@ -444,10 +791,9 @@ Card {
 
                 Icon {
                     anchors.centerIn: parent
-                    width: card.expanded ? 24 : 18
-                    height: width
+                    size: card.showExpandedControls ? Theme.iconXl : Theme.iconMd
                     visible: !(card.art.length > 0 && artwork.status === Image.Ready)
-                    path: Icons.music
+                    name: Icons.music
                     color: Theme.secondaryContainerContent
                 }
                 RoundedImage {
@@ -457,21 +803,49 @@ Card {
                     source: card.art
                     sourceSize: Qt.size(160, 160)
                 }
+                Accessible.role: Accessible.Button
+                Accessible.name: card.canOpenSourceApp
+                    ? card.openAppLabel
+                    : (card.expanded ? qsTr("Compact player") : qsTr("More controls"))
+                Accessible.onPressAction: card.canOpenSourceApp ? card.openSourceApp() : (card.expanded = !card.expanded)
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler {
                     gesturePolicy: TapHandler.ReleaseWithinBounds
-                    onTapped: card.expanded = !card.expanded
+                    onTapped: card.canOpenSourceApp ? card.openSourceApp() : (card.expanded = !card.expanded)
                 }
             }
 
             Column {
                 id: metaCol
+                objectName: "mediaMetaColumn"
                 anchors.left: cover.right
                 anchors.leftMargin: 11
                 anchors.right: compactControls.visible ? compactControls.left : parent.right
                 anchors.rightMargin: compactControls.visible ? 6 : 0
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: card.expanded ? 3 : 1
+                spacing: card.showExpandedControls ? 3 : 1
                 transform: Translate { id: metaSlide; x: 0 }
+                activeFocusOnTab: card.canOpenSourceApp
+                Accessible.role: card.canOpenSourceApp ? Accessible.Button : Accessible.Grouping
+                Accessible.name: card.canOpenSourceApp ? card.openAppLabel : ""
+                Accessible.onPressAction: if (card.canOpenSourceApp) card.openSourceApp()
+                Keys.onPressed: (event) => {
+                    if (card.canOpenSourceApp
+                        && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+                        card.openSourceApp()
+                        event.accepted = true
+                    }
+                }
+
+                HoverHandler {
+                    enabled: card.canOpenSourceApp
+                    cursorShape: card.canOpenSourceApp ? Qt.PointingHandCursor : Qt.ArrowCursor
+                }
+                TapHandler {
+                    enabled: card.canOpenSourceApp
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
+                    onTapped: card.openSourceApp()
+                }
 
                 ParallelAnimation {
                     id: trackSwitchAnim
@@ -496,35 +870,37 @@ Card {
                 Txt {
                     width: parent.width
                     role: "title"
-                    size: card.expanded ? 14 : 13
+                    size: card.showExpandedControls ? 14 : 13
                     text: card.title.length > 0 ? card.title : card.app
                     elide: Text.ElideRight
-                    maximumLineCount: card.expanded ? 2 : 1
-                    wrapMode: card.expanded ? Text.WordWrap : Text.NoWrap
+                    maximumLineCount: card.showExpandedControls ? 2 : 1
+                    wrapMode: card.showExpandedControls ? Text.WordWrap : Text.NoWrap
                 }
                 Txt {
                     width: parent.width
                     visible: card.artist.length > 0
                     role: "bodySmall"
-                    size: card.expanded ? 12 : 11
+                    size: card.showExpandedControls ? 12 : 11
                     muted: true
                     text: card.artist
                     elide: Text.ElideRight
                 }
             }
 
-            // Inline compact transport controls (shown when compact; -10s/+10s appear in expanded mode)
+            // Inline compact transport controls (shown when compact; -10s/+10s appear in Controls/Full)
             Row {
                 id: compactControls
-                visible: !card.expanded
+                objectName: "compactMediaControls"
+                visible: !card.showExpandedControls
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 28; height: 28
-                    iconSize: 14
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipPrevious
                     label: qsTr("Previous")
                     enabled: card.canPrevious
@@ -532,8 +908,10 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34; height: 34
-                    iconSize: 16
+                    width: 40; height: 40
+                    iconSize: Theme.iconLg
+                    iconFilled: true
+                    iconOpticalX: card.playing ? 0 : 1
                     tonal: true
                     iconPath: card.playing ? Icons.pause : Icons.play
                     label: card.playing ? qsTr("Pause") : qsTr("Play")
@@ -542,8 +920,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 28; height: 28
-                    iconSize: 14
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipNext
                     label: qsTr("Next")
                     enabled: card.canNext
@@ -553,15 +932,20 @@ Card {
         }
 
         // ---- Animated Seek bar with traveling shimmer & glowing playhead ----
+        // A player with no length (a movie player, a live stream) shows no bar,
+        // but the row keeps its room so the buttons stay put between sources (#864).
         Column {
+            id: progressRow
+            readonly property bool shown: card.duration > 0
             width: parent.width
+            height: bar.height + spacing + timeRow.height
             spacing: 2
-            visible: card.duration > 0
 
             Item {
                 id: bar
+                visible: progressRow.shown
                 width: parent.width
-                height: card.expanded ? 16 : 13
+                height: card.showExpandedControls ? 16 : 13
                 activeFocusOnTab: card.canSeek
                 Accessible.role: Accessible.Slider
                 Accessible.name: qsTr("Playback position")
@@ -650,38 +1034,63 @@ Card {
             }
 
             Item {
+                id: timeRow
+                visible: progressRow.shown
                 width: parent.width
                 height: elapsedText.height
                 Txt { id: elapsedText; role: "caption"; size: 10; muted: true; text: card.clockFromSec(card.shownSeconds) }
+                // Remaining, the whole length, or both (#658); a click goes to the next.
                 Txt {
+                    id: timeText
+                    readonly property string mode: ["remaining", "total", "both"].indexOf(Preferences.mediaTime) >= 0
+                        ? Preferences.mediaTime : "remaining"
+                    readonly property string remaining: "-" + card.clockFromSec(card.remainingSeconds)
+                    readonly property string total: card.clockFromSec(Math.floor(card.duration / 1000))
                     anchors.right: parent.right
                     role: "caption"
                     size: 10
-                    muted: true
-                    text: "-" + card.clockFromSec(card.remainingSeconds)
+                    muted: !timeMouse.containsMouse
+                    text: mode === "total" ? total : mode === "both" ? remaining + " / " + total : remaining
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Time shown: %1. Click to switch").arg(text)
+                    Accessible.onPressAction: timeText.next()
+                    function next() {
+                        Preferences.mediaTime = mode === "remaining" ? "total" : mode === "total" ? "both" : "remaining"
+                    }
+                    MouseArea {
+                        id: timeMouse
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: timeText.next()
+                    }
                 }
             }
         }
 
         // ---- Expanded transport + volume + audio output controls ----
         Column {
+            objectName: "expandedMediaControls"
             width: parent.width
             spacing: 8
-            visible: card.expanded
-            opacity: card.expanded ? 1.0 : 0.0
+            visible: card.showExpandedControls
+            opacity: card.showExpandedControls ? 1.0 : 0.0
             Behavior on opacity {
                 enabled: !Theme.reduceMotion
                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
             }
 
             Row {
+                objectName: "expandedTransportRow"
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 10
 
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 32; height: 32
-                    iconSize: 15
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.rewind10
                     label: qsTr("Rewind 10 seconds")
                     enabled: card.canSeek && card.duration > 0
@@ -689,7 +1098,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34; height: 34
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipPrevious
                     label: qsTr("Previous")
                     enabled: card.canPrevious
@@ -698,7 +1109,10 @@ Card {
                 IconButton {
                     id: playPause
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 42; height: 42
+                    width: 40; height: 40
+                    iconSize: Theme.iconLg
+                    iconFilled: true
+                    iconOpticalX: card.playing ? 0 : 1
                     tonal: true
                     iconPath: card.playing ? Icons.pause : Icons.play
                     label: card.playing ? qsTr("Pause") : qsTr("Play")
@@ -707,7 +1121,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34; height: 34
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.skipNext
                     label: qsTr("Next")
                     enabled: card.canNext
@@ -715,8 +1131,9 @@ Card {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 32; height: 32
-                    iconSize: 15
+                    width: 36; height: 36
+                    iconSize: Theme.iconMd
+                    iconFilled: true
                     iconPath: Icons.forward10
                     label: qsTr("Forward 10 seconds")
                     enabled: card.canSeek && card.duration > 0
@@ -726,15 +1143,18 @@ Card {
 
             // Inline Volume slider + Phone Speaker audio routing pill
             Item {
+                objectName: "mediaVolumeRow"
+                visible: card.showVolumeBar
                 width: parent.width
-                height: 26
+                height: 32
 
                 IconButton {
                     id: muteBtn
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 26; height: 26
-                    iconSize: 14
+                    width: 32; height: 32
+                    iconSize: Theme.iconMd
+                    iconFilled: card.currentMuted
                     iconPath: card.currentMuted ? Icons.soundOff : Icons.speaker
                     label: card.currentMuted ? qsTr("Unmute") : qsTr("Mute")
                     onClicked: card.send("mute", card.currentVolume)
@@ -748,12 +1168,31 @@ Card {
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
                     height: 16
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Slider
+                    Accessible.name: qsTr("Volume")
+                    Accessible.description: card.currentVolume + "%"
+                    Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Left || event.key === Qt.Key_Down) {
+                            const next = Math.max(0, card.currentVolume - 5)
+                            card.dragVolume = next
+                            card.send("volume", next)
+                            volSettleTimer.restart()
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Up) {
+                            const next = Math.min(100, card.currentVolume + 5)
+                            card.dragVolume = next
+                            card.send("volume", next)
+                            volSettleTimer.restart()
+                            event.accepted = true
+                        }
+                    }
                     readonly property real volFraction: card.currentMuted ? 0 : Math.max(0, Math.min(1, card.currentVolume / 100))
 
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
-                        height: volMouse.containsMouse || volMouse.pressed ? 6 : 4
+                        height: volMouse.containsMouse || volMouse.pressed || Theme.focusVisible(volBar) ? 6 : 4
                         radius: height / 2
                         color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.16 : 0.12)
                         Behavior on height { NumberAnimation { duration: 120 } }
@@ -764,6 +1203,16 @@ Card {
                             radius: parent.radius
                             color: Theme.primary
                         }
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -3
+                        radius: Theme.radiusXs + 3
+                        color: "transparent"
+                        border.width: 2
+                        border.color: Theme.primary
+                        visible: Theme.focusVisible(volBar)
                     }
 
                     Timer {
@@ -800,10 +1249,22 @@ Card {
                     height: 22
                     width: speakerRouteRow.implicitWidth + 12
                     radius: 11
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: Preferences.streamPcAudioToPhone ? qsTr("Phone speaker") : qsTr("PC speaker")
+                    Accessible.checkable: true
+                    Accessible.checked: Preferences.streamPcAudioToPhone
+                    Accessible.onPressAction: Preferences.streamPcAudioToPhone = !Preferences.streamPcAudioToPhone
+                    Keys.onPressed: (event) => {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                            Preferences.streamPcAudioToPhone = !Preferences.streamPcAudioToPhone
+                            event.accepted = true
+                        }
+                    }
                     color: Preferences.streamPcAudioToPhone
                         ? Theme.secondaryContainer
                         : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.10 : 0.07)
-                    border.width: Preferences.streamPcAudioToPhone ? 1 : 0
+                    border.width: Theme.focusVisible(speakerRoutePill) ? 2 : (Preferences.streamPcAudioToPhone ? 1 : 0)
                     border.color: Theme.primary
 
                     Row {
@@ -812,8 +1273,8 @@ Card {
                         spacing: 4
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 11; height: 11
-                            path: Preferences.streamPcAudioToPhone ? Icons.phone : Icons.speaker
+                            size: 16
+                            name: Preferences.streamPcAudioToPhone ? Icons.phone : Icons.speaker
                             color: Preferences.streamPcAudioToPhone ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
                         }
                         Txt {
@@ -833,7 +1294,7 @@ Card {
 
         // ---- Interactive Carousel Pager Dots when both Phone and PC have active media ----
         Row {
-            visible: card.hasMultipleSources
+            visible: card.sourceSwitch
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 5
             height: 7
@@ -866,7 +1327,194 @@ Card {
                 TapHandler { onTapped: card.switchSource("local") }
             }
         }
+        }
+
+        // ---- Every other player, in the list view (#869, #1109) ----
+        Column {
+            id: otherSection
+            objectName: "otherPlayersSection"
+            visible: card.listView && otherModel.count > 0
+            width: parent.width
+            y: card.activeAtBottom ? 0 : (activeSection.implicitHeight + contentCol.spacing)
+            spacing: 6
+
+            Rectangle {
+                visible: !card.activeAtBottom
+                width: parent.width
+                height: 1
+                color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.12 : 0.10)
+            }
+
+            Item {
+                width: parent.width
+                height: otherList.height
+
+                ListView {
+                    id: otherList
+                    objectName: "otherPlayersList"
+                    readonly property int rowHeight: 48
+                    width: parent.width
+                    height: Math.min(count, card.listMaxRows) * rowHeight
+                    model: otherModel
+                    interactive: count > card.listMaxRows
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Accessible.role: Accessible.List
+                    Accessible.name: qsTr("Other players")
+
+                    delegate: Rectangle {
+                        id: otherRow
+                        required property string device
+                        required property string playerId
+                        required property string app
+                        required property string title
+                        required property string deviceName
+                        required property string art
+                        required property bool playing
+                        required property bool canPlay
+                        required property bool canPause
+                        readonly property bool rowPlaying: playing
+                        readonly property string appName: app.length > 0 ? app : qsTr("Now playing")
+                        readonly property string name: title.length > 0 ? title : appName
+                        readonly property string where: device === "local"
+                            ? qsTr("This PC")
+                            : (deviceName.length > 0 ? deviceName : qsTr("Phone"))
+                        function pick() { card.listPlayerPicked(device, playerId) }
+
+                        width: ListView.view.width
+                        height: otherList.rowHeight
+                        radius: Theme.radiusSm
+                        color: rowMouse.containsMouse
+                            ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.08 : 0.06)
+                            : "transparent"
+                        border.width: Theme.focusVisible(otherRow) ? 2 : 0
+                        border.color: Theme.primary
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: [otherRow.name, qsTr("%1 on %2").arg(otherRow.appName).arg(otherRow.where),
+                            otherRow.rowPlaying ? qsTr("Playing") : qsTr("Paused")].join(", ")
+                        Accessible.onPressAction: otherRow.pick()
+                        Keys.onPressed: (event) => {
+                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                                otherRow.pick()
+                                event.accepted = true
+                            }
+                        }
+
+                        // Under the content, so the row's play button keeps its own clicks.
+                        MouseArea {
+                            id: rowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: otherRow.pick()
+                        }
+
+                        Rectangle {
+                            id: rowCover
+                            x: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 36
+                            height: 36
+                            radius: Theme.radiusSm
+                            color: rowArt.status === Image.Ready ? "transparent" : Theme.secondaryContainer
+                            Icon {
+                                anchors.centerIn: parent
+                                size: 18
+                                visible: rowArt.status !== Image.Ready
+                                name: Icons.music
+                                color: Theme.secondaryContainerContent
+                            }
+                            RoundedImage {
+                                id: rowArt
+                                anchors.fill: parent
+                                radius: rowCover.radius
+                                source: otherRow.art
+                                sourceSize: Qt.size(72, 72)
+                            }
+                        }
+
+                        Column {
+                            anchors.left: rowCover.right
+                            anchors.leftMargin: 10
+                            anchors.right: rowPlayBtn.left
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+
+                            Row {
+                                width: parent.width
+                                spacing: 6
+                                // Static bars on a playing row: the highlight, without motion.
+                                Row {
+                                    id: rowBars
+                                    visible: otherRow.rowPlaying
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 2
+                                    height: 10
+                                    Repeater {
+                                        model: [6, 10, 8]
+                                        delegate: Rectangle {
+                                            required property int modelData
+                                            anchors.bottom: parent.bottom
+                                            width: 2.5
+                                            height: modelData
+                                            radius: 1.25
+                                            color: Theme.primary
+                                        }
+                                    }
+                                }
+                                Txt {
+                                    width: parent.width - (rowBars.visible ? rowBars.width + parent.spacing : 0)
+                                    role: "title"
+                                    size: 12
+                                    color: otherRow.rowPlaying ? Theme.primary : Theme.surfaceContent
+                                    text: otherRow.name
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            Txt {
+                                width: parent.width
+                                role: "caption"
+                                size: 11
+                                muted: true
+                                text: qsTr("%1 · %2").arg(otherRow.appName).arg(otherRow.where)
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        IconButton {
+                            id: rowPlayBtn
+                            objectName: "rowPlayButton"
+                            anchors.right: parent.right
+                            anchors.rightMargin: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 32; height: 32
+                            iconSize: Theme.iconMd
+                            iconFilled: true
+                            iconOpticalX: otherRow.rowPlaying ? 0 : 1
+                            tonal: true
+                            iconPath: otherRow.rowPlaying ? Icons.pause : Icons.play
+                            label: otherRow.rowPlaying ? qsTr("Pause %1").arg(otherRow.name) : qsTr("Play %1").arg(otherRow.name)
+                            enabled: otherRow.rowPlaying ? otherRow.canPause : otherRow.canPlay
+                            onClicked: MediaList.command(otherRow.device, otherRow.playerId,
+                                otherRow.rowPlaying ? "pause" : "play", 0)
+                        }
+                    }
+                }
+
+                ScrollRail {
+                    flick: otherList
+                    inset: 0
+                }
+            }
+
+            Rectangle {
+                visible: card.activeAtBottom
+                width: parent.width
+                height: 1
+                color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.12 : 0.10)
+            }
+        }
     }
 }
-
-

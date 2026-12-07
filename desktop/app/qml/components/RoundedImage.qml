@@ -14,6 +14,9 @@ Item {
     property alias implicitImageHeight: image.implicitHeight
     property real radius: Theme.radiusMd
 
+    readonly property bool layerActive: root.visible && root.width > 0 && root.height > 0 && root.radius > 0
+        && (image.status === Image.Ready || image.opacity > 0)
+
     Image {
         id: image
         anchors.fill: parent
@@ -25,7 +28,7 @@ Item {
         // The mask runs as the image's own layer effect, so it redraws whenever the image
         // does: a new track's artwork, a switch between sources, or the card being shown
         // again. A separate MultiEffect sampling a hidden layer kept a stale, blank texture.
-        layer.enabled: root.width > 0 && root.height > 0
+        layer.enabled: root.layerActive
         layer.smooth: true
         layer.effect: MultiEffect {
             maskEnabled: true
@@ -39,7 +42,7 @@ Item {
         anchors.fill: parent
         radius: root.radius
         visible: false
-        layer.enabled: true
+        layer.enabled: root.layerActive
         layer.smooth: true
     }
 }

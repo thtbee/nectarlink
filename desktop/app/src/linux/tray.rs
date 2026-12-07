@@ -17,10 +17,23 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::{
+    settings::TrayClickAction,
+    tray_clicks::{self, Click},
+};
+
 /// What the user or the system asked for.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
+    /// A click on the icon asked for this (#914). Never `None`.
+    Click(TrayClickAction),
+    HoverOpen,
+    HoverClose,
+    Wheel(i32),
+    NowPlaying,
+    FlyoutDismiss,
     CommandPalette,
     Shelf,
     TakePhoto,
@@ -28,6 +41,7 @@ pub enum TrayEvent {
     FindPhone,
     /// Open the link on the clipboard on the phone.
     OpenLinkOnPhone,
+    ToggleNotificationsPause,
     Quit,
     /// The PC woke from sleep.
     Resumed,
@@ -36,16 +50,28 @@ pub enum TrayEvent {
     AppearanceChanged,
 }
 
+/// Tray icon rectangle, its monitor bounds, work area, and scale factor.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrayAnchor {
+    pub anchor: (i32, i32, i32, i32),
+    pub monitor: (i32, i32, i32, i32),
+    pub work: (i32, i32, i32, i32),
+    pub dpr: f64,
+}
+
 /// Menu texts (translated by the caller).
 #[derive(Debug, Clone)]
 pub struct MenuLabels {
     pub open: String,
+    pub now_playing: String,
     pub command_palette: String,
     pub shelf: String,
     pub take_photo: String,
     pub scan_document: String,
     pub find_phone: String,
     pub open_link: String,
+    pub pause_notifications: String,
+    pub resume_notifications: String,
     pub quit: String,
 }
 
@@ -130,9 +156,11 @@ fn run_command_stdout(program: &str, args: &[&str]) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
-/// Returns `true` when a system tray host (Qt `QSystemTrayIcon` or D-Bus
-/// `org.kde.StatusNotifierWatcher` / `org.freedesktop.Notifications`)
-/// is available in the current desktop session.
+/// Returns `true` when the desktop shows tray icons: Qt sees a tray for
+/// `QSystemTrayIcon`, or a StatusNotifier watcher is on the session bus (KDE
+/// Plasma, GNOME with the AppIndicator extension, most other desktops).
+/// Stock GNOME has neither; a notification server alone isn't a tray, and
+/// there a closed window has nowhere to keep running (#814).
 pub fn is_tray_available() -> bool {
     if !has_desktop_session() {
         return false;
@@ -143,11 +171,7 @@ pub fn is_tray_available() -> bool {
     if let Ok(conn) = zbus::blocking::Connection::session()
         && let Ok(dbus) = zbus::blocking::fdo::DBusProxy::new(&conn)
     {
-        for name in [
-            "org.kde.StatusNotifierWatcher",
-            "org.freedesktop.StatusNotifierWatcher",
-            "org.freedesktop.Notifications",
-        ] {
+        for name in ["org.kde.StatusNotifierWatcher", "org.freedesktop.StatusNotifierWatcher"] {
             if let Ok(bus_name) = zbus::names::BusName::try_from(name)
                 && dbus.name_has_owner(bus_name).unwrap_or(false)
             {
@@ -1068,24 +1092,70 @@ pub(crate) fn hotkey_to_portal_trigger(spec: &str) -> Option<String> {
     Some(parts.join("+"))
 }
 
+/// The hotkeys as [`update_hotkeys`] last set them.
+fn hotkey_specs() -> (String, String, String, String) {
+    HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// The portal shortcut IDs NectarLink binds for `specs` (those with a key).
+fn portal_shortcut_ids(specs: &(String, String, String, String)) -> Vec<&'static str> {
+    let (photo, scan, palette, shelf) = specs;
+    [("take-photo", photo), ("scan-document", scan), ("command-palette", palette), ("shelf", shelf)]
+        .into_iter()
+        .filter(|(_, spec)| hotkey_to_portal_trigger(spec).is_some_and(|t| !t.is_empty()))
+        .map(|(id, _)| id)
+        .collect()
+}
+
+/// Whether the portal already holds every shortcut in `wanted`, from a
+/// `ListShortcuts` answer's IDs. Binding again would make KDE open its
+/// shortcut dialog at every start.
+fn portal_has_shortcuts(listed: &[String], wanted: &[&str]) -> bool {
+    wanted.iter().all(|id| listed.iter().any(|l| l == id))
+}
+
+/// The IDs in a `ListShortcuts` answer's `shortcuts` (`a(sa{sv})`).
+fn listed_shortcut_ids(value: &zbus::zvariant::Value<'_>) -> Vec<String> {
+    use zbus::zvariant::Value;
+    let Value::Array(list) = value else {
+        return Vec::new();
+    };
+    list.iter()
+        .filter_map(|item| match item {
+            Value::Value(inner) => match &**inner {
+                Value::Structure(entry) => entry.fields().first().cloned(),
+                _ => None,
+            }
+            .and_then(|id| if let Value::Str(id) = id { Some(id.to_string()) } else { None }),
+            Value::Structure(entry) => match entry.fields().first() {
+                Some(Value::Str(id)) => Some(id.to_string()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
 fn bind_portal_global_shortcuts(
     conn: &zbus::blocking::Connection,
     session_path: zbus::zvariant::ObjectPath<'_>,
     bind_seq: &mut u64,
+    specs: &(String, String, String, String),
 ) -> bool {
     use zbus::zvariant::Value;
 
-    let (photo, scan, palette, shelf) = HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let (photo, scan, palette, shelf) = specs;
+    // The desktop lists these in its shortcut settings, in the app's language.
     let specs = [
-        ("take-photo", "Take photo with phone", photo.as_str()),
-        ("scan-document", "Scan document with phone", scan.as_str()),
-        ("command-palette", "Open Command Palette", palette.as_str()),
-        ("shelf", "Open File Shelf", shelf.as_str()),
+        ("take-photo", crate::i18n::tr!("Shortcuts", "Take photo with phone"), photo.as_str()),
+        ("scan-document", crate::i18n::tr!("Shortcuts", "Scan document with phone"), scan.as_str()),
+        ("command-palette", crate::i18n::tr!("Shortcuts", "Open Command Palette"), palette.as_str()),
+        ("shelf", crate::i18n::tr!("Shortcuts", "Open File Shelf"), shelf.as_str()),
     ];
 
     let mut shortcuts: Vec<(&str, HashMap<&str, Value<'_>>)> = Vec::new();
     let mut triggers: Vec<String> = Vec::new();
-    for (_, _, spec) in specs {
+    for (_, _, spec) in &specs {
         triggers.push(hotkey_to_portal_trigger(spec).unwrap_or_default());
     }
     for ((id, desc, _), trigger) in specs.iter().zip(triggers.iter()) {
@@ -1093,7 +1163,7 @@ fn bind_portal_global_shortcuts(
             continue;
         }
         let mut meta: HashMap<&str, Value<'_>> = HashMap::new();
-        meta.insert("description", Value::from(*desc));
+        meta.insert("description", Value::from(desc.as_str()));
         meta.insert("preferred_trigger", Value::from(trigger.as_str()));
         shortcuts.push((*id, meta));
     }
@@ -1180,13 +1250,38 @@ fn try_run_wayland_portal_shortcuts(stop: &AtomicBool, handler: &SharedHandler) 
         .filter(|p| p.as_str().contains("/session/"))
         .or(predicted_session_path);
 
-    let mut applied_gen: u64 = 0;
     let mut bind_seq: u64 = 0;
+    // The hotkeys the portal holds for this session; None until its list is in.
+    let mut applied: Option<(String, String, String, String)> = None;
+    let list_token = format!("nectarlink_gs_list_{pid}");
+    let mut listed = false;
+    // Asks what the portal already has (KDE keeps an app's shortcuts between
+    // runs); without an answer, binds as before.
+    let list = |conn: &zbus::blocking::Connection,
+                sp: &OwnedObjectPath,
+                bind_seq: &mut u64,
+                applied: &mut Option<(String, String, String, String)>| {
+        let mut opts: HashMap<&str, Value<'_>> = HashMap::new();
+        opts.insert("handle_token", Value::from(list_token.as_str()));
+        let asked = conn
+            .call_method(
+                Some("org.freedesktop.portal.Desktop"),
+                "/org/freedesktop/portal/desktop",
+                Some("org.freedesktop.portal.GlobalShortcuts"),
+                "ListShortcuts",
+                &(sp.as_ref(), opts),
+            )
+            .is_ok();
+        if !asked {
+            let specs = hotkey_specs();
+            let _ = bind_portal_global_shortcuts(conn, sp.as_ref(), bind_seq, &specs);
+            *applied = Some(specs);
+        }
+    };
 
     if let Some(ref sp) = session_path {
-        let gen_now = HOTKEY_GENERATION.load(Ordering::Acquire);
-        let _ = bind_portal_global_shortcuts(&conn, sp.as_ref(), &mut bind_seq);
-        applied_gen = gen_now;
+        list(&conn, sp, &mut bind_seq, &mut applied);
+        listed = true;
     }
 
     for msg in zbus::blocking::MessageIterator::from(&conn) {
@@ -1204,28 +1299,48 @@ fn try_run_wayland_portal_shortcuts(stop: &AtomicBool, handler: &SharedHandler) 
             && member == Some("Response")
             && let Ok((code, results)) = msg.body().deserialize::<(u32, HashMap<String, OwnedValue>)>()
         {
-            if code != 0 && session_path.is_none() {
-                return false;
-            }
-            if let Some(val) = results.get("session_handle") {
-                if let Ok(s) = <&str>::try_from(val)
-                    && let Ok(op) = ObjectPath::try_from(s)
+            let is_list = hdr.path().is_some_and(|p| p.as_str().ends_with(&format!("/{list_token}")));
+            if is_list {
+                if applied.is_none()
+                    && let Some(ref sp) = session_path
                 {
-                    session_path = Some(OwnedObjectPath::from(op));
-                    applied_gen = 0;
-                } else if let Ok(op) = <ObjectPath<'_>>::try_from(&**val) {
-                    session_path = Some(OwnedObjectPath::from(op));
-                    applied_gen = 0;
+                    let ids = results.get("shortcuts").map(|v| listed_shortcut_ids(v)).unwrap_or_default();
+                    let specs = hotkey_specs();
+                    if code != 0 || !portal_has_shortcuts(&ids, &portal_shortcut_ids(&specs)) {
+                        let _ = bind_portal_global_shortcuts(&conn, sp.as_ref(), &mut bind_seq, &specs);
+                    }
+                    applied = Some(specs);
+                }
+            } else {
+                if code != 0 && session_path.is_none() {
+                    return false;
+                }
+                if session_path.is_none()
+                    && let Some(val) = results.get("session_handle")
+                {
+                    if let Ok(s) = <&str>::try_from(val)
+                        && let Ok(op) = ObjectPath::try_from(s)
+                    {
+                        session_path = Some(OwnedObjectPath::from(op));
+                    } else if let Ok(op) = <ObjectPath<'_>>::try_from(&**val) {
+                        session_path = Some(OwnedObjectPath::from(op));
+                    }
                 }
             }
         }
 
-        let current_gen = HOTKEY_GENERATION.load(Ordering::Acquire);
-        if current_gen != applied_gen
-            && let Some(ref sp) = session_path
-        {
-            let _ = bind_portal_global_shortcuts(&conn, sp.as_ref(), &mut bind_seq);
-            applied_gen = current_gen;
+        if !listed && let Some(ref sp) = session_path {
+            list(&conn, sp, &mut bind_seq, &mut applied);
+            listed = true;
+        }
+
+        // The user changed a hotkey: bind the new set (KDE then asks to confirm it).
+        if let (Some(have), Some(sp)) = (&applied, &session_path) {
+            let specs = hotkey_specs();
+            if *have != specs {
+                let _ = bind_portal_global_shortcuts(&conn, sp.as_ref(), &mut bind_seq, &specs);
+                applied = Some(specs);
+            }
         }
 
         if iface == Some("org.freedesktop.portal.GlobalShortcuts")
@@ -1305,6 +1420,58 @@ impl SharedHandler {
     }
 }
 
+/// The tray icon is one color, which panels that recolor icons (KDE Plasma's)
+/// match to their own (#555). Settings › General › Tray icon.
+static ONE_COLOUR: AtomicBool = AtomicBool::new(false);
+/// Its name in the icon theme, as the panel looks it up.
+const ONE_COLOUR_ICON: &str = "nectarlink-symbolic";
+const ONE_COLOUR_SVG: &str = include_str!("../../../packaging/linux/nectarlink-symbolic.svg");
+
+/// Switches the tray between the color icon and the one-color one.
+pub fn set_one_colour(on: bool) {
+    ONE_COLOUR.store(on, Ordering::Release);
+    if cfg!(test) {
+        return;
+    }
+    if on && let Err(e) = install_one_colour_icon() {
+        tracing::debug!(error = %e, "couldn't add the one-color tray icon to the icon theme");
+    }
+    crate::bridge::native::ffi::linux_tray_set_one_colour(
+        on,
+        ONE_COLOUR_ICON,
+        &tray_icon_cache_path().to_string_lossy(),
+    );
+}
+
+/// Puts the icon in the user's hicolor theme, where the panel finds it by
+/// name, whatever way NectarLink was installed.
+fn install_one_colour_icon() -> Result<()> {
+    let Some(data) = dirs::data_dir().filter(|p| p.is_absolute()) else {
+        return Err(std::io::Error::other("no data folder"));
+    };
+    // Earlier versions put it with the full-colour icons; one copy is enough.
+    let _ = std::fs::remove_file(old_one_colour_icon_path(&data));
+    let path = one_colour_icon_path(&data);
+    if std::fs::read_to_string(&path).is_ok_and(|now| now == ONE_COLOUR_SVG) {
+        return Ok(());
+    }
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(&path, ONE_COLOUR_SVG)
+}
+
+/// Symbolic icons have their own folder in the hicolor theme, where panels
+/// and the GNOME and KDE icon loaders look for `-symbolic` names.
+fn one_colour_icon_path(data_dir: &std::path::Path) -> PathBuf {
+    data_dir.join("icons/hicolor/symbolic/apps").join(format!("{ONE_COLOUR_ICON}.svg"))
+}
+
+/// Where versions up to 0.1.6 put it.
+fn old_one_colour_icon_path(data_dir: &std::path::Path) -> PathBuf {
+    data_dir.join("icons/hicolor/scalable/apps").join(format!("{ONE_COLOUR_ICON}.svg"))
+}
+
 fn tray_icon_cache_path() -> PathBuf {
     if let Some(dir) = dirs::runtime_dir().or_else(dirs::cache_dir).filter(|p| p.is_absolute()) {
         dir.join("nectarlink").join("tray-icon.png")
@@ -1379,19 +1546,70 @@ fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHa
     });
 }
 
+/// A click on the icon, as Qt reported it. Qt has no middle double-click: the
+/// dispatcher takes two quick middle-clicks as one.
+pub(crate) fn parse_tray_click(line: &str) -> Option<Click> {
+    match line.trim() {
+        "LEFT_CLICK" => Some(Click::Left),
+        "DOUBLE_CLICK" => Some(Click::Double),
+        "MIDDLE_CLICK" => Some(Click::Middle),
+        _ => None,
+    }
+}
+
+/// The desktop's double-click time, as Qt has it. Also for the media tray
+/// icon (#911).
+pub(super) fn double_click_time() -> Duration {
+    Duration::from_millis(u64::from(crate::bridge::native::ffi::linux_tray_double_click_ms()).max(1))
+}
+
 pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
     match line.trim() {
         "OPEN" => Some(TrayEvent::Open),
+        "NOW_PLAYING" => Some(TrayEvent::NowPlaying),
         "COMMAND_PALETTE" => Some(TrayEvent::CommandPalette),
         "SHELF" => Some(TrayEvent::Shelf),
         "TAKE_PHOTO" => Some(TrayEvent::TakePhoto),
         "SCAN_DOCUMENT" => Some(TrayEvent::ScanDocument),
         "FIND_PHONE" => Some(TrayEvent::FindPhone),
         "OPEN_LINK" => Some(TrayEvent::OpenLinkOnPhone),
+        "PAUSE_NOTIFICATIONS" => Some(TrayEvent::ToggleNotificationsPause),
         "QUIT" => Some(TrayEvent::Quit),
         _ => None,
     }
 }
+
+/// Qt's `QSystemTrayIcon` does not report hover or wheel events on Linux.
+pub fn set_hover_flyout(_on: bool) {}
+
+/// Qt's `QSystemTrayIcon` does not report mouse wheel events on Linux.
+pub fn set_wheel_enabled(_on: bool) {}
+
+pub fn is_fullscreen_app_active() -> bool {
+    false
+}
+
+pub fn tray_anchor() -> Option<TrayAnchor> {
+    if cfg!(test) {
+        return None;
+    }
+    let vals = crate::bridge::native::ffi::linux_tray_anchor();
+    if vals.len() != 12 {
+        return None;
+    }
+    Some(TrayAnchor {
+        anchor: (vals[0], vals[1], vals[2], vals[3]),
+        monitor: (vals[4], vals[5], vals[6], vals[7]),
+        work: (vals[8], vals[9], vals[10], vals[11]),
+        dpr: 1.0,
+    })
+}
+
+pub fn position_flyout_window(_title: &str, _phys_x: i32, _phys_y: i32, _no_activate: bool) {}
+
+pub fn activate_flyout_window(_title: &str) {}
+
+pub fn set_flyout_watching(_watching: bool) {}
 
 pub struct Tray {
     tooltip: Mutex<String>,
@@ -1437,32 +1655,59 @@ impl Tray {
                 &icon_path.to_string_lossy(),
                 tooltip,
                 &labels.open,
+                &labels.now_playing,
                 &labels.command_palette,
                 &labels.shelf,
                 &labels.take_photo,
                 &labels.scan_document,
                 &labels.find_phone,
                 &labels.open_link,
+                &labels.pause_notifications,
                 &labels.quit,
             );
+            if ONE_COLOUR.load(Ordering::Acquire) {
+                set_one_colour(true);
+            }
             let stop_clone = Arc::clone(&stop);
             let handler_clone = Arc::clone(&shared_handler);
             if let Ok(handle) = std::thread::Builder::new().name("tray-qt-actions".into()).spawn(move || {
+                let mut clicks = tray_clicks::Dispatcher::default();
                 while !stop_clone.load(Ordering::Acquire) {
-                    let action = crate::bridge::native::ffi::linux_tray_wait_action(200);
+                    // Wake for a click waiting to see if a second one follows.
+                    let timeout = clicks
+                        .wait(double_click_time(), Instant::now())
+                        .map_or(200, |wait| u32::try_from(wait.as_millis()).unwrap_or(200).clamp(1, 200));
+                    let action = crate::bridge::native::ffi::linux_tray_wait_action(timeout);
                     if stop_clone.load(Ordering::Acquire) {
                         break;
                     }
-                    if !action.is_empty()
-                        && let Some(ev) = parse_tray_helper_action(&action)
-                    {
-                        if matches!(
-                            ev,
-                            TrayEvent::CommandPalette | TrayEvent::TakePhoto | TrayEvent::ScanDocument
-                        ) {
+                    let (actions, interval, now) =
+                        (tray_clicks::Actions::current(), double_click_time(), Instant::now());
+                    let outcome = match parse_tray_click(&action) {
+                        Some(click) => clicks.click(click, actions, interval, now),
+                        None => {
+                            if !action.is_empty()
+                                && let Some(ev) = parse_tray_helper_action(&action)
+                            {
+                                if matches!(
+                                    ev,
+                                    TrayEvent::CommandPalette
+                                        | TrayEvent::TakePhoto
+                                        | TrayEvent::ScanDocument
+                                ) {
+                                    record_foreground_window();
+                                }
+                                handler_clone.emit(ev);
+                            }
+                            clicks.timer(actions, interval, now)
+                        }
+                    };
+                    for action in outcome.run {
+                        // As from the menu: the palette acts on the window that was in front.
+                        if action == TrayClickAction::CommandPalette {
                             record_foreground_window();
                         }
-                        handler_clone.emit(ev);
+                        handler_clone.emit(TrayEvent::Click(action));
                     }
                 }
             }) {
@@ -1502,6 +1747,13 @@ impl Tray {
         }
     }
 
+    /// Says Pause or Resume in the menu, whichever comes next.
+    pub fn set_notifications_paused(&self, paused: bool) {
+        let labels = self.labels.lock().unwrap_or_else(|e| e.into_inner());
+        let label = if paused { &labels.resume_notifications } else { &labels.pause_notifications };
+        crate::bridge::native::ffi::linux_tray_set_pause_label(label);
+    }
+
     /// Whether "Find my phone" is offered (a phone is paired).
     pub fn set_find_phone_enabled(&self, enabled: bool) {
         if let Ok(mut guard) = self.find_phone_enabled.lock() {
@@ -1525,6 +1777,27 @@ impl Drop for Tray {
                 let _ = handle.join();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod one_colour_tests {
+    use super::*;
+
+    #[test]
+    fn the_one_colour_icon_follows_the_panel_colour() {
+        // Plasma recolors what uses its color scheme's text color.
+        assert!(ONE_COLOUR_SVG.contains("ColorScheme-Text"));
+        assert!(ONE_COLOUR_SVG.contains("currentColor"));
+        assert!(!ONE_COLOUR_SVG.contains("#FFFFFF"));
+        assert_eq!(
+            one_colour_icon_path(std::path::Path::new("/home/a/.local/share")),
+            PathBuf::from("/home/a/.local/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg")
+        );
+        assert_eq!(
+            old_one_colour_icon_path(std::path::Path::new("/home/a/.local/share")),
+            PathBuf::from("/home/a/.local/share/icons/hicolor/scalable/apps/nectarlink-symbolic.svg")
+        );
     }
 }
 
@@ -1635,12 +1908,15 @@ mod tests {
 
         let labels = MenuLabels {
             open: "Open".into(),
+            now_playing: "Now playing".into(),
             command_palette: "Command Palette".into(),
             shelf: "Shelf".into(),
             take_photo: "Take photo".into(),
             scan_document: "Scan document".into(),
             find_phone: "Find phone".into(),
             open_link: "Open link".into(),
+            pause_notifications: "Pause".into(),
+            resume_notifications: "Resume".into(),
             quit: "Quit".into(),
         };
         let tray = Tray::create("NectarLink", labels, |_| {}).expect("create tray");
@@ -1653,6 +1929,12 @@ mod tests {
     #[test]
     fn parse_tray_helper_action_maps_all_menu_items() {
         assert_eq!(parse_tray_helper_action("OPEN\n"), Some(TrayEvent::Open));
+        assert_eq!(parse_tray_helper_action("LEFT_CLICK"), None);
+        assert_eq!(parse_tray_click("LEFT_CLICK"), Some(Click::Left));
+        assert_eq!(parse_tray_click("DOUBLE_CLICK\n"), Some(Click::Double));
+        assert_eq!(parse_tray_click("MIDDLE_CLICK"), Some(Click::Middle));
+        assert_eq!(parse_tray_click("OPEN"), None);
+        assert_eq!(parse_tray_helper_action("NOW_PLAYING"), Some(TrayEvent::NowPlaying));
         assert_eq!(parse_tray_helper_action("COMMAND_PALETTE"), Some(TrayEvent::CommandPalette));
         assert_eq!(parse_tray_helper_action("SHELF"), Some(TrayEvent::Shelf));
         assert_eq!(parse_tray_helper_action("TAKE_PHOTO"), Some(TrayEvent::TakePhoto));
@@ -1675,6 +1957,24 @@ mod tests {
         assert_eq!(hotkey_to_portal_trigger("Ctrl+Alt+Space").as_deref(), Some("CTRL+ALT+space"));
         assert_eq!(hotkey_to_portal_trigger("Super+Shift+F9").as_deref(), Some("SHIFT+LOGO+F9"));
         assert!(hotkey_to_portal_trigger("none").is_none());
+    }
+
+    #[test]
+    fn shortcuts_the_portal_already_has_are_not_bound_again() {
+        use zbus::zvariant::Value;
+        let specs =
+            ("Ctrl+Alt+C".to_owned(), String::new(), "Ctrl+Alt+Space".to_owned(), "Ctrl+Alt+S".to_owned());
+        let wanted = portal_shortcut_ids(&specs);
+        assert_eq!(wanted, ["take-photo", "command-palette", "shelf"]);
+
+        // As the portal sends it: a(sa{sv}).
+        let entry = |id: &str| (id.to_owned(), std::collections::HashMap::<String, Value<'_>>::new());
+        let listed = Value::from(vec![entry("take-photo"), entry("command-palette"), entry("shelf")]);
+        assert_eq!(listed.value_signature().to_string(), "a(sa{sv})");
+        let ids = listed_shortcut_ids(&listed);
+        assert!(portal_has_shortcuts(&ids, &wanted));
+        assert!(!portal_has_shortcuts(&ids[..2], &wanted));
+        assert!(listed_shortcut_ids(&Value::from(3u32)).is_empty());
     }
 
     #[test]

@@ -3,7 +3,7 @@
 //! control stream, request/response correlation and the heartbeat.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{
         Arc, Mutex, Weak,
         atomic::{AtomicU32, AtomicU64, Ordering},
@@ -11,10 +11,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-use iroh::endpoint::{Connection, RecvStream, SendStream, VarInt};
+use iroh::endpoint::{Connection, PathEventStream, RecvStream, SendStream, VarInt};
 use nectarlink_protocol::{
-    DeviceId, Envelope, ErrorCode, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION, ProtocolError, messages::*,
-    negotiate_version, read_frame, write_frame,
+    DeviceId, Envelope, ErrorCode, MAX_FRAME_PREFIX_LEN, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION,
+    ProtocolError, encode_frame_prefix, messages::*, negotiate_version, read_frame, read_frame_buf,
+    write_frame,
 };
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
@@ -31,10 +32,20 @@ pub(crate) mod wake;
 
 pub(crate) const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 pub(crate) const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
-/// How often each side pings the other for the round-trip time and to catch
-/// a peer that stopped answering. A link that dropped is QUIC's to notice
-/// (`IDLE_TIMEOUT` in node.rs); pinging every 2.5 s kept phones awake.
+/// How often the round-trip time shown for a peer is brought up to date.
+/// A link that dropped is QUIC's to notice too (`IDLE_TIMEOUT` in node.rs).
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(15);
+/// How often each side looks for a sign of life from the other. Packets that
+/// arrived since the last look, QUIC's keepalives included, are one, so a
+/// healthy link sends no pings of its own: those only added packets to what
+/// QUIC already sends. A window with nothing is probed with a ping, as
+/// before. It must be clearly longer than QUIC's keep-alive interval
+/// (`KEEP_ALIVE_INTERVAL` in node.rs): a keepalive comes a little after 5 s,
+/// and a window of exactly 5 s sometimes caught none and pinged for nothing.
+/// A peer that's gone is found in about 11.5 to 18.5 s (one silent window,
+/// then the 3 s ping and its 1.5 s retry), as before.
+const EVIDENCE_WINDOW: Duration = Duration::from_secs(7);
+const _: () = assert!(EVIDENCE_WINDOW.as_millis() >= crate::node::KEEP_ALIVE_INTERVAL.as_millis() + 2000);
 const HEARTBEAT_TIMEOUT: Duration = Duration::from_millis(3000);
 const HEARTBEAT_RETRY_TIMEOUT: Duration = Duration::from_millis(1500);
 const OUTBOX_CAPACITY: usize = 256;
@@ -64,6 +75,70 @@ pub fn is_lan_ip(ip: std::net::IpAddr) -> bool {
     }
 }
 
+/// Returns true if `ip` is inside one of `own_nets`, this device's own
+/// networks (each interface's address and prefix), for addresses outside the
+/// private ranges: a home network with global IPv6, where hosts share their
+/// router's `/64` (a phone on mobile data gets a prefix of its own), or an
+/// office or university network numbered from a public IPv4 range. These
+/// otherwise looked like the internet and the session closed (#774, #779,
+/// #796). Implausibly wide prefixes (shorter than /16 for IPv4 or /48 for
+/// IPv6) and loopback never count.
+pub(crate) fn is_on_own_link(ip: std::net::IpAddr, own_nets: &[netdev::ipnet::IpNet]) -> bool {
+    let ip = ip.to_canonical();
+    let usable = match ip {
+        std::net::IpAddr::V4(v4) => {
+            !(v4.is_loopback() || v4.is_unspecified() || v4.is_multicast() || v4.is_broadcast())
+        }
+        std::net::IpAddr::V6(v6) => !(v6.is_loopback() || v6.is_unspecified() || v6.is_multicast()),
+    };
+    usable
+        && own_nets.iter().any(|net| {
+            let plausible = match net {
+                netdev::ipnet::IpNet::V4(n) => n.prefix_len() >= 16 && !n.addr().is_loopback(),
+                netdev::ipnet::IpNet::V6(n) => n.prefix_len() >= 48 && !n.addr().is_loopback(),
+            };
+            plausible && net.contains(&ip)
+        })
+}
+
+/// A router this device's default interface sends through: its address and
+/// its link-layer address (all zero when the OS didn't resolve it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Gateway {
+    pub(crate) ip: std::net::IpAddr,
+    pub(crate) mac: [u8; 6],
+}
+
+/// The router among `gateways` that `ip` is, if it's one of them.
+pub(crate) fn gateway_at(ip: std::net::IpAddr, gateways: &[Gateway]) -> Option<Gateway> {
+    let ip = ip.to_canonical();
+    gateways.iter().find(|g| g.ip == ip).copied()
+}
+
+/// Whether `seen`, a router a peer was found at, is still one this device
+/// sends through: the same address and, when both are known, the same
+/// link-layer address, so another network whose router has that address
+/// doesn't count.
+pub(crate) fn is_current_gateway(seen: &Gateway, gateways: &[Gateway]) -> bool {
+    const UNKNOWN: [u8; 6] = [0; 6];
+    gateways.iter().any(|g| g.ip == seen.ip && (g.mac == seen.mac || g.mac == UNKNOWN || seen.mac == UNKNOWN))
+}
+
+/// What kind of address a path goes to, for logs, without the address itself.
+pub(crate) fn address_kind(ip: std::net::IpAddr) -> &'static str {
+    match ip.to_canonical() {
+        std::net::IpAddr::V4(v4) if v4.is_loopback() => "v4-loopback",
+        std::net::IpAddr::V4(v4) if v4.is_private() || v4.is_link_local() => "v4-private",
+        ip @ std::net::IpAddr::V4(_) if is_tailnet_ip(ip) => "v4-tailnet",
+        std::net::IpAddr::V4(_) => "v4-public",
+        std::net::IpAddr::V6(v6) if v6.is_loopback() => "v6-loopback",
+        std::net::IpAddr::V6(v6) if v6.is_unicast_link_local() => "v6-link-local",
+        ip @ std::net::IpAddr::V6(_) if is_tailnet_ip(ip) => "v6-tailnet",
+        std::net::IpAddr::V6(v6) if v6.is_unique_local() => "v6-ula",
+        std::net::IpAddr::V6(_) => "v6-global",
+    }
+}
+
 /// Returns true if `ip` reaches a peer on this network: a LAN address
 /// (`is_lan_ip`), or one the peer announced over mDNS here (`announced`).
 /// mDNS doesn't cross routers, so the second covers home networks numbered
@@ -88,8 +163,31 @@ pub(crate) fn is_tailnet_ip(ip: std::net::IpAddr) -> bool {
     }
 }
 
+/// Returns true if `ip` is on a network of this place only: a private or link-local
+/// IPv4 address, a link-local or unique-local IPv6 one, or loopback. Unlike
+/// [`is_lan_ip`], tailnet addresses and carrier CGNAT (`100.64.0.0/10`) don't count:
+/// they reach a device anywhere, over mobile data too.
+pub(crate) fn is_private_lan_ip(ip: std::net::IpAddr) -> bool {
+    if is_tailnet_ip(ip) {
+        return false;
+    }
+    match ip.to_canonical() {
+        std::net::IpAddr::V4(v4) => v4.is_private() || v4.is_link_local() || v4.is_loopback(),
+        std::net::IpAddr::V6(v6) => v6.is_loopback() || v6.is_unicast_link_local() || v6.is_unique_local(),
+    }
+}
+
+/// Returns true if `a` and `b` are on the same subnet as far as can be told without
+/// the interface's prefix: the same `/64` for IPv6, the same `/24` for IPv4.
+pub(crate) fn is_same_subnet(a: std::net::IpAddr, b: std::net::IpAddr) -> bool {
+    match (a.to_canonical(), b.to_canonical()) {
+        (std::net::IpAddr::V4(a), std::net::IpAddr::V4(b)) => a.octets()[..3] == b.octets()[..3],
+        (std::net::IpAddr::V6(a), std::net::IpAddr::V6(b)) => is_same_ipv6_subnet(a, b),
+        _ => false,
+    }
+}
+
 /// Returns true if two IPv6 addresses share the same `/64` subnet prefix.
-#[cfg(test)]
 pub(crate) fn is_same_ipv6_subnet(a: std::net::Ipv6Addr, b: std::net::Ipv6Addr) -> bool {
     a.segments()[..4] == b.segments()[..4]
 }
@@ -163,24 +261,103 @@ async fn check_versions(
 
 /// A live session. Cheap to share; dropping the last handle does not close
 /// the connection (call [`Session::close`]).
+/// Runs a session's end once its task is over, normally or by a panic: cancels its
+/// work, fails the requests still waiting, then `on_end`.
+///
+/// A task dropped unfinished without a panic means the runtime is shutting down: then
+/// only its work is cancelled, since `on_end` starts more work, which can't run then.
+struct SessionEnd<F: FnOnce(Arc<Session>)> {
+    session: Option<Arc<Session>>,
+    on_end: Option<F>,
+    finished: bool,
+}
+
+impl<F: FnOnce(Arc<Session>)> Drop for SessionEnd<F> {
+    fn drop(&mut self) {
+        let (Some(s), Some(on_end)) = (self.session.take(), self.on_end.take()) else { return };
+        s.cancel.cancel();
+        // Fail any requests still waiting for a reply.
+        s.pending.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        let panicked = std::thread::panicking();
+        if !self.finished && !panicked {
+            return;
+        }
+        if panicked {
+            tracing::error!(peer = %s.peer.short(), "session ended by a panic");
+        } else {
+            tracing::debug!(peer = %s.peer.short(), "session ended");
+        }
+        on_end(s);
+    }
+}
+
+/// Numbers sessions in the order they're made, process-wide ([`Session::epoch`]).
+static NEXT_EPOCH: AtomicU64 = AtomicU64::new(1);
+
 pub(crate) struct Session {
     pub peer: DeviceId,
+    /// This session's number: a session that replaces another, even on the
+    /// same path with no "offline" between, has a different one
+    /// ([`crate::Node::session_epoch`]).
+    pub(crate) epoch: u64,
     /// Who opened the connection; used to resolve duplicate connections.
     pub dialer: DeviceId,
     pub conn: Connection,
+    pub(crate) ring_command: tokio::sync::Mutex<()>,
     outbox: mpsc::Sender<Envelope>,
     pending: Mutex<HashMap<u64, oneshot::Sender<Envelope>>>,
     next_id: AtomicU64,
     rtt_ms: AtomicU32,
+    /// Heartbeat pings sent on this session ([`Node::heartbeat_pings`]).
+    pub(crate) heartbeat_pings: std::sync::atomic::AtomicU64,
     pub(crate) started: Instant,
     last_rx_ms: AtomicU64,
-    usb_bridge_ports: Arc<Mutex<std::collections::HashSet<u16>>>,
+    usb_bridge_ports: Arc<Mutex<HashMap<u16, DeviceId>>>,
     usb_peers: Arc<Mutex<HashMap<DeviceId, (std::net::SocketAddr, CancellationToken)>>>,
+    bt_bridge_ports: Arc<Mutex<HashSet<u16>>>,
+    /// This device's networks, to tell a USB network path ([`Session::path`]).
+    local_nets: Arc<crate::usb_net::LocalNetworks>,
     /// Apps whose notification icon this peer already got.
     sent_icons: crate::notifications::SentIcons,
-    /// Artwork keys sent to this device (docs/protocol/media.md).
-    sent_art: crate::notifications::SentIcons,
+    /// Serializes media snapshots and remembers the artwork queued for this device.
+    pub(crate) sent_art: tokio::sync::Mutex<HashSet<String>>,
+    /// This peer asked for no notifications for now. Ends with the session: a
+    /// PC that's still locked says so again when it reconnects.
+    notifications_held: std::sync::atomic::AtomicBool,
+    /// Phone side: this phone holds its notifications for this PC while it's
+    /// away from it (`crate::proximity`), apart from the PC's own hold.
+    proximity_held: std::sync::atomic::AtomicBool,
+    /// Lets the session's task run ([`Session::start`]).
+    registered: tokio::sync::Notify,
     pub(crate) cancel: CancellationToken,
+}
+
+struct PendingReply<'a> {
+    session: &'a Session,
+    id: u64,
+    sent: bool,
+    cancel_unlock: bool,
+}
+
+impl Drop for PendingReply<'_> {
+    fn drop(&mut self) {
+        let unanswered = self.session.pending.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.id);
+        if unanswered.is_some()
+            && self.sent
+            && self.cancel_unlock
+            && let Ok(cancel) = Envelope::new(types::LINUX_UNLOCK_CANCEL, &self.id)
+            && let Err(mpsc::error::TrySendError::Full(cancel)) = self.session.outbox.try_send(cancel)
+        {
+            let outbox = self.session.outbox.clone();
+            if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+                runtime.spawn(async move {
+                    let _ = outbox.send(cancel).await;
+                });
+            } else {
+                self.session.close(CLOSE_NORMAL, b"phone unlock cancelled");
+            }
+        }
+    }
 }
 
 impl std::fmt::Debug for Session {
@@ -193,8 +370,8 @@ impl std::fmt::Debug for Session {
 }
 
 impl Session {
-    /// Starts the session's tasks. `on_end` runs once when the session ends,
-    /// for any reason.
+    /// Spawns the session's tasks, which wait for [`Session::start`]. `on_end`
+    /// runs once when the session ends, for any reason.
     pub(crate) fn spawn(
         shared: &Arc<Shared>,
         conn: Connection,
@@ -210,21 +387,30 @@ impl Session {
             .iter()
             .find(|p| p.is_selected())
             .map_or(0, |p| p.rtt().as_millis().min(u128::from(u32::MAX)) as u32);
+        // (`transport_rtt_ms` reads the same, once the session exists.)
         let (outbox, outbox_rx) = mpsc::channel(OUTBOX_CAPACITY);
         let session = Arc::new(Session {
             peer,
+            epoch: NEXT_EPOCH.fetch_add(1, Ordering::Relaxed),
             dialer,
             conn,
+            ring_command: Default::default(),
             outbox,
             pending: Mutex::new(HashMap::new()),
             next_id: AtomicU64::new(1),
             rtt_ms: AtomicU32::new(initial_rtt),
+            heartbeat_pings: std::sync::atomic::AtomicU64::new(0),
             started: Instant::now(),
             last_rx_ms: AtomicU64::new(0),
             usb_bridge_ports: shared.usb_bridge_ports.clone(),
             usb_peers: shared.usb_peers.clone(),
+            bt_bridge_ports: shared.bt_bridge_ports.clone(),
+            local_nets: shared.local_nets.clone(),
             sent_icons: Default::default(),
             sent_art: Default::default(),
+            notifications_held: Default::default(),
+            proximity_held: Default::default(),
+            registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),
         });
 
@@ -232,22 +418,37 @@ impl Session {
         let s = session.clone();
         tokio::spawn(async move {
             let cancel = s.cancel.clone();
-            tokio::select! {
-                _ = cancel.cancelled() => {}
-                _ = writer(send, outbox_rx) => {}
-                _ = reader(&s, recv, &weak) => {}
-                _ = heartbeat(&s, &weak) => {}
-                _ = streams(&s, &weak) => {}
-                _ = datagrams(&s, &weak) => {}
-                _ = s.conn.closed() => {}
+            // Ends the session however this task ends: normally, or by a panic in one of
+            // its parts, which would otherwise leave a dead session registered as live.
+            let mut end = SessionEnd { session: Some(s.clone()), on_end: Some(on_end), finished: false };
+            let started = tokio::select! {
+                _ = s.registered.notified() => true,
+                _ = cancel.cancelled() => false,
+                _ = s.conn.closed() => false,
+            };
+            if started {
+                tokio::select! {
+                    _ = cancel.cancelled() => {}
+                    _ = writer(send, outbox_rx) => {}
+                    _ = reader(&s, recv, &weak) => {}
+                    _ = heartbeat(&s, &weak) => {}
+                    _ = streams(&s, &weak) => {}
+                    _ = datagrams(&s, &weak) => {}
+                    _ = s.conn.closed() => {}
+                }
             }
-            cancel.cancel();
-            // Fail any requests still waiting for a reply.
-            s.pending.lock().unwrap_or_else(|e| e.into_inner()).clear();
-            tracing::debug!(peer = %s.peer.short(), "session ended");
-            on_end(s);
+            end.finished = true;
         });
         session
+    }
+
+    /// Lets the session run, once the node has registered it and said the
+    /// peer is online. The peer's side may have registered first and already
+    /// be sending what it sends on connect; handled earlier, those events
+    /// would come before the `LinkChanged` that says the peer is online, and
+    /// an app waiting for that would miss them.
+    pub(crate) fn start(&self) {
+        self.registered.notify_one();
     }
 
     pub fn rtt_ms(&self) -> u32 {
@@ -266,24 +467,110 @@ impl Session {
         self.last_rx_ms.load(Ordering::Relaxed) > since_ms
     }
 
-    fn is_usb_addr(&self, addr: &std::net::SocketAddr) -> bool {
+    fn is_tunnel_addr(&self, addr: &std::net::SocketAddr) -> bool {
         addr.ip().to_canonical().is_loopback()
-            && self.usb_bridge_ports.lock().unwrap_or_else(|e| e.into_inner()).contains(&addr.port())
+            && self.usb_bridge_ports.lock().unwrap_or_else(|e| e.into_inner()).get(&addr.port())
+                == Some(&self.peer)
     }
 
+    fn is_bt_addr(&self, addr: &std::net::SocketAddr) -> bool {
+        self.is_tunnel_addr(addr)
+            && self.bt_bridge_ports.lock().unwrap_or_else(|e| e.into_inner()).contains(&addr.port())
+    }
+
+    pub(crate) fn is_usb_addr(&self, addr: &std::net::SocketAddr) -> bool {
+        self.is_tunnel_addr(addr) && !self.is_bt_addr(addr)
+    }
+
+    /// A tunnel over a USB cable (a Bluetooth link doesn't count).
     fn has_usb_tunnel(&self) -> bool {
-        self.usb_peers.lock().unwrap_or_else(|e| e.into_inner()).contains_key(&self.peer)
+        let tunnel =
+            self.usb_peers.lock().unwrap_or_else(|e| e.into_inner()).get(&self.peer).map(|(a, _)| a.port());
+        tunnel.is_some_and(|port| {
+            !self.bt_bridge_ports.lock().unwrap_or_else(|e| e.into_inner()).contains(&port)
+        })
     }
 
-    /// The path the connection currently uses.
-    pub fn path(&self) -> ConnectionPath {
+    /// Ends the USB tunnel to this peer, if it has one, so the watcher opens a new one.
+    pub(crate) fn recycle_usb_tunnel(&self) {
+        if !self.has_usb_tunnel() {
+            return;
+        }
+        let token =
+            self.usb_peers.lock().unwrap_or_else(|e| e.into_inner()).get(&self.peer).map(|(_, t)| t.clone());
+        if let Some(token) = token {
+            tracing::info!(peer = %self.peer.short(), "closing the USB tunnel of a dead session");
+            token.cancel();
+        }
+    }
+
+    pub(crate) fn uses_usb_bridge_port(&self, port: u16) -> bool {
+        self.usb_peers
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&self.peer)
+            .is_some_and(|(addr, _)| addr.port() == port)
+            || self.conn.paths().iter().any(|p| {
+                matches!(
+                    p.remote_addr(),
+                    iroh::TransportAddr::Ip(addr) if addr.port() == port && self.is_tunnel_addr(addr)
+                )
+            })
+    }
+
+    pub(crate) fn relay_url(&self) -> Option<iroh::RelayUrl> {
         if self.has_usb_tunnel() {
+            return None;
+        }
+        let paths = self.conn.paths();
+        let path = paths.iter().find(|p| p.is_selected()).or_else(|| paths.iter().next())?;
+        match path.remote_addr() {
+            iroh::TransportAddr::Relay(url) => Some(url.clone()),
+            _ => None,
+        }
+    }
+
+    /// Whether the connection runs over Bluetooth now: only light messages,
+    /// no streams and no datagrams.
+    pub fn on_bluetooth(&self) -> bool {
+        // Asked for every stream and datagram: no need to tell a USB network from the LAN.
+        self.classify(false) == ConnectionPath::Bluetooth
+    }
+
+    /// The path the connection currently uses. With the USB tunnel up it's
+    /// USB, unless QUIC picked the phone's USB tethering over it (#726).
+    pub fn path(&self) -> ConnectionPath {
+        self.classify(true)
+    }
+
+    /// Whether `addr`, a path's remote address, is reached over one of this
+    /// device's USB network adapters (the phone's USB tethering).
+    fn on_usb_network(&self, addr: &iroh::TransportAddr) -> bool {
+        matches!(addr, iroh::TransportAddr::Ip(addr) if self.local_nets.on_usb_network(*addr))
+    }
+
+    /// [`Session::path`]; `usb_network` false reads a USB network as the LAN.
+    fn classify(&self, usb_network: bool) -> ConnectionPath {
+        if self.has_usb_tunnel() {
+            if usb_network
+                && self
+                    .conn
+                    .paths()
+                    .iter()
+                    .find(|p| p.is_selected())
+                    .is_some_and(|p| self.on_usb_network(p.remote_addr()))
+            {
+                return ConnectionPath::UsbNetwork;
+            }
             return ConnectionPath::Usb;
         }
         let paths = self.conn.paths();
         let selected = paths.iter().find(|p| p.is_selected()).or_else(|| paths.iter().next());
         match selected {
             Some(p) if p.is_relay() => ConnectionPath::Relay,
+            Some(p) if matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_bt_addr(addr)) => {
+                ConnectionPath::Bluetooth
+            }
             Some(p) if matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_usb_addr(addr)) => {
                 ConnectionPath::Usb
             }
@@ -292,11 +579,57 @@ impl Session {
                     |p| matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_usb_addr(addr)),
                 ) {
                     ConnectionPath::Usb
+                } else if selected.is_none()
+                    && paths.iter().any(
+                        |p| matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_bt_addr(addr)),
+                    )
+                {
+                    ConnectionPath::Bluetooth
+                } else if usb_network && selected.is_some_and(|p| self.on_usb_network(p.remote_addr())) {
+                    ConnectionPath::UsbNetwork
                 } else {
                     ConnectionPath::Lan
                 }
             }
         }
+    }
+
+    /// The address of the path the connection uses now, when that's a direct IP path
+    /// (not a relay, not the USB tunnel). `None` while no path is selected.
+    pub(crate) fn selected_direct_addr(&self) -> Option<std::net::SocketAddr> {
+        self.selected_ip_path().filter(|(_, usb)| !usb).map(|(addr, _)| addr)
+    }
+
+    /// Waits, up to `max`, until iroh has selected a path for the connection. For a
+    /// moment after it opens, and after the path in use is dropped, none is, and a
+    /// check of the path in use ([`crate::unlock::on_local_network`]) would take that
+    /// moment for "not on this network".
+    pub(crate) async fn wait_for_selected_path(&self, max: Duration) {
+        use n0_future::StreamExt;
+        if self.has_usb_tunnel() {
+            return;
+        }
+        let mut snapshots = self.conn.paths_stream();
+        let _ = tokio::time::timeout(max, async {
+            while let Some(paths) = snapshots.next().await {
+                if paths.iter().any(|p| p.is_selected()) {
+                    return;
+                }
+            }
+        })
+        .await;
+    }
+
+    /// The selected direct address and whether it belongs to this peer's USB bridge.
+    pub(crate) fn selected_ip_path(&self) -> Option<(std::net::SocketAddr, bool)> {
+        let paths = self.conn.paths();
+        let selected = paths.iter().find(|p| p.is_selected())?;
+        let addr = direct_ip_addr(selected.remote_addr())?;
+        Some((addr, self.is_usb_addr(&addr)))
+    }
+
+    pub(crate) fn path_events(&self) -> PathEventStream {
+        self.conn.path_events()
     }
 
     /// The peer's direct IP addresses currently in use, for reconnecting later.
@@ -317,8 +650,19 @@ impl Session {
         self.sent_icons.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    pub(crate) fn sent_art(&self) -> std::sync::MutexGuard<'_, std::collections::HashSet<String>> {
-        self.sent_art.lock().unwrap_or_else(|e| e.into_inner())
+    /// Whether notifications are held for this peer: by the PC's own word
+    /// (`notify.hold`), or by this phone while it's away from the PC. Each
+    /// is released on its own; only when neither holds does anything go.
+    pub(crate) fn notifications_held(&self) -> bool {
+        self.notifications_held.load(Ordering::Relaxed) || self.proximity_held.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn hold_for_proximity(&self, held: bool) {
+        self.proximity_held.store(held, Ordering::Relaxed);
+    }
+
+    pub(crate) fn hold_notifications(&self, held: bool) {
+        self.notifications_held.store(held, Ordering::Relaxed);
     }
 
     pub fn is_alive(&self) -> bool {
@@ -327,16 +671,25 @@ impl Session {
 
     /// Sends a QUIC datagram (protocol v0 §4).
     pub fn send_datagram(&self, data: bytes::Bytes) -> Result<()> {
+        if self.on_bluetooth() {
+            return Err(Error::Unsupported);
+        }
         self.conn.send_datagram(data).map_err(crate::error::net)
     }
 
     /// Opens a bidirectional stream on the session connection.
     pub async fn open_bi(&self) -> Result<(SendStream, RecvStream)> {
+        if self.on_bluetooth() {
+            return Err(Error::Unsupported);
+        }
         self.conn.open_bi().await.map_err(crate::error::net)
     }
 
     /// Queues a one-way message.
     pub async fn send(&self, env: Envelope) -> Result<()> {
+        if env.re.is_none() && self.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
+            return Err(Error::Unsupported);
+        }
         self.outbox.send(env).await.map_err(|_| Error::Offline)
     }
 
@@ -365,13 +718,17 @@ impl Session {
     /// sent. A request that went out may have run on the peer even if no
     /// reply came back, so only an unsent one is safe to send again.
     pub async fn request_tracked(&self, env: Envelope, timeout: Duration) -> (Result<Envelope>, bool) {
+        if self.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
+            return (Err(Error::Unsupported), false);
+        }
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = oneshot::channel();
         self.pending.lock().unwrap_or_else(|e| e.into_inner()).insert(id, tx);
-        let mut sent = false;
+        let cancel_unlock = matches!(env.t.as_str(), types::LINUX_UNLOCK_ENROLL | types::LINUX_UNLOCK_SIGN);
+        let mut pending = PendingReply { session: self, id, sent: false, cancel_unlock };
         let result = match tokio::time::timeout(timeout, async {
             self.send(env.with_id(id)).await?;
-            sent = true;
+            pending.sent = true;
             rx.await.map_err(|_| Error::Offline)
         })
         .await
@@ -379,8 +736,7 @@ impl Session {
             Ok(inner) => inner,
             Err(_) => Err(Error::Timeout),
         };
-        self.pending.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
-        (result, sent)
+        (result, pending.sent)
     }
 
     /// Closes the connection with an application code.
@@ -389,27 +745,39 @@ impl Session {
         self.cancel.cancel();
     }
 
-    fn complete(&self, env: Envelope) -> bool {
-        let Some(re) = env.re else { return false };
+    fn complete(&self, env: Envelope) -> std::result::Result<(), Envelope> {
+        let Some(re) = env.re else { return Err(env) };
         match self.pending.lock().unwrap_or_else(|e| e.into_inner()).remove(&re) {
             Some(tx) => {
                 let _ = tx.send(env);
-                true
+                Ok(())
             }
-            None => false,
+            None => Err(env),
         }
     }
 }
 
 /// Whether `mac` is the Wake-on-LAN address of a PC paired with this device.
-fn is_known_wake_mac(shared: &Shared, mac: &[u8; 6]) -> bool {
+/// 16-bit PCM the player can take: a sane rate, mono or stereo, and whole
+/// frames. A rate or layout out of range would play at the wrong speed, and
+/// a ragged length makes a misaligned write to the audio device.
+fn pcm_frame_ok(sample_rate: u32, channels: u8, len: usize) -> bool {
+    (8_000..=96_000).contains(&sample_rate)
+        && (1..=2).contains(&channels)
+        && len > 0
+        && len.is_multiple_of(2 * usize::from(channels))
+}
+
+/// The wake info a paired PC gave with `mac` among its addresses, if any.
+fn known_wake_info(shared: &Shared, mac: &[u8; 6]) -> Option<nectarlink_protocol::messages::PcWakeInfo> {
     let mac = nectarlink_protocol::messages::format_mac(mac);
     shared
         .store
         .list_peers()
         .unwrap_or_default()
-        .iter()
-        .any(|p| p.wake_info.as_ref().is_some_and(|w| w.macs.iter().any(|m| m.eq_ignore_ascii_case(&mac))))
+        .into_iter()
+        .filter_map(|p| p.wake_info)
+        .find(|w| w.macs.iter().any(|m| m.eq_ignore_ascii_case(&mac)))
 }
 
 /// The control stream goes out before media streams ([`crate::mirror`]):
@@ -420,26 +788,84 @@ const _: () = assert!(
     CONTROL_PRIORITY > crate::mirror::AUDIO_PRIORITY && CONTROL_PRIORITY > crate::mirror::VIDEO_PRIORITY
 );
 
+/// Control-stream buffers are reused from frame to frame. One that grew past
+/// this for a large message (a notification with a big icon, a long file
+/// offer) is let go, so a session doesn't keep up to 1 MiB pinned.
+const FRAME_SCRATCH_SHRINK_CAP: usize = 64 * 1024;
+const FRAME_SCRATCH_INIT_CAP: usize = 4096;
+
 async fn writer(mut send: SendStream, mut outbox: mpsc::Receiver<Envelope>) {
     let _ = send.set_priority(CONTROL_PRIORITY);
+    let mut buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     while let Some(env) = outbox.recv().await {
-        if let Err(e) = write_frame(&mut send, &env.to_cbor()).await {
+        if let Some(start) = encode_outgoing_into(&env, &mut buf)
+            && let Err(e) = send.write_all(&buf[start..]).await
+        {
             tracing::debug!(error = %e, "control stream write failed");
             return;
+        }
+        if buf.capacity() > FRAME_SCRATCH_SHRINK_CAP {
+            buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
         }
     }
     let _ = send.finish();
 }
 
-async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shared>) {
+/// Puts the frame that goes out for `env` into `buf` and returns where in
+/// `buf` it starts. One too large for a frame would be refused before a byte
+/// is written, and ending the writer for it would drop the whole session:
+/// it's left out instead (`None`), and a reply becomes an error the asker
+/// hears at once.
+fn encode_outgoing_into(env: &Envelope, buf: &mut Vec<u8>) -> Option<usize> {
+    if let Some(start) = frame_in_place(env, buf) {
+        return Some(start);
+    }
+    let size = buf.len() - MAX_FRAME_PREFIX_LEN;
+    tracing::warn!(t = %env.t, size, "a message too large to send was left out");
+    let reply = Envelope::error(ErrorCode::FrameTooLarge, "the answer is too large").reply_to(Some(env.re?));
+    frame_in_place(&reply, buf)
+}
+
+/// Writes `env` into `buf` behind room for the longest length prefix, then
+/// writes its prefix just in front of it, so the frame goes out in one write.
+/// Returns where the frame starts, or `None` if it's too large for a frame.
+fn frame_in_place(env: &Envelope, buf: &mut Vec<u8>) -> Option<usize> {
+    buf.clear();
+    buf.resize(MAX_FRAME_PREFIX_LEN, 0);
+    env.write_cbor(buf);
+    let mut prefix = [0u8; MAX_FRAME_PREFIX_LEN];
+    let prefix_len = encode_frame_prefix(buf.len() - MAX_FRAME_PREFIX_LEN, &mut prefix).ok()?;
+    let start = MAX_FRAME_PREFIX_LEN - prefix_len;
+    buf[start..MAX_FRAME_PREFIX_LEN].copy_from_slice(&prefix[..prefix_len]);
+    Some(start)
+}
+
+/// The payload of the frame that goes out for `env`.
+#[cfg(test)]
+fn outgoing_frame(env: &Envelope) -> Option<Vec<u8>> {
+    let mut buf = Vec::new();
+    let start = encode_outgoing_into(env, &mut buf)?;
+    let (payload, used) = nectarlink_protocol::decode_frame(&buf[start..]).ok()??;
+    assert_eq!(start + used, buf.len(), "exactly one frame");
+    Some(payload.to_vec())
+}
+
+fn direct_ip_addr(addr: &iroh::TransportAddr) -> Option<std::net::SocketAddr> {
+    match addr {
+        iroh::TransportAddr::Ip(addr) => Some(*addr),
+        _ => None,
+    }
+}
+
+async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>) {
     let background = Arc::new(tokio::sync::Semaphore::new(MAX_BACKGROUND_RPCS));
+    let unlock_cleanup = Arc::new(tokio::sync::Semaphore::new(1));
+    let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
+    let mut frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     loop {
-        let frame = match read_frame(&mut recv).await {
-            Ok(Some(frame)) => {
-                session.touch_rx();
-                frame
-            }
-            Ok(None) => return,
+        match read_frame_buf(&mut recv, &mut frame).await {
+            Ok(true) => session.touch_rx(),
+            Ok(false) => return,
             Err(ProtocolError::FrameTooLarge(len)) => {
                 tracing::warn!(peer = %session.peer.short(), len, "peer sent an oversized frame");
                 session.close(ErrorCode::FrameTooLarge.close_code(), b"frame too large");
@@ -450,21 +876,46 @@ async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shar
                 return;
             }
         };
-        let env = match Envelope::from_cbor(&frame) {
+        let decoded = Envelope::from_cbor(&frame);
+        if frame.capacity() > FRAME_SCRATCH_SHRINK_CAP {
+            frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
+        }
+        let env = match decoded {
             Ok(env) => env,
             Err(e) => {
                 tracing::warn!(peer = %session.peer.short(), error = %e, "dropping malformed message");
                 continue;
             }
         };
-        if env.re.is_some() && session.complete(env.clone()) {
+        let env = if env.re.is_some() {
+            match session.complete(env) {
+                Ok(()) => continue,
+                Err(env) => env,
+            }
+        } else {
+            env
+        };
+        let Some(shared) = shared.upgrade() else { return };
+        if session.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
+            tracing::debug!(peer = %session.peer.short(), t = %env.t, "not over Bluetooth");
+            if env.id.is_some() {
+                let reply = Envelope::error(ErrorCode::Unsupported, "not over Bluetooth");
+                let _ = session.send(reply.reply_to(env.id)).await;
+            }
             continue;
         }
-        let Some(shared) = shared.upgrade() else { return };
-        if is_background_rpc(&env.t) {
+        if is_background_rpc(&env.t) || (asks_when_unsure(&env.t) && shared.proximity_may_ask(&session.peer))
+        {
             // Waiting for a slot would hold up heartbeats behind slow
             // requests, so past the limit a request is turned away instead.
-            let Ok(permit) = background.clone().try_acquire_owned() else {
+            // An opt-out must reach the phone even when unrelated background requests are full.
+            let permits =
+                if env.t == types::LINUX_UNLOCK_FORGET && matches!(env.body(), Ok(LinuxUnlockForget::All)) {
+                    &unlock_cleanup
+                } else {
+                    &background
+                };
+            let Ok(permit) = permits.clone().try_acquire_owned() else {
                 tracing::warn!(peer = %session.peer.short(), t = %env.t, "too many requests at once");
                 if env.id.is_some() {
                     let reply = Envelope::error(ErrorCode::Busy, "too many requests at once");
@@ -472,14 +923,21 @@ async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shar
                 }
                 continue;
             };
+            let unlock = match crate::linux_unlock::prepare_background(&shared, session, &env) {
+                Ok(unlock) => unlock,
+                Err(reply) => {
+                    let _ = session.send(reply.reply_to(env.id)).await;
+                    continue;
+                }
+            };
             let session = session.clone();
             tokio::spawn(async move {
-                if let Err(e) = handle(&shared, &session, env).await {
+                if let Err(e) = handle(&shared, &session, env, unlock).await {
                     tracing::warn!(peer = %session.peer.short(), error = %e, "failed to handle message");
                 }
                 drop(permit);
             });
-        } else if let Err(e) = handle(&shared, session, env).await {
+        } else if let Err(e) = handle(&shared, session, env, None).await {
             tracing::warn!(peer = %session.peer.short(), error = %e, "failed to handle message");
         }
     }
@@ -490,11 +948,17 @@ async fn reader(session: &Arc<Session>, mut recv: RecvStream, shared: &Weak<Shar
 /// stream (heartbeats, and other messages). Ones whose order matters
 /// (clipboard, media and call commands: pause after play, unmute after
 /// mute) stay in order on the stream.
+/// Requests that stay in order on the stream, but wait for the phone's owner
+/// ("Allow once?", #862) while the phone can't tell if it's near its PC, and
+/// then run beside it like [`is_background_rpc`].
+fn asks_when_unsure(t: &str) -> bool {
+    matches!(t, types::MIC_START | types::PHOTOS_DELETE | types::PHONE_TOGGLE_SET)
+}
+
 fn is_background_rpc(t: &str) -> bool {
     matches!(
         t,
-        types::DEVICE_RING
-            | types::NOTIFY_DISMISS
+        types::NOTIFY_DISMISS
             | types::NOTIFY_ACTION
             | types::PC_POWER
             | types::LINK_OPEN
@@ -510,17 +974,33 @@ fn is_background_rpc(t: &str) -> bool {
             | types::SMS_PART
             | types::MIRROR_START
             | types::MIRROR_APPS
+            // The phone waits up to 8 s for the app to be gone.
+            | types::MIRROR_APP_UNINSTALL
+            // The phone runs a command and checks it worked.
+            | types::MIRROR_APP_MANAGE
             | types::WEBCAM_START
             | types::CAMERA_CAPTURE_REQUEST
             | types::STORAGE_LIST
             | types::STORAGE_MKDIR
             | types::STORAGE_RENAME
             | types::STORAGE_DELETE
+            | types::WAKE_RELAY
+            // The phone's owner answers a biometric prompt.
+            | types::UNLOCK_ENROLL
+            | types::UNLOCK_REQUEST
+            | types::LINUX_UNLOCK_ENROLL
+            | types::LINUX_UNLOCK_SIGN
+            | types::LINUX_UNLOCK_FORGET
     )
 }
 
 /// Handles one incoming message that isn't a reply.
-async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: Envelope) -> Result<()> {
+async fn handle(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    env: Envelope,
+    unlock: Option<crate::linux_unlock::Incoming>,
+) -> Result<()> {
     let peer = session.peer;
     match env.t.as_str() {
         types::PING => {
@@ -564,76 +1044,113 @@ async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: Envelope) -> 
             if let Some(power) = power {
                 shared.emit(NodeEvent::PeerPowerChanged { device: peer, power });
             }
+            if let Some(allows) = update.allows {
+                shared.peer_allows_changed(&peer, allows);
+            }
             shared.refresh_capabilities(&peer);
             if had_caps {
                 shared.send_toggles_state(session).await;
             }
         }
+        types::PERM_ASK => {
+            let ask: PermAsk = env.body()?;
+            // Only a device that offers it handles it, and only well-formed asks.
+            if shared.we_offer(PermAsk::CAP) && ask.is_valid() {
+                shared.emit(NodeEvent::PermissionAsked { device: peer, what: ask.what });
+            } else {
+                tracing::debug!(peer = %peer.short(), "ignored a permission ask");
+            }
+        }
         types::DEVICE_RING => {
             let ring: Ring = env.body()?;
-            let platform = shared.platform.clone();
-            let on = ring.on;
-            let _ = tokio::task::spawn_blocking(move || {
-                if on {
-                    platform.start_ringing();
-                } else {
-                    platform.stop_ringing();
-                }
-            })
-            .await;
-            shared.emit(NodeEvent::Ring { device: peer, on: ring.on });
+            shared.receive_ring(session, ring).await;
             session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
+        }
+        types::DEVICE_RING_STOPPED => {
+            let stopped: RingStopped = env.body()?;
+            shared.clear_remote_ring(peer, Some(stopped.token));
         }
         types::PAIR_REVOKE => {
             tracing::info!(peer = %peer.short(), "peer unpaired this device");
-            shared.forget_peer(&peer).await?;
+            // Forgetting the peer closes this session before its cleanup finishes.
+            // Keep the cleanup alive when closing the session drops the reader.
+            let shared = shared.clone();
+            tokio::spawn(async move { shared.forget_peer(&peer).await })
+                .await
+                .map_err(|err| Error::Internal(err.to_string()))??;
         }
         t if t.starts_with("notify.") && crate::notifications::handle(shared, session, &env).await? => {}
+        t if t.starts_with("chat.") && crate::chat::handle(shared, session, &env).await? => {}
         t if t.starts_with("media.") && crate::media::handle(shared, session, &env).await? => {}
         t if (t.starts_with("pc.") || t.starts_with("link.") || t.starts_with("task."))
             && crate::actions::handle(shared, session, &env).await? => {}
         t if t.starts_with("clip.") && crate::clipboard::handle(shared, session, &env).await? => {}
         t if t.starts_with("photos.") && crate::photos::handle(shared, session, &env).await? => {}
+        t if t.starts_with("call.audio.") && crate::call_audio::handle(shared, session, &env).await? => {}
         t if t.starts_with("call.") && crate::calls::handle(shared, session, &env).await? => {}
         t if t.starts_with("contacts.") && crate::contacts::handle(shared, session, &env).await? => {}
         t if t.starts_with("sms.") && crate::sms::handle(shared, session, &env).await? => {}
-        t if t.starts_with("mirror.") && crate::mirror::handle(shared, session, &env).await? => {}
+        t if (t.starts_with("mirror.") || t.starts_with("pointer."))
+            && crate::mirror::handle(shared, session, &env).await? => {}
         t if t.starts_with("webcam.") && crate::webcam::handle(shared, session, &env).await? => {}
         t if t.starts_with("mic.") && crate::mic::handle(shared, session, &env).await? => {}
+        t if t.starts_with("diag.") && crate::diag_ask::handle(shared, session, &env).await? => {}
         t if t.starts_with("elevated.usb") && crate::elevated_usb::handle(shared, session, &env).await? => {}
         t if t.starts_with("camera.capture.")
             && crate::continuity_camera::handle(shared, session, &env).await? => {}
         t if t.starts_with("remote.") && crate::remote::handle(shared, session, &env).await? => {}
         t if t.starts_with("phone.toggle") && crate::toggles::handle(shared, session, &env).await? => {}
-        t if (t.starts_with("deck.") || t == types::PC_AUDIO_SET)
+        t if t.starts_with("wallpaper.") && crate::wallpaper::handle(shared, session, &env).await? => {}
+        t if (t.starts_with("proximity.") || t == nectarlink_protocol::messages::proximity::BEACON_STATE)
+            && crate::proximity::handle(shared, session, &env).await? => {}
+        t if (t.starts_with("deck.") || t == types::PC_AUDIO_SET || t == types::PC_RADIO_SET)
             && crate::deck::handle(shared, session, &env).await? => {}
         t if t.starts_with("storage.") && crate::storage::handle(shared, session, &env).await? => {}
+        t if t.starts_with("unlock.linux.v1.")
+            && crate::linux_unlock::handle(shared, session, &env, unlock).await? => {}
+        t if t.starts_with("unlock.") && crate::unlock::handle(shared, session, &env).await? => {}
         t if (t == types::FILES_RESUME || t == types::FILES_CANCEL)
             && crate::transfer::handle_control(shared, peer, &env).await? => {}
         types::WAKE_RELAY => {
             let req = env.body::<WakeRelay>().ok();
-            // Only for a PC paired with this device, by an address it gave as its own.
-            let known = req.as_ref().is_some_and(|r| is_known_wake_mac(shared, &r.mac));
-            if let Some(req) = req.filter(|_| known) {
-                let bcast = req.broadcast.as_deref().and_then(|s| s.parse().ok());
-                let _ = wake::send_magic_packet(req.mac, bcast);
-            } else {
+            let shared_clone = shared.clone();
+            let result = tokio::task::spawn_blocking(move || {
+                // Only for a PC paired with this device, by an address it gave as its own.
+                let info = req.as_ref().and_then(|r| known_wake_info(&shared_clone, &r.mac));
+                let (Some(req), Some(info)) = (req, info) else { return Err(ErrorCode::Denied) };
+                // Only to a subnet that PC gave as its own; anything else goes
+                // to this network's broadcast, never to an address a peer picks.
+                let bcast = req
+                    .broadcast
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|b| info.broadcasts.iter().any(|own| own.trim() == *b))
+                    .and_then(|b| b.parse().ok());
+                wake::send_magic_packet(req.mac, bcast).map_err(|_| ErrorCode::Internal)
+            })
+            .await
+            .unwrap_or(Err(ErrorCode::Internal));
+            if matches!(&result, Err(ErrorCode::Denied)) {
                 tracing::debug!(peer = %peer.short(), "refusing to wake an address no paired PC gave");
+            } else if result.is_err() {
+                tracing::debug!("couldn't send Wake-on-LAN packet");
             }
             if env.id.is_some() {
-                let reply = if known {
-                    Envelope::empty(types::OK)
-                } else {
-                    Envelope::error(ErrorCode::Denied, "not a paired PC's wake address")
+                let reply = match result {
+                    Ok(()) => Envelope::empty(types::OK),
+                    Err(ErrorCode::Denied) => {
+                        Envelope::error(ErrorCode::Denied, "not a paired PC's wake address")
+                    }
+                    Err(code) => Envelope::error(code, "couldn't send Wake-on-LAN packet"),
                 };
                 session.send(reply.reply_to(env.id)).await?;
             }
         }
         types::AUDIO_PCM => {
             // A rate or layout out of range would play at the wrong speed: dropped.
-            if let Ok(frame) = env.body::<AudioPcmFrame>()
-                && (8_000..=96_000).contains(&frame.sample_rate)
-                && (1..=2).contains(&frame.channels)
+            if shared.toggle_on(&peer, crate::media::TOGGLE)
+                && let Ok(frame) = env.body::<AudioPcmFrame>()
+                && pcm_frame_ok(frame.sample_rate, frame.channels, frame.pcm.len())
             {
                 shared.emit(NodeEvent::PcAudioFrame {
                     device: peer,
@@ -663,8 +1180,12 @@ const MAX_INCOMING_STREAMS: usize = 32;
 /// Streams the other device opens (file transfers), each handled on its own.
 async fn streams(session: &Arc<Session>, shared: &Weak<Shared>) {
     let limit = Arc::new(tokio::sync::Semaphore::new(MAX_INCOMING_STREAMS));
-    while let Ok((send, recv)) = session.conn.accept_bi().await {
+    while let Ok((mut send, recv)) = session.conn.accept_bi().await {
         session.touch_rx();
+        if session.on_bluetooth() {
+            let _ = send.reset(VarInt::from_u32(ErrorCode::Unsupported.close_code()));
+            continue;
+        }
         let Some(shared) = shared.upgrade() else { return };
         let Ok(permit) = limit.clone().acquire_owned().await else { return };
         let session = session.clone();
@@ -680,12 +1201,17 @@ async fn datagrams(session: &Arc<Session>, shared: &Weak<Shared>) {
         match session.conn.read_datagram().await {
             Ok(bytes) => {
                 session.touch_rx();
+                if session.on_bluetooth() {
+                    continue;
+                }
                 let Some(shared) = shared.upgrade() else { return };
                 if bytes.len() > 10 && &bytes[0..4] == b"NLPA" {
                     let sample_rate = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
                     let channels = bytes[8];
                     let pcm = bytes[10..].to_vec();
-                    if sample_rate > 0 && channels > 0 && !pcm.is_empty() {
+                    if shared.toggle_on(&session.peer, crate::media::TOGGLE)
+                        && pcm_frame_ok(sample_rate, channels, pcm.len())
+                    {
                         shared.emit(NodeEvent::PcAudioFrame {
                             device: session.peer,
                             sample_rate,
@@ -711,7 +1237,11 @@ pub(crate) async fn probe_after_network_change(shared: &Arc<Shared>, session: &A
         return;
     }
     if !shared.is_connection_allowed(&session.conn) {
-        tracing::info!(peer = %session.peer.short(), "closing non-LAN session after network change");
+        tracing::info!(
+            peer = %session.peer.short(),
+            paths = %shared.path_kinds(&session.conn),
+            "closing non-LAN session after network change"
+        );
         session.close(CLOSE_NORMAL, b"away mode disabled");
         return;
     }
@@ -725,55 +1255,310 @@ pub(crate) async fn probe_after_network_change(shared: &Arc<Shared>, session: &A
 
 async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
     let started = Instant::now();
-    let mut interval = tokio::time::interval(HEARTBEAT_INTERVAL);
+    let mut interval = tokio::time::interval(EVIDENCE_WINDOW);
     interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let rtt_every = (HEARTBEAT_INTERVAL.as_millis() / EVIDENCE_WINDOW.as_millis()).max(1) as u64;
+    let mut ticks: u64 = 0;
+    let mut last_received = received_bytes(session);
     loop {
         interval.tick().await;
+        ticks += 1;
+        // Every look: a session that moved off the LAN while that isn't
+        // allowed closes, whether or not anything is sent.
         if let Some(shared_arc) = shared.upgrade()
             && !shared_arc.is_connection_allowed(&session.conn)
         {
-            tracing::info!(peer = %session.peer.short(), "closing session on disallowed non-LAN path");
+            tracing::info!(
+                peer = %session.peer.short(),
+                paths = %shared_arc.path_kinds(&session.conn),
+                "closing session on disallowed non-LAN path"
+            );
             session.close(CLOSE_NORMAL, b"away mode disabled");
             return;
         }
-        let sent_at = Instant::now();
-        let ts = sent_at.duration_since(started).as_millis() as u64;
-        let Ok(ping) = Envelope::new(types::PING, &Ping { ts }) else { continue };
-        match session.request(ping, HEARTBEAT_TIMEOUT).await {
-            Ok(reply) if reply.t == types::PONG => {
-                if let Some(shared_arc) = shared.upgrade() {
-                    let rtt = sent_at.elapsed().as_millis().min(u32::MAX as u128) as u32;
-                    let previous = session.rtt_ms.swap(rtt, Ordering::Relaxed);
-                    if previous.abs_diff(rtt) >= 5 {
-                        shared_arc.publish_online(session);
-                    }
-                }
+        let received = received_bytes(session);
+        // The first look checks the new session end to end; after that, the
+        // peer's packets arriving are enough, and only silence is probed.
+        let alive_on_its_own = ticks > 1 && received > last_received;
+        last_received = received;
+        if alive_on_its_own {
+            if ticks.is_multiple_of(rtt_every)
+                && let Some(rtt) = transport_rtt_ms(session)
+            {
+                set_rtt(session, shared, rtt);
             }
-            Ok(_) => {}
-            Err(_) if session.rx_since(sent_at) => {}
-            Err(e) => {
-                // Retry once; if still unreachable and no frames arrived, close.
-                let retry_ts = started.elapsed().as_millis() as u64;
-                let alive = if let Ok(retry_ping) = Envelope::new(types::PING, &Ping { ts: retry_ts }) {
-                    matches!(session.request(retry_ping, HEARTBEAT_RETRY_TIMEOUT).await, Ok(r) if r.t == types::PONG)
-                        || session.rx_since(sent_at)
-                } else {
-                    session.rx_since(sent_at)
-                };
-                if !alive {
-                    tracing::info!(peer = %session.peer.short(), error = %e, "heartbeat timed out; closing dead session");
-                    session.close(CLOSE_NORMAL, b"heartbeat timeout");
-                    return;
-                }
+            continue;
+        }
+        if !probe(session, shared, started).await {
+            return;
+        }
+        last_received = received_bytes(session);
+    }
+}
+
+/// Pings the peer, and once more if no answer came. Returns false after
+/// closing a session that's gone: no answer and nothing at all arrived.
+async fn probe(session: &Arc<Session>, shared: &Weak<Shared>, started: Instant) -> bool {
+    let sent_at = Instant::now();
+    let received = received_bytes(session);
+    let ts = sent_at.duration_since(started).as_millis() as u64;
+    let Ok(ping) = Envelope::new(types::PING, &Ping { ts }) else { return true };
+    session.heartbeat_pings.fetch_add(1, Ordering::Relaxed);
+    match session.request(ping, HEARTBEAT_TIMEOUT).await {
+        Ok(reply) if reply.t == types::PONG => {
+            let rtt = sent_at.elapsed().as_millis().min(u32::MAX as u128) as u32;
+            set_rtt(session, shared, rtt);
+            true
+        }
+        Ok(_) => true,
+        Err(_) if session.rx_since(sent_at) => true,
+        // No answer, but the peer's packets are arriving: a slow link is full
+        // of what's being sent, and the answer is queued behind it.
+        Err(_) if received_bytes(session) > received => true,
+        Err(e) => {
+            // Retry once; if still unreachable and no frames arrived, close.
+            let retry_ts = started.elapsed().as_millis() as u64;
+            let alive = if let Ok(retry_ping) = Envelope::new(types::PING, &Ping { ts: retry_ts }) {
+                matches!(session.request(retry_ping, HEARTBEAT_RETRY_TIMEOUT).await, Ok(r) if r.t == types::PONG)
+                    || session.rx_since(sent_at)
+            } else {
+                session.rx_since(sent_at)
+            };
+            if !alive && received_bytes(session) <= received {
+                tracing::info!(peer = %session.peer.short(), error = %e, "heartbeat timed out; closing dead session");
+                session.close(CLOSE_NORMAL, b"heartbeat timeout");
+                // A session that died over a cable usually died with the tunnel (adb's
+                // forward stalled, the phone's app was frozen). Nothing is sent through
+                // it once the session is gone, so its silence check never fires and the
+                // reconnect keeps dialing into it: close it so a fresh one is opened.
+                session.recycle_usb_tunnel();
+                return false;
             }
+            true
         }
     }
 }
 
+/// Keeps the round-trip time, and tells the app when it moved by 5 ms or more.
+fn set_rtt(session: &Arc<Session>, shared: &Weak<Shared>, rtt: u32) {
+    let previous = session.rtt_ms.swap(rtt, Ordering::Relaxed);
+    if previous.abs_diff(rtt) >= 5
+        && let Some(shared_arc) = shared.upgrade()
+    {
+        shared_arc.publish_online(session);
+    }
+}
+
+/// QUIC's smoothed round-trip time on the path in use, end to end over the
+/// relay too, refreshed by every acknowledgement (keepalives included).
+fn transport_rtt_ms(session: &Session) -> Option<u32> {
+    session
+        .conn
+        .paths()
+        .iter()
+        .find(|p| p.is_selected())
+        .map(|p| p.rtt().as_millis().min(u128::from(u32::MAX)) as u32)
+}
+
+/// All that has arrived on this connection, acknowledgements included:
+/// nothing does from a peer that's gone.
+fn received_bytes(session: &Session) -> u64 {
+    session.conn.stats().udp_rx.bytes
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{is_lan_ip, is_lan_peer_ip, is_same_ipv6_subnet, is_tailnet_ip};
+    use super::{
+        Gateway, address_kind, asks_when_unsure, encode_outgoing_into, gateway_at, is_background_rpc,
+        is_current_gateway, is_lan_ip, is_lan_peer_ip, is_on_own_link, is_private_lan_ip,
+        is_same_ipv6_subnet, is_same_subnet, is_tailnet_ip, outgoing_frame, pcm_frame_ok,
+    };
     use std::net::{IpAddr, Ipv6Addr, SocketAddr};
+
+    #[test]
+    fn a_relay_address_is_not_a_direct_path_for_phone_unlock() {
+        let relay = iroh::TransportAddr::Relay("https://relay.example/".parse().unwrap());
+        assert_eq!(super::direct_ip_addr(&relay), None);
+    }
+
+    #[test]
+    fn private_lan_ip_leaves_out_tailnet_cgnat_and_wan() {
+        for ok in [
+            "127.0.0.1",
+            "10.1.2.3",
+            "172.16.0.9",
+            "192.168.1.20",
+            "169.254.3.4",
+            "::1",
+            "fe80::1",
+            "fd00::5",
+        ] {
+            assert!(is_private_lan_ip(ok.parse().unwrap()), "expected {ok} to be private");
+        }
+        for no in [
+            "100.64.0.1",
+            "100.100.100.100",
+            "100.127.255.254",
+            "fd7a:115c:a1e0::1",
+            "8.8.8.8",
+            "2001:4860::8888",
+            "::ffff:100.64.0.1",
+        ] {
+            assert!(!is_private_lan_ip(no.parse().unwrap()), "expected {no} not to be private");
+        }
+        assert!(is_private_lan_ip("::ffff:192.168.1.2".parse().unwrap()));
+    }
+
+    #[test]
+    fn frames_built_in_place_match_encode_frame_up_to_the_limit() {
+        use nectarlink_protocol::{
+            Envelope, ErrorCode, MAX_FRAME_LEN, decode_frame, encode_frame,
+            messages::{ErrorBody, types},
+        };
+        let message = |len: usize| Envelope::new(types::NOTIFY_POSTED, &"x".repeat(len)).unwrap().with_id(3);
+        // A text body takes a 5-byte head past 65,535 bytes, and 1 byte when empty.
+        let at_limit = MAX_FRAME_LEN - (message(0).to_cbor().len() - 1 + 5);
+        assert_eq!(message(at_limit).to_cbor().len(), MAX_FRAME_LEN);
+        let mut buf = Vec::new();
+        for len in [0usize, 100, 16_000, 70_000, at_limit] {
+            let env = message(len);
+            let start = encode_outgoing_into(&env, &mut buf).expect("it fits");
+            assert_eq!(&buf[start..], &encode_frame(&env.to_cbor()).unwrap()[..], "len {len}");
+        }
+        // One byte more is left out, or answered with an error if it was a reply.
+        assert_eq!(encode_outgoing_into(&message(at_limit + 1), &mut buf), None);
+        let start = encode_outgoing_into(&message(at_limit + 1).reply_to(Some(9)), &mut buf)
+            .expect("an error in its place");
+        let (payload, used) = decode_frame(&buf[start..]).unwrap().unwrap();
+        assert_eq!(start + used, buf.len());
+        let error = Envelope::from_cbor(payload).unwrap();
+        assert_eq!((error.t.as_str(), error.re), (types::ERROR, Some(9)));
+        assert_eq!(error.body::<ErrorBody>().unwrap().code, ErrorCode::FrameTooLarge);
+    }
+
+    #[test]
+    fn a_message_too_large_to_send_fails_alone() {
+        use nectarlink_protocol::{Envelope, ErrorCode, messages::types};
+        let small = Envelope::empty(types::OK).reply_to(Some(4));
+        assert_eq!(outgoing_frame(&small), Some(small.to_cbor()));
+        let huge = Envelope::new(types::NOTIFY_POSTED, &"x".repeat(2 << 20)).unwrap();
+        assert_eq!(outgoing_frame(&huge), None, "left out");
+        let reply = outgoing_frame(&huge.clone().reply_to(Some(7))).expect("an error in its place");
+        let error = Envelope::from_cbor(&reply).unwrap();
+        assert_eq!((error.t.as_str(), error.re), (types::ERROR, Some(7)));
+        let body: nectarlink_protocol::messages::ErrorBody = error.body().unwrap();
+        assert_eq!(body.code, ErrorCode::FrameTooLarge);
+    }
+
+    #[test]
+    fn slow_phone_requests_run_beside_the_control_stream() {
+        use nectarlink_protocol::messages::types;
+        for t in
+            [types::MIRROR_APPS, types::MIRROR_APP_UNINSTALL, types::MIRROR_APP_MANAGE, types::UNLOCK_REQUEST]
+        {
+            assert!(is_background_rpc(t), "{t}");
+        }
+        // Order matters for these.
+        for t in [types::PING, types::MEDIA_COMMAND] {
+            assert!(!is_background_rpc(t), "{t}");
+        }
+        // Every request the phone may ask its owner about first ("Allow
+        // once?") runs beside the stream, at least while it would ask.
+        for t in [
+            types::MIRROR_START,
+            types::WEBCAM_START,
+            types::STORAGE_LIST,
+            types::MIC_START,
+            types::PHOTOS_DELETE,
+            types::PHONE_TOGGLE_SET,
+        ] {
+            assert!(is_background_rpc(t) || asks_when_unsure(t), "{t}");
+        }
+        assert!(!asks_when_unsure(types::PING));
+    }
+
+    #[test]
+    fn an_address_inside_this_devices_own_networks_is_on_this_network() {
+        let ip = |s: &str| -> IpAddr { s.parse().unwrap() };
+        let net = |s: &str| -> netdev::ipnet::IpNet { s.parse().unwrap() };
+        let own = [
+            net("2401:4900:1c3a:7d10::25/64"),
+            net("fe80::1/64"),
+            net("192.168.1.5/24"),
+            net("134.136.20.15/22"),
+        ];
+        // The phone's (temporary) IPv6 address on the same router.
+        assert!(is_on_own_link(ip("2401:4900:1c3a:7d10:9f3e:21aa:4b0c:77d2"), &own));
+        // The phone on mobile data: the carrier gives it another prefix.
+        assert!(!is_on_own_link(ip("2401:4900:51c2:88e1::1"), &own));
+        assert!(!is_on_own_link(ip("2401:4900:1c3a:7d11::9"), &own));
+        // A network numbered from a public IPv4 range, with its real prefix (#774).
+        assert!(is_on_own_link(ip("134.136.22.88"), &own));
+        assert!(!is_on_own_link(ip("134.136.24.88"), &own));
+        assert!(!is_on_own_link(ip("49.36.10.2"), &own));
+        assert!(is_on_own_link(ip("::ffff:134.136.21.3"), &own));
+        // Odd addresses never match.
+        assert!(!is_on_own_link(ip("::1"), &own));
+        assert!(!is_on_own_link(ip("ff02::1"), &own));
+        assert!(!is_on_own_link(ip("255.255.255.255"), &own));
+        assert!(!is_on_own_link(ip("224.0.0.251"), &own));
+        // Implausibly wide prefixes (a VPN's) don't make the internet local.
+        assert!(!is_on_own_link(ip("8.8.8.8"), &[net("10.2.0.2/1")]));
+        assert!(!is_on_own_link(ip("2a00::1"), &[net("2a00::5/16")]));
+    }
+
+    /// A PC on the phone's hotspot: the phone is its router, at its hotspot
+    /// address, and its mobile addresses (CLAT's 192.0.0.4, the carrier's
+    /// IPv6) are reached through it too (#945).
+    #[test]
+    fn a_peer_found_at_the_default_gateway_stays_this_devices_router_only_on_that_network() {
+        let ip = |s: &str| -> IpAddr { s.parse().unwrap() };
+        let hotspot = [
+            Gateway { ip: ip("192.168.43.1"), mac: [0x2a, 1, 2, 3, 4, 5] },
+            Gateway { ip: ip("fe80::28:1ff:fe02:304"), mac: [0x2a, 1, 2, 3, 4, 5] },
+        ];
+        // Found at the hotspot address, as IPv4 or IPv4-mapped; the mobile ones aren't routers.
+        let seen = gateway_at(ip("192.168.43.1"), &hotspot).expect("the phone is the router");
+        assert_eq!(gateway_at(ip("::ffff:192.168.43.1"), &hotspot), Some(seen));
+        assert_eq!(gateway_at(ip("192.0.0.4"), &hotspot), None);
+        assert_eq!(gateway_at(ip("2409:4060:2e8a:51c4::1a"), &hotspot), None);
+        assert!(is_current_gateway(&seen, &hotspot));
+
+        // Another network whose router has the same address isn't the phone.
+        let other_router = [Gateway { ip: ip("192.168.43.1"), mac: [0x70, 9, 8, 7, 6, 5] }];
+        assert!(!is_current_gateway(&seen, &other_router));
+        // Off the hotspot, at home: no longer its router.
+        let home = [Gateway { ip: ip("192.168.1.1"), mac: [0x70, 9, 8, 7, 6, 5] }];
+        assert!(!is_current_gateway(&seen, &home));
+        assert!(!is_current_gateway(&seen, &[]));
+        // A link-layer address the OS didn't resolve compares by address alone.
+        let unresolved = [Gateway { ip: ip("192.168.43.1"), mac: [0; 6] }];
+        assert!(is_current_gateway(&seen, &unresolved));
+    }
+
+    #[test]
+    fn address_kinds_say_what_a_path_is_without_the_address() {
+        let kind = |s: &str| address_kind(s.parse().unwrap());
+        assert_eq!(kind("192.168.1.9"), "v4-private");
+        assert_eq!(kind("100.101.102.103"), "v4-tailnet");
+        assert_eq!(kind("49.36.10.2"), "v4-public");
+        assert_eq!(kind("fe80::1"), "v6-link-local");
+        assert_eq!(kind("fd7a:115c:a1e0::1"), "v6-tailnet");
+        assert_eq!(kind("fd00::5"), "v6-ula");
+        assert_eq!(kind("2401:4900:1c3a:7d10::25"), "v6-global");
+        assert_eq!(kind("::ffff:10.0.0.2"), "v4-private");
+    }
+
+    #[test]
+    fn same_subnet_compares_v4_24_and_v6_64() {
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        assert!(is_same_subnet(ip("203.0.113.5"), ip("203.0.113.200")));
+        assert!(!is_same_subnet(ip("203.0.113.5"), ip("203.0.114.5")));
+        assert!(is_same_subnet(ip("2001:db8:1:2::a"), ip("2001:db8:1:2:ffff::1")));
+        assert!(!is_same_subnet(ip("2001:db8:1:2::a"), ip("2001:db8:1:3::a")));
+        assert!(is_same_subnet(ip("::ffff:203.0.113.5"), ip("203.0.113.9")));
+        assert!(!is_same_subnet(ip("203.0.113.5"), ip("2001:db8::1")));
+    }
 
     #[test]
     fn lan_ip_accepts_private_local_and_tailnet_and_rejects_wan() {
@@ -842,5 +1627,18 @@ mod tests {
         let phone_lte: Ipv6Addr = "2001:db8:1c2a:9911:1122:3344:5566:7788".parse().unwrap();
         assert!(is_same_ipv6_subnet(pc_wifi, phone_wifi));
         assert!(!is_same_ipv6_subnet(pc_wifi, phone_lte));
+    }
+
+    #[test]
+    fn pc_audio_frames_must_be_whole_16_bit_frames_at_a_sane_rate() {
+        assert!(pcm_frame_ok(48_000, 2, 960));
+        assert!(pcm_frame_ok(8_000, 1, 2));
+        assert!(!pcm_frame_ok(48_000, 2, 962), "half a stereo frame");
+        assert!(!pcm_frame_ok(48_000, 1, 3), "half a sample");
+        assert!(!pcm_frame_ok(48_000, 2, 0));
+        assert!(!pcm_frame_ok(7_999, 1, 2));
+        assert!(!pcm_frame_ok(4_000_000_000, 2, 4));
+        assert!(!pcm_frame_ok(48_000, 3, 6));
+        assert!(!pcm_frame_ok(48_000, 0, 4));
     }
 }

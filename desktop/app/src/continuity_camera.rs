@@ -78,31 +78,55 @@ fn decide_delivery_action(
     target: Option<(isize, &str)>,
     target_still_alive: bool,
 ) -> DeliveryDecision {
-    let (item_cap, item_lower) = match mode {
-        CameraCaptureMode::Photo => ("Photo", "photo"),
-        CameraCaptureMode::Scan => ("Scanned document", "scanned document"),
-    };
+    // Whole sentences for each kind of picture, so a language can order the
+    // words its own way.
+    let scan = matches!(mode, CameraCaptureMode::Scan);
     if let Some((hwnd, raw_title)) = target
         && hwnd != 0
     {
         let trimmed = raw_title.trim();
-        let target_name =
-            if trimmed.is_empty() { "your previous window".to_owned() } else { trimmed.to_owned() };
-        if target_still_alive {
-            return DeliveryDecision::AutoPaste {
-                hwnd,
-                toast: format!("{item_cap} from {device_name} pasted into {target_name}"),
-            };
-        }
-        return DeliveryDecision::PromptMissingTarget {
-            title: format!("{item_cap} ready on clipboard"),
-            body: format!(
-                "“{target_name}” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your {item_lower} from {device_name} and click Paste into active window, or press Ctrl+V anywhere."
-            ),
-            target_name,
+        let target_name = if trimmed.is_empty() {
+            tr!("ContinuityCamera", "your previous window")
+        } else {
+            trimmed.to_owned()
         };
+        if target_still_alive {
+            let toast = if scan {
+                tr!("ContinuityCamera", "Scanned document from %1 pasted into %2", device_name, target_name)
+            } else {
+                tr!("ContinuityCamera", "Photo from %1 pasted into %2", device_name, target_name)
+            };
+            return DeliveryDecision::AutoPaste { hwnd, toast };
+        }
+        let (title, body) = if scan {
+            (
+                tr!("ContinuityCamera", "Scanned document ready on clipboard"),
+                tr!(
+                    "ContinuityCamera",
+                    "“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your scanned document from %2 and click Paste into active window, or press Ctrl+V anywhere.",
+                    target_name,
+                    device_name
+                ),
+            )
+        } else {
+            (
+                tr!("ContinuityCamera", "Photo ready on clipboard"),
+                tr!(
+                    "ContinuityCamera",
+                    "“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your photo from %2 and click Paste into active window, or press Ctrl+V anywhere.",
+                    target_name,
+                    device_name
+                ),
+            )
+        };
+        return DeliveryDecision::PromptMissingTarget { title, body, target_name };
     }
-    DeliveryDecision::ClipboardOnly { toast: format!("{item_cap} from {device_name} copied to clipboard") }
+    let toast = if scan {
+        tr!("ContinuityCamera", "Scanned document from %1 copied to clipboard", device_name)
+    } else {
+        tr!("ContinuityCamera", "Photo from %1 copied to clipboard", device_name)
+    };
+    DeliveryDecision::ClipboardOnly { toast }
 }
 
 fn next_request_id() -> String {
@@ -160,25 +184,52 @@ pub fn start(mode_raw: &str) {
 /// `preferred_index` if it is online, or the first online phone, or the
 /// preferred offline paired phone (queueing a 2-minute expiring request).
 pub fn start_for_index(preferred_index: usize, mode_raw: &str) {
+    start_on(Pick::Preferred(preferred_index), mode_raw);
+}
+
+/// Starts a Continuity Camera capture on exactly `device` (queued while it's
+/// offline), never another phone. `false` when it isn't paired or the core
+/// isn't running.
+pub fn start_for_device(device: DeviceId, mode_raw: &str) -> bool {
+    core_host::node().is_some() && start_on(Pick::Exact(device), mode_raw)
+}
+
+/// Which phone a capture goes to.
+#[derive(Debug, Clone, Copy)]
+enum Pick {
+    /// This one if it's online, else the first online one, else this one.
+    Preferred(usize),
+    /// This one only.
+    Exact(DeviceId),
+}
+
+fn start_on(pick: Pick, mode_raw: &str) -> bool {
     let mode = CameraCaptureMode::parse(mode_raw).unwrap_or(CameraCaptureMode::Photo);
-    let target = crate::win::tray::snapshot_target_window();
 
     let chosen = core_host::host().hub.read(|s| {
-        s.devices
-            .get(preferred_index)
-            .filter(|d| matches!(d.link, LinkState::Online { .. }))
-            .or_else(|| s.devices.iter().find(|d| matches!(d.link, LinkState::Online { .. })))
-            .or_else(|| s.devices.get(preferred_index))
-            .or_else(|| s.devices.first())
-            .map(|d| (d.id, d.info.name.clone(), matches!(d.link, LinkState::Online { .. })))
+        let online = |d: &&crate::state::DeviceView| matches!(d.link, LinkState::Online { .. });
+        match pick {
+            Pick::Preferred(index) => s
+                .devices
+                .get(index)
+                .filter(online)
+                .or_else(|| s.devices.iter().find(online))
+                .or_else(|| s.devices.get(index))
+                .or_else(|| s.devices.first()),
+            Pick::Exact(id) => s.devices.iter().find(|d| d.id == id),
+        }
+        .map(|d| (d.id, d.info.name.clone(), matches!(d.link, LinkState::Online { .. })))
     });
     let Some((device_id, device_name, online)) = chosen else {
-        crate::bridge::app::show_message(tr!(
-            "ContinuityCamera",
-            "Pair your phone first to take a photo or scan a document."
-        ));
-        return;
+        if matches!(pick, Pick::Preferred(_)) {
+            crate::bridge::app::show_message(tr!(
+                "ContinuityCamera",
+                "Pair your phone first to take a photo or scan a document."
+            ));
+        }
+        return false;
     };
+    let target = crate::win::tray::snapshot_target_window();
 
     let request_id = next_request_id();
     let (target_hwnd, target_title) = match target {
@@ -211,7 +262,7 @@ pub fn start_for_index(preferred_index: usize, mode_raw: &str) {
         crate::bridge::app::show_message(open_msg);
     }
 
-    let Some(node) = core_host::node() else { return };
+    let Some(node) = core_host::node() else { return true };
     core_host::spawn(async move {
         if let Some(prev) = previous {
             let _ = node.cancel_camera_capture(prev.device, prev.request_id, Some("replaced".into())).await;
@@ -240,8 +291,10 @@ pub fn start_for_index(preferred_index: usize, mode_raw: &str) {
                             "Allow Photos access for %1 in Settings first.",
                             device_name
                         ),
-                        Error::Unsupported => format!("{device_name} doesn’t support Continuity Camera yet."),
-                        Error::Offline => format!("{device_name} is not connected."),
+                        Error::Unsupported => {
+                            tr!("ContinuityCamera", "%1 doesn’t support Continuity Camera yet.", device_name)
+                        }
+                        Error::Offline => tr!("ContinuityCamera", "%1 is not connected.", device_name),
                         other => {
                             tr!("ContinuityCamera", "Couldn’t open camera on %1: %2", device_name, other)
                         }
@@ -251,6 +304,7 @@ pub fn start_for_index(preferred_index: usize, mode_raw: &str) {
             }
         }
     });
+    true
 }
 
 /// Cancels an in-flight Continuity Camera request from the PC side.
@@ -279,8 +333,11 @@ pub fn confirm_paste() {
 
     if let Some((hwnd, title)) = crate::win::tray::snapshot_target_window() {
         spawn_focus_and_paste(hwnd);
-        let label = if title.is_empty() { "active window".to_owned() } else { title };
-        crate::bridge::app::show_message(tr!("ContinuityCamera", "Pasted into %1", label));
+        crate::bridge::app::show_message(if title.is_empty() {
+            tr!("ContinuityCamera", "Pasted into the active window")
+        } else {
+            tr!("ContinuityCamera", "Pasted into %1", title)
+        });
     } else {
         crate::bridge::app::show_message(tr!(
             "ContinuityCamera",

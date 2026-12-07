@@ -15,17 +15,19 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.elevated.ElevatedAudioStream
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.MirrorStream
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorAudioConfig
-import java.net.Socket
+import app.nectarlink.services.client.NectarlinkServiceContract
 
 /**
  * The phone's sound while its screen is shared: what apps play (media, games,
  * and apps that don't say), captured via Android 10+
  * [AudioPlaybackCaptureConfiguration] or via the Elevated `shell` helper's
- * internal submix (`"A"` stream) as 48 kHz stereo PCM in 10 ms packets.
+ * internal submix (`"A"` stream) as 48 kHz stereo PCM in 10 ms packets,
+ * none while it's silent ([SilenceGate]).
  */
 class SoundCapture(
     private val projection: MediaProjection?,
@@ -34,7 +36,7 @@ class SoundCapture(
     private val onEnded: () -> Unit = {},
 ) {
     @Volatile private var running = false
-    @Volatile private var elevatedSocket: Socket? = null
+    @Volatile private var elevatedSocket: ElevatedAudioStream? = null
     private var thread: Thread? = null
 
     /**
@@ -43,6 +45,11 @@ class SoundCapture(
      * remote submix takes the sound off it).
      */
     var usesPlaybackCapture = false
+        private set
+
+    /** Whether any sound got as far as being sent. */
+    @Volatile
+    var sentSound = false
         private set
 
     @SuppressLint("MissingPermission")
@@ -80,7 +87,7 @@ class SoundCapture(
             record?.runCatching { release() }
         }
 
-        if (Elevated.running) {
+        if (Elevated.hasCapability(NectarlinkServiceContract.CAP_DEVICE_AUDIO)) {
             running = true
             thread = Thread({ runElevated() }, "sound-capture-elevated").apply {
                 priority = Thread.MAX_PRIORITY
@@ -97,9 +104,11 @@ class SoundCapture(
     private fun runRecord(record: AudioRecord) {
         try {
             record.startRecording()
+            sentSound = true
             if (stream.send(VideoPacketKind.CONFIG, 0u, mirrorAudioConfig(RATE.toUInt(), CHANNELS.toUByte())) == MirrorSendResult.CLOSED) return
             val started = SystemClock.elapsedRealtimeNanos()
             val packet = ByteArray(PACKET_BYTES)
+            val gate = SilenceGate()
             while (running) {
                 var filled = 0
                 while (filled < packet.size && running) {
@@ -108,6 +117,8 @@ class SoundCapture(
                     filled += read
                 }
                 if (!running) return
+                // Nothing goes out while the phone is silent (see SilenceGate).
+                if (!gate.shouldSend(packet)) continue
                 val time = ((SystemClock.elapsedRealtimeNanos() - started) / 1000).toULong()
                 if (stream.send(VideoPacketKind.FRAME, time, packet.copyOf()) == MirrorSendResult.CLOSED) return
             }
@@ -132,8 +143,9 @@ class SoundCapture(
         }
         elevatedSocket = sock
         try {
-            val input = sock.getInputStream()
+            val input = sock.inputStream
             val packet = ByteArray(PACKET_BYTES)
+            val gate = SilenceGate()
             var configSent = false
             var started = 0L
             while (running) {
@@ -146,9 +158,12 @@ class SoundCapture(
                 if (!running) return
                 if (!configSent) {
                     configSent = true
+                    sentSound = true
                     started = SystemClock.elapsedRealtimeNanos()
                     if (stream.send(VideoPacketKind.CONFIG, 0u, mirrorAudioConfig(RATE.toUInt(), CHANNELS.toUByte())) == MirrorSendResult.CLOSED) return
                 }
+                // Nothing goes out while the phone is silent (see SilenceGate).
+                if (!gate.shouldSend(packet)) continue
                 val time = ((SystemClock.elapsedRealtimeNanos() - started) / 1000).toULong()
                 if (stream.send(VideoPacketKind.FRAME, time, packet.copyOf()) == MirrorSendResult.CLOSED) return
             }
@@ -179,7 +194,7 @@ class SoundCapture(
 
         /** Whether this phone can share its sound (Elevated helper or Android 10+ with RECORD_AUDIO). */
         fun canCapture(context: Context): Boolean =
-            Elevated.running ||
+            Elevated.hasCapability(NectarlinkServiceContract.CAP_DEVICE_AUDIO) ||
                 (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }

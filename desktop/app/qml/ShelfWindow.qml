@@ -131,6 +131,7 @@ Window {
             return ({
                 hasDevice: false,
                 deviceName: "",
+                deviceIsPc: false,
                 latestPhoto: null,
                 latestScreenshot: null,
                 currentClip: null,
@@ -143,6 +144,7 @@ Window {
             return ({
                 hasDevice: false,
                 deviceName: "",
+                deviceIsPc: false,
                 latestPhoto: null,
                 latestScreenshot: null,
                 currentClip: null,
@@ -277,6 +279,13 @@ Window {
                     width: parent.width
                     height: 36
 
+                    // Wayland ignores where we ask to put the window, so let it be dragged.
+                    DragHandler {
+                        target: null
+                        enabled: Qt.platform.pluginName === "wayland"
+                        onActiveChanged: if (active) shelfWin.startSystemMove()
+                    }
+
                     Row {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
@@ -291,9 +300,8 @@ Window {
 
                             Icon {
                                 anchors.centerIn: parent
-                                width: 15
-                                height: 15
-                                path: Icons.shelf
+                                size: 18
+                                name: Icons.shelf
                                 color: Theme.primaryContainerContent
                             }
                         }
@@ -370,9 +378,8 @@ Window {
 
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 16
-                            height: 16
-                            path: shelfWin.justDropped ? Icons.check : Icons.send
+                            size: 18
+                            name: shelfWin.justDropped ? Icons.check : Icons.send
                             color: shelfDropArea.containsDrag
                                 ? Theme.primaryContainerContent
                                 : (shelfWin.justDropped ? Theme.secondaryContainerContent : Theme.primary)
@@ -414,16 +421,15 @@ Window {
 
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 15
-                                height: 15
-                                path: Icons.send
+                                size: 18
+                                name: Icons.send
                                 color: Theme.primaryContainerContent
                             }
 
                             Txt {
                                 id: undoBannerText
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 23
+                                width: parent.width - 26
                                 role: "bodySmall"
                                 weight: 600
                                 elide: Text.ElideRight
@@ -561,15 +567,14 @@ Window {
 
                                             Icon {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                width: 13
-                                                height: 13
-                                                path: modelData.icon
+                                                size: 16
+                                                name: modelData.icon
                                                 color: Theme.surfaceContentVariant
                                             }
 
                                             Txt {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                width: parent.width - 18
+                                                width: parent.width - 21
                                                 role: "caption"
                                                 weight: 600
                                                 muted: true
@@ -604,6 +609,7 @@ Window {
                                                 radius: Theme.radiusSm
                                                 visible: mediaCard.hasItem && mediaCard.thumbSource !== ""
                                                 source: mediaCard.thumbSource
+                                                sourceSize: Qt.size(320, 200)
                                             }
 
                                             MouseArea {
@@ -826,9 +832,8 @@ Window {
 
                                         Icon {
                                             anchors.verticalCenter: parent.verticalCenter
-                                            width: 14
-                                            height: 14
-                                            path: Icons.clipboard
+                                            size: 16
+                                            name: Icons.clipboard
                                             color: Theme.surfaceContentVariant
                                         }
 
@@ -854,7 +859,9 @@ Window {
                                                 && ((clipCard.clipData.text || "").length > 0
                                                     || (clipCard.clipData.kind === "image" && clipCard.clipId.length > 0))
                                             iconPath: Icons.send
-                                            label: qsTr("Send clip to phone")
+                                            label: shelfWin.shelfData.deviceIsPc
+                                                ? qsTr("Send clip to %1").arg(shelfWin.targetPhoneName)
+                                                : qsTr("Send clip to phone")
                                             onClicked: {
                                                 clipFlickAnim.restart()
                                                 if (clipCard.clipData.kind === "image")
@@ -888,6 +895,7 @@ Window {
                                         visible: clipCard.hasClip && clipCard.clipData.kind === "image"
                                         source: clipCard.hasClip && clipCard.clipData.imageDataUrl
                                             ? clipCard.clipData.imageDataUrl : ""
+                                        sourceSize: Qt.size(640, 160)
                                     }
 
                                     Txt {
@@ -1028,9 +1036,8 @@ Window {
 
                                     Icon {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: 14
-                                        height: 14
-                                        path: Icons.download
+                                        size: 16
+                                        name: Icons.download
                                         color: Theme.surfaceContentVariant
                                     }
 
@@ -1197,15 +1204,14 @@ Window {
 
                                                 Icon {
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    width: 16
-                                                    height: 16
-                                                    path: Icons.folder
+                                                    size: 18
+                                                    name: Icons.folder
                                                     color: Theme.primary
                                                 }
 
                                                 Column {
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    width: parent.width - 28
+                                                    width: parent.width - 30
                                                     spacing: 1
 
                                                     Txt {
@@ -1238,7 +1244,9 @@ Window {
                                                 width: 28
                                                 height: 28
                                                 iconPath: Icons.send
-                                                label: qsTr("Send to phone")
+                                                label: shelfWin.shelfData.deviceIsPc
+                                                    ? qsTr("Send to %1").arg(shelfWin.targetPhoneName)
+                                                    : qsTr("Send to phone")
                                                 onClicked: {
                                                     fileFlickAnim.restart()
                                                     shelfWin.queueSendToPhone([modelData.path], "", modelData.name)
@@ -1272,7 +1280,9 @@ Window {
                             role: "caption"
                             size: 11
                             muted: true
-                            text: qsTr("Flick any card up to send to phone, drag out to use, or drop files in")
+                            text: shelfWin.shelfData.deviceIsPc
+                                ? qsTr("Flick any card up to send to %1, drag out to use, or drop files in").arg(shelfWin.targetPhoneName)
+                                : qsTr("Flick any card up to send to phone, drag out to use, or drop files in")
                         }
                     }
                 }

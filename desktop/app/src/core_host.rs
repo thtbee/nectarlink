@@ -7,8 +7,11 @@
 use crate::i18n::tr;
 use std::{
     future::Future,
-    path::PathBuf,
-    sync::{Arc, OnceLock},
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 
@@ -18,7 +21,10 @@ use tokio::{
     sync::{Notify, broadcast::error::RecvError},
 };
 
-use crate::state::{Changes, CoreStatus, Hub};
+use crate::{
+    link_change::{LinkChange, LinkTracker},
+    state::{Changes, CoreStatus, Hub},
+};
 
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -33,16 +39,75 @@ pub struct CoreHost {
 }
 
 static HOST: OnceLock<CoreHost> = OnceLock::new();
+/// Wakes background tasks that sleep while no paired device is online.
+static ONLINE_WAKE: Notify = Notify::const_new();
+/// Wakes [`watch_received_folder`] when the chosen received folder changes.
+static RECEIVED_FOLDER_WAKE: Notify = Notify::const_new();
+
+/// Whether at least one paired device is online.
+pub fn has_online_device() -> bool {
+    HOST.get()
+        .is_some_and(|h| h.hub.read(|s| s.devices.iter().any(|d| matches!(d.link, LinkState::Online { .. }))))
+}
+
+/// Returns once `ready()` holds, looking again each time `wake` wakes its
+/// waiters. The wake-up is registered before each look, so a `notify_waiters`
+/// that comes between a look and the wait isn't lost.
+pub async fn wait_until(wake: &Notify, ready: impl Fn() -> bool) {
+    loop {
+        let woken = wake.notified();
+        tokio::pin!(woken);
+        woken.as_mut().enable();
+        if ready() {
+            return;
+        }
+        woken.await;
+    }
+}
+
+/// Returns once at least one paired device is online: tasks with nothing to
+/// do for an offline phone sleep here instead of waking now and then.
+pub async fn wait_for_online_device() {
+    wait_until(&ONLINE_WAKE, has_online_device).await;
+}
+
+/// Wakes the tasks waiting for a device to come online. Call after the hub
+/// has the new link.
+fn notify_online_waiters() {
+    ONLINE_WAKE.notify_waiters();
+}
+
+/// Wakes [`watch_received_folder`]: the received folder setting changed.
+pub fn wake_received_folder() {
+    RECEIVED_FOLDER_WAKE.notify_one();
+}
 
 /// The running host. Panics if called before [`start`].
 pub fn host() -> &'static CoreHost {
     HOST.get().expect("core host is started in main before Qt")
 }
 
+/// The running host, if it has been started (unit tests run without one).
+pub fn try_host() -> Option<&'static CoreHost> {
+    HOST.get()
+}
+
 /// The running host's data directory, if the host has been started.
 #[allow(dead_code)]
 pub fn try_data_dir() -> Option<&'static std::path::Path> {
     HOST.get().map(|h| h.data_dir.as_path())
+}
+
+/// Whether phones on a USB cable are looked for through adb: not when the
+/// user turned Use USB debugging off (#439). NECTARLINK_NO_ADB=1 keeps a
+/// development copy from reaching phones plugged in over USB, unless
+/// NECTARLINK_ADB_ONLY_SERIAL explicitly restricts ADB to an Android emulator.
+pub fn adb_enabled() -> bool {
+    let only_emulator =
+        std::env::var("NECTARLINK_ADB_ONLY_SERIAL").is_ok_and(|s| s.trim().starts_with("emulator-"));
+    only_emulator
+        || (crate::settings::usb_debugging()
+            && std::env::var_os("NECTARLINK_NO_ADB").is_none_or(|v| v != "1"))
 }
 
 /// The node, once it has started.
@@ -64,6 +129,20 @@ pub async fn wait_for_node() -> Option<Node> {
         }
         started.await;
     }
+}
+
+/// What this PC's Bluetooth can do for its beacon: phones are told
+/// (`pc.beacon_state`), and Settings says when it can't send one (#862).
+pub fn report_beacon(node: &Node, state: nectarlink_core::PcBeacon) {
+    host().hub.update(|s| {
+        if s.own_beacon == Some(state) {
+            return Changes::NONE;
+        }
+        s.own_beacon = Some(state);
+        Changes::STATUS
+    });
+    let node = node.clone();
+    spawn(async move { node.set_beacon_state(state).await });
 }
 
 /// Runs a command on the core's runtime.
@@ -105,13 +184,31 @@ pub fn compute_capabilities(
 ) -> Vec<String> {
     let mut caps = vec![
         "pc.power".into(),
+        // Another PC's clipboard lands here (#432); phones already send theirs.
+        "clip.write".into(),
         nectarlink_core::PHOTOS_SHOW.into(),
         nectarlink_core::CAMERA_CONTINUITY.into(),
         nectarlink_core::CALLS_SHOW.into(),
         nectarlink_core::CONTACTS_SHOW.into(),
         nectarlink_core::SMS_SHOW.into(),
         nectarlink_core::TOGGLES_SHOW.into(),
+        nectarlink_core::MIRROR_VIEW.into(),
+        nectarlink_core::MIRROR_APP_PROFILES.into(),
+        nectarlink_core::MIRROR_LISTEN.into(),
+        nectarlink_core::MIRROR_LISTEN_ASK.into(),
+        nectarlink_core::MIRROR_VOLUME.into(),
+        nectarlink_core::MIC_LISTEN.into(),
+        nectarlink_core::RECORDER.into(),
     ];
+    #[cfg(target_os = "macos")]
+    {
+        caps.push(nectarlink_core::PC_AUDIO.into());
+        caps.push(nectarlink_core::STORAGE_MOUNT.into());
+        caps.push(nectarlink_core::STORAGE_READ.into());
+        caps.push(nectarlink_core::STORAGE_WRITE.into());
+        // Its beacon is a rotating service UUID (#862).
+        caps.push(nectarlink_core::proximity::BEACON_UUID_CAP.into());
+    }
     #[cfg(any(windows, target_os = "linux"))]
     {
         caps.push(nectarlink_core::PC_WAKE.into());
@@ -119,13 +216,22 @@ pub fn compute_capabilities(
         caps.push(nectarlink_core::STORAGE_MOUNT.into());
         caps.push(nectarlink_core::STORAGE_READ.into());
         caps.push(nectarlink_core::STORAGE_WRITE.into());
-        caps.push(nectarlink_core::MIRROR_VIEW.into());
-        caps.push(nectarlink_core::MIRROR_LISTEN.into());
         caps.push(nectarlink_core::DECK_ACTIONS.into());
         caps.push(nectarlink_core::PC_AUDIO.into());
-        caps.push(nectarlink_core::RECORDER.into());
+        // Wi-Fi and Bluetooth for phones, where there are any (#636).
+        if crate::win::radios::available() {
+            caps.push(nectarlink_core::PC_RADIOS.into());
+        }
+        // Another PC's mouse, over the edge of its screen (D432).
+        caps.push(nectarlink_core::MIRROR_POINTER.into());
+        caps.push(nectarlink_core::PC_SHUTDOWN.into());
+        // Only while hibernation is on: Windows can turn it off (#355).
+        if crate::win::shell::can_hibernate() {
+            caps.push(nectarlink_core::PC_HIBERNATE.into());
+        }
         #[cfg(windows)]
         {
+            caps.push(nectarlink_core::PC_RESTART.into());
             caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
             if crate::webcam::supports_hevc() {
                 caps.push(nectarlink_core::WEBCAM_HEVC.into());
@@ -145,7 +251,12 @@ pub fn compute_capabilities(
                 caps.push(nectarlink_core::MEDIA_STREAM.into());
             }
         }
-        caps.push(nectarlink_core::MIC_LISTEN.into());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if crate::win::vcam::is_available() {
+            caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
+        }
     }
     #[cfg(any(windows, target_os = "linux"))]
     let mut pc_mirror_enabled = crate::pc_mirror::is_active();
@@ -171,6 +282,14 @@ pub fn compute_capabilities(
     #[cfg(any(windows, target_os = "linux"))]
     if pc_mirror_enabled && crate::pc_mirror::is_capture_available() {
         caps.push(nectarlink_core::MIRROR_CAPTURE.into());
+        // A phone viewing this PC may have its sound too (Sound on phone).
+        caps.push(nectarlink_core::MIRROR_CAPTURE_SOUND.into());
+        // A phone viewing this PC picks which screen (#442).
+        #[cfg(windows)]
+        {
+            caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
+            caps.push(nectarlink_core::MIRROR_WINDOWS.into());
+        }
     }
     #[cfg(windows)]
     let input_available = true;
@@ -180,9 +299,24 @@ pub fn compute_capabilities(
     if remote_input_enabled && input_available {
         caps.push(nectarlink_core::MIRROR_INPUT.into());
         caps.push(nectarlink_core::INPUT_INJECT.into());
+        if crate::gamepad::is_supported() {
+            caps.push(nectarlink_core::INPUT_GAMEPAD.into());
+        }
+        caps.push(nectarlink_core::INPUT_GESTURES.into());
     }
     if crate::win::vcam::is_registered() {
         caps.push(nectarlink_core::WEBCAM_ADDON_VCAM.into());
+    }
+    // Unlock with phone: only once the credential provider is in place.
+    #[cfg(windows)]
+    if crate::win::unlock::is_registered() {
+        caps.push(nectarlink_core::unlock::PC.into());
+        caps.push(nectarlink_core::unlock::FROM_PHONE.into());
+        crate::win::unlock::serve();
+    }
+    #[cfg(target_os = "linux")]
+    if crate::win::phone_unlock::available() {
+        caps.push(nectarlink_protocol::messages::linux_unlock::CAP_PC.into());
     }
     caps
 }
@@ -197,22 +331,48 @@ pub fn refresh_capabilities() {
     });
 }
 
+/// How many times a start that failed on the network is tried again, with
+/// the wait before each: at sign-in the network may still be coming up (#466).
+const START_RETRIES: [Duration; 3] =
+    [Duration::from_secs(3), Duration::from_secs(10), Duration::from_secs(30)];
+
 async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     let host = host();
     let wake = crate::win::wol::query_wake_status();
-    let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
-    config.downloads_dir = Some(downloads_dir());
-    // NECTARLINK_NO_ADB=1 keeps a development copy from reaching phones plugged in over USB,
-    // unless NECTARLINK_ADB_ONLY_SERIAL explicitly restricts ADB to an Android emulator.
-    let only_emulator =
-        std::env::var("NECTARLINK_ADB_ONLY_SERIAL").is_ok_and(|s| s.trim().starts_with("emulator-"));
-    let adb_disabled = !only_emulator && std::env::var_os("NECTARLINK_NO_ADB").is_some_and(|v| v == "1");
-    config.adb_server = (!adb_disabled).then_some(nectarlink_core::DEFAULT_ADB_ADDR);
-    config.away_mode = crate::settings::Settings::load(&data_dir).away_mode;
-    // This PC's own players, for phones (crate::win::media_sessions).
-    config.capabilities = compute_capabilities(None);
-    let initial_caps = config.capabilities.clone();
-    let node = match Node::start(config, platform).await {
+    let config = || {
+        let settings = crate::settings::Settings::load(&data_dir);
+        // The core can start before the settings are applied: its name is read here.
+        crate::settings::set_own_name(settings.own_name.clone());
+        crate::settings::set_received_folder(settings.received_folder.clone());
+        refresh_downloads_dir();
+        let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
+        config.downloads_dir = Some(downloads_dir());
+        config.adb_server = adb_enabled().then(nectarlink_core::configured_adb_server);
+        config.away_mode = settings.away_mode;
+        #[cfg(target_os = "linux")]
+        {
+            config.network_interface = Some(settings.network_interface);
+        }
+        // This PC's own players, for phones (crate::win::media_sessions).
+        config.capabilities = compute_capabilities(None);
+        config
+    };
+    let first = config();
+    let initial_caps = first.capabilities.clone();
+    #[cfg(windows)]
+    let hevc_probe = tokio::task::spawn_blocking(crate::webcam::probe_hevc);
+    let mut started = Node::start(first, platform.clone()).await;
+    for wait in START_RETRIES {
+        match &started {
+            Err(e @ nectarlink_core::Error::Network(_)) => {
+                tracing::warn!(error = %e, retry_in_s = wait.as_secs(), "core couldn't start; trying again");
+                tokio::time::sleep(wait).await;
+                started = Node::start(config(), platform.clone()).await;
+            }
+            _ => break,
+        }
+    }
+    let node = match started {
         Ok(node) => node,
         Err(e) => {
             tracing::error!(error = %e, "core failed to start");
@@ -225,10 +385,14 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         }
     };
     let post_start_caps = compute_capabilities(Some(&node));
+    #[cfg(windows)]
+    let post_start_has_hevc = post_start_caps.iter().any(|c| c == nectarlink_core::WEBCAM_HEVC);
     if post_start_caps != initial_caps {
         node.update_power(nectarlink_core::PowerLevel::Basic, post_start_caps).await;
     }
     node.set_wake_info(wake.info.clone()).await;
+    crate::pc_battery::spawn(node.clone());
+    spawn(watch_received_folder());
     // Subscribe before reading the initial state so no event is missed.
     let mut events = node.events();
     let devices = node.paired_devices().unwrap_or_else(|e| {
@@ -257,6 +421,19 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         max_entries: nectarlink_core::DEFAULT_TIMELINE_MAX_ENTRIES,
     });
     let _ = host.node.set(node);
+    // Phones judge nearness for this PC's "moves away" rules (#862).
+    crate::automations::sync_watch();
+    // Existing phone enrollment can only be read after the node is published.
+    #[cfg(windows)]
+    crate::win::unlock::serve();
+    #[cfg(windows)]
+    if !post_start_has_hevc {
+        spawn(async move {
+            if matches!(hevc_probe.await, Ok(true)) {
+                refresh_capabilities();
+            }
+        });
+    }
     host.hub.update(|s| {
         let mut changes = s.set_devices(devices);
         for m in matrices {
@@ -275,11 +452,26 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         changes
     });
     host.started.notify_waiters();
+    if has_online_device() {
+        notify_online_waiters();
+    }
 
     host.runtime.spawn(async {
-        let mut was_active = false;
-        let mut last_sent_at = std::time::Instant::now() - std::time::Duration::from_secs(60);
+        let mut sent_by_peer: std::collections::HashMap<nectarlink_core::DeviceId, PcActiveSent> =
+            std::collections::HashMap::new();
         loop {
+            let online_peers: Vec<_> = host.hub.read(|s| {
+                s.devices
+                    .iter()
+                    .filter(|d| matches!(d.link, LinkState::Online { .. }))
+                    .map(|d| d.id)
+                    .collect()
+            });
+            if online_peers.is_empty() {
+                sent_by_peer.clear();
+                wait_for_online_device().await;
+                continue;
+            }
             tokio::time::sleep(std::time::Duration::from_secs(15)).await;
             let Some(node) = self::node() else { continue };
             let online_peers: Vec<_> = host.hub.read(|s| {
@@ -290,75 +482,63 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
                     .collect()
             });
             if online_peers.is_empty() {
-                was_active = false;
+                sent_by_peer.clear();
                 continue;
             }
-            let active = crate::win::input::is_user_active_within_ms(30_000);
-            let should_send = active != was_active
-                || (active && last_sent_at.elapsed() >= std::time::Duration::from_secs(30));
-            if should_send {
-                was_active = active;
-                last_sent_at = std::time::Instant::now();
-                for peer in online_peers {
-                    let node = node.clone();
-                    tokio::spawn(async move {
-                        let _ = node
-                            .set_phone_toggle(
-                                peer,
-                                "pc_active".into(),
-                                nectarlink_core::PhoneToggleValue::Bool(active),
-                            )
-                            .await;
-                    });
-                }
+            sent_by_peer.retain(|id, _| online_peers.contains(id));
+
+            // Check whether any online peer actually needs activity sampled:
+            // opt-in phones with quiet mode off and no prior `true` need nothing.
+            let peer_modes: Vec<_> = online_peers
+                .into_iter()
+                .map(|peer| {
+                    let opt_in = node.peer_offers(peer, nectarlink_core::TOGGLES_PC_ACTIVE_OPT_IN);
+                    let want = opt_in && node.peer_offers(peer, nectarlink_core::TOGGLES_PC_ACTIVE_WANT);
+                    (peer, opt_in, want)
+                })
+                .collect();
+            let needs_activity_sample = peer_modes.iter().any(|(peer, opt_in, want)| {
+                !*opt_in || *want || sent_by_peer.get(peer).is_some_and(|prev| prev.active)
+            });
+            if !needs_activity_sample {
+                continue;
+            }
+
+            // Active quiets the phone's own notification sounds, since this PC
+            // shows them: not while its pop-ups are paused (#384).
+            let active =
+                crate::win::input::is_user_active_within_ms(30_000) && !crate::notifications::paused();
+            let now = std::time::Instant::now();
+            for (peer, opt_in, want) in peer_modes {
+                let Some(next) =
+                    next_pc_active_send(active, opt_in, want, sent_by_peer.get(&peer).copied(), now)
+                else {
+                    continue;
+                };
+                sent_by_peer.insert(peer, PcActiveSent { active: next, at: now });
+                let node = node.clone();
+                tokio::spawn(async move {
+                    let _ = node
+                        .set_phone_toggle(
+                            peer,
+                            "pc_active".into(),
+                            nectarlink_core::PhoneToggleValue::Bool(next),
+                        )
+                        .await;
+                });
             }
         }
     });
 
+    // What the UI was given, so after a lag it gets only what it missed.
+    let mut given = nectarlink_core::Resync::new();
+    // What the app last saw of each device's link (see `dispatch`).
+    let mut links = LinkTracker::default();
     loop {
         match events.recv().await {
             Ok(event) => {
-                if matches!(
-                    &event,
-                    nectarlink_core::NodeEvent::QueueChanged
-                        | nectarlink_core::NodeEvent::QueueDroppedOnUnpair { .. }
-                ) && let Some(node) = self::node()
-                {
-                    let items = node.send_queue(None).unwrap_or_default();
-                    host.hub.update(|s| s.set_send_queue(items));
-                }
-                if let nectarlink_core::NodeEvent::QueueDroppedOnUnpair { peer_name, dropped_count, .. } =
-                    &event
-                    && *dropped_count > 0
-                {
-                    crate::bridge::app::show_message(tr!(
-                        "CoreHost",
-                        "Dropped %1 queued item(s) for %2 (device unpaired).",
-                        dropped_count,
-                        peer_name
-                    ));
-                }
-                crate::notifications::apply(&event);
-                crate::media::on_event(&event);
-                crate::notifications::update_toasts(&event);
-                crate::clipboard::on_event(&event);
-                crate::photos::on_event(&event);
-                crate::photo_backup::on_event(&event);
-                crate::continuity_camera::on_event(&event);
-                crate::calls::on_event(&event);
-                crate::messages::on_event(&event);
-                crate::mirror::on_event(&event);
-                crate::pc_mirror::on_event(&event);
-                crate::remote::on_event(&event);
-                crate::transfers::on_event(&event);
-                crate::send_to::on_event(&event);
-                crate::battery::on_event(&event);
-                crate::update_relay::on_event(&event);
-                crate::storage::on_event(&event);
-                crate::webcam::on_event(&event);
-                crate::phone_mic::on_event(&event);
-                crate::automations::on_event(&event);
-                crate::bridge::app::on_home_event(&event);
+                given.note(&event);
+                dispatch(host, &mut links, &event, false);
             }
             Err(RecvError::Lagged(missed)) => {
                 // Resynchronize what can be re-read; transient events are lost.
@@ -374,6 +554,10 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
                     .unwrap_or_default();
                 let send_queue =
                     host.node.get().map(|n| n.send_queue(None).unwrap_or_default()).unwrap_or_default();
+                // A device's coming online may be among what was lost: the
+                // links are given again, so pages refresh and a real connect
+                // still counts as one.
+                let links_missed = links.missed(&devices);
                 host.hub.update(|s| {
                     let mut changes = s.set_devices(devices);
                     for (id, t) in toggles {
@@ -382,20 +566,285 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
                     changes |= s.set_send_queue(send_queue);
                     changes
                 });
+                for event in links_missed {
+                    dispatch(host, &mut links, &event, true);
+                }
+                // Transfers, rings and pairing only ever come as events.
+                if let Some(node) = host.node.get() {
+                    for event in given.missed(node.latest_state()) {
+                        dispatch(host, &mut links, &event, true);
+                    }
+                }
             }
             Err(RecvError::Closed) => return,
         }
     }
 }
 
-/// Where files from phones go: `Downloads\Nectarlink`.
+/// Hands one core event to everything in the app that follows it. A
+/// `LinkChanged` that only brings a new round-trip time goes to the hub and
+/// nowhere else: to every module, `LinkChanged` online means the phone came
+/// online or moved, and they ask it for what they show. `replayed` events
+/// are given again after the app fell behind.
+fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::NodeEvent, replayed: bool) {
+    let change = match event {
+        nectarlink_core::NodeEvent::LinkChanged { device, link } => {
+            let session = host.node.get().and_then(|n| n.session_epoch(device));
+            Some(links.observe(*device, link, session, replayed))
+        }
+        nectarlink_core::NodeEvent::DeviceRemoved(device) => {
+            links.forget(device);
+            // An unpaired device leaves the sidebar (#873). Preferences shows
+            // and saves that on the UI thread: no file work on this one.
+            if crate::settings::unpin_rail_device(&device.to_string()) {
+                host.hub.changed(crate::state::Changes::PREFS);
+            }
+            None
+        }
+        _ => None,
+    };
+    if matches!(
+        event,
+        nectarlink_core::NodeEvent::QueueChanged | nectarlink_core::NodeEvent::QueueDroppedOnUnpair { .. }
+    ) && let Some(node) = self::node()
+    {
+        let items = node.send_queue(None).unwrap_or_default();
+        host.hub.update(|s| s.set_send_queue(items));
+    }
+    if let nectarlink_core::NodeEvent::QueueDroppedOnUnpair { peer_name, dropped_count, .. } = event
+        && *dropped_count > 0
+    {
+        crate::bridge::app::show_message(tr!(
+            "CoreHost",
+            "Dropped %1 queued item(s) for %2 (device unpaired).",
+            dropped_count,
+            peer_name
+        ));
+    }
+    // The hub keeps the new number for Devices and the Doctor.
+    crate::notifications::apply(event);
+    if change == Some(LinkChange::RoundTrip) {
+        return;
+    }
+    if matches!(event, nectarlink_core::NodeEvent::LinkChanged { link: LinkState::Online { .. }, .. }) {
+        notify_online_waiters();
+    }
+    if matches!(
+        event,
+        nectarlink_core::NodeEvent::LinkChanged { .. }
+            | nectarlink_core::NodeEvent::DeviceAdded(_)
+            | nectarlink_core::NodeEvent::DeviceRemoved(_)
+            | nectarlink_core::NodeEvent::Capabilities(_)
+            | nectarlink_core::NodeEvent::PeerPowerChanged { .. }
+            | nectarlink_core::NodeEvent::Proximity { .. }
+    ) {
+        crate::win::ble_beacon::wake();
+    }
+    crate::media::on_event(event);
+    crate::notifications::update_toasts(event);
+    crate::clipboard::on_event(event);
+    crate::photos::on_event(event);
+    crate::photo_backup::on_event(event);
+    crate::continuity_camera::on_event(event);
+    crate::calls::on_event(event);
+    crate::messages::on_event(event);
+    crate::phone_picker::on_event(event);
+    crate::phone_picture::on_event(event);
+    crate::phone_files::on_event(event);
+    crate::chat::on_event(event);
+    crate::badges::on_event(event);
+    crate::mirror::on_event(event);
+    crate::mirror_drag::on_event(event);
+    crate::pc_mirror::on_event(event);
+    crate::remote::on_event(event);
+    crate::transfers::on_event(event);
+    crate::send_to::on_event(event);
+    crate::battery::on_event(event);
+    crate::update_relay::on_event(event);
+    crate::storage::on_event(event);
+    crate::webcam::on_event(event);
+    crate::phone_mic::on_event(event);
+    crate::report_requests::on_event(event);
+    crate::automations::on_event(event);
+    if let Some(change) = change {
+        crate::automations::on_link_change(change);
+    }
+    crate::agents::on_event(event);
+    #[cfg(windows)]
+    {
+        crate::win::pointer_hooks::on_event(event);
+        crate::win::edge_drop::on_event(event);
+    }
+    crate::bridge::app::on_home_event(event);
+}
+
+/// Where received files go unless the user chose a folder: `Downloads\Nectarlink`.
+pub fn default_downloads_dir() -> PathBuf {
+    dirs::download_dir()
+        .or_else(|| try_host().map(|host| host.data_dir.join("received")))
+        // No host yet (unit tests) and no Downloads folder (a bare Linux).
+        .or_else(|| dirs::home_dir().map(|home| home.join("Downloads")))
+        .unwrap_or_else(|| std::env::temp_dir().join("received"))
+        .join("Nectarlink")
+}
+
+/// Where received files go now, and whether the folder the user chose was
+/// passed over because it can't take files.
+static DOWNLOADS: Mutex<Option<(PathBuf, bool)>> = Mutex::new(None);
+/// The user was told files go to the default because their folder can't take them.
+static TOLD_PASSED_OVER: AtomicBool = AtomicBool::new(false);
+
+/// Where files received from devices go: the folder chosen in Settings, or
+/// `Downloads\Nectarlink`. Every receive path asks here.
 pub fn downloads_dir() -> PathBuf {
-    dirs::download_dir().unwrap_or_else(|| host().data_dir.join("received")).join("Nectarlink")
+    let known = DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|(dir, _)| dir.clone());
+    known.unwrap_or_else(|| {
+        refresh_downloads_dir();
+        DOWNLOADS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map_or_else(default_downloads_dir, |(dir, _)| dir.clone())
+    })
+}
+
+/// Checks the chosen folder again and sends files there from now on (or to
+/// `Downloads\Nectarlink` when it can't take them). Transfers already under
+/// way keep their folder. Returns whether the chosen folder was passed over.
+pub fn refresh_downloads_dir() -> bool {
+    let chosen = crate::settings::received_folder();
+    let (dir, passed_over) =
+        crate::settings::pick_received_folder(chosen.as_deref(), default_downloads_dir());
+    if passed_over {
+        tracing::warn!("the folder chosen for received files can't take files; using the default");
+    } else {
+        TOLD_PASSED_OVER.store(false, Ordering::Relaxed);
+    }
+    if let Some(node) = node() {
+        node.set_downloads_dir(dir.clone());
+    }
+    *DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()) = Some((dir, passed_over));
+    passed_over
+}
+
+/// How often the folder chosen for received files is looked at again.
+const RECEIVED_FOLDER_CHECK: Duration = Duration::from_secs(15);
+
+/// How many folder checks go by between checks that it takes files.
+const RECEIVED_FOLDER_WRITE_EVERY: u32 = 4;
+
+/// Whether this look at the chosen folder also tries writing to it: on every
+/// [`RECEIVED_FOLDER_WRITE_EVERY`]th look, and when it's new or just came back.
+fn check_writing(looks: u32, last: Option<(&Path, bool)>, chosen: &Path, there: bool) -> bool {
+    there
+        && (looks.is_multiple_of(RECEIVED_FOLDER_WRITE_EVERY)
+            || last.is_none_or(|(dir, was)| dir != chosen || !was))
+}
+
+/// Notices the chosen folder going away (a drive unplugged), coming back, or
+/// no longer taking files (made read-only), and sends files where they can
+/// go. Whether it's there is looked at every check; whether it takes files,
+/// every minute and whenever it comes back.
+async fn watch_received_folder() {
+    // The folder last looked at, whether it was there, and whether it takes files.
+    let mut last: Option<(PathBuf, bool, bool)> = None;
+    let mut looks: u32 = 0;
+    loop {
+        // A change of folder wakes the wait below; it keeps the wake-up for a
+        // change made while this looks.
+        let changed = RECEIVED_FOLDER_WAKE.notified();
+        let Some(chosen) = crate::settings::received_folder() else {
+            // No folder chosen: nothing to watch until one is.
+            last = None;
+            looks = 0;
+            changed.await;
+            continue;
+        };
+        // The first look is at once (at startup, or when a folder is chosen).
+        looks = looks.wrapping_add(1);
+        look_at_received_folder(chosen, looks, &mut last).await;
+        tokio::select! {
+            () = tokio::time::sleep(RECEIVED_FOLDER_CHECK) => {}
+            () = changed => {}
+        }
+    }
+}
+
+/// One look at the chosen folder for [`watch_received_folder`].
+async fn look_at_received_folder(chosen: PathBuf, looks: u32, last: &mut Option<(PathBuf, bool, bool)>) {
+    // A network folder can take a while to answer: not on the runtime's threads.
+    let probe = chosen.clone();
+    let Ok(there) = tokio::task::spawn_blocking(move || probe.is_dir()).await else { return };
+    let usable = if check_writing(looks, last.as_ref().map(|(d, t, _)| (d.as_path(), *t)), &chosen, there) {
+        let probe = chosen.clone();
+        tokio::task::spawn_blocking(move || crate::settings::folder_is_writable(&probe))
+            .await
+            .unwrap_or(false)
+    } else {
+        there && last.as_ref().is_some_and(|(_, _, usable)| *usable)
+    };
+    *last = Some((chosen, there, usable));
+    // Something to do only when it no longer matches where files go now.
+    if usable == downloads_dir_passed_over() {
+        let was = downloads_dir_passed_over();
+        let passed_over = tokio::task::spawn_blocking(refresh_downloads_dir).await.unwrap_or(was);
+        if passed_over != was {
+            host().hub.changed(Changes::PREFS);
+        }
+    }
+}
+
+/// Whether the folder chosen for received files was passed over.
+pub fn downloads_dir_passed_over() -> bool {
+    DOWNLOADS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|(_, passed_over)| *passed_over)
+}
+
+/// True once while the chosen folder is passed over: the user hears it then.
+pub fn take_passed_over_notice() -> bool {
+    downloads_dir_passed_over() && !TOLD_PASSED_OVER.swap(true, Ordering::Relaxed)
+}
+
+/// A folder as the user knows it: from their home folder when it's in it
+/// (`Downloads\Nectarlink`), else the whole path.
+pub fn folder_label(dir: &Path) -> String {
+    if let Some(home) = dirs::home_dir()
+        && let Ok(rel) = dir.strip_prefix(&home)
+        && !rel.as_os_str().is_empty()
+    {
+        return rel.to_string_lossy().into_owned();
+    }
+    dir.to_string_lossy().into_owned()
+}
+
+/// This PC's hostname, its name unless the user gave it another (#648).
+pub fn host_name() -> String {
+    hostname::get().ok().and_then(|h| h.into_string().ok()).unwrap_or_else(|| "PC".into())
+}
+
+/// The name this PC goes by: the one the user gave it, or its hostname.
+pub fn own_name() -> String {
+    let given = crate::settings::own_name();
+    let given = given.trim();
+    if given.is_empty() { host_name() } else { given.to_owned() }
+}
+
+/// Tells connected devices this PC's name now, and shows it here (#648).
+pub fn rename_this_pc() {
+    let name = this_device().name;
+    host().hub.update(|s| match &mut s.status {
+        Some(CoreStatus::Ready { name: shown, .. }) if *shown != name => {
+            *shown = name.clone();
+            Changes::STATUS
+        }
+        _ => Changes::NONE,
+    });
+    let Some(node) = node() else { return };
+    spawn(async move { node.update_device_info(this_device()).await });
 }
 
 /// How this PC presents itself to phones.
 fn this_device() -> DeviceInfo {
-    let name = hostname::get().ok().and_then(|h| h.into_string().ok()).unwrap_or_else(|| "PC".into());
+    let name = own_name();
     DeviceInfo {
         name,
         kind: if crate::win::is_laptop() { DeviceKind::Laptop } else { DeviceKind::Desktop },
@@ -413,9 +862,56 @@ fn this_device() -> DeviceInfo {
 pub async fn refresh_wake() {
     let wake = crate::win::wol::query_wake_status();
     let info = wake.info.clone();
+    // With no adapter up (Wi-Fi dropping as the PC goes to sleep, a network
+    // change in progress) there's nothing to read, not a PC that can't be
+    // woken: phones keep the addresses they have, which they need most then.
+    let any_up = !wake.adapters.is_empty();
     host().hub.update(|s| s.set_wake(wake));
-    if let Some(node) = node() {
+    if any_up && let Some(node) = node() {
         node.set_wake_info(info).await;
+    }
+}
+
+/// Last `pc_active` toggle value sent to one peer and when.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct PcActiveSent {
+    active: bool,
+    at: std::time::Instant,
+}
+
+const PC_ACTIVE_LEGACY_REFRESH: Duration = Duration::from_secs(30);
+
+/// Decides what `pc_active` value (if any) to send to one online peer.
+///
+/// - Phones advertising `toggles.pc_active.opt_in` receive nothing while
+///   `toggles.pc_active.want` is absent (or a single `false` if `true` was
+///   previously sent), and transition-only updates while `want` is present.
+/// - Older phones without `opt_in` keep the legacy 30 s lease refresh so their
+///   65 s expiry timer does not lapse while the user is at the PC.
+fn next_pc_active_send(
+    active: bool,
+    opt_in: bool,
+    want: bool,
+    last: Option<PcActiveSent>,
+    now: std::time::Instant,
+) -> Option<bool> {
+    if opt_in {
+        if !want {
+            return matches!(last, Some(prev) if prev.active).then_some(false);
+        }
+        return match last {
+            None => active.then_some(true),
+            Some(prev) if prev.active != active => Some(active),
+            Some(_) => None,
+        };
+    }
+    match last {
+        None => active.then_some(true),
+        Some(prev) if prev.active != active => Some(active),
+        Some(prev) if active && now.saturating_duration_since(prev.at) >= PC_ACTIVE_LEGACY_REFRESH => {
+            Some(true)
+        }
+        _ => None,
     }
 }
 
@@ -431,35 +927,142 @@ pub fn shutdown() {
     }
 }
 
+#[cfg(test)]
+mod wake_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, AtomicUsize};
+
+    #[tokio::test]
+    async fn a_wake_between_the_look_and_the_wait_is_not_lost() {
+        let wake = Notify::new();
+        let looks = AtomicUsize::new(0);
+        // The state changes and wakes its waiters right after the first look,
+        // before the wait: a wake-up registered only after the look would miss
+        // it, and with `notify_waiters` nothing is kept for later.
+        let waited = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            wait_until(&wake, || {
+                if looks.fetch_add(1, Ordering::SeqCst) == 0 {
+                    wake.notify_waiters();
+                    false
+                } else {
+                    true
+                }
+            }),
+        )
+        .await;
+        assert!(waited.is_ok(), "the wake-up was lost");
+        assert_eq!(looks.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn waiting_ends_at_once_when_ready_and_on_a_later_wake() {
+        let wake = std::sync::Arc::new(Notify::new());
+        wait_until(&wake, || true).await;
+
+        let ready = std::sync::Arc::new(AtomicBool::new(false));
+        let (w, r) = (wake.clone(), ready.clone());
+        tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            r.store(true, Ordering::SeqCst);
+            w.notify_waiters();
+        });
+        let waited = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            wait_until(&wake, || ready.load(Ordering::SeqCst)),
+        )
+        .await;
+        assert!(waited.is_ok());
+    }
+}
+
+#[cfg(test)]
+mod pc_active_tests {
+    use super::*;
+
+    #[test]
+    fn opt_in_phone_with_quiet_off_gets_no_heartbeats() {
+        let t0 = std::time::Instant::now();
+        assert_eq!(next_pc_active_send(true, true, false, None, t0), None);
+        assert_eq!(next_pc_active_send(false, true, false, None, t0), None);
+        // Turning quiet off after `true` was sent sends one `false`, then stops.
+        let prev = Some(PcActiveSent { active: true, at: t0 });
+        assert_eq!(next_pc_active_send(true, true, false, prev, t0 + Duration::from_secs(60)), Some(false));
+        let cleared = Some(PcActiveSent { active: false, at: t0 + Duration::from_secs(60) });
+        assert_eq!(next_pc_active_send(true, true, false, cleared, t0 + Duration::from_secs(120)), None);
+    }
+
+    #[test]
+    fn opt_in_phone_with_quiet_on_gets_transitions_only() {
+        let t0 = std::time::Instant::now();
+        assert_eq!(next_pc_active_send(false, true, true, None, t0), None);
+        assert_eq!(next_pc_active_send(true, true, true, None, t0), Some(true));
+        let sent_true = Some(PcActiveSent { active: true, at: t0 });
+        // Still active an hour later: no 30 s wakeups.
+        assert_eq!(next_pc_active_send(true, true, true, sent_true, t0 + Duration::from_secs(3600)), None);
+        // Going idle sends `false` once.
+        assert_eq!(
+            next_pc_active_send(false, true, true, sent_true, t0 + Duration::from_secs(3600)),
+            Some(false)
+        );
+        let sent_false = Some(PcActiveSent { active: false, at: t0 + Duration::from_secs(3600) });
+        assert_eq!(next_pc_active_send(false, true, true, sent_false, t0 + Duration::from_secs(7200)), None);
+        assert_eq!(
+            next_pc_active_send(true, true, true, sent_false, t0 + Duration::from_secs(7200)),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn legacy_phone_keeps_30s_lease_refresh() {
+        let t0 = std::time::Instant::now();
+        assert_eq!(next_pc_active_send(false, false, false, None, t0), None);
+        assert_eq!(next_pc_active_send(true, false, false, None, t0), Some(true));
+        let sent_true = Some(PcActiveSent { active: true, at: t0 });
+        assert_eq!(next_pc_active_send(true, false, false, sent_true, t0 + Duration::from_secs(15)), None);
+        assert_eq!(
+            next_pc_active_send(true, false, false, sent_true, t0 + Duration::from_secs(30)),
+            Some(true)
+        );
+        assert_eq!(
+            next_pc_active_send(false, false, false, sent_true, t0 + Duration::from_secs(15)),
+            Some(false)
+        );
+    }
+}
+
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
 
     #[test]
+    fn the_received_folder_is_written_to_now_and_then_and_when_it_comes_back() {
+        let d = std::path::Path::new("D:/Received");
+        let other = std::path::Path::new("E:/Elsewhere");
+        // Not there: nothing to write to.
+        assert!(!super::check_writing(4, Some((d, true)), d, false));
+        // New, or just back: checked at once.
+        assert!(super::check_writing(1, None, d, true));
+        assert!(super::check_writing(1, Some((d, false)), d, true));
+        assert!(super::check_writing(1, Some((other, true)), d, true));
+        // Otherwise once a minute.
+        assert!(!super::check_writing(1, Some((d, true)), d, true));
+        assert!(super::check_writing(super::RECEIVED_FOLDER_WRITE_EVERY, Some((d, true)), d, true));
+    }
+
+    #[test]
     fn macos_advertises_only_supported_capabilities() {
         let caps = compute_capabilities(None);
         // Ensure unsupported features on macOS are never advertised
-        assert!(!caps.contains(&"mirror.view".into()), "macOS must not advertise mirror.view");
-        assert!(!caps.contains(&"mirror.listen".into()), "macOS must not advertise mirror.listen");
+        assert!(caps.contains(&nectarlink_core::MIRROR_VIEW.into()), "macOS must advertise mirror.view");
+        assert!(caps.contains(&nectarlink_core::MIRROR_LISTEN.into()), "macOS must advertise mirror.listen");
         assert!(!caps.contains(&"media.control".into()), "macOS must not advertise media.control");
-        assert!(
-            !caps.contains(&nectarlink_core::STORAGE_MOUNT.into()),
-            "macOS must not advertise storage.mount"
+        assert_eq!(
+            caps.contains(&nectarlink_core::WEBCAM_VIRTUAL.into()),
+            crate::win::vcam::is_available(),
+            "macOS must advertise camera.virtual only when the virtual camera extension is available"
         );
-        assert!(
-            !caps.contains(&nectarlink_core::STORAGE_READ.into()),
-            "macOS must not advertise storage.read"
-        );
-        assert!(
-            !caps.contains(&nectarlink_core::STORAGE_WRITE.into()),
-            "macOS must not advertise storage.write"
-        );
-        assert!(
-            !caps.contains(&nectarlink_core::WEBCAM_VIRTUAL.into()),
-            "macOS must not advertise camera.virtual"
-        );
-        assert!(!caps.contains(&nectarlink_core::PC_AUDIO.into()), "macOS must not advertise pc.audio");
-        assert!(!caps.contains(&nectarlink_core::RECORDER.into()), "macOS must not advertise recorder");
+        assert!(caps.contains(&nectarlink_core::RECORDER.into()), "macOS must advertise recorder");
         assert!(
             !caps.contains(&nectarlink_core::DECK_ACTIONS.into()),
             "macOS must not advertise deck.actions"
@@ -468,7 +1071,7 @@ mod tests {
             !caps.contains(&nectarlink_core::MEDIA_STREAM.into()),
             "macOS must not advertise media.stream"
         );
-        assert!(!caps.contains(&nectarlink_core::MIC_LISTEN.into()), "macOS must not advertise mic.listen");
+        assert!(caps.contains(&nectarlink_core::MIC_LISTEN.into()), "macOS must advertise mic.listen");
         assert!(!caps.contains(&nectarlink_core::PC_WAKE.into()), "macOS must not advertise pc.wake");
 
         // Ensure supported features on macOS are advertised
@@ -479,5 +1082,9 @@ mod tests {
         assert!(caps.contains(&nectarlink_core::CONTACTS_SHOW.into()));
         assert!(caps.contains(&nectarlink_core::SMS_SHOW.into()));
         assert!(caps.contains(&nectarlink_core::TOGGLES_SHOW.into()));
+        assert!(caps.contains(&nectarlink_core::PC_AUDIO.into()));
+        assert!(caps.contains(&nectarlink_core::STORAGE_MOUNT.into()));
+        assert!(caps.contains(&nectarlink_core::STORAGE_READ.into()));
+        assert!(caps.contains(&nectarlink_core::STORAGE_WRITE.into()));
     }
 }

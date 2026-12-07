@@ -13,7 +13,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,22 +40,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.media.WatchOffers
 import app.nectarlink.android.ui.Preferences
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.remote.PcMirrorView
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.NectarlinkTheme
@@ -70,33 +72,70 @@ import kotlinx.coroutines.delay
  * few seconds. Nothing else goes to the PC.
  */
 class WatchActivity : ComponentActivity() {
+    private data class WatchTarget(
+        val pcId: String,
+        val pcName: String,
+        val player: String,
+        val title: String?,
+        val file: WatchFileOffer?,
+    )
+
+    private val targetState = mutableStateOf<WatchTarget?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val pcId = intent.getStringExtra(EXTRA_PC)
-        val player = intent.getStringExtra(EXTRA_PLAYER)
-        if (pcId == null || player == null) {
+        val initial = parseTarget(intent)
+        if (initial == null) {
             finish()
             return
         }
-        val pcName = intent.getStringExtra(EXTRA_PC_NAME).orEmpty()
-        val title = intent.getStringExtra(EXTRA_TITLE)
-        val file = intent.getStringExtra(EXTRA_FILE_NAME)?.let { name ->
-            WatchFileOffer(
-                name = name,
-                size = intent.getLongExtra(EXTRA_FILE_SIZE, 0).toULong(),
-                positionMs = intent.getLongExtra(EXTRA_FILE_POSITION, 0).toULong(),
-            )
-        }
-        WatchOffers.dismiss(this, pcId)
+        targetState.value = initial
+        WatchOffers.dismiss(this, initial.pcId)
         val core = (application as NectarlinkApplication).core
         val preferences = Preferences(this)
         setContent {
             val appearance by preferences.appearance.collectAsStateWithLifecycle()
+            val target by targetState
+            val current = target ?: return@setContent
             NectarlinkTheme(appearance) {
-                WatchScreen(core, pcId, pcName, player, title, file, onClose = ::finish)
+                androidx.compose.runtime.key(current) {
+                    WatchScreen(
+                        core = core,
+                        pcId = current.pcId,
+                        pcName = current.pcName,
+                        player = current.player,
+                        title = current.title,
+                        file = current.file,
+                        onClose = ::finish,
+                    )
+                }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val updated = parseTarget(intent) ?: return
+        targetState.value = updated
+        WatchOffers.dismiss(this, updated.pcId)
+    }
+
+    private fun parseTarget(intent: Intent?): WatchTarget? {
+        val i = intent ?: return null
+        val pcId = i.getStringExtra(EXTRA_PC) ?: return null
+        val player = i.getStringExtra(EXTRA_PLAYER) ?: return null
+        val pcName = i.getStringExtra(EXTRA_PC_NAME).orEmpty()
+        val title = i.getStringExtra(EXTRA_TITLE)
+        val file = i.getStringExtra(EXTRA_FILE_NAME)?.let { name ->
+            WatchFileOffer(
+                name = name,
+                size = i.getLongExtra(EXTRA_FILE_SIZE, 0).toULong(),
+                positionMs = i.getLongExtra(EXTRA_FILE_POSITION, 0).toULong(),
+            )
+        }
+        return WatchTarget(pcId = pcId, pcName = pcName, player = player, title = title, file = file)
     }
 
     companion object {
@@ -152,11 +191,15 @@ private fun WatchScreen(
     // Where it is: the phone's own player for a file, else the PC player's
     // timeline (moving on between its updates), ticking while the controls show.
     val timelines by core.pcMedia.timelines.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var now by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(controls) {
-        while (controls) {
-            now = android.os.SystemClock.elapsedRealtime()
-            delay(TICK_MS)
+    LaunchedEffect(controls, lifecycle) {
+        if (!controls) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (controls) {
+                now = android.os.SystemClock.elapsedRealtime()
+                delay(TICK_MS)
+            }
         }
     }
     val timeline = timelines["$pcId/$player"]
@@ -246,7 +289,11 @@ private fun WatchScreen(
                         ),
                         modifier = Modifier.size(40.dp).semantics { contentDescription = closeLabel },
                     ) {
-                        CloseIcon()
+                        Icon(
+                            painter = painterResource(NectarIcons.Close),
+                            contentDescription = null,
+                            modifier = Modifier.size(NectarIconSize.Md),
+                        )
                     }
                 }
                 Row(
@@ -255,7 +302,7 @@ private fun WatchScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (canSeek) {
-                        SkipButton(R.drawable.ic_fast_rewind, stringResource(R.string.watch_back_10)) {
+                        SkipButton(NectarIcons.FastRewind, stringResource(R.string.watch_back_10)) {
                             seekTo(positionMs - SKIP_MS)
                         }
                     }
@@ -276,13 +323,13 @@ private fun WatchScreen(
                         modifier = Modifier.size(64.dp).semantics { contentDescription = label },
                     ) {
                         Icon(
-                            painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+                            painter = painterResource(NectarIcons.forPlayback(isPlaying)),
                             contentDescription = null,
-                            modifier = Modifier.size(30.dp),
+                            modifier = Modifier.size(NectarIconSize.Xl),
                         )
                     }
                     if (canSeek) {
-                        SkipButton(R.drawable.ic_fast_forward, stringResource(R.string.watch_forward_10)) {
+                        SkipButton(NectarIcons.FastForward, stringResource(R.string.watch_forward_10)) {
                             seekTo(positionMs + SKIP_MS)
                         }
                     }
@@ -362,16 +409,6 @@ internal fun clock(ms: Long): String {
         "%d:%02d:%02d".format(hours, minutes, seconds)
     } else {
         "%d:%02d".format(minutes, seconds)
-    }
-}
-
-/** An X, in the stroke style of the app's other drawn icons. */
-@Composable
-private fun CloseIcon() {
-    Canvas(Modifier.size(16.dp)) {
-        val width = 2.dp.toPx()
-        drawLine(Color.White, Offset(0f, 0f), Offset(size.width, size.height), width, StrokeCap.Round)
-        drawLine(Color.White, Offset(size.width, 0f), Offset(0f, size.height), width, StrokeCap.Round)
     }
 }
 

@@ -1,7 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.remote
 
+import kotlin.math.abs
 import kotlin.math.hypot
+
+/** Reference-density pixels of scroll wheel strip travel per wheel notch sent to the PC. */
+internal const val SCROLL_WHEEL_STEP_PX = 36f
+
+/**
+ * Wheel notches for [travel] reference-density pixels dragged on the scroll wheel strip, or 0
+ * until a notch's worth has built up. A drag down scrolls up, like two-finger scroll.
+ */
+internal fun scrollWheelNotches(travel: Float): Float =
+    if (abs(travel) >= SCROLL_WHEEL_STEP_PX) -(travel / SCROLL_WHEEL_STEP_PX) else 0f
+
+/**
+ * Whether Air mouse gyroscope aiming is currently active. Aiming runs while the
+ * user holds the pad or keeps the Air mouse switch on, and pauses during a
+ * multi-finger gesture (such as two-finger scrolling) so the pointer stays still.
+ */
+internal fun airMouseAiming(
+    hasGyro: Boolean,
+    padHeld: Boolean,
+    airLocked: Boolean,
+    pausedForGesture: Boolean,
+): Boolean = hasGyro && !pausedForGesture && (padHeld || airLocked)
 
 /**
  * Maps phone gyroscope angular velocity (`Sensor.TYPE_GYROSCOPE`, in rad/s)
@@ -201,5 +224,31 @@ class UtteranceJoiner {
             }
             return chunks
         }
+    }
+}
+
+/**
+ * How far the pointer goes for how fast the finger moves, like a laptop's
+ * touchpad: slow moves land on small targets, quick ones cross the screen.
+ * Speed is smoothed so the pointer never lurches when a frame arrives late.
+ */
+internal class TouchpadBallistics {
+    private var speed = -1f
+
+    /** The multiplier for a move of [distance] reference pixels over [dtMs] milliseconds. */
+    fun gain(distance: Float, dtMs: Long): Float {
+        val instant = distance / dtMs.coerceAtLeast(MIN_FRAME_MS)
+        speed = if (speed < 0f) instant else speed + SMOOTHING * (instant - speed)
+        val t = ((speed - SLOW_PX_PER_MS) / (FAST_PX_PER_MS - SLOW_PX_PER_MS)).coerceIn(0f, 1f)
+        return SLOW_GAIN + (FAST_GAIN - SLOW_GAIN) * (t * t * (3f - 2f * t))
+    }
+
+    private companion object {
+        const val MIN_FRAME_MS = 4L
+        const val SMOOTHING = 0.35f
+        const val SLOW_PX_PER_MS = 0.4f
+        const val FAST_PX_PER_MS = 6f
+        const val SLOW_GAIN = 0.75f
+        const val FAST_GAIN = 2.6f
     }
 }

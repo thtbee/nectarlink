@@ -6,56 +6,110 @@ import app.nectarlink
 // trailing control placed in `trailing`.
 Item {
     id: row
+    // A StrokeIcons path or an Icons glyph (SettingsIcon).
     property string iconPath
+    // A solid icon (a brand mark) instead of a stroke one.
+    property bool iconFilled: false
+    // Settings › Appearance's lighter, larger set: a 24 px glyph in a 24 px
+    // slot and a 16 px gap, wght 300 at opsz 24 (tokens.json icons.light).
+    property bool lightIcon: false
+    // The icon's slot and the gap after it, and for a glyph its weight and
+    // optical size (0: the ramp rule).
+    property real iconSize: lightIcon ? Theme.iconLg : 20
+    property real iconGap: lightIcon ? 16 : 14
+    property real iconWeight: lightIcon ? Theme.iconLightWeight : Theme.iconWeight
+    property real iconOpticalSize: lightIcon ? Theme.iconLightOpticalSize : 0
     property string title
     property string description
+    // Why the row can't be used yet (#293), in the warning color under the
+    // description; or, with reasonMuted, a quiet note (a limit, or a pair
+    // the row can't work on).
+    property string reason
+    property bool reasonMuted: false
+    // Title and description at 0.62 while the row is blocked: still legible.
+    property bool dimmed: false
     property bool stackBelow: false
+    // A key from new_settings.rs: a "New" pill by the title while it's unseen (#656).
+    property string newKey
+    readonly property bool isNew: newKey.length > 0 && Preferences.newSettings.indexOf("\"" + newKey + "\"") >= 0
     default property alias trailing: trailingSlot.data
 
     readonly property bool stackTrailing: stackBelow || (trailingSlot.childrenRect.width > row.width * 0.52 && row.width > 0)
+    /** How wide the trailing control can be: under the title when stacked, beside it otherwise. */
+    readonly property real trailingRoom: stackTrailing ? Math.max(0, width - texts.x) : width * 0.52
 
     implicitHeight: stackTrailing
         ? texts.implicitHeight + trailingSlot.childrenRect.height + 34
         : Math.max(56, texts.implicitHeight + 20, trailingSlot.childrenRect.height + 16)
 
-    Icon {
+    SettingsIcon {
         id: icon
         visible: row.iconPath.length > 0
         anchors.left: parent.left
         anchors.verticalCenter: row.stackTrailing ? texts.verticalCenter : parent.verticalCenter
-        path: row.iconPath
+        width: row.iconSize
+        height: row.iconSize
+        source: row.iconPath
+        filled: row.iconFilled
+        weight: row.iconWeight
+        opticalSize: row.iconOpticalSize
         color: Theme.surfaceContentVariant
     }
     Column {
         id: texts
         anchors.left: icon.visible ? icon.right : parent.left
-        anchors.leftMargin: icon.visible ? 14 : 0
+        anchors.leftMargin: icon.visible ? row.iconGap : 0
         anchors.right: row.stackTrailing ? parent.right : trailingSlot.left
         anchors.rightMargin: row.stackTrailing ? 0 : 16
         y: row.stackTrailing ? 12 : Math.round((row.height - height) / 2)
         spacing: 2
-        Txt {
+        Item {
             width: parent.width
-            text: row.title
-            role: "title"
-            size: 14
-            wrapMode: Text.WordWrap
-            elide: Text.ElideNone
+            height: titleText.height
+            Txt {
+                id: titleText
+                width: Math.min(implicitWidth, parent.width - (newPill.visible ? newPill.width + 8 : 0))
+                text: row.title
+                opacity: row.dimmed ? 0.62 : 1
+                role: "title"
+                size: 14
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+            NewPill {
+                id: newPill
+                visible: row.isNew
+                anchors.left: titleText.right
+                anchors.leftMargin: 8
+                y: Math.max(0, Math.round((titleText.font.pixelSize * 1.3 - height) / 2))
+            }
         }
         Txt {
             visible: row.description.length > 0
             width: parent.width
             text: row.description
+            opacity: row.dimmed ? 0.62 : 1
             role: "bodySmall"
             muted: true
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+        Txt {
+            visible: row.reason.length > 0
+            width: parent.width
+            text: row.reason
+            role: "bodySmall"
+            color: row.reasonMuted ? Theme.surfaceContentVariant : Theme.warning
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
         }
     }
     Item {
         id: trailingSlot
-        anchors.left: row.stackTrailing ? texts.left : undefined
-        anchors.right: row.stackTrailing ? undefined : parent.right
+        // Placed by x, not by swapping anchors: a left anchor that a binding
+        // turned off could stay on, so a row that stopped stacking stretched
+        // across and its control sat over the title.
+        x: row.stackTrailing ? texts.x : row.width - width
         y: row.stackTrailing ? (texts.y + texts.implicitHeight + 10) : Math.round((row.height - height) / 2)
         width: childrenRect.width
         height: childrenRect.height

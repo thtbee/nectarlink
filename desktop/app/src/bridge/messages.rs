@@ -7,7 +7,7 @@ use std::pin::Pin;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
-use crate::{messages, state::Changes};
+use crate::{i18n::tr, messages, state::Changes};
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -37,8 +37,16 @@ pub mod qobject {
         /// A number pre-filled in the new-message box ("" for none).
         #[qproperty(QString, compose_to, cxx_name = "composeTo")]
         #[qproperty(QString, compose_name, cxx_name = "composeName")]
+        /// Text a clicked link starts the message with ("" for none), until
+        /// the page takes it (`takeComposeBody`).
+        #[qproperty(QString, compose_body, cxx_name = "composeBody")]
         /// Active app filter ("" = All, "sms" = SMS only, or package name).
         #[qproperty(QString, app_filter, cxx_name = "appFilter")]
+        /// The phone deletes texts when asked: deleting here can delete there too.
+        #[qproperty(bool, phone_can_delete, cxx_name = "phoneCanDelete")]
+        /// Marking unread here marks the phone's own messages too: it offers that and the user
+        /// turned on syncing the read state.
+        #[qproperty(bool, unread_syncs, cxx_name = "unreadSyncs")]
         /// Filter chips JSON array (`[{ key, label }, ...]`).
         #[qproperty(QString, available_apps, cxx_name = "availableApps")]
         /// True when at least one MessagingStyle chat thread exists for this phone.
@@ -61,6 +69,16 @@ pub mod qobject {
         #[qproperty(QString, attachment_size, cxx_name = "attachmentSize")]
         /// Non-empty when the staged attachment exceeds the 900 KB MMS limit or is invalid.
         #[qproperty(QString, attachment_error, cxx_name = "attachmentError")]
+        /// The phone's SIMs to text from, when it has two or more (JSON:
+        /// `[{ "id", "label" }]`).
+        #[qproperty(QString, sims)]
+        /// The SIM the open conversation sends on, or "".
+        #[qproperty(QString, sim)]
+        /// A message of the open conversation to bring into view and
+        /// highlight (a clicked notification's), or "".
+        #[qproperty(QString, focus_message, cxx_name = "focusMessage")]
+        /// Whether the phone sends one group text to several people (#720).
+        #[qproperty(bool, can_group, cxx_name = "canGroup")]
         type Messages = super::MessagesRust;
     }
 
@@ -81,6 +99,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "closeThread"]
         fn close_thread(self: &Messages);
+        /// Whether the page is on screen (shown, in a window that isn't hidden
+        /// or minimized), so the open conversation is being read.
+        #[qinvokable]
+        #[cxx_name = "setOnScreen"]
+        fn set_on_screen(self: &Messages, on: bool);
         #[qinvokable]
         #[cxx_name = "loadOlder"]
         fn load_older(self: &Messages);
@@ -101,10 +124,55 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "filterByApp"]
         fn filter_by_app(self: &Messages, app: &QString);
-        /// Deletes a persisted MessagingStyle chat conversation locally.
+        /// Marks a phone's conversations unread (a JSON array of IDs) until opened, and on the
+        /// phone when it offers it (`unreadSyncs`). Only while that phone is shown.
         #[qinvokable]
-        #[cxx_name = "deleteChatThread"]
-        fn delete_chat_thread(self: &Messages, thread: &QString);
+        #[cxx_name = "markThreadsUnread"]
+        fn mark_threads_unread(self: &Messages, device: &QString, ids: &QString);
+        /// Marks all conversations on `device` matching `app_filter` read (#986).
+        #[qinvokable]
+        #[cxx_name = "markAllRead"]
+        fn mark_all_read(self: &Messages, device: &QString, app_filter: &QString);
+        /// Deletes a phone's conversations (a JSON array of IDs) from this PC; the phone keeps
+        /// its own unless `onPhone` (the user chose it, and the phone offers it:
+        /// `phoneCanDelete`). Only while that phone is shown.
+        #[qinvokable]
+        #[cxx_name = "deleteThreads"]
+        fn delete_threads(self: &Messages, device: &QString, ids: &QString, on_phone: bool);
+        /// Deletes messages (a JSON array of IDs) of a phone's conversation from this PC, while
+        /// it's the one open, and from the phone when `onPhone` (the user chose it, and the
+        /// phone offers it).
+        #[qinvokable]
+        #[cxx_name = "deleteMessages"]
+        fn delete_messages(
+            self: &Messages,
+            device: &QString,
+            thread: &QString,
+            ids: &QString,
+            on_phone: bool,
+        );
+        /// Marks messages (a JSON array of IDs) of a phone's open conversation unread, on the
+        /// phone when it offers it (`unreadSyncs`), and leaves the conversation, while it's
+        /// still the one open.
+        #[qinvokable]
+        #[cxx_name = "markMessagesUnread"]
+        fn mark_messages_unread(self: &Messages, device: &QString, thread: &QString, ids: &QString);
+        /// Puts a picture of the conversation (its file URL) on the clipboard.
+        #[qinvokable]
+        #[cxx_name = "copyImage"]
+        fn copy_image(self: &Messages, url: &QString);
+        /// Saves a picture of the conversation (its file URL) to a file chosen in the Save dialog.
+        #[qinvokable]
+        #[cxx_name = "saveImage"]
+        fn save_image(self: &Messages, url: &QString, to: &QString);
+        /// A file URL for the Save dialog to start from, for that picture.
+        #[qinvokable]
+        #[cxx_name = "imageSaveSuggestion"]
+        fn image_save_suggestion(self: &Messages, url: &QString) -> QString;
+        /// Opens the system share sheet for a picture of the conversation (Windows and macOS).
+        #[qinvokable]
+        #[cxx_name = "shareImage"]
+        fn share_image(self: &Messages, url: &QString);
         /// Stages an image file (from drag-and-drop or file picker) as an MMS attachment.
         #[qinvokable]
         #[cxx_name = "attachFile"]
@@ -117,6 +185,22 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "clearAttachment"]
         fn clear_attachment(self: &Messages);
+        /// Keeps what was typed for `key` (`"<device>|<conversation>"`) while
+        /// the app runs; empty text drops it.
+        #[qinvokable]
+        #[cxx_name = "saveDraft"]
+        fn save_draft(self: &Messages, key: &QString, text: &QString);
+        /// What was kept for `key`, or "".
+        #[qinvokable]
+        fn draft(self: &Messages, key: &QString) -> QString;
+        /// `composeBody`, handed over once: it's "" after.
+        #[qinvokable]
+        #[cxx_name = "takeComposeBody"]
+        fn take_compose_body(self: &Messages) -> QString;
+        /// Texts in the open conversation go out on `sim` (an id from `sims`).
+        #[qinvokable]
+        #[cxx_name = "chooseSim"]
+        fn choose_sim(self: &Messages, sim: &QString);
     }
 }
 
@@ -132,7 +216,10 @@ pub struct MessagesRust {
     sending: bool,
     compose_to: QString,
     compose_name: QString,
+    compose_body: QString,
     app_filter: QString,
+    phone_can_delete: bool,
+    unread_syncs: bool,
     available_apps: QString,
     has_chat_threads: bool,
     current_is_chat: bool,
@@ -144,6 +231,10 @@ pub struct MessagesRust {
     attachment_name: QString,
     attachment_size: QString,
     attachment_error: QString,
+    sims: QString,
+    sim: QString,
+    focus_message: QString,
+    can_group: bool,
     /// What was last shown, to skip refreshes that change nothing.
     last: Option<messages::View>,
 }
@@ -154,9 +245,15 @@ impl cxx_qt::Initialize for qobject::Messages {
         self.as_mut().set_threads(QString::from("[]"));
         self.as_mut().set_messages(QString::from("[]"));
         self.as_mut().set_available_apps(QString::from("[]"));
+        self.as_mut().set_sims(QString::from("[]"));
         super::subscribe(self.qt_thread(), Changes::MESSAGES, Self::update_view);
         self.update_view();
     }
+}
+
+/// The IDs of a JSON array of strings the page sends.
+fn ids_of(json: &QString) -> Vec<String> {
+    serde_json::from_str(&String::from(json)).unwrap_or_default()
 }
 
 impl qobject::Messages {
@@ -174,16 +271,21 @@ impl qobject::Messages {
         if differs(|v| &v.threads) {
             self.as_mut().set_threads(QString::from(&view.threads.to_string()));
         }
-        self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
+        // The messages before the conversation they belong to: the page resets its list
+        // when the conversation changes, and must find the new conversation's messages.
         if differs(|v| &v.messages) {
             self.as_mut().set_messages(QString::from(&view.messages.to_string()));
         }
+        self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
         self.as_mut().set_more(view.more);
         self.as_mut().set_loading_older(view.loading_older);
         self.as_mut().set_sending(view.sending);
         self.as_mut().set_compose_to(QString::from(view.compose_to.as_deref().unwrap_or_default()));
         self.as_mut().set_compose_name(QString::from(view.compose_name.as_deref().unwrap_or_default()));
+        self.as_mut().set_compose_body(QString::from(&view.compose_body));
         self.as_mut().set_app_filter(QString::from(&view.app_filter));
+        self.as_mut().set_phone_can_delete(view.phone_can_delete);
+        self.as_mut().set_unread_syncs(view.unread_syncs);
         if differs(|v| &v.available_apps) {
             self.as_mut().set_available_apps(QString::from(&view.available_apps.to_string()));
         }
@@ -197,7 +299,17 @@ impl qobject::Messages {
         self.as_mut().set_attachment_name(QString::from(&view.attachment_name));
         self.as_mut().set_attachment_size(QString::from(&view.attachment_size));
         self.as_mut().set_attachment_error(QString::from(&view.attachment_error));
+        if differs(|v| &v.sims) {
+            self.as_mut().set_sims(QString::from(&view.sims.to_string()));
+        }
+        self.as_mut().set_sim(QString::from(&view.sim));
+        self.as_mut().set_focus_message(QString::from(&view.focus_message));
+        self.as_mut().set_can_group(view.can_group);
         self.as_mut().rust_mut().last = Some(view);
+    }
+
+    pub fn choose_sim(&self, sim: &QString) {
+        messages::choose_sim(String::from(sim));
     }
 
     pub fn open(&self, device: &QString) {
@@ -208,6 +320,10 @@ impl qobject::Messages {
 
     pub fn open_thread(&self, thread: &QString) {
         messages::open_thread(String::from(thread));
+    }
+
+    pub fn set_on_screen(&self, on: bool) {
+        messages::set_on_screen(on);
     }
 
     pub fn start_chat(&self, device: &QString, number: &QString, name: &QString) {
@@ -232,9 +348,25 @@ impl qobject::Messages {
         messages::reload();
     }
 
+    pub fn save_draft(&self, key: &QString, text: &QString) {
+        messages::save_draft(String::from(key), String::from(text));
+    }
+
+    pub fn draft(&self, key: &QString) -> QString {
+        QString::from(&messages::draft(&String::from(key)))
+    }
+
+    pub fn take_compose_body(&self) -> QString {
+        QString::from(&messages::take_compose_body())
+    }
+
     pub fn copy(&self, text: &QString) {
-        if let Err(reason) = crate::win::clipboard::write(&String::from(text)) {
-            tracing::warn!(reason, "can't copy");
+        match crate::win::clipboard::write(&String::from(text)) {
+            Ok(()) => crate::bridge::app::show_message(tr!("App", "Copied to clipboard.")),
+            Err(reason) => {
+                tracing::warn!(reason, "can't copy");
+                crate::bridge::app::show_message(tr!("App", "Could not copy to the clipboard."));
+            }
         }
     }
 
@@ -251,8 +383,65 @@ impl qobject::Messages {
         messages::set_app_filter(String::from(app));
     }
 
-    pub fn delete_chat_thread(&self, thread: &QString) {
-        messages::delete_chat_thread(String::from(thread));
+    pub fn mark_threads_unread(&self, device: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::mark_threads_unread(device, ids_of(ids));
+        }
+    }
+
+    pub fn mark_all_read(&self, device: &QString, app_filter: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::mark_all_read(device, &String::from(app_filter));
+        }
+    }
+
+    pub fn delete_threads(&self, device: &QString, ids: &QString, on_phone: bool) {
+        if let Some(device) = super::parse_device(device) {
+            messages::delete_threads(device, ids_of(ids), on_phone);
+        }
+    }
+
+    pub fn delete_messages(&self, device: &QString, thread: &QString, ids: &QString, on_phone: bool) {
+        if let Some(device) = super::parse_device(device) {
+            messages::delete_messages(device, String::from(thread), ids_of(ids), on_phone);
+        }
+    }
+
+    pub fn mark_messages_unread(&self, device: &QString, thread: &QString, ids: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::mark_messages_unread(device, String::from(thread), ids_of(ids));
+        }
+    }
+
+    pub fn copy_image(&self, url: &QString) {
+        match messages::copy_picture(&String::from(url)) {
+            Ok(()) => crate::bridge::app::show_message(tr!("App", "Copied to clipboard.")),
+            Err(reason) => {
+                tracing::warn!(reason, "can't copy a picture");
+                crate::bridge::app::show_message(tr!("App", "Could not copy to the clipboard."));
+            }
+        }
+    }
+
+    pub fn save_image(&self, url: &QString, to: &QString) {
+        match messages::save_picture(&String::from(url), &String::from(to)) {
+            Ok(()) => crate::bridge::app::show_message(tr!("Messages", "Picture saved.")),
+            Err(reason) => {
+                tracing::warn!(reason, "can't save a picture");
+                crate::bridge::app::show_message(tr!("Messages", "The picture couldn't be saved."));
+            }
+        }
+    }
+
+    pub fn image_save_suggestion(&self, url: &QString) -> QString {
+        QString::from(&messages::picture_save_suggestion(&String::from(url)))
+    }
+
+    pub fn share_image(&self, url: &QString) {
+        if let Err(reason) = messages::share_picture(&String::from(url)) {
+            tracing::warn!(reason, "can't open the share sheet");
+            crate::bridge::app::show_message(tr!("Messages", "The share sheet couldn't be opened."));
+        }
     }
 
     pub fn attach_file(&self, path_or_url: &QString) -> bool {

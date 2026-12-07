@@ -1,0 +1,30 @@
+<p>NectarLink connects your Android phone with your Windows, Linux or Mac computer. Install NectarLink on both, pair them once with a QR code, and they work as one: no account, no cloud, encrypted end to end.</p>
+
+<p><b>On your PC</b></p>
+<ul>
+<li>Your phone's notifications, with replies and dismissals</li>
+<li>Texts: read, answer and start conversations</li>
+<li>Calls: see who's calling, answer, end and place calls, call history</li>
+<li>Photos and videos: browse the whole library and get new screenshots right away</li>
+<li>Files both ways, and the phone's storage as a drive</li>
+<li>A shared clipboard</li>
+<li>The phone's screen in a window, with control from the PC's mouse and keyboard</li>
+<li>Phone apps in windows of their own, and the phone's sound on the PC</li>
+<li>The phone as a webcam or microphone for the PC</li>
+<li>Unlock the PC with the phone's fingerprint</li>
+</ul>
+
+<p><b>On your phone</b></p>
+<ul>
+<li>Control the PC: touchpad, keyboard, media, a Deck of shortcuts</li>
+<li>The PC's notifications and battery</li>
+<li>Ring the phone from the PC, or the PC from the phone</li>
+</ul>
+
+<p>It works over your Wi-Fi, a USB cable or Bluetooth, and away from home over mobile data if you turn that on. Everything sent between your devices is encrypted end to end and never goes to us.</p>
+
+<p><b>Elevated</b> is optional: with the phone's own Wireless debugging, Shizuku or root, NectarLink can share the screen without asking each time, put apps in windows on the PC, carry call sound to the PC and more. You turn it on yourself.</p>
+
+<p>The F-Droid build is the same app as the one on GitHub, without its own updater: F-Droid updates it. The anonymous daily count (app version, Android version, phone model and which features worked) starts off in this build; you can turn it on under Settings, About.</p>
+
+<p>The PC app is at https://github.com/thtbee/nectarlink</p>

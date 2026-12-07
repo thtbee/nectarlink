@@ -2,6 +2,8 @@
 package app.nectarlink.android.media
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PcVolumeStepsTest {
@@ -30,9 +32,73 @@ class PcVolumeStepsTest {
     }
 
     @Test
+    fun aSuddenRiseOutOfNowhereIsLeftAlone() {
+        // HyperOS's full volume when an app opens (#643).
+        assertTrue(PcMedia.isStrayJump(from = 10, to = PcMedia.VOLUME_STEPS, sinceTouchMs = 60_000))
+        // Right after the user moved it, a big rise is theirs (a tap far along the panel).
+        assertFalse(PcMedia.isStrayJump(from = 10, to = PcMedia.VOLUME_STEPS, sinceTouchMs = 300))
+        // Small rises, like dragging the panel, always go through.
+        assertFalse(PcMedia.isStrayJump(from = 10, to = 10 + PcMedia.MAX_JUMP, sinceTouchMs = 60_000))
+        // Lowering always goes through.
+        assertFalse(PcMedia.isStrayJump(from = PcMedia.VOLUME_STEPS, to = 0, sinceTouchMs = 60_000))
+    }
+
+    @Test
     fun everyStepMapsBackToItself() {
         for (step in 0..PcMedia.VOLUME_STEPS) {
             assertEquals(step, PcMedia.toSteps(step * 100 / PcMedia.VOLUME_STEPS))
         }
+    }
+
+    @Test
+    fun renderActionHidesOnlyNotificationWhenDisabledWithActivePlayer() {
+        assertEquals(PcMedia.RenderAction.HideAll, PcMedia.renderAction(hasPlayer = false, showNotification = true))
+        assertEquals(PcMedia.RenderAction.HideAll, PcMedia.renderAction(hasPlayer = false, showNotification = false))
+        assertEquals(PcMedia.RenderAction.HideNotification, PcMedia.renderAction(hasPlayer = true, showNotification = false))
+        assertEquals(PcMedia.RenderAction.ShowNotification, PcMedia.renderAction(hasPlayer = true, showNotification = true))
+    }
+
+    @Test
+    fun volumeKeysDoNotRouteWhenPcMediaNotificationIsDisabled() {
+        assertTrue(
+            PcMedia.shouldRouteVolumeKeys(
+                showNotification = true,
+                volumeKeys = true,
+                pcPlaying = true,
+                phonePlaying = false,
+            ),
+        )
+        assertFalse(
+            PcMedia.shouldRouteVolumeKeys(
+                showNotification = false,
+                volumeKeys = true,
+                pcPlaying = true,
+                phonePlaying = false,
+            ),
+        )
+        assertFalse(
+            PcMedia.shouldRouteVolumeKeys(
+                showNotification = true,
+                volumeKeys = false,
+                pcPlaying = true,
+                phonePlaying = false,
+            ),
+        )
+        assertFalse(
+            PcMedia.shouldRouteVolumeKeys(
+                showNotification = true,
+                volumeKeys = true,
+                pcPlaying = false,
+                phonePlaying = false,
+            ),
+        )
+        assertFalse(
+            PcMedia.shouldRouteVolumeKeys(
+                showNotification = true,
+                volumeKeys = true,
+                pcPlaying = true,
+                phonePlaying = true,
+            ),
+        )
     }
 }

@@ -34,11 +34,13 @@ fi
 BIN_PATH="${BIN_PATH:-${REPO_ROOT}/target/release/nectarlink-desktop}"
 if [[ ! -f "${BIN_PATH}" ]]; then
     echo "Building nectarlink-desktop (release)..."
-    (cd "${REPO_ROOT}" && cargo build --release -p nectarlink-desktop)
+    (cd "${REPO_ROOT}" && cargo build --release -p nectarlink-desktop -p nectarlink-mcp)
 fi
 
 STAGE_DIR="$(mktemp -d -t nectarlink-appimage-XXXXXX)"
 trap 'rm -rf "${STAGE_DIR}"' EXIT
+
+bash "${SCRIPT_DIR}/build-translations.sh" "${STAGE_DIR}/translations"
 
 APPDIR="${STAGE_DIR}/NectarLink.AppDir"
 mkdir -p \
@@ -46,35 +48,43 @@ mkdir -p \
     "${APPDIR}/usr/lib" \
     "${APPDIR}/usr/share/nectarlink" \
     "${APPDIR}/usr/share/applications" \
-    "${APPDIR}/usr/share/metainfo" \
-    "${APPDIR}/usr/share/icons/hicolor/256x256/apps" \
-    "${APPDIR}/usr/share/icons/hicolor/512x512/apps" \
-    "${APPDIR}/usr/share/icons/hicolor/scalable/apps"
+    "${APPDIR}/usr/share/metainfo"
 
 install -m 0755 "${BIN_PATH}" "${APPDIR}/usr/bin/nectarlink-desktop"
+AGENT_PATH="${AGENT_PATH:-$(dirname "${BIN_PATH}")/nectarlink-agent}"
+[[ ! -f "${AGENT_PATH}" ]] || install -m 0755 "${AGENT_PATH}" "${APPDIR}/usr/bin/nectarlink-agent"
 for adapter in "$(dirname "${BIN_PATH}")"/libnectarlink-video-ffmpeg*.so; do
     [[ ! -f "${adapter}" ]] || install -m 0755 "${adapter}" "${APPDIR}/usr/bin/"
 done
 
-for qm in "$(dirname "${BIN_PATH}")"/nectarlink_*.qm; do
+for qm in "${STAGE_DIR}"/translations/nectarlink_*.qm; do
     if [[ -f "${qm}" ]]; then
         install -m 0644 "${qm}" "${APPDIR}/usr/share/nectarlink/$(basename "${qm}")"
     fi
 done
 
-install -m 0644 "${SCRIPT_DIR}/nectarlink.desktop" "${APPDIR}/usr/share/applications/nectarlink.desktop"
-install -m 0644 "${SCRIPT_DIR}/nectarlink.desktop" "${APPDIR}/nectarlink.desktop"
+# The AppImage's own desktop entry also names it for AppImage managers (#672);
+# the .deb and .rpm keep the plain one.
+awk -v version="${VERSION}" -v arch="${ARCH}" '
+    { print }
+    /^\[Desktop Entry\]$/ { in_entry = 1; next }
+    in_entry && /^StartupWMClass=/ {
+        print "X-AppImage-Name=NectarLink"
+        print "X-AppImage-Version=" version
+        print "X-AppImage-Arch=" arch
+        print "X-AppImage-Homepage=https://github.com/thtbee/nectarlink"
+        print "X-AppImage-UpdateURL=https://github.com/thtbee/nectarlink"
+        in_entry = 0
+    }
+' "${SCRIPT_DIR}/nectarlink.desktop" > "${STAGE_DIR}/nectarlink.desktop"
+install -m 0644 "${STAGE_DIR}/nectarlink.desktop" "${APPDIR}/usr/share/applications/nectarlink.desktop"
+install -m 0644 "${STAGE_DIR}/nectarlink.desktop" "${APPDIR}/nectarlink.desktop"
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${APPDIR}/usr/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
-if [[ -f "${REPO_ROOT}/assets/brand/icon.svg" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${APPDIR}/usr/share/icons/hicolor/scalable/apps/nectarlink.svg"
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${APPDIR}/nectarlink.svg"
-fi
-if [[ -f "${REPO_ROOT}/assets/brand/icon-512.png" ]]; then
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${APPDIR}/usr/share/icons/hicolor/512x512/apps/nectarlink.png"
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${APPDIR}/usr/share/icons/hicolor/256x256/apps/nectarlink.png"
-    install -m 0644 "${REPO_ROOT}/assets/brand/icon-512.png" "${APPDIR}/nectarlink.png"
-fi
+bash "${SCRIPT_DIR}/install-icons.sh" "${APPDIR}/usr/share/icons/hicolor"
+# The AppImage's own icon, at its top level.
+install -m 0644 "${REPO_ROOT}/assets/brand/icon.svg" "${APPDIR}/nectarlink.svg"
+install -m 0644 "${APPDIR}/usr/share/icons/hicolor/512x512/apps/nectarlink.png" "${APPDIR}/nectarlink.png"
 
 bundle_qt_runtime() {
     local qmake_bin="${QMAKE:-}"
@@ -171,7 +181,12 @@ chmod 0755 "${APPDIR}/AppRun"
 
 OUT_DIR="${OUT_DIR:-${REPO_ROOT}/dist}"
 mkdir -p "${OUT_DIR}"
-OUT_APPIMAGE="${OUT_DIR}/Nectarlink-${VERSION}-${ARCH}.AppImage"
+# A canary is published as Nectarlink-canary-<arch>.AppImage: named so here
+# already, its .zsync points at the file the canary release has.
+case "${VERSION}" in
+    *+canary*) OUT_APPIMAGE="${OUT_DIR}/Nectarlink-canary-${ARCH}.AppImage" ;;
+    *) OUT_APPIMAGE="${OUT_DIR}/Nectarlink-${VERSION}-${ARCH}.AppImage" ;;
+esac
 
 if ! command -v appimagetool >/dev/null 2>&1; then
     echo "appimagetool not found in PATH; AppDir staged at ${APPDIR}" >&2
@@ -183,5 +198,32 @@ runtime_args=()
 if [[ -n "${APPIMAGE_RUNTIME:-}" ]]; then
     runtime_args=(--runtime-file "${APPIMAGE_RUNTIME}")
 fi
-ARCH="${ARCH}" appimagetool "${runtime_args[@]}" "${APPDIR}" "${OUT_APPIMAGE}"
+# Update information (#672): AppImageUpdate and AppImage managers look for a
+# newer build of the same channel in GitHub Releases, by its .zsync file.
+# Releases follow the latest release and canaries the one canary release.
+# Nightlies get none: GitHub's newest pre-release is usually the canary, so
+# "latest-pre" would move a Nightly onto canaries. The app's own updater
+# keeps Nightlies current.
+REPOSITORY="${GITHUB_REPOSITORY:-thtbee/nectarlink}"
+case "${VERSION}" in
+    *+canary*) update_tag="canary" ;;
+    *-*) update_tag="" ;;
+    *) update_tag="latest" ;;
+esac
+update_args=()
+if [[ -n "${update_tag}" ]]; then
+    UPDATE_INFO="gh-releases-zsync|${REPOSITORY%%/*}|${REPOSITORY#*/}|${update_tag}|Nectarlink-*-${ARCH}.AppImage.zsync"
+    update_args=(-u "${UPDATE_INFO}")
+fi
+rm -f "${OUT_APPIMAGE}.zsync"
+ARCH="${ARCH}" appimagetool "${runtime_args[@]}" "${update_args[@]}" "${APPDIR}" "${OUT_APPIMAGE}"
+# appimagetool (1.9) writes the .zsync beside it; an older one may need
+# zsyncmake, and the workflow checks it's there.
+if [[ -n "${update_tag}" && ! -f "${OUT_APPIMAGE}.zsync" ]]; then
+    if command -v zsyncmake >/dev/null 2>&1; then
+        (cd "${OUT_DIR}" && zsyncmake -u "$(basename "${OUT_APPIMAGE}")" -o "$(basename "${OUT_APPIMAGE}").zsync" "$(basename "${OUT_APPIMAGE}")")
+    else
+        echo "warning: zsyncmake not found; no .zsync for ${OUT_APPIMAGE}" >&2
+    fi
+fi
 echo "Built ${OUT_APPIMAGE}"

@@ -4,65 +4,96 @@
 //! theme/animation setting changes.
 //!
 //! Everything runs on the Qt GUI thread: the hidden window is created there,
-//! and Qt's event loop dispatches its messages.
+//! and Qt's event loop dispatches its messages. The one exception is the
+//! low-level mouse hook for the wheel and the flyout, in `tray_hook`.
 
 use std::{
     cell::{Cell, RefCell},
     sync::{
         Mutex,
-        atomic::{AtomicIsize, Ordering},
+        atomic::{AtomicBool, AtomicIsize, Ordering},
     },
+    time::{Duration, Instant},
 };
 
 use windows::{
     Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
         Graphics::Gdi::{
             BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateBitmap, CreateDIBSection, DIB_RGB_COLORS,
-            DeleteObject, HBITMAP,
+            DeleteObject, GetMonitorInfoW, HBITMAP, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY,
+            MONITORINFO, MonitorFromPoint, MonitorFromWindow,
         },
         System::{
             LibraryLoader::GetModuleHandleW,
+            RemoteDesktop::{
+                NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification, WTSUnRegisterSessionNotification,
+            },
             Threading::{AttachThreadInput, GetCurrentProcessId, GetCurrentThreadId},
         },
         UI::{
+            Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
+            HiDpi::{GetDpiForMonitor, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI},
             Input::KeyboardAndMouse::{
-                HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
-                MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT, RegisterHotKey, SendInput,
+                GetDoubleClickTime, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_MOUSE, MOD_ALT, MOD_CONTROL,
+                MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, MOUSEEVENTF_MOVE, MOUSEINPUT, RegisterHotKey, SendInput,
                 UnregisterHotKey,
             },
             Shell::{
                 NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETVERSION,
-                NIN_SELECT, NOTIFYICON_VERSION_4, NOTIFYICONDATAW, Shell_NotifyIconW,
+                NIN_POPUPCLOSE, NIN_POPUPOPEN, NIN_SELECT, NOTIFYICON_VERSION_4, NOTIFYICONDATAW,
+                NOTIFYICONIDENTIFIER, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
+                SHQueryUserNotificationState, Shell_NotifyIconGetRect, Shell_NotifyIconW,
             },
             WindowsAndMessaging::{
                 AppendMenuW, BringWindowToTop, CreateIconIndirect, CreatePopupMenu, CreateWindowExW,
-                DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow, GW_HWNDNEXT, GWL_EXSTYLE,
-                GetClassNameW, GetForegroundWindow, GetSystemMetrics, GetTopWindow, GetWindow,
-                GetWindowLongW, GetWindowTextW, GetWindowThreadProcessId, HICON, HMENU, ICONINFO, IsIconic,
-                IsWindow, IsWindowVisible, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
-                RegisterClassExW, RegisterWindowMessageW, SM_CXSMICON, SW_RESTORE, SendMessageW,
-                SetForegroundWindow, SetTimer, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON,
-                TrackPopupMenuEx, WINDOW_EX_STYLE, WM_APP, WM_CONTEXTMENU, WM_HOTKEY, WM_NULL,
-                WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE,
-                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+                DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow, EVENT_SYSTEM_FOREGROUND,
+                FindWindowW, GW_HWNDNEXT, GWL_EXSTYLE, GetClassNameW, GetCursorPos, GetForegroundWindow,
+                GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
+                GetWindowThreadProcessId, HICON, HMENU, HWND_TOPMOST, ICONINFO, IsIconic, IsWindow,
+                IsWindowVisible, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
+                RegisterClassExW, RegisterWindowMessageW, SM_CXSMICON, SW_RESTORE, SWP_NOACTIVATE,
+                SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow, SetTimer, SetWindowLongW,
+                SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx,
+                WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU,
+                WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP,
+                WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_TIMER, WM_WTSSESSION_CHANGE,
+                WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WTS_SESSION_LOCK,
+                WTS_SESSION_UNLOCK,
             },
         },
     },
-    core::{PCWSTR, w},
+    core::{GUID, PCWSTR, w},
+};
+
+use super::tray_hook;
+use crate::{
+    settings::TrayClickAction,
+    tray_clicks::{self, Click},
 };
 
 /// What the user or the system asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
+    /// A click on the icon asked for this (#914). Never `None` or `Menu`:
+    /// the tray shows its menu itself.
+    Click(TrayClickAction),
+    HoverOpen,
+    HoverClose,
+    Wheel(i32),
+    NowPlaying,
+    FlyoutDismiss,
     CommandPalette,
     Shelf,
+    /// Type the newest one-time code into the field in use (its shortcut).
+    TypeOtp,
     TakePhoto,
     ScanDocument,
     FindPhone,
     /// Open the link on the clipboard on the phone.
     OpenLinkOnPhone,
+    ToggleNotificationsPause,
     Quit,
     /// The PC woke from sleep.
     Resumed,
@@ -71,27 +102,45 @@ pub enum TrayEvent {
     AppearanceChanged,
 }
 
+/// Tray icon rectangle, its monitor bounds, work area, and scale factor.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrayAnchor {
+    pub anchor: (i32, i32, i32, i32),
+    pub monitor: (i32, i32, i32, i32),
+    pub work: (i32, i32, i32, i32),
+    pub dpr: f64,
+}
+
 /// Menu texts (translated by the caller).
 #[derive(Debug, Clone)]
 pub struct MenuLabels {
     pub open: String,
+    pub now_playing: String,
     pub command_palette: String,
     pub shelf: String,
     pub take_photo: String,
     pub scan_document: String,
     pub find_phone: String,
     pub open_link: String,
+    pub pause_notifications: String,
+    pub resume_notifications: String,
     pub quit: String,
 }
 
 const CALLBACK_MESSAGE: u32 = WM_APP + 1;
 const WM_UPDATE_HOTKEYS: u32 = WM_APP + 2;
+const WM_UPDATE_TRAY_MODE: u32 = WM_APP + 3;
+pub(super) const WM_TRAY_WHEEL: u32 = WM_APP + 4;
+pub(super) const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
 const WM_PASTE_MSG: u32 = 0x0302;
-const TIMER_TRACK_FG: usize = 1;
+const TIMER_MOUSE_HOOK: usize = 1;
+/// A click waiting to see if it's the start of a double-click.
+const TIMER_CLICK: usize = 2;
 const HOTKEY_PHOTO_ID: i32 = 101;
 const HOTKEY_SCAN_ID: i32 = 102;
 const HOTKEY_PALETTE_ID: i32 = 103;
 const HOTKEY_SHELF_ID: i32 = 104;
+const HOTKEY_OTP_ID: i32 = 105;
 const ICON_ID: u32 = 1;
 const CMD_OPEN: u32 = 1;
 const CMD_FIND_PHONE: u32 = 2;
@@ -101,6 +150,8 @@ const CMD_TAKE_PHOTO: u32 = 5;
 const CMD_SCAN_DOCUMENT: u32 = 6;
 const CMD_COMMAND_PALETTE: u32 = 7;
 const CMD_SHELF: u32 = 8;
+const CMD_PAUSE_NOTIFICATIONS: u32 = 9;
+const CMD_NOW_PLAYING: u32 = 10;
 const PBT_APMRESUMEAUTOMATIC: usize = 0x12;
 const PBT_APMPOWERSTATUSCHANGE: usize = 0x0A;
 /// NIN_SELECT | NINF_KEY (shellapi.h): the icon was activated with the keyboard.
@@ -111,9 +162,15 @@ const SPI_SETDESKWALLPAPER: usize = 0x014;
 type Handler = Box<dyn Fn(TrayEvent)>;
 
 static TRAY_HWND: AtomicIsize = AtomicIsize::new(0);
+/// The tray's window is told when the session is locked or unlocked.
+static SESSION_NOTIFY_REGISTERED: AtomicBool = AtomicBool::new(false);
+static HOVER_FLYOUT: AtomicBool = AtomicBool::new(false);
+static WHEEL_ENABLED: AtomicBool = AtomicBool::new(false);
 static LAST_EXTERNAL_FOREGROUND: Mutex<Option<(isize, String)>> = Mutex::new(None);
 static HOTKEY_SPECS: Mutex<(String, String, String, String)> =
     Mutex::new((String::new(), String::new(), String::new(), String::new()));
+/// The keys that type the newest one-time code; empty while that's off.
+static OTP_HOTKEY: Mutex<String> = Mutex::new(String::new());
 
 thread_local! {
     static HANDLER: RefCell<Option<Handler>> = RefCell::new(None);
@@ -121,7 +178,24 @@ thread_local! {
     static CAN_FIND_PHONE: Cell<bool> = const { Cell::new(false) };
     static TOOLTIP: RefCell<String> = const { RefCell::new(String::new()) };
     static ICON: Cell<HICON> = Cell::new(HICON::default());
+    /// What the icon in `ICON` was drawn for, so a redraw that would draw
+    /// the same pixels is skipped.
+    static ICON_LOOK: Cell<Option<IconLook>> = const { Cell::new(None) };
+    static FG_HOOK: Cell<HWINEVENTHOOK> = Cell::new(HWINEVENTHOOK::default());
+    static WATCH_WHEEL: Cell<bool> = const { Cell::new(false) };
+    static WATCH_FLYOUT_OUTSIDE: Cell<bool> = const { Cell::new(false) };
+    static WHEEL_ACCUM: Cell<i32> = const { Cell::new(0) };
+    static ICON_RECT: Cell<RECT> = Cell::new(RECT::default());
+    static FLYOUT_RECT: Cell<RECT> = Cell::new(RECT::default());
+    static LAST_ANCHOR_PT: Cell<Option<POINT>> = const { Cell::new(None) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
+    static CLICKS: RefCell<tray_clicks::Dispatcher> = RefCell::new(tray_clicks::Dispatcher::default());
+}
+
+/// Whether Windows tells the tray's window when the session is locked or
+/// unlocked (the lock watch then rarely needs to look by itself).
+pub fn has_session_notifications() -> bool {
+    SESSION_NOTIFY_REGISTERED.load(Ordering::Acquire)
 }
 
 fn window_title(hwnd: HWND) -> String {
@@ -313,41 +387,216 @@ pub fn send_paste_fallback_if_not_foreground(hwnd: isize) {
     }
 }
 
-/// Applies `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST` to a top-level
-/// window owned by this process matching `title`, so clicking or dragging inside
-/// the Shelf never steals keyboard focus from the user's active window.
-pub fn apply_no_activate_style_by_title(title: &str) {
-    // SAFETY: Enumerates top-level windows in Z-order and updates GWL_EXSTYLE on a window owned by this process.
+fn find_own_window_by_title(title: &str) -> Option<HWND> {
+    // SAFETY: Walks top-level windows in Z-order and inspects titles for this process.
     unsafe {
         let self_pid = GetCurrentProcessId();
-        let mut cur = match GetTopWindow(None) {
-            Ok(h) => h,
-            Err(_) => return,
-        };
+        let mut cur = GetTopWindow(None).ok()?;
         for _ in 0..256 {
             let mut pid: u32 = 0;
             GetWindowThreadProcessId(cur, Some(&mut pid));
             if pid == self_pid && window_title(cur) == title {
-                let ex = GetWindowLongW(cur, GWL_EXSTYLE) as u32;
-                let wanted = ex | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0 | WS_EX_TOPMOST.0;
-                let _ =
-                    windows::Win32::UI::WindowsAndMessaging::SetWindowLongW(cur, GWL_EXSTYLE, wanted as i32);
-                let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(
-                    cur,
-                    Some(windows::Win32::UI::WindowsAndMessaging::HWND_TOPMOST),
-                    0,
-                    0,
-                    0,
-                    0,
-                    windows::Win32::UI::WindowsAndMessaging::SWP_NOMOVE
-                        | windows::Win32::UI::WindowsAndMessaging::SWP_NOSIZE
-                        | windows::Win32::UI::WindowsAndMessaging::SWP_NOACTIVATE,
-                );
-                break;
+                return Some(cur);
             }
             match GetWindow(cur, GW_HWNDNEXT) {
                 Ok(next) if !next.0.is_null() => cur = next,
                 _ => break,
+            }
+        }
+        None
+    }
+}
+
+/// Applies `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST` to a top-level
+/// window owned by this process matching `title`, so clicking or dragging inside
+/// the Shelf never steals keyboard focus from the user's active window.
+pub fn apply_no_activate_style_by_title(title: &str) {
+    let Some(cur) = find_own_window_by_title(title) else { return };
+    // SAFETY: Updates GWL_EXSTYLE and Z-order on a window owned by this process.
+    unsafe {
+        let ex = GetWindowLongW(cur, GWL_EXSTYLE) as u32;
+        let wanted = ex | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0 | WS_EX_TOPMOST.0;
+        let _ = SetWindowLongW(cur, GWL_EXSTYLE, wanted as i32);
+        let _ = SetWindowPos(cur, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+}
+
+/// Returns true when Windows reports a full-screen app, game, or presentation.
+pub fn is_fullscreen_app_active() -> bool {
+    // SAFETY: Standard Win32 shell notification state query.
+    unsafe {
+        matches!(
+            SHQueryUserNotificationState(),
+            Ok(QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
+        )
+    }
+}
+
+fn query_icon_rect(hwnd: HWND) -> Option<RECT> {
+    let id = NOTIFYICONIDENTIFIER {
+        cbSize: std::mem::size_of::<NOTIFYICONIDENTIFIER>() as u32,
+        hWnd: hwnd,
+        uID: ICON_ID,
+        guidItem: GUID::zeroed(),
+    };
+    // SAFETY: `id` is initialized for our tray icon.
+    let rect = unsafe { Shell_NotifyIconGetRect(&id) }.ok()?;
+    (rect.right > rect.left && rect.bottom > rect.top).then_some(rect)
+}
+
+fn refresh_icon_rect(hwnd: HWND, fallback_pt: Option<POINT>) -> Option<RECT> {
+    let rect = query_icon_rect(hwnd).or_else(|| {
+        let pt = fallback_pt.or_else(|| LAST_ANCHOR_PT.with(Cell::get)).or_else(|| {
+            let mut cur = POINT::default();
+            // SAFETY: `cur` is a live POINT on the stack.
+            unsafe { GetCursorPos(&mut cur) }.ok().map(|()| cur)
+        })?;
+        Some(RECT { left: pt.x - 12, top: pt.y - 12, right: pt.x + 12, bottom: pt.y + 12 })
+    })?;
+    ICON_RECT.with(|r| r.set(rect));
+    sync_mouse_hook();
+    Some(rect)
+}
+
+/// Returns the tray icon's screen rectangle, its monitor rectangle, its work
+/// area, and its scale factor in physical pixels.
+pub fn tray_anchor() -> Option<TrayAnchor> {
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    let hwnd = HWND(raw as *mut _);
+    let rect = if raw != 0 { refresh_icon_rect(hwnd, None)? } else { return None };
+    anchor_for_rect(rect)
+}
+
+/// A tray icon's anchor from its screen rectangle: the monitor it's on, that
+/// monitor's work area and scale factor. Also for the media tray icon (#911).
+pub(super) fn anchor_for_rect(rect: RECT) -> Option<TrayAnchor> {
+    let center = POINT { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
+    // SAFETY: Standard Win32 monitor and DPI queries.
+    unsafe {
+        let hmon = MonitorFromPoint(center, MONITOR_DEFAULTTONEAREST);
+        let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(hmon, &mut mi).as_bool() {
+            return None;
+        }
+        let mut dpi_x: u32 = 96;
+        let mut dpi_y: u32 = 96;
+        let dpr = if GetDpiForMonitor(hmon, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y).is_ok() && dpi_x > 0 {
+            f64::from(dpi_x) / 96.0
+        } else {
+            1.0
+        };
+        let to_tuple = |r: RECT| (r.left, r.top, r.right - r.left, r.bottom - r.top);
+        Some(TrayAnchor {
+            anchor: to_tuple(rect),
+            monitor: to_tuple(mi.rcMonitor),
+            work: to_tuple(mi.rcWork),
+            dpr,
+        })
+    }
+}
+
+/// Positions the media flyout at `(phys_x, phys_y)` in physical pixels and sets
+/// its tool/topmost/no-activate extended styles.
+pub fn position_flyout_window(title: &str, phys_x: i32, phys_y: i32, no_activate: bool) {
+    let Some(cur) = find_own_window_by_title(title) else { return };
+    // SAFETY: `cur` is a live top-level window owned by this process.
+    unsafe {
+        let ex = GetWindowLongW(cur, GWL_EXSTYLE) as u32;
+        let base = ex | WS_EX_TOOLWINDOW.0 | WS_EX_TOPMOST.0;
+        let wanted = if no_activate { base | WS_EX_NOACTIVATE.0 } else { base & !WS_EX_NOACTIVATE.0 };
+        if wanted != ex {
+            let _ = SetWindowLongW(cur, GWL_EXSTYLE, wanted as i32);
+        }
+        let _ = SetWindowPos(cur, Some(HWND_TOPMOST), phys_x, phys_y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+        let mut rect = RECT::default();
+        if GetWindowRect(cur, &mut rect).is_ok() {
+            FLYOUT_RECT.with(|r| r.set(rect));
+        }
+    }
+    set_flyout_watching(no_activate);
+}
+
+/// Clears `WS_EX_NOACTIVATE` on the flyout window and gives it foreground focus.
+pub fn activate_flyout_window(title: &str) {
+    let Some(cur) = find_own_window_by_title(title) else { return };
+    // SAFETY: `cur` is a live top-level window owned by this process.
+    let activated = unsafe {
+        let ex = GetWindowLongW(cur, GWL_EXSTYLE) as u32;
+        let wanted = (ex | WS_EX_TOOLWINDOW.0 | WS_EX_TOPMOST.0) & !WS_EX_NOACTIVATE.0;
+        if wanted != ex {
+            let _ = SetWindowLongW(cur, GWL_EXSTYLE, wanted as i32);
+        }
+        SetForegroundWindow(cur).as_bool()
+    };
+    set_flyout_watching(!activated);
+}
+
+/// Tells the hook thread what to watch. It hooks the mouse only while
+/// something is.
+fn sync_mouse_hook() {
+    let outside = WATCH_FLYOUT_OUTSIDE.with(Cell::get);
+    tray_hook::set(tray_hook::Watch {
+        wheel: WATCH_WHEEL.with(Cell::get),
+        outside,
+        icon: ICON_RECT.with(Cell::get),
+        flyout: FLYOUT_RECT.with(Cell::get),
+        // Asked only while it matters: a click on the media icon (#911)
+        // plays or pauses what the flyout shows, so it leaves it open (#1067).
+        media_icon: if outside {
+            super::media_tray::icon_rect().unwrap_or(tray_hook::NO_RECT)
+        } else {
+            tray_hook::NO_RECT
+        },
+    });
+}
+
+fn maybe_unhook_mouse(hwnd: HWND) {
+    if !WATCH_WHEEL.with(Cell::get) && !WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+        WHEEL_ACCUM.with(|a| a.set(0));
+        if !hwnd.0.is_null() {
+            // SAFETY: `hwnd` is our tray window.
+            let _ = unsafe { KillTimer(Some(hwnd), TIMER_MOUSE_HOOK) };
+        }
+    }
+    sync_mouse_hook();
+}
+
+/// Enables or disables watching for clicks outside an unactivated media flyout.
+pub fn set_flyout_watching(watching: bool) {
+    WATCH_FLYOUT_OUTSIDE.with(|w| w.set(watching));
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    let hwnd = HWND(raw as *mut _);
+    if watching {
+        if raw != 0 {
+            let _ = refresh_icon_rect(hwnd, None);
+        }
+        sync_mouse_hook();
+    } else {
+        maybe_unhook_mouse(hwnd);
+    }
+}
+
+/// Enables or disables hover-to-open flyout mode (`NIN_POPUPOPEN`).
+pub fn set_hover_flyout(on: bool) {
+    HOVER_FLYOUT.store(on, Ordering::Release);
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw != 0 {
+        // SAFETY: Posts a mode update to the tray window on the GUI thread.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_UPDATE_TRAY_MODE, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+/// Enables or disables mouse wheel handling over the tray icon.
+pub fn set_wheel_enabled(on: bool) {
+    WHEEL_ENABLED.store(on, Ordering::Release);
+    if !on {
+        let raw = TRAY_HWND.load(Ordering::Acquire);
+        if raw != 0 {
+            // SAFETY: Posts a mode update so the GUI thread unhooks if active.
+            unsafe {
+                let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_UPDATE_TRAY_MODE, WPARAM(0), LPARAM(0));
             }
         }
     }
@@ -432,15 +681,29 @@ pub fn update_hotkeys(photo_spec: &str, scan_spec: &str, palette_spec: &str, she
     }
 }
 
+/// Sets the keys that type the newest one-time code (`""` turns it off).
+pub fn set_type_otp_hotkey(spec: &str) {
+    *OTP_HOTKEY.lock().unwrap_or_else(|e| e.into_inner()) = spec.trim().to_owned();
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw != 0 {
+        // SAFETY: Posting WM_UPDATE_HOTKEYS to the tray window wakes the tray thread to apply hotkeys.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_UPDATE_HOTKEYS, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
 unsafe fn apply_hotkeys_on_window(hwnd: HWND) {
     let (photo_spec, scan_spec, palette_spec, shelf_spec) =
         HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let otp_spec = OTP_HOTKEY.lock().unwrap_or_else(|e| e.into_inner()).clone();
     // SAFETY: Unregistering and registering hotkeys on the thread that owns `hwnd`.
     unsafe {
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_PHOTO_ID);
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_SCAN_ID);
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_PALETTE_ID);
         let _ = UnregisterHotKey(Some(hwnd), HOTKEY_SHELF_ID);
+        let _ = UnregisterHotKey(Some(hwnd), HOTKEY_OTP_ID);
         if let Some((mods, vk)) = parse_hotkey(&photo_spec)
             && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_PHOTO_ID, HOT_KEY_MODIFIERS(mods), vk)
         {
@@ -460,6 +723,11 @@ unsafe fn apply_hotkeys_on_window(hwnd: HWND) {
             && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_SHELF_ID, HOT_KEY_MODIFIERS(mods), vk)
         {
             tracing::debug!(hotkey = %shelf_spec, error = %e, "could not register Shelf hotkey");
+        }
+        if let Some((mods, vk)) = parse_hotkey(&otp_spec)
+            && let Err(e) = RegisterHotKey(Some(hwnd), HOTKEY_OTP_ID, HOT_KEY_MODIFIERS(mods), vk)
+        {
+            tracing::debug!(hotkey = %otp_spec, error = %e, "could not register the type-code hotkey");
         }
     }
 }
@@ -510,12 +778,24 @@ impl Tray {
                 None,
             )?;
             TRAY_HWND.store(hwnd.0 as isize, Ordering::Release);
-            let _ = SetTimer(Some(hwnd), TIMER_TRACK_FG, 250, None);
+            let session_ok = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION).is_ok();
+            SESSION_NOTIFY_REGISTERED.store(session_ok, Ordering::Release);
+            let hook = SetWinEventHook(
+                EVENT_SYSTEM_FOREGROUND,
+                EVENT_SYSTEM_FOREGROUND,
+                None,
+                Some(foreground_event_proc),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+            );
+            FG_HOOK.with(|h| h.set(hook));
+            tray_hook::start(hwnd);
             record_foreground_window();
             apply_hotkeys_on_window(hwnd);
             hwnd
         };
-        ICON.with(|i| i.set(create_icon().unwrap_or_default()));
+        ICON.with(|i| i.set(create_icon(IconLook::current()).unwrap_or_default()));
         add_icon(hwnd);
         Ok(Tray { hwnd })
     }
@@ -523,12 +803,15 @@ impl Tray {
     pub fn set_tooltip(&self, text: &str) {
         TOOLTIP.with(|t| *t.borrow_mut() = text.to_owned());
         let mut data = icon_data(self.hwnd);
-        data.uFlags = NIF_TIP | NIF_SHOWTIP;
+        data.uFlags = if HOVER_FLYOUT.load(Ordering::Acquire) { NIF_TIP } else { NIF_TIP | NIF_SHOWTIP };
         // SAFETY: data is fully initialized for this window's icon.
         unsafe {
             let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
         }
     }
+
+    /// The menu reads this when it opens.
+    pub fn set_notifications_paused(&self, _paused: bool) {}
 
     /// Whether "Find my phone" is offered (a phone is paired).
     pub fn set_find_phone_enabled(&self, enabled: bool) {
@@ -539,14 +822,28 @@ impl Tray {
 impl Drop for Tray {
     fn drop(&mut self) {
         TRAY_HWND.store(0, Ordering::Release);
+        let had_session = SESSION_NOTIFY_REGISTERED.swap(false, Ordering::AcqRel);
+        WATCH_WHEEL.with(|w| w.set(false));
+        WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
+        WHEEL_ACCUM.with(|a| a.set(0));
+        tray_hook::stop();
+        CLICKS.with(|c| *c.borrow_mut() = tray_clicks::Dispatcher::default());
         let data = icon_data(self.hwnd);
-        // SAFETY: removing our own icon, hotkeys, timer, and destroying our own window/icon.
+        // SAFETY: removing our own icon, hotkeys, event hook, timer, and destroying our own window/icon.
         unsafe {
+            if had_session {
+                let _ = WTSUnRegisterSessionNotification(self.hwnd);
+            }
+            let _ = KillTimer(Some(self.hwnd), TIMER_CLICK);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PHOTO_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SCAN_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PALETTE_ID);
             let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SHELF_ID);
-            let _ = KillTimer(Some(self.hwnd), TIMER_TRACK_FG);
+            let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_OTP_ID);
+            let hook = FG_HOOK.with(|h| h.replace(HWINEVENTHOOK::default()));
+            if !hook.is_invalid() {
+                let _ = UnhookWinEvent(hook);
+            }
             let _ = Shell_NotifyIconW(NIM_DELETE, &data);
             let _ = DestroyWindow(self.hwnd);
             let icon = ICON.with(|i| i.replace(HICON::default()));
@@ -559,11 +856,15 @@ impl Drop for Tray {
 }
 
 fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
+    let mut flags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+    if !HOVER_FLYOUT.load(Ordering::Acquire) {
+        flags |= NIF_SHOWTIP;
+    }
     let mut data = NOTIFYICONDATAW {
         cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32,
         hWnd: hwnd,
         uID: ICON_ID,
-        uFlags: NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP,
+        uFlags: flags,
         uCallbackMessage: CALLBACK_MESSAGE,
         hIcon: ICON.with(Cell::get),
         ..Default::default()
@@ -588,11 +889,107 @@ fn add_icon(hwnd: HWND) {
     }
 }
 
-/// Builds an HICON from the mark rendered at the small-icon size.
-fn create_icon() -> windows::core::Result<HICON> {
-    // SAFETY: GetSystemMetrics has no preconditions.
-    let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.clamp(16, 64) as usize;
-    let rgba = crate::mark::render(size);
+/// Whether the tray shows the mark in one colour (#479) instead of the
+/// coloured tile.
+static ONE_COLOUR: AtomicBool = AtomicBool::new(false);
+
+/// Picks the coloured or the one-colour icon, and redraws it if the tray is up.
+pub fn set_one_colour(on: bool) {
+    ONE_COLOUR.store(on, Ordering::Release);
+    refresh_icon();
+}
+
+/// What the tray icon looks like: its size in pixels, and the ink of the
+/// one-colour glyph (`None`: the coloured tile).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct IconLook {
+    size: usize,
+    ink: Option<[u8; 3]>,
+}
+
+impl IconLook {
+    /// The look for the taskbar as it is now. A high contrast theme gets the
+    /// glyph in the theme's text colour, whichever style is picked.
+    fn current() -> Self {
+        let ink = super::high_contrast_ink().or_else(|| ONE_COLOUR.load(Ordering::Acquire).then(taskbar_ink));
+        IconLook { size: tray_icon_size(), ink }
+    }
+}
+
+/// The small icon size at the scale of the monitor the taskbar is on. The
+/// notification area draws icons at that monitor's scale, which isn't the
+/// system scale the app started with once the user changes it or the
+/// taskbar sits on another monitor; a bitmap of the wrong size is stretched
+/// and comes out soft.
+fn tray_icon_size() -> usize {
+    // SAFETY: these only read window and monitor state; without a taskbar
+    // window the primary monitor is used, and without its DPI, 96 (100%).
+    let size = unsafe {
+        let taskbar = FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()).unwrap_or_default();
+        let monitor = MonitorFromWindow(taskbar, MONITOR_DEFAULTTOPRIMARY);
+        let (mut dpi_x, mut dpi_y) = (0u32, 0u32);
+        let dpi = if GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y).is_ok() && dpi_x > 0
+        {
+            dpi_x
+        } else {
+            96
+        };
+        GetSystemMetricsForDpi(SM_CXSMICON, dpi)
+    };
+    size.clamp(16, 64) as usize
+}
+
+/// Redraws the icon if it would look different now: its style changed, the
+/// taskbar went light or dark or into high contrast, or the scale changed.
+fn refresh_icon() {
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw == 0 {
+        return;
+    }
+    let look = IconLook::current();
+    if ICON_LOOK.with(Cell::get) == Some(look) && !ICON.with(Cell::get).is_invalid() {
+        return;
+    }
+    let hwnd = HWND(raw as *mut _);
+    let old = ICON.with(|i| i.replace(create_icon(look).unwrap_or_default()));
+    let mut data = icon_data(hwnd);
+    data.uFlags = NIF_ICON;
+    // SAFETY: data is fully initialized for this window's icon; the old icon
+    // is ours and no longer shown once the new one is in.
+    unsafe {
+        let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+        if !old.is_invalid() {
+            let _ = DestroyIcon(old);
+        }
+    }
+}
+
+/// Builds an HICON from the mark rendered for `look`, and remembers the look.
+fn create_icon(look: IconLook) -> windows::core::Result<HICON> {
+    let size = look.size;
+    let rgba = match look.ink {
+        Some(ink) => crate::mark::render_glyph(size, ink),
+        None => crate::mark::render(size),
+    };
+    ICON_LOOK.with(|l| l.set(Some(look)));
+    icon_from_rgba(&rgba, size)
+}
+
+/// The tray's icon size in pixels (16 to 64), at the scale of the monitor the
+/// taskbar is on.
+pub(super) fn small_icon_size() -> usize {
+    tray_icon_size()
+}
+
+/// The ink for a one-colour tray icon: black on a light taskbar, white on a dark one.
+pub(super) fn taskbar_ink() -> [u8; 3] {
+    if super::taskbar_light() { [0x1c, 0x1b, 0x1f] } else { [0xff, 0xff, 0xff] }
+}
+
+/// An HICON from straight-alpha RGBA, `size`×`size`, row by row. The caller
+/// destroys it.
+pub(super) fn icon_from_rgba(rgba: &[u8], size: usize) -> windows::core::Result<HICON> {
+    debug_assert_eq!(rgba.len(), size * size * 4);
     // SAFETY: a top-down 32-bit DIB of `size`×`size`; we write exactly
     // size*size*4 bytes into its pixel buffer, then hand both bitmaps to
     // CreateIconIndirect, which copies them, and delete ours.
@@ -635,16 +1032,98 @@ fn emit(event: TrayEvent) {
     });
 }
 
+/// The system's double-click time. Also for the media tray icon (#911).
+pub(super) fn double_click_time() -> Duration {
+    // SAFETY: GetDoubleClickTime has no preconditions.
+    Duration::from_millis(u64::from(unsafe { GetDoubleClickTime() }).max(1))
+}
+
+/// Runs what the dispatcher decided, and arms the timer for a waiting click.
+fn finish_click(hwnd: HWND, outcome: tray_clicks::Outcome) {
+    // SAFETY: `hwnd` is our tray window on this thread.
+    unsafe {
+        let _ = KillTimer(Some(hwnd), TIMER_CLICK);
+        if let Some(wait) = outcome.wait {
+            let ms = u32::try_from(wait.as_millis()).unwrap_or(u32::MAX).max(1);
+            let _ = SetTimer(Some(hwnd), TIMER_CLICK, ms, None);
+        }
+    }
+    for action in outcome.run {
+        run_click(hwnd, action);
+    }
+}
+
+/// Feeds a click on the icon to the dispatcher.
+fn on_click(hwnd: HWND, click: Click) {
+    let actions = tray_clicks::Actions::current();
+    let outcome = CLICKS.with(|c| c.borrow_mut().click(click, actions, double_click_time(), Instant::now()));
+    finish_click(hwnd, outcome);
+}
+
+/// The icon selected with the keyboard: runs at once, never waits for a second.
+fn on_key(hwnd: HWND) {
+    let action = tray_clicks::Actions::current().keyboard();
+    let outcome = CLICKS.with(|c| c.borrow_mut().key(action, double_click_time(), Instant::now()));
+    finish_click(hwnd, outcome);
+}
+
+fn run_click(hwnd: HWND, action: TrayClickAction) {
+    match action {
+        TrayClickAction::None => {}
+        TrayClickAction::Menu => {
+            let at = LAST_ANCHOR_PT.with(Cell::get).or_else(|| {
+                let mut cur = POINT::default();
+                // SAFETY: `cur` is a live POINT on the stack.
+                unsafe { GetCursorPos(&mut cur) }.ok().map(|()| cur)
+            });
+            if let Some(at) = at {
+                open_menu(hwnd, at);
+            }
+        }
+        TrayClickAction::CommandPalette => {
+            // As from the menu or the shortcut: the palette acts on the window that was in front.
+            record_foreground_window();
+            emit(TrayEvent::Click(TrayClickAction::CommandPalette));
+        }
+        action => emit(TrayEvent::Click(action)),
+    }
+}
+
+/// Closes the media flyout if it's open without focus (opened on hover or
+/// over a full-screen app), as a tray menu opens in its place. Also for the
+/// media icon's menu (#1067).
+pub(super) fn dismiss_unfocused_flyout() {
+    if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+        WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
+        maybe_unhook_mouse(HWND(TRAY_HWND.load(Ordering::Acquire) as *mut _));
+        emit(TrayEvent::FlyoutDismiss);
+    }
+}
+
+/// The icon's menu at `at`, closing an unactivated flyout first.
+fn open_menu(hwnd: HWND, at: POINT) {
+    dismiss_unfocused_flyout();
+    let _ = refresh_icon_rect(hwnd, Some(at));
+    show_menu(hwnd, at.x, at.y);
+}
+
 fn show_menu(hwnd: HWND, x: i32, y: i32) {
     let Some(labels) = LABELS.with(|l| l.borrow().clone()) else { return };
     record_foreground_window();
     let to_wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
     let (open, find, quit) = (to_wide(&labels.open), to_wide(&labels.find_phone), to_wide(&labels.quit));
+    let now_playing = to_wide(&labels.now_playing);
     let palette = to_wide(&labels.command_palette);
     let shelf = to_wide(&labels.shelf);
     let take_photo = to_wide(&labels.take_photo);
     let scan_doc = to_wide(&labels.scan_document);
     let link = to_wide(&labels.open_link);
+    let pause = to_wide(if crate::notifications::paused() {
+        &labels.resume_notifications
+    } else {
+        &labels.pause_notifications
+    });
+    menus_follow_dark_mode();
     // SAFETY: the menu and strings outlive TrackPopupMenuEx; the menu is
     // destroyed afterwards. SetForegroundWindow/WM_NULL are the documented
     // way to make the menu close when clicking elsewhere.
@@ -655,10 +1134,12 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         let _ = AppendMenuW(menu, find_flags, CMD_SCAN_DOCUMENT as usize, PCWSTR(scan_doc.as_ptr()));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, MF_STRING, CMD_OPEN as usize, PCWSTR(open.as_ptr()));
+        let _ = AppendMenuW(menu, MF_STRING, CMD_NOW_PLAYING as usize, PCWSTR(now_playing.as_ptr()));
         let _ = AppendMenuW(menu, MF_STRING, CMD_COMMAND_PALETTE as usize, PCWSTR(palette.as_ptr()));
         let _ = AppendMenuW(menu, MF_STRING, CMD_SHELF as usize, PCWSTR(shelf.as_ptr()));
         let _ = AppendMenuW(menu, find_flags, CMD_FIND_PHONE as usize, PCWSTR(find.as_ptr()));
         let _ = AppendMenuW(menu, find_flags, CMD_OPEN_LINK as usize, PCWSTR(link.as_ptr()));
+        let _ = AppendMenuW(menu, MF_STRING, CMD_PAUSE_NOTIFICATIONS as usize, PCWSTR(pause.as_ptr()));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, MF_STRING, CMD_QUIT as usize, PCWSTR(quit.as_ptr()));
         let _ = SetForegroundWindow(hwnd);
@@ -672,12 +1153,77 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         CMD_TAKE_PHOTO => emit(TrayEvent::TakePhoto),
         CMD_SCAN_DOCUMENT => emit(TrayEvent::ScanDocument),
         CMD_OPEN => emit(TrayEvent::Open),
+        CMD_NOW_PLAYING => emit(TrayEvent::NowPlaying),
         CMD_COMMAND_PALETTE => emit(TrayEvent::CommandPalette),
         CMD_SHELF => emit(TrayEvent::Shelf),
         CMD_FIND_PHONE => emit(TrayEvent::FindPhone),
         CMD_OPEN_LINK => emit(TrayEvent::OpenLinkOnPhone),
+        CMD_PAUSE_NOTIFICATIONS => emit(TrayEvent::ToggleNotificationsPause),
         CMD_QUIT => emit(TrayEvent::Quit),
         _ => {}
+    }
+}
+
+/// A menu at the pointer, owned by the tray's hidden window (the Nectar
+/// Island's right-click menu): the index of the item picked, if any. `None`
+/// items are separators. On the GUI thread, which owns that window. The app
+/// that was in front gets the focus back afterwards: the Island never takes it.
+pub fn popup_menu_at_cursor(items: &[Option<String>]) -> Option<usize> {
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw == 0 {
+        return None;
+    }
+    let hwnd = HWND(raw as *mut _);
+    let to_wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let labels: Vec<Option<Vec<u16>>> = items.iter().map(|i| i.as_deref().map(to_wide)).collect();
+    menus_follow_dark_mode();
+    // SAFETY: the menu and strings outlive TrackPopupMenuEx; the menu is
+    // destroyed afterwards. The app just took the user's click, so it may
+    // bring its window to the front, which is what makes the menu close when
+    // clicking elsewhere (as in `show_menu`).
+    let command = unsafe {
+        let mut at = POINT::default();
+        if GetCursorPos(&mut at).is_err() {
+            return None;
+        }
+        let Ok(menu): windows::core::Result<HMENU> = CreatePopupMenu() else { return None };
+        for (i, label) in labels.iter().enumerate() {
+            let _ = match label {
+                Some(text) => AppendMenuW(menu, MF_STRING, i + 1, PCWSTR(text.as_ptr())),
+                None => AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null()),
+            };
+        }
+        let before = GetForegroundWindow();
+        let _ = SetForegroundWindow(hwnd);
+        let command = TrackPopupMenuEx(menu, (TPM_RETURNCMD | TPM_RIGHTBUTTON).0, at.x, at.y, hwnd, None);
+        let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
+        let _ = DestroyMenu(menu);
+        if !before.0.is_null() && before != hwnd && GetForegroundWindow() == hwnd {
+            let _ = SetForegroundWindow(before);
+        }
+        command.0
+    };
+    usize::try_from(command).ok().and_then(|c| c.checked_sub(1))
+}
+
+unsafe extern "system" fn foreground_event_proc(
+    _hook: HWINEVENTHOOK,
+    _event: u32,
+    _hwnd: HWND,
+    _id_object: i32,
+    _id_child: i32,
+    _id_event_thread: u32,
+    _dwms_event_time: u32,
+) {
+    record_foreground_window();
+    if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+        let raw = TRAY_HWND.load(Ordering::Acquire);
+        if raw != 0 {
+            // SAFETY: Posts a dismiss notice to our tray window on the GUI thread.
+            unsafe {
+                let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_FLYOUT_DISMISS, WPARAM(0), LPARAM(0));
+            }
+        }
     }
 }
 
@@ -687,20 +1233,127 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             // NOTIFYICON_VERSION_4: the event is in LOWORD(lParam) and the
             // anchor point in wParam.
             let event = (lparam.0 & 0xFFFF) as u32;
+            let x = i32::from((wparam.0 & 0xFFFF) as i16);
+            let y = i32::from(((wparam.0 >> 16) & 0xFFFF) as i16);
+            let pt = POINT { x, y };
+            if x != 0 || y != 0 {
+                LAST_ANCHOR_PT.with(|p| p.set(Some(pt)));
+            }
             match event {
-                NIN_SELECT | NIN_KEYSELECT => emit(TrayEvent::Open),
-                WM_CONTEXTMENU => {
-                    let x = (wparam.0 & 0xFFFF) as i16 as i32;
-                    let y = ((wparam.0 >> 16) & 0xFFFF) as i16 as i32;
-                    show_menu(hwnd, x, y);
+                NIN_SELECT => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    on_click(hwnd, Click::Left);
                 }
+                NIN_KEYSELECT => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    on_key(hwnd);
+                }
+                WM_LBUTTONDBLCLK => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    on_click(hwnd, Click::Double);
+                }
+                WM_MBUTTONUP => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    on_click(hwnd, Click::Middle);
+                }
+                WM_MBUTTONDBLCLK => {
+                    let _ = refresh_icon_rect(hwnd, Some(pt));
+                    on_click(hwnd, Click::MiddleDouble);
+                }
+                NIN_POPUPOPEN => {
+                    if HOVER_FLYOUT.load(Ordering::Acquire) {
+                        let _ = refresh_icon_rect(hwnd, Some(pt));
+                        emit(TrayEvent::HoverOpen);
+                    }
+                }
+                NIN_POPUPCLOSE => {
+                    if HOVER_FLYOUT.load(Ordering::Acquire) {
+                        emit(TrayEvent::HoverClose);
+                    }
+                }
+                WM_MOUSEMOVE => {
+                    // Windows doesn't send wheel events to tray icons, so while the pointer
+                    // is on ours a low-level mouse hook picks them up. The timer removes the
+                    // hook once the pointer leaves.
+                    if WHEEL_ENABLED.load(Ordering::Acquire) {
+                        if !WATCH_WHEEL.with(Cell::get) {
+                            let _ = refresh_icon_rect(hwnd, Some(pt));
+                            WATCH_WHEEL.with(|w| w.set(true));
+                            sync_mouse_hook();
+                        }
+                        // SAFETY: `hwnd` is our tray window on this thread.
+                        unsafe {
+                            let _ = SetTimer(Some(hwnd), TIMER_MOUSE_HOOK, 200, None);
+                        }
+                    }
+                }
+                WM_CONTEXTMENU => open_menu(hwnd, pt),
                 _ => {}
             }
             LRESULT(0)
         }
+        WM_UPDATE_TRAY_MODE => {
+            let mut data = icon_data(hwnd);
+            data.uFlags = if HOVER_FLYOUT.load(Ordering::Acquire) { NIF_TIP } else { NIF_TIP | NIF_SHOWTIP };
+            // SAFETY: `data` is initialized for our tray icon.
+            unsafe {
+                let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+            }
+            if !WHEEL_ENABLED.load(Ordering::Acquire) {
+                WATCH_WHEEL.with(|w| w.set(false));
+                WHEEL_ACCUM.with(|a| a.set(0));
+                // SAFETY: `hwnd` is our tray window.
+                let _ = unsafe { KillTimer(Some(hwnd), TIMER_MOUSE_HOOK) };
+                maybe_unhook_mouse(hwnd);
+            }
+            LRESULT(0)
+        }
+        WM_TRAY_WHEEL => {
+            if WHEEL_ENABLED.load(Ordering::Acquire) {
+                let delta = wparam.0 as isize as i32;
+                let steps = WHEEL_ACCUM.with(|slot| {
+                    let mut accum = slot.get();
+                    if (accum > 0 && delta < 0) || (accum < 0 && delta > 0) {
+                        accum = 0;
+                    }
+                    accum = accum.saturating_add(delta);
+                    let steps = accum / 120;
+                    slot.set(accum - steps * 120);
+                    steps
+                });
+                if steps != 0 {
+                    emit(TrayEvent::Wheel(steps));
+                }
+            }
+            LRESULT(0)
+        }
+        WM_FLYOUT_DISMISS => {
+            if WATCH_FLYOUT_OUTSIDE.with(Cell::get) {
+                WATCH_FLYOUT_OUTSIDE.with(|w| w.set(false));
+                maybe_unhook_mouse(hwnd);
+                emit(TrayEvent::FlyoutDismiss);
+            }
+            LRESULT(0)
+        }
         WM_TIMER => {
-            if wparam.0 == TIMER_TRACK_FG {
-                record_foreground_window();
+            if wparam.0 == TIMER_CLICK {
+                let actions = tray_clicks::Actions::current();
+                let outcome =
+                    CLICKS.with(|c| c.borrow_mut().timer(actions, double_click_time(), Instant::now()));
+                finish_click(hwnd, outcome);
+            }
+            if wparam.0 == TIMER_MOUSE_HOOK {
+                let mut cur = POINT::default();
+                // SAFETY: `cur` is a live stack POINT.
+                let inside = unsafe { GetCursorPos(&mut cur) }.is_ok()
+                    && tray_hook::point_in_rect(cur, ICON_RECT.with(Cell::get));
+                if !inside || !WHEEL_ENABLED.load(Ordering::Acquire) {
+                    WATCH_WHEEL.with(|w| w.set(false));
+                    WHEEL_ACCUM.with(|a| a.set(0));
+                    // SAFETY: `hwnd` is our tray window.
+                    let _ = unsafe { KillTimer(Some(hwnd), TIMER_MOUSE_HOOK) };
+                    maybe_unhook_mouse(hwnd);
+                }
             }
             LRESULT(0)
         }
@@ -716,7 +1369,14 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 HOTKEY_SCAN_ID => emit(TrayEvent::ScanDocument),
                 HOTKEY_PALETTE_ID => emit(TrayEvent::CommandPalette),
                 HOTKEY_SHELF_ID => emit(TrayEvent::Shelf),
+                HOTKEY_OTP_ID => emit(TrayEvent::TypeOtp),
                 _ => {}
+            }
+            LRESULT(0)
+        }
+        WM_WTSSESSION_CHANGE => {
+            if matches!(wparam.0 as u32, WTS_SESSION_LOCK | WTS_SESSION_UNLOCK) {
+                crate::notifications::session_lock_changed();
             }
             LRESULT(0)
         }
@@ -727,6 +1387,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             // Plugged in or out, or battery saver turned on or off.
             if wparam.0 == PBT_APMPOWERSTATUSCHANGE {
                 emit(TrayEvent::AppearanceChanged);
+                crate::pc_battery::wake();
             }
             LRESULT(1)
         }
@@ -741,16 +1402,71 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             {
                 emit(TrayEvent::AppearanceChanged);
             }
+            // The taskbar may have gone light or dark, high contrast on or
+            // off, or the scale may have changed; nothing is redrawn if the
+            // icon would look the same.
+            refresh_icon();
             LRESULT(0)
         }
-        // Explorer restarted: the tray is new and our icon must be re-added.
+        // A scale or display change: the taskbar may want another size. This
+        // window is never shown, so it takes no suggested size.
+        WM_DPICHANGED | WM_DISPLAYCHANGE => {
+            refresh_icon();
+            LRESULT(0)
+        }
+        // Explorer restarted: the tray is new and our icon must be re-added,
+        // at the size the new taskbar asks for.
         m if m != 0 && m == TASKBAR_CREATED.with(Cell::get) => {
+            refresh_icon();
             add_icon(hwnd);
             LRESULT(0)
         }
         // SAFETY: default handling for everything else.
         _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
     }
+}
+
+/// Lets this app's Win32 menus (the tray's) follow Windows' dark mode (#740).
+/// Windows only draws them dark for an app that asks, through uxtheme's
+/// unnamed `SetPreferredAppMode` (ordinal 135 since Windows 10 1903, which
+/// File Explorer and Notepad use too); `FlushMenuThemes` (136) applies it.
+pub(super) fn menus_follow_dark_mode() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        // Ordinal 135 meant something else before build 18362.
+        let build = super::os_version().rsplit('.').next().and_then(|b| b.parse::<u32>().ok()).unwrap_or(0);
+        if build < 18362 {
+            return;
+        }
+        // SAFETY: uxtheme stays loaded for the process; the two entry points
+        // have these signatures on every build since 18362.
+        unsafe {
+            use windows::{
+                Win32::System::LibraryLoader::{
+                    GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
+                },
+                core::{PCSTR, w},
+            };
+            const ALLOW_DARK: i32 = 1;
+            let Ok(uxtheme) = LoadLibraryExW(w!("uxtheme.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32) else {
+                return;
+            };
+            if let Some(set_mode) = GetProcAddress(uxtheme, PCSTR(std::ptr::without_provenance(135))) {
+                let set_mode = std::mem::transmute::<
+                    unsafe extern "system" fn() -> isize,
+                    unsafe extern "system" fn(i32) -> i32,
+                >(set_mode);
+                set_mode(ALLOW_DARK);
+            }
+            if let Some(flush) = GetProcAddress(uxtheme, PCSTR(std::ptr::without_provenance(136))) {
+                let flush = std::mem::transmute::<
+                    unsafe extern "system" fn() -> isize,
+                    unsafe extern "system" fn(),
+                >(flush);
+                flush();
+            }
+        }
+    });
 }
 
 #[cfg(test)]

@@ -10,10 +10,12 @@
 //! before updating the system clipboard so the watcher thread never echoes
 //! phone clipboard writes back to the phone.
 
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use super::image::{self, Bitmap};
 
@@ -33,6 +35,31 @@ static ON_COPY: OnceLock<OnCopy> = OnceLock::new();
 /// Fingerprint of the most recently reported or locally-written clipboard
 /// item so the watcher thread never echoes our own writes back to the phone.
 static LAST_REPORTED: Mutex<Option<Fingerprint>> = Mutex::new(None);
+
+/// What the PC's clipboard held before a write that may not have reached it. Without
+/// focus on GNOME's Wayland, Qt reports success for a write that goes nowhere, so the
+/// old text is still there, and seeing it again isn't the user copying it.
+static MAYBE_STALE: Mutex<Option<Fingerprint>> = Mutex::new(None);
+
+/// What to do with what's on the clipboard now.
+#[derive(Debug, PartialEq, Eq)]
+enum Seen {
+    /// What we last reported or wrote: our write reached the clipboard.
+    Same,
+    /// What was there before a write that went nowhere.
+    Stale,
+    New,
+}
+
+fn classify(now: &Fingerprint, last: Option<&Fingerprint>, stale: Option<&Fingerprint>) -> Seen {
+    if last == Some(now) {
+        Seen::Same
+    } else if stale == Some(now) {
+        Seen::Stale
+    } else {
+        Seen::New
+    }
+}
 
 /// Most recent rich-text payload (`(plain_text, html, rtf)`) written by
 /// NectarLink so rich formats survive round-trips through plain-text bridges.
@@ -176,6 +203,65 @@ where
     if let Err(e) = spawned {
         tracing::warn!(error = %e, "can't start Linux clipboard watcher");
     }
+    if is_wayland() && super::data_control::start(on_data_control_change) {
+        // What was already on the clipboard stays where it is. Qt couldn't see it.
+        seed_initial_clipboard();
+        return;
+    }
+    if wayland_helpers() {
+        let spawned = std::thread::Builder::new().name("clipboard-wayland".into()).spawn(wayland_watch_loop);
+        if let Err(e) = spawned {
+            tracing::warn!(error = %e, "can't start the Wayland clipboard watcher");
+        }
+    }
+}
+
+/// `read` waits on other apps, so not on the connection's own thread: our own
+/// clip would then wait on the thread that has to send it.
+fn on_data_control_change() {
+    let _ = std::thread::Builder::new().name("clipboard-changed".into()).spawn(|| {
+        if let Some(on_copy) = ON_COPY.get() {
+            let _ = report_if_changed(read(), on_copy);
+        }
+    });
+}
+
+/// Follows the clipboard while another app has focus, on compositors with only
+/// the older data-control protocol, which wl-clipboard knows.
+fn wayland_watch_loop() {
+    use std::os::unix::process::CommandExt;
+
+    loop {
+        let started = Instant::now();
+        let mut command = Command::new("wl-paste");
+        command.args(["--watch", "echo"]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+        // SAFETY: only async-signal-safe `prctl` runs between fork and exec. The
+        // signal follows this thread, which lives as long as the app.
+        unsafe {
+            command.pre_exec(|| {
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+                Ok(())
+            });
+        }
+        let Ok(mut child) = command.spawn() else {
+            NO_DATA_CONTROL.store(true, Ordering::Release);
+            return;
+        };
+        if let Some(stdout) = child.stdout.take() {
+            for _ in BufReader::new(stdout).lines().map_while(Result::ok) {
+                if let Some(on_copy) = ON_COPY.get() {
+                    let _ = report_if_changed(read(), on_copy);
+                }
+            }
+        }
+        let _ = child.wait();
+        if started.elapsed() < Duration::from_secs(2) {
+            tracing::info!("the compositor has no data-control; the clipboard follows only with focus");
+            NO_DATA_CONTROL.store(true, Ordering::Release);
+            return;
+        }
+        std::thread::sleep(Duration::from_secs(2));
+    }
 }
 
 fn watcher_loop() {
@@ -238,10 +324,18 @@ where
     };
     {
         let mut last = LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner());
-        if *last == Some(fp) {
-            return false;
+        let mut stale = MAYBE_STALE.lock().unwrap_or_else(|e| e.into_inner());
+        match classify(&fp, last.as_ref(), stale.as_ref()) {
+            Seen::Stale => return false,
+            Seen::Same => {
+                *stale = None;
+                return false;
+            }
+            Seen::New => {
+                *stale = None;
+                *last = Some(fp);
+            }
         }
-        *last = Some(fp);
     }
     callback(clip);
     true
@@ -252,7 +346,35 @@ fn is_gnome_wayland() -> bool {
         && std::env::var("XDG_CURRENT_DESKTOP").ok().is_some_and(|d| d.to_ascii_lowercase().contains("gnome"))
 }
 
+static NO_DATA_CONTROL: AtomicBool = AtomicBool::new(false);
+
+/// Whether wl-clipboard handles the clipboard. On Wayland only the focused
+/// window can use it through Qt, which still reports success for a write from
+/// the background that goes nowhere. wl-clipboard works from the background
+/// where the compositor has the older data-control protocol; GNOME has none,
+/// and `wl-paste` there maps a surface that steals focus.
+fn wayland_helpers() -> bool {
+    static INSTALLED: OnceLock<bool> = OnceLock::new();
+    is_wayland()
+        && !is_gnome_wayland()
+        && !super::data_control::active()
+        && !NO_DATA_CONTROL.load(Ordering::Acquire)
+        && *INSTALLED.get_or_init(|| {
+            ["wl-copy", "wl-paste"].iter().all(|tool| {
+                Command::new(tool)
+                    .arg("--version")
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status()
+                    .is_ok_and(|s| s.success())
+            })
+        })
+}
+
 fn query_os_targets() -> Option<(bool, String)> {
+    if let Some(targets) = super::data_control::targets() {
+        return Some((true, targets));
+    }
     // Never spawn `wl-paste` on GNOME Wayland where Mutter lacks data-control
     // and `wl-paste` maps a transient surface that steals window focus.
     if is_wayland()
@@ -273,6 +395,9 @@ fn query_os_targets() -> Option<(bool, String)> {
 }
 
 fn read_os_mime(wayland: bool, mime: &str) -> Option<Vec<u8>> {
+    if super::data_control::active() {
+        return super::data_control::read(mime);
+    }
     if wayland {
         let out = Command::new("wl-paste").args(["--no-newline", "--type", mime]).output().ok()?;
         out.status.success().then_some(out.stdout)
@@ -302,6 +427,11 @@ fn clean_valid_utf8_text(bytes: Vec<u8>) -> Option<String> {
 }
 
 fn read_os_plain_text(wayland: bool) -> Option<String> {
+    if super::data_control::active() {
+        return ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"]
+            .into_iter()
+            .find_map(|mime| clean_valid_utf8_text(super::data_control::read(mime)?));
+    }
     if wayland {
         for mime in ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"] {
             if let Ok(out) = Command::new("wl-paste").args(["--no-newline", "--type", mime]).output()
@@ -380,15 +510,18 @@ fn read_from_os(check_privacy: bool) -> Option<Clip> {
     let mut qt_html = String::new();
     let mut qt_rtf = String::new();
     let mut qt_png = Vec::new();
-    if crate::bridge::native::ffi::linux_clipboard_read(
-        check_privacy,
-        &mut is_private,
-        &mut has_files,
-        &mut qt_text,
-        &mut qt_html,
-        &mut qt_rtf,
-        &mut qt_png,
-    ) {
+    if !super::data_control::active()
+        && !wayland_helpers()
+        && crate::bridge::native::ffi::linux_clipboard_read(
+            check_privacy,
+            &mut is_private,
+            &mut has_files,
+            &mut qt_text,
+            &mut qt_html,
+            &mut qt_rtf,
+            &mut qt_png,
+        )
+    {
         if is_private {
             return Some(Clip::Private);
         }
@@ -490,6 +623,53 @@ fn read_from_os(check_privacy: bool) -> Option<Clip> {
     None
 }
 
+/// Empties the clipboard if `text` is still what's on it.
+pub fn clear_private(text: &str) {
+    if read_private_text().is_some_and(|now| now == text)
+        && let Err(reason) = write_private("")
+    {
+        tracing::warn!(reason, "can't clear a password from the clipboard");
+    }
+}
+
+/// Puts a one-time code on the clipboard as [`write_private`] does, and gives
+/// a mark of this copy for [`clear_secret`]: only where the clipboard tells
+/// when another app copies over it (Wayland's data-control), and `None`
+/// elsewhere, since text alone can't tell our copy from the user's copy of the
+/// same code.
+pub fn write_secret(text: &str) -> Result<Option<u64>, String> {
+    write_text_marked(text, None, None, true)
+}
+
+/// Empties the clipboard if it's still our copy of `text` that `mark`
+/// ([`write_secret`]) stands for: nothing was copied since, by anyone, not
+/// even the same text again.
+pub fn clear_secret(text: &str, mark: u64) {
+    let ours = LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(text);
+    if ours && super::data_control::clear_if_owned(mark) {
+        *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Empty;
+    }
+}
+
+/// The text a password manager marked private, for sending it when the user
+/// allows that.
+pub fn read_private_text() -> Option<String> {
+    match read_from_os(false) {
+        Some(Clip::Text { text, .. }) => Some(text),
+        _ => None,
+    }
+}
+
+/// The copied text, for a glance at it (the Shelf).
+pub fn peek_text() -> Option<String> {
+    match read() {
+        Clip::Text { text, .. } if !text.trim().is_empty() => Some(text),
+        _ => None,
+    }
+}
+
 /// Reads the current clipboard contents.
 pub fn read() -> Clip {
     if let Some(os_clip) = read_from_os(true) {
@@ -547,6 +727,17 @@ pub fn write_private(text: &str) -> Result<(), String> {
 }
 
 fn write_text(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) -> Result<(), String> {
+    write_text_marked(text, html, rtf, private).map(drop)
+}
+
+/// [`write_text`], giving a mark of the copy where the clipboard tells when
+/// another app copies over it ([`super::data_control::write_owned`]).
+fn write_text_marked(
+    text: &str,
+    html: Option<&str>,
+    rtf: Option<&str>,
+    private: bool,
+) -> Result<Option<u64>, String> {
     let mut html_owned = html.filter(|s| !s.trim().is_empty()).map(str::to_owned);
     let mut rtf_owned = rtf.filter(|s| !s.trim().is_empty()).map(str::to_owned);
 
@@ -565,7 +756,14 @@ fn write_text(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) 
 
     // Update LAST_REPORTED and LAST_WRITTEN_RICH BEFORE touching the OS
     // clipboard so the background watcher never echoes our own write back.
-    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = fingerprint(&text_clip);
+    let previous = std::mem::replace(
+        &mut *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()),
+        fingerprint(&text_clip),
+    );
+    // Everywhere else a write lands, so copying the old text again is a real copy.
+    if !cfg!(test) && is_gnome_wayland() && !super::data_control::active() {
+        *MAYBE_STALE.lock().unwrap_or_else(|e| e.into_inner()) = previous;
+    }
 
     if private {
         *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
@@ -586,6 +784,25 @@ fn write_text(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) 
         crate::mirror::note_remote_clipboard(text);
     }
 
+    if !cfg!(test)
+        && super::data_control::active()
+        && let Some(mark) = super::data_control::write_owned(text_offers(
+            text,
+            html_owned.as_deref(),
+            rtf_owned.as_deref(),
+            private,
+        ))
+    {
+        return Ok(Some(mark));
+    }
+
+    if !cfg!(test) && wayland_helpers() {
+        let args: &[&str] = if private { &["--sensitive"] } else { &[] };
+        if pipe_to_cmd("wl-copy", args, text.as_bytes()).is_ok() {
+            return Ok(None);
+        }
+    }
+
     if !cfg!(test) && has_display_server() {
         let html_str = html_owned.as_deref().unwrap_or("");
         let rtf_str = rtf_owned.as_deref().unwrap_or("");
@@ -602,7 +819,7 @@ fn write_text(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) 
             }
         }
     }
-    Ok(())
+    Ok(None)
 }
 
 pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
@@ -620,6 +837,17 @@ pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
     *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Image(Image::Png(png.clone()));
 
     if !cfg!(test)
+        && super::data_control::active()
+        && super::data_control::write(vec![("image/png".to_owned(), png.clone())])
+    {
+        return Ok(());
+    }
+
+    if !cfg!(test) && wayland_helpers() && pipe_to_cmd("wl-copy", &["--type", "image/png"], &png).is_ok() {
+        return Ok(());
+    }
+
+    if !cfg!(test)
         && has_display_server()
         && !crate::bridge::native::ffi::linux_clipboard_write_image_png(&png)
     {
@@ -627,6 +855,32 @@ pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
             .or_else(|_| pipe_to_cmd("xclip", &["-selection", "clipboard", "-t", "image/png"], &png));
     }
     Ok(())
+}
+
+/// A text clip as the types other apps ask for, with the same privacy hints as
+/// a write through Qt.
+fn text_offers(text: &str, html: Option<&str>, rtf: Option<&str>, private: bool) -> Vec<(String, Vec<u8>)> {
+    let mut offers: Vec<(String, Vec<u8>)> = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"]
+        .into_iter()
+        .map(|mime| (mime.to_owned(), text.as_bytes().to_vec()))
+        .collect();
+    if private {
+        offers.extend([
+            ("x-kde-passwordManagerHint".to_owned(), b"secret".to_vec()),
+            ("x-gnome-privacy-hint".to_owned(), b"1".to_vec()),
+            ("ExcludeClipboardContentFromMonitorProcessing".to_owned(), b"1".to_vec()),
+            ("Clipboard Viewer Ignore".to_owned(), b"1".to_vec()),
+        ]);
+        return offers;
+    }
+    if let Some(html) = html.filter(|h| !h.is_empty()) {
+        offers.push(("text/html".to_owned(), html.as_bytes().to_vec()));
+    }
+    if let Some(rtf) = rtf.filter(|r| !r.is_empty()) {
+        offers.push(("text/rtf".to_owned(), rtf.as_bytes().to_vec()));
+        offers.push(("application/rtf".to_owned(), rtf.as_bytes().to_vec()));
+    }
+    offers
 }
 
 fn pipe_to_cmd(program: &str, args: &[&str], bytes: &[u8]) -> std::io::Result<()> {
@@ -895,6 +1149,22 @@ pub(crate) fn decode_cf_rtf(bytes: &[u8]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn text_offers_carry_rich_types_and_private_hints() {
+        let names = |offers: Vec<(String, Vec<u8>)>| offers.into_iter().map(|(m, _)| m).collect::<Vec<_>>();
+        let plain = names(super::text_offers("hi", None, None, false));
+        assert!(plain.contains(&"text/plain;charset=utf-8".to_owned()));
+        assert!(!plain.iter().any(|m| super::is_secret_mime_list(m)));
+
+        let rich = names(super::text_offers("hi", Some("<b>hi</b>"), Some("{\\rtf1}"), false));
+        assert!(rich.contains(&"text/html".to_owned()) && rich.contains(&"text/rtf".to_owned()));
+
+        // What a password manager marks private stays marked, and carries nothing richer.
+        let private = names(super::text_offers("pw", Some("<b>pw</b>"), None, true));
+        assert!(super::is_secret_mime_list(&private.join("\n")));
+        assert!(!private.contains(&"text/html".to_owned()));
+    }
+
     use super::*;
 
     static TEST_LOCK: Mutex<()> = Mutex::new(());
@@ -1094,5 +1364,22 @@ mod tests {
             |c| reported.push(c)
         ));
         assert!(reported.is_empty());
+    }
+
+    fn print(text: &str) -> Fingerprint {
+        fingerprint(&Clip::Text { text: text.into(), html: None, rtf: None }).unwrap()
+    }
+
+    #[test]
+    fn old_pc_text_seen_after_a_write_that_went_nowhere_isnt_a_new_copy() {
+        let (phone, old, other) = (print("from the phone"), print("old on the PC"), print("copied now"));
+        // The phone's text is what we last wrote; the PC still shows its old text.
+        assert_eq!(classify(&old, Some(&phone), Some(&old)), Seen::Stale);
+        // Something really copied since still goes.
+        assert_eq!(classify(&other, Some(&phone), Some(&old)), Seen::New);
+        // The write landed after all.
+        assert_eq!(classify(&phone, Some(&phone), Some(&old)), Seen::Same);
+        // Elsewhere nothing's stale, so copying the old text again goes too.
+        assert_eq!(classify(&old, Some(&phone), None), Seen::New);
     }
 }

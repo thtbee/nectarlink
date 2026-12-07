@@ -18,6 +18,7 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.core.FileToSend
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageFailure
@@ -27,6 +28,8 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.nio.file.Files
+import java.text.Normalizer
+import java.util.Locale
 
 /**
  * Exposes this phone's shared storage (or user-picked SAF folders when full
@@ -145,9 +148,11 @@ class PhoneStorage(
                 dest.setLastModified(modified)
             }
             MediaScannerConnection.scanFile(context, arrayOf(dest.absolutePath), null, null)
+            // The date the file really has. Some phones can't set it, and the
+            // PC compares this with what the phone lists later.
             return StorageWriteDone(
                 size = dest.length().coerceAtLeast(0L).toULong(),
-                modified = modified ?: dest.lastModified(),
+                modified = dest.lastModified(),
             )
         }
         val folders = safFolders(context)
@@ -179,8 +184,13 @@ class PhoneStorage(
         mkdirSaf(folders, path)
     }
 
-    /** Renames or moves `from` to `to` (`storage.rename`). */
-    fun rename(from: String, to: String) {
+    /**
+     * Renames or moves `from` to `to` (`storage.rename`). With [replace], a file
+     * already at `to` is replaced by a file, as a rename on a disk does (a safe
+     * save's last step, #948); a folder at `to`, or anything without [replace],
+     * refuses it.
+     */
+    fun rename(from: String, to: String, replace: Boolean = false) {
         if (!isValidPath(from) || !isValidPath(to)) {
             throw StorageFailure.Invalid("invalid rename path")
         }
@@ -191,7 +201,11 @@ class PhoneStorage(
             // A rename can't cross from one storage to another.
             if (toRoot != root) throw StorageFailure.Failed("can't move between the phone's storage and an SD card")
             val blocked = blockedDirs(context, root)
-            val src = resolveExistingInRoot(root, blocked, fromRel, allowRoot = false)
+            val src = resolveEntryInRoot(root, blocked, fromRel)
+            val srcCanon = runCatching { src.canonicalFile }.getOrElse { throw StorageFailure.Denied() }
+            if (containsBlockedDir(srcCanon, blocked)) {
+                throw StorageFailure.Denied()
+            }
             val dst = resolveTargetInRoot(root, blocked, toRel)
             val parent = dst.parentFile ?: throw StorageFailure.Denied()
             if (!parent.exists() && !parent.mkdirs() && !parent.isDirectory) {
@@ -202,9 +216,13 @@ class PhoneStorage(
             if (!isInsideRoot(canonRoot, blocked, canonParent)) {
                 throw StorageFailure.Denied()
             }
-            // Never replace another file (renameTo would); a change of letter case only is fine.
-            if (dst.exists() && !src.absolutePath.equals(dst.absolutePath, ignoreCase = true)) {
-                throw StorageFailure.Failed("a file or folder with that name already exists")
+            // Replace another file only when asked, and only a file with a file
+            // (renameTo would replace anything); a change of letter case only is fine.
+            if ((dst.exists() || isSymlink(dst)) && !src.absolutePath.equals(dst.absolutePath, ignoreCase = true)) {
+                val fileOverFile = src.isFile && dst.isFile && !isSymlink(dst)
+                if (!(replace && fileOverFile)) {
+                    throw StorageFailure.Failed("a file or folder with that name already exists")
+                }
             }
             if (!src.renameTo(dst)) {
                 throw StorageFailure.Failed("rename failed")
@@ -219,7 +237,7 @@ class PhoneStorage(
         }
         val folders = safFolders(context)
         if (folders.isEmpty()) throw StorageFailure.Unsupported()
-        renameSaf(folders, from, to)
+        renameSaf(folders, from, to, replace)
     }
 
     /**
@@ -236,16 +254,19 @@ class PhoneStorage(
         if (hasAllFilesAccess(context)) {
             val (root, rel) = locate(removableVolumes(), path)
             val blocked = blockedDirs(context, root)
-            val target = resolveExistingInRoot(root, blocked, rel, allowRoot = false)
-            if (target.isFile && isMediaFile(target) && moveToMediaStoreTrash(target)) {
+            val canonRoot = runCatching { root.canonicalFile }.getOrElse { throw StorageFailure.NotFound() }
+            val target = resolveEntryInRoot(root, blocked, rel)
+            val targetCanon = runCatching { target.canonicalFile }.getOrElse { throw StorageFailure.Denied() }
+            if (containsBlockedDir(targetCanon, blocked)) {
+                throw StorageFailure.Denied()
+            }
+            if (!isSymlink(target) && target.isFile && isMediaFile(target) && moveToMediaStoreTrash(target)) {
                 return
             }
             if (!confirmed) {
                 throw StorageFailure.Denied()
             }
-            if (!target.deleteRecursively()) {
-                throw StorageFailure.Failed("delete failed")
-            }
+            deleteEntry(target, canonRoot, blocked)
             MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), null, null)
             return
         }
@@ -342,15 +363,20 @@ class PhoneStorage(
             throw StorageFailure.Invalid("destination is a directory")
         }
         if (staged.renameTo(dest)) return
+        // Another volume (an SD card): copy beside the file first, then swap it
+        // in, so a copy that fails partway leaves the file that was there as it was.
+        val temp = File(dest.parentFile, ".nectarlink-part-${java.util.UUID.randomUUID()}-${dest.name}")
         try {
             FileInputStream(staged).use { input ->
-                FileOutputStream(dest).use { output ->
+                FileOutputStream(temp).use { output ->
                     input.copyTo(output)
                     output.fd.sync()
                 }
             }
+            if (!temp.renameTo(dest)) throw java.io.IOException("can't put the copy in place")
             staged.delete()
         } catch (e: Exception) {
+            temp.delete()
             throw StorageFailure.Failed(e.message ?: "write failed")
         }
     }
@@ -408,8 +434,15 @@ class PhoneStorage(
         return result
     }
 
-    private fun findChildSafDoc(treeUri: Uri, parentDocId: String, name: String): SafDocMeta? =
-        listSafChildren(treeUri, parentDocId).firstOrNull { it.name == name }
+    /**
+     * The child called `name`. Shared storage ignores case and how accents are
+     * encoded, so `Rock` finds `rock` rather than making `Rock (1)` beside it.
+     */
+    private fun findChildSafDoc(treeUri: Uri, parentDocId: String, name: String): SafDocMeta? {
+        val children = listSafChildren(treeUri, parentDocId)
+        return children.firstOrNull { it.name == name }
+            ?: nameKey(name).let { key -> children.firstOrNull { nameKey(it.name) == key } }
+    }
 
     private fun querySafDocMeta(treeUri: Uri, docId: String): SafDocMeta {
         val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
@@ -517,15 +550,22 @@ class PhoneStorage(
                     output.flush()
                 } ?: throw StorageFailure.Failed("cannot open SAF output stream")
             }
-        } catch (e: StorageFailure) {
-            throw e
         } catch (e: Exception) {
-            throw StorageFailure.Failed(e.message ?: "SAF write failed")
+            // A file made just now for this write goes again rather than stay half written.
+            if (existing == null) {
+                runCatching { DocumentsContract.deleteDocument(context.contentResolver, targetUri) }
+            }
+            throw e as? StorageFailure ?: StorageFailure.Failed(e.message ?: "SAF write failed")
         }
         val size = staged.length().coerceAtLeast(0L).toULong()
+        // A picked folder can't take the PC's date, so the file has the time it
+        // was written. Say so: the PC compares this with what the phone lists later.
+        val written = runCatching {
+            querySafDocMeta(folder.uri, DocumentsContract.getDocumentId(targetUri)).modified
+        }.getOrDefault(0L)
         return StorageWriteDone(
             size = size,
-            modified = modified ?: System.currentTimeMillis(),
+            modified = if (written > 0L) written else System.currentTimeMillis(),
         )
     }
 
@@ -535,19 +575,49 @@ class PhoneStorage(
         ensureSafDir(folder.uri, sub)
     }
 
-    private fun renameSaf(folders: List<SafFolder>, from: String, to: String) {
+    private fun renameSaf(folders: List<SafFolder>, from: String, to: String, replace: Boolean) {
         val (srcFolder, srcSub) = splitSafPath(folders, from)
         val (dstFolder, dstSub) = splitSafPath(folders, to)
         if (srcFolder.uri != dstFolder.uri || srcSub.isEmpty() || dstSub.isEmpty()) {
             throw StorageFailure.Unsupported()
         }
-        if (srcSub.dropLast(1) != dstSub.dropLast(1)) {
-            throw StorageFailure.Unsupported()
+        val treeUri = srcFolder.uri
+        val docId = resolveSafDocId(treeUri, srcSub)
+        if (sameSafPath(srcSub, dstSub)) return
+        if (safPathWithin(dstSub, srcSub)) {
+            throw StorageFailure.Invalid("cannot move a folder into itself")
         }
-        val docId = resolveSafDocId(srcFolder.uri, srcSub)
-        val docUri = DocumentsContract.buildDocumentUriUsingTree(srcFolder.uri, docId)
-        DocumentsContract.renameDocument(context.contentResolver, docUri, dstSub.last())
-            ?: throw StorageFailure.Failed("SAF rename failed")
+        val moving = querySafDocMeta(treeUri, docId)
+        val srcParentId = resolveSafDocId(treeUri, srcSub.dropLast(1))
+        val dstParentId = ensureSafDir(treeUri, dstSub.dropLast(1))
+        // Anything at `to` refuses the move. With [replace], only a file at
+        // `to` goes first, and only for a file being moved; never a folder.
+        val existing = findChildSafDoc(treeUri, dstParentId, dstSub.last())
+        if (existing != null && existing.docId != docId) {
+            if (!(replace && !existing.isDir && !moving.isDir)) {
+                throw StorageFailure.Failed("a file or folder with that name already exists")
+            }
+            val existingUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, existing.docId)
+            if (!DocumentsContract.deleteDocument(context.contentResolver, existingUri)) {
+                throw StorageFailure.Failed("SAF delete failed")
+            }
+        }
+
+        var docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+        if (srcParentId != dstParentId) {
+            val srcParentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, srcParentId)
+            val dstParentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, dstParentId)
+            docUri = DocumentsContract.moveDocument(
+                context.contentResolver,
+                docUri,
+                srcParentUri,
+                dstParentUri,
+            ) ?: throw StorageFailure.Failed("SAF move failed")
+        }
+        if (moving.name != dstSub.last()) {
+            DocumentsContract.renameDocument(context.contentResolver, docUri, dstSub.last())
+                ?: throw StorageFailure.Failed("SAF rename failed")
+        }
     }
 
     private fun deleteSaf(folders: List<SafFolder>, path: String) {
@@ -578,7 +648,11 @@ class PhoneStorage(
 
         /** Whether full shared-storage access (`MANAGE_EXTERNAL_STORAGE` on Android 11+) is granted. */
         fun hasAllFilesAccess(context: Context): Boolean =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // The Play build never has it on Android 11 and later, even with an app-op left
+            // over from the GitHub build it was installed over.
+            if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                false
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Environment.isExternalStorageManager()
             } else {
                 ContextCompat.checkSelfPermission(
@@ -599,8 +673,17 @@ class PhoneStorage(
         fun capabilities(context: Context): List<String> =
             if (hasAnyAccess(context)) listOf("storage.read", "storage.write") else emptyList()
 
-        /** Intent to open Android's "All files access" settings screen for NectarLink. */
+        /**
+         * Intent to open Android's "All files access" settings screen for NectarLink. The
+         * Play build can't have All files access (Play keeps it for file managers), so
+         * there it opens the folder picker instead (src/play: `PickFolderActivity`).
+         */
         fun allFilesAccessIntent(context: Context): Intent {
+            if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                // The Play build's own activity (src/play), which only it declares.
+                return Intent().setClassName(context, "app.nectarlink.android.storage.PickFolderActivity")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val perApp = Intent(
                     Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -665,19 +748,28 @@ class PhoneStorage(
                     .filter { it.isReadPermission }
                     .map { it.uri }
                     .toSet()
-            }.getOrDefault(emptySet())
-            return prefs.getStringSet(KEY_TREES, emptySet()).orEmpty()
-                .mapNotNull { entry ->
-                    val idx = entry.indexOf('|')
-                    if (idx <= 0) return@mapNotNull null
-                    val name = entry.substring(0, idx)
-                    val uri = runCatching { Uri.parse(entry.substring(idx + 1)) }.getOrNull()
-                        ?: return@mapNotNull null
-                    if (persisted.isNotEmpty() && uri !in persisted) return@mapNotNull null
-                    SafFolder(name, uri)
-                }
-                .sortedBy { it.name.lowercase() }
+            }.getOrNull()
+            return filterPersistedSafEntries(
+                rawEntries = prefs.getStringSet(KEY_TREES, emptySet()).orEmpty(),
+                persistedUris = persisted,
+                parseUri = { raw -> runCatching { Uri.parse(raw) }.getOrNull() },
+            ).map { (name, uri) -> SafFolder(name, uri) }
         }
+
+        internal fun <U> filterPersistedSafEntries(
+            rawEntries: Set<String>,
+            persistedUris: Set<U>?,
+            parseUri: (String) -> U?,
+        ): List<Pair<String, U>> = rawEntries
+            .mapNotNull { entry ->
+                val idx = entry.indexOf('|')
+                if (idx <= 0) return@mapNotNull null
+                val name = entry.substring(0, idx)
+                val uri = parseUri(entry.substring(idx + 1)) ?: return@mapNotNull null
+                if (persistedUris != null && uri !in persistedUris) return@mapNotNull null
+                name to uri
+            }
+            .sortedBy { it.first.lowercase() }
 
         /**
          * Names for removable volumes at the root, from their descriptions ("SD
@@ -723,21 +815,34 @@ class PhoneStorage(
             context.getExternalFilesDir(null)?.let { add(it) }
         }
 
+        /** How shared storage compares names: case and accent encoding aside. */
+        internal fun nameKey(name: String): String =
+            Normalizer.normalize(name.lowercase(Locale.ROOT), Normalizer.Form.NFC)
+
+        /** Whether two SAF logical paths name the same place, as shared storage compares names. */
+        internal fun sameSafPath(first: List<String>, second: List<String>): Boolean =
+            first.size == second.size && first.zip(second).all { (a, b) -> nameKey(a) == nameKey(b) }
+
+        /** Whether [child] is strictly inside [parent], as shared storage compares names. */
+        internal fun safPathWithin(child: List<String>, parent: List<String>): Boolean =
+            child.size > parent.size && parent.indices.all { nameKey(child[it]) == nameKey(parent[it]) }
+
         internal fun isMediaFile(file: File): Boolean =
             file.extension.lowercase() in MEDIA_EXTENSIONS
 
         /** Validates a single path segment (no `/`, `\`, `..`, `.`, NUL, or control chars). */
         internal fun isValidName(name: String): Boolean {
-            if (name.isEmpty() || name.length > 255 || name == "." || name == "..") return false
+            if (name.isEmpty() || name.toByteArray(Charsets.UTF_8).size > 255 || name == "." || name == "..") return false
             return name.all { c -> c != '/' && c != '\\' && c != '\u0000' && !c.isISOControl() }
         }
 
         /** Validates a non-empty relative path (`a/b/c`). */
         internal fun isValidPath(path: String): Boolean {
-            if (path.isEmpty() || path.length > 1024 || path.startsWith('/') || path.endsWith('/')) {
+            if (path.isEmpty() || path.toByteArray(Charsets.UTF_8).size > 1024 || path.startsWith('/') || path.endsWith('/')) {
                 return false
             }
-            return path.split('/').all(::isValidName)
+            val segments = path.split('/')
+            return segments.size <= 32 && segments.all(::isValidName)
         }
 
         /** Validates a directory path (`""` for the root or a valid relative path). */
@@ -761,6 +866,92 @@ class PhoneStorage(
 
         internal fun isSymlink(file: File): Boolean =
             runCatching { Files.isSymbolicLink(file.toPath()) }.getOrDefault(false)
+
+        /** True when `candidate` is or contains any directory in `blocked` (e.g. `Android` contains `Android/data`). */
+        internal fun containsBlockedDir(candidate: File, blocked: List<File>): Boolean {
+            val candPath = runCatching { candidate.canonicalPath }.getOrDefault(candidate.absolutePath)
+            val prefix = if (candPath.endsWith(File.separator)) candPath else "$candPath${File.separator}"
+            for (b in blocked) {
+                val bp = runCatching { b.canonicalPath }.getOrDefault(b.absolutePath)
+                if (bp == candPath || bp.startsWith(prefix)) {
+                    return true
+                }
+            }
+            return false
+        }
+
+        /**
+         * Resolves an entry inside `root` for `delete` or `rename`, canonicalizing
+         * parent segments while preserving the final segment as the link itself if
+         * it is a symbolic link (after verifying its target is also inside `root`).
+         */
+        internal fun resolveEntryInRoot(
+            root: File,
+            blocked: List<File>,
+            rel: String,
+        ): File {
+            if (!isValidPath(rel)) throw StorageFailure.Invalid("invalid storage path")
+            val canonRoot = runCatching { root.canonicalFile }.getOrElse { throw StorageFailure.NotFound() }
+            if (!isInsideRoot(canonRoot, blocked, canonRoot)) throw StorageFailure.Denied()
+
+            val segments = rel.split('/')
+            var cur = canonRoot
+            for (i in 0 until segments.size - 1) {
+                cur = File(cur, segments[i])
+                if (!cur.exists() && !isSymlink(cur)) {
+                    throw StorageFailure.NotFound()
+                }
+                val target = runCatching { cur.canonicalFile }.getOrElse { throw StorageFailure.Denied() }
+                if (!isInsideRoot(canonRoot, blocked, target)) {
+                    throw StorageFailure.Denied()
+                }
+                cur = target
+            }
+            val leaf = File(cur, segments.last())
+            if (!leaf.exists() && !isSymlink(leaf)) {
+                throw StorageFailure.NotFound()
+            }
+            val leafTarget = runCatching { leaf.canonicalFile }.getOrElse { throw StorageFailure.Denied() }
+            if (!isInsideRoot(canonRoot, blocked, leafTarget)) {
+                throw StorageFailure.Denied()
+            }
+            return if (isSymlink(leaf)) leaf else leafTarget
+        }
+
+        /**
+         * Deletes `file` recursively without following symbolic links into target
+         * directories and without deleting any ancestor of a blocked directory.
+         */
+        /**
+         * Deletes [target] for the PC. Not there to begin with is [StorageFailure.NotFound],
+         * which the PC takes as done; and once it's gone it's deleted, even if a step
+         * along the way said otherwise. Only a target still there is a failure.
+         */
+        internal fun deleteEntry(target: File, canonRoot: File, blocked: List<File>) {
+            if (!target.exists() && !isSymlink(target)) throw StorageFailure.NotFound()
+            if (!deleteTreeSafely(target, canonRoot, blocked) && (target.exists() || isSymlink(target))) {
+                throw StorageFailure.Failed("delete failed")
+            }
+        }
+
+        internal fun deleteTreeSafely(file: File, canonRoot: File, blocked: List<File>): Boolean {
+            if (isSymlink(file)) {
+                return runCatching { Files.deleteIfExists(file.toPath()) }.getOrDefault(false) || file.delete()
+            }
+            val canon = runCatching { file.canonicalFile }.getOrNull() ?: return false
+            if (!isInsideRoot(canonRoot, blocked, canon) || containsBlockedDir(canon, blocked)) {
+                return false
+            }
+            if (file.isDirectory) {
+                val children = file.listFiles() ?: return false
+                for (child in children) {
+                    if (!deleteTreeSafely(child, canonRoot, blocked)) {
+                        return false
+                    }
+                }
+            }
+            return runCatching { Files.deleteIfExists(file.toPath()) }.getOrDefault(false) || file.delete()
+        }
 
         /**
          * Resolves an existing path inside `root`, rejecting `..`, absolute
@@ -788,6 +979,7 @@ class PhoneStorage(
                 if (!isInsideRoot(canonRoot, blocked, target)) {
                     throw StorageFailure.Denied()
                 }
+                cur = target
             }
             val finalCanon = runCatching { cur.canonicalFile }.getOrElse { throw StorageFailure.NotFound() }
             if (!finalCanon.exists()) throw StorageFailure.NotFound()
@@ -817,6 +1009,7 @@ class PhoneStorage(
                     if (!isInsideRoot(canonRoot, blocked, target)) {
                         throw StorageFailure.Denied()
                     }
+                    cur = target
                 } else {
                     val absCheck = File(cur.absolutePath)
                     if (!isInsideRoot(canonRoot, blocked, absCheck)) {

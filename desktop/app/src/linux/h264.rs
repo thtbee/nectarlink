@@ -437,6 +437,8 @@ impl Decoder {
                 if info.buffer_status == 1
                     && info.width > 0
                     && info.height > 0
+                    && info.y_stride > 0
+                    && info.uv_stride > 0
                     && !dst[0].is_null()
                     && !dst[1].is_null()
                     && !dst[2].is_null()
@@ -446,8 +448,9 @@ impl Decoder {
                         dst[2],
                         info.width as u32,
                         info.height as u32,
-                        info.y_stride.max(info.width) as usize,
-                        info.uv_stride.max(info.width / 2) as usize,
+                        info.y_stride as usize,
+                        info.uv_stride as usize,
+                        info.uv_stride as usize,
                         stream_colors.unwrap_or_default(),
                     )
                 {
@@ -754,24 +757,36 @@ fn parse_sps_rbsp_colors(rbsp: &[u8]) -> Option<Colors> {
 }
 
 unsafe fn extract_avframe_picture(frame: *const c_void, stream_colors: Option<Colors>) -> Option<Picture> {
+    if frame.is_null() {
+        return None;
+    }
     unsafe {
         let data = ptr::slice_from_raw_parts(frame as *const *const u8, 8).as_ref()?;
         let linesize = ptr::slice_from_raw_parts(frame.byte_add(0x40) as *const c_int, 8).as_ref()?;
         let width = *(frame.byte_add(0x68) as *const c_int);
         let height = *(frame.byte_add(0x6c) as *const c_int);
         let format = *(frame.byte_add(0x74) as *const c_int);
-        if width <= 0 || height <= 0 || data[0].is_null() {
+        if width <= 0 || height <= 0 || data[0].is_null() || linesize[0] <= 0 {
             return None;
         }
         let w = width as u32;
         let h = height as u32;
-        let y_stride = linesize[0].max(width) as usize;
+        let even_w = (w as usize) & !1;
+        let even_h = (h as usize) & !1;
+        if even_w == 0 || even_h == 0 {
+            return None;
+        }
+        let y_stride = linesize[0] as usize;
+        if y_stride < even_w {
+            return None;
+        }
         // AV_PIX_FMT_NV12 = 23
-        if format == 23 && !data[1].is_null() {
-            let uv_stride = linesize[1].max(width) as usize;
-            let even_w = (w as usize) & !1;
-            let even_h = (h as usize) & !1;
-            if even_w == 0 || even_h == 0 {
+        if format == 23 {
+            if data[1].is_null() || linesize[1] <= 0 {
+                return None;
+            }
+            let uv_stride = linesize[1] as usize;
+            if uv_stride < even_w {
                 return None;
             }
             let mut nv12 = vec![0u8; even_w * even_h + even_w * (even_h / 2)];
@@ -794,11 +809,25 @@ unsafe fn extract_avframe_picture(frame: *const c_void, stream_colors: Option<Co
             });
         }
 
-        // AV_PIX_FMT_YUV420P = 0, AV_PIX_FMT_YUVJ420P = 12
-        if !data[1].is_null() && !data[2].is_null() {
-            let uv_stride = linesize[1].max(width / 2) as usize;
+        // AV_PIX_FMT_YUV420P = 0, AV_PIX_FMT_YUVJ420P = 12. Anything else, such as
+        // 10-bit video, would read as garbage.
+        if matches!(format, 0 | 12) {
+            let uv_cols = even_w / 2;
+            if data[1].is_null()
+                || data[2].is_null()
+                || linesize[1] <= 0
+                || linesize[2] <= 0
+                || (linesize[1] as usize) < uv_cols
+                || (linesize[2] as usize) < uv_cols
+            {
+                return None;
+            }
+            let u_stride = linesize[1] as usize;
+            let v_stride = linesize[2] as usize;
             let colors = stream_colors.unwrap_or(Colors { bt601: false, full_range: format == 12 });
-            return i420_to_nv12_picture(data[0], data[1], data[2], w, h, y_stride, uv_stride, colors);
+            return i420_to_nv12_picture(
+                data[0], data[1], data[2], w, h, y_stride, u_stride, v_stride, colors,
+            );
         }
         None
     }
@@ -812,9 +841,13 @@ unsafe fn i420_to_nv12_picture(
     width: u32,
     height: u32,
     y_stride: usize,
-    uv_stride: usize,
+    u_stride: usize,
+    v_stride: usize,
     colors: Colors,
 ) -> Option<Picture> {
+    if y_ptr.is_null() || u_ptr.is_null() || v_ptr.is_null() {
+        return None;
+    }
     let w = (width as usize) & !1;
     let h = (height as usize) & !1;
     if w == 0 || h == 0 {
@@ -822,6 +855,9 @@ unsafe fn i420_to_nv12_picture(
     }
     let uv_rows = h / 2;
     let uv_cols = w / 2;
+    if y_stride < w || u_stride < uv_cols || v_stride < uv_cols {
+        return None;
+    }
     let mut nv12 = vec![0u8; w * h + w * uv_rows];
     unsafe {
         for row in 0..h {
@@ -830,8 +866,8 @@ unsafe fn i420_to_nv12_picture(
         }
         let uv_base = w * h;
         for row in 0..uv_rows {
-            let u_row = std::slice::from_raw_parts(u_ptr.add(row * uv_stride), uv_cols);
-            let v_row = std::slice::from_raw_parts(v_ptr.add(row * uv_stride), uv_cols);
+            let u_row = std::slice::from_raw_parts(u_ptr.add(row * u_stride), uv_cols);
+            let v_row = std::slice::from_raw_parts(v_ptr.add(row * v_stride), uv_cols);
             let dst_row = &mut nv12[uv_base + row * w..uv_base + (row + 1) * w];
             for col in 0..uv_cols {
                 dst_row[col * 2] = u_row[col];
@@ -1052,5 +1088,115 @@ mod tests {
         let bgrx = to_bgrx(first, 320, 240);
         let distinct: std::collections::HashSet<&[u8; 4]> = bgrx.as_chunks::<4>().0.iter().collect();
         assert!(distinct.len() > 50, "{} colors", distinct.len());
+    }
+
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn avframe_rejects_non_positive_strides_and_null_planes() {
+        #[repr(C)]
+        #[derive(Clone, Copy)]
+        struct FakeAvFrame {
+            data: [*const u8; 8],
+            linesize: [c_int; 8],
+            extended_data: *const u8,
+            width: c_int,
+            height: c_int,
+            nb_samples: c_int,
+            format: c_int,
+        }
+        assert_eq!(std::mem::offset_of!(FakeAvFrame, linesize), 0x40);
+        assert_eq!(std::mem::offset_of!(FakeAvFrame, width), 0x68);
+        assert_eq!(std::mem::offset_of!(FakeAvFrame, height), 0x6c);
+        assert_eq!(std::mem::offset_of!(FakeAvFrame, format), 0x74);
+
+        let y = [16u8; 16];
+        let uv = [128u8; 16];
+        let v = [200u8; 16];
+        let base_nv12 = FakeAvFrame {
+            data: [
+                y.as_ptr(),
+                uv.as_ptr(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+            ],
+            linesize: [4, 4, 0, 0, 0, 0, 0, 0],
+            extended_data: ptr::null(),
+            width: 4,
+            height: 2,
+            nb_samples: 0,
+            format: 23,
+        };
+        let as_ptr = |f: &FakeAvFrame| (f as *const FakeAvFrame).cast::<c_void>();
+
+        unsafe {
+            assert!(extract_avframe_picture(ptr::null(), None).is_none());
+            assert!(extract_avframe_picture(as_ptr(&base_nv12), None).is_some());
+
+            let neg_y = FakeAvFrame { linesize: [-4, 4, 0, 0, 0, 0, 0, 0], ..base_nv12 };
+            assert!(extract_avframe_picture(as_ptr(&neg_y), None).is_none());
+
+            let zero_y = FakeAvFrame { linesize: [0, 4, 0, 0, 0, 0, 0, 0], ..base_nv12 };
+            assert!(extract_avframe_picture(as_ptr(&zero_y), None).is_none());
+
+            let short_y = FakeAvFrame { linesize: [2, 4, 0, 0, 0, 0, 0, 0], ..base_nv12 };
+            assert!(extract_avframe_picture(as_ptr(&short_y), None).is_none());
+
+            let neg_uv = FakeAvFrame { linesize: [4, -4, 0, 0, 0, 0, 0, 0], ..base_nv12 };
+            assert!(extract_avframe_picture(as_ptr(&neg_uv), None).is_none());
+
+            let null_uv = FakeAvFrame {
+                data: [
+                    y.as_ptr(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                ],
+                ..base_nv12
+            };
+            assert!(extract_avframe_picture(as_ptr(&null_uv), None).is_none());
+
+            let yuv420 = FakeAvFrame {
+                data: [
+                    y.as_ptr(),
+                    uv.as_ptr(),
+                    v.as_ptr(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                ],
+                linesize: [4, 2, 2, 0, 0, 0, 0, 0],
+                format: 0,
+                ..base_nv12
+            };
+            assert!(extract_avframe_picture(as_ptr(&yuv420), None).is_some());
+
+            let neg_v = FakeAvFrame { linesize: [4, 2, -2, 0, 0, 0, 0, 0], ..yuv420 };
+            assert!(extract_avframe_picture(as_ptr(&neg_v), None).is_none());
+
+            let null_v = FakeAvFrame {
+                data: [
+                    y.as_ptr(),
+                    uv.as_ptr(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                    ptr::null(),
+                ],
+                ..yuv420
+            };
+            assert!(extract_avframe_picture(as_ptr(&null_v), None).is_none());
+        }
     }
 }

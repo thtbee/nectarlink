@@ -2,17 +2,21 @@
 import QtQuick
 import app.nectarlink
 
-// A segmented choice: `options` is a list of { value, label }.
+// A segmented choice: `options` is a list of { value, label }. A value can be a
+// number, as in the app size: `value` holds it as text, so they're compared as text.
 Rectangle {
     id: segmented
     property var options: []
     property string value
+    // When > 0, options wrap onto more lines instead of growing wider than this,
+    // and any option wider than a line elides its label.
+    property real maxWidth: 0
     signal picked(string value)
 
     readonly property int selectedIndex: {
         const opts = options || []
         for (let i = 0; i < opts.length; i++) {
-            if (opts[i].value === value)
+            if (String(opts[i].value) === value)
                 return i
         }
         return -1
@@ -20,15 +24,32 @@ Rectangle {
     readonly property Item selectedItem: (selectedIndex >= 0 && selectedIndex < segRepeater.count)
         ? segRepeater.itemAt(selectedIndex) : null
 
-    implicitHeight: 36
-    implicitWidth: row.implicitWidth + 6
-    radius: Theme.graphite ? Theme.radiusSm : Theme.pill(height)
+    readonly property int singleHeight: Theme.fluent ? 32 : 36
+    readonly property int itemHeight: singleHeight - 6
+    readonly property real maxInnerWidth: maxWidth > 0 ? Math.max(0, maxWidth - 6) : 0
+    readonly property real unwrappedWidth: {
+        let total = 0
+        const n = segRepeater.count
+        for (let i = 0; i < n; i++) {
+            const item = segRepeater.itemAt(i)
+            if (item)
+                total += item.naturalWidth
+        }
+        if (n > 1)
+            total += (n - 1) * row.spacing
+        return total + 6
+    }
+
+    implicitHeight: Math.max(singleHeight, Math.ceil(row.implicitHeight) + 6)
+    implicitWidth: Math.ceil(row.implicitWidth) + 6
+    radius: Theme.graphite ? Theme.radiusSm : Theme.pill(singleHeight)
     color: Theme.graphite
         ? "transparent"
-        : (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.08 : 0.44) : Theme.surfaceContainerHigh)
-    border.width: Theme.graphite || Theme.glass ? 1 : 0
-    border.color: Theme.glass
-        ? Qt.rgba(1, 1, 1, Theme.dark ? 0.18 : 0.65)
+        : (Theme.fluent ? Theme.controlAltFill
+            : (Theme.glass ? (Theme.dark ? Qt.rgba(0, 0, 0, 0.24) : Qt.rgba(0, 0, 0, 0.06)) : Theme.surfaceContainerHigh))
+    border.width: Theme.graphite || Theme.glass || Theme.fluent ? 1 : 0
+    border.color: Theme.fluent ? Theme.controlStroke : Theme.glass
+        ? Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.56)
         : Theme.outlineVariant
 
     Accessible.role: Accessible.PageTabList
@@ -38,18 +59,39 @@ Rectangle {
         id: slideIndicator
         visible: segmented.selectedItem !== null
         x: segmented.selectedItem ? row.x + segmented.selectedItem.x : row.x
-        y: 3
+        y: segmented.selectedItem ? row.y + segmented.selectedItem.y : row.y
         width: segmented.selectedItem ? segmented.selectedItem.width : 0
-        height: segmented.height - 6
+        height: segmented.selectedItem ? segmented.selectedItem.height : segmented.itemHeight
         radius: Theme.graphite ? Math.max(2, Theme.radiusSm - 2) : Theme.pill(height)
         color: Theme.graphite
             ? Theme.surfaceContent
+            : Theme.fluent ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.084) : "#FFFFFF")
             : (Theme.glass
-                ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.24 : 0.14))
+                ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.18 : 0.88), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.22 : 0.10))
                 : (Theme.hive ? Theme.primaryContainer : Theme.surface))
-        border.width: Theme.glass ? 1 : 0
-        border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.28 : 0.85)
+        border.width: Theme.fluent ? 1 : 0
+        border.color: Theme.fluent ? Theme.controlStroke : "transparent"
+        GlassRim {
+            radius: slideIndicator.radius
+            strength: 1.15
+            sheen: 1.1
+        }
+        // Fluent: an accent pill under the selected label.
+        Rectangle {
+            visible: Theme.fluent
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 2
+            width: 16
+            height: 3
+            radius: 1.5
+            color: Theme.primary
+        }
         Behavior on x {
+            enabled: !Theme.reduceMotion && slideIndicator.width > 0
+            SpringAnimation { spring: Theme.springSnappy; damping: Theme.dampingSnappy }
+        }
+        Behavior on y {
             enabled: !Theme.reduceMotion && slideIndicator.width > 0
             SpringAnimation { spring: Theme.springSnappy; damping: Theme.dampingSnappy }
         }
@@ -59,9 +101,13 @@ Rectangle {
         }
     }
 
-    Row {
+    Flow {
         id: row
-        anchors.centerIn: parent
+        x: Math.max(3, Math.round((parent.width - implicitWidth) / 2))
+        y: Math.max(3, Math.round((parent.height - implicitHeight) / 2))
+        width: segmented.maxWidth > 0
+            ? Math.min(Math.max(0, segmented.unwrappedWidth - 6), segmented.maxInnerWidth)
+            : Math.max(0, segmented.unwrappedWidth - 6)
         spacing: 2
         Repeater {
             id: segRepeater
@@ -70,9 +116,12 @@ Rectangle {
                 id: option
                 required property var modelData
                 required property int index
-                readonly property bool selected: modelData.value === segmented.value
-                width: label.implicitWidth + 26
-                height: segmented.height - 6
+                readonly property bool selected: String(modelData.value) === segmented.value
+                readonly property real naturalWidth: Math.ceil(label.implicitWidth) + 26
+                width: segmented.maxWidth > 0
+                    ? Math.min(naturalWidth, segmented.maxInnerWidth)
+                    : naturalWidth
+                height: segmented.itemHeight
                 activeFocusOnTab: true
                 scale: segMouse.pressed && !Theme.reduceMotion ? Theme.pressScale : 1.0
                 Behavior on scale {
@@ -106,8 +155,12 @@ Rectangle {
                 Txt {
                     id: label
                     anchors.centerIn: parent
+                    width: Math.min(Math.ceil(implicitWidth), Math.max(0, parent.width - 26))
+                    horizontalAlignment: Text.AlignHCenter
                     text: option.modelData.label
                     role: "label"
+                    size: Theme.fluent ? 14 : Theme.typography.label.size
+                    weight: Theme.fluent ? (option.selected ? 600 : 400) : Theme.typography.label.weight
                     color: option.selected
                         ? (Theme.graphite ? Theme.surface : (Theme.hive ? Theme.primaryContainerContent : Theme.surfaceContent))
                         : (segMouse.containsMouse ? Theme.surfaceContent : Theme.surfaceContentVariant)
@@ -117,7 +170,7 @@ Rectangle {
                     id: segMouse
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    cursorShape: Theme.controlCursor
                     onClicked: segmented.picked(option.modelData.value)
                 }
             }

@@ -126,9 +126,19 @@ parse_args() {
         case "$1" in
             --uninstall) UNINSTALL=1 ;;
             --no-extras) EXTRAS=0 ;;
-            --version) shift; WANT_VERSION="${1:-}"; [ -n "$WANT_VERSION" ] || fail "--version needs a version, such as 0.1.5." ;;
+            --version|--package)
+                case "${2:-}" in
+                    ""|-*) fail "$1 needs a value." ;;
+                esac
+                if [ "$1" = "--version" ]; then
+                    WANT_VERSION="$2"
+                else
+                    PACKAGE="$2"
+                fi
+                shift
+                ;;
+            --version=|--package=) fail "${1%=} needs a value." ;;
             --version=*) WANT_VERSION="${1#--version=}" ;;
-            --package) shift; PACKAGE="${1:-}" ;;
             --package=*) PACKAGE="${1#--package=}" ;;
             -h|--help) usage; exit 0 ;;
             *) fail "unknown option $1" "Run with --help to see the options." ;;
@@ -293,6 +303,7 @@ download() {
 install_tarball_dependencies() {
     if has pacman; then
         admin pacman -S --needed --noconfirm libglvnd libx11 libxcb libxkbcommon wayland fontconfig freetype2 dbus \
+            fuse3 openh264 libpulse libxtst wl-clipboard xclip xdg-utils polkit curl \
             || note "Some libraries didn't install; NectarLink may not start until they do."
     else
         say "Make sure OpenGL, X11 or Wayland, fontconfig, freetype and D-Bus libraries are installed."
@@ -446,7 +457,10 @@ remember_firewall() {
     [ -n "$TARGET_HOME" ] || return 0
     dir="${XDG_DATA_HOME:-$TARGET_HOME/.local/share}/Nectarlink"
     if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
-        su -s /bin/sh "$TARGET_USER" -c "mkdir -p '$dir' && printf '$DATA_PORT\n' > '$dir/firewall_verified'" 2>/dev/null || true
+        # The user's shell expands these, so a quote in the folder name stays a quote.
+        # shellcheck disable=SC2016
+        NL_DIR="$dir" NL_PORT="$DATA_PORT" su -s /bin/sh "$TARGET_USER" \
+            -c 'mkdir -p "$NL_DIR" && printf "%s\n" "$NL_PORT" > "$NL_DIR/firewall_verified"' 2>/dev/null || true
     elif [ "$(id -u)" -ne 0 ]; then
         if mkdir -p "$dir"; then printf '%s\n' "$DATA_PORT" > "$dir/firewall_verified" || true; fi
     fi
@@ -484,7 +498,8 @@ finish() {
     printf '\n%sNectarLink %s is ready.%s\n' "$BOLD" "$VERSION" "$RESET"
     echo "Open it from your app menu, or run nectarlink-desktop. Then install the"
     echo "Android app and pair: https://github.com/$REPO#get-started"
-    echo "It updates itself from now on. If it was already open, quit and open it again."
+    echo "It checks for updates itself and asks before installing one. If it was"
+    echo "already open, quit and open it again."
 }
 
 uninstall() {
@@ -505,7 +520,8 @@ uninstall() {
     if [ -d /opt/nectarlink ]; then
         admin rm -rf /opt/nectarlink /usr/local/bin/nectarlink-desktop /usr/share/applications/nectarlink.desktop \
             /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml /usr/share/icons/hicolor/scalable/apps/nectarlink.svg \
-            /usr/share/icons/hicolor/512x512/apps/nectarlink.png && removed=1
+            /usr/share/icons/hicolor/*/apps/nectarlink.png \
+            /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg && removed=1
     fi
     user_share="${XDG_DATA_HOME:-$TARGET_HOME/.local/share}"
     if [ -d "$user_share/nectarlink-app" ]; then
@@ -513,8 +529,10 @@ uninstall() {
             "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" && removed=1
     fi
     # The menu entry and icon the app keeps for itself, and starting with the computer.
-    run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/icons/hicolor/256x256/apps/nectarlink.png" \
-        "$user_share/icons/hicolor/512x512/apps/nectarlink.png" "$user_share/icons/hicolor/scalable/apps/nectarlink.svg" \
+    run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/icons/hicolor/"*/apps/nectarlink.png \
+        "$user_share/icons/hicolor/scalable/apps/nectarlink.svg" \
+        "$user_share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg" \
+        "$user_share/icons/hicolor/scalable/apps/nectarlink-symbolic.svg" \
         "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/autostart/nectarlink.desktop"
     if [ "$removed" -eq 1 ]; then good "The app is removed"; else say "The app wasn't installed by a package or the tarball."; fi
 

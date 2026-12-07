@@ -1,18 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.clipboard
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.content.IntentCompat
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.files.OutgoingFiles
+import app.nectarlink.android.ui.finishOverlay
+import app.nectarlink.android.ui.systemDialog
+import java.security.MessageDigest
+import java.security.SecureRandom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,8 +31,11 @@ import kotlinx.coroutines.launch
 /**
  * Sends to the connected PCs: files or text shared from another app, or the
  * clipboard (from the Quick Settings tile or the connection notification).
- * Everything goes the moment it's shared; with several PCs online, the user
- * picks one first. File progress and the confirmation are notifications.
+ * Files go the moment they're shared. A shared link, map location or text
+ * asks first, showing what goes where: any app can open this screen, not only
+ * the share sheet, and those open a page or replace the PC's clipboard. With
+ * several PCs online, the user picks one, which is asking too. File progress
+ * and the confirmation are notifications.
  */
 class SendActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -32,7 +44,7 @@ class SendActivity : ComponentActivity() {
         androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris ->
         if (uris.isNullOrEmpty()) {
-            finish()
+            closeActivity()
         } else {
             sendFiles(uris, handoff = false)
         }
@@ -48,12 +60,20 @@ class SendActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val intent = intent ?: return finish()
+        val intent = intent ?: return closeActivity()
         if (intent.action == ACTION_SEND_CLIPBOARD) {
+            if (!isTrustedInternalCall(intent)) {
+                closeActivity()
+                return
+            }
             // The clipboard is read in onWindowFocusChanged.
             return
         }
         if (intent.action == ACTION_SEND_FILES) {
+            if (!isTrustedInternalCall(intent)) {
+                closeActivity()
+                return
+            }
             if (savedInstanceState == null) {
                 pickFilesLauncher.launch(arrayOf("*/*"))
             }
@@ -73,6 +93,63 @@ class SendActivity : ComponentActivity() {
         dispatchImmediate(payload)
     }
 
+    private fun isTrustedInternalCall(intent: Intent): Boolean {
+        if (!isValidInternalToken(internalToken(this), intent.getStringExtra(EXTRA_INTERNAL_TOKEN))) {
+            return false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val uid = launchedFromUid
+            if (uid != Process.myUid() && uid != Process.SYSTEM_UID && !isSystemUid(uid)) {
+                return false
+            }
+        }
+        return true
+    }
+
+    // The token is what keeps other apps out: it's random and only in this app's
+    // private preferences. The uid only narrows it further. A caller that doesn't
+    // share its identity reports -1, and launchers starting our own pinned and
+    // Direct Share shortcuts are such callers, so -1 passes here.
+    private fun isSystemUid(uid: Int): Boolean {
+        if (uid <= 0 || uid == Process.SYSTEM_UID) return true
+        val pkgs = runCatching { packageManager.getPackagesForUid(uid) }.getOrNull().orEmpty()
+        return pkgs.any { pkg ->
+            val info = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull()
+            info != null && (info.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+        }
+    }
+
+    private fun grantedUrisInIntent(intent: Intent): Set<Uri> = buildSet {
+        intent.data?.let { add(it) }
+        val clip = intent.clipData
+        if (clip != null) {
+            for (i in 0 until clip.itemCount) {
+                clip.getItemAt(i)?.uri?.let { add(it) }
+            }
+        }
+    }
+
+    /**
+     * Only streams the sharing app granted us (Android adds the grant and the
+     * ClipData for every shared stream), and never from providers holding
+     * messages, contacts or settings, or our own: so another app can't make
+     * us send what it couldn't read itself. No check of the sharer's own
+     * access: MediaProvider enforces that inside, so Android can't answer it
+     * for a gallery sharing its photos, and refusing those would break the
+     * share sheet.
+     */
+    private fun allowedIncomingStreams(intent: Intent, raw: List<Uri>): List<Uri> {
+        val hasGrantFlag = (intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0
+        return filterGrantedStreamUris(
+            hasReadGrantFlag = hasGrantFlag,
+            streams = raw,
+            clipUris = grantedUrisInIntent(intent),
+            schemeOf = { it.scheme },
+            authorityOf = { it.authority },
+            appPackage = packageName,
+        )
+    }
+
     private fun parseSharePayload(intent: Intent): SharePayload? = when (intent.action) {
         Intent.ACTION_VIEW -> {
             val uri = intent.data
@@ -85,11 +162,13 @@ class SendActivity : ComponentActivity() {
         }
         Intent.ACTION_SEND -> {
             val stream = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            val validStreams = if (stream != null) allowedIncomingStreams(intent, listOf(stream)) else emptyList()
             val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
             val html = intent.getStringExtra(Intent.EXTRA_HTML_TEXT)?.takeIf(String::isNotBlank)
             val link = text?.let(::handoffUrl)
             when {
-                stream != null -> SharePayload.Files(uris = listOf(stream), handoff = true)
+                validStreams.isNotEmpty() -> SharePayload.Files(uris = validStreams, handoff = true)
+                stream != null -> null
                 !text.isNullOrBlank() && link != null -> SharePayload.Link(url = link, text = text)
                 !text.isNullOrBlank() -> SharePayload.Text(text = text, html = html)
                 else -> null
@@ -97,10 +176,11 @@ class SendActivity : ComponentActivity() {
         }
         Intent.ACTION_SEND_MULTIPLE -> {
             val streams = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-            if (streams.isNullOrEmpty()) {
+            val validStreams = if (streams.isNullOrEmpty()) emptyList() else allowedIncomingStreams(intent, streams)
+            if (validStreams.isEmpty()) {
                 null
             } else {
-                SharePayload.Files(uris = streams, handoff = false)
+                SharePayload.Files(uris = validStreams, handoff = false)
             }
         }
         else -> null
@@ -110,7 +190,51 @@ class SendActivity : ComponentActivity() {
         when (payload) {
             is SharePayload.Files -> sendFiles(payload.uris, payload.handoff)
             is SharePayload.Link -> sendLink(payload.url, payload.text)
-            is SharePayload.Text -> send(payload.text, payload.html)
+            is SharePayload.Text -> confirmText(payload.text, payload.html)
+        }
+    }
+
+    /**
+     * Asks before [onConfirm] sends: the dialog shows [preview], what the share
+     * holds, and the title says where it goes. Cancel sends nothing.
+     */
+    private fun confirm(title: String, preview: String, action: Int, onConfirm: () -> Unit) {
+        sent = true
+        systemDialog()
+            .setTitle(title)
+            .setMessage(sharePreview(preview))
+            .setPositiveButton(action) { _, _ -> onConfirm() }
+            .setNegativeButton(R.string.action_cancel) { _, _ -> closeActivity() }
+            .setOnCancelListener { closeActivity() }
+            .show()
+    }
+
+    /** Shared text goes to the PCs' clipboards once the user says so. */
+    private fun confirmText(text: String, html: String?) {
+        val core = (application as NectarlinkApplication).core
+        val explicit = targetPcId()
+        val all = core.state.value.devices
+        val targets = if (explicit != null) {
+            all.filter { it.id == explicit }
+        } else {
+            all.filter { it.online }.ifEmpty { all }
+        }
+        if (targets.isEmpty()) {
+            finishWith(getString(R.string.clip_no_pc))
+            return
+        }
+        confirm(
+            getString(R.string.share_confirm_text, targets.joinToString(", ") { it.name }),
+            text,
+            R.string.share_confirm_send,
+        ) { send(text, html) }
+    }
+
+    /** A link opens on [pc] once the user says so. */
+    private fun confirmLink(pc: Device, url: String) {
+        val core = (application as NectarlinkApplication).core
+        confirm(getString(R.string.share_confirm_link, pc.name), url, R.string.clip_action_open) {
+            scope.launch { finishWith(core.openLinkOnPc(pc.id, url)) }
         }
     }
 
@@ -138,10 +262,10 @@ class SendActivity : ComponentActivity() {
         when (pcs.size) {
             0 -> finishWith(getString(R.string.clip_no_pc))
             1 -> sendFilesTo(pcs[0], uris, handoff)
-            else -> AlertDialog.Builder(this)
+            else -> systemDialog()
                 .setTitle(R.string.transfer_pick_pc)
                 .setItems(pcs.map { it.name }.toTypedArray()) { _, which -> sendFilesTo(pcs[which], uris, handoff) }
-                .setOnCancelListener { finish() }
+                .setOnCancelListener { closeActivity() }
                 .show()
         }
     }
@@ -152,18 +276,19 @@ class SendActivity : ComponentActivity() {
      */
     private fun sendFilesTo(pc: Device, uris: List<Uri>, handoff: Boolean) {
         (application as NectarlinkApplication).core.sendFiles(pc.id, uris, handoff)
-        if (pc.online) finish() else finishWith(getString(R.string.send_queue_offline_toast, pc.name))
+        if (pc.online) closeActivity() else finishWith(getString(R.string.send_queue_offline_toast, pc.name))
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus || sent || intent?.action != ACTION_SEND_CLIPBOARD) return
-        when (val clip = PhoneClipboard.read(this)) {
-            is PhoneClipboard.Read.Text -> send(clip.text, clip.html)
-            is PhoneClipboard.Read.Image -> sendImage(clip.uri)
-            PhoneClipboard.Read.Private -> finishWith(getString(R.string.clip_private))
-            PhoneClipboard.Read.Empty -> finishWith(getString(R.string.clip_empty))
+        val currentIntent = intent ?: return
+        if (!hasFocus || sent || currentIntent.action != ACTION_SEND_CLIPBOARD) return
+        if (!isTrustedInternalCall(currentIntent)) {
+            closeActivity()
+            return
         }
+        sent = true
+        sendCurrentClipboard(this, scope, targetPcId()) { closeActivity() }
     }
 
     /**
@@ -179,9 +304,9 @@ class SendActivity : ComponentActivity() {
             val pc = core.state.value.device(chosenPcId)
             if (pc != null) {
                 if (!pc.online || pc.has("device.links_to_pc")) {
-                    scope.launch { finishWith(core.openLinkOnPc(pc.id, url)) }
+                    confirmLink(pc, url)
                 } else {
-                    send(text)
+                    confirmText(text, null)
                 }
                 return
             }
@@ -191,14 +316,15 @@ class SendActivity : ComponentActivity() {
             if (core.state.value.devices.none { it.online }) core.state.value.devices else emptyList()
         }
         when (pcs.size) {
-            0 -> send(text)
-            1 -> scope.launch { finishWith(core.openLinkOnPc(pcs[0].id, url)) }
-            else -> AlertDialog.Builder(this)
+            0 -> confirmText(text, null)
+            1 -> confirmLink(pcs[0], url)
+            // Picking the PC is the user's step here.
+            else -> systemDialog()
                 .setTitle(R.string.link_pick_pc)
                 .setItems(pcs.map { it.name }.toTypedArray()) { _, which ->
                     scope.launch { finishWith(core.openLinkOnPc(pcs[which].id, url)) }
                 }
-                .setOnCancelListener { finish() }
+                .setOnCancelListener { closeActivity() }
                 .show()
         }
     }
@@ -210,17 +336,19 @@ class SendActivity : ComponentActivity() {
         scope.launch { finishWith(core.sendClipboard(text, pcId, html)) }
     }
 
-    private fun sendImage(uri: Uri) {
-        sent = true
-        val core = (application as NectarlinkApplication).core
-        val pcId = targetPcId()
-        scope.launch { finishWith(core.sendClipboardImage(uri, pcId)) }
-    }
-
     private fun finishWith(message: String) {
         sent = true
         Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
-        finish()
+        closeActivity()
+    }
+
+    /**
+     * Removes our standalone task from Recents when launched with [Intent.FLAG_ACTIVITY_NEW_TASK]
+     * (MIUI/HyperOS otherwise keeps a blank "Send with NectarLink" card, #1146), while leaving
+     * another app's task intact when started from the system share sheet.
+     */
+    private fun closeActivity() {
+        finishOverlay()
     }
 
     override fun onDestroy() {
@@ -229,6 +357,19 @@ class SendActivity : ComponentActivity() {
     }
 
     companion object {
+        /** The most of a shared text or link the confirmation shows. */
+        private const val PREVIEW_CHARS = 300
+
+        /** What the confirmation shows of [text]: trimmed, and cut short when long. */
+        internal fun sharePreview(text: String): String {
+            val trimmed = text.trim()
+            if (trimmed.length <= PREVIEW_CHARS) return trimmed
+            var end = PREVIEW_CHARS
+            // Never between the two halves of a surrogate pair.
+            if (Character.isHighSurrogate(trimmed[end - 1])) end--
+            return trimmed.substring(0, end).trimEnd() + "…"
+        }
+
         /** The text as a web link, if it's one (apps often share "Title https://…"). */
         fun webLink(text: String): String? {
             val words = text.trim().split(Regex("\\s+"))
@@ -255,11 +396,82 @@ class SendActivity : ComponentActivity() {
         const val ACTION_SEND_CLIPBOARD = "app.nectarlink.action.SEND_CLIPBOARD"
         const val ACTION_SEND_FILES = "app.nectarlink.action.SEND_FILES"
         const val EXTRA_PC_ID = "app.nectarlink.extra.PC_ID"
+        internal const val INTERNAL_LAUNCH_FLAGS =
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+        private const val EXTRA_INTERNAL_TOKEN = "app.nectarlink.extra.INTERNAL_TOKEN"
+        private const val PREFS_INTERNAL = "send_activity_internal"
+        private const val KEY_TOKEN = "token"
+
+        internal fun isValidInternalToken(expected: String, given: String?): Boolean {
+            if (expected.isEmpty() || given.isNullOrEmpty()) return false
+            return MessageDigest.isEqual(
+                expected.toByteArray(Charsets.UTF_8),
+                given.toByteArray(Charsets.UTF_8),
+            )
+        }
+
+        internal fun <U> filterGrantedStreamUris(
+            hasReadGrantFlag: Boolean,
+            streams: List<U>,
+            clipUris: Set<U>,
+            schemeOf: (U) -> String?,
+            authorityOf: (U) -> String?,
+            appPackage: String,
+        ): List<U> {
+            if (!hasReadGrantFlag) return emptyList()
+            return streams.filter { u ->
+                u in clipUris && OutgoingFiles.isAllowedShareUri(schemeOf(u), authorityOf(u), appPackage)
+            }
+        }
+
+        @Synchronized
+        private fun internalToken(context: Context): String {
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_INTERNAL, Context.MODE_PRIVATE)
+            val existing = prefs.getString(KEY_TOKEN, null)
+            if (!existing.isNullOrEmpty()) return existing
+            val bytes = ByteArray(24)
+            SecureRandom().nextBytes(bytes)
+            val generated = bytes.joinToString("") { "%02x".format(it) }
+            prefs.edit().putString(KEY_TOKEN, generated).commit()
+            return generated
+        }
+
+        /**
+         * Reads and sends the clipboard directly from an already-focused in-app screen
+         * (e.g. Home) so tapping Send clipboard never flashes a translucent trampoline
+         * activity or creates a second Recents task (#1146).
+         */
+        fun sendClipboardNow(context: Context, pcId: String? = null) {
+            sendCurrentClipboard(context, ProcessLifecycleOwner.get().lifecycleScope, pcId) {}
+        }
+
+        private fun sendCurrentClipboard(
+            context: Context,
+            scope: CoroutineScope,
+            pcId: String?,
+            onDone: () -> Unit,
+        ) {
+            val app = context.applicationContext as NectarlinkApplication
+            val done: (String) -> Unit = { message ->
+                Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
+                onDone()
+            }
+            when (val clip = PhoneClipboard.read(context)) {
+                is PhoneClipboard.Read.Text -> scope.launch { done(app.core.sendClipboard(clip.text, pcId, clip.html)) }
+                is PhoneClipboard.Read.Image -> scope.launch { done(app.core.sendClipboardImage(clip.uri, pcId)) }
+                is PhoneClipboard.Read.Sensitive -> scope.launch { done(app.core.sendClipboardSensitive(clip.text, pcId)) }
+                PhoneClipboard.Read.Private -> done(context.getString(R.string.clip_private))
+                PhoneClipboard.Read.Empty -> done(context.getString(R.string.clip_empty))
+            }
+        }
 
         fun sendClipboardIntent(context: Context, pcId: String? = null): Intent =
             Intent(context, SendActivity::class.java)
                 .setAction(ACTION_SEND_CLIPBOARD)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .putExtra(EXTRA_INTERNAL_TOKEN, internalToken(context))
+                .addFlags(INTERNAL_LAUNCH_FLAGS)
                 .apply {
                     if (!pcId.isNullOrEmpty()) putExtra(EXTRA_PC_ID, pcId)
                 }
@@ -267,7 +479,8 @@ class SendActivity : ComponentActivity() {
         fun sendFilesIntent(context: Context, pcId: String? = null): Intent =
             Intent(context, SendActivity::class.java)
                 .setAction(ACTION_SEND_FILES)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .putExtra(EXTRA_INTERNAL_TOKEN, internalToken(context))
+                .addFlags(INTERNAL_LAUNCH_FLAGS)
                 .apply {
                     if (!pcId.isNullOrEmpty()) putExtra(EXTRA_PC_ID, pcId)
                 }

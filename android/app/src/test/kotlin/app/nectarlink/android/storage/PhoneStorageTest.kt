@@ -12,6 +12,22 @@ import java.nio.file.Files
 
 class PhoneStorageTest {
     @Test
+    fun namesMatchWhateverTheirCaseAndAccentEncoding() {
+        assertEquals(PhoneStorage.nameKey("rock"), PhoneStorage.nameKey("Rock"))
+        assertEquals(PhoneStorage.nameKey("Canción.mp3"), PhoneStorage.nameKey("canción.MP3"))
+        assertFalse(PhoneStorage.nameKey("Cancion.mp3") == PhoneStorage.nameKey("Canción.mp3"))
+    }
+
+    @Test
+    fun safPathsCompareLikeSharedStorage() {
+        assertTrue(PhoneStorage.sameSafPath(listOf("DCIM", "Camera"), listOf("dcim", "camera")))
+        assertFalse(PhoneStorage.sameSafPath(listOf("DCIM"), listOf("DCIM", "Camera")))
+        assertTrue(PhoneStorage.safPathWithin(listOf("DCIM", "Camera"), listOf("dcim")))
+        assertFalse(PhoneStorage.safPathWithin(listOf("DCIM"), listOf("dcim")))
+        assertFalse(PhoneStorage.safPathWithin(listOf("DCIM2", "Camera"), listOf("DCIM")))
+    }
+
+    @Test
     fun validatesRelativeNamesAndPaths() {
         assertTrue(PhoneStorage.isValidName("notes.txt"))
         assertTrue(PhoneStorage.isValidName(".hidden"))
@@ -30,6 +46,10 @@ class PhoneStorageTest {
         assertFalse(PhoneStorage.isValidPath("DCIM/../secret"))
         assertFalse(PhoneStorage.isValidPath("DCIM/Camera/"))
         assertFalse(PhoneStorage.isValidPath("DCIM//Camera"))
+        assertTrue(PhoneStorage.isValidName("é".repeat(127)))
+        assertFalse(PhoneStorage.isValidName("é".repeat(128)))
+        assertFalse(PhoneStorage.isValidPath((1..33).joinToString("/") { "a" }))
+        assertTrue(PhoneStorage.isValidPath((1..32).joinToString("/") { "a" }))
     }
 
     @Test
@@ -138,5 +158,101 @@ class PhoneStorageTest {
         assertEquals(sd to "DCIM/IMG_1.jpg", PhoneStorage.locate(volumes, "SD card/DCIM/IMG_1.jpg", internal))
         // Only a whole first segment names a volume.
         assertEquals(internal to "SD cards/x", PhoneStorage.locate(volumes, "SD cards/x", internal))
+    }
+
+    @Test
+    fun blocksDeletingOrMovingAncestorsOfBlockedDirectoriesAndSymlinksToBlockedTargets() {
+        val temp = Files.createTempDirectory("nectarlink-storage-ancestor-test").toFile()
+        try {
+            val root = File(temp, "shared").apply { mkdirs() }
+            val canonRoot = root.canonicalFile
+            val androidDir = File(root, "Android").apply { mkdirs() }
+            val androidData = File(androidDir, "data").apply { mkdirs() }
+            val appPrivate = File(androidData, "app.nectarlink/secret.txt").apply {
+                parentFile?.mkdirs()
+                writeText("keep")
+            }
+            val blocked = listOf(File(root, "Android/data"), File(root, "Android/obb"))
+
+            // `Android` contains `Android/data`, so `containsBlockedDir` is true and `deleteTreeSafely` refuses.
+            assertTrue(PhoneStorage.containsBlockedDir(androidDir.canonicalFile, blocked))
+            assertFalse(PhoneStorage.deleteTreeSafely(androidDir, canonRoot, blocked))
+            assertTrue(appPrivate.exists())
+
+            // If symlink creation is permitted, a symlink to `Android` cannot be used to resolve `link/data/sub`.
+            val linkToAndroid = File(root, "link_android")
+            val created = runCatching {
+                Files.createSymbolicLink(linkToAndroid.toPath(), androidDir.toPath())
+                true
+            }.getOrDefault(false)
+            if (created) {
+                try {
+                    PhoneStorage.resolveTargetInRoot(root, blocked, "link_android/data/new_folder/file.txt")
+                    fail("expected Denied when traversing symlink into non-existent child of blocked dir")
+                } catch (_: StorageFailure.Denied) {
+                }
+
+                // Deleting the symlink deletes the link itself, not the target directory.
+                val resolvedLink = PhoneStorage.resolveEntryInRoot(root, blocked, "link_android")
+                assertTrue(PhoneStorage.isSymlink(resolvedLink))
+                assertTrue(PhoneStorage.deleteTreeSafely(resolvedLink, canonRoot, blocked))
+                assertFalse(PhoneStorage.isSymlink(linkToAndroid))
+                assertTrue(androidDir.exists())
+                assertTrue(appPrivate.exists())
+            }
+        } finally {
+            temp.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun deletingWhatIsAlreadyGoneIsNotFoundAndARefusalStillFails() {
+        val temp = Files.createTempDirectory("nectarlink-storage-delete-test").toFile()
+        try {
+            val root = File(temp, "shared").apply { mkdirs() }
+            val canonRoot = root.canonicalFile
+            val blocked = listOf(File(root, "Android/data"))
+            val file = File(root, "app.xapk").apply { writeText("x") }
+
+            PhoneStorage.deleteEntry(file, canonRoot, blocked)
+            assertFalse(file.exists())
+            // A second delete of the same file (the PC asks again) is NotFound, which the PC takes as done.
+            try {
+                PhoneStorage.deleteEntry(file, canonRoot, blocked)
+                fail("expected NotFound for a file that's already gone")
+            } catch (_: StorageFailure.NotFound) {
+            }
+
+            val secret = File(root, "Android/data/app/secret.txt").apply {
+                parentFile?.mkdirs()
+                writeText("keep")
+            }
+            try {
+                PhoneStorage.deleteEntry(File(root, "Android"), canonRoot, blocked)
+                fail("expected a refusal to stay a failure")
+            } catch (_: StorageFailure.Failed) {
+            }
+            assertTrue(secret.exists())
+        } finally {
+            temp.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun filterPersistedSafEntriesDropsAllWhenPersistedSetIsEmpty() {
+        val raw = setOf("Documents|content://tree/docs", "Music|content://tree/music")
+        assertTrue(
+            PhoneStorage.filterPersistedSafEntries(
+                rawEntries = raw,
+                persistedUris = emptySet(),
+                parseUri = { it },
+            ).isEmpty(),
+        )
+        val partial = PhoneStorage.filterPersistedSafEntries(
+            rawEntries = raw,
+            persistedUris = setOf("content://tree/music"),
+            parseUri = { it },
+        )
+        assertEquals(listOf("Music" to "content://tree/music"), partial)
     }
 }

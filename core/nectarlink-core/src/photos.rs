@@ -9,9 +9,9 @@ use std::sync::Arc;
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
     messages::{
-        PhotoAlbum, PhotoAlbumsGet, PhotoAlbumsList, PhotoGet, PhotoItem, PhotoItems, PhotoListGet, PhotoNew,
-        PhotoSending, PhotoThumb, PhotoThumbsGet, PhotoThumbsList, PhotosChanged, is_valid_photo_id, photos,
-        types,
+        PhotoAlbum, PhotoAlbumsGet, PhotoAlbumsList, PhotoDelete, PhotoGet, PhotoItem, PhotoItems,
+        PhotoListGet, PhotoNew, PhotoSending, PhotoThumb, PhotoThumbsGet, PhotoThumbsList, PhotosChanged,
+        PhotosDeleted, is_valid_photo_id, photos, types,
     },
 };
 
@@ -75,7 +75,7 @@ pub(crate) async fn albums(shared: &Shared, session: &Session) -> Result<Vec<Pho
         .request(env, crate::session::REQUEST_TIMEOUT)
         .await?
         .expect_body(types::PHOTOS_ALBUMS_LIST)?;
-    Ok(albums)
+    Ok(sanitize_albums(albums))
 }
 
 /// Lists a phone's photos and videos (`photos.list`), newest first.
@@ -89,13 +89,33 @@ pub(crate) async fn list(
     allowed(shared, &session.peer)?;
     let album = album.map(|a| a.trim().to_owned()).filter(|a| !a.is_empty());
     let (before, before_id) = before.map_or((None, None), |(date, id)| (Some(date), Some(id)));
-    let env = Envelope::new(
-        types::PHOTOS_LIST,
-        &PhotoListGet { album, before, before_id, limit: limit.clamp(1, photos::MAX_PAGE) },
-    )?;
+    let limit = limit.clamp(1, photos::MAX_PAGE);
+    let env = Envelope::new(types::PHOTOS_LIST, &PhotoListGet { album, before, before_id, limit })?;
     let PhotoItems { items } =
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::PHOTOS_ITEMS)?;
+    let mut items = sanitize_items(items);
+    items.truncate(limit as usize);
     Ok(items)
+}
+
+/// Moves photos and videos to a phone's trash (`photos.delete`), in as many
+/// requests as it takes; returns how many went.
+pub(crate) async fn delete(shared: &Shared, session: &Session, mut ids: Vec<String>) -> Result<u32> {
+    allowed(shared, &session.peer)?;
+    ids.retain(|id| is_valid_photo_id(id));
+    let mut deleted = 0u32;
+    for batch in ids.chunks(photos::MAX_THUMB_BATCH) {
+        let env = Envelope::new(types::PHOTOS_DELETE, &PhotoDelete { ids: batch.to_vec() })?;
+        let PhotosDeleted { count } = session
+            .request(env, crate::session::REQUEST_TIMEOUT)
+            .await?
+            .expect_body(types::PHOTOS_DELETED)?;
+        if count as usize > batch.len() {
+            return Err(Error::Protocol("invalid photo delete count".into()));
+        }
+        deleted = deleted.checked_add(count).ok_or(Error::TooLarge)?;
+    }
+    Ok(deleted)
 }
 
 /// Fetches small JPEG thumbnails for a batch of item IDs (`photos.thumbs`).
@@ -115,6 +135,8 @@ pub(crate) async fn thumbs(
         .request(env, crate::session::REQUEST_TIMEOUT)
         .await?
         .expect_body(types::PHOTOS_THUMBS_LIST)?;
+    let mut thumbs = sanitize_thumbs(thumbs);
+    thumbs.truncate(photos::MAX_THUMB_BATCH);
     Ok(thumbs)
 }
 
@@ -123,20 +145,33 @@ pub(crate) async fn fetch(shared: &Shared, session: &Session, id: String) -> Res
     fetch_many(shared, session, vec![id]).await
 }
 
+/// Asks a phone for a photo to show, not to keep: one in a format not in
+/// `shows` (lowercase extensions) comes as a JPEG, from a phone that can make
+/// one. Older phones send it as it is.
+pub(crate) async fn fetch_to_show(
+    shared: &Shared,
+    session: &Session,
+    id: String,
+    shows: Vec<String>,
+) -> Result<String> {
+    fetch_inner(shared, session, vec![id], shows, false).await
+}
+
 /// Asks a phone for one or more photos or videos in a single transfer.
 pub(crate) async fn fetch_many(shared: &Shared, session: &Session, ids: Vec<String>) -> Result<String> {
-    fetch_inner(shared, session, ids, false).await
+    fetch_inner(shared, session, ids, Vec::new(), false).await
 }
 
 /// Like [`fetch_many`], but the transfer leaves nothing in the Timeline.
 pub(crate) async fn fetch_quietly(shared: &Shared, session: &Session, ids: Vec<String>) -> Result<String> {
-    fetch_inner(shared, session, ids, true).await
+    fetch_inner(shared, session, ids, Vec::new(), true).await
 }
 
 async fn fetch_inner(
     shared: &Shared,
     session: &Session,
     mut ids: Vec<String>,
+    shows: Vec<String>,
     quiet: bool,
 ) -> Result<String> {
     allowed(shared, &session.peer)?;
@@ -146,7 +181,7 @@ async fn fetch_inner(
         return Err(Error::Protocol("no photo IDs requested".into()));
     }
     let id = if ids.len() == 1 { ids[0].clone() } else { String::new() };
-    let env = Envelope::new(types::PHOTOS_GET, &PhotoGet { id, ids })?;
+    let env = Envelope::new(types::PHOTOS_GET, &PhotoGet { id, ids, shows })?;
     let reply = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
     let PhotoSending { transfer } = reply.expect_body(types::PHOTOS_SENDING)?;
     if quiet {
@@ -179,6 +214,33 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
             Ok(true)
         }
+        types::PHOTOS_DELETE => {
+            let PhotoDelete { mut ids } = env.body()?;
+            ids.retain(|id| is_valid_photo_id(id));
+            ids.truncate(photos::MAX_THUMB_BATCH);
+            let near = if shared.toggle_on(&peer, TOGGLE) {
+                crate::proximity::check(shared, session, crate::proximity::Trusted::PhotoDelete).await
+            } else {
+                Ok(())
+            };
+            let reply = if let Err(refusal) = near {
+                refusal
+            } else if shared.toggle_on(&peer, TOGGLE) {
+                let platform = shared.platform.clone();
+                let done = tokio::task::spawn_blocking(move || platform.photo_delete(&ids)).await;
+                match done.unwrap_or_else(|e| Err(e.to_string())) {
+                    Ok(count) => Envelope::new(types::PHOTOS_DELETED, &PhotosDeleted { count })?,
+                    Err(reason) => {
+                        tracing::warn!(reason, "can't delete photos");
+                        Envelope::error(ErrorCode::Internal, "the phone couldn't delete them")
+                    }
+                }
+            } else {
+                Envelope::error(ErrorCode::Denied, "photos are off for this device")
+            };
+            session.send(reply.reply_to(env.id)).await?;
+            Ok(true)
+        }
         types::PHOTOS_ALBUMS | types::PHOTOS_LIST | types::PHOTOS_THUMBS => {
             let reply = answer_query(shared, peer, env).await.unwrap_or_else(|e| {
                 tracing::debug!(error = %e, "bad photos request");
@@ -189,7 +251,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         }
         types::PHOTOS_GET => {
             let get: PhotoGet = env.body()?;
-            let reply = match send_photos(shared, peer, get.requested_ids()).await {
+            let reply = match send_photos(shared, peer, get.requested_ids(), get.shown_formats()).await {
                 Ok(transfer) => Envelope::new(types::PHOTOS_SENDING, &PhotoSending { transfer })?,
                 Err(Error::Denied) => {
                     Envelope::error(ErrorCode::Denied, "photos or files are off for this device")
@@ -303,13 +365,15 @@ fn sanitize_items(items: Vec<PhotoItem>) -> Vec<PhotoItem> {
 }
 
 fn sanitize_thumbs(thumbs: Vec<PhotoThumb>) -> Vec<PhotoThumb> {
-    thumbs
-        .into_iter()
-        .filter(|t| is_valid_photo_id(&t.id) && !t.data.is_empty() && t.data.len() <= photos::MAX_THUMB_BYTES)
-        .collect()
+    thumbs.into_iter().filter(|t| is_valid_photo_id(&t.id) && photos::is_valid_thumb(&t.data)).collect()
 }
 
-async fn send_photos(shared: &Arc<Shared>, peer: DeviceId, mut ids: Vec<String>) -> Result<String> {
+async fn send_photos(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    mut ids: Vec<String>,
+    shows: Vec<String>,
+) -> Result<String> {
     if !shared.toggle_on(&peer, TOGGLE) {
         return Err(Error::Denied);
     }
@@ -325,7 +389,7 @@ async fn send_photos(shared: &Arc<Shared>, peer: DeviceId, mut ids: Vec<String>)
     let files = tokio::task::spawn_blocking(move || -> Result<Vec<crate::OutgoingFile>> {
         let mut out = Vec::with_capacity(ids.len());
         for id in &ids {
-            match platform.open_photo(id) {
+            match platform.open_photo(id, &shows) {
                 Ok(file) => out.push(file),
                 Err(reason) => {
                     tracing::info!(reason, "a requested photo can't be opened");
@@ -381,10 +445,33 @@ mod tests {
         assert_eq!(items[0].name, "IMG_001.jpg");
         assert_eq!(items[0].album.as_deref(), Some("b1"));
 
+        let jpeg = |width: u16, height: u16| {
+            vec![
+                0xff,
+                0xd8,
+                0xff,
+                0xc0,
+                0x00,
+                0x0b,
+                8,
+                (height >> 8) as u8,
+                height as u8,
+                (width >> 8) as u8,
+                width as u8,
+                1,
+                1,
+                0x11,
+                0,
+                0xff,
+                0xd9,
+            ]
+        };
         let thumbs = sanitize_thumbs(vec![
-            PhotoThumb { id: "p1".into(), data: vec![0xff, 0xd8] },
+            PhotoThumb { id: "p1".into(), data: jpeg(256, 256) },
             PhotoThumb { id: "p2".into(), data: Vec::new() },
             PhotoThumb { id: "p3".into(), data: vec![0; photos::MAX_THUMB_BYTES + 1] },
+            PhotoThumb { id: "p4".into(), data: jpeg(513, 256) },
+            PhotoThumb { id: "p5".into(), data: vec![0xff, 0xd8] },
         ]);
         assert_eq!(thumbs.len(), 1);
         assert_eq!(thumbs[0].id, "p1");

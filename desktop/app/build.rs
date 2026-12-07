@@ -17,49 +17,132 @@ mod mark;
 
 const QML: &[&str] = &[
     "qml/App.qml",
+    "qml/CameraWindow.qml",
+    "qml/EdgeDropWindow.qml",
     "qml/IslandWindow.qml",
     "qml/LaserOverlay.qml",
     "qml/MainWindow.qml",
+    "qml/MediaFlyoutWindow.qml",
     "qml/MirrorWindow.qml",
     "qml/ShelfWindow.qml",
+    "qml/components/AgentConfirmSheet.qml",
+    "qml/components/AgentsSection.qml",
     "qml/components/AppsSheet.qml",
     "qml/components/Avatar.qml",
+    "qml/components/Badge.qml",
     "qml/components/Button.qml",
+    "qml/components/CallAudioTestCard.qml",
     "qml/components/CallCard.qml",
+    "qml/components/ChatAttachment.qml",
+    "qml/components/ChatNote.qml",
+    "qml/components/PictureViewer.qml",
+    "qml/components/ZoomImage.qml",
     "qml/components/CaptionButtons.qml",
     "qml/components/Card.qml",
     "qml/components/Chip.qml",
+    "qml/components/ContextMenu.qml",
     "qml/components/CodeDigits.qml",
     "qml/components/CommandPalette.qml",
+    "qml/components/DeckBadge.qml",
     "qml/components/Divider.qml",
     "qml/components/GlassRim.qml",
     "qml/components/DoctorSheet.qml",
+    "qml/components/WhatsNewPanel.qml",
     "qml/components/HistoryItem.qml",
+    "qml/components/HomeCardFrame.qml",
+    "qml/components/HomeChooseSheet.qml",
+    "qml/components/HomeDeviceLayout.qml",
+    "qml/components/HomeEditBar.qml",
+    "qml/components/HomeGallerySheet.qml",
+    "qml/components/HomeGrid.qml",
+    "qml/components/HomeLayoutController.qml",
+    "qml/components/HomePlayerPanel.qml",
     "qml/components/Icon.qml",
+    "qml/components/PathIcon.qml",
+    "qml/components/StrokeIcon.qml",
+    "qml/components/SettingsIcon.qml",
     "qml/components/IconButton.qml",
+    "qml/components/ToolbarIconButton.qml",
+    "qml/components/KeymapEditor.qml",
+    "qml/components/KeymapOverlay.qml",
     "qml/components/ListRow.qml",
+    "qml/components/MediaTrayRows.qml",
+    "qml/components/MediaHandoffToggles.qml",
+    "qml/components/PhoneControlsSections.qml",
     "qml/components/LockChip.qml",
     "qml/components/NavItem.qml",
+    "qml/components/NewPill.qml",
+    "qml/components/NotificationAppRow.qml",
+    "qml/components/NotificationAppSheet.qml",
+    "qml/components/NotificationImageSheet.qml",
     "qml/components/NotificationItem.qml",
+    "qml/components/NotificationUndoBar.qml",
     "qml/components/NowPlaying.qml",
+    "qml/components/NowPlayingSelection.qml",
+    "qml/components/OpenLinkSheet.qml",
+    "qml/components/PhoneFilesPane.qml",
+    "qml/components/PhoneFront.qml",
+    "qml/components/PhonePictureRow.qml",
+    "qml/components/PhoneInstallPane.qml",
+    "qml/components/PhonePickerSheet.qml",
+    "qml/components/MirrorDragTray.qml",
     "qml/components/QrCode.qml",
+    "qml/components/QuickActionStrip.qml",
+    "qml/components/QuickActionTile.qml",
+    "qml/components/QuickToggleButton.qml",
+    "qml/components/QuitFlow.qml",
+    "qml/components/QuitRow.qml",
+    "qml/components/QuitSheet.qml",
+    "qml/components/FirstCloseSheet.qml",
+    "qml/components/CloseChoiceRow.qml",
+    "qml/components/TrayClickRows.qml",
+    "qml/components/TrayActionSheet.qml",
+    "qml/components/CallMediaRows.qml",
+    "qml/components/RelaySheet.qml",
+    "qml/components/ReportSheet.qml",
+    "qml/components/YourReportsSheet.qml",
+    "qml/components/CrashCard.qml",
+    "qml/components/DeviceMenu.qml",
+    "qml/components/DeviceMenuRow.qml",
+    "qml/components/DevicePillBar.qml",
+    "qml/components/RailDevice.qml",
+    "qml/components/RailDeviceStack.qml",
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
+    "qml/components/ScrollRail.qml",
+    "qml/components/Selection.qml",
     "qml/components/Sheet.qml",
     "qml/components/Spinner.qml",
+    "qml/components/SyncModel.qml",
+    "qml/components/StarPrompt.qml",
+    "qml/components/DiscordPresenceRow.qml",
+    "qml/components/DiscordPrompt.qml",
     "qml/components/StatusDot.qml",
     "qml/components/Toast.qml",
     "qml/components/Toggle.qml",
     "qml/components/TransferItem.qml",
     "qml/components/ValueSlider.qml",
+    "qml/components/WheelScroll.qml",
+    "qml/components/WindowPlacement.qml",
     "qml/components/SwitchBar.qml",
     "qml/components/Txt.qml",
+    "qml/components/FeatureDeviceCards.qml",
+    "qml/components/FoldHeader.qml",
+    "qml/components/PermissionsSection.qml",
+    "qml/components/RelatedLink.qml",
+    "qml/components/SettingsFolds.qml",
+    "qml/components/SettingsLogic.qml",
+    "qml/components/SettingsSection.qml",
+    "qml/components/StatusChip.qml",
+    "qml/components/UnlockExtra.qml",
     "qml/pages/AppsPage.qml",
     "qml/pages/CallsPage.qml",
+    "qml/pages/ChatPage.qml",
     "qml/pages/DeckPage.qml",
     "qml/pages/FeaturesGuidePage.qml",
     "qml/pages/HomePage.qml",
     "qml/pages/MessagesPage.qml",
+    "qml/pages/NotificationsPage.qml",
     "qml/pages/PairingPanel.qml",
     "qml/pages/PhotosPage.qml",
     "qml/pages/SettingsPage.qml",
@@ -73,11 +156,19 @@ const QML: &[&str] = &[
 ];
 
 /// QML singletons.
-const QML_SINGLETONS: &[&str] = &["qml/Tokens.qml", "qml/Theme.qml", "qml/Icons.qml"];
+const QML_SINGLETONS: &[&str] =
+    &["qml/Tokens.qml", "qml/Theme.qml", "qml/Icons.qml", "qml/StrokeIcons.qml", "qml/Links.qml"];
 
-/// Bundled fonts (in `assets/fonts`), compiled in under `:/fonts/`.
-const FONTS: &[&str] =
-    &["Figtree.ttf", "InstrumentSerif-Regular.ttf", "SpaceMono-Regular.ttf", "SpaceMono-Bold.ttf"];
+/// Bundled fonts (under `assets`), compiled in under `:/fonts/`: the text
+/// faces, and the icon font `cargo xtask icons` cuts from Material Symbols.
+const FONTS: &[&str] = &[
+    "fonts/Figtree.ttf",
+    "fonts/InstrumentSerif-Regular.ttf",
+    "fonts/SpaceMono-Regular.ttf",
+    "fonts/SpaceMono-Bold.ttf",
+    ICON_FONT,
+];
+const ICON_FONT: &str = "icons/MaterialSymbolsRounded-NL.ttf";
 
 fn write_if_changed(path: &Path, content: impl AsRef<[u8]>) {
     let bytes = content.as_ref();
@@ -89,14 +180,20 @@ fn write_if_changed(path: &Path, content: impl AsRef<[u8]>) {
 /// Writes a resource file listing the fonts (they live outside this crate,
 /// so each needs an alias) and returns its path.
 fn fonts_qrc() -> PathBuf {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
     let mut qrc = String::from("<RCC>\n  <qresource prefix=\"/fonts\">\n");
     for font in FONTS {
-        let path = dir.join(font).canonicalize().unwrap_or_else(|e| panic!("missing font {font}: {e}"));
+        let path = dir.join(font).canonicalize().unwrap_or_else(|e| {
+            if *font == ICON_FONT {
+                panic!("missing the icon font assets/{font} ({e}): run `cargo xtask icons`")
+            }
+            panic!("missing font {font}: {e}")
+        });
         println!("cargo::rerun-if-changed={}", path.display());
         // rcc takes forward slashes; strip the verbatim prefix canonicalize adds.
         let path = path.display().to_string().trim_start_matches(r"\\?\").replace('\\', "/");
-        qrc.push_str(&format!("    <file alias=\"{font}\">{path}</file>\n"));
+        let alias = font.rsplit('/').next().unwrap_or(font);
+        qrc.push_str(&format!("    <file alias=\"{alias}\">{path}</file>\n"));
     }
     qrc.push_str("  </qresource>\n</RCC>\n");
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR")).join("fonts.qrc");
@@ -104,16 +201,21 @@ fn fonts_qrc() -> PathBuf {
     out
 }
 
-/// Icon sizes in the .exe: what Explorer, the taskbar and Start ask for at
-/// 100–200% scale.
-const ICON_SIZES: &[u32] = &[16, 20, 24, 32, 40, 48, 64, 256];
+/// Icon sizes in the .exe: every size Explorer, the taskbar, Start and
+/// Alt+Tab ask for at 100 to 200% scale. Windows takes an exact match, or
+/// scales down the next size up, so each missing one comes out soft.
+const ICON_SIZES: &[u32] = &[16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
 
-/// An .ico file with the mark at every size, as 32-bit bitmaps (alpha used,
-/// AND mask empty).
+/// An .ico file with the mark at every size: 32-bit bitmaps (alpha used,
+/// AND mask empty), and the 256 px frame as a PNG, which Windows reads since
+/// Vista and which keeps the file small.
 fn icon_file() -> Vec<u8> {
     let images: Vec<Vec<u8>> = ICON_SIZES
         .iter()
         .map(|&size| {
+            if size >= 256 {
+                return mark::render_png(size as usize);
+            }
             let rgba = mark::render(size as usize);
             let mask_row = size.div_ceil(32) * 4;
             let mut image = Vec::new();
@@ -157,7 +259,7 @@ fn icon_file() -> Vec<u8> {
 }
 
 /// Fragment shaders, served under `qrc:/shaders/`.
-const SHADERS: &[&str] = &["glassrim.frag", "hive.frag"];
+const SHADERS: &[&str] = &["darken.frag", "glassrim.frag", "hive.frag"];
 
 /// Compiles the shaders with Qt's `qsb` when it can be found (next to qmake, or on PATH),
 /// otherwise uses the compiled copies committed beside the sources. Returns the qrc path.
@@ -201,9 +303,11 @@ fn windows_resources() {
     let numbers: Vec<&str> = version.split(['.', '-', '+']).take(3).collect();
     let numeric = format!("{},0", numbers.join(","));
     // No #include: numeric constants keep rc.exe off the SDK headers.
+    // IDI_ICON1 is the name Qt looks for to give its windows their class icon. With
+    // any other, they get the generic one, and the taskbar can show that at launch.
     // 0x40004 is VOS_NT_WINDOWS32, 0x1 is VFT_APP.
     let rc = format!(
-        r#"1 ICON "{ico}"
+        r#"IDI_ICON1 ICON "{ico}"
 1 VERSIONINFO
 FILEVERSION {numeric}
 PRODUCTVERSION {numeric}
@@ -244,9 +348,12 @@ fn find_lrelease() -> Option<PathBuf> {
             return Some(p);
         }
     }
-    if let Some(qmake) = std::env::var_os("QMAKE").map(PathBuf::from)
-        && let Some(bin_dir) = qmake.parent()
-    {
+    // Next to qmake, or in the Qt that install-qt-action and aqt set up.
+    let qt_bins = [
+        std::env::var_os("QMAKE").map(PathBuf::from).and_then(|q| q.parent().map(Path::to_path_buf)),
+        std::env::var_os("QT_ROOT_DIR").map(|root| PathBuf::from(root).join("bin")),
+    ];
+    for bin_dir in qt_bins.into_iter().flatten() {
         for name in ["lrelease", "lrelease.exe", "lrelease-qt6"] {
             let candidate = bin_dir.join(name);
             if candidate.is_file() {
@@ -345,6 +452,9 @@ fn compile_translations() {
             .arg(&out_qm)
             .status()
             .is_ok_and(|s| s.success());
+        if !compiled {
+            println!("cargo:warning={} couldn't compile {}", lrelease.display(), ts.display());
+        }
         if compiled && let Some(ref target_dir) = profile_dir {
             let _ = fs::copy(&out_qm, target_dir.join(&qm_name));
         }
@@ -353,8 +463,22 @@ fn compile_translations() {
 
 fn main() {
     println!("cargo::rustc-check-cfg=cfg(linux_ffmpeg_video)");
+    println!("cargo::rustc-check-cfg=cfg(linux_gst_nvenc)");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         build_linux_video_codec();
+        println!("cargo:rerun-if-changed=cpp/linux_gst_nvenc.cpp");
+        if let Ok(gst) = pkg_config::Config::new().cargo_metadata(false).probe("gstreamer-app-1.0")
+            && let Ok(video) = pkg_config::Config::new().cargo_metadata(false).probe("gstreamer-video-1.0")
+        {
+            cc::Build::new()
+                .cpp(true)
+                .std("c++17")
+                .includes(gst.include_paths.into_iter().chain(video.include_paths))
+                .file("cpp/linux_gst_nvenc.cpp")
+                .compile("nectarlink_gst_nvenc");
+            println!("cargo::rustc-link-lib=dl");
+            println!("cargo::rustc-cfg=linux_gst_nvenc");
+        }
     }
     println!("cargo:rerun-if-changed=src/mark.rs");
     for qml in QML.iter().chain(QML_SINGLETONS.iter()) {
@@ -370,13 +494,15 @@ fn main() {
         .qml_files(QML.iter().map(|f| QmlFile::from(*f)))
         .qml_files(QML_SINGLETONS.iter().map(|f| QmlFile::from(*f).singleton(true)));
     let mut builder = CxxQtBuilder::new_qml_module(module).qt_module("Quick");
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+    if matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("linux" | "macos")) {
         builder = builder.qt_module("Widgets");
     }
     builder
         .include_dir("cpp")
         .cpp_files([
             "cpp/app_helpers.cpp",
+            "cpp/input_region.h",
+            "cpp/input_region.cpp",
             "cpp/native_window.h",
             "cpp/native_window.cpp",
             "cpp/video_view.h",
@@ -387,18 +513,27 @@ fn main() {
         .files([
             "src/bridge/native.rs",
             "src/bridge/app.rs",
+            "src/bridge/agents.rs",
             "src/bridge/calls.rs",
+            "src/bridge/chat.rs",
             "src/bridge/devices.rs",
             "src/bridge/history.rs",
+            "src/bridge/keymap.rs",
             "src/bridge/media.rs",
             "src/bridge/messages.rs",
             "src/bridge/mirror.rs",
+            "src/bridge/mirror_drag.rs",
             "src/bridge/notifications.rs",
             "src/bridge/pairing.rs",
+            "src/bridge/phone_files.rs",
+            "src/bridge/phone_install.rs",
             "src/bridge/phone_mic.rs",
+            "src/bridge/phone_picker.rs",
+            "src/bridge/phone_picture.rs",
             "src/bridge/photo_backup.rs",
             "src/bridge/photos.rs",
             "src/bridge/prefs.rs",
+            "src/bridge/report.rs",
             "src/bridge/setup.rs",
             "src/bridge/timeline.rs",
             "src/bridge/transfers.rs",
@@ -412,6 +547,18 @@ fn main() {
         println!("cargo:rustc-link-lib=ole32");
         println!("cargo:rustc-link-lib=shell32");
         println!("cargo:rustc-link-lib=user32");
+        // Trimmed Windows builds can lack the Cloud Files API, and Windows N
+        // editions lack Media Foundation until the Media Feature Pack is added
+        // (#883). Load them on first use so the app (and the installer, which
+        // runs it) still starts there: storage.rs checks for the Cloud Files
+        // API first, and every Media Foundation use goes through
+        // `win::h264::ensure_mf_started`, which checks for it.
+        if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+            for dll in ["cldapi.dll", "mfplat.dll", "mfreadwrite.dll", "mf.dll"] {
+                println!("cargo:rustc-link-arg=/DELAYLOAD:{dll}");
+            }
+            println!("cargo:rustc-link-lib=delayimp");
+        }
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         println!("cargo:rustc-link-lib=Qt6Quick");
         println!("cargo:rustc-link-lib=Qt6Widgets");
@@ -419,14 +566,30 @@ fn main() {
             "cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN:$ORIGIN/lib:$ORIGIN/../lib:$ORIGIN/../lib/nectarlink/lib"
         );
     } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        build_macos_audio_loopback();
+        build_macos_contacts();
+        build_macos_share();
+        build_macos_window();
+        build_macos_status_item();
+        build_macos_notify();
+        build_macos_beacon();
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
         println!("cargo:rustc-link-lib=framework=CoreAudio");
         println!("cargo:rustc-link-lib=framework=AudioToolbox");
         println!("cargo:rustc-link-lib=framework=IOKit");
+        println!("cargo:rustc-link-lib=framework=ScreenCaptureKit");
+        println!("cargo:rustc-link-lib=framework=CoreMedia");
+        println!("cargo:rustc-link-lib=framework=Foundation");
+        println!("cargo:rustc-link-lib=framework=AVFoundation");
+        println!("cargo:rustc-link-lib=framework=Contacts");
+        println!("cargo:rustc-link-lib=framework=CoreBluetooth");
+        println!("cargo:rustc-link-lib=framework=UserNotifications");
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/input_region.h");
+    println!("cargo:rerun-if-changed=cpp/input_region.cpp");
     println!("cargo:rerun-if-changed=cpp/native_window.h");
     println!("cargo:rerun-if-changed=cpp/native_window.cpp");
     println!("cargo:rerun-if-changed=cpp/video_view.h");
@@ -454,4 +617,67 @@ fn build_linux_video_codec() {
     build.compile("nectarlink_linux_video_codec");
     println!("cargo::rustc-link-lib=dl");
     println!("cargo::rustc-cfg=linux_ffmpeg_video");
+}
+
+fn build_macos_share() {
+    println!("cargo::rerun-if-changed=cpp/mac_share.mm");
+    cc::Build::new()
+        .file("cpp/mac_share.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_share");
+}
+
+fn build_macos_window() {
+    println!("cargo::rerun-if-changed=cpp/mac_window.mm");
+    cc::Build::new()
+        .file("cpp/mac_window.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_window");
+}
+
+fn build_macos_status_item() {
+    println!("cargo::rerun-if-changed=cpp/mac_status_item.mm");
+    cc::Build::new()
+        .file("cpp/mac_status_item.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_status_item");
+}
+
+fn build_macos_notify() {
+    println!("cargo::rerun-if-changed=cpp/mac_notify.mm");
+    cc::Build::new()
+        .file("cpp/mac_notify.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_notify");
+}
+
+fn build_macos_beacon() {
+    println!("cargo::rerun-if-changed=cpp/mac_beacon.mm");
+    cc::Build::new()
+        .file("cpp/mac_beacon.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_beacon");
+}
+
+fn build_macos_audio_loopback() {
+    println!("cargo::rerun-if-changed=cpp/mac_audio_loopback.mm");
+    cc::Build::new()
+        .file("cpp/mac_audio_loopback.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_audio_loopback");
+}
+
+fn build_macos_contacts() {
+    println!("cargo::rerun-if-changed=cpp/mac_contacts.mm");
+    cc::Build::new()
+        .file("cpp/mac_contacts.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_contacts");
 }

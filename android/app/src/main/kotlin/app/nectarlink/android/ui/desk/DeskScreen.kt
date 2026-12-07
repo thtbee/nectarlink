@@ -3,7 +3,6 @@ package app.nectarlink.android.ui.desk
 
 import android.app.Activity
 import android.text.format.DateFormat
-import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -64,10 +63,15 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.remote.RemoteMode
 import app.nectarlink.core.Link
 import app.nectarlink.core.MediaAction
@@ -95,24 +99,30 @@ fun DeskScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    // On a charger it stays up as a dashboard; on battery, only while it's being used.
+    // Both are called every time (see DeckScreen).
+    val charging = app.nectarlink.android.ui.rememberCharging()
+    val touched = app.nectarlink.android.ui.rememberTouchedRecently()
+    app.nectarlink.android.ui.KeepScreenOn(charging || touched)
     DisposableEffect(Unit) {
         val window = (context as? Activity)?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
         controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             controller?.show(WindowInsetsCompat.Type.systemBars())
         }
     }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var minuteBucket by remember { mutableLongStateOf(System.currentTimeMillis() / 60_000L) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val now = System.currentTimeMillis()
-            minuteBucket = now / 60_000L
-            delay((60_000L - (now % 60_000L)).coerceIn(1_000L, 60_000L))
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                minuteBucket = now / 60_000L
+                delay((60_000L - (now % 60_000L)).coerceIn(1_000L, 60_000L))
+            }
         }
     }
 
@@ -122,13 +132,38 @@ fun DeskScreen(
     val shiftY = (cos(minutePhase) * 6.0).roundToInt()
 
     val deckState = device.deckState
-    val pcMediaSummary by core.pcMedia.summaryFlow.collectAsStateWithLifecycle()
-    val activeSummary = pcMediaSummary?.takeIf { it.pcId == device.id } ?: pcMediaSummary
+    val summaries by core.pcMedia.summaries.collectAsStateWithLifecycle()
+    val activeSummary = summaries[device.id]
     val artBitmap = remember(activeSummary?.artwork) { activeSummary?.artwork?.asImageBitmap() }
+
+    // How it looks, as chosen under Customize (D380).
+    var style by remember { mutableStateOf(DeskStyle.load(context)) }
+    var customizing by remember { mutableStateOf(false) }
+    // The phone's own battery, looked at once a minute while it's shown.
+    val phoneBattery = remember(minuteBucket, style.battery) {
+        if (!style.battery) {
+            null
+        } else {
+            context.getSystemService(android.os.BatteryManager::class.java)
+                ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                ?.takeIf { it in 0..100 }
+        }
+    }
 
     var draggingVolume by remember { mutableStateOf<Float?>(null) }
     var lastSentVolInt by remember { mutableIntStateOf(-1) }
     val scope = rememberCoroutineScope()
+
+    if (customizing) {
+        DeskStyleSheet(
+            style = style,
+            onChange = { next ->
+                style = next
+                next.save(context)
+            },
+            onDismiss = { customizing = false },
+        )
+    }
 
     Surface(
         color = Color.Black,
@@ -138,6 +173,7 @@ fun DeskScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .background(style.brush(MaterialTheme.colorScheme.primary))
                 .padding(horizontal = 20.dp, vertical = 20.dp),
         ) {
             // Top bar: PC connection status + Exit button
@@ -181,11 +217,19 @@ fun DeskScreen(
                     }
                 }
 
-                OutlinedButton(
-                    onClick = onBack,
-                    border = BorderStroke(1.dp, Color(0xFF282C37)),
-                ) {
-                    Text(stringResource(R.string.desk_exit), color = Color(0xFFD1D5DB))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { customizing = true },
+                        border = BorderStroke(1.dp, Color(0xFF282C37)),
+                    ) {
+                        Text(stringResource(R.string.desk_customize), color = Color(0xFFD1D5DB))
+                    }
+                    OutlinedButton(
+                        onClick = onBack,
+                        border = BorderStroke(1.dp, Color(0xFF282C37)),
+                    ) {
+                        Text(stringResource(R.string.desk_exit), color = Color(0xFFD1D5DB))
+                    }
                 }
             }
 
@@ -198,12 +242,27 @@ fun DeskScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                DeskClockDisplay()
+                DeskClockDisplay(style)
+
+                if (style.battery) {
+                    val parts = listOfNotNull(
+                        phoneBattery?.let { stringResource(R.string.desk_battery_phone, it) },
+                        device.battery?.takeIf { device.online }
+                            ?.let { stringResource(R.string.desk_battery_pc, device.name, it.level.toInt()) },
+                    )
+                    if (parts.isNotEmpty()) {
+                        Text(
+                            text = parts.joinToString("   "),
+                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            color = Color(0xFF9CA3AF),
+                        )
+                    }
+                }
 
                 Spacer(Modifier.height(2.dp))
 
                 // PC Media & Audio Dock Card
-                if (device.online && (deckState != null || activeSummary != null)) {
+                if (style.media && device.online && (deckState != null || activeSummary != null)) {
                     val isPlaying = activeSummary?.playing ?: (deckState?.playing == true)
                     val outName = deckState?.outputDevices?.firstOrNull { it.isDefault }?.name
                         ?: deckState?.outputDevices?.firstOrNull()?.name
@@ -257,10 +316,10 @@ fun DeskScreen(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
-                                            painter = painterResource(R.drawable.ic_music),
+                                            painter = painterResource(NectarIcons.Music),
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp),
+                                            modifier = Modifier.size(NectarIconSize.Md),
                                         )
                                     }
                                 }
@@ -292,7 +351,7 @@ fun DeskScreen(
                                     FilledTonalIconButton(
                                         onClick = {
                                             if (activeSummary != null) {
-                                                core.pcMedia.pressed(MediaAction.PREVIOUS)
+                                                core.pcMedia.command(device.id, activeSummary.playerId, MediaAction.PREVIOUS)
                                             } else {
                                                 scope.launch { core.deckPress(device.id, "media_previous") }
                                             }
@@ -304,15 +363,17 @@ fun DeskScreen(
                                         modifier = Modifier.size(38.dp),
                                     ) {
                                         Icon(
-                                            painterResource(R.drawable.ic_skip_previous),
+                                            painterResource(NectarIcons.SkipPrevious),
                                             contentDescription = stringResource(R.string.media_previous),
-                                            modifier = Modifier.size(18.dp),
+                                            modifier = Modifier.size(NectarIconSize.Sm),
                                         )
                                     }
                                     FilledTonalIconButton(
                                         onClick = {
                                             if (activeSummary != null) {
-                                                core.pcMedia.pressed(
+                                                core.pcMedia.command(
+                                                    device.id,
+                                                    activeSummary.playerId,
                                                     if (isPlaying) MediaAction.PAUSE else MediaAction.PLAY,
                                                 )
                                             } else {
@@ -326,17 +387,15 @@ fun DeskScreen(
                                         modifier = Modifier.size(42.dp),
                                     ) {
                                         Icon(
-                                            painterResource(
-                                                if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
-                                            ),
+                                            painterResource(NectarIcons.forPlayback(isPlaying)),
                                             contentDescription = stringResource(R.string.deck_default_play_pause),
-                                            modifier = Modifier.size(20.dp),
+                                            modifier = Modifier.size(NectarIconSize.Md),
                                         )
                                     }
                                     FilledTonalIconButton(
                                         onClick = {
                                             if (activeSummary != null) {
-                                                core.pcMedia.pressed(MediaAction.NEXT)
+                                                core.pcMedia.command(device.id, activeSummary.playerId, MediaAction.NEXT)
                                             } else {
                                                 scope.launch { core.deckPress(device.id, "media_next") }
                                             }
@@ -348,9 +407,9 @@ fun DeskScreen(
                                         modifier = Modifier.size(38.dp),
                                     ) {
                                         Icon(
-                                            painterResource(R.drawable.ic_skip_next),
+                                            painterResource(NectarIcons.SkipNext),
                                             contentDescription = stringResource(R.string.media_next),
-                                            modifier = Modifier.size(18.dp),
+                                            modifier = Modifier.size(NectarIconSize.Sm),
                                         )
                                     }
                                 }
@@ -368,12 +427,10 @@ fun DeskScreen(
                                         modifier = Modifier.size(32.dp),
                                     ) {
                                         Icon(
-                                            painterResource(
-                                                if (deckState.muted) R.drawable.ic_sound_off else R.drawable.ic_speaker,
-                                            ),
+                                            painterResource(NectarIcons.forMute(deckState.muted)),
                                             contentDescription = null,
                                             tint = Color(0xFFD1D5DB),
-                                            modifier = Modifier.size(18.dp),
+                                            modifier = Modifier.size(NectarIconSize.Sm),
                                         )
                                     }
                                     val shownVol = (draggingVolume ?: deckState.volume.toFloat()).coerceIn(0f, 100f)
@@ -409,7 +466,7 @@ fun DeskScreen(
                             }
                         }
                     }
-                } else if (!device.online && device.canWake) {
+                } else if (style.media && !device.online && device.canWake) {
                     FilledTonalButton(onClick = { core.wake(device.id) }) {
                         Text(stringResource(R.string.action_wake_pc))
                     }
@@ -498,13 +555,18 @@ private fun DeskActionButton(
 }
 
 @Composable
-private fun DeskClockDisplay() {
+private fun DeskClockDisplay(style: DeskStyle) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val current = System.currentTimeMillis()
-            nowMs = current
-            delay((1_000L - (current % 1_000L)).coerceIn(100L, 1_000L))
+    // Without seconds shown, waking once a minute is enough.
+    val step = if (style.seconds) 1_000L else 60_000L
+    LaunchedEffect(step, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val current = System.currentTimeMillis()
+                nowMs = current
+                delay((step - (current % step)).coerceIn(100L, step))
+            }
         }
     }
 
@@ -531,24 +593,28 @@ private fun DeskClockDisplay() {
             fontSize = 84.sp,
             lineHeight = 88.sp,
             fontWeight = FontWeight.Light,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = style.fontFamily,
             color = Color(0xFFF3F4F6),
         )
-        Text(
-            text = secText,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Normal,
-            fontFamily = FontFamily.Monospace,
-            color = Color(0xFF9CA3AF),
-            modifier = Modifier.padding(bottom = 12.dp, start = 4.dp),
-        )
+        if (style.seconds) {
+            Text(
+                text = secText,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Normal,
+                fontFamily = style.fontFamily,
+                color = Color(0xFF9CA3AF),
+                modifier = Modifier.padding(bottom = 12.dp, start = 4.dp),
+            )
+        }
     }
 
-    Text(
-        text = dateText,
-        style = MaterialTheme.typography.titleMedium,
-        color = Color(0xFF9CA3AF),
-    )
+    if (style.date) {
+        Text(
+            text = dateText,
+            style = MaterialTheme.typography.titleMedium,
+            color = Color(0xFF9CA3AF),
+        )
+    }
 }
 
 

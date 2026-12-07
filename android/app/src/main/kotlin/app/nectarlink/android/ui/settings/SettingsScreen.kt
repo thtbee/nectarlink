@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,14 +26,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -43,16 +50,23 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import app.nectarlink.android.BuildConfig
 import androidx.compose.runtime.rememberCoroutineScope
+import app.nectarlink.android.service.PcAutoStart
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.nectarlink.android.ui.AppLanguage
+import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.res.pluralStringResource
@@ -62,19 +76,24 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import android.app.Activity
-import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.companion.PcCompanion
 import app.nectarlink.android.contacts.PhoneContacts
+import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.elevated.HelperLiveness
+import app.nectarlink.android.elevated.PairingCodeActivity
 import app.nectarlink.android.elevated.PairingNotification
+import app.nectarlink.android.elevated.ElevatedMethod
 import app.nectarlink.android.elevated.ShizukuElevated
+import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
@@ -88,12 +107,17 @@ import app.nectarlink.android.core.Device
 import androidx.compose.ui.draw.drawBehind
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
+import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.Appearance
+import app.nectarlink.android.ui.remote.PcMirrorFrameRateChoices
+import app.nectarlink.android.ui.remote.PcMirrorResolutionChoices
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.glassModalBlur
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.liquidGlassCard
+import app.nectarlink.android.ui.theme.customHomeCardColors
+import app.nectarlink.android.ui.theme.normalizeHomeCardHex
 import kotlinx.coroutines.delay
 
 @Composable
@@ -103,12 +127,18 @@ fun SettingsScreen(
     onAppearance: ((Appearance) -> Appearance) -> Unit,
     touchpadSensitivity: Float,
     onTouchpadSensitivity: (Float) -> Unit,
+    screenResolution: Int,
+    onScreenResolution: (Int) -> Unit,
+    screenFrameRate: Int,
+    onScreenFrameRate: (Int) -> Unit,
     onUnpair: (String) -> Unit,
     onPairNew: () -> Unit,
     onAccessChanged: () -> Unit,
     updater: AppUpdater,
     onSetStorageEnabled: (pcId: String, enabled: Boolean) -> Unit = { _, _ -> },
     onSetMicEnabled: (pcId: String, enabled: Boolean) -> Unit = { _, _ -> },
+    onSetUnlockEnabled: (pcId: String, enabled: Boolean) -> Unit = { _, _ -> },
+    onSetClipboardAccepted: (deviceId: String, on: Boolean) -> Unit = { _, _ -> },
     startWithoutAsking: Set<String> = emptySet(),
     onSetStartWithoutAsking: (pcId: String, on: Boolean) -> Unit = { _, _ -> },
     onAddSafFolder: (Uri) -> Unit = {},
@@ -117,8 +147,19 @@ fun SettingsScreen(
     onClearClipboardHistory: () -> Unit = {},
     suggestClipboardActions: Boolean = true,
     onSetSuggestClipboardActions: (Boolean) -> Unit = {},
+    showNowPlaying: Boolean,
+    onShowNowPlaying: (Boolean) -> Unit,
+    onResetHomeAll: () -> Unit = {},
+    pcMediaNotification: Boolean = true,
+    onSetPcMediaNotification: (Boolean) -> Unit = {},
     volumeKeysControlPc: Boolean = true,
     onSetVolumeKeysControlPc: (Boolean) -> Unit = {},
+    pcSoundBufferMs: Int = 40,
+    onSetPcSoundBufferMs: (Int) -> Unit = {},
+    quietWhileUsingPc: Boolean = false,
+    onSetQuietWhileUsingPc: (Boolean) -> Unit = {},
+    hideFromRecents: Boolean = false,
+    onSetHideFromRecents: (Boolean) -> Unit = {},
     backgroundServiceEnabled: Boolean = true,
     onToggleBackgroundService: (Boolean) -> Unit = {},
     onSetTimelineRetentionDays: (UInt) -> Unit = {},
@@ -129,19 +170,32 @@ fun SettingsScreen(
     onClearEverything: () -> Unit = {},
     onToggleLocalSend: (Boolean) -> Unit = {},
     onToggleAwayMode: (Boolean) -> Unit = {},
+    onToggleUsbOnly: (Boolean) -> Unit = {},
+    onToggleBluetoothLink: (Boolean) -> Unit = {},
+    onOpenRelaySettings: () -> Unit = {},
     onOpenWalkthrough: () -> Unit = {},
     onOpenFeaturesGuide: () -> Unit = {},
+    onReportProblem: () -> Unit = {},
+    onQuitApp: () -> Unit = {},
     highlightTarget: GuideHighlightTarget? = null,
     onHighlightConsumed: () -> Unit = {},
+    /** A PC whose "When you're away" section to scroll to (its "Ask on phone", #862). */
+    proximityFocusPc: String? = null,
+    onProximityFocused: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var confirmUnpair by remember { mutableStateOf<Device?>(null) }
     var confirmClearEverything by remember { mutableStateOf(false) }
+    var confirmQuit by remember { mutableStateOf(false) }
     var pickLanguage by remember { mutableStateOf(false) }
     var activeCategory by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("all") }
     var pulsingSectionKey by remember { mutableStateOf<String?>(null) }
+    var jumpToControl by remember { mutableStateOf(0) }
+    // Search (#522): a found setting opens its section and pulses it.
+    var settingsQuery by rememberSaveable { mutableStateOf("") }
+    var searchJump by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val isGlass = LocalGlassTheme.current
-    val anyDialogOpen = confirmUnpair != null || confirmClearEverything
+    val anyDialogOpen = confirmUnpair != null || confirmClearEverything || confirmQuit
 
     val categories = remember {
         listOf(
@@ -163,6 +217,35 @@ fun SettingsScreen(
     val listState = androidx.compose.foundation.lazy.rememberLazyListState(
         cacheWindow = androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f),
     )
+
+    androidx.compose.runtime.LaunchedEffect(jumpToControl) {
+        if (jumpToControl == 0) return@LaunchedEffect
+        activeCategory = "permissions"
+        pulsingSectionKey = "control"
+        delay(60)
+        runCatching { listState.animateScrollToItem(2) }
+        delay(2200)
+        if (pulsingSectionKey == "control") pulsingSectionKey = null
+    }
+
+    androidx.compose.runtime.LaunchedEffect(searchJump) {
+        val (section, _) = searchJump ?: return@LaunchedEffect
+        val (category, indexInCat) = settingsSectionPlace(section)
+        activeCategory = category
+        pulsingSectionKey = section
+        delay(60)
+        runCatching { listState.animateScrollToItem(indexInCat) }
+        delay(2200)
+        if (pulsingSectionKey == section) pulsingSectionKey = null
+    }
+
+    androidx.compose.runtime.LaunchedEffect(proximityFocusPc) {
+        if (proximityFocusPc == null) return@LaunchedEffect
+        activeCategory = "devices"
+        delay(60)
+        // The PCs; that PC's section then brings itself into view.
+        runCatching { listState.animateScrollToItem(1) }
+    }
 
     androidx.compose.runtime.LaunchedEffect(highlightTarget) {
         val target = highlightTarget ?: return@LaunchedEffect
@@ -211,8 +294,87 @@ fun SettingsScreen(
                         stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.headlineMedium,
                     )
-                    FilledTonalButton(onClick = onOpenFeaturesGuide) {
-                        Text(stringResource(R.string.guide_title))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FilledTonalButton(onClick = onOpenFeaturesGuide) {
+                            Text(stringResource(R.string.guide_title))
+                        }
+                        run {
+                            var expanded by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { expanded = true }) {
+                                    Icon(painterResource(NectarIcons.MoreVertical), contentDescription = stringResource(R.string.app_menu))
+                                }
+                                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.app_quit)) },
+                                        onClick = {
+                                            expanded = false
+                                            confirmQuit = true
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                val resources = androidx.compose.ui.platform.LocalResources.current
+                val searchLabel = stringResource(R.string.settings_search)
+                OutlinedTextField(
+                    value = settingsQuery,
+                    onValueChange = { settingsQuery = it },
+                    placeholder = { Text(searchLabel) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = searchLabel },
+                )
+                if (settingsQuery.isNotBlank()) {
+                    val sectionTitles = remember(resources) {
+                        SETTINGS_SEARCH_INDEX.groupBy { it.section }
+                            .mapValues { (_, entries) -> resources.getString(entries.first().title) }
+                    }
+                    val found = remember(settingsQuery, resources) {
+                        searchSettings(
+                            settingsQuery,
+                            SETTINGS_SEARCH_INDEX,
+                            sectionTitle = { sectionTitles[it].orEmpty() },
+                            label = { resources.getString(it) },
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            if (found.isEmpty()) {
+                                Text(
+                                    stringResource(R.string.settings_search_none),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                )
+                            }
+                            found.forEach { entry ->
+                                Column(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            settingsQuery = ""
+                                            // The count makes the same section twice in a row still jump.
+                                            searchJump = entry.section to (searchJump?.second ?: 0) + 1
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                ) {
+                                    Text(stringResource(entry.title), style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        sectionTitles[entry.section].orEmpty(),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 Row(
@@ -262,6 +424,42 @@ fun SettingsScreen(
                         ),
                         appearance.mode,
                     ) { value -> onAppearance { it.copy(mode = value) } }
+                    SettingRowDivider()
+                    HomeCardColorSetting(appearance.homeCardSeed) { seed ->
+                        onAppearance { it.copy(homeCardSeed = seed) }
+                    }
+                    SettingRowDivider()
+                    val nowPlayingTitle = stringResource(R.string.settings_show_now_playing)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            nowPlayingTitle,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f).padding(end = 12.dp),
+                        )
+                        Switch(
+                            checked = showNowPlaying,
+                            onCheckedChange = onShowNowPlaying,
+                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                            modifier = Modifier.semantics { contentDescription = nowPlayingTitle },
+                        )
+                    }
+                    SettingRowDivider()
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                stringResource(R.string.settings_reset_home_all),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                stringResource(R.string.settings_reset_home_all_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        OutlinedButton(onClick = onResetHomeAll) {
+                            Text(stringResource(R.string.home_reset))
+                        }
+                    }
                     if (AppLanguage.supported) {
                         // System and English, plus the language picked from the list (or More).
                         val context = LocalContext.current
@@ -375,16 +573,7 @@ fun SettingsScreen(
                             ) {
                                 Tokens.bloomSeeds.forEach { (name, seed) ->
                                     val isSelected = (!appearance.dynamicColor || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) && appearance.seed == name
-                                    val seedLabel = stringResource(
-                                        when (name) {
-                                            "honey" -> R.string.settings_seed_honey
-                                            "lavender" -> R.string.settings_seed_lavender
-                                            "ocean" -> R.string.settings_seed_ocean
-                                            "sage" -> R.string.settings_seed_sage
-                                            "black" -> R.string.settings_seed_black
-                                            else -> R.string.settings_seed_honey
-                                        },
-                                    )
+                                    val seedLabel = stringResource(bloomSeedLabel(name))
                                     val isBlackSeed = name == "black"
                                     val borderColor = when {
                                         isSelected -> MaterialTheme.colorScheme.onSurface
@@ -421,10 +610,11 @@ fun SettingsScreen(
                                             },
                                     ) {
                                         if (isSelected) {
-                                            Text(
-                                                text = "✓",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = if (isBlackSeed) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
+                                            Icon(
+                                                painter = painterResource(NectarIcons.CheckLight),
+                                                contentDescription = null,
+                                                tint = if (isBlackSeed) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
+                                                modifier = Modifier.size(NectarIconSize.Sm),
                                             )
                                         }
                                     }
@@ -480,10 +670,9 @@ fun SettingsScreen(
                     highlighted = pulsingSectionKey == "devices",
                 ) {
                     val context = LocalContext.current
+                    OwnNameSetting()
                     state.devices.forEachIndexed { index, device ->
-                        if (index > 0) {
-                            SettingRowDivider()
-                        }
+                        SettingRowDivider()
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -529,6 +718,27 @@ fun SettingsScreen(
                                     modifier = Modifier.semantics { contentDescription = storageToggleTitle },
                                 )
                             }
+                            // Another phone using this one as its touchpad target (#651): off until allowed.
+                            if (device.isAndroid) {
+                                val controlTitle = stringResource(R.string.device_control_toggle)
+                                val controlCore = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                        Text(controlTitle, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            stringResource(R.string.device_control_toggle_hint, device.name),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Switch(
+                                        checked = device.controlAllowed,
+                                        onCheckedChange = { controlCore.setControlAllowed(device.id, it) },
+                                        colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                        modifier = Modifier.semantics { contentDescription = controlTitle },
+                                    )
+                                }
+                            }
                             if (!device.isAndroid) {
                                 val micToggleTitle = stringResource(R.string.mic_pc_toggle)
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -549,8 +759,56 @@ fun SettingsScreen(
                                         modifier = Modifier.semantics { contentDescription = micToggleTitle },
                                     )
                                 }
+                                if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {
+                                    val unlockTitle = stringResource(R.string.unlock_pc_toggle)
+                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                            Text(unlockTitle, style = MaterialTheme.typography.bodyMedium)
+                                            Text(
+                                                stringResource(R.string.unlock_pc_toggle_hint),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        Switch(
+                                            checked = device.unlockEnabled,
+                                            onCheckedChange = { enabled -> onSetUnlockEnabled(device.id, enabled) },
+                                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                            modifier = Modifier.semantics { contentDescription = unlockTitle },
+                                        )
+                                    }
+                                    // Android opens the fingerprint prompt from the background only for
+                                    // apps that may show over other apps; without it, a notification to tap.
+                                    var promptsDirectly by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+                                    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+                                        promptsDirectly = Settings.canDrawOverlays(context)
+                                        onPauseOrDispose { }
+                                    }
+                                    // Not on Play, which doesn't let it show over other apps.
+                                    if (device.unlockEnabled && !promptsDirectly && !BuildConfig.PLAY) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                            Text(
+                                                stringResource(R.string.unlock_prompt_directly_hint),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                                            )
+                                            TextButton(onClick = {
+                                                runCatching {
+                                                    context.startActivity(
+                                                        Intent(
+                                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                            Uri.parse("package:${context.packageName}"),
+                                                        ),
+                                                    )
+                                                }
+                                            }) { Text(stringResource(R.string.unlock_prompt_directly_action)) }
+                                        }
+                                    }
+                                }
                                 val autoStartTitle = stringResource(R.string.start_without_asking_toggle)
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                // Not in the Play build: the camera and microphone wait for a tap on the phone there.
+                                if (PcAutoStart.available) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
                                         Text(autoStartTitle, style = MaterialTheme.typography.bodyMedium)
                                         Text(
@@ -566,6 +824,105 @@ fun SettingsScreen(
                                         modifier = Modifier.semantics { contentDescription = autoStartTitle },
                                     )
                                 }
+                                val mirrorAsk by app.nectarlink.android.mirror.MirrorAsk.pcs(context).collectAsStateWithLifecycle()
+                                val mirrorAskTitle = stringResource(R.string.mirror_ask_toggle)
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                        Text(mirrorAskTitle, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            stringResource(R.string.mirror_ask_hint),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Switch(
+                                        checked = device.id in mirrorAsk,
+                                        onCheckedChange = { on -> app.nectarlink.android.mirror.MirrorAsk.set(context, device.id, on) },
+                                        colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                        modifier = Modifier.semantics { contentDescription = mirrorAskTitle },
+                                    )
+                                }
+                                // Clearing and turning apps off from this PC (#762): off until the user says.
+                                // Not in the Play build, where a PC doesn't look after other apps.
+                                val manageApps by app.nectarlink.android.mirror.AppManage.pcs(context).collectAsStateWithLifecycle()
+                                val manageAppsTitle = stringResource(R.string.manage_apps_toggle)
+                                if (!BuildConfig.PLAY) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                        Text(manageAppsTitle, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            stringResource(R.string.manage_apps_hint),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Switch(
+                                        checked = device.id in manageApps,
+                                        onCheckedChange = { on -> app.nectarlink.android.mirror.AppManage.set(context, device.id, on) },
+                                        colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                        modifier = Modifier.semantics { contentDescription = manageAppsTitle },
+                                    )
+                                }
+                                ProximitySection(
+                                    device = device,
+                                    settings = state.proximitySettings[device.id] ?: app.nectarlink.android.proximity.PROXIMITY_OFF,
+                                    view = state.proximity[device.id],
+                                    focused = proximityFocusPc == device.id,
+                                    onFocused = onProximityFocused,
+                                )
+                            }
+                            val linksTitle = stringResource(R.string.links_device_toggle)
+                            val linksCore = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(linksTitle, style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        stringResource(R.string.links_device_toggle_hint, device.name),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = device.linksAllowed,
+                                    onCheckedChange = { linksCore.setLinksAllowed(device.id, it) },
+                                    colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                    modifier = Modifier.semantics { contentDescription = linksTitle },
+                                )
+                            }
+                            val notShared by app.nectarlink.android.clipboard.ClipboardPeers.notShared(context).collectAsStateWithLifecycle()
+                            val notAccepted by app.nectarlink.android.clipboard.ClipboardPeers.notAccepted(context).collectAsStateWithLifecycle()
+                            val clipShareTitle = stringResource(R.string.clip_share_toggle)
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(clipShareTitle, style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        stringResource(R.string.clip_share_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = device.id !in notShared,
+                                    onCheckedChange = { on -> app.nectarlink.android.clipboard.ClipboardPeers.setShared(context, device.id, on) },
+                                    colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                    modifier = Modifier.semantics { contentDescription = clipShareTitle },
+                                )
+                            }
+                            val clipAcceptTitle = stringResource(R.string.clip_accept_toggle)
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(clipAcceptTitle, style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        stringResource(R.string.clip_accept_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = device.id !in notAccepted,
+                                    onCheckedChange = { on -> onSetClipboardAccepted(device.id, on) },
+                                    colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                                    modifier = Modifier.semantics { contentDescription = clipAcceptTitle },
+                                )
                             }
                         }
                     }
@@ -588,6 +945,61 @@ fun SettingsScreen(
                             modifier = Modifier.semantics { contentDescription = mobileDataTitle },
                         )
                     }
+                    FilledTonalButton(onClick = onOpenRelaySettings) {
+                        Text(stringResource(R.string.relay_settings_title))
+                    }
+                    SettingRowDivider()
+                    val usbOnlyTitle = stringResource(R.string.settings_usb_only_title)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(usbOnlyTitle, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(R.string.settings_usb_only_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = state.usbOnly,
+                            onCheckedChange = onToggleUsbOnly,
+                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                            modifier = Modifier.semantics { contentDescription = usbOnlyTitle },
+                        )
+                    }
+                    SettingRowDivider()
+                    // A PC reaches the phone over Bluetooth when nothing else does (#313).
+                    val bluetoothTitle = stringResource(R.string.settings_bluetooth_link_title)
+                    val askBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                        if (granted) onToggleBluetoothLink(true)
+                    }
+                    val bluetoothContext = LocalContext.current
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(bluetoothTitle, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(R.string.settings_bluetooth_link_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = state.bluetoothLink,
+                            onCheckedChange = { on ->
+                                val permission = app.nectarlink.android.bluetooth.BluetoothLink.permission
+                                if (on && permission != null &&
+                                    !app.nectarlink.android.bluetooth.BluetoothLink.hasPermission(bluetoothContext)
+                                ) {
+                                    askBluetooth.launch(permission)
+                                } else {
+                                    onToggleBluetoothLink(on)
+                                }
+                            },
+                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                            modifier = Modifier.semantics { contentDescription = bluetoothTitle },
+                        )
+                    }
+                    SettingRowDivider()
+                    ReconnectSettings()
                 }
             }
         }
@@ -599,6 +1011,26 @@ fun SettingsScreen(
                     highlighted = pulsingSectionKey == "notifications",
                 ) {
                     NotificationAccess(state.notificationAccess)
+                    SettingRowDivider()
+                    val quietTitle = stringResource(R.string.settings_quiet_while_using_pc)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(quietTitle, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(R.string.settings_quiet_while_using_pc_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = quietWhileUsingPc,
+                            onCheckedChange = onSetQuietWhileUsingPc,
+                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                            modifier = Modifier.semantics { contentDescription = quietTitle },
+                        )
+                    }
+                    SettingRowDivider()
+                    RingSoundSetting()
                 }
             }
 
@@ -607,15 +1039,34 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_control),
                     highlighted = pulsingSectionKey == "control",
                 ) {
-                    ControlAccess(state.inputAccess)
+                    ControlAccess(state.inputAccess, state.assistBlocked)
                     SettingRowDivider()
-                    ElevatedAccess()
-                    SettingRowDivider()
-                    BankingPauseAccess()
+                    HidePhoneKeyboardSetting()
+                    if (!state.hideElevated) {
+                        SettingRowDivider()
+                        ElevatedAccess(state.harmonyNext)
+                    }
+                    // Google Play build: whether paired PCs get the installed apps list (asked first).
+                    if (BuildConfig.PLAY) {
+                        SettingRowDivider()
+                        AppsListAccess(onAccessChanged)
+                    }
+                    // Not in the Play build made without them (BuildConfig.BANKING_PAUSE).
+                    if (BuildConfig.BANKING_PAUSE) {
+                        AssistOnDemandAccess(
+                            state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
+                            state.hideElevated,
+                        )
+                        SettingRowDivider()
+                        BankingPauseAccess(hideElevated = state.hideElevated)
+                    }
                     SettingRowDivider()
                     DndAccess(state.dndAccess)
                     SettingRowDivider()
-                    WriteSettingsAccess(state.writeSettingsAccess || state.elevated)
+                    WriteSettingsAccess(
+                        state.writeSettingsAccess ||
+                            state.hasElevatedCapability(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES),
+                    )
                 }
             }
 
@@ -639,6 +1090,24 @@ fun SettingsScreen(
                             onCheckedChange = onToggleBackgroundService,
                             colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
                             modifier = Modifier.semantics { contentDescription = runInBackgroundTitle },
+                        )
+                    }
+                    SettingRowDivider()
+                    val hideRecentsTitle = stringResource(R.string.settings_hide_from_recents)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(hideRecentsTitle, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(R.string.settings_hide_from_recents_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = hideFromRecents,
+                            onCheckedChange = onSetHideFromRecents,
+                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                            modifier = Modifier.semantics { contentDescription = hideRecentsTitle },
                         )
                     }
                     SettingRowDivider()
@@ -703,6 +1172,8 @@ fun SettingsScreen(
                         onAddSafFolder = onAddSafFolder,
                         onRemoveSafFolder = onRemoveSafFolder,
                     )
+                    SettingRowDivider()
+                    OpenSharedFilesSetting()
                 }
             }
         }
@@ -714,32 +1185,56 @@ fun SettingsScreen(
                     highlighted = pulsingSectionKey == "clipboard",
                 ) {
                     val context = LocalContext.current
+                    // Hidden only when the add-on covers Elevated; with Elevated on it says so here.
+                    if (!state.hideElevated) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text(stringResource(R.string.settings_background_clipboard_title), style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    if (state.elevated) {
+                                        stringResource(R.string.settings_wireless_debugging_active)
+                                    } else {
+                                        stringResource(R.string.settings_wireless_debugging_hint)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            // Elevated's own section knows every way to start it.
+                            if (state.elevated) {
+                                OutlinedButton(onClick = { jumpToControl++ }) {
+                                    Text(stringResource(R.string.action_manage))
+                                }
+                            } else {
+                                Button(onClick = { jumpToControl++ }) {
+                                    Text(stringResource(R.string.elevated_set_up))
+                                }
+                            }
+                        }
+                        SettingRowDivider()
+                    }
+                    var syncPasswords by remember { mutableStateOf(PhoneClipboard.syncPasswords(context)) }
+                    val syncPasswordsTitle = stringResource(R.string.settings_clipboard_passwords)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(stringResource(R.string.settings_background_clipboard_title), style = MaterialTheme.typography.titleSmall)
+                            Text(syncPasswordsTitle, style = MaterialTheme.typography.titleSmall)
                             Text(
-                                if (state.elevated) {
-                                    stringResource(R.string.settings_wireless_debugging_active)
-                                } else {
-                                    stringResource(R.string.settings_wireless_debugging_hint)
-                                },
+                                stringResource(R.string.settings_clipboard_passwords_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (state.elevated) {
-                            OutlinedButton(onClick = { openDeveloperOptionsSettings(context) }) {
-                                Text(stringResource(R.string.action_manage))
-                            }
-                        } else {
-                            Button(onClick = {
-                                PairingNotification.show(context)
-                                openDeveloperOptionsSettings(context)
-                            }) {
-                                Text(stringResource(R.string.action_allow))
-                            }
-                        }
+                        Switch(
+                            checked = syncPasswords,
+                            onCheckedChange = {
+                                syncPasswords = it
+                                PhoneClipboard.setSyncPasswords(context, it)
+                            },
+                            modifier = Modifier.semantics { contentDescription = syncPasswordsTitle },
+                        )
                     }
+                    SettingRowDivider()
+                    ScreenshotClipboardSetting(onAccessChanged)
                     SettingRowDivider()
                     val suggestionsTitle = stringResource(R.string.settings_clipboard_suggestions)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -783,23 +1278,80 @@ fun SettingsScreen(
                         modifier = Modifier.semantics { contentDescription = sensitivityTitle },
                     )
                     SettingRowDivider()
-                    val volumeKeysTitle = stringResource(R.string.settings_volume_keys_control_pc)
+                    val pcMediaNotificationTitle = stringResource(R.string.settings_pc_media_notification)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(volumeKeysTitle, style = MaterialTheme.typography.titleSmall)
+                            Text(pcMediaNotificationTitle, style = MaterialTheme.typography.titleSmall)
                             Text(
-                                stringResource(R.string.settings_volume_keys_control_pc_hint),
+                                stringResource(R.string.settings_pc_media_notification_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Switch(
-                            checked = volumeKeysControlPc,
+                            checked = pcMediaNotification,
+                            onCheckedChange = onSetPcMediaNotification,
+                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                            modifier = Modifier.semantics { contentDescription = pcMediaNotificationTitle },
+                        )
+                    }
+                    SettingRowDivider()
+                    val volumeKeysTitle = stringResource(R.string.settings_volume_keys_control_pc)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                volumeKeysTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (pcMediaNotification) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                },
+                            )
+                            Text(
+                                stringResource(R.string.settings_volume_keys_control_pc_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                    alpha = if (pcMediaNotification) 1f else 0.38f,
+                                ),
+                            )
+                        }
+                        Switch(
+                            checked = volumeKeysControlPc && pcMediaNotification,
+                            enabled = pcMediaNotification,
                             onCheckedChange = onSetVolumeKeysControlPc,
                             colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
                             modifier = Modifier.semantics { contentDescription = volumeKeysTitle },
                         )
                     }
+                    SettingRowDivider()
+                    // #321: more buffer survives a busy Wi-Fi, less is closer to live.
+                    Text(stringResource(R.string.settings_pc_sound_buffer), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.settings_pc_sound_buffer_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Choice(
+                        options = listOf(
+                            "40" to stringResource(R.string.settings_buffer_low),
+                            "100" to stringResource(R.string.settings_buffer_medium),
+                            "200" to stringResource(R.string.settings_buffer_high),
+                        ),
+                        selected = pcSoundBufferMs.toString(),
+                        onSelect = { onSetPcSoundBufferMs(it.toInt()) },
+                    )
+                }
+            }
+
+            item(key = "screen", contentType = "section") {
+                Section(
+                    title = stringResource(R.string.remote_mode_screen),
+                    highlighted = pulsingSectionKey == "screen",
+                ) {
+                    PcMirrorResolutionChoices(screenResolution, onScreenResolution)
+                    SettingRowDivider()
+                    PcMirrorFrameRateChoices(screenFrameRate, onScreenFrameRate)
                 }
             }
 
@@ -1004,9 +1556,77 @@ fun SettingsScreen(
                     SettingRowDivider()
                     Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)
                     CheckForUpdates(updater)
+                    SettingRowDivider()
+                    DailyCountRow()
+                    // The website's privacy page: the Google Play build links it (Play asks for it in the app).
+                    if (app.nectarlink.android.ui.Link.PRIVACY.url.isNotEmpty()) {
+                        val context = LocalContext.current
+                        SettingRowDivider()
+                        CommunityRow(
+                            title = stringResource(R.string.disclosure_privacy_policy),
+                            body = stringResource(R.string.settings_privacy_body),
+                            action = stringResource(R.string.clip_action_open),
+                        ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.PRIVACY) }
+                    }
+                }
+            }
+            // Community: Discord, news, the code and support, side by side.
+            item(key = "support", contentType = "section") {
+                val context = LocalContext.current
+                Section(stringResource(R.string.community_title)) {
+                    CommunityRow(
+                        title = stringResource(R.string.community_discord_title),
+                        // The Play build's doesn't promise early builds (they're GitHub's).
+                        body = stringResource(if (BuildConfig.PLAY) R.string.community_discord_body_play else R.string.community_discord_body),
+                        action = stringResource(R.string.clip_action_open),
+                    ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.DISCORD) }
+                    SettingRowDivider()
+                    CommunityRow(
+                        title = stringResource(R.string.community_x_title),
+                        body = stringResource(R.string.community_x_body),
+                        action = stringResource(R.string.clip_action_open),
+                    ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.X) }
+                    // The code (with its APKs) and donations aren't linked from the Play build.
+                    if (!BuildConfig.PLAY) {
+                        SettingRowDivider()
+                        CommunityRow(
+                            title = stringResource(R.string.community_github_title),
+                            body = stringResource(R.string.community_github_body),
+                            action = stringResource(R.string.clip_action_open),
+                        ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.REPO) }
+                        SettingRowDivider()
+                        CommunityRow(
+                            title = stringResource(R.string.support_title),
+                            body = stringResource(R.string.support_body),
+                            action = stringResource(R.string.support_action),
+                        ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.DONATE) }
+                    }
+                    SettingRowDivider()
+                    CommunityRow(
+                        title = stringResource(R.string.report_title),
+                        body = stringResource(R.string.report_entry_body),
+                        action = stringResource(R.string.clip_action_open),
+                    ) { onReportProblem() }
                 }
             }
         }
+    }
+
+    if (confirmQuit) {
+        AlertDialog(
+            onDismissRequest = { confirmQuit = false },
+            containerColor = glassModalContainerColor(),
+            title = { Text(stringResource(R.string.app_quit_confirm_title)) },
+            text = { Text(stringResource(R.string.app_quit_confirm_text)) },
+            confirmButton = {
+                TextButton(onClick = { confirmQuit = false; onQuitApp() }) {
+                    Text(stringResource(R.string.app_quit_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmQuit = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 
     confirmUnpair?.let { device ->
@@ -1131,7 +1751,7 @@ private fun NotificationAccess(granted: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val open = { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }.let {} }
+        val open = { Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } } }
         if (granted) {
             OutlinedButton(onClick = open) { Text(stringResource(R.string.action_manage)) }
         } else {
@@ -1173,9 +1793,7 @@ private fun BackgroundBatteryAccess(unrestricted: Boolean) {
                     Text(stringResource(R.string.action_allow))
                 }
             } else {
-                OutlinedButton(onClick = {
-                    runCatching { context.startActivity(BackgroundAccess.oemSettingsIntent(context)) }
-                }) {
+                OutlinedButton(onClick = { BackgroundAccess.openOemSettings(context) }) {
                     Text(stringResource(R.string.battery_open_oem_settings))
                 }
             }
@@ -1188,9 +1806,7 @@ private fun BackgroundBatteryAccess(unrestricted: Boolean) {
             )
         }
         if (!unrestricted) {
-            OutlinedButton(onClick = {
-                runCatching { context.startActivity(BackgroundAccess.oemSettingsIntent(context)) }
-            }) {
+            OutlinedButton(onClick = { BackgroundAccess.openOemSettings(context) }) {
                 Text(stringResource(R.string.battery_open_oem_settings))
             }
         }
@@ -1226,10 +1842,15 @@ private fun CompanionWakeAccess(
         val triggerAssociate = {
             val activity = context.findActivity()
             if (activity != null) {
+                val core = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
+                // The PC broadcasts its beacon only while a phone asks for it.
+                core.wantBeaconForSetup()
                 PcCompanion.requestAssociation(
                     activity = activity,
                     pcName = primaryPc?.name ?: "PC",
                     pcDeviceId = primaryPc?.id,
+                    beaconFrames = primaryPc?.let { core.peerBeaconFrames(it.id) }.orEmpty(),
+                    beaconUuids = primaryPc?.let { core.peerBeaconUuids(it.id) }.orEmpty(),
                     onResult = { onAccessChanged() },
                     onLauncherFallback = { sender ->
                         runCatching {
@@ -1295,27 +1916,38 @@ private fun WriteSettingsAccess(granted: Boolean) {
     }
 }
 
-/** Control from the PC: NectarLink's accessibility service, turned on in Android's settings. */
+/**
+ * Control from the PC: NectarLink's accessibility service, turned on in
+ * Android's settings. Where the system won't run it ([blocked], HarmonyOS 5
+ * and later, #541), it says so and offers nothing to tap.
+ */
 @Composable
-private fun ControlAccess(on: Boolean) {
+private fun ControlAccess(on: Boolean, blocked: Boolean) {
     val context = LocalContext.current
+    val unavailable = blocked && !on
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(stringResource(R.string.control_title), style = MaterialTheme.typography.titleSmall)
             Text(
-                stringResource(if (on) R.string.control_on else R.string.control_off),
+                stringResource(
+                    when {
+                        unavailable -> R.string.control_harmony_blocked
+                        on -> R.string.control_on
+                        else -> R.string.control_off
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val open = { runCatching { context.startActivity(InputService.settingsIntent()) }.let {} }
-        if (on) {
-            OutlinedButton(onClick = open) { Text(stringResource(R.string.action_manage)) }
-        } else {
-            Button(onClick = open) { Text(stringResource(R.string.action_allow)) }
+        val open = { Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) } }
+        when {
+            unavailable -> Unit
+            on -> OutlinedButton(onClick = open) { Text(stringResource(R.string.action_manage)) }
+            else -> Button(onClick = open) { Text(stringResource(R.string.action_allow)) }
         }
     }
-    if (!on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    if (!on && !unavailable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
                 stringResource(R.string.notifications_restricted),
@@ -1328,12 +1960,98 @@ private fun ControlAccess(on: Boolean) {
     }
 }
 
-/** Elevated through the phone's own wireless debugging: real touch and keys. */
+/** Hides the phone's on-screen keyboard while a PC types on this phone (#921). */
 @Composable
-private fun ElevatedAccess() {
+private fun HidePhoneKeyboardSetting() {
+    val context = LocalContext.current
+    val on by app.nectarlink.android.mirror.SoftKeyboardHider.enabled.collectAsStateWithLifecycle()
+    val title = stringResource(R.string.settings_hide_phone_keyboard)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_hide_phone_keyboard_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = { app.nectarlink.android.mirror.SoftKeyboardHider.setEnabled(context, it) },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
+        )
+    }
+}
+
+/**
+ * Assist only while a PC uses the phone (#400): offered with Elevated, which
+ * does everything else Assist would. Its own divider, since it may not show.
+ */
+@Composable
+private fun AssistOnDemandAccess(elevatedRunning: Boolean, hideElevated: Boolean = false) {
+    val context = LocalContext.current
+    val on by app.nectarlink.android.banking.AssistOnDemand.enabled.collectAsStateWithLifecycle()
+    if (!on && (hideElevated || (!elevatedRunning && !Elevated.isSetUp()))) return
+    SettingRowDivider()
+    val title = stringResource(R.string.settings_assist_on_demand)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_assist_on_demand_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = { app.nectarlink.android.banking.AssistOnDemand.setEnabled(context, it) },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
+        )
+    }
+}
+
+/**
+ * Elevated through the phone's own wireless debugging: real touch and keys.
+ * On HarmonyOS 5 and later ([harmonyNext], #541) none of its ways exist, so
+ * unless it already runs, it says why and offers nothing to tap.
+ */
+@Composable
+private fun ElevatedAccess(harmonyNext: Boolean) {
+    val state by Elevated.state.collectAsStateWithLifecycle()
+    // While it says Elevated runs, on coming back and now and then after,
+    // the helper is asked whether it still answers (#528).
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val running = state == Elevated.State.Running
+    androidx.compose.runtime.LaunchedEffect(running, lifecycle) {
+        if (!running) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                Elevated.checkHelper()
+                delay(HelperLiveness.WHILE_SHOWN_MS)
+            }
+        }
+    }
+    if (harmonyNext && state != Elevated.State.Running && state != Elevated.State.Starting) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.elevated_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.elevated_harmony_unavailable),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    ElevatedSetup(state)
+}
+
+@Composable
+private fun ElevatedSetup(state: Elevated.State) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val state by Elevated.state.collectAsStateWithLifecycle()
     var steps by remember { mutableStateOf(false) }
     val shizukuInstalled = remember { ShizukuElevated.installed(context) }
     val failure = (state as? Elevated.State.Failed)?.reason
@@ -1341,6 +2059,22 @@ private fun ElevatedAccess() {
         failure == Elevated.Reason.ShizukuDenied || failure == Elevated.Reason.ShizukuRoot
     // Through Shizuku, the way back is in Shizuku's app, not Developer options.
     val viaShizuku = Elevated.usesShizuku() || shizukuFailure
+    val methods = remember { ElevatedMethod.available(shizukuInstalled, Elevated.isRootAvailable()) }
+    var method by remember {
+        mutableStateOf(if (Elevated.usesShizuku()) ElevatedMethod.Shizuku else ElevatedMethod.WirelessDebugging)
+    }
+    fun setUp() {
+        when (method) {
+            ElevatedMethod.WirelessDebugging -> {
+                Elevated.useWirelessDebugging()
+                steps = true
+            }
+            ElevatedMethod.Shizuku -> scope.launch {
+                if (!Elevated.setUpWithShizuku() && !ShizukuElevated.running()) openShizuku(context)
+            }
+            ElevatedMethod.Root -> scope.launch { Elevated.setUpWithRoot() }
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -1357,7 +2091,7 @@ private fun ElevatedAccess() {
                                 Elevated.shizukuActive -> R.string.elevated_running_shizuku
                                 else -> R.string.elevated_running
                             }
-                            is Elevated.State.Failed -> when ((state as Elevated.State.Failed).reason) {
+                            is Elevated.State.Failed -> when (state.reason) {
                                 Elevated.Reason.NotPaired -> R.string.elevated_not_paired
                                 Elevated.Reason.RootDenied -> R.string.elevated_root_failed
                                 Elevated.Reason.ShizukuNotRunning -> R.string.elevated_shizuku_not_running
@@ -1372,18 +2106,29 @@ private fun ElevatedAccess() {
                 )
             }
             when (state) {
-                Elevated.State.NotSetUp, is Elevated.State.Failed -> Button(onClick = { steps = true }) {
+                Elevated.State.NotSetUp, is Elevated.State.Failed -> Button(onClick = {
+                    Disclosures.before(context, Disclosures.Kind.Elevated) { setUp() }
+                }) {
                     Text(stringResource(R.string.elevated_set_up))
                 }
                 Elevated.State.Waiting -> Button(onClick = {
-                    scope.launch {
-                        if (Elevated.usesShizuku()) {
-                            if (!Elevated.start() && !ShizukuElevated.running()) openShizuku(context)
-                            return@launch
+                    Disclosures.before(context, Disclosures.Kind.Elevated) {
+                        // Picked another way while waiting for this one.
+                        val waitingFor =
+                            if (Elevated.usesShizuku()) ElevatedMethod.Shizuku else ElevatedMethod.WirelessDebugging
+                        if (method != waitingFor) {
+                            setUp()
+                            return@before
                         }
-                        PairingNotification.show(context)
-                        if (!Elevated.start()) {
-                            openDeveloperOptionsSettings(context)
+                        scope.launch {
+                            if (Elevated.usesShizuku()) {
+                                if (!Elevated.start() && !ShizukuElevated.running()) openShizuku(context)
+                                return@launch
+                            }
+                            PairingNotification.show(context)
+                            if (!Elevated.tryAgain()) {
+                                openDeveloperOptionsSettings(context)
+                            }
                         }
                     }
                 }) {
@@ -1395,8 +2140,38 @@ private fun ElevatedAccess() {
                 Elevated.State.Starting -> {}
             }
         }
+        // Set up through Wireless debugging: whether NectarLink may turn it back on by
+        // itself (on networks where it has worked), or leaves that to the user.
+        if (Elevated.isSetUp() && !viaShizuku && !Elevated.rootActive && state != Elevated.State.Starting) {
+            var turnsOn by remember { mutableStateOf(Elevated.turnsOnWirelessDebugging()) }
+            val turnsOnTitle = stringResource(R.string.elevated_turn_on_wireless)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(turnsOnTitle, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.elevated_turn_on_wireless_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = turnsOn,
+                    onCheckedChange = { on ->
+                        turnsOn = on
+                        Elevated.setTurnsOnWirelessDebugging(on)
+                    },
+                    colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                    modifier = Modifier.semantics { contentDescription = turnsOnTitle },
+                )
+            }
+        }
         if (state == Elevated.State.Waiting || state is Elevated.State.Failed) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Wraps: two buttons don't fit side by side on every phone.
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 if (viaShizuku && shizukuInstalled) {
                     OutlinedButton(onClick = { openShizuku(context) }) {
                         Text(stringResource(R.string.elevated_open_shizuku))
@@ -1408,37 +2183,44 @@ private fun ElevatedAccess() {
                     }) {
                         Text(stringResource(R.string.elevated_open_developer))
                     }
+                    // Where the notification has no field for the code (#669).
+                    OutlinedButton(onClick = {
+                        runCatching { context.startActivity(PairingCodeActivity.intent(context)) }
+                    }) {
+                        Text(stringResource(R.string.elevated_pair_type_code))
+                    }
                 }
             }
         }
-        // Root only when the user picks it, and only on a rooted phone.
-        val rootOffered = Elevated.isRootAvailable() &&
-            (state == Elevated.State.NotSetUp || state is Elevated.State.Failed)
-        if (rootOffered) {
-            Text(
-                stringResource(R.string.elevated_root_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        // Shizuku and root only show when the phone has them, and nothing asks for
+        // either until the user picks it and taps Set up. To change the way it
+        // started, turn it off first.
+        if (methods.size > 1 && state != Elevated.State.Running && state != Elevated.State.Starting) {
+            Text(stringResource(R.string.elevated_start_with), style = MaterialTheme.typography.labelMedium)
+            Choice(
+                options = methods.map { option ->
+                    option.name to stringResource(
+                        when (option) {
+                            ElevatedMethod.WirelessDebugging -> R.string.elevated_method_wireless
+                            ElevatedMethod.Shizuku -> R.string.elevated_method_shizuku
+                            ElevatedMethod.Root -> R.string.elevated_method_root
+                        },
+                    )
+                },
+                selected = method.name,
+                onSelect = { picked -> method = ElevatedMethod.valueOf(picked) },
             )
-            OutlinedButton(onClick = { scope.launch { Elevated.setUpWithRoot() } }) {
-                Text(stringResource(R.string.elevated_use_root))
+            val hint = when (method) {
+                ElevatedMethod.WirelessDebugging -> null
+                ElevatedMethod.Shizuku -> R.string.elevated_shizuku_hint
+                ElevatedMethod.Root -> R.string.elevated_root_hint
             }
-        }
-        // Shizuku too, only when the user picks it and only when its app is installed.
-        val shizukuOffered = shizukuInstalled && !Elevated.usesShizuku() &&
-            (state == Elevated.State.NotSetUp || state is Elevated.State.Failed)
-        if (shizukuOffered) {
-            Text(
-                stringResource(R.string.elevated_shizuku_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedButton(onClick = {
-                scope.launch {
-                    if (!Elevated.setUpWithShizuku() && !ShizukuElevated.running()) openShizuku(context)
-                }
-            }) {
-                Text(stringResource(R.string.elevated_use_shizuku))
+            hint?.let {
+                Text(
+                    stringResource(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -1446,7 +2228,8 @@ private fun ElevatedAccess() {
         AlertDialog(
             onDismissRequest = { steps = false },
             title = { Text(stringResource(R.string.elevated_steps_title)) },
-            text = { Text(stringResource(R.string.elevated_steps)) },
+            // The Play build leaves Android's hidden one-time codes alone: its steps don't promise them.
+            text = { Text(stringResource(if (BuildConfig.PLAY) R.string.elevated_steps_play else R.string.elevated_steps)) },
             confirmButton = {
                 TextButton(onClick = {
                     steps = false
@@ -1491,7 +2274,7 @@ private fun RuntimePermissionAccess(
                 Text(stringResource(R.string.action_manage))
             }
         } else {
-            Button(onClick = { ask.launch(permissions) }) { Text(stringResource(R.string.action_allow)) }
+            Button(onClick = { ask.launchDisclosed(context, permissions) }) { Text(stringResource(R.string.action_allow)) }
         }
     }
 }
@@ -1525,13 +2308,13 @@ private fun PhotosAccess(
             )
         }
         when {
-            partial -> OutlinedButton(onClick = { ask.launch(RecentPhotos.permissions) }) {
+            partial -> OutlinedButton(onClick = { ask.launchDisclosed(context, RecentPhotos.permissions) }) {
                 Text(stringResource(R.string.action_select_photos))
             }
             granted -> OutlinedButton(onClick = { openAppInfoSettings(context) }) {
                 Text(stringResource(R.string.action_manage))
             }
-            else -> Button(onClick = { ask.launch(RecentPhotos.permissions) }) {
+            else -> Button(onClick = { ask.launchDisclosed(context, RecentPhotos.permissions) }) {
                 Text(stringResource(R.string.action_allow))
             }
         }
@@ -1549,7 +2332,9 @@ private fun StorageAccess(
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) onAddSafFolder(uri)
     }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+    // The Play build has no All files access on Android 11 and later: only picked folders.
+    val allFilesOffered = !BuildConfig.PLAY || Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+    if (allFilesOffered) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(stringResource(R.string.storage_all_files_title), style = MaterialTheme.typography.titleSmall)
             Text(
@@ -1602,6 +2387,22 @@ private fun SettingRowDivider() {
     )
 }
 
+/** One row of Community: what it is, and a button that opens it. */
+@Composable
+private fun CommunityRow(title: String, body: String, action: String, onOpen: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        FilledTonalButton(onClick = onOpen) { Text(action) }
+    }
+}
+
 @Composable
 private fun Section(
     title: String,
@@ -1641,6 +2442,237 @@ private fun Section(
     }
 }
 
+private fun bloomSeedLabel(seed: String?) = when (seed) {
+    null -> R.string.settings_home_card_color_default
+    "black" -> R.string.settings_seed_black
+    "lavender" -> R.string.settings_seed_lavender
+    "ocean" -> R.string.settings_seed_ocean
+    "sage" -> R.string.settings_seed_sage
+    else -> R.string.settings_seed_honey
+}
+
+@Composable
+private fun HomeCardColorSetting(seed: String?, onSelect: (String?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    var editingCustomColor by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(R.string.settings_home_card_color)
+    val customHex = normalizeHomeCardHex(seed)
+    val current = customHex ?: stringResource(bloomSeedLabel(seed))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        Box {
+            OutlinedButton(
+                onClick = { expanded = true },
+                modifier = Modifier.semantics {
+                    contentDescription = title
+                    stateDescription = current
+                },
+            ) {
+                Text(current)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                (listOf(null) + Tokens.bloomSeeds.keys).forEach { option ->
+                    val color = Tokens.bloomSeeds[option]?.color ?: MaterialTheme.colorScheme.primaryContainer
+                    DropdownMenuItem(
+                        text = { Text(stringResource(bloomSeedLabel(option))) },
+                        leadingIcon = {
+                            Surface(
+                                modifier = Modifier.size(18.dp),
+                                shape = CircleShape,
+                                color = color,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            ) {}
+                        },
+                        trailingIcon = { RadioButton(selected = option == seed, onClick = null) },
+                        modifier = Modifier.semantics { selected = option == seed },
+                        onClick = {
+                            onSelect(option)
+                            expanded = false
+                        },
+                    )
+                }
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.settings_home_card_color_custom)) },
+                    trailingIcon = { RadioButton(selected = customHex != null, onClick = null) },
+                    modifier = Modifier.semantics { selected = customHex != null },
+                    onClick = {
+                        expanded = false
+                        editingCustomColor = true
+                    },
+                )
+            }
+        }
+    }
+
+    if (editingCustomColor) {
+        var input by rememberSaveable(customHex) { mutableStateOf(customHex.orEmpty()) }
+        val hex = normalizeHomeCardHex(input)
+        val preview = remember(hex) { customHomeCardColors(hex) }
+        AlertDialog(
+            onDismissRequest = { editingCustomColor = false },
+            title = { Text(stringResource(R.string.settings_home_card_color_custom)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        label = { Text(stringResource(R.string.settings_home_card_color_hex)) },
+                        placeholder = { Text("#7C3AED") },
+                        supportingText = { Text("#RRGGBB") },
+                        singleLine = true,
+                        isError = input.isNotBlank() && hex == null,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (preview != null) {
+                        Surface(
+                            color = preview.background,
+                            contentColor = preview.ink,
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(title, modifier = Modifier.padding(16.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = hex != null,
+                    onClick = {
+                        onSelect(hex)
+                        editingCustomColor = false
+                    },
+                ) { Text(stringResource(R.string.action_done)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingCustomColor = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+/** This phone's own name on the PCs it's paired with (#648). */
+@Composable
+private fun OwnNameSetting() {
+    val context = LocalContext.current
+    val core = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
+    val systemName = remember { app.nectarlink.android.core.systemDeviceName(context) }
+    var given by remember { mutableStateOf(app.nectarlink.android.ui.Preferences.ownName(context)) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable { editing = true },
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.settings_own_name), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                given.ifBlank { systemName },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        TextButton(onClick = { editing = true }) { Text(stringResource(R.string.settings_own_name_change)) }
+    }
+    if (editing) {
+        var input by rememberSaveable { mutableStateOf(given) }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(stringResource(R.string.settings_own_name)) },
+            text = {
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it.take(64) },
+                    placeholder = { Text(systemName) },
+                    supportingText = { Text(stringResource(R.string.settings_own_name_hint, systemName)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        given = input.trim()
+                        core.setOwnName(given)
+                        editing = false
+                    },
+                ) { Text(stringResource(R.string.action_done)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+/** Whether a document handed off from a PC opens by itself (off by default). */
+@Composable
+private fun OpenSharedFilesSetting() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(app.nectarlink.android.files.TransferNotifications.openSharedFiles(context)) }
+    val title = stringResource(R.string.settings_open_shared_files)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_open_shared_files_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = enabled,
+            onCheckedChange = {
+                enabled = it
+                app.nectarlink.android.files.TransferNotifications.setOpenSharedFiles(context, it)
+            },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
+        )
+    }
+}
+
+@Composable
+private fun ScreenshotClipboardSetting(onAccessChanged: () -> Unit) {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(PhoneClipboard.screenshotSyncSince(context) != Long.MAX_VALUE) }
+    var hasAccess by remember { mutableStateOf(RecentPhotos.hasImageAccess(context)) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        hasAccess = RecentPhotos.hasImageAccess(context)
+        onAccessChanged()
+    }
+    val title = stringResource(R.string.settings_clipboard_screenshots)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_clipboard_screenshots_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (enabled && !hasAccess) {
+                TextButton(onClick = { ask.launchDisclosed(context, RecentPhotos.imagePermissions) }) {
+                    Text(stringResource(R.string.action_allow))
+                }
+            }
+        }
+        Switch(
+            checked = enabled,
+            onCheckedChange = {
+                enabled = it
+                PhoneClipboard.setScreenshotSync(context, it)
+                if (it && !hasAccess) ask.launchDisclosed(context, RecentPhotos.imagePermissions)
+            },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
+        )
+    }
+}
+
 @Composable
 private fun Label(text: String) {
     Text(text, style = MaterialTheme.typography.titleSmall)
@@ -1648,6 +2680,73 @@ private fun Label(text: String) {
 
 /** The third language choice when it isn't a picked language: opens the list. */
 private const val MORE_LANGUAGES = "more"
+
+/** When the phone looks for its PCs by itself (#397). */
+@Composable
+private fun ReconnectSettings() {
+    val core = (LocalContext.current.applicationContext as app.nectarlink.android.NectarlinkApplication).core
+    var knownOnly by remember { mutableStateOf(core.reconnectKnownOnly) }
+    var giveUp by remember { mutableStateOf(core.reconnectGiveUpMinutes) }
+    var known by remember { mutableStateOf(core.reconnectKnownNetworks) }
+    val knownTitle = stringResource(R.string.reconnect_known_only_title)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(knownTitle, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.reconnect_known_only_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (known > 0) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        pluralStringResource(R.plurals.reconnect_known_count, known, known),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(onClick = {
+                        core.forgetReconnectNetworks()
+                        known = 0
+                    }) { Text(stringResource(R.string.reconnect_forget)) }
+                }
+            }
+        }
+        Switch(
+            checked = knownOnly,
+            onCheckedChange = { on ->
+                knownOnly = on
+                core.setReconnectKnownOnly(on)
+                known = core.reconnectKnownNetworks
+            },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = knownTitle },
+        )
+    }
+    SettingRowDivider()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.reconnect_give_up_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(R.string.reconnect_give_up_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val labels = listOf(
+            stringResource(R.string.reconnect_give_up_never),
+            stringResource(R.string.reconnect_give_up_15_min),
+            stringResource(R.string.reconnect_give_up_1_hour),
+            stringResource(R.string.reconnect_give_up_4_hours),
+        )
+        Choice(
+            options = app.nectarlink.android.core.ReconnectPolicy.GIVE_UP_CHOICES.map { it.toString() }.zip(labels),
+            selected = giveUp.toString(),
+            onSelect = { value ->
+                val minutes = value.toIntOrNull() ?: 0
+                giveUp = minutes
+                core.setReconnectGiveUpMinutes(minutes)
+            },
+        )
+    }
+}
 
 /** A row of choices, one picked. */
 @Composable
@@ -1663,3 +2762,59 @@ internal fun Choice(options: List<Pair<String, String>>, selected: String, onSel
     }
 }
 
+
+/**
+ * The Google Play build's switch for the installed apps list going to paired PCs:
+ * Allow shows its disclosure first; Turn off stops it until allowed again.
+ */
+@Composable
+private fun AppsListAccess(onAccessChanged: () -> Unit) {
+    val context = LocalContext.current
+    val remembered by Disclosures.rememberedKinds(context).collectAsStateWithLifecycle()
+    val shared = remembered?.contains(Disclosures.Kind.Apps) == true
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.disclosure_apps_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(if (shared) R.string.apps_share_on else R.string.apps_share_off),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (shared) {
+            OutlinedButton(onClick = {
+                Disclosures.stopSharingApps(context)
+                onAccessChanged()
+            }) { Text(stringResource(R.string.action_stop_service)) }
+        } else {
+            Button(onClick = { Disclosures.shareApps(context) { onAccessChanged() } }) {
+                Text(stringResource(R.string.action_allow))
+            }
+        }
+    }
+}
+
+/** The anonymous daily count, on by default (off in the F-Droid build); off sends nothing (#534). */
+@Composable
+private fun DailyCountRow() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(app.nectarlink.android.diag.Reports.dailyCountOn(context)) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.settings_daily_count_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_daily_count_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = {
+                on = it
+                app.nectarlink.android.diag.Reports.setDailyCount(context, it)
+            },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+        )
+    }
+}

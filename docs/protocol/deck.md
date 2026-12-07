@@ -8,7 +8,8 @@ that trigger PC actions and reflect live PC state (playing/paused media,
 speaker volume and mute, microphone mute).
 
 The PC owns the Deck layout and action definitions: the phone receives only
-page and tile display metadata (`id`, `label`, `icon`, `color`, `kind`) and
+page and tile display metadata (`id`, `label`, `icon`, `color`, `kind`, and
+the ID of a tile's picture) and
 triggers actions by sending `deck.press { tile }` with the tile ID. The phone
 never sends commands, file paths, or URLs.
 
@@ -18,20 +19,25 @@ never sends commands, file paths, or URLs.
 |---|---|---|
 | `deck.actions` | desktop | Shares its Deck layout (`deck.layout`) and live state (`deck.state`) and accepts `deck.press` requests (`input.deck`) |
 | `pc.audio` | desktop | Reports active audio output devices in `deck.state` and accepts `pc.audio.set` requests (`media.pc_audio`) |
+| `pc.radios` | desktop | Reports its Wi-Fi and Bluetooth in `deck.state` and accepts `pc.radio.set` requests (#636) |
 
 - **Per-device toggles on the PC:**
-  - `remote_input` (**off by default**): required for all `deck.press` and `pc.audio.set` requests. When a paired phone presses a tile, adjusts PC audio, or calls `remote.check` while `remote_input` is off, the PC refuses with `DENIED` and emits a one-time consent prompt (`RemoteInputRequested`) for that phone.
-  - `commands` (**off by default**): additionally required for tiles whose `kind` is `"run_command"`. Even when `remote_input` is on, pressing a `"run_command"` tile while `commands` is off for that phone is refused with `DENIED`.
+  - `remote_input` (**off by default**): required for all `deck.press` requests (and accepted alongside `pc_actions` for `pc.audio.set`). When a paired phone presses a tile or calls `remote.check` while `remote_input` is off, the PC refuses with `DENIED` and emits a one-time consent prompt (`RemoteInputRequested`) for that phone.
+  - `commands` (**off by default**): additionally required for tiles whose `kind` is `"run_command"`, or that have `needs_commands`. Even when `remote_input` is on, pressing such a tile while `commands` is off for that phone is refused with `DENIED`.
 
 ## 2. Messages
 
-All on the control stream.
+Control messages run on the control stream; low-latency PC speaker audio frames
+use QUIC datagrams (`NLPA`) with `audio.pcm` on the control stream as a
+fallback for larger frames.
 
 ```
 t = "deck.layout"   b = DeckLayout                              // PC → phone, no reply
 t = "deck.state"    b = DeckState                               // PC → phone, no reply
 t = "deck.press"    id = n  b = { tile: text }                  // phone → PC
+t = "deck.image"    id = n  b = { id: text }                    // phone → PC, answered with deck.image.data
 t = "pc.audio.set"  id = n  b = { volume?: uint, muted?: bool } // phone → PC
+t = "audio.pcm"     b = AudioPcmFrame                           // PC → phone, no reply
 t = "ok"            re = n
 ```
 
@@ -57,8 +63,15 @@ DeckTile = {
   icon:  text,              // from the fixed icon set (§2.5)
   color: text,              // from the fixed color set (§2.5)
   kind:  text,              // action kind (§2.5); never contains paths, URLs, or commands
+  needs_commands: bool?,    // true when pressing it runs a shell command although its kind
+                            // isn't "run_command" (a "macro" with a command step); left out when false
+  image: text?,             // the ID of the picture shown instead of the icon (§2.7); left out when none
 }
 ```
+
+A phone drops, one by one, tiles whose `kind` it doesn't know, and keeps the
+rest of the layout: kinds can be added without breaking older phones. Unknown
+fields are ignored.
 
 ### 2.2 `deck.state`
 
@@ -73,6 +86,9 @@ DeckState = {
   muted:           bool,                 // PC speaker is muted (`volume_*` tiles and phone audio bar)
   mic_muted?:      bool,                 // default PC microphone is muted (`mic_mute` tiles); omitted when no capture device exists
   output_devices?: [AudioOutputDevice],  // active PC playback endpoints (0..=32)
+  toggles_on?:     [text],               // IDs of the "toggle" tiles that are on (0..=192); omitted when none are
+  wifi?:           bool,                 // the PC's Wi-Fi is on; omitted when it has none or can't tell
+  bluetooth?:      bool,                 // the PC's Bluetooth is on; omitted when it has none or can't tell
 }
 
 AudioOutputDevice = {
@@ -95,28 +111,56 @@ DeckPress = {
 Errors:
 - `BAD_MESSAGE` when `tile` is empty, longer than 64 bytes, or contains disallowed characters.
 - `UNSUPPORTED` when the PC does not offer `deck.actions`.
-- `DENIED` when `remote_input` is off for the phone, or when the tile's `kind` is `"run_command"` and `commands` is off for the phone.
+- `DENIED` when `remote_input` is off for the phone, or when the tile's `kind` is `"run_command"` or it has `needs_commands`, and `commands` is off for the phone.
 - `NOT_FOUND` when no tile with ID `tile` exists in the PC's current Deck layout.
 - `INTERNAL` when the platform action fails on the PC.
 
-### 2.4 `pc.audio.set`
+### 2.4 `pc.audio.set` and `audio.pcm`
 
-Sets the PC's master speaker volume (`0..=100`) and/or mute state via Windows
-Core Audio (`IAudioEndpointVolume`), then pushes the updated `deck.state`.
+Sets the PC's master speaker volume (`0..=100`), mute state, and/or default
+audio output, then pushes the updated `deck.state`. Sentinel volume values
+`200` (`PHONE_SPEAKER_OFF`) and `201` (`PHONE_SPEAKER_ON`, with `muted`
+omitted) stop or start streaming the PC's loopback audio to the phone
+("Use phone as speaker").
 
 ```
 PcAudioSet = {
-  volume?: uint,            // 0..=100
+  volume?: uint,            // 0..=100, or 200 (stop phone speaker) / 201 (start phone speaker)
   muted?:  bool,
+  output?: text,            // an `id` from DeckState.output_devices: make it the default output
+  keys?:   bool,            // the phone's volume buttons asked for volume or muted (#643)
+}
+
+AudioPcmFrame = {
+  sample_rate: uint,        // 8000..=96000 Hz
+  channels:    uint,        // 1..=2
+  pcm:         bytes,       // signed 16-bit little-endian interleaved PCM (<= 64 KiB, multiple of 2 * channels)
 }
 ```
 
-At least one of `volume` or `muted` must be present.
+At least one of `volume`, `muted`, or `output` must be present. `output` follows
+the `AudioOutputDevice.id` rules (1..=256 UTF-8 bytes, no control characters).
+Windows sets it as the default for apps and system sounds (console and
+multimedia roles), Linux with `wpctl set-default` or `pactl set-default-sink`.
+A PC that doesn't know `output` sees an empty request and answers `BAD_MESSAGE`.
 
-Errors:
-- `BAD_MESSAGE` when both `volume` and `muted` are omitted or `volume > 100`.
+`keys` (left out when false) says the phone's volume buttons asked for the
+change, not a slider. A Windows PC then presses its own volume keys
+(`VK_VOLUME_UP`, `VK_VOLUME_DOWN`, `VK_VOLUME_MUTE`) toward the asked level,
+so Windows shows its volume pop-up, and sets the level directly when Windows
+takes no notice of them. Other PCs, and PCs from before it, set the level. It
+means nothing with the phone speaker values `200` and `201`.
+
+While phone speaker streaming is active, small PCM frames (`<= 960` bytes) are
+sent as QUIC datagrams (`[b"NLPA": 4B][sample_rate: u32 LE][channels: u8][0: u8][pcm]`),
+and larger frames fall back to `audio.pcm` on the control stream. The phone
+accepts incoming `audio.pcm` and `NLPA` frames only when its `media` toggle is
+enabled for the PC.
+
+Errors for `pc.audio.set`:
+- `BAD_MESSAGE` when `volume`, `muted`, and `output` are all omitted, `volume` is not in `0..=100 | 200 | 201`, or `output` is invalid.
 - `UNSUPPORTED` when the PC does not offer `pc.audio` or `deck.actions`.
-- `DENIED` when `remote_input` is off for the phone.
+- `DENIED` when both `pc_actions` and `remote_input` are off for the phone (for volume/mute), or when `media` is off for `volume = 201`.
 - `INTERNAL` when the audio endpoint update fails on the PC.
 
 ### 2.5 Action kinds, icons, and colors
@@ -132,5 +176,56 @@ Errors:
     - `"type_text"` (text snippet typed into the focused field)
     - `"launch_app"` (`.exe` or `.lnk` picked on the PC, launched via `ShellExecuteW` without arguments)
     - `"run_command"` (command written on the PC; requires the per-device `commands` toggle)
-- **Icons (`icon`):** `"play"`, `"pause"`, `"skip_next"`, `"skip_previous"`, `"volume_up"`, `"volume_down"`, `"volume_off"`, `"mic"`, `"mic_off"`, `"lock"`, `"desktop"`, `"switch_window"`, `"screenshot"`, `"shortcut"`, `"globe"`, `"text"`, `"app"`, `"terminal"`, `"sparkle"`, `"star"`.
+    - `"macro"` (1..=16 steps run in order, each one of the kinds above except `"macro"`, with a pause of up to 10 s after it and 30 s in all; the PC answers the press at once and runs the steps after; `needs_commands` when a step runs a command)
+    - `"toggle"` (on and off in turn, #640: one action turns it on, another turns it off, each one of the parameterized or plain kinds above except `"macro"`; a press runs the side for the tile's state and, when that ran, turns the tile over. The PC keeps which toggles are on across restarts and reports them in `deck.state` `toggles_on`, so a phone shows the tile lit while it's on; `needs_commands` when a side runs a command. A phone that doesn't know the kind drops the tile.)
+  - Power: `"restart_pc"`, `"shut_down_pc"`. A phone asks the user before it sends the press. Neither can be a macro step or a side of a toggle.
+- **Icons (`icon`):** `"play"`, `"pause"`, `"skip_next"`, `"skip_previous"`, `"volume_up"`, `"volume_down"`, `"volume_off"`, `"mic"`, `"mic_off"`, `"lock"`, `"desktop"`, `"switch_window"`, `"screenshot"`, `"shortcut"`, `"globe"`, `"text"`, `"app"`, `"terminal"`, `"sparkle"`, `"star"`, `"power"`, `"restart"`, `"bolt"`, `"toggle"`.
 - **Colors (`color`):** `"amber"`, `"coral"`, `"red"`, `"teal"`, `"green"`, `"blue"`, `"violet"`, `"slate"`.
+
+### 2.6 `pc.radio.set`
+
+Sent by a phone to a PC that offers `pc.radios` to turn its Wi-Fi and/or
+Bluetooth on or off (#636). Same permission as `pc.audio.set`: `pc_actions`
+or `remote_input` on for that phone, else `DENIED`.
+
+```
+PcRadioSet = {
+  wifi?:      bool,   // at least one of the two
+  bluetooth?: bool,
+}
+```
+
+The PC answers `ok` once the switch is made and sends `deck.state` with the
+new values; `INTERNAL` when the system refused (Windows' radio access, or
+NetworkManager's or BlueZ's policy on Linux). A phone asks before turning the
+PC's Wi-Fi off, since it may be how it reaches that PC.
+
+### 2.7 `deck.image`
+
+A tile can show a picture the user chose on the PC instead of its icon
+(#490). The layout names it by ID, and a phone asks for each picture it
+doesn't have:
+
+```
+DeckImageGet = {
+  id: text,                 // 32 lowercase hex digits
+}
+
+DeckImage = {               // the answer, t = "deck.image.data"
+  id:  text,
+  png: bytes,               // a PNG, at most 64 KiB and 256 x 256 pixels
+}
+```
+
+A picture's ID is the first 16 bytes of the SHA-256 of its PNG, in lowercase
+hex, so the same picture keeps its ID and a phone can keep it as long as a
+tile names it. A phone checks that the PNG it gets hashes to the ID it asked
+for and fits the limits; otherwise the tile keeps its icon. It drops the
+pictures the PC's newest layout no longer names.
+
+The PC answers only a phone it sends its layout to: `DENIED` when both
+`remote_input` and `pc_actions` are off for it, `NOT_FOUND` for an ID it
+doesn't have, `UNSUPPORTED` when it doesn't offer `deck.actions`, and
+`BAD_MESSAGE` for an ID that isn't 32 hex digits. A PC that doesn't know
+pictures never names one, and a phone that doesn't know them ignores the field
+and shows the icon.

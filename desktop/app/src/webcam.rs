@@ -17,9 +17,11 @@ use std::{
 };
 
 use nectarlink_core::{DeviceId, Error, NodeEvent, WebcamConfig, WebcamSink, WebcamStart};
-use nectarlink_vcam::{
-    DEFAULT_MAPPING_NAME, LOCAL_MAPPING_NAME, SharedFrameMapping, render_placeholder_bgrx,
-};
+#[cfg(not(windows))]
+use nectarlink_vcam::DEFAULT_MAPPING_NAME;
+#[cfg(windows)]
+use nectarlink_vcam::channel::CameraChannel;
+use nectarlink_vcam::{LOCAL_MAPPING_NAME, SharedFrameMapping, render_placeholder_bgrx};
 
 use crate::{
     bridge::{app::describe, native::ffi},
@@ -64,14 +66,34 @@ struct State {
     addon_busy: bool,
     vcam_handle: Option<VirtualCameraHandle>,
     mapping: Option<Arc<SharedFrameMapping>>,
-    /// Whether `mapping` is the camera's global one (else this session's).
+    /// Whether `mapping` is the camera's own (else this session's fallback).
     mapping_global: bool,
-    /// When joining the global one was last tried.
+    /// When joining the camera's mapping was last tried.
     global_tried: Option<std::time::Instant>,
+}
+
+/// Swaps the running virtual camera. On Windows each camera has its own
+/// channel, so a mapping joined for the previous one is let go.
+fn replace_camera(s: &mut State, handle: Option<VirtualCameraHandle>) {
+    s.vcam_handle = handle;
+    #[cfg(windows)]
+    if s.mapping_global {
+        s.mapping = None;
+        s.mapping_global = false;
+        s.global_tried = None;
+    }
+}
+
+/// The channel of the running Windows virtual camera, if any.
+#[cfg(windows)]
+fn camera_channel() -> Option<CameraChannel> {
+    state(|s| s.vcam_handle.as_ref().map(|handle| handle.channel().clone()))
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 static MIRROR: AtomicBool = AtomicBool::new(false);
+/// Torch on when the webcam starts with the back camera (#353).
+static TORCH: AtomicBool = AtomicBool::new(false);
 static CAMERA_FRONT: AtomicBool = AtomicBool::new(false);
 static HEIGHT: AtomicU32 = AtomicU32::new(720);
 /// Whether the phone's camera in use can stream 4K, as its last stream said
@@ -81,6 +103,8 @@ static PREVIEW_ACTIVE: AtomicBool = AtomicBool::new(false);
 struct PreviewRequests(AtomicU32);
 const HOME_PREVIEW: u32 = 1 << 0;
 const SETTINGS_PREVIEW: u32 = 1 << 1;
+/// The camera window (Discussion 941), which outlives the main window.
+const WINDOW_PREVIEW: u32 = 1 << 2;
 impl PreviewRequests {
     fn set(&self, bit: u32, requested: bool) -> bool {
         let mask = if requested {
@@ -90,8 +114,10 @@ impl PreviewRequests {
         };
         mask != 0
     }
-    fn clear(&self) {
-        self.0.store(0, Ordering::Release);
+    /// Drops the main window's pages' requests; returns whether the
+    /// camera window still wants pictures.
+    fn clear_pages(&self) -> bool {
+        self.0.fetch_and(WINDOW_PREVIEW, Ordering::AcqRel) & WINDOW_PREVIEW != 0
     }
 }
 static PREVIEW_DEMAND: PreviewRequests = PreviewRequests(AtomicU32::new(0));
@@ -168,6 +194,7 @@ pub fn set_resolution(res: &str) {
 /// camera session.
 pub fn init(settings: &Settings) {
     MIRROR.store(settings.webcam_mirror, Ordering::Relaxed);
+    TORCH.store(settings.webcam_torch, Ordering::Relaxed);
     CAMERA_FRONT.store(settings.webcam_camera.trim().eq_ignore_ascii_case("front"), Ordering::Relaxed);
     let h = normalize_height(settings.webcam_height);
     HEIGHT.store(h, Ordering::Relaxed);
@@ -177,7 +204,7 @@ pub fn init(settings: &Settings) {
         match VirtualCameraHandle::start() {
             Ok(handle) => Some(handle),
             Err(e) => {
-                tracing::warn!(error = %e, "can't start IMFVirtualCamera session");
+                tracing::warn!(error = %e, "can't start virtual camera session");
                 None
             }
         }
@@ -187,7 +214,7 @@ pub fn init(settings: &Settings) {
     state(|s| {
         s.preferred_phone = preferred;
         s.addon_registered = registered;
-        s.vcam_handle = vcam_handle;
+        replace_camera(s, vcam_handle);
     });
     if registered {
         refresh_idle_frame();
@@ -309,6 +336,35 @@ pub fn set_mirror(on: bool) {
     }
 }
 
+pub fn torch() -> bool {
+    TORCH.load(Ordering::Relaxed)
+}
+
+pub fn set_torch(on: bool) {
+    TORCH.store(on, Ordering::Relaxed);
+    #[cfg(not(test))]
+    {
+        save_settings(|s| s.webcam_torch = on);
+        core_host::host().hub.changed(Changes::WEBCAM);
+    }
+}
+
+/// A webcam session just started on `device`: the torch goes on with the
+/// back camera, if the user asked for that. Not on a stream that only
+/// changed size, so a torch turned off by hand stays off.
+fn torch_on_start(device: DeviceId) {
+    if !torch() || camera() != "back" {
+        return;
+    }
+    let Some(node) = core_host::node() else { return };
+    core_host::spawn(async move {
+        let on = nectarlink_core::PhoneToggleValue::Bool(true);
+        if let Err(error) = node.set_phone_toggle(device, "flashlight".into(), on).await {
+            tracing::info!(%error, "couldn't turn the webcam's torch on");
+        }
+    });
+}
+
 pub fn phase() -> Phase {
     state(|s| s.phase.clone())
 }
@@ -336,12 +392,18 @@ pub fn setup_addon() {
     core_host::host().hub.changed(Changes::WEBCAM);
     vcam::run_elevated(vcam::REGISTER_ARG, |_ok| {
         let registered = vcam::is_registered();
-        let handle = if registered { VirtualCameraHandle::start().ok() } else { None };
+        let handle = if registered {
+            VirtualCameraHandle::start()
+                .inspect_err(|e| tracing::warn!(error = %e, "can't start virtual camera session"))
+                .ok()
+        } else {
+            None
+        };
         state(|s| {
             s.addon_busy = false;
             s.addon_registered = registered;
             if handle.is_some() {
-                s.vcam_handle = handle;
+                replace_camera(s, handle);
             }
         });
         core_host::host().hub.changed(Changes::WEBCAM);
@@ -355,7 +417,7 @@ pub fn remove_addon() {
             return true;
         }
         s.addon_busy = true;
-        s.vcam_handle = None;
+        replace_camera(s, None);
         false
     });
     if already_busy {
@@ -377,24 +439,34 @@ fn phone_name_for(device: Option<DeviceId>) -> String {
     core_host::host().hub.read(|s| s.name_of(&id).unwrap_or_default())
 }
 
-/// The shared mapping to publish frames into: the camera's global one as soon
-/// as it exists (the camera creates it when an app first opens it, so look
-/// again every second until then), else this session's.
+/// Joins the camera's own frame mapping once it exists, trying at most once a
+/// second. On Windows that's the running camera's private channel, which its
+/// media source creates when an app first opens the camera.
+fn join_camera_mapping(s: &mut State) {
+    let due = s.global_tried.is_none_or(|at| at.elapsed() >= std::time::Duration::from_secs(1));
+    if s.mapping_global || !due {
+        return;
+    }
+    s.global_tried = Some(std::time::Instant::now());
+    #[cfg(windows)]
+    let joined = s
+        .vcam_handle
+        .as_ref()
+        .and_then(|handle| SharedFrameMapping::open_existing(&handle.channel().frame_name()).ok());
+    #[cfg(not(windows))]
+    let joined = SharedFrameMapping::open_or_create(DEFAULT_MAPPING_NAME).ok();
+    if let Some(mapping) = joined {
+        tracing::debug!("joined the virtual camera's frame mapping");
+        s.mapping = Some(Arc::new(mapping));
+        s.mapping_global = true;
+    }
+}
+
+/// The shared mapping to publish frames into: the camera's own as soon as it
+/// exists, else this session's.
 fn mapping() -> Option<Arc<SharedFrameMapping>> {
     state(|s| {
-        let due = s.global_tried.is_none_or(|at| at.elapsed() >= std::time::Duration::from_secs(1));
-        if !s.mapping_global && due {
-            s.global_tried = Some(std::time::Instant::now());
-            #[cfg(windows)]
-            let global_res = SharedFrameMapping::open_existing(DEFAULT_MAPPING_NAME);
-            #[cfg(not(windows))]
-            let global_res = SharedFrameMapping::open_or_create(DEFAULT_MAPPING_NAME);
-            if let Ok(global) = global_res {
-                tracing::debug!("joined the virtual camera's frame mapping");
-                s.mapping = Some(Arc::new(global));
-                s.mapping_global = true;
-            }
-        }
+        join_camera_mapping(s);
         if s.mapping.is_none() {
             s.mapping = SharedFrameMapping::open_or_create(LOCAL_MAPPING_NAME).ok().map(Arc::new);
         }
@@ -402,23 +474,11 @@ fn mapping() -> Option<Arc<SharedFrameMapping>> {
     })
 }
 
-/// Updates the camera's global mapping (if a camera client has opened it)
+/// Updates the camera's own mapping (if a camera client has opened it)
 /// without allocating the 33 MB local fallback mapping while idle.
 fn idle_mapping() -> Option<Arc<SharedFrameMapping>> {
     state(|s| {
-        let due = s.global_tried.is_none_or(|at| at.elapsed() >= std::time::Duration::from_secs(1));
-        if !s.mapping_global && due {
-            s.global_tried = Some(std::time::Instant::now());
-            #[cfg(windows)]
-            let global_res = SharedFrameMapping::open_existing(DEFAULT_MAPPING_NAME);
-            #[cfg(not(windows))]
-            let global_res = SharedFrameMapping::open_or_create(DEFAULT_MAPPING_NAME);
-            if let Ok(global) = global_res {
-                tracing::debug!("joined the virtual camera's frame mapping");
-                s.mapping = Some(Arc::new(global));
-                s.mapping_global = true;
-            }
-        }
+        join_camera_mapping(s);
         s.mapping.clone()
     })
 }
@@ -435,6 +495,12 @@ fn refresh_idle_frame() {
     if let Some(mapping) = idle_mapping() {
         mapping.set_idle(&name);
     }
+    #[cfg(target_os = "macos")]
+    state(|s| {
+        if let Some(ref handle) = s.vcam_handle {
+            handle.set_idle(&name);
+        }
+    });
     if PREVIEW_ACTIVE.load(Ordering::Relaxed) {
         let (w, h) = (640u32, 360u32);
         let mut bgrx = vec![0u8; (w * h * 4) as usize];
@@ -449,6 +515,7 @@ pub fn set_preview_visible(owner: &str, active: bool) {
     let bit = match owner {
         "home" => HOME_PREVIEW,
         "settings" => SETTINGS_PREVIEW,
+        "window" => WINDOW_PREVIEW,
         _ => return,
     };
     set_preview_demand(bit, active);
@@ -468,10 +535,10 @@ fn set_preview_demand(bit: u32, requested: bool) {
 }
 
 /// Releases the idle preview image and any local-only shared mapping when the
-/// main window closes to the tray.
+/// main window closes to the tray. An open camera window keeps its pictures.
 pub fn release_idle_resources() {
-    PREVIEW_DEMAND.clear();
-    PREVIEW_ACTIVE.store(false, Ordering::Release);
+    let window_wants = PREVIEW_DEMAND.clear_pages();
+    PREVIEW_ACTIVE.store(window_wants, Ordering::Release);
     let is_streaming = state(|s| {
         let streaming = matches!(s.phase, Phase::Streaming { .. });
         if !streaming && !s.mapping_global {
@@ -479,7 +546,7 @@ pub fn release_idle_resources() {
         }
         streaming
     });
-    if !is_streaming {
+    if !is_streaming && !window_wants {
         ffi::video_clear(PREVIEW_STREAM);
     }
 }
@@ -648,6 +715,11 @@ impl WebcamSink for Sink {
     fn config(&self, config: WebcamConfig) {
         follow_stream(config.width, config.height);
         UHD.store(config.max_height >= 2160, Ordering::Relaxed);
+        let starting =
+            state(|s| !matches!(s.phase, Phase::Streaming { device, .. } if device == self.device));
+        if starting {
+            torch_on_start(self.device);
+        }
         state(|s| {
             s.preferred_phone = Some(self.device);
             s.phase = Phase::Streaming {
@@ -700,18 +772,19 @@ fn mirror_bgrx_in_place(bgrx: &mut [u8], width: u32, height: u32) {
 }
 
 #[cfg(windows)]
+static HEVC_SUPPORTED: OnceLock<bool> = OnceLock::new();
+
+#[cfg(windows)]
 pub fn supports_hevc() -> bool {
-    static SUPPORTED: OnceLock<bool> = OnceLock::new();
-    *SUPPORTED.get_or_init(|| match Decoder::new_gpu("h265") {
-        Ok(decoder) => {
-            let supported = decoder.on_gpu();
-            tracing::info!(supported, "HEVC decoder probe");
-            supported
-        }
-        Err(error) => {
-            tracing::info!(%error, "HEVC decoder unavailable");
-            false
-        }
+    HEVC_SUPPORTED.get().copied().unwrap_or(false)
+}
+
+#[cfg(windows)]
+pub fn probe_hevc() -> bool {
+    *HEVC_SUPPORTED.get_or_init(|| {
+        let supported = crate::win::h264::Decoder::supports_hardware("h265");
+        tracing::info!(supported, "HEVC decoder probe");
+        supported
     })
 }
 
@@ -721,7 +794,9 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
         Err(e) => {
             tracing::error!(error = %e, "no H.264 decoder for webcam");
             state(|s| {
-                s.phase = Phase::Ended { reason: "This PC can't decode the phone's camera video.".into() };
+                s.phase = Phase::Ended {
+                    reason: crate::i18n::tr!("Webcam", "This PC can't decode the phone's camera video."),
+                };
             });
             refresh_idle_frame();
             core_host::host().hub.changed(Changes::WEBCAM);
@@ -741,6 +816,10 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
     let mut last_mapping_check = Instant::now();
     #[cfg(windows)]
     let mut gpu_publisher = nectarlink_vcam::gpu::GpuPublisher::new();
+    #[cfg(windows)]
+    gpu_publisher.set_channel(camera_channel());
+    #[cfg(windows)]
+    let mut last_channel_check = Instant::now();
     #[cfg(windows)]
     let mut shared_transport = false;
 
@@ -795,6 +874,12 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
                     let preview = PREVIEW_ACTIVE.load(Ordering::Relaxed);
                     #[cfg(not(windows))]
                     let published = false;
+                    // Follow the camera if it's set up or removed mid-stream.
+                    #[cfg(windows)]
+                    if last_channel_check.elapsed() >= Duration::from_secs(1) {
+                        gpu_publisher.set_channel(camera_channel());
+                        last_channel_check = Instant::now();
+                    }
                     #[cfg(windows)]
                     let published = if !flip {
                         match picture.gpu_surface() {
@@ -842,13 +927,23 @@ fn decode(device: DeviceId, items: &Receiver<Item>, waiting: &AtomicUsize) {
                     if flip {
                         mirror_bgrx_in_place(&mut bgrx, src_w, src_h);
                     }
-                    if local_mapping.is_none() && last_mapping_check.elapsed() >= Duration::from_secs(1) {
+                    // Look again each second: the camera's own mapping appears
+                    // once an app opens the camera, and a new camera has a new one.
+                    if last_mapping_check.elapsed() >= Duration::from_secs(1) {
                         local_mapping = mapping();
                         last_mapping_check = Instant::now();
                     }
                     if !published && let Some(ref map) = local_mapping {
                         // Already flipped in place if `flip` is true, so pass `false` here.
                         map.write_frame(&phone_name, src_w, src_h, time_us, &bgrx, false);
+                    }
+                    #[cfg(target_os = "macos")]
+                    if !published {
+                        state(|s| {
+                            if let Some(ref handle) = s.vcam_handle {
+                                handle.write_frame(&phone_name, src_w, src_h, time_us, &bgrx, false);
+                            }
+                        });
                     }
                     // Publish the CPU fallback before deselecting the previous
                     // GPU frame so a transport switch cannot expose an idle gap.
@@ -888,8 +983,22 @@ mod tests {
         assert!(requests.set(HOME_PREVIEW, false));
         assert!(!requests.set(SETTINGS_PREVIEW, false));
         assert!(requests.set(HOME_PREVIEW, true));
-        requests.clear();
+        assert!(!requests.clear_pages());
         assert!(!requests.set(SETTINGS_PREVIEW, false));
+    }
+
+    #[test]
+    fn the_camera_window_keeps_its_pictures_when_the_main_window_closes() {
+        let requests = PreviewRequests(AtomicU32::new(0));
+        assert!(requests.set(HOME_PREVIEW, true));
+        assert!(requests.set(WINDOW_PREVIEW, true));
+        assert!(requests.clear_pages());
+        // Home's request went with the main window; the window's stays.
+        assert!(!requests.set(WINDOW_PREVIEW, false));
+        assert!(requests.set(SETTINGS_PREVIEW, true));
+        assert!(requests.set(WINDOW_PREVIEW, true));
+        assert!(requests.set(SETTINGS_PREVIEW, false));
+        assert!(!requests.set(WINDOW_PREVIEW, false));
     }
 
     #[test]

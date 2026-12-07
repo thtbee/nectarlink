@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma Singleton
+import QtQuick
+
+// Stands in for the Rust NotificationList in QML tests.
+QtObject {
+    property int count: 0
+    property int alertCount: 0
+    property int alertRevision: 0
+    property string latestApp: ""
+    property string latestTitle: ""
+    property string latestIcon: ""
+    property string undoLabel: ""
+    property bool historyEnabled: false
+    property string apps: "[]"
+    property string search: ""
+
+    property var dismissCalls: []
+    property var dismissGroupCalls: []
+    property var dismissAllCalls: []
+    property var copyTextCalls: []
+    property var copyCodeCalls: []
+    property var replyCalls: []
+    property var runActionCalls: []
+    property var toggleGroupCalls: []
+    property int undoDismissCount: 0
+    property int clearUndoCount: 0
+    property var appRules: ({})
+    property var removeAppCalls: []
+    property var markSeenCalls: []
+
+    function reset() {
+        count = 0
+        alertCount = 0
+        alertRevision = 0
+        latestApp = ""
+        latestTitle = ""
+        latestIcon = ""
+        undoLabel = ""
+        dismissCalls = []
+        dismissGroupCalls = []
+        dismissAllCalls = []
+        copyTextCalls = []
+        copyCodeCalls = []
+        replyCalls = []
+        runActionCalls = []
+        toggleGroupCalls = []
+        undoDismissCount = 0
+        clearUndoCount = 0
+        appRules = ({})
+        removeAppCalls = []
+        markSeenCalls = []
+    }
+
+    function countFor(device) { return count }
+    function dismiss(device, key) { dismissCalls = dismissCalls.concat([{ device: device, key: key }]) }
+    function dismissGroup(device, app) { dismissGroupCalls = dismissGroupCalls.concat([{ device: device, app: app }]) }
+    function dismissAll(device) { dismissAllCalls = dismissAllCalls.concat([device]) }
+    function toggleGroup(app) { toggleGroupCalls = toggleGroupCalls.concat([app]) }
+    function undoDismiss() { undoDismissCount += 1; undoLabel = "" }
+    function clearUndo() { clearUndoCount += 1; undoLabel = "" }
+    function runAction(device, key, action) { runActionCalls = runActionCalls.concat([{ device: device, key: key, action: action }]) }
+    function reply(device, key, action, text) { replyCalls = replyCalls.concat([{ device: device, key: key, action: action, text: text }]) }
+    function copyCode(code) { copyCodeCalls = copyCodeCalls.concat([code]) }
+    function copyText(title, text) { copyTextCalls = copyTextCalls.concat([{ title: title, text: text }]) }
+    function appRule(app) { return appRules[app] || "show" }
+    function setAppRule(app, rule) {
+        const next = Object.assign({}, appRules)
+        next[app] = rule
+        appRules = next
+    }
+    function markSeen(device, key) { markSeenCalls = markSeenCalls.concat([{ device: device, key: key }]) }
+    function removeApp(app) { removeAppCalls = removeAppCalls.concat([app]) }
+}

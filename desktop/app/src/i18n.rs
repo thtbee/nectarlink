@@ -9,8 +9,22 @@ use std::path::{Path, PathBuf};
 
 /// Languages the app speaks, as Settings offers them: a locale name ("" for
 /// the system's) and how the language calls itself.
-pub const LANGUAGES: &[(&str, &str)] =
-    &[("", ""), ("en", "English"), ("de", "Deutsch"), ("zh_CN", "简体中文"), ("tr", "Türkçe")];
+pub const LANGUAGES: &[(&str, &str)] = &[
+    ("", ""),
+    ("en", "English"),
+    ("de", "Deutsch"),
+    ("ja", "日本語"),
+    ("zh_CN", "简体中文"),
+    ("zh_TW", "繁體中文"),
+    ("tr", "Türkçe"),
+    ("pt_BR", "Português (Brasil)"),
+    ("vi", "Tiếng Việt"),
+    ("es", "Español"),
+    ("ru", "Русский"),
+    ("pl", "Polski"),
+    ("uk", "Українська"),
+    ("id", "Bahasa Indonesia"),
+];
 
 /// [`LANGUAGES`] without the system's, as JSON for Settings: `[{ code, name }]`.
 pub fn languages_json() -> String {
@@ -41,6 +55,13 @@ fn select_translation_dir(exe_dir: &Path) -> PathBuf {
     if has_qm_files(exe_dir) {
         return exe_dir.to_path_buf();
     }
+    // In an app bundle they're in Contents/Resources, next to Contents/MacOS.
+    #[cfg(target_os = "macos")]
+    if let Some(resources) = exe_dir.parent().map(|contents| contents.join("Resources"))
+        && has_qm_files(&resources)
+    {
+        return resources;
+    }
     #[cfg(target_os = "linux")]
     {
         if let Some(rel_share) = exe_dir.parent().map(|p| p.join("share").join("nectarlink"))
@@ -56,14 +77,65 @@ fn select_translation_dir(exe_dir: &Path) -> PathBuf {
     exe_dir.to_path_buf()
 }
 
+/// The language the app shows for the setting `language` ("" for the
+/// system's): the setting itself when the app speaks it, else the first of
+/// the system's languages the app speaks.
+pub fn effective(language: &str) -> String {
+    if is_known(language) && !language.is_empty() {
+        return language.to_owned();
+    }
+    // Qt goes down the whole list for a file, and English has none, so with English
+    // first and German second it took German (#280). This stops at English.
+    system_language(&crate::bridge::native::ffi::system_ui_languages()).to_owned()
+}
+
 /// Uses `language` ("" for the system's) from now on, retranslating the
-/// open windows. Call on the Qt thread, after the `QGuiApplication` exists.
-pub fn install(language: &str) {
-    let language = if is_known(language) { language } else { "" };
-    let Some(exe) = exe_dir() else { return };
-    let dir = select_translation_dir(&exe);
-    let installed = crate::bridge::native::ffi::install_translator(&dir.to_string_lossy(), language);
-    tracing::debug!(language, dir = %dir.display(), installed, "translator");
+/// open windows, and returns the language that is (see `effective`). Call
+/// on the Qt thread, after the `QGuiApplication` exists.
+pub fn install(chosen: &str) -> String {
+    let language = effective(chosen);
+    let language = language.as_str();
+    tracing::info!(chosen, language, "app language");
+    if let Some(exe) = exe_dir() {
+        let dir = select_translation_dir(&exe);
+        let installed = crate::bridge::native::ffi::install_translator(&dir.to_string_lossy(), language);
+        tracing::debug!(language, dir = %dir.display(), installed, "translator");
+    }
+    language.to_owned()
+}
+
+/// The language to use when following the system: the first of the user's
+/// languages the app speaks, English included, from tags like `de-DE` or `zh-Hans-CN`.
+fn system_language(preferred: &[String]) -> &'static str {
+    for tag in preferred {
+        let tag = tag.replace('_', "-").to_ascii_lowercase();
+        let mut parts = tag.split('-');
+        let base = parts.next().unwrap_or_default();
+        let rest: Vec<&str> = parts.collect();
+        let code = match base {
+            "en" => "en",
+            "de" => "de",
+            "es" => "es",
+            "ja" => "ja",
+            "pl" => "pl",
+            "uk" => "uk",
+            "ru" => "ru",
+            "tr" => "tr",
+            "vi" => "vi",
+            // "in" is the old code for Indonesian, which Java and Android still report.
+            "id" | "in" => "id",
+            "pt" if rest.contains(&"br") => "pt_BR",
+            "zh" if rest.contains(&"hans") || rest.contains(&"cn") || rest.contains(&"sg") => "zh_CN",
+            // Traditional: Taiwan, Hong Kong, Macau, or written as Hant.
+            "zh" if rest.iter().any(|r| matches!(*r, "hant" | "tw" | "hk" | "mo")) => "zh_TW",
+            "zh" if rest.is_empty() => "zh_CN",
+            _ => continue,
+        };
+        if is_known(code) {
+            return code;
+        }
+    }
+    "en"
 }
 
 /// `text` (from `context`) in the app's language. Use [`tr!`], which also
@@ -128,9 +200,77 @@ pub fn session_title(kind: nectarlink_core::SessionKind) -> String {
     }
 }
 
+/// Languages written in Chinese or Japanese characters, which Windows' own
+/// text drawing shows more crisply than Qt's.
+fn uses_native_text(language: &str) -> bool {
+    language.starts_with("zh") || language.starts_with("ja")
+}
+
+/// Whether text is drawn by the system's renderer (hinted to whole pixels)
+/// rather than Qt's, for the Text setting `choice` (#785) with the app in
+/// `language` on `os` (`std::env::consts::OS`). Automatic keeps what the app
+/// always did: Qt's own drawing doesn't snap to pixels the way Windows does,
+/// which shows most on small Chinese and Japanese characters (#460). macOS
+/// has no choice: Qt's drawing there already is the system's look.
+pub fn native_text(choice: &str, language: &str, os: &str) -> bool {
+    match choice {
+        "sharp" => os != "macos",
+        "smooth" => false,
+        _ => os == "windows" && uses_native_text(language),
+    }
+}
+
+/// [`native_text`] on this OS.
+pub fn native_text_here(choice: &str, language: &str) -> bool {
+    native_text(choice, language, std::env::consts::OS)
+}
+
+/// Makes `choice` (see [`native_text`]) the text drawing for windows and
+/// items made from now on. Items that bind `Theme.textRenderType` follow at
+/// once; this covers the rest. Call on the Qt thread.
+pub fn apply_text_rendering(choice: &str, language: &str) {
+    crate::bridge::native::ffi::set_text_render_type(native_text_here(choice, language));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chinese_and_japanese_use_the_system_text_drawing() {
+        for language in ["zh_CN", "zh_TW", "ja"] {
+            assert!(uses_native_text(language), "{language}");
+        }
+        for language in ["", "en", "de", "ru", "vi", "pt_BR"] {
+            assert!(!uses_native_text(language), "{language}");
+        }
+    }
+
+    #[test]
+    fn automatic_text_drawing_is_sharp_only_for_chinese_and_japanese_on_windows() {
+        assert!(native_text("auto", "zh_CN", "windows"));
+        assert!(native_text("auto", "zh_TW", "windows"));
+        assert!(native_text("auto", "ja", "windows"));
+        assert!(!native_text("auto", "de", "windows"));
+        assert!(!native_text("auto", "en", "windows"));
+        assert!(!native_text("auto", "zh_CN", "linux"));
+        assert!(!native_text("auto", "ja", "macos"));
+        // A value from a newer build reads as Automatic.
+        assert!(native_text("bogus", "zh_CN", "windows"));
+        assert!(!native_text("bogus", "en", "windows"));
+    }
+
+    #[test]
+    fn sharp_and_smooth_override_the_language() {
+        for language in ["en", "zh_CN", "ja", "ru"] {
+            assert!(native_text("sharp", language, "windows"), "{language}");
+            assert!(native_text("sharp", language, "linux"), "{language}");
+            assert!(!native_text("sharp", language, "macos"), "{language}");
+            for os in ["windows", "linux", "macos"] {
+                assert!(!native_text("smooth", language, os), "{language} on {os}");
+            }
+        }
+    }
 
     #[test]
     fn placeholders_fill_in_any_order() {
@@ -150,8 +290,48 @@ mod tests {
     }
 
     #[test]
+    fn following_the_system_stops_at_the_first_language_it_speaks() {
+        let list = |tags: &[&str]| tags.iter().map(|t| (*t).to_owned()).collect::<Vec<_>>();
+        // English first: English, even with German further down (#280).
+        assert_eq!(system_language(&list(&["en-US", "de-DE"])), "en");
+        assert_eq!(system_language(&list(&["en-IN", "hi-IN", "de"])), "en");
+        assert_eq!(system_language(&list(&["de-DE", "en-US"])), "de");
+        assert_eq!(system_language(&list(&["es-ES", "en-US"])), "es");
+        assert_eq!(system_language(&list(&["es-MX"])), "es");
+        // One it doesn't speak first: the next one it does.
+        assert_eq!(system_language(&list(&["fr-FR", "tr-TR"])), "tr");
+        assert_eq!(system_language(&list(&["ja-JP", "en-US"])), "ja");
+        assert_eq!(system_language(&list(&["ja"])), "ja");
+        assert_eq!(system_language(&list(&["ru-RU", "en-US"])), "ru");
+        assert_eq!(system_language(&list(&["vi-VN"])), "vi");
+        assert_eq!(system_language(&list(&["pl-PL"])), "pl");
+        assert_eq!(system_language(&list(&["pl"])), "pl");
+        assert_eq!(system_language(&list(&["uk-UA", "en-US"])), "uk");
+        assert_eq!(system_language(&list(&["id-ID"])), "id");
+        assert_eq!(system_language(&list(&["in-ID", "en-US"])), "id");
+        assert_eq!(system_language(&list(&["zh-Hans-CN"])), "zh_CN");
+        assert_eq!(system_language(&list(&["zh-Hant-TW", "en"])), "zh_TW");
+        assert_eq!(system_language(&list(&["zh-HK"])), "zh_TW");
+        assert_eq!(system_language(&list(&["zh-TW"])), "zh_TW");
+        assert_eq!(system_language(&list(&["zh-Hans-HK"])), "zh_CN", "written Simplified wins");
+        assert_eq!(system_language(&list(&["pt-BR"])), "pt_BR");
+        assert_eq!(system_language(&list(&["pt-PT", "en-GB"])), "en");
+        assert_eq!(system_language(&list(&["fr-FR"])), "en");
+        assert_eq!(system_language(&[]), "en");
+    }
+
+    #[test]
     fn only_offered_languages_are_kept() {
-        assert!(is_known("") && is_known("zh_CN") && is_known("de") && is_known("en") && is_known("tr"));
+        assert!(
+            is_known("")
+                && is_known("zh_CN")
+                && is_known("zh_TW")
+                && is_known("de")
+                && is_known("en")
+                && is_known("ja")
+                && is_known("tr")
+                && is_known("pt_BR")
+        );
         let listed: Vec<serde_json::Value> = serde_json::from_str(&languages_json()).unwrap();
         assert_eq!(listed[0], serde_json::json!({ "code": "en", "name": "English" }));
         assert!(listed.iter().all(|l| l["code"] != ""), "the system's isn't a choice in the list");

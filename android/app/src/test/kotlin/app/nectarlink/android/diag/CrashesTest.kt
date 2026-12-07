@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.diag
+
+import android.app.ActivityManager.RunningAppProcessInfo
+import android.app.ApplicationExitInfo
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CrashesTest {
+    @Test
+    fun signaturesMatchTheCores() {
+        // nectarlink_core::diag::crash::signature(&["exception", "app.nectarlink.android.Foo.bar",
+        // "java.lang.IllegalStateException"]), so a phone's records group with the core's.
+        assertEquals(
+            "b3af6c6e31db",
+            Crashes.signature("exception", "app.nectarlink.android.Foo.bar", "java.lang.IllegalStateException"),
+        )
+    }
+
+    @Test
+    fun anExceptionKeepsWhereAndWhatButNotItsMessage() {
+        val error = IllegalStateException("can't send to Mum: 0712345678")
+        error.stackTrace = arrayOf(
+            StackTraceElement("java.util.ArrayList", "get", "ArrayList.java", 10),
+            StackTraceElement("app.nectarlink.android.sms.Sender", "send", "Sender.kt", 42),
+            StackTraceElement("app.nectarlink.android.sms.Queue", "drain", "Queue.kt", 7),
+        )
+        val record = Crashes.exceptionRecord(error, "main", "0.1.6", 100)
+        assertEquals("exception", record.kind)
+        assertEquals("app.nectarlink.android.sms.Sender.send < app.nectarlink.android.sms.Queue.drain", record.location)
+        assertEquals("java.lang.IllegalStateException", record.message)
+        assertFalse(record.toString().contains("0712"))
+    }
+
+    @Test
+    fun theSameBugKeepsItsSignatureWhenLinesMove() {
+        fun crashAt(line: Int) = IllegalStateException().apply {
+            stackTrace = arrayOf(StackTraceElement("app.nectarlink.android.X", "y", "X.kt", line))
+        }
+        assertEquals(
+            Crashes.exceptionRecord(crashAt(10), null, "0.1.6", 1).sig,
+            Crashes.exceptionRecord(crashAt(99), null, "0.1.7", 2).sig,
+        )
+    }
+
+    @Test
+    fun framesKeepTheirLinesAndTheRootCauseOutsideOurCode() {
+        // As #907 looked: a lazy list's repeated key, thrown in Compose under one of our lambdas.
+        val root = IllegalArgumentException("Key \"pc/desk/vlc\" was already used.")
+        root.stackTrace = arrayOf(
+            StackTraceElement("androidx.compose.ui.layout.LayoutNodeSubcompositionsState", "subcompose", "L.kt", 1499),
+            StackTraceElement("androidx.compose.foundation.lazy.layout.LazyLayoutKt", "measure", "L.kt", 2017),
+            StackTraceElement("androidx.compose.runtime.Recomposer", "run", "R.kt", 3),
+            StackTraceElement("java.lang.reflect.Method", "invoke", null, -2),
+        )
+        val error = RuntimeException(root)
+        error.stackTrace = arrayOf(
+            StackTraceElement("app.nectarlink.android.ui.WhatsNewKt\$\$ExternalSyntheticLambda6", "invoke", "W.kt", 2020),
+            StackTraceElement("app.nectarlink.android.core.Core\$remoteKey\$1", "invokeSuspend", "C.kt", 77),
+        )
+        val record = Crashes.exceptionRecord(error, "main", "0.1.6", 100, build = 10_617)
+        assertEquals(
+            "app.nectarlink.android.ui.WhatsNewKt\$\$ExternalSyntheticLambda6.invoke:2020 < " +
+                "app.nectarlink.android.core.Core\$remoteKey\$1.invokeSuspend:77",
+            record.frames,
+        )
+        assertEquals(
+            "androidx.compose.ui.layout.LayoutNodeSubcompositionsState.subcompose:1499 < " +
+                "androidx.compose.foundation.lazy.layout.LazyLayoutKt.measure:2017 < " +
+                "androidx.compose.runtime.Recomposer.run:3",
+            record.cause,
+        )
+        assertEquals(10_617L, record.build)
+        assertFalse(record.toString().contains("vlc"))
+        // The extra fields leave the signature as it was, so earlier reports still group.
+        val plain = Crashes.Record(record.kind, record.location, record.message, record.thread, record.version, record.at)
+        assertEquals(plain.sig, record.sig)
+    }
+
+    @Test
+    fun framesWithoutALineSayOnlyWhere() {
+        val frames = listOf(StackTraceElement("java.lang.Thread", "run", null, -2))
+        assertEquals("java.lang.Thread.run", Crashes.framesWithLines(frames))
+        assertEquals(null, Crashes.framesWithLines(emptyList()))
+    }
+
+    @Test
+    fun framesStopAtWholeFramesWithinTheLimit() {
+        val long = "app.nectarlink.android." + "x".repeat(60)
+        val frames = (1..3).map { StackTraceElement(long, "m", "X.kt", it) }
+        assertEquals("$long.m:1 < $long.m:2", Crashes.framesWithLines(frames))
+    }
+
+    @Test
+    fun aRecordFileCarriesTheNewFieldsAndReadsAsBefore() {
+        val dir = java.nio.file.Files.createTempDirectory("crashes").toFile()
+        try {
+            val error = IllegalStateException().apply {
+                stackTrace = arrayOf(StackTraceElement("app.nectarlink.android.X", "y", "X.kt", 12))
+            }
+            val record = Crashes.exceptionRecord(error, "main", "0.1.7", 100, build = 10_700)
+            Crashes.save(dir, record)
+            val json = org.json.JSONObject(dir.listFiles()!!.single().readText())
+            assertEquals(record.sig, json.getString("sig"))
+            assertEquals("app.nectarlink.android.X.y", json.getString("location"))
+            assertEquals("app.nectarlink.android.X.y:12", json.getString("frames"))
+            assertEquals("app.nectarlink.android.X.y:12", json.getString("cause"))
+            assertEquals(10_700L, json.getLong("build"))
+            assertFalse(json.has("memory"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aCauseIsNamedToo() {
+        val error = RuntimeException(IllegalArgumentException("x"))
+        error.stackTrace = arrayOf(StackTraceElement("app.nectarlink.android.X", "y", "X.kt", 1))
+        assertEquals(
+            "java.lang.RuntimeException from java.lang.IllegalArgumentException",
+            Crashes.exceptionRecord(error, null, "0.1.6", 1).message,
+        )
+    }
+
+    @Test
+    fun androidsExitReasonsMapToCrashesAndBackgroundKills() {
+        val background = RunningAppProcessInfo.IMPORTANCE_CACHED
+        val onScreen = RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        assertEquals(Crashes.Outcome.Counted, Crashes.outcome(ApplicationExitInfo.REASON_CRASH, onScreen, 0))
+        assertEquals(
+            Crashes.Outcome.Crash("native", "<native>", "signal 11"),
+            Crashes.outcome(ApplicationExitInfo.REASON_CRASH_NATIVE, onScreen, 11),
+        )
+        assertEquals(
+            Crashes.Outcome.Crash("anr", "<main>", "not responding"),
+            Crashes.outcome(ApplicationExitInfo.REASON_ANR, onScreen, 0),
+        )
+        assertEquals(Crashes.Outcome.BackgroundKill, Crashes.outcome(ApplicationExitInfo.REASON_LOW_MEMORY, background, 0))
+        assertEquals(Crashes.Outcome.BackgroundKill, Crashes.outcome(ApplicationExitInfo.REASON_OTHER, background, 0))
+        // Ended while on screen or as a foreground service: not a battery saver.
+        assertEquals(Crashes.Outcome.Nothing, Crashes.outcome(ApplicationExitInfo.REASON_LOW_MEMORY, onScreen, 0))
+        assertEquals(Crashes.Outcome.Nothing, Crashes.outcome(ApplicationExitInfo.REASON_USER_REQUESTED, background, 0))
+    }
+
+    private class SystemGone : RuntimeException()
+
+    @Test
+    fun a_crash_from_androids_system_dying_is_not_kept() {
+        val dead = SystemGone::class.java.name
+        // As the phone wraps it: a RuntimeException caused by the system's death.
+        assertTrue(Crashes.systemDying(RuntimeException(SystemGone()), dead))
+        assertTrue(Crashes.systemDying(SystemGone(), dead))
+        assertFalse(Crashes.systemDying(RuntimeException(IllegalStateException()), dead))
+        assertFalse(Crashes.systemDying(IllegalStateException("android.os.DeadSystemException")))
+    }
+
+    @Test
+    fun memoryFactsAreWholeMegabytesAndLeaveOutWhatCouldntBeRead() {
+        val mb = 1024L * 1024L
+        assertEquals(
+            "max 256 MB, total 256 MB, free 0 MB, native 88 MB, binder proxies 6012, threads 143",
+            Crashes.memoryFacts(256 * mb, 256 * mb, mb - 1, 88 * mb + 5, 6012, 143),
+        )
+        // A ROM that throws from the binder count, and no thread group.
+        assertEquals(
+            "max 512 MB, total 300 MB, free 12 MB, native 40 MB",
+            Crashes.memoryFacts(512 * mb, 300 * mb, 12 * mb, 40 * mb, -1, -1),
+        )
+        assertEquals("", Crashes.memoryFacts(-1, -1, -1, -1, -1, -1))
+    }
+
+    @Test
+    fun memoryNowReadsWhatItCanAndNeverThrows() {
+        // Android's Debug isn't there in a unit test: those facts are left out, the rest stay.
+        val facts = Crashes.memoryNow()!!
+        assertTrue(facts, facts.startsWith("max "))
+        assertTrue(facts, facts.contains("threads "))
+        // Names and numbers, nothing else.
+        assertTrue(facts, Regex("[a-z ]+ \\d+( MB)?(, [a-z ]+ \\d+( MB)?)*").matches(facts))
+    }
+
+    @Test
+    fun runningOutOfMemoryIsFoundAsACauseToo() {
+        assertTrue(Crashes.outOfMemory(OutOfMemoryError()))
+        assertTrue(Crashes.outOfMemory(RuntimeException(IllegalStateException(OutOfMemoryError()))))
+        assertFalse(Crashes.outOfMemory(StackOverflowError()))
+        assertFalse(Crashes.outOfMemory(IllegalStateException("java.lang.OutOfMemoryError")))
+    }
+
+    @Test
+    fun anOutOfMemoryRecordCarriesItsMemoryOutsideTheSignature() {
+        val dir = java.nio.file.Files.createTempDirectory("crashes").toFile()
+        try {
+            val error = OutOfMemoryError("Failed to allocate a 24 byte allocation").apply {
+                stackTrace = arrayOf(
+                    StackTraceElement("android.os.BinderProxy", "getInstance", "BinderProxy.java", 1),
+                    StackTraceElement("app.nectarlink.android.X", "y", "X.kt", 12),
+                )
+            }
+            val plain = Crashes.exceptionRecord(error, "main", "0.1.7", 100)
+            val record = plain.copy(memory = "max 256 MB, free 0 MB, binder proxies 6012")
+            assertEquals(plain.sig, record.sig)
+            Crashes.save(dir, record)
+            val json = org.json.JSONObject(dir.listFiles()!!.single().readText())
+            assertEquals("max 256 MB, free 0 MB, binder proxies 6012", json.getString("memory"))
+            assertEquals("java.lang.OutOfMemoryError", json.getString("message"))
+            assertFalse(json.toString().contains("24 byte"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+}

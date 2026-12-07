@@ -8,6 +8,7 @@
 
 use std::{
     collections::{HashMap, HashSet},
+    path::Path,
     sync::{Mutex, OnceLock, mpsc},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -22,8 +23,14 @@ use windows::{
     },
     Media::MediaPlaybackType,
     Storage::Streams::DataReader,
-    Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx},
-    core::HSTRING,
+    Win32::{
+        System::Com::{CLSCTX_LOCAL_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx},
+        UI::{
+            Shell::{AO_NONE, ApplicationActivationManager, IApplicationActivationManager},
+            WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow},
+        },
+    },
+    core::{HSTRING, PCWSTR},
 };
 
 use super::toast::AUMID;
@@ -35,13 +42,115 @@ const SETTLE: Duration = Duration::from_millis(50);
 const MAX_SETTLE: Duration = Duration::from_millis(150);
 /// Windows' clock starts in 1601; Unix time in 1970.
 const WINDOWS_TO_UNIX_SECS: i64 = 11_644_473_600;
+const MAX_ID_BYTES: usize = 256;
 
 type OnChange = Box<dyn Fn(Vec<MediaPlayer>) + Send + Sync>;
 
 static MANAGER: OnceLock<GlobalSystemMediaTransportControlsSessionManager> = OnceLock::new();
+static SESSIONS: Mutex<Option<SessionIds<GlobalSystemMediaTransportControlsSession>>> = Mutex::new(None);
 /// Players that say they play a video (most browsers say "music" for
 /// everything, so this is a hint, not the whole answer).
 static VIDEO: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+
+fn with_sessions<T>(f: impl FnOnce(&mut SessionIds<GlobalSystemMediaTransportControlsSession>) -> T) -> T {
+    f(SESSIONS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
+}
+
+fn truncate_id_bytes(s: &str, max_bytes: usize) -> &str {
+    if s.len() <= max_bytes {
+        return s;
+    }
+    let mut end = max_bytes;
+    while !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    &s[..end]
+}
+
+/// Strips a multi-window instance suffix (`#2`, `#3`, ...) added by [`SessionIds`].
+pub(crate) fn strip_instance_suffix(player: &str) -> &str {
+    let Some((base, suffix)) = player.rsplit_once('#') else {
+        return player;
+    };
+    if !suffix.is_empty()
+        && suffix.bytes().all(|b| b.is_ascii_digit())
+        && !suffix.starts_with('0')
+        && suffix != "1"
+    {
+        base
+    } else {
+        player
+    }
+}
+
+fn format_instance_id(aumid: &str, n: usize) -> String {
+    let suffix = format!("#{n}");
+    let prefix = truncate_id_bytes(aumid, MAX_ID_BYTES.saturating_sub(suffix.len()));
+    format!("{prefix}{suffix}")
+}
+
+struct TrackedSession<S> {
+    session: S,
+    id: String,
+    aumid: String,
+}
+
+/// Assigns stable per-session IDs when one app exposes several concurrent SMTC
+/// sessions (e.g. multiple MPC-BE windows), matching Android's `id#2`, `id#3` scheme.
+struct SessionIds<S> {
+    entries: Vec<TrackedSession<S>>,
+}
+
+impl<S> Default for SessionIds<S> {
+    fn default() -> Self {
+        Self { entries: Vec::new() }
+    }
+}
+
+impl<S: PartialEq + Clone> SessionIds<S> {
+    fn sync(&mut self, live: &[(S, String)]) {
+        self.entries.retain(|entry| live.iter().any(|(session, _)| session == &entry.session));
+        for (session, aumid) in live {
+            if self.entries.iter().any(|entry| &entry.session == session) {
+                continue;
+            }
+            let base = truncate_id_bytes(aumid, MAX_ID_BYTES);
+            let mut id = if !self.entries.iter().any(|entry| entry.id == base) {
+                base.to_owned()
+            } else {
+                let mut n = 2usize;
+                loop {
+                    let candidate = format_instance_id(aumid, n);
+                    if !self.entries.iter().any(|entry| entry.id == candidate) {
+                        break candidate;
+                    }
+                    n += 1;
+                }
+            };
+            if id.is_empty() {
+                id = "media".to_owned();
+            }
+            self.entries.push(TrackedSession { session: session.clone(), id, aumid: aumid.clone() });
+        }
+    }
+
+    fn id_for(&self, session: &S) -> Option<&str> {
+        self.entries.iter().find(|entry| &entry.session == session).map(|entry| entry.id.as_str())
+    }
+
+    fn session_for(&self, id: &str) -> Option<&S> {
+        self.entries.iter().find(|entry| entry.id == id).map(|entry| &entry.session)
+    }
+
+    fn aumid_for(&self, id: &str) -> Option<&str> {
+        self.entries.iter().find(|entry| entry.id == id).map(|entry| entry.aumid.as_str())
+    }
+}
+
+fn aumid_for(player: &str) -> String {
+    with_sessions(|ids| ids.aumid_for(player).map(str::to_owned))
+        .unwrap_or_else(|| strip_instance_suffix(player).to_owned())
+}
 
 /// Whether this PC's player `id` says it plays a video.
 pub fn says_video(id: &str) -> bool {
@@ -79,24 +188,43 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
     }));
     let _ = MANAGER.set(manager.clone());
 
-    let mut watched: HashMap<String, GlobalSystemMediaTransportControlsSession> = HashMap::new();
+    let mut watched: Vec<GlobalSystemMediaTransportControlsSession> = Vec::new();
     let mut art = ArtCache::default();
+    let mut timelines = SteadyTimelines::default();
     let mut last: Option<(Vec<MediaPlayer>, Instant)> = None;
     loop {
         // Hook up sessions that are new since last time, keeping their COM wrappers alive.
-        let mut present = HashSet::new();
-        for session in manager.GetSessions()? {
-            let id = session.SourceAppUserModelId()?.to_string();
-            if watched.get(&id) != Some(&session) {
-                watch(&session, &changed)?;
-                watched.insert(id.clone(), session);
+        let sessions: Vec<GlobalSystemMediaTransportControlsSession> = match manager.GetSessions() {
+            Ok(list) => list.into_iter().collect(),
+            Err(e) => {
+                tracing::debug!(error = %e, "can't list media sessions");
+                Vec::new()
             }
-            present.insert(id);
+        };
+        for session in &sessions {
+            if !watched.contains(session) {
+                match watch(session, &changed) {
+                    Ok(()) => watched.push(session.clone()),
+                    Err(e) => tracing::debug!(error = %e, "can't watch a media session"),
+                }
+            }
         }
         // A session that ends and comes back is hooked up again.
-        watched.retain(|id, _| present.contains(id));
-        let players = snapshot(&manager, &mut art);
+        watched.retain(|s| sessions.contains(s));
+        let live: Vec<(GlobalSystemMediaTransportControlsSession, String)> = sessions
+            .into_iter()
+            .filter_map(|session| {
+                let aumid = session.SourceAppUserModelId().ok()?.to_string();
+                (!is_own_id(&aumid)).then_some((session, aumid))
+            })
+            .collect();
+        with_sessions(|ids| ids.sync(&live));
+        let current = manager.GetCurrentSession().ok();
+        let mut players = snapshot(&live, current.as_ref(), &mut art);
+        timelines.steady(&mut players, Instant::now());
         let retry_soon = art.needs_retry(&players);
+        let any_playing = players.iter().any(|p| p.playing);
+        let has_sessions = !live.is_empty();
         let should_emit = match &last {
             None => true,
             Some((prev, prev_at)) => players_meaningfully_changed(prev, &players, prev_at.elapsed()),
@@ -105,8 +233,7 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
             on_change(players.clone());
             last = Some((players, Instant::now()));
         }
-        // Wait for a change (or 400ms retry when a track's artwork stream is still loading, or 4s periodic rescan).
-        let wait = if retry_soon { Duration::from_millis(400) } else { Duration::from_secs(4) };
+        let wait = rescan_after(retry_soon, any_playing, has_sessions, crate::core_host::has_online_device());
         match changes.recv_timeout(wait) {
             Ok(()) => {
                 let deadline = Instant::now() + MAX_SETTLE;
@@ -118,6 +245,104 @@ fn run(on_change: &OnChange) -> windows::core::Result<()> {
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(()),
+        }
+    }
+}
+
+/// How long to wait for a change event before looking at the sessions again
+/// anyway: some players (browsers above all) don't report everything. Soon
+/// while a track's artwork is still loading; every 4 s while something plays
+/// or a phone is connected, as a newly opened player should show up in moments;
+/// rarely when nothing plays and no phone is there to show it to.
+fn rescan_after(retry_soon: bool, any_playing: bool, has_sessions: bool, phone_online: bool) -> Duration {
+    if retry_soon {
+        Duration::from_millis(400)
+    } else if any_playing || phone_online {
+        Duration::from_secs(4)
+    } else if has_sessions {
+        Duration::from_secs(30)
+    } else {
+        Duration::from_secs(60)
+    }
+}
+
+/// How long seeking is kept through a moment without it, and how far past
+/// its end a track's held timeline may run.
+const TIMELINE_HOLD: Duration = Duration::from_secs(10);
+
+/// Players' timelines as last reported. Apps (browsers above all) report an
+/// empty timeline, or stop offering seeking, around play and pause or
+/// between updates, sometimes for longer stretches; each gap reached the
+/// phone, and its media controls dropped the seek bar until play or pause
+/// brought the timeline back (#392). For the same track, a missing timeline
+/// is carried on from the last one for as long as that track would still be
+/// playing, and seeking that drops out alone is kept for [`TIMELINE_HOLD`].
+#[derive(Default)]
+struct SteadyTimelines {
+    seen: HashMap<String, SeenTimeline>,
+}
+
+struct SeenTimeline {
+    title: Option<String>,
+    duration: u64,
+    position: u64,
+    playing: bool,
+    /// When the app last reported this timeline itself.
+    at: Instant,
+    /// When the app last offered seeking.
+    seek_at: Option<Instant>,
+}
+
+impl SeenTimeline {
+    /// Whether this timeline still stands in for one the app stopped
+    /// reporting: while paused, or until the track would have ended.
+    fn lasts(&self, now: Instant) -> bool {
+        let since = now.saturating_duration_since(self.at);
+        !self.playing
+            || since < TIMELINE_HOLD
+            || self.position.saturating_add(since.as_millis() as u64) < self.duration
+    }
+
+    /// Whether the app offered seeking while it still reported this timeline.
+    fn could_seek(&self) -> bool {
+        self.seek_at.is_some_and(|at| self.at.saturating_duration_since(at) < TIMELINE_HOLD)
+    }
+}
+
+impl SteadyTimelines {
+    fn steady(&mut self, players: &mut [MediaPlayer], now: Instant) {
+        self.seen.retain(|id, _| players.iter().any(|p| &p.id == id));
+        for p in players.iter_mut() {
+            let offers_seek = p.actions.iter().any(|a| a == "seek");
+            let same_track = self.seen.get(&p.id).filter(|s| s.title == p.title);
+            let held = |at: Instant| now.saturating_duration_since(at) < TIMELINE_HOLD;
+            if let (Some(duration), Some(position)) = (p.duration, p.position) {
+                let seek_at = if offers_seek { Some(now) } else { same_track.and_then(|s| s.seek_at) };
+                if !offers_seek && seek_at.is_some_and(held) {
+                    p.actions.push("seek".to_owned());
+                }
+                self.seen.insert(
+                    p.id.clone(),
+                    SeenTimeline {
+                        title: p.title.clone(),
+                        duration,
+                        position,
+                        playing: p.playing,
+                        at: now,
+                        seek_at,
+                    },
+                );
+            } else if let Some(s) = same_track.filter(|s| s.lasts(now)) {
+                let moved =
+                    if s.playing { now.saturating_duration_since(s.at).as_millis() as u64 } else { 0 };
+                p.duration = Some(s.duration);
+                p.position = Some(s.position.saturating_add(moved).min(s.duration));
+                if !offers_seek && s.could_seek() {
+                    p.actions.push("seek".to_owned());
+                }
+            } else {
+                self.seen.remove(&p.id);
+            }
         }
     }
 }
@@ -192,41 +417,70 @@ fn watch(
 /// Every session but NectarLink's own, the one Windows considers current
 /// first.
 fn snapshot(
-    manager: &GlobalSystemMediaTransportControlsSessionManager,
+    live: &[(GlobalSystemMediaTransportControlsSession, String)],
+    current: Option<&GlobalSystemMediaTransportControlsSession>,
     art: &mut ArtCache,
 ) -> Vec<MediaPlayer> {
-    let current =
-        manager.GetCurrentSession().ok().and_then(|s| s.SourceAppUserModelId().ok()).map(|id| id.to_string());
-    let Ok(sessions) = manager.GetSessions() else { return Vec::new() };
-    let mut players: Vec<MediaPlayer> = sessions
-        .into_iter()
-        .filter_map(|session| match player(&session, art) {
-            Ok(player) => player,
-            Err(e) => {
-                tracing::debug!(error = %e, "can't read a media session");
-                None
+    let mut players: Vec<(bool, MediaPlayer)> = live
+        .iter()
+        .filter_map(|(session, aumid)| {
+            let id =
+                with_sessions(|ids| ids.id_for(session).map(str::to_owned)).unwrap_or_else(|| aumid.clone());
+            match player(session, id, aumid, art) {
+                Ok(Some(p)) => Some((current.is_some_and(|c| c == session), p)),
+                Ok(None) => None,
+                Err(e) => {
+                    tracing::debug!(error = %e, "can't read a media session");
+                    None
+                }
             }
         })
         .collect();
+    {
+        let mut guard = VIDEO.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(set) = guard.as_mut() {
+            set.retain(|id| players.iter().any(|(_, p)| &p.id == id));
+        }
+    }
     let now = Instant::now();
-    for p in &players {
+    for (_, p) in &players {
         if p.playing {
             paused_for_call(|s| s.observe_playing(&p.id, now));
         }
     }
-    players.sort_by_key(|p| (Some(&p.id) != current.as_ref(), !p.playing));
-    players
+    players.sort_by_key(|(is_current, p)| (!*is_current, !p.playing));
+    players.into_iter().map(|(_, p)| p).collect()
+}
+
+/// Whether a session's app ID is NectarLink's own: the process's ID, or the
+/// sparse package's (`Nectarlink.Desktop_<publisher>!Nectarlink`) when the
+/// app runs with package identity.
+fn is_own_id(id: &str) -> bool {
+    id.eq_ignore_ascii_case(AUMID)
+        || id.get(..AUMID.len() + 1).is_some_and(|p| p.eq_ignore_ascii_case(&format!("{AUMID}_")))
 }
 
 fn player(
     session: &GlobalSystemMediaTransportControlsSession,
+    id: String,
+    raw_aumid: &str,
     art: &mut ArtCache,
 ) -> windows::core::Result<Option<MediaPlayer>> {
-    let id = session.SourceAppUserModelId()?.to_string();
-    if id == AUMID {
+    if is_own_id(raw_aumid) {
+        return Ok(None);
+    }
+    let info = session.GetPlaybackInfo()?;
+    let status = info.PlaybackStatus()?;
+    if status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Closed {
         return Ok(None);
     }
     let properties = session.TryGetMediaPropertiesAsync()?.join()?;
+    // A phone's media this PC shows in the flyout, under whatever ID Windows
+    // gives it: sending it on would play a phone's music back to it (#653).
+    let raw = |s: windows::core::Result<HSTRING>| s.map(|s| s.to_string()).unwrap_or_default();
+    if super::smtc::is_published(&raw(properties.Title()), &raw(properties.Artist())) {
+        return Ok(None);
+    }
     let text =
         |s: windows::core::Result<HSTRING>| s.ok().map(|s| s.to_string()).filter(|s| !s.trim().is_empty());
     let mut title = text(properties.Title());
@@ -246,8 +500,7 @@ fn player(
             set.remove(&id);
         }
     }
-    let info = session.GetPlaybackInfo()?;
-    let playing = info.PlaybackStatus()? == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
+    let playing = status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
     let controls = info.Controls()?;
     let mut actions = Vec::new();
     for (on, action) in [
@@ -279,7 +532,7 @@ fn player(
         (None, None)
     };
 
-    let mut resolved_app = app_name(&id);
+    let mut resolved_app = app_name(raw_aumid);
     let is_browser_app = matches!(
         resolved_app.as_str(),
         "Browser" | "Media" | "Chrome" | "Edge" | "Brave" | "Firefox" | "Vivaldi" | "Opera" | "Zen"
@@ -297,7 +550,7 @@ fn player(
     }
     let has_smtc_thumb = properties.Thumbnail().is_ok();
     let (art_key, art_bytes) =
-        art.get(&id, &title, &artist, &album, has_smtc_thumb, || thumbnail(&properties)).unzip();
+        art.get(raw_aumid, &title, &artist, &album, has_smtc_thumb, || thumbnail(&properties)).unzip();
     Ok(Some(MediaPlayer {
         app: resolved_app,
         id,
@@ -376,6 +629,13 @@ impl ArtCache {
         }
         let alb_key = Self::album_key(id, artist, album);
         let disk_path = Self::track_disk_path(&track);
+        // Bounded on every path in: covers read back from disk used to skip this.
+        if self.by_track.len() > 32 {
+            self.by_track.clear();
+        }
+        if self.by_album.len() > 32 {
+            self.by_album.clear();
+        }
         if !self.by_track.contains_key(&track)
             && let Some(path) = disk_path.as_ref()
             && let Ok(bytes) = std::fs::read(path)
@@ -392,12 +652,6 @@ impl ArtCache {
         let prev_attempts = self.by_track.get(&track).map_or(0, |(a, _)| *a);
         if prev_attempts >= MAX_ART_ATTEMPTS && !has_smtc_thumb {
             return None;
-        }
-        if self.by_track.len() > 32 {
-            self.by_track.clear();
-        }
-        if self.by_album.len() > 32 {
-            self.by_album.clear();
         }
         let attempts = prev_attempts.saturating_add(1);
         let resolved = if has_smtc_thumb { read() } else { None };
@@ -448,7 +702,7 @@ impl ArtCache {
             p.art.is_none()
                 && self
                     .by_track
-                    .get(&Self::track_key(&p.id, &p.title, &p.artist, &p.album))
+                    .get(&Self::track_key(strip_instance_suffix(&p.id), &p.title, &p.artist, &p.album))
                     .is_some_and(|(attempts, cached)| cached.is_none() && *attempts < MAX_ART_ATTEMPTS)
         })
     }
@@ -610,6 +864,56 @@ fn readable_name(id: &str) -> String {
     }
 }
 
+pub const CAN_OPEN_APP: bool = true;
+
+fn activate_aumid(aumid: &str) -> bool {
+    if aumid.trim().is_empty() {
+        return false;
+    }
+    // SAFETY: initializes COM on this worker thread and invokes Windows Shell's local COM activation manager.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+        let Ok(manager) = CoCreateInstance::<_, IApplicationActivationManager>(
+            &ApplicationActivationManager,
+            None,
+            CLSCTX_LOCAL_SERVER,
+        ) else {
+            return false;
+        };
+        manager.ActivateApplication(&HSTRING::from(aumid), PCWSTR::null(), AO_NONE).is_ok()
+    }
+}
+
+fn focus_running_window(player: &str, title: &str) -> bool {
+    let Some(win) = crate::win::browser::focus_window_for(player, title) else {
+        return false;
+    };
+    crate::win::tray::focus_window(win.hwnd.0 as isize)
+}
+
+/// Opens or brings to the foreground the application owning local media session `player` (#868).
+pub fn open_app(player: &str, title: &str) -> bool {
+    let player = player.trim();
+    if player.is_empty() {
+        return false;
+    }
+    let aumid = aumid_for(player);
+    if !aumid.contains('!') && focus_running_window(&aumid, title) {
+        return true;
+    }
+    if activate_aumid(&aumid) {
+        return true;
+    }
+    if aumid.contains('!') && focus_running_window(&aumid, title) {
+        return true;
+    }
+    let path = Path::new(&aumid);
+    path.is_file()
+        && path.extension().and_then(|e| e.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("exe"))
+        && crate::win::shell::launch_app(path).is_ok()
+}
+
 /// Runs a phone's command on one of this PC's sessions.
 pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Result<(), MediaError> {
     // SAFETY: ensures the caller thread is in the multithreaded COM apartment before WinRT async calls.
@@ -618,12 +922,23 @@ pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Resu
     }
     let manager = MANAGER.get().ok_or(MediaError::Unsupported)?;
     let failed = |e: windows::core::Error| MediaError::Failed(e.to_string());
-    let session = manager
-        .GetSessions()
-        .map_err(failed)?
-        .into_iter()
-        .find(|s| s.SourceAppUserModelId().is_ok_and(|id| id == player))
-        .ok_or(MediaError::NotFound)?;
+    let session = match with_sessions(|ids| ids.session_for(player).cloned()) {
+        Some(session) => session,
+        None => {
+            let aumid = aumid_for(player);
+            manager
+                .GetSessions()
+                .map_err(failed)?
+                .into_iter()
+                .find(|s| {
+                    s.SourceAppUserModelId().is_ok_and(|id| id == aumid)
+                        && s.GetPlaybackInfo().and_then(|info| info.PlaybackStatus()).is_ok_and(|st| {
+                            st != GlobalSystemMediaTransportControlsSessionPlaybackStatus::Closed
+                        })
+                })
+                .ok_or(MediaError::NotFound)?
+        }
+    };
     let done = match action {
         MediaAction::Play => session.TryPlayAsync(),
         MediaAction::Pause => session.TryPauseAsync(),
@@ -683,34 +998,41 @@ fn paused_for_call<T>(f: impl FnOnce(&mut PausedForCall) -> T) -> T {
 /// NectarLink's own SMTC session) and remembers them so [`resume_after_call`]
 /// can resume only what NectarLink paused.
 pub fn pause_for_call() {
+    if MANAGER.get().is_none() {
+        return;
+    }
+    std::thread::spawn(pause_for_call_now);
+}
+
+/// [`pause_for_call`] on this thread, returning once the sessions are paused.
+pub fn pause_for_call_now() {
     let Some(manager) = MANAGER.get().cloned() else { return };
-    std::thread::spawn(move || {
-        // SAFETY: initialize COM for this worker thread.
-        unsafe {
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    // SAFETY: initialize COM for this thread.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    }
+    let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
+    let Ok(sessions) = manager.GetSessions() else { return };
+    let now = Instant::now();
+    for session in sessions {
+        let Ok(id_h) = session.SourceAppUserModelId() else { continue };
+        let raw_aumid = id_h.to_string();
+        if is_own_id(&raw_aumid) {
+            continue;
         }
-        let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
-        let Ok(sessions) = manager.GetSessions() else { return };
-        let now = Instant::now();
-        for session in sessions {
-            let Ok(id_h) = session.SourceAppUserModelId() else { continue };
-            let id = id_h.to_string();
-            if id == AUMID {
-                continue;
-            }
-            let is_playing = session
-                .GetPlaybackInfo()
-                .and_then(|info| info.PlaybackStatus())
-                .is_ok_and(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
-            if !is_playing {
-                continue;
-            }
-            if session.TryPauseAsync().and_then(|op| op.join()).unwrap_or(false) {
-                tracing::debug!(session = %id, "paused PC media for phone call");
-                paused_for_call(|p| p.record_paused(id, now));
-            }
+        let is_playing = session
+            .GetPlaybackInfo()
+            .and_then(|info| info.PlaybackStatus())
+            .is_ok_and(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing);
+        if !is_playing {
+            continue;
         }
-    });
+        let id = with_sessions(|ids| ids.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
+        if session.TryPauseAsync().and_then(|op| op.join()).unwrap_or(false) {
+            tracing::debug!(session = %id, "paused PC media for phone call");
+            paused_for_call(|p| p.record_paused(id, now));
+        }
+    }
 }
 
 /// Resumes only the PC media sessions that [`pause_for_call`] paused and that
@@ -730,7 +1052,9 @@ pub fn resume_after_call() {
         let Ok(sessions) = manager.GetSessions() else { return };
         for session in sessions {
             let Ok(id_h) = session.SourceAppUserModelId() else { continue };
-            let id = id_h.to_string();
+            let raw_aumid = id_h.to_string();
+            let id =
+                with_sessions(|tracked| tracked.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
             if !ids.contains(&id) {
                 continue;
             }
@@ -749,6 +1073,114 @@ pub fn resume_after_call() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn players_are_looked_for_every_few_seconds_while_a_phone_is_connected() {
+        let secs = |d: Duration| d.as_secs_f32();
+        assert_eq!(rescan_after(true, false, false, false), Duration::from_millis(400));
+        // A phone shows the media centre: a new, paused or quiet player shows up in moments.
+        assert_eq!(secs(rescan_after(false, false, true, true)), 4.0);
+        assert_eq!(secs(rescan_after(false, false, false, true)), 4.0);
+        assert_eq!(secs(rescan_after(false, true, true, false)), 4.0);
+        // No phone and nothing playing: change events, and a rare look.
+        assert_eq!(secs(rescan_after(false, false, true, false)), 30.0);
+        assert_eq!(secs(rescan_after(false, false, false, false)), 60.0);
+    }
+
+    #[test]
+    fn nectarlinks_own_sessions_are_left_out() {
+        assert!(is_own_id("Nectarlink.Desktop"));
+        assert!(is_own_id("Nectarlink.Desktop_x9vsc3j3gdrmg!Nectarlink"));
+        assert!(!is_own_id("Spotify.exe"));
+        assert!(!is_own_id("Nectarlink.DesktopOther"));
+        assert!(!is_own_id("Nectar"));
+    }
+
+    fn playing(title: &str, timeline: Option<(u64, u64)>, seek: bool) -> MediaPlayer {
+        MediaPlayer {
+            id: "Chrome".into(),
+            app: "Chrome".into(),
+            title: Some(title.into()),
+            artist: None,
+            album: None,
+            playing: true,
+            duration: timeline.map(|t| t.0),
+            position: timeline.map(|t| t.1),
+            actions: [Some("pause"), seek.then_some("seek")]
+                .into_iter()
+                .flatten()
+                .map(str::to_owned)
+                .collect(),
+            art_key: None,
+            art: None,
+        }
+    }
+
+    #[test]
+    fn a_moment_without_a_timeline_keeps_the_seek_bar() {
+        let mut steady = SteadyTimelines::default();
+        let start = Instant::now();
+        let mut first = [playing("Clip", Some((600_000, 10_000)), true)];
+        steady.steady(&mut first, start);
+
+        // The app drops its timeline and seeking for a moment.
+        let mut blip = [playing("Clip", None, false)];
+        steady.steady(&mut blip, start + Duration::from_secs(2));
+        assert_eq!(blip[0].duration, Some(600_000));
+        assert_eq!(blip[0].position, Some(12_000));
+        assert!(blip[0].actions.iter().any(|a| a == "seek"));
+
+        // Seeking alone dropping out is held too.
+        let mut no_seek = [playing("Clip", Some((600_000, 13_000)), false)];
+        steady.steady(&mut no_seek, start + Duration::from_secs(3));
+        assert!(no_seek[0].actions.iter().any(|a| a == "seek"));
+    }
+
+    #[test]
+    fn a_long_stretch_without_a_timeline_keeps_the_seek_bar_while_the_track_plays() {
+        let mut steady = SteadyTimelines::default();
+        let start = Instant::now();
+        steady.steady(&mut [playing("Clip", Some((600_000, 10_000)), true)], start);
+
+        // The app reports no timeline and no seeking for two minutes.
+        let mut gap = [playing("Clip", None, false)];
+        steady.steady(&mut gap, start + Duration::from_secs(120));
+        assert_eq!(gap[0].duration, Some(600_000));
+        assert_eq!(gap[0].position, Some(130_000));
+        assert!(gap[0].actions.iter().any(|a| a == "seek"));
+
+        // Seeking it had stopped offering before then isn't brought back.
+        let mut steady = SteadyTimelines::default();
+        steady.steady(&mut [playing("Clip", Some((600_000, 10_000)), true)], start);
+        let at = start + TIMELINE_HOLD * 2;
+        steady.steady(&mut [playing("Clip", Some((600_000, 30_000)), false)], at);
+        let mut gap = [playing("Clip", None, false)];
+        steady.steady(&mut gap, at + Duration::from_secs(1));
+        assert_eq!(gap[0].duration, Some(600_000));
+        assert!(!gap[0].actions.iter().any(|a| a == "seek"));
+    }
+
+    #[test]
+    fn a_lasting_or_new_track_without_a_timeline_shows_none() {
+        let mut steady = SteadyTimelines::default();
+        let start = Instant::now();
+        steady.steady(&mut [playing("Clip", Some((600_000, 10_000)), true)], start);
+
+        let mut next = [playing("Another", None, false)];
+        steady.steady(&mut next, start + Duration::from_secs(1));
+        assert_eq!(next[0].duration, None);
+        assert!(!next[0].actions.iter().any(|a| a == "seek"));
+
+        // Carried on past where the track would have ended, it stops.
+        steady.steady(&mut [playing("Clip", Some((15_000, 10_000)), true)], start);
+        let mut ended = [playing("Clip", None, false)];
+        steady.steady(&mut ended, start + Duration::from_secs(5) + TIMELINE_HOLD);
+        assert_eq!(ended[0].duration, None);
+
+        let mut seekless = [playing("Clip", Some((600_000, 10_000)), false)];
+        steady.steady(&mut seekless, start + TIMELINE_HOLD * 3);
+        assert!(!seekless[0].actions.iter().any(|a| a == "seek"));
+    }
 
     #[test]
     fn app_ids_read_as_names() {
@@ -798,5 +1230,53 @@ mod tests {
         let resumed = state.take_to_resume();
         assert_eq!(resumed, HashSet::from(["vlc.exe".to_owned()]));
         assert!(state.take_to_resume().is_empty());
+    }
+
+    #[test]
+    fn session_ids_disambiguate_same_app_and_stay_stable_when_one_closes() {
+        let mut tracker = SessionIds::default();
+        tracker.sync(&[
+            (1u32, "mpc-be64.exe".to_owned()),
+            (2u32, "mpc-be64.exe".to_owned()),
+            (3u32, "mpc-be64.exe".to_owned()),
+        ]);
+        assert_eq!(tracker.id_for(&1), Some("mpc-be64.exe"));
+        assert_eq!(tracker.id_for(&2), Some("mpc-be64.exe#2"));
+        assert_eq!(tracker.id_for(&3), Some("mpc-be64.exe#3"));
+        assert_eq!(tracker.session_for("mpc-be64.exe#2"), Some(&2));
+        assert_eq!(tracker.aumid_for("mpc-be64.exe#2"), Some("mpc-be64.exe"));
+
+        // Close window 1: windows 2 and 3 keep their assigned IDs.
+        tracker.sync(&[(2u32, "mpc-be64.exe".to_owned()), (3u32, "mpc-be64.exe".to_owned())]);
+        assert_eq!(tracker.id_for(&1), None);
+        assert_eq!(tracker.id_for(&2), Some("mpc-be64.exe#2"));
+        assert_eq!(tracker.id_for(&3), Some("mpc-be64.exe#3"));
+
+        // Close window 2: window 3 keeps #3; opening window 4 reuses the base AUMID.
+        tracker.sync(&[(3u32, "mpc-be64.exe".to_owned()), (4u32, "mpc-be64.exe".to_owned())]);
+        assert_eq!(tracker.id_for(&3), Some("mpc-be64.exe#3"));
+        assert_eq!(tracker.id_for(&4), Some("mpc-be64.exe"));
+
+        // Long AUMIDs stay within the 256-byte protocol limit when suffixed.
+        let long_aumid = "a".repeat(255);
+        tracker.sync(&[(10u32, long_aumid.clone()), (11u32, long_aumid)]);
+        assert!(tracker.id_for(&10).unwrap().len() <= MAX_ID_BYTES);
+        let suffixed = tracker.id_for(&11).unwrap();
+        assert!(suffixed.ends_with("#2"));
+        assert!(suffixed.len() <= MAX_ID_BYTES);
+    }
+
+    #[test]
+    fn strip_instance_suffix_removes_only_numeric_instance_tags() {
+        assert_eq!(strip_instance_suffix("mpc-be64.exe#2"), "mpc-be64.exe");
+        assert_eq!(strip_instance_suffix("mpc-be64.exe#12"), "mpc-be64.exe");
+        assert_eq!(strip_instance_suffix(r"C:\C#\mpc-be64.exe"), r"C:\C#\mpc-be64.exe");
+        assert_eq!(strip_instance_suffix(r"C:\C#\mpc-be64.exe#2"), r"C:\C#\mpc-be64.exe");
+        assert_eq!(strip_instance_suffix("mpc-be64.exe#1"), "mpc-be64.exe#1");
+        assert_eq!(strip_instance_suffix("mpc-be64.exe#02"), "mpc-be64.exe#02");
+        assert_eq!(
+            strip_instance_suffix("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify#2"),
+            "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"
+        );
     }
 }

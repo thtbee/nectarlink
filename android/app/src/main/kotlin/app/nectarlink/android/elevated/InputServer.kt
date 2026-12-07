@@ -12,6 +12,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
+import kotlin.concurrent.thread
 
 /**
  * Elevated input: runs as the shell user (started through the phone's own
@@ -32,11 +33,18 @@ import java.security.MessageDigest
  * Any of these after `@display ` goes to that display (an app window's).
  *
  * A connection whose first line (after the token) is
- *   V width height dpi bitrate fps package
+ *   V width height dpi bitrate fps package [codec [userId]]
  * is an app window instead: the helper makes it a display of its own, runs
  * the app there and streams the display's video back on that connection
  * (see [AppDisplay]); a `K` line asks for a keyframe; closing the
  * connection closes the window.
+ *
+ * A first line of `A` streams the phone's sound instead, `CALL` carries the
+ * call in progress both ways, `CALLCHECK` says whether this phone lets it
+ * (see [CallAudio]), `APPS` lists launchable apps in secondary user profiles
+ * (cloned/twin/work users), and `MANAGE action package` does one thing a PC
+ * asked to one of the main user's apps and answers how it went (see
+ * [manageAnswer], #762).
  */
 /**
  * Compiles NectarLink ahead of time from its startup profile, as Android does
@@ -48,71 +56,465 @@ internal const val COMPILE_APP_COMMAND = "cmd package compile -m speed-profile $
 object InputServer {
     private const val POWER_MODE_OFF = 0
     private const val POWER_MODE_NORMAL = 2
+    private const val STREAM_MUSIC = 3
+    private const val DEVICE_OUT_REMOTE_SUBMIX = 0x8000
+    private const val SUBMIX_POLL_MS = 500L
+    private const val SUBMIX_PRESS_MS = 40L
+    private const val VOLUME_POLL_MS = 30L
+    private const val VOLUME_SETTLE_MS = 600L
+    private const val MAX_VOLUME_PRESSES = 200
+    private const val AUTH_TIMEOUT_MS = 2_000
+    internal const val MAX_TOKEN_CHARS = 128
+    internal const val MAX_LINE_CHARS = 256 * 1024
+    internal const val MAX_APP_USER = 100_000
+    private const val MAX_CLIENTS = 16
+    /** How long one `MANAGE` command may take before the helper gives up on it. */
+    private const val MANAGE_TIMEOUT_MS = 15_000L
+    /** What the helper reads of a `MANAGE` command's output, at most. */
+    private const val MANAGE_OUTPUT_CHARS = 8 * 1024
+    /** The answers to a `MANAGE` line: done and checked; refused (no command for it); tried and didn't work. */
+    internal const val MANAGE_DONE = "OK"
+    internal const val MANAGE_REFUSED = "NO"
+    internal const val MANAGE_FAILED = "FAIL"
     // The installed package, so a build with an applicationIdSuffix (".dev")
     // grants itself and gets the attach broadcast, not the release app.
     private const val PKG = app.nectarlink.android.BuildConfig.APPLICATION_ID
+
+    private val clientPool = java.util.concurrent.ThreadPoolExecutor(
+        0,
+        MAX_CLIENTS,
+        60L,
+        java.util.concurrent.TimeUnit.SECONDS,
+        java.util.concurrent.SynchronousQueue(),
+    ) { r -> Thread(r, "nectarlink-input-client") }
 
     private val windows = java.util.Collections.synchronizedSet(LinkedHashSet<AppDisplay>())
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var controlOut: java.io.Writer? = null
     @Volatile private var displayTurnedOff = false
+    /** The screen went off through requestDisplayPower, so it comes back on through it too. */
+    @Volatile private var offThroughDisplay = false
+    /** The phone was asleep and was woken, dark, for app windows (#483): it sleeps again after them. */
+    @Volatile private var wokenForWindows = false
+    private var lastWokenForWindows = 0L
+    private const val WAKE_SETTLE_MS = 2_000L
+    /** How long input to a window waits for the phone to wake for it. */
+    private const val INPUT_WAKE_WAIT_MS = 500L
+    private const val INPUT_WAKE_POLL_MS = 20L
+    /** When input last waited for a wake that didn't take. */
+    @Volatile private var lastInputWakeMissed = 0L
+    /** Use of the phone's own screen, while it's woken for windows (#528). */
+    private val phoneScreenActivity by lazy { UserActivity.forDisplay(android.view.Display.DEFAULT_DISPLAY) }
+    /** A touch on the phone's own screen, lighting it up if it dimmed (#528). */
+    private val phoneScreenTouch by lazy { UserActivity.touchOn(android.view.Display.DEFAULT_DISPLAY) }
+    /** When input to each window's display last counted as a touch there ([undimBeforeInput]). */
+    private val lastUndim = java.util.concurrent.ConcurrentHashMap<Int, Long>()
     @Volatile private var savedBrightness: Int? = null
+
+    /** The only fixed shell commands the app may run through the helper. */
+    private val allowedCommands = setOf(
+        "cmd statusbar expand-notifications",
+        "svc wifi enable",
+        "svc wifi disable",
+        "svc bluetooth enable",
+        "svc bluetooth disable",
+        // Location from the PC (#746): Android 11+, and the setting before that.
+        *locationCommands(true).toTypedArray(),
+        *locationCommands(false).toTypedArray(),
+        "hotspot on",
+        "hotspot off",
+        "cmd wifi start-softap",
+        "cmd wifi stop-softap",
+        // Fast starts right after an install or update.
+        COMPILE_APP_COMMAND,
+    ) + if (app.nectarlink.android.BuildConfig.BANKING_PAUSE) {
+        // Pause for banking apps: seeing which app is in front (not in the build without it).
+        setOf("appops set $PKG GET_USAGE_STATS allow")
+    } else {
+        emptySet()
+    } + if (app.nectarlink.android.BuildConfig.PLAY) {
+        // The Play build's Elevated gives itself the secure settings only when the user turns
+        // on what writes them (Wireless debugging back on, Assist on demand, banking pause),
+        // and gives them back once nothing needs them; and the camera or microphone always
+        // waits for a tap on the phone there.
+        setOf(SECURE_SETTINGS_GRANT, SECURE_SETTINGS_REVOKE)
+    } else {
+        // Start without asking: the camera or microphone a chosen PC asked for.
+        setOf(app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND)
+    }
+
+    /** NectarLink granting itself WRITE_SECURE_SETTINGS through the helper (the Play build). */
+    internal const val SECURE_SETTINGS_GRANT = "pm grant $PKG android.permission.WRITE_SECURE_SETTINGS"
+
+    /** NectarLink giving WRITE_SECURE_SETTINGS back once nothing it does needs it (the Play build). */
+    internal const val SECURE_SETTINGS_REVOKE = "pm revoke $PKG android.permission.WRITE_SECURE_SETTINGS"
+
+    /**
+     * Android 15's sensitive-notification access back to Android's own rule, in the
+     * Play build: a Play install over a GitHub one keeps what the GitHub build granted.
+     * The op by its lowercase name, which the app already reads (`NotificationListener`).
+     */
+    internal val SENSITIVE_RESET = arrayOf("appops", "set", PKG, "android:receive_sensitive_notifications", "default")
+
+    /**
+     * The commands that turn location on or off, newest Android's first: the
+     * location service's own (Android 11+), then the setting it keeps.
+     */
+    internal fun locationCommands(on: Boolean): List<String> = listOf(
+        "cmd location set-location-enabled $on",
+        // Settings.Secure.LOCATION_MODE: 3 is on (high accuracy), 0 off.
+        "settings put secure location_mode ${if (on) 3 else 0}",
+    )
+
+    private const val BRIGHTNESS_PREFIX = "settings put system screen_brightness "
+    // Rotate from the PC (#473): held while mirrored, then put back.
+    private const val AUTO_ROTATE_PREFIX = "settings put system accelerometer_rotation "
+    private const val ROTATION_PREFIX = "settings put system user_rotation "
+    private const val UNINSTALL_PREFIX = "pm uninstall "
+
+    /**
+     * Whether the app may run [cmd] through the helper: one of [allowedCommands],
+     * a screen brightness, the screen's rotation, or uninstalling another app (a PC asked, D349), never
+     * NectarLink itself.
+     */
+    internal fun isAllowedCommand(cmd: String): Boolean {
+        if (cmd in allowedCommands) return true
+        if (cmd.startsWith(BRIGHTNESS_PREFIX)) {
+            val v = cmd.removePrefix(BRIGHTNESS_PREFIX).toIntOrNull()
+            return v != null && v in 0..255
+        }
+        if (cmd.startsWith(AUTO_ROTATE_PREFIX)) {
+            return cmd.removePrefix(AUTO_ROTATE_PREFIX) in setOf("0", "1")
+        }
+        if (cmd.startsWith(ROTATION_PREFIX)) {
+            return cmd.removePrefix(ROTATION_PREFIX) in setOf("0", "1", "2", "3")
+        }
+        // The Play build uninstalls through Android's own dialog on the phone, never the shell.
+        if (cmd.startsWith(UNINSTALL_PREFIX) && !app.nectarlink.android.BuildConfig.PLAY) {
+            val pkg = cmd.removePrefix(UNINSTALL_PREFIX)
+            return app.nectarlink.services.client.NectarlinkServiceContract.isAllowedUninstallPackage(pkg)
+        }
+        return false
+    }
+
+    /**
+     * The answer to [request], `MANAGE <action> <package>` (#762): the command
+     * for it (the app checked the PC may ask; the helper checks again that it
+     * is one it may run), run through [run], which gives its exit code and
+     * output, or null when it didn't finish.
+     */
+    internal fun manageAnswer(
+        request: String,
+        play: Boolean = app.nectarlink.android.BuildConfig.PLAY,
+        run: (List<String>) -> Pair<Int, String>?,
+    ): String {
+        // Not in the Play build: a PC doesn't stop, clear or turn off other apps there.
+        if (play) return MANAGE_REFUSED
+        val parts = request.split(' ')
+        if (parts.size != 3 || parts[0] != "MANAGE") return MANAGE_REFUSED
+        val action = parts[1]
+        val command = app.nectarlink.services.client.NectarlinkServiceContract.appManageCommand(action, parts[2])
+            ?: return MANAGE_REFUSED
+        val (exitCode, output) = run(command) ?: return MANAGE_FAILED
+        return if (app.nectarlink.services.client.NectarlinkServiceContract.appManageSucceeded(action, exitCode, output)) {
+            MANAGE_DONE
+        } else {
+            MANAGE_FAILED
+        }
+    }
+
+    /** Runs [command] (arguments, no shell) and gives its exit code and output, or null if it didn't end in time. */
+    private fun runForResult(command: List<String>): Pair<Int, String>? = runCatching {
+        val proc = ProcessBuilder(command).redirectErrorStream(true).start()
+        var output = ""
+        val reader = thread(isDaemon = true, name = "manage-output") {
+            output = runCatching {
+                proc.inputStream.bufferedReader().use { r ->
+                    // All of it is read, so the command never waits on a full pipe; the start is kept.
+                    val buf = CharArray(1024)
+                    val text = StringBuilder()
+                    while (true) {
+                        val n = r.read(buf)
+                        if (n < 0) break
+                        if (text.length < MANAGE_OUTPUT_CHARS) text.append(buf, 0, minOf(n, MANAGE_OUTPUT_CHARS - text.length))
+                    }
+                    text.toString()
+                }
+            }.getOrDefault("")
+        }
+        if (!proc.waitFor(MANAGE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+            proc.destroy()
+            return@runCatching null
+        }
+        reader.join(1_000)
+        proc.exitValue() to output
+    }.getOrNull()
+
+    private val smsReadLock = Any()
+
+    private val smsWriteMode = arrayOf("appops", "get", "com.android.shell", "WRITE_SMS")
+
+    private val APP_OP_MODES = setOf("allow", "ignore", "deny", "default", "foreground")
+
+    /**
+     * The mode in `appops get` output (`WRITE_SMS: ignore`, or `No operations.`
+     * for an op never changed, which is `default`), or null when it isn't one
+     * of the modes `appops set` takes.
+     */
+    internal fun parseAppOpMode(output: String): String? {
+        if (output.trim().startsWith("No operations")) return "default"
+        val mode = Regex("""^\s*\w+:\s*(\w+)""").find(output)?.groupValues?.get(1)
+        return mode?.takeIf { it in APP_OP_MODES }
+    }
+
+    /**
+     * The commands that mark a conversation's received texts read: allow the
+     * write, make it, put the app-op back to the mode it had (`previousMode`,
+     * from [parseAppOpMode]).
+     */
+    internal fun smsReadCommands(thread: Long, previousMode: String): List<Array<String>> = listOf(
+        arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow"),
+        arrayOf(
+            "content", "update", "--uri", "content://sms/inbox",
+            "--bind", "read:i:1", "--bind", "seen:i:1",
+            "--where", "thread_id=$thread AND read=0",
+        ),
+        arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", previousMode),
+    )
+
+    /** Texts (`sms`) and picture messages (`mms`) of a conversation, by their numbers in the phone's messages. */
+    internal class SmsIds(val sms: List<Long>, val mms: List<Long>) {
+        val isEmpty get() = sms.isEmpty() && mms.isEmpty()
+    }
+
+    /**
+     * The messages a comma-separated list names (`sms:12,mms:7`, from the app, which checked
+     * them), or null if anything in it isn't `sms:` or `mms:` and a number.
+     */
+    internal fun parseSmsIds(csv: String): SmsIds? {
+        val sms = mutableListOf<Long>()
+        val mms = mutableListOf<Long>()
+        for (token in csv.split(',')) {
+            val (kind, number) = token.split(':', limit = 2).takeIf { it.size == 2 } ?: return null
+            val id = digitsToLong(number)?.takeIf { it > 0 } ?: return null
+            when (kind) {
+                "sms" -> sms += id
+                "mms" -> mms += id
+                else -> return null
+            }
+        }
+        return SmsIds(sms, mms)
+    }
+
+    private fun digitsToLong(text: String?): Long? =
+        text?.takeIf { it.length in 1..18 && it.all { c -> c in '0'..'9' } }?.toLongOrNull()
+
+    /**
+     * `<seq> <what B takes>`: the number of a clipboard write the app waits on, and the rest as
+     * `B` reads it. Null when it's anything else.
+     */
+    internal fun parseClipboardWrite(rest: String): Pair<Long, String>? {
+        val (seq, clip) = rest.split(' ', limit = 2).takeIf { it.size == 2 && it[1].isNotEmpty() } ?: return null
+        return (digitsToLong(seq) ?: return null) to clip
+    }
+
+    /**
+     * Whether a clipboard write took, from what reads back after it: [readBack] null when the
+     * clipboard can't be read (the write was taken then, as setPrimaryClip didn't refuse it),
+     * empty when what's there has no text. A phone can take the write and drop it without a word.
+     */
+    internal fun clipboardTook(written: String, readBack: String?): Boolean =
+        readBack == null || readBack.replace("\r\n", "\n") == written.replace("\r\n", "\n")
+
+    internal class SmsUnreadRequest(val seq: Long, val mms: Boolean, val id: Long)
+
+    /** `<seq> sms|mms <id>`, or null when it's anything else. */
+    internal fun parseSmsUnreadRequest(rest: String): SmsUnreadRequest? {
+        val (seq, kind, id) = rest.trim().split(' ').takeIf { it.size == 3 } ?: return null
+        return SmsUnreadRequest(
+            digitsToLong(seq) ?: return null,
+            when (kind) {
+                "sms" -> false
+                "mms" -> true
+                else -> return null
+            },
+            digitsToLong(id)?.takeIf { it > 0 } ?: return null,
+        )
+    }
+
+    /** What one deletion removes from a conversation. */
+    internal sealed interface SmsDeleteTarget {
+        /**
+         * The whole conversation, but only what is dated up to [before] (ms), the newest message
+         * the PC showed: a text that came since, which nobody saw, stays.
+         */
+        class Upto(val before: Long) : SmsDeleteTarget
+
+        /** Only these messages of it. */
+        class Only(val ids: SmsIds) : SmsDeleteTarget
+    }
+
+    internal class SmsDeleteRequest(val seq: Long, val thread: Long, val target: SmsDeleteTarget)
+
+    /**
+     * `<seq> <thread> @<ms>` (a whole conversation, only what is dated up to then: the newest the
+     * PC showed) or `<seq> <thread> <sms:1,mms:2>` (some of its messages), or null when it's
+     * anything else. A conversation without its date, or a list that doesn't parse, is nothing:
+     * there is no unbounded delete.
+     */
+    internal fun parseSmsDeleteRequest(rest: String): SmsDeleteRequest? {
+        val parts = rest.trim().split(' ')
+        if (parts.size != 3) return null
+        val seq = digitsToLong(parts[0]) ?: return null
+        val thread = digitsToLong(parts[1])?.takeIf { it > 0 } ?: return null
+        val last = parts[2]
+        if (last.startsWith("@")) {
+            val before = digitsToLong(last.substring(1))?.takeIf { it > 0 } ?: return null
+            return SmsDeleteRequest(seq, thread, SmsDeleteTarget.Upto(before))
+        }
+        val ids = parseSmsIds(last)?.takeIf { !it.isEmpty } ?: return null
+        return SmsDeleteRequest(seq, thread, SmsDeleteTarget.Only(ids))
+    }
+
+    /**
+     * The commands that mark one received message unread: the same allow, change and put back as
+     * [smsReadCommands], on a text (`content://sms/<id>`) or a picture message (`content://mms/<id>`).
+     */
+    internal fun smsUnreadCommands(mms: Boolean, id: Long, previousMode: String): List<Array<String>> = listOf(
+        arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow"),
+        arrayOf(
+            "content", "update", "--uri", "content://${if (mms) "mms" else "sms"}/$id",
+            "--bind", "read:i:0",
+        ),
+        arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", previousMode),
+    )
+
+    /** What reads back whether a message is still unread (see [parseReadFlag]). */
+    internal fun smsUnreadCheck(mms: Boolean, id: Long): Array<String> =
+        arrayOf("content", "query", "--uri", "content://${if (mms) "mms" else "sms"}/$id", "--projection", "read")
+
+    /** The `read` column in `content query` output (`Row: 0 read=0`), or null when it isn't there. */
+    internal fun parseReadFlag(output: String): Int? =
+        Regex("""\bread=(\d+)""").find(output)?.groupValues?.get(1)?.toIntOrNull()
+
+    /**
+     * The latest date a whole-conversation deletion takes in [store], from [before] (ms). The
+     * phone's conversation list keeps its date to the second, rounded down, while a text keeps
+     * its own milliseconds, so the newest text the PC showed is usually a little later than the
+     * date it was given: the bound is the end of that second. Picture messages are dated in
+     * seconds.
+     */
+    internal fun smsDateBound(store: String, before: Long): Long =
+        if (store == "mms") before / 1000 else before / 1000 * 1000 + 999
+
+    /**
+     * The selection of a deletion in a store: the messages [ids] of a conversation, or the whole
+     * conversation up to the date it was given (see [smsDateBound]). The thread's number scopes
+     * both, and there is no selection without a bound.
+     */
+    private fun smsDeleteWhere(store: String, thread: Long, target: SmsDeleteTarget, ids: List<Long>): String =
+        when (target) {
+            is SmsDeleteTarget.Only -> "thread_id=$thread AND _id IN (${ids.joinToString(",")})"
+            is SmsDeleteTarget.Upto -> "thread_id=$thread AND date<=${smsDateBound(store, target.before)}"
+        }
+
+    /** The stores a deletion touches, with the numbers it names in each (none for a whole conversation). */
+    private fun smsDeleteStores(target: SmsDeleteTarget): List<Pair<String, List<Long>>> = when (target) {
+        is SmsDeleteTarget.Upto -> listOf("sms" to emptyList(), "mms" to emptyList())
+        is SmsDeleteTarget.Only -> listOf("sms" to target.ids.sms, "mms" to target.ids.mms).filter { it.second.isNotEmpty() }
+    }
+
+    /**
+     * The commands that delete a conversation, or only some of its messages: the same allow,
+     * change and put back as [smsReadCommands]. Texts and picture messages are two stores.
+     */
+    internal fun smsDeleteCommands(thread: Long, target: SmsDeleteTarget, previousMode: String): List<Array<String>> =
+        listOf(arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow")) +
+            smsDeleteStores(target).map { (store, ids) ->
+                arrayOf("content", "delete", "--uri", "content://$store", "--where", smsDeleteWhere(store, thread, target, ids))
+            } +
+            listOf(arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", previousMode))
+
+    /** What lists the messages a deletion should have removed (see [parseRowCount]), per store. */
+    internal fun smsDeleteChecks(thread: Long, target: SmsDeleteTarget): List<Array<String>> =
+        smsDeleteStores(target).map { (store, ids) ->
+            arrayOf(
+                "content", "query", "--uri", "content://$store", "--projection", "_id",
+                "--where", smsDeleteWhere(store, thread, target, ids),
+            )
+        }
+
+    /** How many rows `content query` printed, or null when its output isn't a result at all. */
+    internal fun parseRowCount(output: String): Int? {
+        val rows = output.lineSequence().count { it.startsWith("Row:") }
+        return if (rows > 0 || output.trim().startsWith("No result found")) rows else null
+    }
 
     @JvmStatic
     fun main(args: Array<String>) {
-        val rawArg = args.getOrNull(0)
-        val attach = rawArg == null || rawArg == "--attach"
-        val token = if (attach) {
-            ByteArray(24).also(java.security.SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
-        } else {
-            rawArg
-        }
+        // The app that starts the helper (over adb, USB or Shizuku) passes the
+        // token it will present; nothing else may connect.
+        val token = args.getOrNull(0)?.takeIf { it.length in 32..64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
+            ?: return fail("usage: InputServer <token>")
         grantAppOps()
+        // A helper that stopped while the PC's mouse was here left the
+        // pointer's acceleration off.
+        PointerFlow.restoreAcceleration()
         startClipboardWatcher()
+        // No window is open yet: an association left by a helper that was killed goes.
+        Thread { VirtualDevice.forget() }.start()
         val injector = runCatching { Injector() }.getOrElse { return fail("can't inject input: $it") }
         val server = runCatching { ServerSocket(0, 8, InetAddress.getLoopbackAddress()) }.getOrElse { return fail("can't listen: $it") }
         serverSocket = server
         println("ready ${server.localPort}")
         System.out.flush()
-        if (attach) {
-            runCatching {
-                Runtime.getRuntime().exec(
-                    arrayOf(
-                        "am",
-                        "broadcast",
-                        "--include-stopped-packages",
-                        "-n",
-                        "$PKG/${Elevated.AttachReceiver::class.java.name}",
-                        "--ei",
-                        "port",
-                        server.localPort.toString(),
-                        "--es",
-                        "token",
-                        token,
-                    ),
-                ).waitFor()
-            }
-        }
         while (!server.isClosed) {
             val client = runCatching { server.accept() }.getOrNull() ?: continue
-            Thread { serve(client, token, injector) }.start()
+            try {
+                clientPool.execute {
+                    // One connection failing (an Android audio bug, #518) must
+                    // not take the helper, and so input and mirroring, with it.
+                    runCatching { serve(client, token, injector) }.onFailure { System.err.println("connection failed: $it") }
+                }
+            } catch (_: java.util.concurrent.RejectedExecutionException) {
+                runCatching { client.close() }
+            }
         }
     }
 
-    private fun grantAppOps() {
-        val commands = buildList {
-            add(arrayOf("pm", "grant", PKG, "android.permission.WRITE_SECURE_SETTINGS"))
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                add(arrayOf("appops", "set", PKG, "MANAGE_ONGOING_CALLS", "allow"))
-            }
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                add(arrayOf("appops", "set", PKG, "RECEIVE_SENSITIVE_NOTIFICATIONS", "allow"))
-            }
-            add(arrayOf("cmd", "notification", "allow_dnd", PKG))
-            add(arrayOf("appops", "set", PKG, "WRITE_SETTINGS", "allow"))
-            add(arrayOf("appops", "set", PKG, "READ_CLIPBOARD_IN_BACKGROUND", "allow"))
-            add(arrayOf("appops", "set", PKG, "PROJECT_MEDIA", "allow"))
+    /**
+     * Android 15's sensitive-notification access, which the Play build never grants:
+     * null there, so its code carries no trace of it (android/scripts/check-store-build.py).
+     */
+    private fun sensitiveGrant(): Array<String>? =
+        if (app.nectarlink.android.BuildConfig.PLAY) null else arrayOf("appops", "set", PKG, "RECEIVE_SENSITIVE_NOTIFICATIONS", "allow")
+
+    /** The grants [grantAppOps] runs, for the [play] build or not, on Android [sdk]. */
+    internal fun startGrants(play: Boolean, sdk: Int): List<Array<String>> = buildList {
+        if (!play) add(arrayOf("pm", "grant", PKG, "android.permission.WRITE_SECURE_SETTINGS"))
+        if (sdk >= android.os.Build.VERSION_CODES.S) {
+            add(arrayOf("appops", "set", PKG, "MANAGE_ONGOING_CALLS", "allow"))
         }
+        if (sdk >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            if (play) add(SENSITIVE_RESET) else sensitiveGrant()?.let { add(it) }
+        }
+        add(arrayOf("cmd", "notification", "allow_dnd", PKG))
+        add(arrayOf("appops", "set", PKG, "WRITE_SETTINGS", "allow"))
+        add(arrayOf("appops", "set", PKG, "READ_CLIPBOARD_IN_BACKGROUND", "allow"))
+        add(arrayOf("appops", "set", PKG, "PROJECT_MEDIA", "allow"))
+    }
+
+    /**
+     * What the helper grants NectarLink as it starts. The Play build leaves out
+     * what Play would read as working around Android's own protections: the
+     * sensitive-notification access Android 15 keeps for itself (one-time codes
+     * in texts still reach PCs through Messages), which it sets back to Android's
+     * rule instead ([SENSITIVE_RESET]), and WRITE_SECURE_SETTINGS, which the app
+     * grants itself only for what the user turned on that needs it
+     * (`Elevated.grants`, `Elevated.grantSecureSettings`).
+     */
+    private fun grantAppOps() {
+        val commands = startGrants(app.nectarlink.android.BuildConfig.PLAY, android.os.Build.VERSION.SDK_INT)
         for (cmd in commands) {
             runCatching { Runtime.getRuntime().exec(cmd).waitFor() }
         }
@@ -132,17 +534,61 @@ object InputServer {
 
     @Volatile private var clipListenerProxy: Any? = null
 
+    /** The clipboard service and its listener calls, once the watcher found them. */
+    @Volatile private var clipWatch: Triple<Any, Method, Method?>? = null
+    @Volatile private var clipWatching = false
+    private val clipWatchLock = Any()
+
+    /**
+     * Starts or stops passing the phone's copies to the app (#655): only
+     * while some device takes them by itself. Stopping unregisters the
+     * listener, so the helper reads nothing from the clipboard.
+     */
+    private fun watchClipboard(on: Boolean) = synchronized(clipWatchLock) {
+        if (on == clipWatching) return@synchronized
+        val (clipboard, add, remove) = clipWatch ?: return@synchronized
+        val proxy = clipListenerProxy ?: return@synchronized
+        val method = if (on) add else remove ?: return@synchronized
+        runCatching { method.invoke(clipboard, *buildClipboardArgs(method.parameterTypes, proxy, null)) }
+            .onSuccess { clipWatching = on }
+            .onFailure { System.err.println("can't ${if (on) "start" else "stop"} watching the clipboard: $it") }
+    }
+
     /** The clipboard service and its setPrimaryClip, once the watcher found them. */
     @Volatile private var clipService: Pair<Any, Method>? = null
+    @Volatile private var clipGet: Method? = null
 
     /**
      * Puts a PC's text on the clipboard as the shell, marked to suppress the
      * clipboard overlay: SystemUI (Samsung's copy toast too) honours that
      * only for clips the shell sets, so the copy doesn't pop up on the phone.
      */
-    private fun setClipboard(rest: String) {
-        val (service, set) = clipService ?: return System.err.println("no clipboard to set")
+    /** Empties the clipboard if the text (base64) is still what's on it. */
+    private fun clearClipboard(rest: String) {
+        val (service, set) = clipService ?: return
+        val get = clipGet ?: return
         runCatching {
+            val text = String(android.util.Base64.decode(rest, android.util.Base64.NO_WRAP), Charsets.UTF_8)
+            val clip = get.invoke(service, *buildClipboardArgs(get.parameterTypes, null, null))
+                as? android.content.ClipData ?: return
+            if (clip.itemCount == 0 || clip.getItemAt(0).text?.toString() != text) return
+            val empty = android.content.ClipData.newPlainText("Nectarlink", "")
+            set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, empty))
+        }.onFailure { System.err.println("can't clear the clipboard: $it") }
+    }
+
+    /**
+     * [deviceId]: the clipboard to set. 0 is the phone's own; an app window's
+     * display is on a virtual device with a clipboard of its own, which the
+     * app there pastes from (#713). The helper owns that device, so Android
+     * lets it set that clipboard.
+     *
+     * True when the clip is on that clipboard: setPrimaryClip took it, and the phone's own
+     * clipboard reads it back (when the shell can read it), as a phone may drop it without a word.
+     */
+    private fun setClipboard(rest: String, deviceId: Int = 0): Boolean {
+        val (service, set) = clipService ?: return false.also { System.err.println("no clipboard to set") }
+        return runCatching {
             val parts = rest.split(' ')
             val decode = { b64: String -> String(android.util.Base64.decode(b64, android.util.Base64.NO_WRAP), Charsets.UTF_8) }
             val text = decode(parts[0])
@@ -155,9 +601,23 @@ object InputServer {
             clip.description.extras = android.os.PersistableBundle().apply {
                 putBoolean("com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY", true)
                 putBoolean("android.content.extra.IS_REMOTE_DEVICE", true)
+                if (parts.getOrNull(2) == "1") putBoolean("android.content.extra.IS_SENSITIVE", true)
             }
-            set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, clip))
-        }.onFailure { System.err.println("can't set the clipboard: $it") }
+            set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, clip, deviceId))
+            // Only the phone's own clipboard reads back here; an app window's has its device.
+            val get = clipGet?.takeIf { deviceId == 0 }
+            // No clip at all is a clipboard the shell may not read; one that kept something else isn't.
+            val readBack = get?.let {
+                runCatching {
+                    val now = it.invoke(service, *buildClipboardArgs(it.parameterTypes, null, null))
+                        as? android.content.ClipData
+                    now?.let { c -> if (c.itemCount > 0) c.getItemAt(0).text?.toString().orEmpty() else "" }
+                }.getOrNull()
+            }
+            clipboardTook(text, readBack).also { took ->
+                if (!took) System.err.println("the clipboard didn't keep what was set")
+            }
+        }.onFailure { System.err.println("can't set the clipboard: $it") }.getOrDefault(false)
     }
 
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
@@ -168,50 +628,136 @@ object InputServer {
             val stub = Class.forName("android.content.IClipboard\$Stub")
             val clipboard = stub.getMethod("asInterface", android.os.IBinder::class.java).invoke(null, binder) ?: return
             val getMethod = clipboard.javaClass.methods.firstOrNull { it.name == "getPrimaryClip" } ?: return
+            clipGet = getMethod
             clipboard.javaClass.methods.firstOrNull { it.name == "setPrimaryClip" }?.let { clipService = clipboard to it }
             val addMethod = clipboard.javaClass.methods.firstOrNull { it.name == "addPrimaryClipChangedListener" } ?: return
-            val listenerClass = Class.forName("android.content.IOnPrimaryClipChangedListener")
-            val listenerBinder = object : android.os.Binder() {
-                override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
-                    if (code == FIRST_CALL_TRANSACTION) {
-                        runCatching { data.enforceInterface("android.content.IOnPrimaryClipChangedListener") }
-                        readAndSendPrimaryClip(clipboard, getMethod)
-                        return true
-                    }
-                    return super.onTransact(code, data, reply, flags)
-                }
-            }
-            var proxyRef: Any? = null
-            val proxy = java.lang.reflect.Proxy.newProxyInstance(
-                listenerClass.classLoader,
-                arrayOf(listenerClass),
-            ) { _, method, args ->
-                when (method.name) {
-                    "asBinder" -> listenerBinder
-                    "dispatchPrimaryClipChanged" -> {
-                        readAndSendPrimaryClip(clipboard, getMethod)
-                        null
-                    }
-                    "hashCode" -> System.identityHashCode(listenerBinder)
-                    "equals" -> args?.getOrNull(0) === proxyRef
-                    "toString" -> "NectarlinkClipListener"
-                    else -> null
-                }
-            }
-            proxyRef = proxy
+            val proxy = clipListener { readAndSendPrimaryClip(clipboard, getMethod) }
             clipListenerProxy = proxy
-            addMethod.invoke(clipboard, *buildClipboardArgs(addMethod.parameterTypes, proxy, null))
+            val removeMethod = clipboard.javaClass.methods.firstOrNull { it.name == "removePrimaryClipChangedListener" }
+            synchronized(clipWatchLock) {
+                clipWatch = Triple(clipboard, addMethod, removeMethod)
+                addMethod.invoke(clipboard, *buildClipboardArgs(addMethod.parameterTypes, proxy, null))
+                clipWatching = true
+            }
         }.onFailure {
             System.err.println("clipboard watcher unavailable: $it")
         }
     }
 
+    /** A clipboard listener (an IOnPrimaryClipChangedListener) that runs [changed] on each change. */
+    private fun clipListener(changed: () -> Unit): Any {
+        val listenerClass = Class.forName("android.content.IOnPrimaryClipChangedListener")
+        val listenerBinder = object : android.os.Binder() {
+            override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+                if (code == FIRST_CALL_TRANSACTION) {
+                    runCatching { data.enforceInterface("android.content.IOnPrimaryClipChangedListener") }
+                    changed()
+                    return true
+                }
+                return super.onTransact(code, data, reply, flags)
+            }
+        }
+        var proxyRef: Any? = null
+        val proxy = java.lang.reflect.Proxy.newProxyInstance(
+            listenerClass.classLoader,
+            arrayOf(listenerClass),
+        ) { _, method, args ->
+            when (method.name) {
+                "asBinder" -> listenerBinder
+                "dispatchPrimaryClipChanged" -> {
+                    changed()
+                    null
+                }
+                "hashCode" -> System.identityHashCode(listenerBinder)
+                "equals" -> args?.getOrNull(0) === proxyRef
+                "toString" -> "NectarlinkClipListener"
+                else -> null
+            }
+        }
+        proxyRef = proxy
+        return proxy
+    }
+
+    /** Listeners on app windows' own clipboards, by virtual device ID (#789). */
+    private val deviceClipListeners = java.util.concurrent.ConcurrentHashMap<Int, Any>()
+
+    /**
+     * Watches the clipboard of virtual device [deviceId], an app window's. An
+     * app there copies to that clipboard, not the phone's, so each copy is
+     * put on the phone's own clipboard too, and from there it reaches the
+     * PC like any copy on the phone (#789).
+     */
+    internal fun watchDeviceClipboard(deviceId: Int) {
+        val (clipboard, add, _) = clipWatch ?: return
+        val get = clipGet ?: return
+        if (deviceClipListeners.containsKey(deviceId)) return
+        runCatching {
+            val listener = clipListener { copyFromDevice(clipboard, get, deviceId) }
+            add.invoke(clipboard, *buildClipboardArgs(add.parameterTypes, listener, null, deviceId))
+            deviceClipListeners[deviceId] = listener
+        }.onFailure { System.err.println("can't watch an app window's clipboard: $it") }
+    }
+
+    /** Stops watching virtual device [deviceId]'s clipboard, as its last window closes. */
+    internal fun unwatchDeviceClipboard(deviceId: Int) {
+        val listener = deviceClipListeners.remove(deviceId) ?: return
+        val (clipboard, _, remove) = clipWatch ?: return
+        remove ?: return
+        runCatching { remove.invoke(clipboard, *buildClipboardArgs(remove.parameterTypes, listener, null, deviceId)) }
+            .onFailure { System.err.println("can't stop watching an app window's clipboard: $it") }
+    }
+
+    /** Puts what was copied on virtual device [deviceId] on the phone's own clipboard. */
+    private fun copyFromDevice(clipboard: Any, get: Method, deviceId: Int) {
+        clipExecutor.execute {
+            runCatching {
+                val clip = get.invoke(clipboard, *buildClipboardArgs(get.parameterTypes, null, null, deviceId))
+                    as? android.content.ClipData ?: return@runCatching
+                val copy = phoneCopyOf(clip) ?: return@runCatching
+                val (service, set) = clipService ?: return@runCatching
+                set.invoke(service, *buildClipboardArgs(set.parameterTypes, null, copy))
+            }.onFailure { System.err.println("can't pass on an app window's copy: $it") }
+        }
+    }
+
+    /**
+     * The phone clipboard's copy of [clip], from an app window: its text and
+     * HTML only, since the shell may not pass on another app's content links.
+     * Null for NectarLink's own paste into the window (#713) or no text.
+     */
+    private fun phoneCopyOf(clip: android.content.ClipData): android.content.ClipData? {
+        val desc = clip.description
+        if (desc?.label?.toString() == "Nectarlink" || desc?.extras?.getBoolean("android.content.extra.IS_REMOTE_DEVICE") == true) {
+            return null
+        }
+        val item = (0 until clip.itemCount).map(clip::getItemAt).firstOrNull { !it.text.isNullOrBlank() } ?: return null
+        val label = desc?.label ?: ""
+        val html = item.htmlText?.takeIf(String::isNotBlank)
+        val copy = if (html != null) {
+            android.content.ClipData.newHtmlText(label, item.text, html)
+        } else {
+            android.content.ClipData.newPlainText(label, item.text)
+        }
+        if (desc?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) {
+            copy.description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+        }
+        return copy
+    }
+
+    /**
+     * Arguments for an IClipboard method, by parameter type. Its int
+     * parameters are the user (0) and, from Android 14, the device: [deviceId].
+     */
     private fun buildClipboardArgs(
         paramTypes: Array<Class<*>>,
         listener: Any?,
         clipData: android.content.ClipData?,
+        deviceId: Int = 0,
     ): Array<Any?> {
         var seenPkg = false
+        var ints = 0
         return Array(paramTypes.size) { i ->
             val t = paramTypes[i]
             when {
@@ -223,7 +769,7 @@ object InputServer {
                 } else {
                     null
                 }
-                t == Int::class.javaPrimitiveType || t == Int::class.javaObjectType -> 0
+                t == Int::class.javaPrimitiveType || t == Int::class.javaObjectType -> if (ints++ == 1) deviceId else 0
                 t == Boolean::class.javaPrimitiveType || t == Boolean::class.javaObjectType -> false
                 else -> null
             }
@@ -248,7 +794,7 @@ object InputServer {
                     extras?.getBoolean("com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY") == true ||
                     extras?.getBoolean("android.content.extra.IS_REMOTE_DEVICE") == true
                 val isSensitive = extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
-                if (isHostPipe || isSensitive || label == "Nectarlink") {
+                if (isHostPipe || label == "Nectarlink") {
                     lastSentClipKey = null
                     return@runCatching
                 }
@@ -277,7 +823,8 @@ object InputServer {
                         ""
                     }
                     synchronized(out) {
-                        out.write("CLIP\t$b64Text\t$b64Html\n")
+                        // The app drops a sensitive one unless the user chose to sync those.
+                        out.write("CLIP\t$b64Text\t$b64Html\t${if (isSensitive) "1" else "0"}\n")
                         out.flush()
                     }
                     return@runCatching
@@ -292,38 +839,81 @@ object InputServer {
 
     private fun shutdown() {
         runCatching { serverSocket?.close() }
+        runCatching { PointerFlow.stop() }
         runCatching { UhidBridge.closeAll() }
         val open = synchronized(windows) { windows.toList().also { windows.clear() } }
         open.forEach { runCatching { it.stop() } }
+        // The windows' own cleanup won't run before the exit: their association goes here.
+        if (open.isNotEmpty()) VirtualDevice.forget()
         kotlin.system.exitProcess(0)
+    }
+
+    /** Whether this connection was told its input is refused, so it's said once. */
+    @Volatile private var blockedReported = false
+
+    private fun reportInputBlocked() {
+        if (blockedReported) return
+        val out = controlOut ?: return
+        blockedReported = true
+        runCatching {
+            synchronized(out) {
+                out.write("BLOCKED\n")
+                out.flush()
+            }
+        }
     }
 
     private fun serve(client: Socket, token: String, injector: Injector) {
         client.use {
             client.tcpNoDelay = true
-            client.soTimeout = 0
+            client.soTimeout = AUTH_TIMEOUT_MS
             val reader = client.inputStream.bufferedReader()
+            var given = runCatching { reader.nextLine(MAX_TOKEN_CHARS) }.getOrNull() ?: return
+            // The app first checks this is the helper it started (HelperProof).
+            if (runCatching { HelperProof.answerIfChallenge(given, token, client.getOutputStream()) }.getOrElse { return }) {
+                given = runCatching { reader.nextLine(MAX_TOKEN_CHARS) }.getOrNull() ?: return
+            }
             // Compared in constant time: the token is the only key.
-            val given = runCatching { reader.nextLine() }.getOrNull() ?: return
             if (!MessageDigest.isEqual(given.toByteArray(), token.toByteArray())) return
-            val first = runCatching { reader.nextLine() }.getOrNull()
+            val first = runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull()
+            client.soTimeout = 0
             if (first != null && first.startsWith("V ")) return appWindow(client, first, reader)
-            if (first == "A") return streamDeviceAudio(client.getOutputStream())
+            if (first == "A") return streamDeviceAudio(client.getOutputStream(), injector)
+            if (first == "CALL") return CallAudio.serve(client)
+            if (first == "CALLCHECK") return CallAudio.check(client)
+            if (first == "APPS" || (first != null && first.startsWith("APPS "))) {
+                val ownerId = first.removePrefix("APPS").trim().toIntOrNull()?.takeIf { it in 0..MAX_APP_USER } ?: 0
+                return listSecondaryApps(client.getOutputStream(), ownerId)
+            }
+            // Its own connection, so a slow `pm` never holds up input.
+            if (first != null && first.startsWith("MANAGE ")) {
+                val answer = manageAnswer(first, run = ::runForResult)
+                client.getOutputStream().apply {
+                    write("$answer\n".toByteArray(Charsets.UTF_8))
+                    flush()
+                }
+                return
+            }
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
             controlOut = writer
+            blockedReported = false
             try {
-                var line: String? = if (first == "H") runCatching { reader.nextLine() }.getOrNull() else first
+                var line: String? = if (first == "H") runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull() else first
                 while (line != null) {
                     val input = line
                     if (input != "H") {
                         runCatching { injector.handle(input) }.onFailure { System.err.println("input failed: $it") }
                     }
-                    line = runCatching { reader.nextLine() }.getOrNull()
+                    line = runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull()
                 }
             } finally {
-                if (controlOut === writer) controlOut = null
-                if (displayTurnedOff) runCatching { setDisplayPower(true) }
-                shutdown()
+                // No finger stays down on the phone once the app can't lift it (#739).
+                runCatching { injector.liftFingers(null) }
+                if (controlOut === writer) {
+                    controlOut = null
+                    if (displayTurnedOff) runCatching { setDisplayPower(true) }
+                    shutdown()
+                }
             }
         }
     }
@@ -334,8 +924,8 @@ object InputServer {
      * MediaProjection prompt and streams 10 ms (1920-byte) frames until the
      * socket closes.
      */
-    @android.annotation.SuppressLint("MissingPermission", "PrivateApi", "DiscouragedPrivateApi")
-    private fun streamDeviceAudio(out: java.io.OutputStream) {
+    @android.annotation.SuppressLint("MissingPermission", "PrivateApi", "DiscouragedPrivateApi", "WrongConstant")
+    private fun streamDeviceAudio(out: java.io.OutputStream, injector: Injector) {
         val rate = 48_000
         val channelMask = android.media.AudioFormat.CHANNEL_IN_STEREO
         val encoding = android.media.AudioFormat.ENCODING_PCM_16BIT
@@ -388,9 +978,53 @@ object InputServer {
             return null
         }
 
-        val recorder = openRecorder() ?: return
+        // 0. With the shell's own context (Android 12+), as scrcpy does: without
+        // one, startRecording throws inside AudioRecord on Android 17 (#518,
+        // #1061), which is likely the missing context and attribution.
+        fun openShellRecorder(): android.media.AudioRecord? {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return null
+            return runCatching {
+                val rec = android.media.AudioRecord.Builder()
+                    .setContext(ShellContext.get())
+                    .setAudioSource(android.media.MediaRecorder.AudioSource.REMOTE_SUBMIX)
+                    .setAudioFormat(format)
+                    .setBufferSizeInBytes(minBuf)
+                    .build()
+                if (rec.state == android.media.AudioRecord.STATE_INITIALIZED) {
+                    rec
+                } else {
+                    rec.release()
+                    null
+                }
+            }.onFailure { System.err.println("device audio: no recorder with the shell's context: $it") }
+                .getOrNull()
+        }
+
+        // The first that also starts recording: the ways from before stay for
+        // phones where the shell's context doesn't help.
+        fun startRecorder(): android.media.AudioRecord? {
+            var failure: RuntimeException? = null
+            for (open in listOf(::openShellRecorder, ::openRecorder)) {
+                val rec = open() ?: continue
+                try {
+                    rec.startRecording()
+                    return rec
+                } catch (e: RuntimeException) {
+                    failure = e
+                    runCatching { rec.release() }
+                }
+            }
+            // Some phones can't capture the submix from here at all: the phone's
+            // sound stays off and the screen still mirrors.
+            failure?.let { System.err.println("device audio unavailable: $it") }
+            return null
+        }
+
+        val recorder = startRecorder() ?: return
         try {
-            recorder.startRecording()
+            thread(isDaemon = true, name = "submix-volume") {
+                raiseSubmixVolume(injector) { recorder.recordingState == android.media.AudioRecord.RECORDSTATE_RECORDING }
+            }
             val buf = ByteArray(frameBytes)
             while (true) {
                 val n = recorder.read(buf, 0, buf.size)
@@ -400,44 +1034,147 @@ object InputServer {
             }
         } catch (_: java.io.IOException) {
             // Client disconnected.
+        } catch (e: RuntimeException) {
+            // Reading failed after all (#518): the phone's sound stops and
+            // the screen still mirrors.
+            System.err.println("device audio unavailable: $e")
         } finally {
             runCatching { recorder.stop() }
             runCatching { recorder.release() }
         }
     }
 
+    /**
+     * The remote submix has a volume of its own, separate from the speaker's
+     * and low by default, so the PC would barely hear anything. Raises it once,
+     * with the volume key (the volume calls are ignored from here on Android
+     * 17), and only while the sound really goes to the submix: anywhere else
+     * this would turn up the phone's speaker.
+     */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun raiseSubmixVolume(injector: Injector, recording: () -> Boolean) {
+        runCatching {
+            val read = musicStreamReader()
+            // The sound moves to the submix once something plays, which may be later.
+            while (recording() && read("getDeviceMaskForStream") and DEVICE_OUT_REMOTE_SUBMIX == 0) {
+                Thread.sleep(SUBMIX_POLL_MS)
+            }
+            val max = read("getStreamMaxVolume")
+            var presses = 0
+            while (recording() && read("getDeviceMaskForStream") and DEVICE_OUT_REMOTE_SUBMIX != 0 &&
+                read("getStreamVolume") < max && presses++ <= max
+            ) {
+                injector.pressKey(KeyEvent.KEYCODE_VOLUME_UP)
+                Thread.sleep(SUBMIX_PRESS_MS)
+            }
+        }.onFailure { System.err.println("can't raise the submix volume: $it") }
+    }
+
+    /** Brightness 0, remembering what it was, for a panel that can't be turned off. */
+    private fun dimScreen() {
+        if (savedBrightness == null) {
+            savedBrightness = runCatching {
+                val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "screen_brightness"))
+                val out = proc.inputStream.bufferedReader().use { it.readText().trim().toIntOrNull() }
+                proc.waitFor()
+                out
+            }.getOrNull()
+        }
+        runCatching {
+            Runtime.getRuntime().exec(arrayOf("settings", "put", "system", "screen_brightness", "0")).waitFor()
+        }
+    }
+
+    /** Reads a value of the music stream from the audio service, by the method's name. */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun musicStreamReader(): (String) -> Int {
+        val binder = Class.forName("android.os.ServiceManager")
+            .getMethod("getService", String::class.java).invoke(null, "audio") as android.os.IBinder
+        val audio = Class.forName("android.media.IAudioService\$Stub")
+            .getMethod("asInterface", android.os.IBinder::class.java).invoke(null, binder)!!
+        return { method ->
+            audio.javaClass.getMethod(method, Int::class.javaPrimitiveType).invoke(audio, STREAM_MUSIC) as Int
+        }
+    }
+
+    @Volatile private var volumeTarget = -1
+    private val steppingVolume = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Moves the music volume to [target] with the volume keys, for phones that
+     * ignore the app's own request (FuntouchOS, unless the screen is being
+     * touched). A slider sends many values, so the newest one is what it heads for.
+     */
+    private fun stepVolumeTo(target: Int, injector: Injector) {
+        volumeTarget = target
+        if (!steppingVolume.compareAndSet(false, true)) return
+        thread(isDaemon = true, name = "volume-keys") {
+            try {
+                val read = musicStreamReader()
+                var presses = 0
+                var unchanged = 0
+                while (presses++ < MAX_VOLUME_PRESSES) {
+                    val now = read("getStreamVolume")
+                    val wanted = volumeTarget
+                    if (now == wanted) break
+                    injector.pressKey(if (now < wanted) KeyEvent.KEYCODE_VOLUME_UP else KeyEvent.KEYCODE_VOLUME_DOWN)
+                    // The key lands a moment later, so wait for it instead of
+                    // reading straight away and pressing again on top of it.
+                    var moved = false
+                    var waited = 0L
+                    while (!moved && waited < VOLUME_SETTLE_MS) {
+                        Thread.sleep(VOLUME_POLL_MS)
+                        waited += VOLUME_POLL_MS
+                        moved = read("getStreamVolume") != now
+                    }
+                    // A first press can just show the volume panel. Keys that keep
+                    // changing nothing: stop, don't press forever.
+                    unchanged = if (moved) 0 else unchanged + 1
+                    if (unchanged >= 3) break
+                }
+            } catch (e: Exception) {
+                System.err.println("can't step the volume: $e")
+            } finally {
+                steppingVolume.set(false)
+            }
+        }
+    }
+
     /** Turns the physical screen panel on or off while keeping the display pipeline alive for capture. */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun setDisplayPower(on: Boolean) {
-        if (!on) {
-            displayTurnedOff = true
-            if (savedBrightness == null) {
-                savedBrightness = runCatching {
-                    val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "screen_brightness"))
-                    val out = proc.inputStream.bufferedReader().use { it.readText().trim().toIntOrNull() }
-                    proc.waitFor()
-                    out
-                }.getOrNull()
+        displayTurnedOff = !on
+        // The panel alone first: the display keeps running, so the mirror of the
+        // built-in screen keeps showing it. Android 15's requestDisplayPower turns
+        // the whole display off, which froze the mirror on its last picture
+        // (#683), so it's only the way when the panel can't be reached. Either
+        // failing used to leave only the brightness at 0, a dim but lit panel (#122).
+        val how = if (on) {
+            // Back on the way it went off, and the panel too either way.
+            val panel = setPanelPowerMode(true)
+            val display = offThroughDisplay && requestDisplayPower(true)
+            offThroughDisplay = false
+            when {
+                display -> "requestDisplayPower"
+                panel -> "setDisplayPowerMode"
+                else -> null
             }
         } else {
-            displayTurnedOff = false
-        }
-        // Android 15 has a call for this; before it, SurfaceControl. Either
-        // failing used to leave only the brightness at 0, a dim but lit panel (#122).
-        val how = when {
-            requestDisplayPower(on) -> "requestDisplayPower"
-            setPanelPowerMode(on) -> "setDisplayPowerMode"
-            else -> null
+            when {
+                setPanelPowerMode(false) -> "setDisplayPowerMode"
+                requestDisplayPower(false) -> "requestDisplayPower".also { offThroughDisplay = true }
+                else -> null
+            }
         }
         System.err.println(
             if (how != null) "screen ${if (on) "on" else "off"} through $how"
             else "can't turn the phone's screen ${if (on) "on" else "off"}",
         )
         if (!on) {
-            runCatching {
-                Runtime.getRuntime().exec(arrayOf("settings", "put", "system", "screen_brightness", "0")).waitFor()
-            }
-        } else if (on) {
+            // Only when the panel is still on: on Android 16 this write wakes
+            // a panel that just went off, leaving it dim but lit (#217).
+            if (how == null) dimScreen()
+        } else {
             val saved = savedBrightness
             if (saved != null) {
                 savedBrightness = null
@@ -450,8 +1187,9 @@ object InputServer {
 
     /**
      * Android 15+: `IDisplayManager.requestDisplayPower` for the built-in
-     * display, which turns the panel off while other displays (app windows)
-     * keep running. False when it isn't there or didn't work.
+     * display. It turns that whole display off, so a mirror of it stops, while
+     * other displays (app windows) keep running. False when it isn't there or
+     * didn't work.
      */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
     private fun requestDisplayPower(on: Boolean): Boolean {
@@ -514,17 +1252,255 @@ object InputServer {
 
     /**
      * Reads until `\n` (ignoring bare `\r` as a line break so embedded `\r`
-     * in typed text can never start a second command).
+     * in typed text can never start a second command), capped at [maxChars].
      */
-    private fun java.io.Reader.nextLine(): String? {
+    internal fun java.io.Reader.nextLine(maxChars: Int = MAX_LINE_CHARS): String? {
         val sb = StringBuilder()
         while (true) {
             val ch = read()
             if (ch < 0) return if (sb.isEmpty()) null else sb.toString()
             if (ch == '\n'.code) return sb.toString()
-            if (ch != '\r'.code) sb.append(ch.toChar())
+            if (ch != '\r'.code) {
+                if (sb.length >= maxChars) throw java.io.IOException("line too long")
+                sb.append(ch.toChar())
+            }
         }
     }
+
+    internal data class OwnedProfile(val userId: Int, val kind: String)
+
+    @Volatile private var allowedSecondaryApps: Set<Pair<Int, String>> = emptySet()
+
+    private const val FLAG_GUEST = 0x00000004
+    private const val FLAG_MANAGED_PROFILE = 0x00000020
+    private const val FLAG_DISABLED = 0x00000040
+    private const val FLAG_QUIET_MODE = 0x00000080
+    private const val FLAG_PROFILE = 0x00001000
+    // Honor MagicOS / Huawei EMUI App Twin flag (`CLONED_PROFILE` on a `full.SECONDARY` user with `parentId=0`, #896).
+    private const val FLAG_CLONED_PROFILE = 0x04000000
+
+    internal fun parseAppWindowUser(arg: String?): Int? =
+        arg?.toIntOrNull()?.takeIf { it in 0..MAX_APP_USER }
+
+    internal fun isExcludedProfileType(userType: String): Boolean {
+        if (userType.isEmpty()) return false
+        if (userType.startsWith("android.os.usertype.full.")) return true
+        val upper = userType.uppercase(java.util.Locale.ROOT)
+        return upper == "PRIVATE" ||
+            upper.endsWith(".PRIVATE") ||
+            "SECURE_FOLDER" in upper ||
+            "SECUREFOLDER" in upper ||
+            "KNOX" in upper
+    }
+
+    /**
+     * Samsung Knox / Secure Folder containers historically allocate user IDs starting at 150
+     * (keeping AOSP work/clone `10..`, Samsung Dual Messenger `95`, Huawei App Twin `128`,
+     * and Xiaomi/OnePlus `999` untouched). Fail closed even if a build uses generic `MANAGED`
+     * flags/types without a real Samsung capture.
+     */
+    internal fun isExcludedProfileId(userId: Int): Boolean = userId in 150..160
+
+    private val EXCLUDED_PROFILE_NAMES = setOf(
+        "secure folder",
+        "securefolder",
+        "knox",
+        "private space",
+        "安全文件夹",
+        "安全資料夾",
+        "보안 폴더",
+        "sicherer ordner",
+        "dossier sécurisé",
+        "carpeta segura",
+        "pasta segura",
+        "folder aman",
+        "セキュリティフォルダ",
+        "защищённая папка",
+        "защищенная папка",
+    )
+
+    internal fun isExcludedProfileName(name: String): Boolean {
+        val normalized = name.trim().lowercase(java.util.Locale.ROOT)
+        if (normalized.isEmpty()) return false
+        return EXCLUDED_PROFILE_NAMES.any { it in normalized }
+    }
+
+    /**
+     * Evaluates Samsung Secure Folder exclusion fail-closed:
+     * - Always excludes known Secure Folder user IDs ([isExcludedProfileId]).
+     * - On Samsung devices, trusts `SemPersonaManager.isSecureFolderId` when available,
+     *   and fails closed (excludes) for managed/work profiles if reflection fails or returns null
+     *   so an unrecognized One UI build never exposes an open Secure Folder as a work profile.
+     */
+    internal fun shouldExcludeSamsungProfile(
+        userId: Int,
+        kind: String,
+        isSamsungDevice: Boolean,
+        reflectionResult: Boolean?,
+    ): Boolean {
+        if (isExcludedProfileId(userId)) return true
+        if (reflectionResult == true) return true
+        if (isSamsungDevice && reflectionResult == null && kind == "work") return true
+        return false
+    }
+
+    @android.annotation.SuppressLint("PrivateApi")
+    private fun isSamsungSecureFolder(userId: Int, kind: String): Boolean {
+        val isSamsung = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+        val reflected: Boolean? = if (isSamsung) {
+            runCatching {
+                Class.forName("com.samsung.android.knox.SemPersonaManager")
+                    .getMethod("isSecureFolderId", Int::class.javaPrimitiveType)
+                    .invoke(null, userId) as? Boolean
+            }.getOrNull()
+        } else {
+            false
+        }
+        return shouldExcludeSamsungProfile(userId, kind, isSamsung, reflected)
+    }
+
+    internal fun parseOwnedSecondaryProfiles(dumpsysUserOutput: String, ownerUserId: Int = 0): List<OwnedProfile> {
+        val header = Regex("""UserInfo\{(\d+):([^:]*):([0-9a-fA-F]+)\}""")
+        val parentRegex = Regex("""\bparentId=(-?\d+)\b""")
+        val typeRegex = Regex("""(?:^|\s)Type:\s*([^\s,]+)""")
+        val flagsLineRegex = Regex("""(?:^|\s)Flags:\s*-?\d+\s*\(([^)]*)\)""")
+        val stateRegex = Regex("""(?:^|\s)State:\s*([A-Z0-9_]+)""")
+        val lines = dumpsysUserOutput.lines()
+        val profiles = ArrayList<OwnedProfile>()
+        val seen = HashSet<Int>()
+
+        var i = 0
+        while (i < lines.size) {
+            val line = lines[i]
+            val match = header.find(line)
+            if (match == null) {
+                i++
+                continue
+            }
+            val userId = match.groupValues[1].toIntOrNull()
+            val profileName = match.groupValues[2]
+            val headerFlags = match.groupValues[3].toIntOrNull(16) ?: 0
+            val parentId = parentRegex.find(line)?.groupValues?.get(1)?.toIntOrNull()
+            val headerUnusable = line.contains("<removing>") ||
+                line.contains("<partial>") ||
+                line.contains("<pre-created>")
+            val block = ArrayList<String>()
+            i++
+            while (i < lines.size && header.find(lines[i]) == null) {
+                val sub = lines[i]
+                if (sub.isNotBlank() && !sub.startsWith("    ")) break
+                block += sub
+                i++
+            }
+            if (userId == null || userId == ownerUserId || userId !in 1..MAX_APP_USER || userId in seen) continue
+            if (isExcludedProfileId(userId) || isExcludedProfileName(profileName)) continue
+            if (headerUnusable || parentId != ownerUserId) continue
+            if ((headerFlags and (FLAG_GUEST or FLAG_DISABLED or FLAG_QUIET_MODE)) != 0) continue
+
+            val text = block.joinToString("\n")
+            val userType = typeRegex.find(text)?.groupValues?.get(1).orEmpty()
+            val flagsNames = flagsLineRegex.find(text)?.groupValues?.get(1).orEmpty()
+            if (Regex("""\b(GUEST|DISABLED|QUIET_MODE|PRIVATE_PROFILE|SECURE_FOLDER|KNOX|KNOX_WORKSPACE)\b""").containsMatchIn(flagsNames)) continue
+
+            val isClonedProfile = (headerFlags and FLAG_CLONED_PROFILE) != 0 ||
+                Regex("""\bCLONED_PROFILE\b""").containsMatchIn(flagsNames)
+            if ((headerFlags and FLAG_PROFILE) == 0 && !isClonedProfile) continue
+            if (isExcludedProfileType(userType) &&
+                !(isClonedProfile && userType == "android.os.usertype.full.SECONDARY")
+            ) continue
+
+            val state = stateRegex.find(text)?.groupValues?.get(1)
+            if (state != "RUNNING_UNLOCKED") continue
+
+            val kind = if (userType == "android.os.usertype.profile.MANAGED" ||
+                (headerFlags and FLAG_MANAGED_PROFILE) != 0 ||
+                Regex("""\bMANAGED_PROFILE\b""").containsMatchIn(flagsNames)
+            ) {
+                "work"
+            } else {
+                "clone"
+            }
+            seen += userId
+            profiles += OwnedProfile(userId, kind)
+        }
+        return profiles
+    }
+
+    internal fun parseQueryActivitiesPackages(output: String): List<String> =
+        Regex("""([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+)/[^\s}]+""")
+            .findAll(output)
+            .map { it.groupValues[1] }
+            .distinct()
+            .toList()
+
+    /** Lists `<userId>\t<kind>\t<pkg>\t<label>` lines for launchable apps in owned unlocked secondary profiles. */
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun listSecondaryApps(out: java.io.OutputStream, ownerUserId: Int) {
+        val usersText = runCatching {
+            val proc = Runtime.getRuntime().exec(arrayOf("dumpsys", "user"))
+            val text = proc.inputStream.bufferedReader().readText()
+            proc.waitFor()
+            text
+        }.getOrDefault("")
+        val allow = HashSet<Pair<Int, String>>()
+        val writer = java.io.OutputStreamWriter(out, Charsets.UTF_8)
+        for (profile in parseOwnedSecondaryProfiles(usersText, ownerUserId)) {
+            if (isSamsungSecureFolder(profile.userId, profile.kind)) continue
+            val apps = querySecondaryUserAppsViaBinder(profile.userId) ?: querySecondaryUserAppsViaCmd(profile.userId)
+            val seen = HashSet<String>()
+            for ((pkg, label) in apps) {
+                if (pkg == PKG || !PACKAGE.matches(pkg) || !seen.add(pkg)) continue
+                allow += profile.userId to pkg
+                writer.write("${profile.userId}\t${profile.kind}\t$pkg\t$label\n")
+            }
+        }
+        allowedSecondaryApps = allow
+        writer.flush()
+    }
+
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun querySecondaryUserAppsViaBinder(userId: Int): List<Pair<String, String>>? = runCatching {
+        val binder = Class.forName("android.os.ServiceManager")
+            .getMethod("getService", String::class.java)
+            .invoke(null, "package") as? android.os.IBinder ?: return@runCatching null
+        val ipm = Class.forName("android.content.pm.IPackageManager\$Stub")
+            .getMethod("asInterface", android.os.IBinder::class.java)
+            .invoke(null, binder) ?: return@runCatching null
+        val method = ipm.javaClass.methods.firstOrNull {
+            it.name == "queryIntentActivities" && it.parameterTypes.size == 4
+        } ?: return@runCatching null
+        val flags: Any = if (method.parameterTypes[2] == Long::class.javaPrimitiveType) 0L else 0
+        val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        val slice = method.invoke(ipm, launcher, null, flags, userId) ?: return@runCatching null
+        val items = slice.javaClass.getMethod("getList").invoke(slice) as? List<*> ?: return@runCatching null
+        val pm = runCatching { ShellContext.get().packageManager }.getOrNull()
+        items.mapNotNull { item ->
+            val info = item as? android.content.pm.ResolveInfo ?: return@mapNotNull null
+            val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+            val label = if (pm != null) {
+                runCatching { info.loadLabel(pm).toString() }.getOrDefault("")
+            } else {
+                ""
+            }
+            val cleanLabel = label.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ').trim().take(100)
+            pkg to cleanLabel
+        }
+    }.getOrNull()?.takeIf { it.isNotEmpty() }
+
+    private fun querySecondaryUserAppsViaCmd(userId: Int): List<Pair<String, String>> = runCatching {
+        val proc = Runtime.getRuntime().exec(
+            arrayOf(
+                "cmd", "package", "query-activities", "--brief",
+                "-a", android.content.Intent.ACTION_MAIN,
+                "-c", android.content.Intent.CATEGORY_LAUNCHER,
+                "--user", userId.toString(),
+            ),
+        )
+        val text = proc.inputStream.bufferedReader().readText()
+        proc.waitFor()
+        parseQueryActivitiesPackages(text).map { it to "" }
+    }.getOrDefault(emptyList())
 
     /** An app window (or full-screen mirror when `pkg == "-"`) on this connection, until it closes. */
     private fun appWindow(client: Socket, request: String, reader: java.io.BufferedReader) {
@@ -534,8 +1510,23 @@ object InputServer {
         val (width, height, dpi, bitrate, fps) = numbers
         val pkg = parts.getOrNull(6)?.takeIf { it == "-" || PACKAGE.matches(it) } ?: return
         val codec = parts.getOrNull(7)?.takeIf { it in setOf("h264", "h265", "av1") } ?: "h264"
+        val userArg = parts.getOrNull(8)?.takeIf { it.isNotEmpty() }
+        val userId = if (userArg != null) parseAppWindowUser(userArg) ?: return else 0
+        if (pkg == "-" && userId != 0) return
+        if (userId > 0 && (userId to pkg) !in allowedSecondaryApps) return
         if (width !in 16..4096 || height !in 16..4096 || dpi !in 72..1000) return
-        val window = AppDisplay(width, height, dpi, bitrate.coerceIn(500_000, 40_000_000), fps.coerceIn(1, 120), codec)
+        val window = AppDisplay(
+            width,
+            height,
+            dpi,
+            bitrate.coerceIn(500_000, 40_000_000),
+            fps.coerceIn(1, 120),
+            codec,
+            wakePhone = ::wakeForWindow,
+            sleepsWithPhone = WindowWake.sleepsWithPhone,
+            wokenForWindows = { wokenForWindows },
+            keepPhoneActive = ::keepPhoneActiveForWindows,
+        )
         windows.add(window)
         // Further lines: keyframe or resize requests; the end of them closes the window.
         Thread {
@@ -562,7 +1553,7 @@ object InputServer {
             window.stop()
         }.start()
         try {
-            runCatching { window.run(pkg, client.getOutputStream()) }.onFailure { e ->
+            runCatching { window.run(pkg, client.getOutputStream(), userId) }.onFailure { e ->
                 // Reflection wraps the real failure; report the innermost one, with where it happened.
                 var cause: Throwable = e
                 while (cause.cause != null && cause.cause !== cause) cause = cause.cause!!
@@ -571,8 +1562,106 @@ object InputServer {
             }
         } finally {
             windows.remove(window)
+            lastUndim.remove(window.displayId)
             window.stop()
+            if (windows.isEmpty()) sleepAfterWindows()
         }
+    }
+
+    /**
+     * Wakes the phone for a window on a plain display, which sleeps with it
+     * (#152) and takes no input while it's asleep (#483). WAKEUP does nothing
+     * to a phone that's awake. A phone that was asleep stays dark: its own
+     * screen goes off at once and it stays locked, so it looks asleep while
+     * the window works. Asleep again while dark means its power button was
+     * pressed to see it, so then it lights up as usual. A panel turned off
+     * for the PC goes back off.
+     */
+    @Synchronized
+    private fun wakeForWindow() {
+        // Each window checks on its own, and waking takes a moment to show.
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastWokenForWindows < WAKE_SETTLE_MS) return
+        val wasAsleep = UserActivity.interactive()?.invoke() == false
+        if (wasAsleep) lastWokenForWindows = now
+        runCatching { Runtime.getRuntime().exec(arrayOf("input", "keyevent", "KEYCODE_WAKEUP")).waitFor() }
+        when {
+            wokenForWindows && wasAsleep -> {
+                wokenForWindows = false
+                runCatching { setDisplayPower(true) }
+            }
+            displayTurnedOff -> runCatching { setDisplayPower(false) }
+            wasAsleep -> {
+                wokenForWindows = true
+                runCatching { setDisplayPower(false) }
+            }
+        }
+    }
+
+    /**
+     * A phone woken, dark, for windows counts its own screen as used, so it
+     * doesn't time out and sleep between taps: its windows would drop the next
+     * touch, and waking it again would take that for its power button.
+     */
+    private fun keepPhoneActiveForWindows() {
+        if (WindowWake.keepPhoneActive(wokenForWindows, displayTurnedOff)) phoneScreenActivity?.invoke()
+    }
+
+    /**
+     * Input for the window on [display], while that window's display is
+     * asleep, wakes the phone first and waits (briefly) for it, so the touch
+     * isn't dropped. This is how a phone whose windows sleep with it is woken
+     * at all ([WindowWake]).
+     */
+    private fun wakeBeforeInput(display: Int) {
+        val window = synchronized(windows) { windows.firstOrNull { it.displayId == display } } ?: return
+        if (!window.asleepForInput()) return
+        wakeForWindow()
+        // A wake that didn't take a moment ago won't now: the input goes on
+        // as it is rather than a wheel's every step waiting in turn.
+        val now = SystemClock.uptimeMillis()
+        if (now - lastInputWakeMissed < WAKE_SETTLE_MS) return
+        System.err.println("input for display $display while it's asleep: woke the phone")
+        val until = now + INPUT_WAKE_WAIT_MS
+        while (window.asleepForInput()) {
+            if (SystemClock.uptimeMillis() >= until) {
+                lastInputWakeMissed = SystemClock.uptimeMillis()
+                System.err.println("display $display still asleep after waking the phone")
+                return
+            }
+            Thread.sleep(INPUT_WAKE_POLL_MS)
+        }
+    }
+
+    /**
+     * Input for the window on [display] counts as a touch there first, and
+     * on a phone whose windows sleep with it ([WindowWake.sleepsWithPhone]),
+     * on the phone's own screen too: a screen dimmed for want of use took the
+     * first touch only to light up again, and the click was lost (#528). On a
+     * stock phone the phone's own screen is left to time out as usual. Before
+     * Android 12 a touch is for the whole phone anyway. How often, and when
+     * it waits for the screen: [WindowWake.undim].
+     */
+    private fun undimBeforeInput(display: Int) {
+        val now = SystemClock.uptimeMillis()
+        val step = WindowWake.undim(now, lastUndim[display])
+        if (step == WindowWake.Undim.NONE) return
+        lastUndim[display] = now
+        UserActivity.touchOn(display)?.invoke()
+        if (WindowWake.sleepsWithPhone && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            phoneScreenTouch?.invoke()
+        }
+        if (step == WindowWake.Undim.TOUCH_AND_SETTLE) Thread.sleep(WindowWake.UNDIM_SETTLE_MS)
+    }
+
+    /** The last window closed: a phone woken for windows goes back to sleep, as it was. */
+    @Synchronized
+    private fun sleepAfterWindows() {
+        if (!wokenForWindows) return
+        wokenForWindows = false
+        // The panel's own power first, or it would stay off the next time the phone wakes.
+        runCatching { setDisplayPower(true) }
+        runCatching { Runtime.getRuntime().exec(arrayOf("input", "keyevent", "KEYCODE_SLEEP")).waitFor() }
     }
 
     private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
@@ -580,7 +1669,8 @@ object InputServer {
     private class Injector {
         private val manager: Any
         private val inject: Method
-        private var downTime = 0L
+        /** The PC's fingers down on each display (#739). */
+        private val fingers = MultiTouch()
         private var lastGamepadButtons = 0
         /**The display the line being handled is for (-1: the screen's own). */
         private var display = -1
@@ -607,19 +1697,31 @@ object InputServer {
             val parts = line.split(' ', limit = 2)
             val rest = parts.getOrElse(1) { "" }
             when (parts[0]) {
-                "D", "M", "U" -> {
-                    val (x, y) = rest.split(' ').map { it.toFloat() }
-                    touch(parts[0], x, y)
-                }
+                // The first finger, as ever; `MT` names another (#739).
+                "D", "M", "U" -> MultiTouch.parseFirst(parts[0], rest)?.let { finger(it) }
+                "MT" -> MultiTouch.parse(rest)?.let { finger(it) }
+                // The mirroring on this line's display ended: its fingers lift.
+                "MX" -> liftFingers(display)
                 "S" -> {
                     val (x, y, dx, dy) = rest.split(' ').map { it.toFloat() }
                     scroll(x, y, dx, dy)
                 }
                 "K" -> key(rest.toInt())
+                "V" -> if (display < 0) stepVolumeTo(rest.toInt(), this)
                 "Y" -> {
                     val (code, meta) = rest.split(' ').map { it.toInt() }
                     shortcut(code, meta)
                 }
+                "FS" -> if (display < 0) {
+                    val (edge, y) = rest.split(' ')
+                    reply(PointerFlow.start(edge, y.toFloat()))
+                }
+                "FM" -> {
+                    val (dx, dy, buttons, wheel) = rest.split(' ').map { it.toInt() }
+                    PointerFlow.move(dx, dy, buttons, wheel)
+                }
+                "FW" -> reply(PointerFlow.where())
+                "FX" -> PointerFlow.stop()
                 "T" -> type(rest)
                 "G" -> gamepad(rest)
                 "C" -> if (allowedCommand(rest) && display < 0) {
@@ -631,28 +1733,109 @@ object InputServer {
                         else -> Runtime.getRuntime().exec(rest.split(' ').toTypedArray()).waitFor()
                     }
                 }
+                // The Play build doesn't write the phone's messages as the shell: not read,
+                // unread or deleted.
+                "R" -> if (display < 0 && !app.nectarlink.android.BuildConfig.PLAY) {
+                    rest.trim().toLongOrNull()?.takeIf { it > 0 }?.let { markSmsRead(it) }
+                }
+                // `SU <seq> sms|mms <id>`: mark a received message unread.
+                "SU" -> if (display < 0 && !app.nectarlink.android.BuildConfig.PLAY) {
+                    parseSmsUnreadRequest(rest)?.let { markSmsUnread(it.seq, it.mms, it.id) }
+                }
+                // `SD <seq> <thread> @<ms>|<sms:1,mms:2...>`: delete a conversation up to a date, or some of its messages.
+                "SD" -> if (display < 0 && !app.nectarlink.android.BuildConfig.PLAY) {
+                    parseSmsDeleteRequest(rest)?.let { deleteSms(it.seq, it.thread, it.target) }
+                }
                 "P" -> if (display < 0) setDisplayPower(rest.trim() != "0")
-                "B" -> if (display < 0) setClipboard(rest)
+                "B" -> if (display < 0) {
+                    setClipboard(rest)
+                } else {
+                    // For an app window's paste: the clipboard of the device its display is on.
+                    VirtualDevice.deviceIdOf(display)?.let { setClipboard(rest, it) } ?: setClipboard(rest)
+                }
+                // `BW <seq> <what B takes>`: the phone's clipboard, saying how it went (`SW <seq> ok|fail`),
+                // so the app writes it itself when this didn't take (#1049).
+                "BW" -> if (display < 0) parseClipboardWrite(rest)?.let { (seq, clip) ->
+                    reply("SW $seq ${if (setClipboard(clip)) "ok" else "fail"}")
+                }
+                // `PING <seq>`: the app checks this connection is still served (#528).
+                "PING" -> if (display < 0) rest.trim().toLongOrNull()?.let { reply("SW $it ok") }
+                "X" -> if (display < 0) clearClipboard(rest)
+                "W" -> if (display < 0) watchClipboard(rest.trim() != "0")
+            }
+        }
+
+        /** A line back to the app, on the connection that asked. */
+        private fun reply(line: String) {
+            val out = controlOut ?: return
+            synchronized(out) {
+                out.write(line + "\n")
+                out.flush()
             }
         }
 
         private fun send(event: InputEvent) {
+            if (display > 0 && event is MotionEvent &&
+                WindowWake.startsInput(event.actionMasked, event.isFromSource(InputDevice.SOURCE_JOYSTICK))
+            ) {
+                wakeBeforeInput(display)
+                undimBeforeInput(display)
+            }
             if (display >= 0) setDisplayId?.invoke(event, display)
             // 0: asynchronous; the app doesn't wait for the target app.
-            inject.invoke(manager, event, 0)
+            try {
+                inject.invoke(manager, event, 0)
+            } catch (e: java.lang.reflect.InvocationTargetException) {
+                // Xiaomi, Redmi and POCO refuse it until USB debugging
+                // (Security settings) is on: the app tells the PC what to do.
+                if (e.cause is SecurityException) reportInputBlocked()
+                throw e
+            }
         }
 
-        private fun touch(action: String, x: Float, y: Float) {
+        private fun finger(line: MultiTouch.Line) {
             val now = SystemClock.uptimeMillis()
-            val kind = when (action) {
-                "D" -> { downTime = now; MotionEvent.ACTION_DOWN }
-                "M" -> MotionEvent.ACTION_MOVE
-                else -> MotionEvent.ACTION_UP
+            fingers.handle(display, line, now).forEach { inject(it, now) }
+        }
+
+        /** Lifts the PC's fingers on [on] (-1: the screen), or on every display when null. */
+        fun liftFingers(on: Int?) {
+            val now = SystemClock.uptimeMillis()
+            for ((d, step) in fingers.liftAll(on)) {
+                display = d
+                inject(step, now)
             }
-            val event = MotionEvent.obtain(downTime, now, kind, x, y, 0)
-            event.source = InputDevice.SOURCE_TOUCHSCREEN
-            send(event)
-            event.recycle()
+        }
+
+        private fun inject(step: MultiTouch.Step, now: Long) {
+            val lifting = when (step.actionMasked) {
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> step.actionIndex
+                else -> -1
+            }
+            // Fingers, as a real touch has: a launcher's double tap, say, can look for one.
+            val properties = Array(step.fingers.size) { i ->
+                MotionEvent.PointerProperties().apply {
+                    id = step.fingers[i].id
+                    toolType = MotionEvent.TOOL_TYPE_FINGER
+                }
+            }
+            val coords = Array(step.fingers.size) { i ->
+                MotionEvent.PointerCoords().apply {
+                    x = step.fingers[i].x
+                    y = step.fingers[i].y
+                    pressure = if (i == lifting) 0f else 1f
+                    size = 1f
+                }
+            }
+            val event = MotionEvent.obtain(
+                step.downTime, now, step.action, step.fingers.size, properties, coords, 0, 0, 1f, 1f, 0, 0,
+                InputDevice.SOURCE_TOUCHSCREEN, 0,
+            )
+            try {
+                send(event)
+            } finally {
+                event.recycle()
+            }
         }
 
         private fun scroll(x: Float, y: Float, dx: Float, dy: Float) {
@@ -674,20 +1857,20 @@ object InputServer {
             event.recycle()
         }
 
+        fun pressKey(code: Int) = key(code)
+
         private fun key(code: Int) {
-            val hidSent = if (display < 0) UhidBridge.sendKeyTap(code) else false
-            if (!hidSent) {
-                val now = SystemClock.uptimeMillis()
-                for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
-                    send(KeyEvent(now, now, action, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
-                }
+            // Injected, not through a virtual keyboard: adding one changes the phone's
+            // configuration, which restarts apps that don't handle that (Snapchat).
+            val now = SystemClock.uptimeMillis()
+            for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+                send(KeyEvent(now, now, action, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
             }
         }
 
         /**
-         * A key with modifiers (`Y <code> <meta>`), Ctrl+A say. Injected, since
-         * the virtual HID keyboard sends no modifiers. A helper from before
-         * this ignores the line.
+         * A key with modifiers (`Y <code> <meta>`), Ctrl+A say. A helper from
+         * before this ignores the line.
          */
         private fun shortcut(code: Int, meta: Int) {
             val now = SystemClock.uptimeMillis()
@@ -720,16 +1903,16 @@ object InputServer {
             val lt = tokens[5].toIntOrNull() ?: return
             val rt = tokens[6].toIntOrNull() ?: return
 
-            if (display < 0) {
-                UhidBridge.sendGamepadReport(buttons, lx, ly, rx, ry, lt, rt)
+            if (display < 0 && UhidBridge.sendGamepadReport(buttons, lx, ly, rx, ry, lt, rt)) {
+                lastGamepadButtons = buttons
+                return
             }
 
             val now = SystemClock.uptimeMillis()
             val changed = buttons xor lastGamepadButtons
             lastGamepadButtons = buttons
 
-            for ((bit, keyCode) in GAMEPAD_BUTTON_KEYCODES) {
-                val mask = 1 shl bit
+            for ((mask, keyCode) in GamepadMapping.KEYCODES) {
                 if ((changed and mask) != 0) {
                     val action = if ((buttons and mask) != 0) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
                     send(
@@ -751,16 +1934,7 @@ object InputServer {
 
             fun normAxis(v: Int): Float = (v.coerceIn(-32767, 32767) / 32767f)
             fun normTrigger(v: Int): Float = (v.coerceIn(0, 255) / 255f)
-            val hatX = when {
-                (buttons and (1 shl 13)) != 0 -> 1f
-                (buttons and (1 shl 12)) != 0 -> -1f
-                else -> 0f
-            }
-            val hatY = when {
-                (buttons and (1 shl 11)) != 0 -> 1f
-                (buttons and (1 shl 10)) != 0 -> -1f
-                else -> 0f
-            }
+            val (hatX, hatY) = GamepadMapping.hatAxes(buttons)
 
             val properties = arrayOf(
                 MotionEvent.PointerProperties().apply {
@@ -771,13 +1945,13 @@ object InputServer {
             val coords = arrayOf(
                 MotionEvent.PointerCoords().apply {
                     setAxisValue(MotionEvent.AXIS_X, normAxis(lx))
-                    setAxisValue(MotionEvent.AXIS_Y, normAxis(ly))
+                    setAxisValue(MotionEvent.AXIS_Y, normAxis(GamepadMapping.stickY(ly)))
                     setAxisValue(MotionEvent.AXIS_Z, normAxis(rx))
-                    setAxisValue(MotionEvent.AXIS_RZ, normAxis(ry))
+                    setAxisValue(MotionEvent.AXIS_RZ, normAxis(GamepadMapping.stickY(ry)))
                     setAxisValue(MotionEvent.AXIS_LTRIGGER, normTrigger(lt))
                     setAxisValue(MotionEvent.AXIS_RTRIGGER, normTrigger(rt))
-                    setAxisValue(MotionEvent.AXIS_HAT_X, hatX)
-                    setAxisValue(MotionEvent.AXIS_HAT_Y, hatY)
+                    setAxisValue(MotionEvent.AXIS_HAT_X, hatX.toFloat())
+                    setAxisValue(MotionEvent.AXIS_HAT_Y, hatY.toFloat())
                 },
             )
             val motion = MotionEvent.obtain(
@@ -801,6 +1975,8 @@ object InputServer {
         }
 
         private fun setHotspot(enable: Boolean) {
+            if (ShellTethering.set(enable)) return
+            // Older Android or ROMs without the tethering service.
             val candidates = if (enable) {
                 listOf(
                     arrayOf("cmd", "connectivity", "start-tethering", "wifi"),
@@ -823,61 +1999,77 @@ object InputServer {
             }
         }
 
-        private fun allowedCommand(cmd: String): Boolean {
-            if (cmd in allowed) return true
-            if (cmd.startsWith(BRIGHTNESS_PREFIX)) {
-                val v = cmd.removePrefix(BRIGHTNESS_PREFIX).toIntOrNull()
-                return v != null && v in 0..255
+        private fun allowedCommand(cmd: String): Boolean = isAllowedCommand(cmd)
+
+        /**
+         * Runs the commands [build] makes (from the mode the SMS write app-op had) as the one
+         * change the phone's messages take from the shell. The phone's messages only take writes
+         * from the default SMS app, and drop the shell's silently while its SMS write app-op is
+         * `ignore` (the default): allowed for the one change, then back to the mode it had, even
+         * when a command fails. One at a time. False when a command couldn't be run.
+         */
+        private fun writeSms(build: (String) -> List<Array<String>>): Boolean = synchronized(smsReadLock) {
+            // A mode that can't be read is put back as `default`, as it
+            // is unless something changed it.
+            val previous = capture(smsWriteMode)?.let(::parseAppOpMode) ?: "default"
+            val commands = build(previous)
+            var ran = true
+            try {
+                for (cmd in commands.dropLast(1)) {
+                    ran = runCatching { Runtime.getRuntime().exec(cmd).waitFor() }.isSuccess && ran
+                }
+            } finally {
+                runCatching { Runtime.getRuntime().exec(commands.last()).waitFor() }
             }
-            return false
+            ran
         }
 
-        /** The only shell commands the app may run through this. */
-        private val allowed = setOf(
-            "cmd statusbar expand-notifications",
-            "svc wifi enable",
-            "svc wifi disable",
-            "svc bluetooth enable",
-            "svc bluetooth disable",
-            "hotspot on",
-            "hotspot off",
-            "cmd wifi start-softap",
-            "cmd wifi stop-softap",
-            // Pause for banking apps: seeing which app is in front.
-            "appops set app.nectarlink GET_USAGE_STATS allow",
-            // Fast starts right after an install or update.
-            COMPILE_APP_COMMAND,
-            // Start without asking: the camera or microphone a chosen PC asked for.
-            app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND,
-        )
+        /** What a command prints (errors too), or null when it can't be run. */
+        private fun capture(cmd: Array<String>): String? = runCatching {
+            val proc = ProcessBuilder(*cmd).redirectErrorStream(true).start()
+            val out = proc.inputStream.bufferedReader().readText()
+            proc.waitFor()
+            out
+        }.getOrNull()
 
-        private companion object {
-            const val BRIGHTNESS_PREFIX = "settings put system screen_brightness "
-
-            val GAMEPAD_BUTTON_KEYCODES = listOf(
-                0 to KeyEvent.KEYCODE_BUTTON_A,
-                1 to KeyEvent.KEYCODE_BUTTON_B,
-                2 to KeyEvent.KEYCODE_BUTTON_X,
-                3 to KeyEvent.KEYCODE_BUTTON_Y,
-                4 to KeyEvent.KEYCODE_BUTTON_L1,
-                5 to KeyEvent.KEYCODE_BUTTON_R1,
-                6 to KeyEvent.KEYCODE_BUTTON_SELECT,
-                7 to KeyEvent.KEYCODE_BUTTON_START,
-                8 to KeyEvent.KEYCODE_BUTTON_THUMBL,
-                9 to KeyEvent.KEYCODE_BUTTON_THUMBR,
-                10 to KeyEvent.KEYCODE_DPAD_UP,
-                11 to KeyEvent.KEYCODE_DPAD_DOWN,
-                12 to KeyEvent.KEYCODE_DPAD_LEFT,
-                13 to KeyEvent.KEYCODE_DPAD_RIGHT,
-                14 to KeyEvent.KEYCODE_BUTTON_MODE,
-            )
+        /**
+         * Marks a conversation's received texts read, off this thread, which carries input.
+         */
+        private fun markSmsRead(thread: Long) {
+            Thread { writeSms { previous -> smsReadCommands(thread, previous) } }.start()
         }
+
+        /**
+         * Marks one received message unread, and tells the app how it went (`SW <seq> ok|fail`):
+         * ok only when the message reads back unread, because the phone's messages ignore a
+         * write they don't take without saying so.
+         */
+        private fun markSmsUnread(seq: Long, mms: Boolean, id: Long) {
+            Thread {
+                val ok = writeSms { previous -> smsUnreadCommands(mms, id, previous) } &&
+                    capture(smsUnreadCheck(mms, id))?.let(::parseReadFlag) == 0
+                reply("SW $seq ${if (ok) "ok" else "fail"}")
+            }.start()
+        }
+
+        /**
+         * Deletes a conversation up to a date, or some of its messages, and tells the app how it
+         * went (`SW <seq> ok|fail`): ok only when nothing of it reads back.
+         */
+        private fun deleteSms(seq: Long, thread: Long, target: SmsDeleteTarget) {
+            Thread {
+                val ok = writeSms { previous -> smsDeleteCommands(thread, target, previous) } &&
+                    smsDeleteChecks(thread, target).all { capture(it)?.let(::parseRowCount) == 0 }
+                reply("SW $seq ${if (ok) "ok" else "fail"}")
+            }.start()
+        }
+
     }
 
     /**
-     * Kernel `/dev/uhid` bridge for registering virtual USB HID keyboard and
-     * gamepad peripherals in the `shell` user context (which belongs to GID
-     * `uhid` / `input` on stock Android). Falls back gracefully to
+     * Kernel `/dev/uhid` bridge for registering a virtual USB HID gamepad in
+     * the `shell` user context (which belongs to GID `uhid` / `input` on stock
+     * Android). Falls back gracefully to
      * `InputManager.injectInputEvent` if `/dev/uhid` is restricted by SELinux.
      */
     private object UhidBridge {
@@ -887,43 +2079,8 @@ object InputServer {
         private const val UHID_EVENT_SIZE = 4380
         private const val BUS_USB = 0x03
 
-        // While a hardware keyboard is attached Android hides the on-screen
-        // one, so the virtual keyboard only stays while the PC is typing.
-        private const val KEYBOARD_IDLE_MS = 10_000L
-        private val idle = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
-            Thread(r, "nectarlink-uhid-idle").apply { isDaemon = true }
-        }
-        private var idleClose: java.util.concurrent.ScheduledFuture<*>? = null
-
-        // Standard 8-byte boot HID keyboard report descriptor.
-        private val KEYBOARD_RD = byteArrayOf(
-            0x05, 0x01, // Usage Page (Generic Desktop)
-            0x09, 0x06, // Usage (Keyboard)
-            0xA1.toByte(), 0x01, // Collection (Application)
-            0x05, 0x07, //   Usage Page (Key Codes)
-            0x19, 0xE0.toByte(), //   Usage Minimum (224)
-            0x29, 0xE7.toByte(), //   Usage Maximum (231)
-            0x15, 0x00, //   Logical Minimum (0)
-            0x25, 0x01, //   Logical Maximum (1)
-            0x75, 0x01, //   Report Size (1)
-            0x95.toByte(), 0x08, //   Report Count (8)
-            0x81.toByte(), 0x02, //   Input (Data, Variable, Absolute)
-            0x95.toByte(), 0x01, //   Report Count (1)
-            0x75, 0x08, //   Report Size (8)
-            0x81.toByte(), 0x01, //   Input (Constant)
-            0x95.toByte(), 0x06, //   Report Count (6)
-            0x75, 0x08, //   Report Size (8)
-            0x15, 0x00, //   Logical Minimum (0)
-            0x25, 0x65, //   Logical Maximum (101)
-            0x05, 0x07, //   Usage Page (Key Codes)
-            0x19, 0x00, //   Usage Minimum (0)
-            0x29, 0x65, //   Usage Maximum (101)
-            0x81.toByte(), 0x00, //   Input (Data, Array)
-            0xC0.toByte(), // End Collection
-        )
-
-        // 12-byte HID gamepad report descriptor:
-        // [buttonsLo, buttonsHi, lxLo, lxHi, lyLo, lyHi, rxLo, rxHi, ryLo, ryHi, lt, rt]
+        // 13-byte HID gamepad report (see GamepadMapping for the button order):
+        // [buttonsLo, buttonsHi, hat (low 4 bits), lxLo, lxHi, lyLo, lyHi, rxLo, rxHi, ryLo, ryHi, lt, rt]
         private val GAMEPAD_RD = byteArrayOf(
             0x05, 0x01, // Usage Page (Generic Desktop)
             0x09, 0x05, // Usage (Game Pad)
@@ -937,6 +2094,20 @@ object InputServer {
             0x95.toByte(), 0x10, //   Report Count (16)
             0x81.toByte(), 0x02, //   Input (Data, Variable, Absolute)
             0x05, 0x01, //   Usage Page (Generic Desktop)
+            0x09, 0x39, //   Usage (Hat switch)
+            0x15, 0x00, //   Logical Minimum (0)
+            0x25, 0x07, //   Logical Maximum (7)
+            0x35, 0x00, //   Physical Minimum (0)
+            0x46, 0x3B, 0x01, // Physical Maximum (315)
+            0x65, 0x14, //   Unit (degrees)
+            0x75, 0x04, //   Report Size (4)
+            0x95.toByte(), 0x01, //   Report Count (1)
+            0x81.toByte(), 0x42, //   Input (Data, Variable, Absolute, Null state)
+            0x65, 0x00, //   Unit (none)
+            0x45, 0x00, //   Physical Maximum (0)
+            0x75, 0x04, //   Report Size (4)
+            0x95.toByte(), 0x01, //   Report Count (1)
+            0x81.toByte(), 0x03, //   Input (Constant): padding
             0x09, 0x30, //   Usage (X)
             0x09, 0x31, //   Usage (Y)
             0x09, 0x32, //   Usage (Z)
@@ -956,9 +2127,6 @@ object InputServer {
             0x81.toByte(), 0x02, //   Input (Data, Variable, Absolute)
             0xC0.toByte(), // End Collection
         )
-
-        @Volatile private var keyboardFd: java.io.RandomAccessFile? = null
-        @Volatile private var keyboardAttempted = false
 
         @Volatile private var gamepadFd: java.io.RandomAccessFile? = null
         @Volatile private var gamepadAttempted = false
@@ -997,34 +2165,6 @@ object InputServer {
             true
         }.getOrDefault(false)
 
-        @Synchronized
-        fun sendKeyTap(androidKeyCode: Int): Boolean {
-            val usage = androidKeyCodeToHidUsage(androidKeyCode) ?: return false
-            val created = !keyboardAttempted
-            if (created) {
-                keyboardAttempted = true
-                keyboardFd = openDevice("NectarLink Virtual Keyboard", 0x4EE7, KEYBOARD_RD)
-            }
-            val fd = keyboardFd ?: return false
-            idleClose?.cancel(false)
-            idleClose = idle.schedule({ closeKeyboard() }, KEYBOARD_IDLE_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
-            // A device that was just created may not be registered in time for
-            // its first report: that key goes the injected way.
-            if (created) return false
-            val down = ByteArray(8).apply { this[2] = usage.toByte() }
-            val up = ByteArray(8)
-            return writeInputReport(fd, down) && writeInputReport(fd, up)
-        }
-
-        /** Removes the virtual keyboard; the next key from the PC adds it again. */
-        @Synchronized
-        private fun closeKeyboard() {
-            keyboardFd?.let(::destroy)
-            keyboardFd = null
-            keyboardAttempted = false
-            idleClose = null
-        }
-
         private fun destroy(fd: java.io.RandomAccessFile) {
             runCatching {
                 val buf = java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
@@ -1041,12 +2181,13 @@ object InputServer {
                 gamepadFd = openDevice("NectarLink Virtual Gamepad", 0x4EE8, GAMEPAD_RD)
             }
             val fd = gamepadFd ?: return false
-            val report = java.nio.ByteBuffer.allocate(12).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
-                putShort(buttons.toShort())
+            val report = java.nio.ByteBuffer.allocate(13).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+                putShort(GamepadMapping.hidButtons(buttons).toShort())
+                put(GamepadMapping.hat(buttons).toByte())
                 putShort(lx.coerceIn(-32767, 32767).toShort())
-                putShort(ly.coerceIn(-32767, 32767).toShort())
+                putShort(GamepadMapping.stickY(ly).toShort())
                 putShort(rx.coerceIn(-32767, 32767).toShort())
-                putShort(ry.coerceIn(-32767, 32767).toShort())
+                putShort(GamepadMapping.stickY(ry).toShort())
                 put(lt.coerceIn(0, 255).toByte())
                 put(rt.coerceIn(0, 255).toByte())
             }.array()
@@ -1055,27 +2196,198 @@ object InputServer {
 
         @Synchronized
         fun closeAll() {
-            idleClose?.cancel(false)
-            idleClose = null
-            listOfNotNull(keyboardFd, gamepadFd).forEach(::destroy)
-            keyboardFd = null
+            gamepadFd?.let(::destroy)
             gamepadFd = null
+            closeMouse()
         }
 
-        private fun androidKeyCodeToHidUsage(keyCode: Int): Int? = when (keyCode) {
-            in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z -> 0x04 + (keyCode - KeyEvent.KEYCODE_A)
-            in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_9 -> 0x1E + (keyCode - KeyEvent.KEYCODE_1)
-            KeyEvent.KEYCODE_0 -> 0x27
-            KeyEvent.KEYCODE_ENTER -> 0x28
-            KeyEvent.KEYCODE_ESCAPE -> 0x29
-            KeyEvent.KEYCODE_DEL -> 0x2A
-            KeyEvent.KEYCODE_TAB -> 0x2B
-            KeyEvent.KEYCODE_SPACE -> 0x2C
-            KeyEvent.KEYCODE_DPAD_RIGHT -> 0x4F
-            KeyEvent.KEYCODE_DPAD_LEFT -> 0x50
-            KeyEvent.KEYCODE_DPAD_DOWN -> 0x51
-            KeyEvent.KEYCODE_DPAD_UP -> 0x52
-            else -> null
+        // 4-byte relative mouse: [buttons (3 bits), dx, dy, wheel].
+        private val MOUSE_RD = byteArrayOf(
+            0x05, 0x01, // Usage Page (Generic Desktop)
+            0x09, 0x02, // Usage (Mouse)
+            0xA1.toByte(), 0x01, // Collection (Application)
+            0x09, 0x01, //   Usage (Pointer)
+            0xA1.toByte(), 0x00, //   Collection (Physical)
+            0x05, 0x09, //     Usage Page (Button)
+            0x19, 0x01, //     Usage Minimum (1)
+            0x29, 0x03, //     Usage Maximum (3)
+            0x15, 0x00, //     Logical Minimum (0)
+            0x25, 0x01, //     Logical Maximum (1)
+            0x95.toByte(), 0x03, //     Report Count (3)
+            0x75, 0x01, //     Report Size (1)
+            0x81.toByte(), 0x02, //     Input (Data, Variable, Absolute)
+            0x95.toByte(), 0x01, //     Report Count (1)
+            0x75, 0x05, //     Report Size (5)
+            0x81.toByte(), 0x03, //     Input (Constant)
+            0x05, 0x01, //     Usage Page (Generic Desktop)
+            0x09, 0x30, //     Usage (X)
+            0x09, 0x31, //     Usage (Y)
+            0x09, 0x38, //     Usage (Wheel)
+            0x15, 0x81.toByte(), //     Logical Minimum (-127)
+            0x25, 0x7F, //     Logical Maximum (127)
+            0x75, 0x08, //     Report Size (8)
+            0x95.toByte(), 0x03, //     Report Count (3)
+            0x81.toByte(), 0x06, //     Input (Data, Variable, Relative)
+            0xC0.toByte(), //   End Collection
+            0xC0.toByte(), // End Collection
+        )
+
+        /** The device name, to find its pointer in `dumpsys input`. */
+        const val MOUSE_NAME = "NectarLink Virtual Mouse"
+
+        @Volatile private var mouseFd: java.io.RandomAccessFile? = null
+
+        @Synchronized
+        fun openMouse(): Boolean {
+            if (mouseFd == null) mouseFd = openDevice(MOUSE_NAME, 0x4EE9, MOUSE_RD)
+            return mouseFd != null
+        }
+
+        /** Moves by ([dx], [dy]) counts with [buttons] held, in reports of at most 127 each way. */
+        @Synchronized
+        fun mouse(dx: Int, dy: Int, buttons: Int, wheel: Int): Boolean {
+            val fd = mouseFd ?: return false
+            var x = dx
+            var y = dy
+            var w = wheel
+            do {
+                val sx = x.coerceIn(-127, 127)
+                val sy = y.coerceIn(-127, 127)
+                val sw = w.coerceIn(-127, 127)
+                val report = byteArrayOf((buttons and 0x07).toByte(), sx.toByte(), sy.toByte(), sw.toByte())
+                if (!writeInputReport(fd, report)) return false
+                x -= sx
+                y -= sy
+                w -= sw
+            } while (x != 0 || y != 0 || w != 0)
+            return true
+        }
+
+        @Synchronized
+        fun closeMouse() {
+            mouseFd?.let(::destroy)
+            mouseFd = null
+        }
+    }
+    /**
+     * The PC's mouse on the phone (#107): a virtual USB mouse, so Android
+     * draws its own pointer. Android speeds a mouse up with how fast it moves,
+     * so the PC couldn't tell where the pointer is; while the PC's mouse is
+     * here, pointer acceleration is off (Android 15+'s
+     * `mouse_pointer_acceleration_enabled`, given back after, also after the
+     * helper stopped), and a count then moves the pointer a fixed distance,
+     * measured once at the start.
+     *
+     * Lines: `FS <left|right> <y 0..1>` starts, answered `FI <width> <height>
+     * <pixels per count>` (zeros if it couldn't); `FM <dx> <dy> <buttons>
+     * <wheel>` moves; `FW` is answered `FP <x> <y>` (-1 when unknown); `FX`
+     * stops.
+     */
+    private object PointerFlow {
+        private const val ACCELERATION = "mouse_pointer_acceleration_enabled"
+        private val saved = java.io.File("/data/local/tmp/nectarlink-pointer-acceleration")
+        // The main display's viewport: input devices without a display list
+        // empty frames first.
+        private val FRAME = Regex("""displayId=0,[^\n]*?logicalFrame=\[0, 0, (\d+), (\d+)\]""")
+
+        @Synchronized
+        fun start(edge: String, y: Float): String {
+            saveAcceleration()
+            settings("put", ACCELERATION, "0")
+            if (!UhidBridge.openMouse()) {
+                restoreAcceleration()
+                return "FI 0 0 0"
+            }
+            // A new device may miss its first reports while Android adds it.
+            Thread.sleep(400)
+            val size = screen()
+            // From the top left corner, 100 counts each way tell the scale.
+            UhidBridge.mouse(-127 * 30, -127 * 60, 0, 0)
+            Thread.sleep(80)
+            UhidBridge.mouse(100, 100, 0, 0)
+            Thread.sleep(150)
+            val at = position()
+            if (size == null || (at != null && at.first <= 0f)) {
+                stop()
+                return "FI 0 0 0"
+            }
+            val (width, height) = size
+            // Android 13 and older list no mouse position in `dumpsys input`
+            // (#107): there the scale is what the pointer speed setting gives,
+            // and `FW` answers unknown, so the PC trusts its own count.
+            val scale = if (at != null) (at.first + at.second) / 200f else speedScale()
+            // Then to where the PC's mouse came in.
+            UhidBridge.mouse(if (edge == "left") -127 * 30 else 127 * 30, -127 * 60, 0, 0)
+            UhidBridge.mouse(0, (y.coerceIn(0f, 1f) * (height - 1) / scale).toInt(), 0, 0)
+            return "FI $width $height $scale"
+        }
+
+        @Synchronized
+        fun move(dx: Int, dy: Int, buttons: Int, wheel: Int) {
+            UhidBridge.mouse(dx, dy, buttons, wheel)
+        }
+
+        fun where(): String = position()?.let { (x, y) -> "FP $x $y" } ?: "FP -1 -1"
+
+        /**
+         * Pixels per count from `pointer_speed` (-7 to 7), as Android's input
+         * reader scales a mouse: 2^(speed / 4).
+         */
+        private fun speedScale(): Float {
+            val speed = runCatching {
+                val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "pointer_speed"))
+                proc.inputStream.bufferedReader().use { it.readText().trim() }.also { proc.waitFor() }.toInt()
+            }.getOrDefault(0).coerceIn(-7, 7)
+            return Math.pow(2.0, speed / 4.0).toFloat()
+        }
+
+        @Synchronized
+        fun stop() {
+            UhidBridge.closeMouse()
+            restoreAcceleration()
+        }
+
+        private fun saveAcceleration() {
+            if (saved.exists()) return
+            val now = runCatching {
+                val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", ACCELERATION))
+                proc.inputStream.bufferedReader().use { it.readText().trim() }.also { proc.waitFor() }
+            }.getOrDefault("null")
+            runCatching { saved.writeText(now) }
+        }
+
+        /** Gives the user's acceleration setting back, if it was changed. */
+        fun restoreAcceleration() {
+            val was = runCatching { saved.readText().trim() }.getOrNull() ?: return
+            if (was == "null" || was.isEmpty()) settings("delete", ACCELERATION) else settings("put", ACCELERATION, was)
+            saved.delete()
+        }
+
+        private fun settings(vararg args: String) {
+            runCatching { Runtime.getRuntime().exec(arrayOf("settings", args[0], "system") + args.drop(1)).waitFor() }
+        }
+
+        private fun dumpInput(): String? = runCatching {
+            val proc = Runtime.getRuntime().exec(arrayOf("dumpsys", "input"))
+            proc.inputStream.bufferedReader().use { it.readText() }.also { proc.waitFor() }
+        }.getOrNull()
+
+        /** The screen's size as the pointer sees it (turned with the phone). */
+        private fun screen(): Pair<Int, Int>? {
+            val dump = dumpInput() ?: return null
+            return FRAME.findAll(dump)
+                .map { it.groupValues[1].toInt() to it.groupValues[2].toInt() }
+                .firstOrNull { (w, h) -> w > 0 && h > 0 }
+        }
+
+        /** Where the virtual mouse's pointer is, from `dumpsys input`. */
+        private fun position(): Pair<Float, Float>? {
+            val dump = dumpInput() ?: return null
+            val id = Regex("""Device (\d+): ${Regex.escape(UhidBridge.MOUSE_NAME)}""").find(dump)?.groupValues?.get(1)
+                ?: return null
+            val at = Regex("""DeviceId\($id\):[^\n]*?Pointer\(id=0, MOUSE\) at \(([\d.]+), ([\d.]+)\)""").find(dump)
+                ?: return null
+            return at.groupValues[1].toFloat() to at.groupValues[2].toFloat()
         }
     }
 }

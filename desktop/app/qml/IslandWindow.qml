@@ -4,23 +4,31 @@ import QtQuick.Window
 import QtQuick.Shapes
 import app.nectarlink
 
-// Dynamic Island-style floating pill anchored at the top-center of the primary
+// Dynamic Island-style floating pill anchored at the top or bottom of the primary
 // monitor (340×40px compact, expanding smoothly to 380×88px on hover or incoming call).
 // Stays hidden when idle and surfaces live activity:
-//   1. Incoming / active phone call (caller name + Answer / Mute / Speaker / Hang up)
+//   1. Incoming / active phone call (caller name + Answer / Mute / On PC / Hang up)
 //   2. File transfer in progress (circular progress ring + transfer title & speed)
 //   3. Active media playback on Phone or PC (album art + scrolling song title + Play/Pause & Next)
 Window {
     id: islandWin
+    // The Island's right-click menu opens against this window (app_helpers.cpp).
+    objectName: "nectarIsland"
 
-    title: qsTr("Nectar Island")
+    // GNOME on Wayland lets no app keep its own window on top. The "PiP on top"
+    // extension does it for windows titled like this, for those who have it.
+    title: onWayland ? qsTr("Nectar Island") + " - PiP" : qsTr("Nectar Island")
+    // Clicks pass through while it's waiting with nothing to show (see keptForMinutes),
+    // and while it makes way for a window under it (see yielding).
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+        | (hasActivity && !yielding ? 0 : Qt.WindowTransparentForInput)
     color: "transparent"
 
     readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
+    readonly property int availH: Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080
 
     // The work area (the screen minus the taskbar, wherever the taskbar is). Qt only knows
-    // its size, so Windows reports the position; refreshed when the work area changes.
+    // its size, so the OS reports the position; refreshed when the work area changes.
     property var workArea: AppController.workArea()
     readonly property int workAreaKey: Screen.desktopAvailableWidth * 100000 + Screen.desktopAvailableHeight
     onWorkAreaKeyChanged: workArea = AppController.workArea()
@@ -28,6 +36,26 @@ Window {
     readonly property real areaX: workArea && workArea.width ? workArea.x / dpr : Screen.virtualX
     readonly property real areaY: workArea && workArea.height ? workArea.y / dpr : Screen.virtualY
     readonly property real areaW: workArea && workArea.width ? workArea.width / dpr : availW
+    readonly property real areaH: workArea && workArea.height ? workArea.height / dpr : availH
+
+    // Which edge of the screen (#472): "top" or "bottom". Wayland keeps top so a dragged spot isn't fought.
+    readonly property bool atBottom: !inMenuBar && Preferences.nectarIslandEdge === "bottom" && !onWayland
+    readonly property int dropInFrom: atBottom ? 18 : -18
+    // Where it sits along that edge (#472): "left", "center" or "right".
+    readonly property string position: inMenuBar ? "center" : Preferences.nectarIslandPosition
+    // Always dark, or the app's own light or dark (#325).
+    readonly property bool light: Preferences.nectarIslandLook === "theme" && !Theme.dark
+    readonly property color ink: light ? Theme.surfaceContent : "#FFFFFF"
+    // The app's accent, or its dark-mode accent on the dark pill, so icons,
+    // rings and percentages still show when the app is light.
+    readonly property color accent: light ? Theme.primary : Theme.primaryOnDark
+    readonly property color accentContent: light ? Theme.primaryContent : Theme.primaryContentOnDark
+    // Errors (a muted microphone, a failed transfer) in the theme's red for
+    // the pill's own lightness.
+    readonly property color danger: light ? Theme.error : Tokens.data.themes.bloom.status.dark.error
+    // Icons on the dark pill get the lighter grade (light ink looks heavier).
+    readonly property real iconGrade: light ? Theme.iconGradeLight : Theme.iconGradeDark
+    function wash(alpha) { return light ? Qt.rgba(0, 0, 0, alpha * 0.7) : Qt.rgba(1, 1, 1, alpha) }
 
     // ---- Track active media across all rows of MediaList (Phone + This PC) ----
     property string mediaDeviceId: ""
@@ -43,6 +71,21 @@ Window {
     property bool mediaCanPrev: true
     property real mediaDuration: 0
     property real mediaPosition: 0
+    // When mediaPosition was current, as JavaScript time.
+    property real mediaPositionAt: 0
+    // Phones only report the position when it jumps, so it's counted forward here.
+    property real mediaNow: Date.now()
+    readonly property real mediaPositionNow: mediaPosition
+        + (mediaPlaying ? Math.max(0, mediaNow - mediaPositionAt) : 0)
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: islandWin.visible && islandWin.expanded
+            && islandWin.mediaPlaying && islandWin.mediaDuration > 0 && islandWin.mode === "media"
+        onRunningChanged: if (running) islandWin.mediaNow = Date.now()
+        onTriggered: islandWin.mediaNow = Date.now()
+    }
 
     // ---- Track active file transfer ----
     property string activeTransferId: ""
@@ -54,62 +97,336 @@ Window {
     property real activeTransferRate: 0
     property bool activeTransferIncoming: false
     property bool transferJustFinished: false
+    property bool transferFailed: false
+    readonly property color transferEndColor: transferFailed ? danger : accent
+    // Transfer IDs hidden from the Island without cancelling them.
+    property var dismissedTransfers: ({})
+    property bool allTransfersDismissed: false
 
     // ---- Transient notification toast (only when a new phone notification arrives) ----
     property bool notificationToastActive: false
-    property int lastNotificationCount: NotificationList.count
+    property int notificationToastMs: 4200
+    property int transferDoneMs: 3200
+    // Shorter than awayToYieldMs (500 ms), so leaving hover dismisses cleanly
+    // before step-aside shrinks the pill to a small dot.
+    property int toastLeaveMs: 400
+    property bool notificationToastExpired: false
+    property bool transferDoneExpired: false
+    // Pointer is on the Island: hovered, claimed over a window, or resting to claim it.
+    readonly property bool pointerOnPill: pillHover.hovered
+        || (claimed && awayMs === 0)
+        || (yielding && restedMs > 0)
+    // Taken once, not bound: a binding could catch up before onAlertRevisionChanged
+    // runs, and the first notification after starting wouldn't show.
+    property int lastNotificationAlertRevision: 0
     Timer {
         id: notificationToastTimer
-        interval: 4200
+        interval: islandWin.notificationToastMs
         repeat: false
-        onTriggered: islandWin.notificationToastActive = false
+        onTriggered: {
+            if (islandWin.pointerOnPill)
+                islandWin.notificationToastExpired = true
+            else
+                islandWin.notificationToastActive = false
+        }
+    }
+    Timer {
+        id: toastLeaveTimer
+        interval: islandWin.toastLeaveMs
+        repeat: false
+        onTriggered: {
+            if (islandWin.pointerOnPill)
+                return
+            if (islandWin.notificationToastExpired) {
+                islandWin.notificationToastActive = false
+                islandWin.notificationToastExpired = false
+            }
+            if (islandWin.transferDoneExpired) {
+                islandWin.clearTransferDone()
+            }
+        }
+    }
+    onPointerOnPillChanged: {
+        if (pointerOnPill) {
+            toastLeaveTimer.stop()
+        } else if ((notificationToastActive && notificationToastExpired)
+                   || (transferJustFinished && transferDoneExpired)) {
+            toastLeaveTimer.restart()
+        }
     }
     Connections {
         target: NotificationList
-        function onCountChanged() {
-            const cur = NotificationList.count
-            if (cur > islandWin.lastNotificationCount && Preferences.nectarIslandNotifications) {
+        function onAlertRevisionChanged() {
+            const cur = NotificationList.alertRevision
+            if (cur !== islandWin.lastNotificationAlertRevision
+                && NotificationList.alertCount > 0
+                && Preferences.nectarIslandNotifications
+                && !AppController.notificationsPaused) {
+                islandWin.notificationToastExpired = false
                 islandWin.notificationToastActive = true
                 notificationToastTimer.restart()
-            } else if (cur === 0) {
+                islandWin.peek()
+            }
+            islandWin.lastNotificationAlertRevision = cur
+        }
+        function onAlertCountChanged() {
+            if (NotificationList.alertCount === 0) {
+                notificationToastTimer.stop()
+                islandWin.notificationToastExpired = false
                 islandWin.notificationToastActive = false
             }
-            islandWin.lastNotificationCount = cur
         }
+    }
+
+    // QSG_RENDER_LOOP=basic advances QML's animation clock only while a window
+    // renders; with the main window closed (App.qml) the Island is alone, so
+    // its clock freezes. A wall-clock timer repaints each frame to re-advance
+    // it, but only while something is really moving: the looping equalizer or
+    // scrolling title, or a transition. A still pill is left alone.
+    readonly property bool animating:
+        (mode === "media" && mediaPlaying && !expanded && !Theme.reduceMotion)
+        || compactTitleClip.shouldMarquee
+        || transitionSettle.running
+
+    // Holds `animating` true through the drop-in and expand/collapse Behaviors,
+    // which would otherwise snap while the clock is frozen.
+    Timer {
+        id: transitionSettle
+        interval: 320
+        repeat: false
+    }
+    onExpandedChanged: {
+        if (!Theme.reduceMotion)
+            transitionSettle.restart()
+        // The part that takes clicks grows with the pill at once, and shrinks
+        // once the pill has (#840): its moving edge never lets a click through.
+        if (expanded || Theme.reduceMotion) {
+            inputShrink.stop()
+            inputOpen = expanded
+        } else {
+            inputShrink.restart()
+        }
+    }
+
+    Timer {
+        running: islandWin.visible && islandWin.animating
+        interval: 16
+        repeat: true
+        onTriggered: islandWin.update()
+    }
+
+    function clearTransferDone() {
+        transferDoneTimer.stop()
+        transferDoneExpired = false
+        transferJustFinished = false
+        transferFailed = false
+        finishedTransferTitle = ""
     }
 
     Timer {
         id: transferDoneTimer
-        interval: 3200
+        interval: islandWin.transferDoneMs
         repeat: false
         onTriggered: {
-            islandWin.transferJustFinished = false
-            islandWin.finishedTransferTitle = ""
+            if (islandWin.pointerOnPill)
+                islandWin.transferDoneExpired = true
+            else
+                islandWin.clearTransferDone()
         }
     }
 
+    // Rows change before `active` does, so by the time this runs every transfer
+    // that just ended has been through noteTransferEnded(). Nothing is shown when
+    // they were all cancelled.
     property int lastActiveTransfers: TransferList.active
     onLastActiveTransfersChanged: {
-        if (lastActiveTransfers === 0 && activeTransferTitle.length > 0)
-            finishedTransferTitle = activeTransferTitle
-        if (lastActiveTransfers === 0 && finishedTransferTitle.length > 0) {
+        if (lastActiveTransfers > 0) {
+            // A new transfer replaces a banner still showing, and starts afresh.
+            if (transferJustFinished)
+                clearTransferDone()
+            return
+        }
+        if (finishedTransferTitle.length > 0) {
+            transferDoneExpired = false
             transferJustFinished = true
             transferDoneTimer.restart()
         }
     }
 
+    function noteTransferEnded(id, status, title) {
+        if (id && dismissedTransfers[id])
+            return
+        if (status === "failed") {
+            transferFailed = true
+            finishedTransferTitle = title
+        } else if (status === "done" && !transferFailed) {
+            finishedTransferTitle = title
+        }
+    }
+
+    // Hides a live transfer from the Island without cancelling it.
+    function dismissTransfer(id) {
+        const target = id !== undefined ? id : activeTransferId
+        if (!target || target.length === 0)
+            return
+        const next = Object.assign({}, dismissedTransfers)
+        next[target] = true
+        dismissedTransfers = next
+        recomputeTransfer()
+    }
+
+    function openTransferCloseMenu(sceneX, sceneY) {
+        const id = activeTransferId
+        if (id.length === 0)
+            return
+        const action = AppController.showIslandTransferMenu(Math.round(sceneX), Math.round(sceneY))
+        if (action === "hide")
+            dismissTransfer(id)
+        else if (action === "cancel")
+            TransferList.cancel(id)
+    }
+
+    // The source picked with the switch button (#472), as "device|player".
+    property string mediaPick: ""
+    // How many sources are playing, to offer the switch.
+    property int mediaSources: 0
+    // Sessions dismissed from the Island ("device|player": { pausedSince }),
+    // kept hidden through brief pauses until they leave MediaList or play
+    // again after `pausedKeepMs` (#876).
+    property var dismissedMedia: ({})
+    property int pausedKeepMs: 5 * 60 * 1000
+
+    // Playing players: phones', and this PC's own when that's on (#472).
+    function playingMedia() {
+        const playing = []
+        for (let i = 0; i < mediaRepeater.count; i++) {
+            const item = mediaRepeater.itemAt(i)
+            if (!item || !item.playing) continue
+            if (item.deviceId === "local" && !Preferences.nectarIslandPcMedia) continue
+            playing.push(item)
+        }
+        return playing
+    }
+
+    function mediaKey(item) { return item.deviceId + "|" + item.playerId }
+
+    function visiblePlayingMedia(allPlaying) {
+        const list = allPlaying !== undefined ? allPlaying : playingMedia()
+        return list.filter(item => !dismissedMedia[mediaKey(item)])
+    }
+
+    // Hides only the current media session from the Island without pausing it (#876).
+    function dismissMedia() {
+        if (mode !== "media") return
+        const key = mediaDeviceId + "|" + mediaPlayerId
+        if (mediaDeviceId.length > 0 || mediaPlayerId.length > 0) {
+            const next = Object.assign({}, dismissedMedia)
+            next[key] = { pausedSince: mediaPlaying ? 0 : Date.now() }
+            dismissedMedia = next
+        }
+        if (mediaPick === key)
+            mediaPick = ""
+        pausedKeep.stop()
+        mediaTitle = ""
+        mediaPlaying = false
+        recomputeMedia()
+    }
+
+    // A song paused (here, on headphones or on the phone) stays on the Island
+    // with Play for a while, rather than taking the button away (#516).
+    Timer {
+        id: pausedKeep
+        interval: islandWin.pausedKeepMs
+        onTriggered: islandWin.recomputeMedia()
+    }
+    Timer {
+        id: dismissExpireTimer
+        onTriggered: islandWin.recomputeMedia()
+    }
+    function pausedMedia(key) {
+        for (let i = 0; i < mediaRepeater.count; i++) {
+            const item = mediaRepeater.itemAt(i)
+            if (item && !item.playing && mediaKey(item) === key && item.title.length > 0) return item
+        }
+        return null
+    }
+
+    // Shows the next playing source.
+    function nextMediaSource() {
+        const playing = visiblePlayingMedia()
+        if (playing.length < 2) return
+        const at = playing.findIndex(item => mediaKey(item) === mediaDeviceId + "|" + mediaPlayerId)
+        mediaPick = mediaKey(playing[(at + 1) % playing.length])
+        recomputeMedia()
+    }
+
     function recomputeMedia() {
-        let best = null
-        const count = mediaRepeater.count
-        for (let i = 0; i < count; i++) {
+        const now = Date.now()
+        const byKey = {}
+        for (let i = 0; i < mediaRepeater.count; i++) {
             const item = mediaRepeater.itemAt(i)
             if (!item) continue
-            // Only surface phone media in Nectar Island (never PC-local media, which is already on the PC)
-            if (item.deviceId === "local") continue
+            byKey[mediaKey(item)] = item
+        }
+        let changed = false
+        let nextExpiryMs = null
+        const kept = {}
+        for (const k in dismissedMedia) {
+            const item = byKey[k]
+            if (!item) {
+                changed = true
+                continue
+            }
+            const entry = dismissedMedia[k]
+            const pausedSince = entry && entry.pausedSince ? entry.pausedSince : 0
             if (item.playing) {
-                if (!best || !best.playing) {
-                    best = item
+                if (pausedSince > 0 && now - pausedSince >= islandWin.pausedKeepMs) {
+                    changed = true
+                    continue
                 }
+                kept[k] = { pausedSince: 0 }
+                if (pausedSince > 0) changed = true
+            } else {
+                const since = pausedSince > 0 ? pausedSince : now
+                const remaining = islandWin.pausedKeepMs - (now - since)
+                if (remaining <= 0) {
+                    changed = true
+                    continue
+                }
+                kept[k] = { pausedSince: since }
+                if (pausedSince === 0) changed = true
+                if (nextExpiryMs === null || remaining < nextExpiryMs)
+                    nextExpiryMs = remaining
+            }
+        }
+        if (changed)
+            dismissedMedia = kept
+        if (nextExpiryMs !== null) {
+            dismissExpireTimer.interval = Math.max(1, nextExpiryMs)
+            dismissExpireTimer.restart()
+        } else {
+            dismissExpireTimer.stop()
+        }
+
+        const allPlaying = playingMedia()
+        const playing = visiblePlayingMedia(allPlaying)
+        mediaSources = playing.length
+        // The one picked while it plays, else a phone's, else this PC's.
+        let best = playing.find(item => mediaKey(item) === mediaPick)
+            || playing.find(item => item.deviceId !== "local")
+            || playing[0]
+            || null
+        if (best) {
+            pausedKeep.stop()
+        } else if (mediaTitle.length > 0) {
+            // Nothing plays: the song that was showing, paused, if it's still there.
+            const paused = pausedMedia(mediaDeviceId + "|" + mediaPlayerId)
+            if (paused && (mediaPlaying || pausedKeep.running)) {
+                if (mediaPlaying)
+                    pausedKeep.restart()
+                best = paused
+            } else {
+                pausedKeep.stop()
             }
         }
         if (best) {
@@ -126,6 +443,8 @@ Window {
             mediaCanPrev = best.canPrevious
             mediaDuration = best.duration
             mediaPosition = best.position
+            mediaPositionAt = best.positionAt
+            mediaNow = Date.now()
         } else {
             mediaDeviceId = ""
             mediaPlayerId = ""
@@ -139,15 +458,32 @@ Window {
 
     function recomputeTransfer() {
         let found = null
+        let activeCount = 0
+        const activeIds = {}
         const count = transferRepeater.count
         for (let i = 0; i < count; i++) {
             const item = transferRepeater.itemAt(i)
             if (!item) continue
-            if (item.status === "running" || item.status === "waiting" || item.status === "requested") {
-                found = item
-                break
+            if (item.status === "running" || item.status === "waiting" || item.status === "requested" || item.status === "paused") {
+                activeCount++
+                if (item.transferId)
+                    activeIds[item.transferId] = true
+                if (!found && !dismissedTransfers[item.transferId])
+                    found = item
             }
         }
+        let changed = false
+        const kept = {}
+        for (const id in dismissedTransfers) {
+            if (activeIds[id])
+                kept[id] = true
+            else
+                changed = true
+        }
+        if (changed)
+            dismissedTransfers = kept
+        allTransfersDismissed = activeCount > 0 && found === null
+
         if (found) {
             activeTransferId = found.transferId
             activeTransferTitle = found.title
@@ -155,8 +491,6 @@ Window {
             activeTransferRate = found.rate || 0
             activeTransferIncoming = found.incoming
         } else if (!transferJustFinished) {
-            if (activeTransferTitle.length > 0)
-                finishedTransferTitle = activeTransferTitle
             activeTransferId = ""
             activeTransferTitle = ""
             activeTransferProgress = 0
@@ -172,28 +506,165 @@ Window {
         return Qt.locale().toString(b / (1024 * 1024), "f", 1) + " MB/s"
     }
 
-    readonly property bool hasMediaCandidate: mediaPlaying && mediaDeviceId !== "local" && mediaTitle.length > 0
+    readonly property bool hasMediaCandidate: mediaTitle.length > 0 && (mediaPlaying || pausedKeep.running)
     readonly property string mode: {
         if (Preferences.nectarIslandCalls && PhoneCall.active) return "call"
-        if (Preferences.nectarIslandTransfers && (TransferList.active > 0 || transferJustFinished)) return "transfer"
+        if (Preferences.nectarIslandTransfers && ((TransferList.active > 0 && !allTransfersDismissed) || transferJustFinished)) return "transfer"
         if (Preferences.nectarIslandMedia && hasMediaCandidate) return "media"
-        if (Preferences.nectarIslandNotifications && notificationToastActive && NotificationList.count > 0) return "notification"
+        // In the menu bar notifications stay banners.
+        if (Preferences.nectarIslandNotifications && !inMenuBar && notificationToastActive && NotificationList.alertCount > 0) return "notification"
         if (Preferences.nectarIslandTransfers && TransferList.waitingCount > 0) return "waiting"
         return "idle"
     }
 
     readonly property bool hasActivity: mode !== "idle"
-    visible: Preferences.nectarIsland && hasActivity
+    // Set by the QML tests, which run on any system.
+    property bool onMac: Qt.platform.os === "osx"
+
+    // One surface per notification (macOS): while a new phone notification
+    // would show here, its banner is left out. Calls, transfers and media
+    // come first, so then the banner still shows.
+    readonly property bool takesAlerts: onMac && Preferences.nectarIsland
+        && Preferences.nectarIslandNotifications
+        && (mode === "idle" || mode === "notification" || mode === "waiting")
+    onTakesAlertsChanged: AppController.setIslandTakesAlerts(takesAlerts)
+    Component.onDestruction: {
+        AppController.setIslandTakesAlerts(false)
+        if (onMac) {
+            AppController.setMenuBarLive("idle", "", -1, 0, false, "")
+            AppController.setMenuBarPanelShown(false)
+        }
+    }
+
+    // ---- In the menu bar (macOS) ----
+    // Like the Mac's own Live Activities: NectarLink's menu bar item shows
+    // what's live (a call's time, a transfer's percentage, a badge for media),
+    // and this window is the card that opens under it, from a click on the
+    // item, or by itself while a call rings and the item can be seen. The
+    // floating pill is the other style, chosen in Settings. Notifications stay
+    // banners here.
+    readonly property bool inMenuBar: onMac && !Preferences.nectarIsland && Preferences.menuBarStatus
+    // On in either style, the pill or the menu bar item: it follows transfers
+    // and media either way.
+    readonly property bool following: Preferences.nectarIsland || inMenuBar
+    // Opened from the item, and opened for a ringing call.
+    property bool panelOpen: false
+    property bool panelForRing: false
+    // Where the card opens, under the item.
+    property point panelAt: Qt.point(0, 0)
+
+    function placePanel() {
+        const pos = AppController.menuBarPanelPosition(width, height)
+        panelAt = pos && pos.x !== undefined
+            ? Qt.point(pos.x, pos.y)
+            : Qt.point(areaX + areaW - width - 6, areaY + 2)
+    }
+    function openPanel() {
+        placePanel()
+        panelOpen = true
+    }
+    function closePanel() {
+        panelOpen = false
+        panelForRing = false
+    }
+    onInMenuBarChanged: closePanel()
+    onRingingChanged: {
+        if (!inMenuBar)
+            return
+        if (!ringing) {
+            panelForRing = false
+        } else if (AppController.menuBarItemShown()) {
+            placePanel()
+            panelForRing = true
+        }
+    }
+    Connections {
+        target: AppController
+        enabled: islandWin.inMenuBar
+        function onIslandPanelToggled() {
+            if (islandWin.panelOpen || islandWin.panelForRing)
+                islandWin.closePanel()
+            else if (islandWin.hasActivity)
+                islandWin.openPanel()
+        }
+        function onIslandPanelDismissed() { islandWin.closePanel() }
+    }
+    readonly property bool panelShown: inMenuBar && visible
+    onPanelShownChanged: AppController.setMenuBarPanelShown(panelShown)
+
+    // What the item shows: nothing live, a ringing or answered call, a
+    // transfer and how it ended, or media.
+    readonly property string menuBarKind: {
+        if (!inMenuBar)
+            return "idle"
+        if (mode === "call")
+            return PhoneCall.ringing ? "ringing" : "call"
+        if (mode === "transfer")
+            return transferJustFinished && TransferList.active === 0 ? "done" : "transfer"
+        if (mode === "media")
+            return "media"
+        return "idle"
+    }
+    readonly property int menuBarSeconds: mode === "call" && PhoneCall.since > 0
+        ? Math.max(0, Math.floor((callNow - PhoneCall.since) / 1000)) : -1
+    readonly property var menuBarState: [menuBarKind, PhoneCall.caller, menuBarSeconds,
+        Math.round(activeTransferProgress * 100), transferFailed,
+        menuBarKind === "idle" ? "" : primaryLabel + " · " + secondaryLabel]
+    onMenuBarStateChanged: pushMenuBar()
+    function pushMenuBar() {
+        if (onMac)
+            AppController.setMenuBarLive(menuBarState[0], menuBarState[1], menuBarState[2],
+                                         menuBarState[3], menuBarState[4], menuBarState[5])
+    }
+    readonly property bool onWayland: Qt.platform.pluginName.startsWith("wayland")
+    // Wayland lets the Island be dragged, but a window that hides comes back
+    // wherever the compositor puts it. So after activity it stays, empty and
+    // letting clicks through, for a while: a song paused and played again keeps
+    // its spot. Then it hides, out of the window switcher.
+    property bool keptForMinutes: false
+    onHasActivityChanged: {
+        if (!hasActivity)
+            closePanel()
+        if (hasActivity) {
+            keepTimer.stop()
+            // Coming back while kept: the window is already up, so drop in here.
+            if (keptForMinutes && visible && !Theme.reduceMotion) {
+                dropInAnim.restart()
+                transitionSettle.restart()
+            }
+            // Not on Niri: there an empty window still catches clicks (D511).
+            keptForMinutes = onWayland && !AppController.onNiri
+        } else if (keptForMinutes) {
+            keepTimer.restart()
+        }
+    }
+    Timer {
+        id: keepTimer
+        interval: 10 * 60 * 1000
+        onTriggered: islandWin.keptForMinutes = false
+    }
+    visible: inMenuBar
+        ? hasActivity && (panelOpen || panelForRing)
+        : Preferences.nectarIsland && (hasActivity || keptForMinutes) && !behindFullScreen
 
     onVisibleChanged: {
+        if (!visible) {
+            keepTimer.stop()
+            keptForMinutes = false
+        }
         if (visible) {
             Qt.callLater(() => AppController.styleShelfWindow())
-            if (!Theme.reduceMotion)
+            if (!Theme.reduceMotion) {
                 dropInAnim.restart()
+                transitionSettle.restart()
+            }
         }
     }
 
     Component.onCompleted: {
+        lastNotificationAlertRevision = NotificationList.alertRevision
+        AppController.setIslandTakesAlerts(takesAlerts)
+        pushMenuBar()
         Qt.callLater(() => {
             recomputeMedia()
             recomputeTransfer()
@@ -208,22 +679,222 @@ Window {
                 Qt.callLater(() => AppController.styleShelfWindow())
             }
         }
+        function onNectarIslandPcMediaChanged() { islandWin.recomputeMedia() }
     }
 
-    readonly property bool expanded: pillHover.hovered || (Preferences.nectarIslandCalls && PhoneCall.active && PhoneCall.ringing)
-    readonly property real pillWidth: expanded ? 380 : 340
-    readonly property real pillHeight: expanded ? 88 : 40
-    width: 400
-    height: 104
-    x: areaX + Math.round((areaW - width) / 2)
-    y: areaY + 8
+    // ---- Keeping out of the way (#949) ----
+    // Like the Dynamic Island, it never stands between you and your work. With an
+    // app window under it, the pill shrinks to a small one and lets clicks through,
+    // so the buttons at the top of that window still work. Resting the pointer on
+    // it for a moment makes it whole and clickable until the pointer leaves. A new
+    // call, song, transfer or notification shows it whole for a few seconds, still
+    // letting clicks through. In front of a full-screen app it hides, except for a
+    // call. Windows only: elsewhere nothing reports what's under it.
+    readonly property bool stepAside: Preferences.nectarIslandStepAside && AppController.islandAware()
+    // What's under the closed pill: 0 nothing, 1 an app window, 2 a full-screen app.
+    property int cover: 0
+    // The pointer rested on it: whole and clickable until the pointer leaves.
+    property bool claimed: false
+    // Showing something new for a moment.
+    property bool peeking: false
+    property int peekMs: 3000
+    readonly property bool ringing: Preferences.nectarIslandCalls && PhoneCall.active && PhoneCall.ringing
+    readonly property bool behindFullScreen: stepAside && cover === 2 && mode !== "call"
+    readonly property bool yielding: stepAside && cover === 1 && !claimed && !ringing
+    readonly property bool small: yielding && !peeking
+    onSmallChanged: {
+        if (visible && hasActivity && !Theme.reduceMotion)
+            transitionSettle.restart()
+    }
+    onCoverChanged: if (cover !== 1) claimed = false
+
+    // How long the pointer has rested on the yielding pill, or been away from a
+    // claimed one, in milliseconds.
+    property int restedMs: 0
+    property int awayMs: 0
+    readonly property int restToClaimMs: 300
+    readonly property int awayToYieldMs: 500
+
+    Timer {
+        id: lookAroundTimer
+        interval: 120
+        repeat: true
+        triggeredOnStart: true
+        // Not tied to `visible`: hidden behind a full-screen app, it still has to
+        // notice when that app goes.
+        running: islandWin.stepAside && Preferences.nectarIsland
+            && (islandWin.hasActivity || islandWin.keptForMinutes)
+        onRunningChanged: if (!running) islandWin.cover = 0
+        onTriggered: islandWin.lookAround()
+    }
+
+    // A rect in this window, in logical pixels, on the screen in physical ones.
+    function onScreen(r) {
+        return Qt.rect(Math.round((x + r.x) * dpr), Math.round((y + r.y) * dpr),
+                       Math.round(r.width * dpr), Math.round(r.height * dpr))
+    }
+
+    function pointerIn(r, margin) {
+        const a = onScreen(r)
+        const m = Math.round(margin * dpr)
+        return AppController.pointerInside(a.x - m, a.y - m, a.width + 2 * m, a.height + 2 * m)
+    }
+
+    function lookAround() {
+        // Asked about the closed pill's place whatever size it is now, so the
+        // answer doesn't change as it shrinks.
+        const area = onScreen(toWindow(pillInputRect(position, baseSize.width, baseSize.height, false, atBottom)))
+        cover = AppController.islandCover(area.x, area.y, area.width, area.height)
+        const step = lookAroundTimer.interval
+        if (yielding) {
+            awayMs = 0
+            restedMs = pointerIn(pillCut, 0) ? restedMs + step : 0
+            if (restedMs >= restToClaimMs) {
+                restedMs = 0
+                claimed = true
+            }
+        } else if (claimed) {
+            restedMs = 0
+            // The open pill's place and a little more, so a quick move to its
+            // buttons doesn't let go of it.
+            awayMs = pointerIn(toWindow(pillInputRect(position, baseSize.width, baseSize.height, true, atBottom)), 12)
+                ? 0 : awayMs + step
+            if (awayMs >= awayToYieldMs) {
+                awayMs = 0
+                claimed = false
+            }
+        } else {
+            restedMs = 0
+            awayMs = 0
+        }
+    }
+
+    function peek() {
+        if (!stepAside || cover !== 1)
+            return
+        peeking = true
+        peekTimer.restart()
+    }
+    Timer {
+        id: peekTimer
+        interval: islandWin.peekMs
+        onTriggered: islandWin.peeking = false
+    }
+    onModeChanged: if (mode !== "idle") peek()
+    onMediaTitleChanged: if (mode === "media" && mediaTitle.length > 0) peek()
+    onTransferJustFinishedChanged: if (transferJustFinished) peek()
+    onNotificationToastActiveChanged: {
+        if (notificationToastActive) {
+            peek()
+        } else {
+            notificationToastTimer.stop()
+            notificationToastExpired = false
+        }
+    }
+
+    readonly property bool expanded: pillHover.hovered || ringing || inMenuBar
+    readonly property size closedPill: Qt.size(340, 40)
+    readonly property size openPill: Qt.size(380, 88)
+    // Small while it makes way: what's on, without the words and buttons.
+    readonly property size smallPill: Qt.size(124, 30)
+    readonly property real pillWidth: expanded ? openPill.width : (small ? smallPill.width : closedPill.width)
+    readonly property real pillHeight: expanded ? openPill.height : (small ? smallPill.height : closedPill.height)
+
+    // Island size (#785), on top of App size: the content is laid out at its
+    // design size (baseSize) and scaled; the window is that times the scale.
+    readonly property real islandScale: Preferences.nectarIslandSize > 0 ? Preferences.nectarIslandSize / 100 : 1
+    readonly property size baseSize: Qt.size(400, 104)
+    // Its text keeps the design size whatever Text size says (#733), and
+    // draws as curves while scaled, which stay crisp under the scale.
+    readonly property bool fixedText: true
+    readonly property int textRenderType: islandScale !== 1 ? Text.CurveRendering : Theme.textRenderType
+    // A rect in the content's coordinates, in the window's: rounded out, and
+    // no further right or down than the window (rounded, it can be a pixel
+    // smaller than the scaled content).
+    function toWindow(r) {
+        const x0 = Math.floor(r.x * islandScale)
+        const y0 = Math.floor(r.y * islandScale)
+        const x1 = Math.min(width, Math.ceil((r.x + r.width) * islandScale))
+        const y1 = Math.min(height, Math.ceil((r.y + r.height) * islandScale))
+        return Qt.rect(x0, y0, x1 - x0, y1 - y0)
+    }
+    width: Math.round(baseSize.width * islandScale)
+    height: Math.round(baseSize.height * islandScale)
+    x: inMenuBar ? panelAt.x
+        : position === "left" ? areaX + 6
+        : (position === "right" ? areaX + areaW - width - 6 : areaX + Math.round((areaW - width) / 2))
+    y: inMenuBar ? panelAt.y
+        : atBottom ? Math.round(areaY + areaH - height - 8) : Math.round(areaY + 8)
+    onPositionChanged: {
+        if (visible && hasActivity && !Theme.reduceMotion && !onWayland)
+            transitionSettle.restart()
+    }
+    onAtBottomChanged: {
+        if (visible && hasActivity && !Theme.reduceMotion) {
+            transitionSettle.restart()
+            Qt.callLater(() => {
+                if (islandWin.visible && islandWin.hasActivity && !Theme.reduceMotion)
+                    dropInAnim.restart()
+            })
+        }
+    }
+    Behavior on x {
+        enabled: !Theme.reduceMotion && islandWin.visible && islandWin.hasActivity && !islandWin.onWayland
+            && !islandWin.inMenuBar
+        NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+    }
+
+    // The window has room for the open pill. Only the pill takes the pointer;
+    // the clear rest lets clicks through to the apps under it (#840).
+    property bool inputOpen: expanded
+    Timer {
+        id: inputShrink
+        // The size Behaviors (220 ms) and a little more.
+        interval: 260
+        onTriggered: islandWin.inputOpen = islandWin.expanded
+    }
+    readonly property rect inputRect: toWindow(pillInputRect(position, baseSize.width, baseSize.height, inputOpen, atBottom))
+
+    // Where the pill and its halo are, closed or open, at the top or the
+    // bottom, in the content at its design size (baseSize; toWindow scales
+    // it). Open, it also has room for the bounce as the pill grows past its size.
+    function pillInputRect(where, winW, winH, open, bottom) {
+        const w = open ? openPill.width : closedPill.width
+        const h = open ? openPill.height : closedPill.height
+        // The pill's margins in the window (pillBg's x and y).
+        const left = where === "left" ? 10 : (where === "right" ? winW - 10 - w : (winW - w) / 2)
+        const top = bottom ? winH - 2 - h : 2
+        // The halo is 3 px out; OutBack overshoots by up to a tenth of the change.
+        const pad = open ? 10 : 5
+        const x0 = Math.max(0, Math.floor(left - pad))
+        const y0 = Math.max(0, Math.floor(top - pad))
+        const x1 = Math.min(winW, Math.ceil(left + w + pad))
+        const y1 = Math.min(winH, Math.ceil(top + h + pad))
+        return Qt.rect(x0, y0, x1 - x0, y1 - y0)
+    }
+
+    // On Windows the window is cut tightly to the pill, following it as it
+    // grows, shrinks and drops in. Some PCs draw a window's clear parts black,
+    // so any clear margin around the pill would show as a black border, and
+    // what's cut away can't show at all. Elsewhere clear stays clear, so the
+    // window keeps the steadier rectangle and the outer halo.
+    readonly property bool cutToPill: Qt.platform.os === "windows"
+    readonly property rect pillCut: toWindow(Qt.rect(pillBg.x, pillBg.y + dropSlide.y,
+                                                     pillBg.width, pillBg.height))
+
+    InputRegion {
+        id: inputRegion
+        window: islandWin
+        rect: islandWin.cutToPill ? islandWin.pillCut : islandWin.inputRect
+        radius: islandWin.cutToPill ? islandWin.pillCut.height / 2 : 0
+    }
 
     readonly property string primaryLabel: {
         if (mode === "call")
             return PhoneCall.caller.length > 0 ? PhoneCall.caller : qsTr("Phone call")
         if (mode === "transfer") {
             if (transferJustFinished && TransferList.active === 0)
-                return qsTr("Transfer complete")
+                return transferFailed ? qsTr("Transfer failed") : qsTr("Transfer complete")
             return activeTransferTitle.length > 0
                 ? activeTransferTitle
                 : qsTr("Transferring %1 file(s)…").arg(TransferList.active)
@@ -231,7 +902,11 @@ Window {
         if (mode === "media")
             return mediaTitle.length > 0 ? mediaTitle : (mediaApp.length > 0 ? mediaApp : qsTr("Now playing"))
         if (mode === "notification")
-            return qsTr("%1 phone notification(s)").arg(NotificationList.count)
+            return NotificationList.latestTitle.length > 0
+                ? NotificationList.latestTitle
+                : (NotificationList.latestApp.length > 0
+                    ? NotificationList.latestApp
+                    : qsTr("%1 phone notification(s)").arg(NotificationList.alertCount))
         if (mode === "waiting")
             return qsTr("%1 waiting").arg(TransferList.waitingCount)
         return DeviceList.count > 0
@@ -239,11 +914,36 @@ Window {
             : qsTr("Nectar Island · Ready")
     }
 
+    // The call's clock, ticking once a second while a call is shown.
+    property real callNow: Date.now()
+    Timer {
+        interval: 1000
+        repeat: true
+        // In the menu bar the item shows the time with the card closed.
+        running: (islandWin.visible || islandWin.inMenuBar) && islandWin.mode === "call" && PhoneCall.since > 0
+        triggeredOnStart: true
+        onTriggered: islandWin.callNow = Date.now()
+    }
+    readonly property string callClock: {
+        if (PhoneCall.since <= 0) return ""
+        const s = Math.max(0, Math.floor((callNow - PhoneCall.since) / 1000))
+        const h = Math.floor(s / 3600)
+        const m = Math.floor((s % 3600) / 60)
+        const ss = String(s % 60).padStart(2, "0")
+        return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + ss : m + ":" + ss
+    }
+
     readonly property string secondaryLabel: {
         if (mode === "call") {
             if (PhoneCall.ringing) return qsTr("Incoming call")
-            if (PhoneCall.held) return qsTr("On hold")
-            return PhoneCall.number.length > 0 ? PhoneCall.number : qsTr("Call in progress")
+            // How long, where the sound is, and whether the other side hears this end.
+            const parts = []
+            if (callClock.length > 0) parts.push(callClock)
+            if (PhoneCall.held) parts.push(qsTr("On hold"))
+            if (PhoneCall.app.length > 0) parts.push(PhoneCall.app)
+            parts.push(PhoneCall.callAudio ? qsTr("On PC") : qsTr("On phone"))
+            if (PhoneCall.controls) parts.push(PhoneCall.muted ? qsTr("Mic off") : qsTr("Mic on"))
+            return parts.join(" · ")
         }
         if (mode === "transfer") {
             if (transferJustFinished && TransferList.active === 0)
@@ -264,8 +964,13 @@ Window {
                 ? (base + " · " + qsTr("%1 waiting").arg(TransferList.waitingCount))
                 : base
         }
-        if (mode === "notification")
-            return qsTr("Click to view in NectarLink")
+        if (mode === "notification") {
+            if (NotificationList.latestApp.length === 0)
+                return qsTr("Click to view in NectarLink")
+            return NotificationList.alertCount > 1
+                ? qsTr("%1 · %n notification(s)", "", NotificationList.alertCount).arg(NotificationList.latestApp)
+                : NotificationList.latestApp
+        }
         if (mode === "waiting") {
             return DeviceList.count > 0
                 ? qsTr("Will send when %1 is back").arg(DeviceList.deviceNameAt(0))
@@ -276,12 +981,16 @@ Window {
 
     Item {
         id: root
-        anchors.fill: parent
+        // Laid out at the design size, scaled to the Island size (the
+        // transform below).
+        width: islandWin.baseSize.width
+        height: islandWin.baseSize.height
+        visible: islandWin.hasActivity
 
         // Hidden repeaters inside Item scope so QtQuick instantiates delegates cleanly
         Repeater {
             id: mediaRepeater
-            model: MediaList
+            model: islandWin.following ? MediaList : null
             onItemAdded: islandWin.recomputeMedia()
             onItemRemoved: islandWin.recomputeMedia()
             delegate: Item {
@@ -299,6 +1008,7 @@ Window {
                 required property bool canPrevious
                 required property real duration
                 required property real position
+                required property real positionAt
                 visible: false
                 onPlayingChanged: islandWin.recomputeMedia()
                 onTitleChanged: islandWin.recomputeMedia()
@@ -316,7 +1026,7 @@ Window {
 
         Repeater {
             id: transferRepeater
-            model: TransferList
+            model: islandWin.following ? TransferList : null
             onItemAdded: islandWin.recomputeTransfer()
             onItemRemoved: islandWin.recomputeTransfer()
             delegate: Item {
@@ -328,30 +1038,49 @@ Window {
                 required property bool incoming
                 required property string status
                 visible: false
-                onStatusChanged: islandWin.recomputeTransfer()
+                // Creating a row sets its status too, and an old row says nothing new.
+                property bool created: false
+                Component.onCompleted: created = true
+                onStatusChanged: {
+                    if (created)
+                        islandWin.noteTransferEnded(transferId, status, title)
+                    islandWin.recomputeTransfer()
+                }
                 onProgressChanged: islandWin.recomputeTransfer()
                 onRateChanged: islandWin.recomputeTransfer()
                 onTitleChanged: islandWin.recomputeTransfer()
             }
         }
 
-        transform: Translate {
-            id: dropSlide
-            y: 0
-        }
+        // The drop-in slide first, so it's scaled with the rest and the
+        // window's cut (pillCut) follows it at any size.
+        transform: [
+            Translate {
+                id: dropSlide
+                y: 0
+            },
+            Scale {
+                xScale: islandWin.islandScale
+                yScale: islandWin.islandScale
+            }
+        ]
 
         NumberAnimation {
             id: dropInAnim
             target: dropSlide
             property: "y"
-            from: -18
+            from: islandWin.dropInFrom
             to: 0
             duration: 240
             easing.type: Easing.OutBack
         }
 
-        // Subtle outer ambient halo around the Dynamic Island capsule
+        // Subtle outer ambient halo around the Dynamic Island capsule.
+        // Hidden on Windows where the window mask cuts tight to the pill
+        // so clear pixels outside the pill cannot show as a black ring.
         Rectangle {
+            objectName: "islandHalo"
+            visible: !islandWin.cutToPill
             anchors.centerIn: pillBg
             width: pillBg.width + 6
             height: pillBg.height + 6
@@ -360,23 +1089,38 @@ Window {
             border.width: 1.5
             border.color: islandWin.mode === "call"
                 ? Qt.rgba(0.29, 0.87, 0.50, 0.32)
-                : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.24)
+                : Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.24)
+        }
+
+        // Solid fill behind the pill on Windows so rounded-corner rounding or
+        // fractional Island scaling never leaves a clear pixel inside the mask.
+        Rectangle {
+            objectName: "islandBack"
+            visible: islandWin.cutToPill
+            x: pillBg.x - 1
+            y: pillBg.y - 1
+            width: pillBg.width + 2
+            height: pillBg.height + 2
+            color: islandWin.light ? Theme.surfaceContainerHigh : "#0D0E13"
         }
 
         Rectangle {
             id: pillBg
-            anchors.top: parent.top
-            anchors.topMargin: 2
-            anchors.horizontalCenter: parent.horizontalCenter
+            objectName: "islandPill"
+            x: islandWin.position === "left" ? 10
+                : (islandWin.position === "right" ? parent.width - width - 10 : Math.round((parent.width - width) / 2))
+            y: islandWin.atBottom ? parent.height - height - 2 : 2
             width: islandWin.pillWidth
             height: islandWin.pillHeight
             radius: height / 2
             // Authentic deep Dynamic Island obsidian surface with crisp specular glass border
-            color: Qt.rgba(0.05, 0.055, 0.075, Theme.glass ? 0.92 : 0.96)
-            border.width: 1
+            color: islandWin.light
+                ? Theme.surfaceContainerHigh
+                : Qt.rgba(0.05, 0.055, 0.075, Theme.glass ? 0.92 : 0.96)
+            border.width: islandWin.cutToPill && islandWin.mode === "call" ? 1.5 : 1
             border.color: islandWin.mode === "call"
                 ? Qt.rgba(0.29, 0.87, 0.50, 0.55)
-                : Qt.rgba(1, 1, 1, 0.18)
+                : islandWin.wash(0.18)
             clip: true
 
             Behavior on width {
@@ -393,20 +1137,44 @@ Window {
                 cursorShape: Qt.PointingHandCursor
             }
 
+            // Wayland ignores where we ask to put the window, so let it be dragged.
+            DragHandler {
+                target: null
+                enabled: Qt.platform.pluginName === "wayland"
+                onActiveChanged: if (active) islandWin.startSystemMove()
+            }
+
             TapHandler {
                 onTapped: (eventPoint) => {
-                    if (compactMediaControls.visible) {
+                    if (!islandWin.expanded && compactMediaControls.visible) {
                         const p1 = compactMediaControls.mapFromItem(pillBg, eventPoint.position)
                         if (p1.x >= 0 && p1.y >= 0 && p1.x <= compactMediaControls.width && p1.y <= compactMediaControls.height)
                             return
                     }
-                    if (expandedControlsRow.visible) {
+                    if (islandWin.expanded && expandedControlsRow.visible) {
                         const p2 = expandedControlsRow.mapFromItem(pillBg, eventPoint.position)
                         if (p2.x >= 0 && p2.y >= 0 && p2.x <= expandedControlsRow.width && p2.y <= expandedControlsRow.height)
                             return
                     }
+                    islandWin.closePanel()
                     AppController.activateRequested()
                 }
+            }
+
+            TapHandler {
+                acceptedButtons: Qt.MiddleButton
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                enabled: islandWin.mode === "media"
+                onTapped: islandWin.dismissMedia()
+            }
+
+            // Right-click: a native menu (a QML one would be clipped by this
+            // small window), with Quit NectarLink last (#814).
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                onTapped: (eventPoint) => AppController.showIslandMenu(
+                    Math.round(eventPoint.scenePosition.x), Math.round(eventPoint.scenePosition.y))
             }
 
             // ================================================================
@@ -414,39 +1182,43 @@ Window {
             // ================================================================
             Item {
                 id: compactView
+                objectName: "compactView"
                 anchors.fill: parent
-                anchors.leftMargin: 8
-                anchors.rightMargin: 10
-                visible: !islandWin.expanded
+                anchors.leftMargin: islandWin.small ? 4 : 8
+                anchors.rightMargin: islandWin.small ? 8 : 10
+                visible: !islandWin.expanded || opacity > 0.01
+                enabled: !islandWin.expanded
                 opacity: islandWin.expanded ? 0.0 : 1.0
-                Behavior on opacity { NumberAnimation { duration: 140 } }
+                Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 140 } }
 
                 // Left slot: Album Art / Progress Ring / Call Pulse / Brand Badge
                 Item {
                     id: compactLeftSlot
-                    width: 26
-                    height: 26
+                    objectName: "compactLeftSlot"
+                    width: islandWin.small ? 22 : 28
+                    height: width
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
 
-                    // 1. Media album art squircle
+                    // 1. Media album art squircle (round in small pill to stay concentric with its cap)
                     Rectangle {
                         anchors.fill: parent
-                        radius: 8
+                        radius: islandWin.small ? Math.round(width / 2) : 8
                         visible: islandWin.mode === "media"
-                        color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.24)
+                        color: Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.24)
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 14; height: 14
+                            size: islandWin.small ? 13 : 16
                             visible: !(islandWin.mediaArt.length > 0 && compactArtImg.status === Image.Ready)
-                            path: Icons.music
-                            color: Theme.primary
+                            name: Icons.music
+                            color: islandWin.accent
                         }
                         RoundedImage {
                             id: compactArtImg
                             anchors.fill: parent
-                            radius: 8
-                            source: islandWin.mediaArt
+                            radius: parent.radius
+                            source: islandWin.mode === "media" ? islandWin.mediaArt : ""
                             sourceSize: Qt.size(64, 64)
                         }
                     }
@@ -461,24 +1233,24 @@ Window {
                             preferredRendererType: Shape.CurveRenderer
 
                             ShapePath {
-                                strokeColor: Qt.rgba(1, 1, 1, 0.16)
+                                strokeColor: islandWin.wash(0.16)
                                 fillColor: "transparent"
-                                strokeWidth: 2.6
+                                strokeWidth: islandWin.small ? 2.2 : 2.6
                                 capStyle: ShapePath.RoundCap
                                 PathAngleArc {
-                                    centerX: 13; centerY: 13
-                                    radiusX: 10.5; radiusY: 10.5
+                                    centerX: compactLeftSlot.width / 2; centerY: compactLeftSlot.height / 2
+                                    radiusX: compactLeftSlot.width / 2 - 2.5; radiusY: compactLeftSlot.height / 2 - 2.5
                                     startAngle: 0; sweepAngle: 360
                                 }
                             }
                             ShapePath {
-                                strokeColor: islandWin.transferJustFinished ? "#4ADE80" : Theme.primary
+                                strokeColor: islandWin.transferJustFinished ? islandWin.transferEndColor : islandWin.accent
                                 fillColor: "transparent"
-                                strokeWidth: 2.6
+                                strokeWidth: islandWin.small ? 2.2 : 2.6
                                 capStyle: ShapePath.RoundCap
                                 PathAngleArc {
-                                    centerX: 13; centerY: 13
-                                    radiusX: 10.5; radiusY: 10.5
+                                    centerX: compactLeftSlot.width / 2; centerY: compactLeftSlot.height / 2
+                                    radiusX: compactLeftSlot.width / 2 - 2.5; radiusY: compactLeftSlot.height / 2 - 2.5
                                     startAngle: -90
                                     sweepAngle: 360 * (islandWin.transferJustFinished ? 1.0 : Math.max(0.06, islandWin.activeTransferProgress))
                                 }
@@ -486,30 +1258,50 @@ Window {
                         }
 
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 11; height: 11
-                            path: islandWin.transferJustFinished ? Icons.check : Icons.send
-                            color: islandWin.transferJustFinished ? "#4ADE80" : "#FFFFFF"
+                            size: islandWin.small ? 12 : 16
+                            name: !islandWin.transferJustFinished ? Icons.send
+                                : (islandWin.transferFailed ? Icons.close : Icons.check)
+                            color: islandWin.transferJustFinished ? islandWin.transferEndColor : islandWin.ink
                         }
                     }
 
                     // 3. Call / Notification / Waiting / Ready badge
                     Rectangle {
                         anchors.fill: parent
-                        radius: 13
+                        radius: Math.round(width / 2)
                         visible: islandWin.mode === "call" || islandWin.mode === "notification" || islandWin.mode === "waiting" || islandWin.mode === "ready"
-                        color: islandWin.mode === "call"
-                            ? Qt.rgba(0.29, 0.87, 0.50, 0.22)
-                            : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
+                        color: Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.22)
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 14; height: 14
-                            path: islandWin.mode === "call"
+                            visible: !(islandWin.mode === "notification" && appIcon14.status === Image.Ready)
+                                && !(islandWin.mode === "call" && callPhoto14.status === Image.Ready)
+                            size: islandWin.small ? 13 : 16
+                            name: islandWin.mode === "call"
                                 ? Icons.call
                                 : (islandWin.mode === "notification"
                                     ? Icons.bell
                                     : (islandWin.mode === "waiting" ? Icons.send : Icons.phone))
-                            color: islandWin.mode === "call" ? "#4ADE80" : Theme.primary
+                            filled: islandWin.mode === "call"
+                            color: islandWin.accent
+                        }
+                        RoundedImage {
+                            id: callPhoto14
+                            anchors.fill: parent
+                            radius: parent.radius
+                            visible: islandWin.mode === "call" && status === Image.Ready
+                            source: islandWin.mode === "call" ? (PhoneCall.callerPhoto || "") : ""
+                            sourceSize: Qt.size(96, 96)
+                        }
+                        RoundedImage {
+                            id: appIcon14
+                            anchors.fill: parent
+                            radius: parent.radius
+                            visible: islandWin.mode === "notification" && status === Image.Ready
+                            source: islandWin.mode === "notification" ? NotificationList.latestIcon : ""
+                            sourceSize: Qt.size(96, 96)
                         }
                     }
                 }
@@ -520,6 +1312,41 @@ Window {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
+
+                    // A call in progress: where its sound is, the microphone, and how long.
+                    Row {
+                        id: compactCallStatus
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+                        visible: islandWin.mode === "call" && !PhoneCall.ringing
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: islandWin.secondaryLabel
+                        Icon {
+                            grade: islandWin.iconGrade
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 16
+                            name: PhoneCall.callAudio ? Icons.desktop : Icons.phone
+                            filled: PhoneCall.callAudio
+                            color: PhoneCall.callAudio ? islandWin.accent : islandWin.wash(0.7)
+                        }
+                        Icon {
+                            grade: islandWin.iconGrade
+                            visible: PhoneCall.controls
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 16
+                            name: PhoneCall.muted ? Icons.micOff : Icons.mic
+                            filled: PhoneCall.muted
+                            color: PhoneCall.muted ? islandWin.danger : islandWin.wash(0.7)
+                        }
+                        Txt {
+                            visible: text.length > 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            role: "label"
+                            size: 12
+                            color: PhoneCall.held ? "#FBBF24" : islandWin.wash(0.85)
+                            text: islandWin.callClock
+                        }
+                    }
 
                     // Animated 3-bar equalizer in media mode
                     Row {
@@ -535,10 +1362,11 @@ Window {
                                 width: 2.2
                                 radius: 1.1
                                 anchors.bottom: parent.bottom
-                                color: Theme.primary
+                                color: islandWin.accent
                                 height: islandWin.mediaPlaying ? 8 : 3
                                 SequentialAnimation on height {
-                                    running: islandWin.visible && !islandWin.expanded && islandWin.mediaPlaying && !Theme.reduceMotion
+                                    running: islandWin.visible && islandWin.mode === "media"
+                                        && !islandWin.expanded && islandWin.mediaPlaying && !Theme.reduceMotion
                                     loops: Animation.Infinite
                                     NumberAnimation {
                                         from: 3
@@ -558,16 +1386,18 @@ Window {
 
                     // Quick Play/Pause button right in the compact pill
                     Rectangle {
-                        visible: islandWin.mode === "media"
-                        width: 24; height: 24
-                        radius: 12
+                        visible: islandWin.mode === "media" && !islandWin.small
+                        width: 28; height: 28
+                        radius: 14
                         anchors.verticalCenter: parent.verticalCenter
-                        color: cPlayHover.hovered ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.08)
+                        color: cPlayHover.hovered ? islandWin.wash(0.18) : islandWin.wash(0.08)
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 12; height: 12
-                            path: islandWin.mediaPlaying ? Icons.pause : Icons.play
-                            color: "#FFFFFF"
+                            size: Theme.iconXs
+                            name: islandWin.mediaPlaying ? Icons.pause : Icons.play
+                            filled: true
+                            color: islandWin.ink
                         }
                         HoverHandler { id: cPlayHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
@@ -582,16 +1412,18 @@ Window {
 
                     // Quick Next Track button right in the compact pill
                     Rectangle {
-                        visible: islandWin.mode === "media" && islandWin.mediaCanNext
-                        width: 24; height: 24
-                        radius: 12
+                        visible: islandWin.mode === "media" && islandWin.mediaCanNext && !islandWin.small
+                        width: 28; height: 28
+                        radius: 14
                         anchors.verticalCenter: parent.verticalCenter
-                        color: cNextHover.hovered ? Qt.rgba(1, 1, 1, 0.18) : "transparent"
+                        color: cNextHover.hovered ? islandWin.wash(0.18) : "transparent"
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 12; height: 12
-                            path: Icons.skipNext
-                            color: Qt.rgba(1, 1, 1, 0.85)
+                            size: Theme.iconXs
+                            name: Icons.skipNext
+                            filled: true
+                            color: islandWin.wash(0.85)
                         }
                         HoverHandler { id: cNextHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
@@ -606,7 +1438,7 @@ Window {
                         role: "caption"
                         size: 11
                         weight: Font.Bold
-                        color: Theme.primary
+                        color: islandWin.accent
                         text: Math.round(islandWin.activeTransferProgress * 100) + "%"
                     }
                 }
@@ -614,31 +1446,41 @@ Window {
                 // Center slot: Scrolling / crisp title + subtle artist/subtitle
                 Item {
                     id: compactTitleClip
+                    objectName: "compactTitleClip"
                     anchors.left: compactLeftSlot.right
-                    anchors.leftMargin: 9
+                    anchors.leftMargin: islandWin.small ? 6 : 9
                     anchors.right: compactMediaControls.left
-                    anchors.rightMargin: 8
+                    anchors.rightMargin: islandWin.small ? 6 : 8
                     anchors.verticalCenter: parent.verticalCenter
                     height: 24
                     clip: true
+                    // In the small pill, keep a calm single-line label whenever there's room
+                    // (active calls use the space for their audio/mic/time status instead).
+                    opacity: !islandWin.small || width >= 24 ? 1 : 0
+                    visible: opacity > 0
+                    Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120 } }
 
                     readonly property bool shouldMarquee: compactTitleMetrics.width > compactTitleClip.width
-                        && islandWin.visible && !islandWin.expanded && !Theme.reduceMotion
+                        && islandWin.visible && !islandWin.expanded && !islandWin.small
+                        && compactTitleClip.visible && !Theme.reduceMotion
 
                     TextMetrics {
                         id: compactTitleMetrics
                         font: compactTitleTxt.font
-                        text: islandWin.primaryLabel + (islandWin.mediaArtist.length > 0 && islandWin.mode === "media" ? "  ·  " + islandWin.mediaArtist : "")
+                        text: islandWin.small
+                            ? islandWin.primaryLabel
+                            : islandWin.primaryLabel + (islandWin.mediaArtist.length > 0 && islandWin.mode === "media" ? "  ·  " + islandWin.mediaArtist : "")
                     }
 
                     Txt {
                         id: compactTitleTxt
+                        objectName: "compactTitleTxt"
                         anchors.verticalCenter: parent.verticalCenter
                         width: compactTitleClip.shouldMarquee ? compactTitleMetrics.width : compactTitleClip.width
                         role: "label"
-                        size: 12
+                        size: islandWin.small ? 11 : 12
                         weight: Font.DemiBold
-                        color: "#FFFFFF"
+                        color: islandWin.ink
                         elide: compactTitleClip.shouldMarquee ? Text.ElideNone : Text.ElideRight
                         text: compactTitleMetrics.text
 
@@ -671,14 +1513,16 @@ Window {
             // ================================================================
             Item {
                 id: expandedView
+                objectName: "expandedView"
                 anchors.fill: parent
                 anchors.leftMargin: 14
                 anchors.rightMargin: 14
                 anchors.topMargin: 12
                 anchors.bottomMargin: 12
-                visible: islandWin.expanded
+                visible: islandWin.expanded || opacity > 0.01
+                enabled: islandWin.expanded
                 opacity: islandWin.expanded ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: 160 } }
+                Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 160 } }
 
                 // Left cover / artwork / progress dial (48×48px)
                 Item {
@@ -692,19 +1536,20 @@ Window {
                         anchors.fill: parent
                         radius: 12
                         visible: islandWin.mode === "media"
-                        color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.24)
+                        color: Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.24)
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 22; height: 22
+                            size: 24
                             visible: !(islandWin.mediaArt.length > 0 && expArtImg.status === Image.Ready)
-                            path: Icons.music
-                            color: Theme.primary
+                            name: Icons.music
+                            color: islandWin.accent
                         }
                         RoundedImage {
                             id: expArtImg
                             anchors.fill: parent
                             radius: 12
-                            source: islandWin.mediaArt
+                            source: islandWin.mode === "media" ? islandWin.mediaArt : ""
                             sourceSize: Qt.size(112, 112)
                         }
                     }
@@ -717,7 +1562,7 @@ Window {
                             anchors.fill: parent
                             preferredRendererType: Shape.CurveRenderer
                             ShapePath {
-                                strokeColor: Qt.rgba(1, 1, 1, 0.16)
+                                strokeColor: islandWin.wash(0.16)
                                 fillColor: "transparent"
                                 strokeWidth: 3.4
                                 capStyle: ShapePath.RoundCap
@@ -728,7 +1573,7 @@ Window {
                                 }
                             }
                             ShapePath {
-                                strokeColor: islandWin.transferJustFinished ? "#4ADE80" : Theme.primary
+                                strokeColor: islandWin.transferJustFinished ? islandWin.transferEndColor : islandWin.accent
                                 fillColor: "transparent"
                                 strokeWidth: 3.4
                                 capStyle: ShapePath.RoundCap
@@ -745,9 +1590,9 @@ Window {
                             anchors.centerIn: parent
                             size: 10
                             weight: Font.Bold
-                            color: "#FFFFFF"
+                            color: islandWin.ink
                             text: islandWin.transferJustFinished
-                                ? "100%"
+                                ? (islandWin.transferFailed ? "!" : "100%")
                                 : (Math.round(islandWin.activeTransferProgress * 100) + "%")
                         }
                     }
@@ -756,18 +1601,36 @@ Window {
                         anchors.fill: parent
                         radius: 24
                         visible: islandWin.mode === "call" || islandWin.mode === "notification" || islandWin.mode === "waiting" || islandWin.mode === "ready"
-                        color: islandWin.mode === "call"
-                            ? Qt.rgba(0.29, 0.87, 0.50, 0.22)
-                            : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.22)
+                        color: Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.22)
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 22; height: 22
-                            path: islandWin.mode === "call"
+                            visible: !(islandWin.mode === "notification" && appIcon22.status === Image.Ready)
+                                && !(islandWin.mode === "call" && callPhoto22.status === Image.Ready)
+                            size: 24
+                            name: islandWin.mode === "call"
                                 ? Icons.call
                                 : (islandWin.mode === "notification"
                                     ? Icons.bell
                                     : (islandWin.mode === "waiting" ? Icons.send : Icons.phone))
-                            color: islandWin.mode === "call" ? "#4ADE80" : Theme.primary
+                            filled: islandWin.mode === "call"
+                            color: islandWin.accent
+                        }
+                        RoundedImage {
+                            id: callPhoto22
+                            anchors.fill: parent
+                            radius: 24
+                            visible: islandWin.mode === "call" && status === Image.Ready
+                            source: islandWin.mode === "call" ? (PhoneCall.callerPhoto || "") : ""
+                            sourceSize: Qt.size(96, 96)
+                        }
+                        RoundedImage {
+                            id: appIcon22
+                            anchors.fill: parent
+                            radius: 24
+                            visible: islandWin.mode === "notification" && status === Image.Ready
+                            source: islandWin.mode === "notification" ? NotificationList.latestIcon : ""
+                            sourceSize: Qt.size(96, 96)
                         }
                     }
                 }
@@ -786,7 +1649,7 @@ Window {
                         role: "title"
                         size: 13
                         weight: Font.DemiBold
-                        color: "#FFFFFF"
+                        color: islandWin.ink
                         elide: Text.ElideRight
                         text: islandWin.primaryLabel
                     }
@@ -795,7 +1658,7 @@ Window {
                         width: parent.width
                         role: "caption"
                         size: 11
-                        color: Qt.rgba(1, 1, 1, 0.68)
+                        color: islandWin.wash(0.68)
                         elide: Text.ElideRight
                         text: islandWin.secondaryLabel
                     }
@@ -806,20 +1669,20 @@ Window {
                         width: parent.width
                         height: 3.5
                         radius: 1.75
-                        color: Qt.rgba(1, 1, 1, 0.16)
+                        color: islandWin.wash(0.16)
 
                         Rectangle {
                             height: parent.height
                             radius: parent.radius
-                            color: islandWin.mode === "transfer" && islandWin.transferJustFinished ? "#4ADE80" : Theme.primary
+                            color: islandWin.mode === "transfer" && islandWin.transferJustFinished ? islandWin.transferEndColor : islandWin.accent
                             width: {
                                 if (islandWin.mode === "transfer")
                                     return parent.width * (islandWin.transferJustFinished ? 1.0 : Math.max(0.04, islandWin.activeTransferProgress))
                                 if (islandWin.mediaDuration > 0)
-                                    return parent.width * Math.max(0, Math.min(1, islandWin.mediaPosition / islandWin.mediaDuration))
+                                    return parent.width * Math.max(0, Math.min(1, islandWin.mediaPositionNow / islandWin.mediaDuration))
                                 return 0
                             }
-                            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                         }
                     }
                 }
@@ -834,13 +1697,16 @@ Window {
                     // ---- Call controls: Answer (when ringing), Mute, Speaker, Hang up ----
                     Rectangle {
                         visible: islandWin.mode === "call" && PhoneCall.ringing && PhoneCall.canEnd
-                        width: 32; height: 32; radius: 16
-                        color: "#22C55E"
+                        width: 40; height: 40; radius: 20
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.callAccept
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 15; height: 15
-                            path: Icons.call
-                            color: "#FFFFFF"
+                            size: Theme.iconLg
+                            name: Icons.call
+                            filled: true
+                            color: Theme.callAcceptContent
                         }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: PhoneCall.answer() }
@@ -848,43 +1714,89 @@ Window {
 
                     Rectangle {
                         visible: islandWin.mode === "call" && !PhoneCall.ringing && PhoneCall.controls
-                        width: 30; height: 30; radius: 15
-                        color: PhoneCall.muted ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(1, 1, 1, 0.12)
+                        width: 36; height: 36; radius: 18
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: PhoneCall.muted ? islandWin.wash(0.26) : islandWin.wash(0.12)
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 14; height: 14
-                            path: PhoneCall.muted ? Icons.micOff : Icons.mic
-                            color: "#FFFFFF"
+                            size: Theme.iconMd
+                            name: PhoneCall.muted ? Icons.micOff : Icons.mic
+                            filled: PhoneCall.muted
+                            color: islandWin.ink
                         }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: PhoneCall.setMute(!PhoneCall.muted) }
                     }
 
+                    // The call's sound on this PC (call.audio), lit while it's here.
+                    Rectangle {
+                        visible: islandWin.mode === "call" && !PhoneCall.ringing && PhoneCall.callAudioAvailable
+                        width: 36; height: 36; radius: 18
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: PhoneCall.callAudio ? islandWin.wash(0.26) : islandWin.wash(0.12)
+                        Accessible.role: Accessible.Button
+                        Accessible.name: PhoneCall.callAudio ? qsTr("Back to phone") : qsTr("On PC")
+                        Icon {
+                            grade: islandWin.iconGrade
+                            anchors.centerIn: parent
+                            size: Theme.iconMd
+                            name: Icons.desktop
+                            filled: PhoneCall.callAudio
+                            color: islandWin.ink
+                        }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: PhoneCall.moveCallAudio(!PhoneCall.callAudio) }
+                    }
+
                     Rectangle {
                         visible: islandWin.mode === "call" && PhoneCall.canEnd
-                        width: 32; height: 32; radius: 16
-                        color: "#EF4444"
+                        width: 40; height: 40; radius: 20
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.callEnd
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 15; height: 15
-                            path: Icons.callEnd
-                            color: "#FFFFFF"
+                            size: Theme.iconLg
+                            name: Icons.callEnd
+                            filled: true
+                            color: Theme.callEndContent
                         }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: PhoneCall.end() }
                     }
 
-                    // ---- Media controls: Previous, Play/Pause, Next ----
+                    // ---- Media controls: Switch source, Previous, Play/Pause, Next ----
+                    Rectangle {
+                        visible: islandWin.mode === "media" && islandWin.mediaSources > 1
+                        width: 32; height: 32; radius: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: expSwitchHover.hovered ? islandWin.wash(0.20) : "transparent"
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Switch to the next player")
+                        Icon {
+                            grade: islandWin.iconGrade
+                            anchors.centerIn: parent
+                            size: Theme.iconMd
+                            name: islandWin.mediaDeviceId === "local" ? Icons.phone : Icons.desktop
+                            color: islandWin.wash(0.85)
+                        }
+                        HoverHandler { id: expSwitchHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: islandWin.nextMediaSource() }
+                    }
+
                     Rectangle {
                         visible: islandWin.mode === "media" && islandWin.mediaCanPrev
-                        width: 28; height: 28; radius: 14
+                        width: 32; height: 32; radius: 16
                         anchors.verticalCenter: parent.verticalCenter
-                        color: expPrevHover.hovered ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.08)
+                        color: expPrevHover.hovered ? islandWin.wash(0.20) : islandWin.wash(0.08)
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 13; height: 13
-                            path: Icons.skipPrevious
-                            color: "#FFFFFF"
+                            size: Theme.iconMd
+                            name: Icons.skipPrevious
+                            filled: true
+                            color: islandWin.ink
                         }
                         HoverHandler { id: expPrevHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
@@ -894,14 +1806,18 @@ Window {
 
                     Rectangle {
                         visible: islandWin.mode === "media"
-                        width: 34; height: 34; radius: 17
+                        width: 40; height: 40; radius: 20
                         anchors.verticalCenter: parent.verticalCenter
-                        color: Theme.primary
+                        color: islandWin.accent
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 15; height: 15
-                            path: islandWin.mediaPlaying ? Icons.pause : Icons.play
-                            color: Theme.primaryContent
+                            size: Theme.iconLg
+                            name: islandWin.mediaPlaying ? Icons.pause : Icons.play
+                            filled: true
+                            // Play's weight sits left of its box: nudge it to look centred.
+                            opticalX: islandWin.mediaPlaying ? 0 : 1
+                            color: islandWin.accentContent
                         }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler {
@@ -916,14 +1832,16 @@ Window {
 
                     Rectangle {
                         visible: islandWin.mode === "media" && islandWin.mediaCanNext
-                        width: 28; height: 28; radius: 14
+                        width: 32; height: 32; radius: 16
                         anchors.verticalCenter: parent.verticalCenter
-                        color: expNextHover.hovered ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.08)
+                        color: expNextHover.hovered ? islandWin.wash(0.20) : islandWin.wash(0.08)
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 13; height: 13
-                            path: Icons.skipNext
-                            color: "#FFFFFF"
+                            size: Theme.iconMd
+                            name: Icons.skipNext
+                            filled: true
+                            color: islandWin.ink
                         }
                         HoverHandler { id: expNextHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
@@ -931,21 +1849,55 @@ Window {
                         }
                     }
 
-                    // ---- Transfer cancel button ----
                     Rectangle {
-                        visible: islandWin.mode === "transfer" && !islandWin.transferJustFinished && islandWin.activeTransferId.length > 0
-                        width: 28; height: 28; radius: 14
+                        objectName: "mediaDismissButton"
+                        visible: islandWin.mode === "media"
+                        width: 32; height: 32; radius: 16
                         anchors.verticalCenter: parent.verticalCenter
-                        color: expCancelHover.hovered ? Qt.rgba(1, 0.3, 0.3, 0.28) : Qt.rgba(1, 1, 1, 0.10)
+                        color: expDismissHover.hovered ? islandWin.wash(0.20) : "transparent"
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Hide media")
+                        Accessible.onPressAction: islandWin.dismissMedia()
                         Icon {
+                            grade: islandWin.iconGrade
                             anchors.centerIn: parent
-                            width: 13; height: 13
-                            path: Icons.close
-                            color: "#FFFFFF"
+                            size: Theme.iconSm
+                            name: Icons.close
+                            color: expDismissHover.hovered ? islandWin.ink : islandWin.wash(0.68)
+                        }
+                        HoverHandler { id: expDismissHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler {
+                            gesturePolicy: TapHandler.ReleaseWithinBounds
+                            onTapped: islandWin.dismissMedia()
+                        }
+                    }
+
+                    // ---- Transfer close button (hide from Island or cancel transfer) ----
+                    Rectangle {
+                        id: transferCloseButton
+                        objectName: "transferCloseButton"
+                        visible: islandWin.mode === "transfer" && !islandWin.transferJustFinished && islandWin.activeTransferId.length > 0
+                        width: 32; height: 32; radius: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: expCancelHover.hovered ? islandWin.wash(0.20) : islandWin.wash(0.10)
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Transfer options")
+                        Accessible.onPressAction: {
+                            const pt = transferCloseButton.mapToItem(null, transferCloseButton.width / 2, transferCloseButton.height / 2)
+                            islandWin.openTransferCloseMenu(pt.x, pt.y)
+                        }
+                        Icon {
+                            grade: islandWin.iconGrade
+                            anchors.centerIn: parent
+                            size: Theme.iconSm
+                            name: Icons.close
+                            color: islandWin.ink
                         }
                         HoverHandler { id: expCancelHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
-                            onTapped: TransferList.cancel(islandWin.activeTransferId)
+                            gesturePolicy: TapHandler.ReleaseWithinBounds
+                            onTapped: (eventPoint) => islandWin.openTransferCloseMenu(
+                                eventPoint.scenePosition.x, eventPoint.scenePosition.y)
                         }
                     }
                 }

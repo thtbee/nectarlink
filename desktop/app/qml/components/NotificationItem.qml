@@ -9,6 +9,7 @@ import app.nectarlink
 Item {
     id: item
     required property string deviceId
+    required property string deviceName
     required property string key
     required property string app
     required property string appName
@@ -33,10 +34,14 @@ Item {
     // Bumped by the feed every minute, so relative times stay right.
     property int clock: 0
     property int chronoTick: 0
+    property bool showDeviceName: false
+    property bool listNavigation: false
 
     readonly property bool isGrouped: groupCount > 1
     readonly property bool isGroupLead: isGrouped && groupIndex === 0
     readonly property bool isGroupChild: isGrouped && groupIndex > 0
+    readonly property bool canDismiss: !ongoing || (isGroupLead && !groupExpanded && groupCount > 1)
+    readonly property bool canCopyText: title.length > 0 || text.length > 0
     readonly property var buttons: { try { return JSON.parse(actions) } catch (e) { return [] } }
     readonly property var sent: { try { return JSON.parse(replies) } catch (e) { return [] } }
     readonly property var liveData: {
@@ -74,18 +79,52 @@ Item {
     signal optionsRequested
     signal openAppRequested
     signal imageClicked(string url)
+    signal navigateRequested(int delta)
+    signal dismissedByKey
+
+    function dismissSelf() {
+        if (!canDismiss)
+            return
+        if (isGroupLead && !groupExpanded)
+            NotificationList.dismissGroup(item.deviceId, item.app)
+        else
+            NotificationList.dismiss(item.deviceId, item.key)
+    }
 
     implicitHeight: content.implicitHeight + 24
     height: implicitHeight
-    activeFocusOnTab: item.canOpenApp && !item.replying
-    Accessible.role: item.canOpenApp ? Accessible.Button : Accessible.Grouping
-    Accessible.name: [item.appName, item.title, item.text].filter(s => s.length > 0).join(", ")
+    activeFocusOnTab: true
+    Accessible.role: item.canOpenApp ? Accessible.Button : Accessible.ListItem
+    Accessible.name: [
+        item.appName,
+        item.showDeviceName ? item.deviceName : "",
+        item.title,
+        item.text
+    ].filter(s => s.length > 0).join(", ")
     Accessible.description: item.canOpenApp ? qsTr("Open %1 in an app window").arg(item.appName) : ""
-    Accessible.onPressAction: if (item.canOpenApp && !item.replying) item.openAppRequested()
+    Accessible.onPressAction: if (item.canOpenApp && !item.replying) item.openApp()
     Keys.onPressed: (event) => {
-        if (item.canOpenApp && !item.replying
+        if (item.replying)
+            return
+        if (event.key === Qt.Key_Delete && item.canDismiss) {
+            item.dismissedByKey()
+            item.dismissSelf()
+            event.accepted = true
+            return
+        }
+        if (item.listNavigation && event.key === Qt.Key_Down) {
+            item.navigateRequested(1)
+            event.accepted = true
+            return
+        }
+        if (item.listNavigation && event.key === Qt.Key_Up) {
+            item.navigateRequested(-1)
+            event.accepted = true
+            return
+        }
+        if (item.canOpenApp
                 && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
-            item.openAppRequested()
+            item.openApp()
             event.accepted = true
         }
     }
@@ -143,6 +182,12 @@ Item {
         return date.toLocaleDateString(Qt.locale(), Locale.ShortFormat)
     }
 
+    // Opened here: the Notifications badge stops counting it (#1104).
+    function openApp() {
+        NotificationList.markSeen(item.deviceId, item.key)
+        item.openAppRequested()
+    }
+
     function send() {
         if (input.text.trim().length === 0)
             return
@@ -158,7 +203,7 @@ Item {
         hoverEnabled: true
         acceptedButtons: item.canOpenApp && !item.replying ? Qt.LeftButton : Qt.NoButton
         cursorShape: item.canOpenApp && !item.replying ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: if (item.canOpenApp && !item.replying) item.openAppRequested()
+        onClicked: if (item.canOpenApp && !item.replying) item.openApp()
     }
 
     // Stacked card visual depth behind collapsed notification groups.
@@ -239,6 +284,7 @@ Item {
             anchors.fill: parent
             source: item.iconUrl
             sourceSize: Qt.size(64, 64)
+            asynchronous: true
             smooth: true
             mipmap: true
             visible: status === Image.Ready
@@ -255,7 +301,7 @@ Item {
         anchors.left: icon.right
         anchors.leftMargin: 12
         anchors.right: parent.right
-        anchors.rightMargin: 84
+        anchors.rightMargin: topActions.width + 16
         y: 12
         spacing: 4
 
@@ -326,6 +372,8 @@ Item {
                 }
 
                 Txt {
+                    id: metaLabel
+                    objectName: "metaLabel"
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.max(40, content.width - (livePill.visible ? livePill.width + 6 : 0)
                                         - (groupCountBadge.visible ? groupCountBadge.width + 6 : 0)
@@ -334,8 +382,8 @@ Item {
                     muted: true
                     elide: Text.ElideRight
                     text: (item.isLive
-                           ? [item.appName, item.sub]
-                           : [item.appName, item.sub, item.timeText()]).filter(s => s.length > 0).join(" · ")
+                           ? [item.appName, item.showDeviceName ? item.deviceName : "", item.sub]
+                           : [item.appName, item.showDeviceName ? item.deviceName : "", item.sub, item.timeText()]).filter(s => s.length > 0).join(" · ")
                 }
             }
 
@@ -497,13 +545,13 @@ Item {
                 opacity: modelData.pending ? 0.55 : 1
                 Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal } }
                 Icon {
-                    width: 14; height: 14
+                    size: 16
                     anchors.verticalCenter: parent.verticalCenter
-                    path: modelData.pending ? Icons.send : Icons.check
+                    name: modelData.pending ? Icons.send : Icons.check
                     color: Theme.primary
                 }
                 Txt {
-                    width: parent.width - 20
+                    width: parent.width - 22
                     role: "bodySmall"
                     muted: true
                     wrapMode: Text.Wrap
@@ -527,6 +575,7 @@ Item {
                 onClicked: NotificationList.copyCode(item.otpCode)
             }
             Button {
+                objectName: "replyButton"
                 visible: item.replyAction.length > 0
                 variant: "tonal"
                 size: "sm"
@@ -557,13 +606,16 @@ Item {
 
             TextInput {
                 id: input
+                objectName: "replyInput"
                 anchors.left: parent.left
                 anchors.leftMargin: 16
                 anchors.right: sendButton.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.fontUi
-                font.pixelSize: 14
+                font.variableAxes: Theme.fieldAxes
+                font.pixelSize: Theme.textPx(14)
+                renderType: Theme.textRenderType
                 color: Theme.surfaceContent
                 selectionColor: Theme.primaryContainer
                 selectedTextColor: Theme.primaryContainerContent
@@ -575,7 +627,7 @@ Item {
 
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: input.text.length === 0
+                    visible: Theme.hintShown(input)
                     role: "body"
                     muted: true
                     text: qsTr("Reply to %1").arg(item.title.length > 0 ? item.title : item.appName)
@@ -603,6 +655,7 @@ Item {
 
             Button {
                 id: toggleGroupBtn
+                objectName: "toggleGroupButton"
                 variant: "tonal"
                 size: "sm"
                 iconPath: item.groupExpanded ? Icons.chevronUp : Icons.chevronDown
@@ -614,6 +667,7 @@ Item {
 
             Button {
                 id: clearGroupBtn
+                objectName: "clearGroupButton"
                 variant: "text"
                 size: "sm"
                 iconPath: Icons.close
@@ -623,36 +677,46 @@ Item {
         }
     }
 
-    IconButton {
-        anchors.right: dismiss.visible ? dismiss.left : parent.right
-        anchors.rightMargin: dismiss.visible ? 0 : 8
-        y: 8
-        iconPath: Icons.more
-        label: qsTr("Options for %1").arg(item.appName)
-        // Like Dismiss: always there (for keyboards and screen readers),
-        // quiet until hovered.
-        opacity: hover.containsMouse || activeFocus ? 1 : 0.55
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
-        onClicked: item.optionsRequested()
-    }
-    IconButton {
-        id: dismiss
+    Row {
+        id: topActions
         anchors.right: parent.right
         anchors.rightMargin: 8
         y: 8
-        iconPath: Icons.close
-        visible: !item.ongoing || (item.isGroupLead && !item.groupExpanded && item.groupCount > 1)
-        label: item.isGroupLead && !item.groupExpanded
-               ? qsTr("Dismiss %1 notifications from %2").arg(item.groupCount).arg(item.appName)
-               : qsTr("Dismiss")
-        // Always there (for keyboards and screen readers), quiet until hovered.
-        opacity: hover.containsMouse || activeFocus ? 1 : 0.55
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
-        onClicked: {
-            if (item.isGroupLead && !item.groupExpanded)
-                NotificationList.dismissGroup(item.deviceId, item.app)
-            else
-                NotificationList.dismiss(item.deviceId, item.key)
+        spacing: 0
+
+        IconButton {
+            id: copyBtn
+            objectName: "copyButton"
+            iconPath: Icons.copy
+            visible: item.canCopyText
+            label: qsTr("Copy text")
+            opacity: hover.containsMouse || activeFocus || item.activeFocus ? 1 : 0.55
+            Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
+            onClicked: NotificationList.copyText(item.title, item.text)
+        }
+        IconButton {
+            id: optionsBtn
+            objectName: "optionsButton"
+            iconPath: Icons.more
+            label: qsTr("Options for %1").arg(item.appName)
+            // Like Dismiss: always there (for keyboards and screen readers),
+            // quiet until hovered.
+            opacity: hover.containsMouse || activeFocus || item.activeFocus ? 1 : 0.55
+            Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
+            onClicked: item.optionsRequested()
+        }
+        IconButton {
+            id: dismiss
+            objectName: "dismissButton"
+            iconPath: Icons.close
+            visible: item.canDismiss
+            label: item.isGroupLead && !item.groupExpanded
+                   ? qsTr("Dismiss %1 notifications from %2").arg(item.groupCount).arg(item.appName)
+                   : qsTr("Dismiss")
+            // Always there (for keyboards and screen readers), quiet until hovered.
+            opacity: hover.containsMouse || activeFocus || item.activeFocus ? 1 : 0.55
+            Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
+            onClicked: item.dismissSelf()
         }
     }
 }

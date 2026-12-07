@@ -5,10 +5,342 @@ import QtQuick
 // Stands in for the Rust Preferences in QML tests: Bloom, light.
 QtObject {
     property string theme: "bloom"
+    property string uiLanguage: "en"
     property string colorMode: "light"
     property bool amoled: false
+    property bool enterSends: false
+    property bool markReadOnPhone: false
+    property bool showChatAppsInMessages: true
+    property bool starPromptDone: false
+    property bool starPromptUpdated: false
+    property int starPromptMinutes: 0
+    property bool communityPromptDone: false
+    property bool communityPromptDue: false
+    property int communityPromptCount: 0
+    property bool quietWhenLocked: false
+    property bool notificationBadgeAll: false
+    property int uiScale: 100
+    property int textSize: 100
+    property string fontFamily: ""
+    property string textRendering: "auto"
+    property string phonePicture: "theme"
+    property bool defaultNativeText: false
+    property string systemFont: "Stub System Font"
+    property var stubFontFamilies: []
+    function fontFamilies() { return JSON.stringify(stubFontFamilies) }
     property bool combMotion: false
+    property string fluentBackdrop: "mica"
     property string seed: ""
     property string commandPaletteHotkey: ""
     property bool streamPcAudioToPhone: false
+    property string mediaTime: "remaining"
+    property bool exclusivePlayback: false
+    property bool discordPresence: false
+    // Whether the app has a Discord application id (#925).
+    property bool stubDiscordAvailable: false
+    function discordPresenceAvailable() { return stubDiscordAvailable }
+    property string mediaView: "player"
+    property string mediaLayout: "compact"
+    property bool mediaShowOpenApp: true
+    property bool mediaActiveAtBottom: false
+    property bool mediaSolidColour: false
+    property string mediaPlayerOrder: "auto"
+    property string mediaPlayerCustomOrder: "[]"
+    property bool nectarIsland: true
+    property bool nectarIslandCalls: true
+    property bool nectarIslandMedia: true
+    property string nectarIslandEdge: "top"
+    property string nectarIslandPosition: "center"
+    property bool nectarIslandStepAside: true
+    property string nectarIslandLook: "dark"
+    property bool nectarIslandPcMedia: false
+    property bool nectarIslandNotifications: true
+    property bool nectarIslandTransfers: true
+    property int nectarIslandSize: 100
+    property bool menuBarStatus: true
+    property string trayLeftClick: "open"
+    property string trayDoubleClick: "open"
+    property string trayMiddleClick: "none"
+    property string trayMiddleDoubleClick: "none"
+    property string trayWheel: "none"
+    property string trayHover: "off"
+    property bool mediaTray: false
+    property bool mediaTrayKeep: false
+    property string mediaTrayLeftClick: "play_pause"
+    property string mediaTrayDoubleClick: "play_pause"
+    property string mediaTrayMiddleClick: "next"
+    property string mediaTrayMiddleDoubleClick: "previous"
+    property string callMedia: "pause"
+    property bool callMediaSkipQuiet: true
+    property string newSettings: "[]"
+    property var seenSections: []
+    function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }
+    // Apps pinned to the top of the Apps page (#477), by device.
+    property int pinsRevision: 0
+    property var pins: ({})
+    function pinnedApps(device) { return JSON.stringify(pins[device] || []) }
+    function setAppPinned(device, key, on) {
+        const next = Object.assign({}, pins)
+        const list = (next[device] || []).filter(k => k !== key)
+        next[device] = on ? list.concat([key]) : list
+        pins = next
+        pinsRevision++
+    }
+    property string settingsLayout: "sidebar"
+    property bool settingsLayoutOffer: false
+    property var layoutAnswers: []
+    function answerSettingsLayoutOffer(tryIt) {
+        layoutAnswers = layoutAnswers.concat([tryIt])
+        settingsLayoutOffer = false
+        if (tryIt)
+            settingsLayout = "one_page"
+    }
+    property bool hideFromScreenCapture: false
+    property bool hideFromScreenCaptureSupported: false
+    property bool clearPhotoThumbnailsOnDisconnect: false
+    property bool rightClickLongPress: false
+    property bool hideMirrorToolbar: false
+    property bool mirrorToolbarBottom: false
+    property bool mirrorToolbarLeft: false
+    property bool mirrorToolbarOutside: false
+    property string mirrorToolbarLayout: "top"
+    property bool closeToTray: true
+    property bool closeChoiceMade: false
+
+    // ---- Home layouts (#476) ----
+    // A small stand-in for home_layout.rs: enough rules for the page's menu,
+    // keys, drags and undo to be checked here. The rules themselves are
+    // tested in Rust. `homeOps` is every change the page asked for. The
+    // layout is free-form, as the PC's is: on a 12-column grid, cards in
+    // order, each with its first column (x) and span (w).
+    readonly property var homeCatalogData: ({
+        cards: [
+            { id: "device", sizes: ["s", "m", "l"], wide: true, hideable: false, autoHide: false, items: [] },
+            { id: "nowPlaying", sizes: ["s", "m", "l"], wide: true, hideable: true, autoHide: true, items: [] },
+            { id: "quickActions", sizes: ["s", "m", "l"], wide: true, hideable: true, autoHide: false,
+              items: ["mirror", "sendFiles", "sendClipboard", "findPhone"] },
+            { id: "notifications", sizes: ["s", "m", "l"], wide: true, hideable: true, autoHide: false, items: [] },
+            { id: "chat", sizes: ["s", "m", "l"], wide: false, hideable: true, autoHide: false, items: [] },
+            { id: "typeOnPhone", sizes: ["s", "m"], wide: false, hideable: true, autoHide: false, items: [] }
+        ],
+        default: {
+            v: 1, columns: 2, weights: { "2": [3, 2], "3": [2, 1, 1] }, grid: 12,
+            cards: [
+                { id: "device", lane: 0, size: "m", x: 0, w: 7 },
+                { id: "chat", lane: 1, size: "m", x: 7, w: 5 },
+                { id: "nowPlaying", lane: 0, size: "m", autoHide: true, x: 0, w: 7 },
+                { id: "quickActions", lane: 0, size: "m", items: ["mirror", "sendFiles", "sendClipboard"], x: 0, w: 7 },
+                { id: "typeOnPhone", lane: 1, size: "s", x: 7, w: 5 },
+                { id: "notifications", lane: 0, size: "m", x: 0, w: 7 }
+            ]
+        },
+        maxLanes: 3, laneMinWidth: 300, gutter: 16, gridColumns: 12, cardMinWidth: 240
+    })
+    property int homeLayoutRevision: 0
+    property bool homeCanUndo: false
+    property bool homeCanRedo: false
+    property var homeLayouts: ({})
+    property var homeOps: []
+    property var homeUndoStack: []
+    property var homeRedoStack: []
+    property var homeSessionStart: null
+    property var homeEndedSession: null
+    property var homeUsedForAll: null
+
+    function resetHomeStub() {
+        homeLayouts = ({})
+        homeOps = []
+        homeUndoStack = []
+        homeRedoStack = []
+        homeSessionStart = null
+        homeEndedSession = null
+        homeUsedForAll = null
+        homeChanged()
+    }
+    function homeChanged() {
+        homeCanUndo = homeUndoStack.length > 0
+        homeCanRedo = homeRedoStack.length > 0
+        homeLayoutRevision++
+    }
+    function homeCatalog() { return JSON.stringify(homeCatalogData) }
+    function homeLayoutOf(id) {
+        return homeLayouts[id] !== undefined ? homeLayouts[id] : JSON.parse(JSON.stringify(homeCatalogData.default))
+    }
+    function homeLayout(id) { return JSON.stringify(homeLayoutOf(id)) }
+    function homePut(id, layout) {
+        const all = Object.assign({}, homeLayouts)
+        all[id] = layout
+        homeLayouts = all
+    }
+    function homeRecord(id, next) {
+        homeUndoStack = homeUndoStack.concat([homeLayout(id)])
+        homeRedoStack = []
+        homeEndedSession = null
+        homePut(id, next)
+        homeChanged()
+    }
+    function homeApply(layout, op) {
+        const next = JSON.parse(JSON.stringify(layout))
+        const i = next.cards.findIndex(c => c.id === op.card)
+        const spec = homeCatalogData.cards.find(s => s.id === op.card)
+        if (i < 0 || !spec)
+            return null
+        const c = next.cards[i]
+        switch (op.op) {
+        case "place": {
+            if (c.hidden === true || (op.size !== undefined && spec.sizes.indexOf(op.size) < 0))
+                return null
+            const w = Math.max(1, Math.min(12, op.w))
+            const x = Math.max(0, Math.min(op.x, 12 - w))
+            if (op.index === i && x === c.x && w === c.w && (op.size === undefined || op.size === c.size))
+                return null
+            next.cards.splice(i, 1)
+            c.x = x
+            c.w = w
+            if (op.size !== undefined)
+                c.size = op.size
+            next.cards.splice(Math.min(op.index, next.cards.length), 0, c)
+            return next
+        }
+        case "setSize":
+            if (spec.sizes.indexOf(op.size) < 0 || c.size === op.size)
+                return null
+            c.size = op.size
+            return next
+        case "stepSize": {
+            const k = spec.sizes.indexOf(c.size) + (op.by > 0 ? 1 : -1)
+            if (k < 0 || k >= spec.sizes.length)
+                return null
+            c.size = spec.sizes[k]
+            return next
+        }
+        case "hide":
+            if (!spec.hideable || c.hidden === true)
+                return null
+            c.hidden = true
+            return next
+        case "show":
+            if (c.hidden !== true)
+                return null
+            c.hidden = false
+            c.x = Math.max(0, Math.min(op.x !== undefined ? op.x : c.x, 12 - c.w))
+            next.cards.splice(i, 1)
+            next.cards.push(c)
+            return next
+        case "setAutoHide":
+            if (!spec.autoHide || (c.autoHide === true) === op.on)
+                return null
+            c.autoHide = op.on
+            return next
+        case "setItems": {
+            const items = op.items.filter(x => spec.items.indexOf(x) >= 0)
+            if (items.length === 0 || JSON.stringify(items) === JSON.stringify(c.items || []))
+                return null
+            c.items = items
+            return next
+        }
+        }
+        // move, moveTo and setWide are for columns and bands, not a grid.
+        return null
+    }
+    function previewHomeLayout(layout, op) {
+        const next = homeApply(JSON.parse(layout), JSON.parse(op))
+        return next ? JSON.stringify(next) : ""
+    }
+    function changeHomeLayout(id, opText) {
+        const op = JSON.parse(opText)
+        homeOps = homeOps.concat([op])
+        const next = homeApply(homeLayoutOf(id), op)
+        if (!next)
+            return false
+        homeRecord(id, next)
+        return true
+    }
+    function setHomeLayout(id, layout) {
+        homeOps = homeOps.concat([{ op: "set" }])
+        if (layout === homeLayout(id))
+            return false
+        homeRecord(id, JSON.parse(layout))
+        return true
+    }
+    function undoHomeLayout(id) {
+        if (homeUndoStack.length === 0)
+            return false
+        const previous = homeUndoStack[homeUndoStack.length - 1]
+        homeUndoStack = homeUndoStack.slice(0, -1)
+        homeRedoStack = homeRedoStack.concat([homeLayout(id)])
+        homePut(id, JSON.parse(previous))
+        homeChanged()
+        return true
+    }
+    function redoHomeLayout(id) {
+        if (homeRedoStack.length === 0)
+            return false
+        const next = homeRedoStack[homeRedoStack.length - 1]
+        homeRedoStack = homeRedoStack.slice(0, -1)
+        homeUndoStack = homeUndoStack.concat([homeLayout(id)])
+        homePut(id, JSON.parse(next))
+        homeChanged()
+        return true
+    }
+    function resetHomeLayout(id) {
+        const current = homeLayoutOf(id)
+        const next = JSON.parse(JSON.stringify(homeCatalogData.default))
+        next.columns = current.columns
+        homeOps = homeOps.concat([{ op: "reset" }])
+        if (JSON.stringify(next) === JSON.stringify(current))
+            return false
+        homeRecord(id, next)
+        return true
+    }
+    function beginHomeEdit(id) {
+        homeSessionStart = homeLayout(id)
+        homeUndoStack = []
+        homeRedoStack = []
+        homeEndedSession = null
+        homeChanged()
+    }
+    function endHomeEdit(id) {
+        const changed = homeSessionStart !== null && homeSessionStart !== homeLayout(id)
+        homeEndedSession = changed ? homeSessionStart : null
+        homeSessionStart = null
+        return changed
+    }
+    function revertHomeEdit(id) {
+        if (homeEndedSession === null)
+            return false
+        const start = homeEndedSession
+        homeRecord(id, JSON.parse(start))
+        return true
+    }
+    function useHomeLayoutForAll(id, others) {
+        homeUsedForAll = { device: id, others: JSON.parse(others) }
+    }
+    property bool screenEdgeDrop: false
+    property string screenEdgeDropSide: "right"
+    // Devices pinned to the sidebar (#873), as the app keeps them: a JSON
+    // list of IDs, changed only through the calls below.
+    property string railDevices: "[]"
+    function maxRailDevices() { return 8 }
+    function railList() {
+        try { return JSON.parse(railDevices) } catch (e) { return [] }
+    }
+    function setRailPinned(deviceId, on) {
+        const list = railList()
+        if (on === (list.indexOf(deviceId) >= 0))
+            return
+        if (!on)
+            railDevices = JSON.stringify(list.filter(id => id !== deviceId))
+        else if (list.length < maxRailDevices())
+            railDevices = JSON.stringify(list.concat([deviceId]))
+    }
+    function moveRailDevice(deviceId, to) {
+        const list = railList()
+        const from = list.indexOf(deviceId)
+        if (from < 0)
+            return
+        list.splice(from, 1)
+        list.splice(Math.max(0, Math.min(to, list.length)), 0, deviceId)
+        railDevices = JSON.stringify(list)
+    }
 }

@@ -1,0 +1,291 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// Home's Phone controls: this PC's three toggles (Phone as speaker, Play on
+// phone, Phone sound on this PC) sit beside the phone's own as the same
+// small toggles, on one grid, as HomePage lays them out. Each turns on and
+// off as its switch did, says why while it can't be used, and works from
+// the keyboard and for screen readers.
+//
+// Off screen there are no fonts: every character is an 11 px box, so the
+// short names are cut and the tests read the accessible names.
+Item {
+    id: root
+    width: 640
+    height: 400
+
+    property var chosen: ["dnd", "wifi", "speaker", "playOnPhone", "phoneSound"]
+    property var dndFeature: ({ state: "available" })
+    property bool dndOn: false
+    property int dndClicks: 0
+    property int lockedClicks: 0
+
+    MediaHandoffToggles {
+        id: handoff
+        deviceId: "pixel"
+        deviceName: "Pixel"
+        online: true
+        soundFeatureState: "available"
+    }
+
+    QuickActionStrip {
+        id: strip
+        x: 10
+        y: 10
+        width: 268
+        minTileWidth: Math.round(60 * Math.max(1, Theme.textScale))
+        model: root.chosen.filter(t => !handoff.owns(t) || handoff.shows(t))
+        delegate: QuickToggleButton {
+            required property string modelData
+            readonly property string toggleId: modelData
+            width: strip.tileWidth
+            height: strip.tileHeight
+            iconPath: handoff.owns(modelData) ? handoff.icon(modelData) : Icons.moon
+            shortTitle: handoff.owns(modelData) ? handoff.shortTitle(modelData) : modelData
+            label: handoff.owns(modelData) ? handoff.label(modelData) : modelData
+            active: handoff.owns(modelData) ? handoff.on(modelData) : root.dndOn
+            feature: handoff.owns(modelData) ? ({ state: "available" }) : root.dndFeature
+            reason: handoff.reason(modelData)
+            detail: handoff.detail(modelData)
+            onLockedClicked: root.lockedClicks++
+            onClicked: {
+                if (handoff.owns(modelData))
+                    handoff.set(modelData, !active)
+                else
+                    root.dndClicks++
+            }
+        }
+    }
+
+    TestCase {
+        name: "PhoneControlToggles"
+        when: windowShown
+
+        function init() {
+            Preferences.theme = "bloom"
+            Preferences.textSize = 100
+            Preferences.streamPcAudioToPhone = false
+            MediaList.playOnPhoneState = "off"
+            MediaList.playOnPhoneName = "Pixel"
+            MediaList.canPlayOnPhone = true
+            MediaList.phoneSoundStates = ({})
+            MediaList.lastPlayOnPhone = null
+            MediaList.lastPhoneSound = null
+            MediaList.revision++
+            handoff.online = true
+            handoff.soundFeatureState = "available"
+            root.dndFeature = ({ state: "available" })
+            root.dndOn = false
+            root.dndClicks = 0
+            root.lockedClicks = 0
+            strip.width = 268
+            root.chosen = ["dnd", "wifi", "speaker", "playOnPhone", "phoneSound"]
+            tryCompare(strip, "count", 5)
+            waitForRendering(strip)
+        }
+
+        function cleanup() {
+            Preferences.streamPcAudioToPhone = false
+            MediaList.playOnPhoneState = "off"
+            MediaList.canPlayOnPhone = false
+            MediaList.playOnPhoneName = ""
+            MediaList.phoneSoundStates = ({})
+            MediaList.revision++
+        }
+
+        function toggle(id) {
+            for (let i = 0; i < strip.count; i++) {
+                const item = strip.itemAt(i)
+                if (item && item.toggleId === id)
+                    return item
+            }
+            return null
+        }
+
+        function tiles() {
+            const out = []
+            for (let i = 0; i < strip.count; i++)
+                out.push(strip.itemAt(i))
+            return out
+        }
+
+        function rowTops() {
+            const tops = []
+            for (const t of tiles()) {
+                if (tops.indexOf(t.y) < 0)
+                    tops.push(t.y)
+            }
+            return tops
+        }
+
+        function test_named_and_checkable_for_screen_readers_data() {
+            return [
+                { tag: "speaker", id: "speaker", name: "Phone as speaker", icon: Icons.speaker },
+                { tag: "playOnPhone", id: "playOnPhone", name: "Play on phone", icon: Icons.video },
+                { tag: "phoneSound", id: "phoneSound", name: "Phone sound on this PC", icon: Icons.music }
+            ]
+        }
+
+        function test_named_and_checkable_for_screen_readers(data) {
+            const t = toggle(data.id)
+            verify(t, data.id + " shows")
+            compare(t.Accessible.role, Accessible.CheckBox)
+            compare(t.Accessible.name, data.name)
+            compare(t.Accessible.checked, false)
+            compare(t.iconPath, data.icon)
+            verify(t.available)
+            verify(!t.locked, "no lock: it isn't a phone setting")
+            verify(t.activeFocusOnTab)
+        }
+
+        function test_same_size_as_the_phones_toggles_on_one_grid() {
+            const all = tiles()
+            for (const t of all) {
+                compare(t.width, all[0].width, "the same width")
+                compare(t.height, all[0].height, "the same height")
+                verify(t.height >= 52)
+            }
+            // 5 at 268 px: 4 fit a row, so 3 and 2.
+            compare(strip.columns, 3)
+            compare(rowTops().length, 2)
+            compare(toggle("playOnPhone").x, toggle("dnd").x, "the second row starts on the grid")
+            compare(toggle("phoneSound").x, toggle("wifi").x)
+            compare(toggle("playOnPhone").y - toggle("dnd").y, all[0].height + strip.spacing, "an even gap between rows")
+        }
+
+        function test_one_row_when_there_is_room() {
+            strip.width = 560
+            waitForRendering(strip)
+            compare(rowTops().length, 1)
+            const all = tiles()
+            const last = all[all.length - 1]
+            verify(Math.abs(last.x + last.width - strip.width) < 1, "the row fills the card")
+        }
+
+        function test_speaker_turns_on_and_off() {
+            const t = toggle("speaker")
+            mouseClick(t)
+            compare(Preferences.streamPcAudioToPhone, true)
+            tryCompare(t, "active", true)
+            compare(t.Accessible.checked, true)
+            compare(t.Accessible.description, "Streaming PC audio")
+            mouseClick(t)
+            compare(Preferences.streamPcAudioToPhone, false)
+            tryCompare(t, "active", false)
+            compare(t.Accessible.description, "")
+        }
+
+        function test_play_on_phone_waits_for_a_video() {
+            MediaList.canPlayOnPhone = false
+            const t = toggle("playOnPhone")
+            tryCompare(t, "available", false)
+            compare(t.reason, "Play a video on this PC first")
+            compare(t.tip, "Play a video on this PC first")
+            compare(t.Accessible.description, "Play a video on this PC first")
+            verify(!t.locked, "dimmed, without a lock")
+            verify(!t.activeFocusOnTab, "off the Tab order, as the greyed-out switch was")
+            mouseClick(t)
+            t.forceActiveFocus()
+            keyClick(Qt.Key_Space)
+            keyClick(Qt.Key_Return)
+            compare(MediaList.lastPlayOnPhone, null, "nothing asked")
+            compare(root.lockedClicks, 0)
+
+            MediaList.canPlayOnPhone = true
+            tryCompare(t, "available", true)
+            compare(t.Accessible.description, "")
+            mouseClick(t)
+            compare(MediaList.lastPlayOnPhone, true)
+        }
+
+        function test_play_on_phone_can_always_be_turned_off() {
+            MediaList.canPlayOnPhone = false
+            MediaList.playOnPhoneState = "watching"
+            const t = toggle("playOnPhone")
+            tryCompare(t, "active", true)
+            verify(t.available, "on, it can be turned off")
+            compare(t.reason, "")
+            compare(t.Accessible.description, "Watching on Pixel")
+            compare(handoff.prompt, "")
+            mouseClick(t)
+            compare(MediaList.lastPlayOnPhone, false)
+        }
+
+        function test_play_on_phone_asking_keeps_its_prompt_in_sight() {
+            MediaList.playOnPhoneState = "asking"
+            const t = toggle("playOnPhone")
+            tryCompare(t, "active", true)
+            compare(t.Accessible.description, "Tap the notification on Pixel")
+            compare(handoff.prompt, "Tap the notification on Pixel")
+        }
+
+        function test_phone_sound_from_the_keyboard() {
+            const t = toggle("phoneSound")
+            t.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            compare(MediaList.lastPhoneSound.device, "pixel")
+            compare(MediaList.lastPhoneSound.on, true)
+
+            MediaList.phoneSoundStates = ({ pixel: "playing" })
+            MediaList.revision++
+            tryCompare(t, "active", true)
+            compare(toggle("phoneSound"), t, "the toggles aren't made again")
+            verify(t.activeFocus, "so the focus stays")
+            compare(t.Accessible.checked, true)
+            compare(t.Accessible.description, "Playing Pixel's sound")
+            keyClick(Qt.Key_Enter)
+            compare(MediaList.lastPhoneSound.on, false)
+
+            MediaList.phoneSoundStates = ({ pixel: "asking" })
+            MediaList.revision++
+            tryCompare(t, "detail", "Allow it on Pixel")
+            compare(handoff.prompt, "Allow it on Pixel")
+        }
+
+        function test_phone_sound_shows_only_when_the_phone_can_send_it() {
+            handoff.soundFeatureState = "unavailable"
+            tryCompare(strip, "count", 4)
+            compare(toggle("phoneSound"), null)
+
+            // Still playing: it stays so it can be turned off.
+            MediaList.phoneSoundStates = ({ pixel: "playing" })
+            MediaList.revision++
+            tryCompare(strip, "count", 5)
+            handoff.online = false
+            compare(strip.count, 5)
+            MediaList.phoneSoundStates = ({})
+            MediaList.revision++
+            tryCompare(strip, "count", 4)
+        }
+
+        function test_tab_walks_the_grid_in_order_and_skips_dimmed() {
+            MediaList.canPlayOnPhone = false
+            tryCompare(toggle("playOnPhone"), "available", false)
+            toggle("wifi").forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Tab)
+            verify(toggle("speaker").activeFocus)
+            keyClick(Qt.Key_Tab)
+            verify(toggle("phoneSound").activeFocus, "Play on phone is skipped while dimmed")
+            keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
+            verify(toggle("speaker").activeFocus)
+        }
+
+        // The phone's own toggles keep their lock.
+        function test_a_locked_phone_toggle_still_asks_for_its_lock() {
+            root.dndFeature = ({ state: "locked" })
+            const t = toggle("dnd")
+            tryCompare(t, "locked", true)
+            verify(!t.available)
+            compare(t.Accessible.description, "")
+            mouseClick(t)
+            compare(root.lockedClicks, 1)
+            compare(root.dndClicks, 0)
+            root.dndFeature = ({ state: "available" })
+            tryCompare(t, "available", true)
+            mouseClick(t)
+            compare(root.dndClicks, 1)
+        }
+    }
+}

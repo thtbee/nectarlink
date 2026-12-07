@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -24,6 +26,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,11 +47,18 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
+import app.nectarlink.android.banking.AssistOffer
+import app.nectarlink.android.banking.AssistOnDemand
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.banking.OpenWithPauseActivity
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.Preferences
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** An app the user can choose: package, name and a small icon. */
@@ -55,17 +66,41 @@ private data class Choosable(val pkg: String, val label: String, val icon: Image
 
 /** Settings › Control › Pause for banking apps. */
 @Composable
-internal fun BankingPauseAccess() {
+internal fun BankingPauseAccess(hideElevated: Boolean = false) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val elevatedState by Elevated.state.collectAsStateWithLifecycle()
+    var elevatedSetUp by remember(elevatedState) { mutableStateOf(Elevated.isSetUp()) }
     var chosen by remember { mutableStateOf(BankingPause.apps(context)) }
-    var canChange by remember { mutableStateOf(BankingPause.canChangeSettings(context)) }
+    var canChange by remember(elevatedState) { mutableStateOf(BankingPause.canChangeSettings(context)) }
     var usage by remember { mutableStateOf(BankingPause.hasUsageAccess(context)) }
+    var background by remember { mutableStateOf(Preferences.isBackgroundServiceEnabled(context)) }
     var picking by remember { mutableStateOf(false) }
     val paused by BankingPause.paused.collectAsStateWithLifecycle()
+    val shortfall by BankingPause.shortfall.collectAsStateWithLifecycle()
+    val assistOnDemandEnabled by AssistOnDemand.enabled.collectAsStateWithLifecycle()
+    val assistOfferPending by AssistOnDemand.bankingOfferPending.collectAsStateWithLifecycle()
+
+    fun refreshUsageAccess() {
+        usage = BankingPause.hasUsageAccess(context)
+        if (!usage) {
+            scope.launch {
+                repeat(10) {
+                    delay(100)
+                    if (BankingPause.hasUsageAccess(context)) {
+                        usage = true
+                        return@launch
+                    }
+                }
+            }
+        }
+    }
     // Permissions can change in Settings while NectarLink is in the background.
     LifecycleResumeEffect(Unit) {
+        elevatedSetUp = Elevated.isSetUp()
         canChange = BankingPause.canChangeSettings(context)
         usage = BankingPause.hasUsageAccess(context)
+        background = Preferences.isBackgroundServiceEnabled(context)
         onPauseOrDispose {}
     }
 
@@ -83,7 +118,10 @@ internal fun BankingPauseAccess() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedButton(onClick = { picking = true }) { Text(stringResource(R.string.banking_choose)) }
+            // Play: what seeing the app in front means, before anything asks for usage access.
+            OutlinedButton(onClick = { Disclosures.before(context, Disclosures.Kind.UsageAccess) { picking = true } }) {
+                Text(stringResource(R.string.banking_choose))
+            }
         }
 
         if (chosen.isNotEmpty()) {
@@ -92,19 +130,46 @@ internal fun BankingPauseAccess() {
                 !usage -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Note(stringResource(R.string.banking_needs_usage), Modifier.weight(1f).padding(end = 12.dp))
                     Button(onClick = {
-                        // Through Elevated when it's running, else Android's own page.
-                        if (!Elevated.grantUsageAccess()) openUsageAccessSettings(context)
-                        usage = BankingPause.hasUsageAccess(context)
+                        Disclosures.before(context, Disclosures.Kind.UsageAccess) {
+                            // Through Elevated when it's running, else Android's own page.
+                            if (!Elevated.grantUsageAccess()) openUsageAccessSettings(context)
+                            refreshUsageAccess()
+                        }
                     }) { Text(stringResource(R.string.action_allow)) }
                 }
                 paused -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Note(stringResource(R.string.banking_paused_now), Modifier.weight(1f).padding(end = 12.dp))
+                    Note(
+                        stringResource(
+                            if (shortfall == BankingPause.Shortfall.PARTLY) R.string.banking_partly_paused else R.string.banking_paused_now,
+                        ),
+                        Modifier.weight(1f).padding(end = 12.dp),
+                    )
                     TextButton(onClick = { BankingPause.resume(context) }) {
                         Text(stringResource(R.string.banking_turn_back_on))
                     }
                 }
+                // The pause runs in the background service, which stops with the app.
+                !background -> Note(stringResource(R.string.banking_needs_background))
+                shortfall == BankingPause.Shortfall.NOTHING -> Note(stringResource(R.string.banking_not_paused))
+            }
+            if (AssistOffer.shouldShowCard(
+                    pending = assistOfferPending,
+                    hasAppsNow = chosen.isNotEmpty(),
+                    assistOnDemandEnabled = assistOnDemandEnabled,
+                    elevatedSetUp = elevatedSetUp,
+                    // The Play build grants the permission once it's on (AssistOffer.settingsReachable).
+                    canChangeSettings = AssistOffer.settingsReachable(canChange, BuildConfig.PLAY),
+                    hideElevated = hideElevated,
+                )
+            ) {
+                AssistOnDemandOfferCard(
+                    onTurnOn = { AssistOnDemand.acceptBankingOffer(context) },
+                    onNotNow = { AssistOnDemand.dismissBankingOffer(context) },
+                )
             }
             val canPin = remember { OpenWithPauseActivity.canPin(context) }
+            // The shortcut is what works for apps that check as they start, so it comes first.
+            if (canPin) Text(stringResource(R.string.banking_shortcut_hint), style = MaterialTheme.typography.bodyMedium)
             for (app in remember(chosen) { describe(context, chosen) }) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     AppIcon(app.icon)
@@ -120,7 +185,7 @@ internal fun BankingPauseAccess() {
                     }
                 }
             }
-            if (canPin) Note(stringResource(R.string.banking_shortcut_hint))
+            Note(stringResource(R.string.banking_cant_change))
         }
     }
 
@@ -128,17 +193,61 @@ internal fun BankingPauseAccess() {
         AppPicker(
             initial = chosen,
             onDone = { picked ->
+                val hadAppsBefore = chosen.isNotEmpty()
                 picking = false
                 BankingPause.setApps(context, picked)
                 chosen = picked
+                AssistOnDemand.onBankingAppsChanged(
+                    context = context,
+                    hadAppsBefore = hadAppsBefore,
+                    hasAppsNow = picked.isNotEmpty(),
+                    hideElevated = hideElevated,
+                )
                 // Elevated can let NectarLink see the app in front right away.
                 if (picked.isNotEmpty() && !BankingPause.hasUsageAccess(context)) {
                     Elevated.grantUsageAccess()
-                    usage = BankingPause.hasUsageAccess(context)
+                    refreshUsageAccess()
+                }
+                // The Play build's Elevated gives itself the secure settings only for what uses
+                // them; the card follows once they're granted.
+                if (picked.isNotEmpty()) {
+                    Elevated.grantSecureSettings { canChange = BankingPause.canChangeSettings(context) }
                 }
             },
             onCancel = { picking = false },
         )
+    }
+}
+
+@Composable
+private fun AssistOnDemandOfferCard(onTurnOn: () -> Unit, onNotNow: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(14.dp),
+        ) {
+            Text(
+                stringResource(R.string.banking_assist_offer_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                stringResource(R.string.banking_assist_offer_text),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(onClick = onTurnOn) { Text(stringResource(R.string.action_turn_on)) }
+                TextButton(onClick = onNotNow) { Text(stringResource(R.string.action_not_now)) }
+            }
+        }
     }
 }
 

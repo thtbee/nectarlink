@@ -7,17 +7,21 @@
 **Your Android phone and your PC, working as one.**
 
 Notifications, messages, calls, clipboard, files, photos, screen mirroring and
-phone apps in windows, between Android and Windows 10 (2004+) or 11. Free and open source.
+phone apps in windows, between Android and Windows 10 (2004+), Windows 11, Linux or a Mac (preview). Free and open source.
 Local-first, end-to-end encrypted, no account and no cloud.
 
 Hi, I'm Bee, and yes, a bee built an app called NectarLink. I build cool stuff
 in the open on [𝕏 @thtbee_](https://x.com/thtbee_), so come see what's next.
-Feedback, bugs or ideas? DM me directly.
+Feedback, bugs or ideas? DM me directly, or come hang out in the
+[Hive on Discord](https://discord.gg/AA2Dp8PYqf).
 
 [![Latest release](https://img.shields.io/github/v/release/thtbee/nectarlink?label=download)](https://github.com/thtbee/nectarlink/releases/latest)
 [![CI](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml/badge.svg)](https://github.com/thtbee/nectarlink/actions/workflows/ci.yml)
 [![Apps: GPL-3.0-or-later](https://img.shields.io/badge/apps-GPL--3.0--or--later-blue)](LICENSE)
 [![Core: MPL-2.0](https://img.shields.io/badge/core-MPL--2.0-blue)](LICENSE)
+[![Discord](https://img.shields.io/badge/Discord-the%20Hive-5865F2?logo=discord&logoColor=white)](https://discord.gg/AA2Dp8PYqf)
+
+<a href="https://buymeacoffee.com/thtbee_"><img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20some%20honey&emoji=%F0%9F%8D%AF&slug=thtbee_&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff&v=2" alt="Buy me some honey" height="40"></a>
 
 </div>
 
@@ -38,19 +42,19 @@ of new features I wanted that I think you'll enjoy having too.
 
 | | Download | Needs |
 |---|---|---|
-| **Windows (x64)** | [Installer (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.4/Nectarlink-0.1.4-x64-setup.exe) | Windows 10 (2004+) or 11, 64-bit Intel or AMD (Phone as webcam needs Windows 11) |
-| **Windows (ARM64)** | From the next release | Windows 11 on ARM (Snapdragon) |
-| **Linux (x86_64)** | From the next release: [one command](#on-linux), or a .deb, .rpm, AppImage or .tar.gz | Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, 64-bit Intel or AMD |
-| **Android** | [App (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.4/Nectarlink-0.1.4-android.apk) | Android 8.0 or newer |
+| **Windows (x64)** | [Installer (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe) | Windows 10 (2004+) or 11, 64-bit Intel or AMD (Phone as webcam needs Windows 11) |
+| **Windows (ARM64)** | [Installer (.exe)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-arm64-setup.exe) | Windows 11 on ARM (Snapdragon) |
+| **Mac (preview)** | [Disk image (.dmg)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-macos-arm64.dmg) | macOS 14 or newer, Apple silicon. Not signed by Apple yet: see [Getting started](docs/guide/getting-started.md) to open it the first time |
+| **Linux (x86_64)** | [One command](#on-linux), or a [.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink_0.1.6_amd64.deb), [.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/nectarlink-0.1.6-1.x86_64.rpm), [AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x86_64.AppImage) or [.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-linux-x86_64.tar.gz) | Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, 64-bit Intel or AMD |
+| **Android** | [App (.apk)](https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-android.apk) | Android 8.0 or newer |
 
 The apps update themselves from GitHub Releases and check every download
 against its SHA-256 sums.
 
 ### On Linux
 
-From the next release, one command installs NectarLink with everything it
-needs, and shows each step as it goes. Until that release is out, the
-command below gives a 404: 0.1.4 has no Linux packages.
+One command installs NectarLink with everything it needs, and shows each
+step as it goes:
 
 ```bash
 curl -fsSL https://github.com/thtbee/nectarlink/releases/latest/download/install.sh | sh
@@ -81,7 +85,7 @@ for the details.
 1. Install NectarLink on your PC and on your phone.
 2. On the PC, the setup walkthrough shows a QR code. Scan it with the phone
    (from the NectarLink app or any camera app), or pick the PC from the phone's
-   list of nearby devices and compare a 6-digit code. A USB cable works too.
+   list of nearby devices and compare a 6-digit code. A USB cable works too, with Android's `adb` running on the PC.
 3. Allow what you want to share. Every feature has its own switch per device,
    and the sensitive ones are off until you turn them on.
 4. Optional: set up **Wireless debugging** once in the phone app for the
@@ -89,6 +93,10 @@ for the details.
    touch input, background clipboard sync). No root, nothing else to install.
 
 The [user guide](docs/guide/README.md) walks through every step and feature.
+
+The whole setup in 74 seconds: installing the phone app, pairing by QR code, Assist and Elevated, and the connected Home on both:
+
+https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 
 ## What it does
 
@@ -104,17 +112,21 @@ The [user guide](docs/guide/README.md) walks through every step and feature.
 
 **Move things between devices**
 - **Clipboard**: copy on one device, paste on the other, with optional
-  encrypted history. Passwords from password managers are never sent, and
-  one-time codes are never kept in the history.
+  encrypted history. Passwords from password managers aren't sent unless you
+  turn on **Sync copied passwords**, and one-time codes are never kept in the history.
 - **Files and folders** both ways at Wi-Fi speed, with resume after a dropped
   connection, **Send to** in File Explorer, and the phone's storage in File
-  Explorer.
-- **Photos**: the phone's camera roll, screenshots and albums on the PC.
+  Explorer. It also works with LocalSend devices, without pairing.
+- **Synced folders**: keep a phone folder and a PC folder in step, one way or
+  both ways, with a copy kept when a file changed on both sides.
+- **Photos**: the phone's camera roll, screenshots and albums on the PC, and
+  **Photo backup**, which copies new photos into a folder on the PC by year and
+  month and never deletes anything.
 - **Handoff**: links, maps and videos (at the same timestamp) open on the
   other device.
 
 **Use your phone from the PC**
-- **Screen mirroring** at up to 60 frames a second with the phone's sound,
+- **Screen mirroring** at up to 120 frames a second with the phone's sound,
   screenshots and recording.
 - **Apps**: open any phone app in a window of its own on the PC, with its own
   taskbar icon, running beside whatever the phone shows.
@@ -124,6 +136,7 @@ The [user guide](docs/guide/README.md) walks through every step and feature.
 
 **Use your PC from the phone**
 - **Touchpad, air mouse, keyboard, voice typing and presentation remote.**
+- **Your PC's screen on the phone**, with control from the phone.
 - **Deck**: a Stream Deck style grid of buttons for the PC (media, shortcuts,
   apps, OBS Studio, commands), with live volume and mute.
 - **Lock, sleep and wake** the PC.
@@ -134,13 +147,18 @@ The [user guide](docs/guide/README.md) walks through every step and feature.
   have it on the PC's clipboard.
 - **Phone as a speaker** for the PC's sound, and a **voice recorder** that
   saves straight to the PC.
+- **The phone's sound on the PC**, without a mirror window.
+- **Phone as a microphone** for Discord, Zoom, OBS or Teams, through a virtual
+  audio cable such as VB-CABLE.
+- **Play on phone**: carry on with the video playing on the PC.
 
 **And more**: media controls both ways, battery alerts, Find my device, a
 searchable **Timeline** of everything that moved, a **Command Palette**
 (`Ctrl+Alt+Space`), a slide-out **Shelf**, a home-screen widget, and a
 **Connection Doctor** that finds and fixes what keeps devices from connecting.
-Four themes, **Hive**, **Bloom**, **Glass** and **Graphite**, each in light
-and dark.
+An optional **Nectar Island** at the top of the screen shows calls, music and
+transfers. Five themes, **Hive**, **Bloom**, **Glass**, **Graphite** and **Fluent**, each
+in light and dark. In English, German, Turkish, Simplified Chinese, Brazilian Portuguese, Vietnamese, Spanish, Russian, Japanese, Polish, Ukrainian and Indonesian.
 
 ### Platform support
 
@@ -154,25 +172,28 @@ and dark.
 | Phone quick toggles & volume | Yes | Yes | Yes |
 | Clipboard text & image sync | Yes | Yes | Yes (two-way text, incoming photo) |
 | System notifications | Yes | Yes | Yes (system banners) |
-| Phone screen mirroring | Yes | Yes | Not yet (in development) |
-| Screen recording (MP4) | Yes | Yes | Not yet |
-| PC audio stream / phone mic | Yes | Yes | Not yet |
-| Phone as webcam | Yes | Yes (with v4l2loopback) | Not yet |
-| Phone storage in the file manager | Yes | Yes | Not yet |
+| Phone screen mirroring | Yes | Yes | Yes (H.264) |
+| Screen recording (MP4) | Yes | Yes | Yes (H.264) |
+| PC audio stream / phone mic | Yes | Yes | Yes (PC audio needs Screen Recording permission) |
+| Phone as webcam | Yes | Yes (with v4l2loopback) | Not yet (needs a Developer ID signed build) |
+| Phone storage in the file manager | Yes | Yes | Yes (Finder via WebDAV) |
 
 ## Private by design
 
-- **Local-first.** Devices talk directly over your network or a USB cable.
-  Nothing goes through a server, and there's no account.
+- **Local-first.** Devices talk directly over your network, a USB cable or
+  Tailscale. Nothing goes through a server, and there's no account.
 - **End-to-end encrypted.** Every connection is QUIC with TLS 1.3, authenticated
-  with device keys exchanged when you pair. Keys are protected by Windows DPAPI
-  and the Android Keystore.
+  with device keys exchanged when you pair. Keys are protected by Windows DPAPI,
+  the macOS Keychain and the Android Keystore. On Linux, for now, only by file permissions.
 - **You decide what's shared.** Each paired device has its own feature
   switches. Remote control of the PC, shell commands and phone storage are off
   until you allow them.
-- **The only internet traffic** is the update check against GitHub Releases
-  (which you can turn off), and, if you turn it on, **Connect over mobile
-  data**, which relays encrypted traffic it can't read.
+- **The only internet traffic** is the update check against GitHub (which you
+  can turn off), an anonymous daily count (app version, platform and device
+  model, no ID, which you can turn off), problem reports you choose to send, and, if you turn it on,
+  **Connect over mobile data**, which relays encrypted traffic it can't read.
+  Voice typing uses your phone's own speech recognizer, which may use its
+  provider's servers.
 
 Details: [Privacy and security](docs/guide/privacy-and-security.md) and the
 [security model](docs/technical/security-model.md).
@@ -217,7 +238,7 @@ Windows backdrop; and **Graphite**, ink on paper. All in light and dark.
 ## How it works
 
 ```
- Android app (Kotlin, Compose)            Windows app (Qt Quick, Rust)
+ Android app (Kotlin, Compose)            Desktop app (Qt Quick, Rust)
           │ UniFFI                                │ cxx-qt
           ▼                                       ▼
  ┌─────────────────────┐   QUIC (iroh),   ┌─────────────────────┐
@@ -229,8 +250,8 @@ Windows backdrop; and **Graphite**, ink on paper. All in light and dark.
 
 - **One core, two apps.** Protocol, pairing, sessions, the trust store and the
   capability matrix live in Rust (`core/`) and run unchanged on both platforms.
-- **Native on both sides.** A Windows 11 app built with Qt Quick and Rust, and
-  an Android app built with Jetpack Compose.
+- **Native on both sides.** A desktop app for Windows, Linux and macOS built with Qt
+  Quick and Rust, and an Android app built with Jetpack Compose.
 - **Capability matrix.** Both apps work out which features a pair of devices
   supports and what would enable the rest, so the interface never offers
   something that can't work.
@@ -244,16 +265,23 @@ core/
   nectarlink-protocol/   Message types, framing, pairing cryptography      (MPL-2.0)
   nectarlink-core/       Identity, trust store, pairing, sessions, features (MPL-2.0)
   nectarlink-ffi/        UniFFI bindings used by the Android app          (MPL-2.0)
-  nectarlink-adb/        Wireless debugging client for the phone's helper  (MPL-2.0)
+  nectarlink-adb/        Client for the PC's adb, for USB connections      (MPL-2.0)
+  nectarlink-actions/    Agent action registry and gateway                 (MPL-2.0)
+  nectarlink-mcp/        MCP server and CLI for AI agents (`nectarlink-agent`) (GPL)
   nectarlink-cli/        Command-line client (`nectarlink`)                (GPL)
 desktop/
-  app/                   Windows app: Rust host, cxx-qt bridge, QML UI     (GPL)
+  app/                   Desktop app: Rust host, cxx-qt bridge, QML UI     (GPL)
   vcam/                  Windows 11 virtual camera Media Foundation DLL    (GPL)
+  credprov/              Windows credential provider for phone unlock      (GPL)
+  pam-unlock/            Linux-PAM verifier and enrollment for phone unlock (GPL)
+  shellmenu/             Windows Explorer context-menu send handler        (GPL)
   installer/             NSIS installer script and Sparse Package manifest (GPL)
+  packaging/             Linux packages, macOS DMG script, install script  (GPL)
 android/                 Android app: Kotlin and Jetpack Compose (API 26+) (GPL)
 assets/fonts/            Fonts both apps ship with                         (OFL-1.1)
 assets/brand/            The app icon (see the trademark policy)
 tools/xtask/             Code generation (theme tokens) and checks         (GPL)
+third_party/             Patched copies of dependencies, under their own licenses
 spikes/                  Technical experiments with their results
 scripts/                 Build, packaging and check scripts
 docs/                    Guide, technical docs, protocol, design system    (CC BY 4.0)
@@ -281,8 +309,8 @@ encoding requires hardware; if unavailable, screen sharing falls back to H.264.
 ```sh
 cargo test -p nectarlink-protocol -p nectarlink-core -p nectarlink-ffi   # core and tests
 cargo run -p nectarlink-cli -- --help                                     # command-line client
-cargo run -p nectarlink-desktop                                           # Windows app (Qt's bin on PATH)
-cd android && ./gradlew assembleDebug                                     # Android app
+cargo run -p nectarlink-desktop                                           # desktop app (Qt's bin on PATH)
+cd android && ./gradlew assembleGithubDebug                               # Android app
 ```
 
 ```powershell
@@ -293,9 +321,34 @@ cd android && ./gradlew assembleDebug                                     # Andr
 Releases are built by CI from a `v*` tag; see
 [docs/technical/releasing.md](docs/technical/releasing.md).
 
+### Building the macOS app
+
+Checked on Intel Macs (a 2019 MacBook Pro) with Qt 6.12.1 from the Qt online installer.
+Run the exports in the same Terminal tab as the build: a new tab forgets them, and
+`build-dmg.sh` then fails with "macdeployqt not found".
+
+```sh
+export PATH="$HOME/Qt/6.12.1/macos/bin:$PATH"
+export QT_ROOT_DIR="$HOME/Qt/6.12.1/macos"
+git clone https://github.com/thtbee/nectarlink.git
+cd nectarlink
+cargo run -p nectarlink-desktop                # run it
+./desktop/packaging/macos/build-dmg.sh         # dist/Nectarlink-<version>-macos-<arch>.dmg
+```
+
+### With Nix
+
+Run or develop NectarLink using Nix flakes:
+
+```sh
+nix run                           # run desktop app
+nix run .#cli                     # run CLI client
+nix develop                       # enter development environment
+```
+
 ## Documentation
 
-- [User guide](docs/guide/README.md): setup, pairing and every feature, on Windows and Android
+- [User guide](docs/guide/README.md): setup, pairing and every feature, on Windows, Linux, macOS and Android
 - [Technical documentation](docs/technical/README.md): architecture, security model, protocol, storage, performance and builds
 - [Protocol v0](docs/protocol/v0.md) and the [capability registry](docs/protocol/capabilities.md)
 - [Architecture decision records](docs/adr) and the [design system](docs/design/README.md)
@@ -305,7 +358,8 @@ Releases are built by CI from a `v*` tag; see
 
 Ask questions, share ideas and show your setup in
 [Discussions](https://github.com/thtbee/nectarlink/discussions). Issues are for
-bugs and agreed feature work.
+bugs and agreed feature work. For quick help and chat, there's the
+[Hive on Discord](https://discord.gg/AA2Dp8PYqf).
 
 ## Contributing
 
@@ -322,7 +376,7 @@ open a public issue.
 
 ## License
 
-- Windows and Android apps, CLI: [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt),
+- Desktop and Android apps, CLI: [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt),
   with an [app-store exception](LICENSES/APP-STORE-EXCEPTION.md)
 - Core libraries: [MPL-2.0](LICENSES/MPL-2.0.txt)
 - Protocol specification and documentation: [CC BY 4.0](LICENSES/CC-BY-4.0.txt)

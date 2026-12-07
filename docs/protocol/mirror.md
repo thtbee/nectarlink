@@ -17,12 +17,21 @@ windows of their own (§6).
 | `mirror.capture` | phone | Shares its screen when its user agrees |
 | `mirror.view` | PC | Shows a phone's screen |
 | `mirror.decode.hevc` | PC or phone | Decodes H.265 screen-mirroring streams |
+| `mirror.pace` | PC or phone | Reports video packets as they arrive, and paces what it sends by those reports (§3) |
 | `mirror.input` | phone | Takes the PC's mouse and keyboard while mirrored (Assist: an accessibility service the user turns on; Elevated: injected input) |
 | `mirror.audio.playback` | phone | Shares the sound of apps that allow it while mirrored (Android 10+) |
 | `mirror.audio` | phone | Shares all its sound while mirrored (planned, Elevated) |
 | `mirror.sound` | phone | Shares its sound on its own, without the screen (`sound_only`, §5) |
 | `mirror.virtual_display` | phone | Runs apps on displays of their own, shown in windows on the PC (Elevated, Android 11+) |
+| `mirror.apps.manage` | phone | Looks after its apps for a PC: App info, Force stop, Clear storage, Turn off and on (Elevated, the main user only; §6.1) |
+| `mirror.touch.multi` | phone | Holds several of the PC's fingers down at once (`pointer` on `touch`, §4): Elevated through the shell helper, not the system service or Assist |
+| `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
+| `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
+| `mirror.displays` | PC | Lists its screens and shares the one a phone picks (`display`) |
+| `mirror.windows` | PC | Lists shareable app windows and streams the one a phone picks (`window`) |
+| `mirror.capture.sound` | PC | Sends its sound with its screen to a phone that asks (`audio`) |
+| `mirror.pointer` | phone or PC | Takes a PC's mouse over the edge of its screen (§4.1): a phone with Elevated, a PC on Windows or Linux |
 
 Both devices must allow it: the `mirroring` device toggle, on by default,
 on each side.
@@ -33,15 +42,25 @@ On the control stream.
 
 ```
 t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, ? audio: bool,
-                                     ? session: uint, ? app: text,
+                                     ? session: uint, ? app: text, ? app_user: uint,
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
-                                     ? sound_only: bool }
-t = "mirror.stop"      id = n   b = { ? session: uint }
+                                     ? sound_only: bool, ? display: uint, ? window: text,
+                                     ? no_prompt: bool }
+t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
+t = "mirror.rotate"             b = { ? landscape: bool }
 t = "mirror.keyframe"           b = { ? session: uint }
-t = "mirror.resize"             b = { session: uint, width: uint, height: uint }
-t = "mirror.apps"      id = n
-t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: bytes }] }
+t = "mirror.resize"             b = { session: uint, width: uint, height: uint, ? zoom: uint }
+t = "mirror.notice"             b = { ? session: uint, code: text }
+t = "mirror.apps"      id = n   b = { ? off: bool }
+t = "mirror.apps"      re = n   b = { apps: [{ pkg: text, label: text, ? icon: bytes, ? user_id: uint, ? profile_kind: text,
+                                                ? off: bool }] }
+t = "mirror.apps.manage" id = n b = { pkg: text, action: text }
+t = "mirror.displays"  id = n   b = { ? want_previews: bool }
+t = "mirror.displays"  re = n   b = { displays: [{ id: uint, width: uint, height: uint,
+                                                  ? primary: bool, ? preview: bytes }] }
+t = "mirror.windows"   id = n   b = { ? want_previews: bool }
+t = "mirror.windows"   re = n   b = { windows: [{ id: text, title: text, ? preview: bytes }] }
 t = "ok"               re = n
 ```
 
@@ -64,25 +83,87 @@ means 0, so PCs and phones that predate sessions work as before.
   stream; the PC plays it without a window. Sent only to a phone that offers
   `mirror.sound`; one that doesn't answers `UNSUPPORTED`, so an older phone
   is never asked for its screen instead. `mirror.stop` (session 0) ends it.
+- `no_prompt` (PC → phone, with `sound_only`): the sound is only nice to
+  have (the PC asks for it with its app windows, §6). A phone that can't
+  share it without asking its user (Android's screen-capture prompt, say
+  when the Elevated helper can't record) goes without it: it answers an
+  error, or ends the sound stream before any sound. A phone from before it
+  ignores it and may still ask.
+- `audio` (phone → PC, viewing the PC's screen: `session` 0, no `watch`):
+  Sound on phone. The PC sends its sound too, as Play on phone and Phone
+  speaker send it, until the view stops. Sent only to a PC that offers
+  `mirror.capture.sound`; a phone drops it for any other, and a PC that
+  doesn't offer it ignores it, so the screen comes as before. A PC may
+  mute its own speakers meanwhile, as it does for Play on phone.
 - `watch` (phone → PC, `session` 0 only, never with `app`): Play on phone.
   Show what this PC player plays instead of the PC's screen, after the PC
   offered it with `media.watch` ([media.md](media.md) §4).
 - `mirror.stop` (either way): stop. The PC stops reading the video stream;
   the phone stops sharing, restores normal display power, and finishes it.
+  A phone ending an app window (§6) may say why in `reason` (at most 300
+  bytes), when its app couldn't start: Android's own words, such as
+  `Error: Activity class {...} does not exist.` It sends this before it
+  ends the video stream, and the PC shows it in the window instead of "the
+  app closed". A PC never sends `reason`; one from before it ignores it.
+- `mirror.sound` (PC → phone, `on`): stop sending the phone's sound to the PC
+  so the phone plays it again, or start again. A phone from before this
+  message answers `UNSUPPORTED`.
+- `mirror.volume` (either way, `level` 0 to 100): how loud the PC plays the
+  phone's sound, apart from the PC's own volume (#577). The PC sends it when
+  its slider moves and when the sound starts; the phone sends it when its
+  volume keys are pressed while its sound plays on the PC on its own. Only
+  between devices that both offer `mirror.volume`, with `mirroring` on. Not
+  answered.
 - `mirror.power` (PC → phone): update `stay_awake` and `screen_off` while
   mirroring the phone's screen (`session` 0). Not answered.
+- `mirror.rotate` (PC → phone): turn the mirrored screen to landscape, or back
+  to portrait. The phone holds that rotation while it's mirrored (with
+  Elevated; without it nothing happens) and lets its own rotation take over
+  again when mirroring ends. Not answered; older phones ignore it.
 - `mirror.keyframe` (PC → phone): the decoder lost its place; send a
   keyframe next. Not answered.
 - `mirror.resize` (PC → phone): resize an app window's display (`session != 0`)
-  to `width × height` pixels. Not answered; the phone sends a new `config`
+  to `width × height` pixels, the app drawing at `zoom` percent (50 to 200;
+  100 when missing) of the display's usual density. Not answered; the phone sends a new `config`
   packet on the video stream once its encoder restarts at the new size.
+- `mirror.listen.ask` (phone → PC): play my sound. Only to a PC offering
+  `mirror.listen.ask`, with the phone's `mirroring` switch on there. The PC
+  answers `ok` and starts a sound-only `mirror.start` as if its own user had,
+  so the phone's consent works as usual; the phone ends it with `mirror.stop`.
+- `mirror.notice` reports a mirroring status to the viewer. A phone sends
+  `input_blocked` when it refuses the PC's taps and keys (Xiaomi, Redmi and
+  POCO phones do until **USB debugging (Security settings)** is on). A PC
+  sends `pc_capture_failed` for session 0 if it cannot start or continue
+  sharing its screen, `pc_secure_screen` when Windows switches to its secure
+  desktop (such as a UAC prompt or Ctrl+Alt+Del), `pc_locked` when the lock
+  screen holds the secure desktop, and `pc_desktop_back` once the user's own
+  desktop returns. Viewers ignore unknown codes and send no reply.
+- `mirror.displays` (phone → PC): the PC's screens, its main one first, at
+  most 16. Only to a PC offering `mirror.displays` that shares its screen
+  with this phone. The phone names one in `mirror.start`'s `display` for a
+  session 0 view of that PC. Windows uses the main screen at stream start
+  when `display` is omitted. If that screen or an explicitly selected screen
+  disappears, the stream ends with `pc_capture_failed`. Older PCs may ignore
+  `display`.
+- `mirror.windows` (phone → PC): at most 64 app windows on a PC that allows
+  screen sharing for that phone. The phone can select a window ID in
+  `mirror.start`'s `window` for a view-only session 0 stream. Closing the
+  window ends the stream. Audio and input are available with entire-screen
+  sharing, while a selected app window sends video only.
+- `want_previews` requests PNG thumbnails up to 48 KiB each. Displays and
+  windows can be listed without thumbnails when capture is unavailable.
 
 ## 3. The video stream
 
 The phone opens a bidirectional stream with the header
 `{ svc: "mirror", op: "video", v: 1 }` (v0 §4), then writes packets until
-it stops. The PC writes nothing; it finishes its side, or stops reading,
-to end the stream.
+it stops. The PC finishes its side, or stops reading, to end the stream.
+It writes nothing else, unless both devices offer `mirror.pace`: then it
+writes one byte (any value) per packet it has read, config packets included,
+and the phone keeps its video from getting more than 250 ms ahead of those
+reports beyond a round trip. A device from before `mirror.pace` must not be
+sent reports: it reads at most 64 bytes back, then takes the stream as ended.
+A PC sharing its screen with a phone does the same, the other way round.
 
 Each packet is:
 
@@ -94,7 +175,13 @@ u64 time      // capture time in microseconds, big-endian (only differences mean
 ```
 
 - **config**: the stream's format, CBOR `{ codec: "h264" | "h265", width: uint,
-  height: uint }`. First, and again whenever it changes (the phone turned).
+  height: uint, ? session: uint, ? app_name: text, ? display: uint }`. First, and
+  again whenever it changes (the phone turned). A PC sharing its screen puts in
+  `display`, the screen it shows (an `id` from `mirror.displays`): after the
+  phone asks for another screen, it drops frames whose format names a
+  different one, even if that format came after it asked. Without `display`
+  (an older PC) the phone takes the first format sent after it asked. Older
+  phones ignore it.
 - **frame**: one H.264 or H.265 access unit (Annex B) that depends on earlier ones.
 - **keyframe**: an access unit that starts fresh (an IDR/IRAP picture), with
   the codec's parameter sets before it (SPS/PPS for H.264; VPS/SPS/PPS for H.265).
@@ -109,7 +196,7 @@ during a stream, the sender sends a new config packet.
 ## 4. Input
 
 ```
-t = "mirror.input"   b = { type: "touch", action: "down" | "move" | "up", x: float, y: float }
+t = "mirror.input"   b = { type: "touch", action: "down" | "move" | "up", x: float, y: float, ? pointer: uint }
                    | { type: "scroll", x: float, y: float, dx: float, dy: float }
                    | { type: "key", key: text }
                    | { type: "text", text: text }
@@ -126,13 +213,26 @@ bottom), so they hold at any size and rotation.
   whole, so the phone turns each down and up into a tap (barely moved), a long
   press (held 450 ms or more) or a swipe along the way it went, when it
   comes up.
+- `pointer` (0 to 9, left out for 0): which finger, for several down at
+  once, as key mapping in games holds them (#739). Each finger has its own
+  down, moves and up. A PC sends fingers other than 0 only to a phone that
+  offers `mirror.touch.multi`; phones from before it would read them all as
+  one finger, and both sides drop a `pointer` above 9. The phone injects one
+  gesture: the first finger down is `ACTION_DOWN`, more are
+  `ACTION_POINTER_DOWN`, every move carries every finger, one of several
+  lifting is `ACTION_POINTER_UP` and the last `ACTION_UP`. A finger held
+  sends nothing until it moves or lifts, so the phone never lifts one for
+  being quiet; it lifts every finger still down when that mirroring ends
+  (`mirror.stop`, or the link dropping) and when its helper's connection
+  closes.
 - `scroll`: the mouse wheel at a point, in notches (positive: down or
   right); the phone swipes the other way.
-- `key`: `back`, `home`, `recents`, `notifications`, `enter`, `backspace`,
+- `key`: `back`, `home`, `recents`, `notifications`, `lock`, `enter`, `backspace`,
   `delete`, `left`, `right`, `up`, `down`, `tab`, `copy`, `cut`,
-  `select_all`, `keyboard_on` or `keyboard_off`. Others are dropped (so
+  `select_all`, `send`, `keyboard_on` or `keyboard_off`. Others are dropped (so
   phones from before `copy`, `cut` and `select_all` ignore them). `copy`,
-  `cut` and `select_all` act on the focused text field. `keyboard_on` and `keyboard_off` mark
+  `cut` and `select_all` act on the focused text field. `send` presses the focused field's action through the
+  accessibility service, or is a plain `enter` without it. `keyboard_on` and `keyboard_off` mark
   when a PC starts or stops typing on the phone (`session` 0) without
   opening a video stream; the phone shows a banner with a button to stop it
   (which sends `mirror.stop` for `session` 0 back to the PC).
@@ -156,6 +256,37 @@ the phone. Dragging and dropping files onto the mirror canvas sends them to
 the phone via the `files` service (`files.offer`). The app also offers a
 **Type on phone** bar on Home (and in the Command Palette) to type on the
 phone with the PC keyboard without mirroring its screen.
+
+### 4.1 A PC's mouse over the edge of its screen (`pointer.*`)
+
+A PC moves its mouse onto a device beside it (#107, D432): a phone that
+offers `mirror.pointer` (with Elevated, which adds a pointer of its own), or
+another PC that offers it (Windows and Linux).
+
+```
+t = "pointer.enter"  id = n  b = { edge: "left" | "right", y: float32 }   ; y: 0..=1 down that edge
+t = "pointer.enter"  re = n  b = { width: uint, height: uint, scale: float32 } ; pixels, and pixels per count
+t = "pointer.move"           b = { dx: int, dy: int, buttons?: uint8, wheel?: int8 } ; no reply
+t = "pointer.where"  id = n  b = {}
+t = "pointer.where"  re = n  b = { x: float32, y: float32 }          ; pixels of that screen
+t = "pointer.leave"          b = {}
+```
+
+- `edge` is the receiver's edge facing the PC: the pointer comes in there,
+  `y` of the way down, and goes back when it's pushed against it again. The
+  PC counts where the pointer is from the moves (`dx`, `dy` in counts, at
+  most 4096 each) and asks `pointer.where` only when it seems to be back at
+  that edge.
+- `buttons` is the buttons held (1 left, 2 right, 4 middle); `wheel` is whole
+  notches, positive forward.
+- A phone takes it while `mirroring` is on for that PC. A PC takes another
+  PC's mouse only while `remote_input` is on for it: the first
+  `pointer.enter` while it's off is `DENIED` and asks the user once, like
+  `remote.check`. Keys to a PC go as `remote.input` ([remote.md](remote.md));
+  to a phone, as `mirror.input` `key` and `text`.
+- A PC places its cursor rather than nudging it (`scale` 1), so its pointer
+  speed doesn't change the distances counted, and lets go of any held button
+  on `pointer.leave` or when the session ends.
 
 ## 5. Sound
 
@@ -192,15 +323,24 @@ With `mirror.virtual_display`, a PC can open one of the phone's apps in a
 window of its own, beside whatever the phone's screen shows:
 
 - `mirror.apps` (PC → phone) lists the apps that can open: launchable ones,
-  by name, each with its package name and a small PNG icon (at most 8 KiB;
-  at most 500 apps, and icons may be left out to keep the answer small).
-  Errors: `DENIED`, `UNSUPPORTED` (no `mirror.virtual_display`).
-- `mirror.start` with `app` (a package name) and a `session` other than 0
+  by name, each with its package name, optional Android secondary profile
+  `user_id` (1 to 100,000 for owned unlocked work, clone, or OEM twin apps;
+  omitted for the main user 0) and `profile_kind` (`"work"` or `"clone"`),
+  and a small PNG icon (at most 8 KiB; at most 500 apps, and icons may be left
+  out to keep the answer small). Secondary profiles are sent only when both
+  sides offer `mirror.app_profiles`, and exclude Private Space, quiet-mode or
+  locked profiles, Guests, and other device users. The whole answer always
+  fits in one frame: past 1 MiB less 16 KiB, the phone leaves out icons, from
+  the end of the list, then apps. Errors: `DENIED`, `UNSUPPORTED` (neither
+  `mirror.virtual_display` nor `mirror.apps.manage`).
+- `mirror.start` with `app` (a package name), optional `app_user` (for a
+  listed secondary profile when both sides offer `mirror.app_profiles`), and a `session` other than 0
   runs that app on a display of its own and streams it like the screen,
   with no prompt (Elevated was the user's consent). Its video stream's
   config packets carry `session` (the config's CBOR gains `? session:
-  uint`). Sound isn't sent for app windows. `BAD_MESSAGE` when `app` and
-  `session` don't go together.
+  uint`). Sound isn't sent for app windows. `BAD_MESSAGE` when `app`,
+  `app_user`, and `session` don't go together; `UNSUPPORTED` if `app_user`
+  is set without `mirror.app_profiles`.
 - `mirror.input` gains `? session: uint`: input for an app window goes to
   its display. App windows take input whenever the phone offers
   `mirror.virtual_display`; the screen still needs `mirror.input`.
@@ -211,13 +351,59 @@ window of its own, beside whatever the phone's screen shows:
 - `mirror.stop` and `mirror.keyframe` with a `session` are about that
   window; stopping one closes the app's display (the app closes with it).
   When the app closes its last activity on the phone, the phone finishes
-  that session's video stream.
+  that session's video stream. When the app never started, it first sends
+  `mirror.stop` with the `reason` Android gave (§2).
 
 On Android, the Elevated helper (running as the shell user) makes a
 virtual display for each window with its display IME policy set to hide the
 soft keyboard, attaches an H.264 encoder drawing from it, and starts the app
 there; the phone shows a notification while any app window is open, with a
 button to close them all.
+
+### 6.1 Looking after the phone's apps
+
+With `mirror.apps.manage`, a PC can do what the phone's App info screen does
+to one of its apps. A phone offers it only with Elevated and only to its main
+user (Android user 0), even when it can't open apps in windows (Android Go):
+it then answers `mirror.apps` for this alone.
+
+- `mirror.apps` with `off: true` (PC → phone, only to a phone offering
+  `mirror.apps.manage`) also lists launchable apps of the main user that are
+  turned off, each with `off: true`, so the PC can offer to turn them on. A
+  phone sends them only when asked, and a PC never opens one. Without
+  `off`, or from a phone that predates it, the answer is as before. Turned-off
+  apps of other profiles are never listed.
+- `mirror.apps.manage` (PC → phone) does `action` to the app `pkg` of the
+  main user. Actions:
+
+  | `action` | What the phone does | Needs the switch |
+  |---|---|---|
+  | `info` | Opens the app's App info screen on the phone | No |
+  | `force_stop` | Stops the app | No |
+  | `clear_data` | Clears the app's storage: its accounts, settings and files | Yes |
+  | `off` | Turns the app off (`pm disable-user`) | Yes |
+  | `on` | Turns it on again | Yes |
+
+  The switch is **Manage apps from this PC**, in the phone's settings for
+  that PC, off by default. The phone answers `ok` once Android confirms the
+  change, which the PC waits up to 20 seconds for. Errors: `DENIED`
+  (`mirroring` is off for the PC), `UNSUPPORTED` (no `mirror.apps.manage`,
+  or an action the phone doesn't know), `BAD_MESSAGE` (`pkg` isn't a package
+  name), `APP_PROTECTED` (an app the phone and NectarLink need; see below),
+  `APP_MANAGE_OFF` (the switch is off for this PC) and `INTERNAL` (Android
+  refused or the command failed). A phone answers `APP_PROTECTED` before
+  `APP_MANAGE_OFF`, since turning the switch on wouldn't help.
+
+Some apps are never stopped, cleared or turned off: Android itself, System
+UI, Settings, the shell (Elevated runs as it), the phone app, the settings
+storage, the permission controller, WebView, the package installer,
+NectarLink, and, as the phone reads them for each request, the home screen,
+keyboard, SMS and phone apps in use. `info` opens for any app, since it
+changes nothing.
+
+On Android, the Elevated helper runs each request on a connection of its own
+as one fixed command for user 0, never as a general shell command, and checks
+the package name and the protected list again before it runs.
 
 ## 7. Latency over completeness
 
@@ -227,6 +413,13 @@ full it drops the picture and every one after it until a keyframe, and asks
 its encoder for one. The PC likewise decodes everything it gets but shows
 only the newest picture when it's behind, and asks for a keyframe when a
 picture doesn't decode.
+
+That queue fills only once QUIC stops taking data, and QUIC takes many
+seconds of video on a slow link. So with `mirror.pace` (§3) the phone also
+stops writing when it gets too far ahead of the PC's reports, until all that's
+on its way has arrived; that wait also measures what the link carries, which
+sets the encoder's bitrate. A frame with a keyframe queued behind it is
+skipped.
 
 Sound works the same way without keyframes: a packet that doesn't fit is
 dropped on its own. The PC plays from a short buffer (about 40 ms),
@@ -239,3 +432,9 @@ picture.
 The screen and sound are never recorded or logged by either side. Android shows that
 the screen is being shared (in the status bar), and the user can stop it
 there, from the phone's notification, or from the PC.
+
+The phone's app list goes only to a PC that asks for it, with `mirroring`
+on. Turned-off apps go only to a PC that may look after them (§6.1), only
+when it asks, and the PC never saves them. Neither side logs package names
+for `mirror.apps.manage`, only the action, the answer and how many apps were
+listed.

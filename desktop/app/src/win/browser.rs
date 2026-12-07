@@ -11,6 +11,8 @@
 //! browsers (Zen, Floorp...) show only their tab's area, not the page. Nothing here reads a
 //! page's text: only the address of the tab that plays.
 
+use super::window_capture::WindowCapture;
+use nectarlink_protocol::messages::mirror::{MAX_PREVIEW_BYTES, MAX_WINDOWS};
 use windows::{
     Win32::{
         Foundation::{CloseHandle, HWND, LPARAM, RECT},
@@ -31,9 +33,10 @@ use windows::{
             },
             HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext},
             WindowsAndMessaging::{
-                EnumWindows, GW_OWNER, GetWindow, GetWindowTextW, GetWindowThreadProcessId, HWND_BOTTOM,
-                IsIconic, IsWindowVisible, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-                SetWindowPos, ShowWindow,
+                EnumWindows, GW_OWNER, GWL_EXSTYLE, GetClassNameW, GetWindow, GetWindowLongW, GetWindowTextW,
+                GetWindowThreadProcessId, HWND_BOTTOM, IsIconic, IsWindowVisible, SW_SHOWNOACTIVATE,
+                SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, ShowWindow, WS_EX_LAYERED,
+                WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
             },
         },
     },
@@ -44,7 +47,13 @@ use windows::{
 /// short name (or, for Firefox, a hash of its install path); desktop apps
 /// often report their executable.
 pub fn programs_for(player: &str) -> Vec<String> {
+    let player = super::media_sessions::strip_instance_suffix(player);
     let lower = player.to_ascii_lowercase();
+    // Packaged Store/UWP app IDs (e.g. `SpotifyAB.SpotifyMusic_...!Spotify`)
+    // have no desktop `.exe` window to match by process name; they activate via AUMID.
+    if lower.contains('!') {
+        return Vec::new();
+    }
     let known: &[(&str, &str)] = &[
         ("chrome", "chrome.exe"),
         ("msedge", "msedge.exe"),
@@ -62,6 +71,15 @@ pub fn programs_for(player: &str) -> Vec<String> {
         // browsers) have hashes of their own: their window is found by its
         // title (see `window_for`).
         ("308046b0af4a39cb", "firefox.exe"),
+        ("spotify", "spotify.exe"),
+        ("applemusic", "applemusic.exe"),
+        ("vlc", "vlc.exe"),
+        ("foobar2000", "foobar2000.exe"),
+        ("aimp", "aimp.exe"),
+        ("mpv", "mpv.exe"),
+        ("potplayer", "potplayermini64.exe"),
+        ("musicbee", "musicbee.exe"),
+        ("itunes", "itunes.exe"),
     ];
     let mut programs: Vec<String> =
         known.iter().filter(|(id, _)| lower.contains(id)).map(|(_, exe)| (*exe).to_owned()).collect();
@@ -110,6 +128,88 @@ pub struct Window {
 /// to back.
 pub fn windows() -> Vec<Window> {
     listed(false)
+}
+
+/// Identity of a currently visible top-level window. Include its owner
+/// thread and process so a stale request can't pick a different process.
+pub fn shareable_id(hwnd: HWND) -> Option<String> {
+    if !shown(hwnd, false) {
+        return None;
+    }
+    let mut pid = 0;
+    // SAFETY: queries the owner of this handle; stale handles return zero.
+    let thread = unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+    (thread != 0 && pid != 0 && pid != std::process::id())
+        .then(|| format!("{:x}:{pid:x}:{thread:x}", hwnd.0 as usize))
+}
+
+fn shareable_apps() -> impl Iterator<Item = (HWND, String, String)> {
+    windows().into_iter().filter_map(|window| {
+        let title = window.title.trim().chars().filter(|c| !c.is_control()).take(240).collect::<String>();
+        if title.trim().is_empty() || !is_app_window(window.hwnd) {
+            return None;
+        }
+        Some((window.hwnd, shareable_id(window.hwnd)?, title))
+    })
+}
+
+/// Recheck the same eligibility rules as the picker before opening a stream.
+pub fn shareable_window(id: &str) -> Option<HWND> {
+    shareable_apps().take(MAX_WINDOWS).find_map(|(hwnd, candidate, _)| (candidate == id).then_some(hwnd))
+}
+
+pub fn shareable_windows(previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
+    static SNAPSHOTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let mut apps = shareable_apps().peekable();
+    let capture = (previews && apps.peek().is_some()).then(|| SNAPSHOTS.try_lock().ok()).flatten();
+    let can_preview = capture.is_some() && WindowCapture::borderless_allowed();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let mut remaining = 480 * 1024;
+    apps.take(MAX_WINDOWS)
+        .map(|(hwnd, id, title)| {
+            let preview =
+                if can_preview && remaining >= MAX_PREVIEW_BYTES && std::time::Instant::now() < deadline {
+                    window_thumbnail(hwnd).unwrap_or_default()
+                } else {
+                    Vec::new()
+                };
+            remaining -= preview.len();
+            nectarlink_core::MirrorWindow { id, title, preview }
+        })
+        .collect()
+}
+
+fn window_thumbnail(hwnd: HWND) -> Option<Vec<u8>> {
+    let frame = frame_of(hwnd)?;
+    let (w, h) = (frame.right - frame.left, frame.bottom - frame.top);
+    let scale = (192.0 / w as f64).min(120.0 / h as f64).min(1.0);
+    let width = ((w as f64 * scale) as u32).max(1);
+    let height = ((h as f64 * scale) as u32).max(1);
+    let crop = RECT { left: 0, top: 0, right: w, bottom: h };
+    let mut capture = WindowCapture::for_thumbnail(hwnd).ok()?;
+    let mut bgra = Vec::new();
+    for _ in 0..6 {
+        if capture.capture(crop, width, height, &mut bgra) {
+            let bytes = super::image::encode_png(&super::image::Bitmap { width, height, bgra }).ok()?;
+            return (bytes.len() <= MAX_PREVIEW_BYTES).then_some(bytes);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(12));
+    }
+    None
+}
+
+fn is_app_window(hwnd: HWND) -> bool {
+    let mut class = [0u16; 128];
+    // SAFETY: queries this handle and bounds the class name to the supplied buffer.
+    let (style, len) = unsafe { (GetWindowLongW(hwnd, GWL_EXSTYLE) as u32, GetClassNameW(hwnd, &mut class)) };
+    let click_through = (WS_EX_LAYERED | WS_EX_TRANSPARENT).0;
+    len > 0
+        && style & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE).0 == 0
+        && style & click_through != click_through
+        && !matches!(
+            String::from_utf16_lossy(&class[..len as usize]).as_str(),
+            "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
+        )
 }
 
 /// As [`windows`], with minimized ones too: a minimized player still plays.
@@ -190,6 +290,17 @@ pub fn window_for(player: &str, title: &str) -> Option<Window> {
     let all = windows_and_minimized();
     let candidates: Vec<Window> = all.iter().filter(|w| programs.contains(&w.program)).cloned().collect();
     pick(candidates, title).or_else(|| by_title(all, title))
+}
+
+/// Best running top-level window belonging to `player` to bring to the front (#868):
+/// prefers a window matching `title`, then the program's frontmost window, then a
+/// unique title match across all windows (for browsers with hashed AUMIDs).
+pub fn focus_window_for(player: &str, title: &str) -> Option<Window> {
+    let programs = programs_for(player);
+    let all = windows_and_minimized();
+    let candidates: Vec<Window> = all.iter().filter(|w| programs.contains(&w.program)).cloned().collect();
+    let fallback = candidates.first().cloned();
+    pick(candidates, title).or(fallback).or_else(|| by_title(all, title))
 }
 
 /// The one window (of any program but this app) whose title has the
@@ -374,8 +485,11 @@ mod tests {
         assert_eq!(programs_for("vlc.exe"), ["vlc.exe"]);
         assert_eq!(programs_for(r"C:\Program Files\VideoLAN\VLC\vlc.exe"), ["vlc.exe"]);
         assert_eq!(programs_for("VideoLAN.VLC"), ["vlc.exe"]);
+        assert_eq!(programs_for("mpc-be64.exe#2"), ["mpc-be64.exe"]);
+        assert_eq!(programs_for(r"C:\Program Files\MPC-BE x64\mpc-be64.exe#2"), ["mpc-be64.exe"]);
         // A packaged app's ID: no program to find a window by.
         assert!(programs_for("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify").is_empty());
+        assert!(programs_for("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify#2").is_empty());
     }
 
     #[test]
@@ -413,6 +527,9 @@ mod tests {
         assert!(by_title(vec![zen.clone(), zen.clone()], "A Trailer").is_none());
         assert!(by_title(vec![zen], "A").is_none());
         assert!(programs_for("F0DC299D809B9700").is_empty());
+        assert_eq!(programs_for("Spotify.exe"), vec!["spotify.exe"]);
+        assert_eq!(programs_for("VideoLAN.VLC"), vec!["vlc.exe"]);
+        assert_eq!(programs_for(r"C:\Program Files\AIMP\AIMP.exe"), vec!["aimp.exe"]);
         assert!(is_browser("zen.exe"));
     }
 

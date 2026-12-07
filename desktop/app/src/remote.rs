@@ -27,6 +27,14 @@ fn hide_laser() {
 }
 
 pub fn handle_input(peer: &DeviceId, input: RemoteInput) {
+    // Nothing from here reaches Windows' secure desktop (a UAC prompt, the
+    // lock screen, #1110): input waits, and carries on once it's gone.
+    #[cfg(windows)]
+    if !matches!(input, RemoteInput::Laser { on: false, .. } | RemoteInput::Pad { .. } | RemoteInput::PadOff)
+        && !win::input::desktop_ready()
+    {
+        return;
+    }
     let _ = crate::input_share::enter_remote(*peer);
     match input {
         RemoteInput::Move { dx, dy } => win::input::move_relative(dx, dy),
@@ -65,6 +73,9 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) {
             }
         }
         RemoteInput::Laser { on: false, .. } => hide_laser(),
+        RemoteInput::Gesture { gesture } => win::input::gesture(gesture),
+        // These go to `gamepad` through the platform's `remote_pad`.
+        RemoteInput::Pad { .. } | RemoteInput::PadOff => {}
     }
 }
 
@@ -73,14 +84,22 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) {
 pub fn stop_all() {
     let _ = crate::input_share::leave_remote();
     win::input::release_held_buttons();
+    win::input::close_switcher();
+    crate::gamepad::stop_all();
     hide_laser();
 }
 
 pub fn on_event(event: &NodeEvent) {
     match event {
-        NodeEvent::LinkChanged { link: LinkState::Offline { .. }, .. } | NodeEvent::DeviceRemoved(_) => {
+        NodeEvent::LinkChanged { link: LinkState::Offline { .. }, device, .. } => {
             let _ = crate::input_share::leave_remote();
             win::input::release_held_buttons();
+            crate::gamepad::off(*device);
+        }
+        NodeEvent::DeviceRemoved(device) => {
+            let _ = crate::input_share::leave_remote();
+            win::input::release_held_buttons();
+            crate::gamepad::off(*device);
         }
         NodeEvent::RemoteInputRequested { .. } => {
             core_host::host().hub.update(|s| s.apply(event));

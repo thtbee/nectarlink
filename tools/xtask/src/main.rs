@@ -8,7 +8,14 @@
 //! - `notices <out>`: the third-party notices shipped with the Windows app.
 //! - `strings [--check]`: the Windows app's Rust-built text for Qt's
 //!   translation tools (`desktop/app/i18n/rust_strings.h`).
+//! - `icons [--check]`: the desktop app's icon font, `Icons.qml` and the
+//!   Linux symbolic icon, from `docs/design/icons.json` (see `icons.rs`).
+//! - `hicolor <dir>`: the mark as the Linux packages' hicolor icons.
 
+mod icons;
+// The mark, drawn in code (the app's own `mark.rs`), for the icons above.
+#[path = "../../../desktop/app/src/mark.rs"]
+mod mark;
 mod notices;
 mod strings;
 
@@ -33,9 +40,13 @@ fn main() -> ExitCode {
         ["notices", rest @ ..] => notices::run(rest),
         ["strings"] => strings::run(false),
         ["strings", "--check"] => strings::run(true),
+        ["icons"] => icons::run(false),
+        ["icons", "--check"] => icons::run(true),
+        ["hicolor", rest @ ..] => icons::hicolor(rest),
         _ => {
             eprintln!(
-                "usage: cargo xtask tokens [--check] | strings [--check] | notices <out> [--target <triple>]"
+                "usage: cargo xtask tokens [--check] | strings [--check] | icons [--check] | hicolor <dir> \
+                 | notices <out> [--target <triple>]"
             );
             return ExitCode::from(2);
         }
@@ -117,7 +128,7 @@ fn validate(tokens: &Value) -> Result<()> {
         }
     }
     // Fixed-palette themes carry their own status colors.
-    for theme in ["graphite", "hive"] {
+    for theme in ["graphite", "hive", "fluent"] {
         let variants = themes
             .pointer(&format!("/{theme}/variants"))
             .and_then(Value::as_object)

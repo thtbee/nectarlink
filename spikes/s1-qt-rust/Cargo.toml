@@ -6,6 +6,9 @@ edition = "2024"
 publish = false
 license = "GPL-3.0-or-later"
 
+# Not a workspace member (see the root Cargo.toml): built on its own.
+[workspace]
+
 [dependencies]
 cxx = "1"
 cxx-qt = "0.10"
@@ -28,3 +31,7 @@ windows = { workspace = true, features = [
 
 [build-dependencies]
 cxx-qt-build = { version = "0.10", features = ["link_qt_object_files"] }
+
+# A throwaway spike: the workspace's clippy level, but unsafe FFI code allowed.
+[lints.clippy]
+all = { level = "warn", priority = -1 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! `Webcam`: QML singleton exposing the Windows virtual camera add-on status,
 //! webcam preferences (phone, 720p, 1080p or 4K when the camera can, mirror),
-//! and live stream state.
+//! live stream state, and the camera window (Discussion 941).
 
 use crate::i18n::tr;
 use std::pin::Pin;
@@ -10,6 +10,7 @@ use cxx_qt::Threading;
 use cxx_qt_lib::QString;
 
 use crate::{
+    camera_window,
     state::Changes,
     webcam::{self, Phase},
 };
@@ -33,9 +34,14 @@ pub mod qobject {
         #[qproperty(bool, uhd)]
         #[qproperty(QString, camera)]
         #[qproperty(bool, mirror)]
+        #[qproperty(bool, torch)]
         #[qproperty(QString, phase)]
         #[qproperty(QString, active_device, cxx_name = "activeDevice")]
         #[qproperty(QString, status_text, cxx_name = "statusText")]
+        #[qproperty(bool, window_open, cxx_name = "windowOpen")]
+        #[qproperty(bool, window_owns_stream, cxx_name = "windowOwnsStream")]
+        #[qproperty(QString, window_device, cxx_name = "windowDevice")]
+        #[qproperty(QString, window_device_name, cxx_name = "windowDeviceName")]
         type Webcam = super::WebcamRust;
     }
 
@@ -59,12 +65,33 @@ pub mod qobject {
         #[cxx_name = "setMirrorImage"]
         fn set_mirror_image(self: &Webcam, on: bool);
         #[qinvokable]
+        #[cxx_name = "setTorchOnStart"]
+        fn set_torch_on_start(self: &Webcam, on: bool);
+        #[qinvokable]
         fn start(self: &Webcam, device: &QString);
         #[qinvokable]
         fn stop(self: &Webcam);
         #[qinvokable]
         #[cxx_name = "setPreviewVisible"]
         fn set_preview_visible(self: &Webcam, owner: &QString, active: bool);
+        /// Opens the camera window for `device`, starting its camera if
+        /// nothing streams; open already, it's brought to the front.
+        #[qinvokable]
+        #[cxx_name = "openWindow"]
+        fn open_window(self: Pin<&mut Webcam>, device: &QString);
+        #[qinvokable]
+        #[cxx_name = "closeWindow"]
+        fn close_window(self: &Webcam);
+        #[qinvokable]
+        #[cxx_name = "windowPlace"]
+        fn window_place(self: &Webcam) -> QString;
+        #[qinvokable]
+        #[cxx_name = "saveWindowPlace"]
+        fn save_window_place(self: &Webcam, x: i32, y: i32, width: i32, height: i32, on_top: bool, turn: i32);
+        /// The camera window was asked for while it's open.
+        #[qsignal]
+        #[cxx_name = "windowRaiseRequested"]
+        fn window_raise_requested(self: Pin<&mut Webcam>);
     }
 }
 
@@ -78,9 +105,14 @@ pub struct WebcamRust {
     uhd: bool,
     camera: QString,
     mirror: bool,
+    torch: bool,
     phase: QString,
     active_device: QString,
     status_text: QString,
+    window_open: bool,
+    window_owns_stream: bool,
+    window_device: QString,
+    window_device_name: QString,
 }
 
 impl cxx_qt::Initialize for qobject::Webcam {
@@ -110,6 +142,7 @@ impl qobject::Webcam {
         self.as_mut().set_uhd(webcam::uhd());
         self.as_mut().set_camera(QString::from(webcam::camera()));
         self.as_mut().set_mirror(webcam::mirror());
+        self.as_mut().set_torch(webcam::torch());
 
         let selected = webcam::selected_phone();
         let selected_id = selected.map(|id| id.to_string()).unwrap_or_default();
@@ -136,6 +169,13 @@ impl qobject::Webcam {
         self.as_mut().set_phase(QString::from(phase_str));
         self.as_mut().set_active_device(QString::from(&active_dev));
         self.as_mut().set_status_text(QString::from(&status));
+
+        let shown = camera_window::shown_device();
+        let shown_name = shown.and_then(|id| hub.read(|s| s.name_of(&id))).unwrap_or_default();
+        self.as_mut().set_window_open(camera_window::is_open());
+        self.as_mut().set_window_owns_stream(camera_window::owns_stream());
+        self.as_mut().set_window_device(QString::from(&shown.map(|id| id.to_string()).unwrap_or_default()));
+        self.as_mut().set_window_device_name(QString::from(&shown_name));
     }
 
     pub fn setup_addon(&self) {
@@ -160,6 +200,10 @@ impl qobject::Webcam {
         webcam::set_mirror(on);
     }
 
+    pub fn set_torch_on_start(&self, on: bool) {
+        webcam::set_torch(on);
+    }
+
     pub fn start(&self, device: &QString) {
         webcam::start(super::parse_device(device));
     }
@@ -170,5 +214,25 @@ impl qobject::Webcam {
 
     pub fn set_preview_visible(&self, owner: &QString, active: bool) {
         webcam::set_preview_visible(&String::from(owner), active);
+    }
+
+    pub fn open_window(self: Pin<&mut Self>, device: &QString) {
+        let was_open = camera_window::is_open();
+        camera_window::open(super::parse_device(device));
+        if was_open {
+            self.window_raise_requested();
+        }
+    }
+
+    pub fn close_window(&self) {
+        camera_window::close();
+    }
+
+    pub fn window_place(&self) -> QString {
+        QString::from(&camera_window::place_json())
+    }
+
+    pub fn save_window_place(&self, x: i32, y: i32, width: i32, height: i32, on_top: bool, turn: i32) {
+        camera_window::save_place(camera_window::Place::new(x, y, width, height, on_top, turn));
     }
 }

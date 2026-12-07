@@ -5,22 +5,183 @@ import QtQuick
 // Stands in for the Rust AppController in QML tests: still, light, no
 // phone or wallpaper colors.
 QtObject {
+    property list<string> ringingDevices
     property bool systemDark: false
     property bool reduceMotion: true
     property bool powerSaver: false
     property string phoneColors: ""
     property string wallpaperColors: ""
+    property string systemAccent: ""
     property string currentPage: "home"
-    property string settingsSection: ""
+    property string highlightTarget: ""
+    property int capsRevision: 0
+    property bool notificationsPaused: false
+    property bool toastsEnabled: true
+    property int notificationsBadge: 0
+    property string openedGuideDoc: ""
+    property var featureStates: ({})
+    property bool continuityCameraBusy: false
+    property string continuityCameraStatus: ""
     property bool doctorBusy: false
     property var doctorChecks: []
+    property string linkTestResults: ""
+    property bool linkTestBusy: false
     property var commandPaletteResults: []
     property double commandPaletteOpenMs: 0
-    function featureState(feature) { return "" }
+    property bool mediaFlyoutOpen: true
+    property bool mediaFlyoutHover: false
+    property bool mediaFlyoutNoActivate: false
+    property int mediaFlyoutRevision: 0
+    property int phoneTogglesRevision: 0
+    property int closeFlyoutCalls: 0
+    property bool lastCloseFromFocusLoss: false
+    property int activateFlyoutCalls: 0
+    property var lastPositionedSize: null
+    signal activateRequested()
+    signal toggleMainRequested()
+    signal mediaFlyoutHoverLeft()
+    property var workAreaForTest: null
+    function workArea() { return workAreaForTest }
+    // What's around Nectar Island (#949), set by the tests.
+    property bool islandAwareForTest: false
+    property int islandCoverForTest: 0
+    property bool pointerInsideForTest: false
+    property var lastIslandCoverArea: null
+    function islandAware() { return islandAwareForTest }
+    function islandCover(x, y, width, height) {
+        lastIslandCoverArea = Qt.rect(x, y, width, height)
+        return islandCoverForTest
+    }
+    function pointerInside(x, y, width, height) { return pointerInsideForTest }
+    // One surface per notification (macOS): what the Island last said.
+    property bool islandTakesAlerts: false
+    function setIslandTakesAlerts(on) { islandTakesAlerts = on }
+    // Nectar Island in the macOS menu bar.
+    signal islandPanelToggled()
+    signal islandPanelDismissed()
+    property var menuBarLive: null
+    property bool menuBarItemShownForTest: true
+    property var menuBarPanelAt: ({ x: 1030, y: 39 })
+    property bool menuBarPanelShown: false
+    function setMenuBarLive(kind, caller, seconds, percent, failed, tooltip) {
+        menuBarLive = { kind: kind, caller: caller, seconds: seconds, percent: percent, failed: failed, tooltip: tooltip }
+    }
+    function menuBarPanelPosition(width, height) { return menuBarPanelAt }
+    function menuBarItemShown() { return menuBarItemShownForTest }
+    function setMenuBarPanelShown(shown) { menuBarPanelShown = shown }
+    // The app also matches Chinese names by pinyin (search.rs); here, only as typed.
+    property var lastTextMatch: null
+    function textMatches(query, plain, names) {
+        lastTextMatch = { query: query, plain: plain, names: names }
+        const q = query.trim().toLocaleLowerCase()
+        return q.length === 0 || plain.toLocaleLowerCase().indexOf(q) >= 0
+            || names.toLocaleLowerCase().indexOf(q) >= 0
+    }
+    function startContinuityCamera(kind) {}
+    function cancelContinuityCamera() {}
+    function triggerHighlight(target) { highlightTarget = target }
+    function styleShelfWindow(window) {}
+    function featureState(device, feature) {
+        if (feature === undefined)
+            return ({})
+        const key = device + ":" + feature
+        if (featureStates[key] !== undefined)
+            return featureStates[key]
+        if (featureStates[feature] !== undefined)
+            return featureStates[feature]
+        return ({})
+    }
+    function toggleNotificationsPaused() { notificationsPaused = !notificationsPaused }
+    function openGuideDoc(doc) { openedGuideDoc = doc }
+    function closeMediaFlyout(fromFocusLoss) {
+        closeFlyoutCalls++
+        lastCloseFromFocusLoss = Boolean(fromFocusLoss)
+        // In the app's order: closed first, then the hover state cleared.
+        mediaFlyoutOpen = false
+        mediaFlyoutHover = false
+        mediaFlyoutNoActivate = false
+    }
+    function mediaFlyoutPosition(width, height) { return ({}) }
+    function positionMediaFlyout(width, height) { lastPositionedSize = { width: width, height: height } }
+    function activateMediaFlyout() {
+        activateFlyoutCalls++
+        mediaFlyoutHover = false
+        mediaFlyoutNoActivate = false
+    }
+    function phoneToggles(deviceId) { return "" }
+    property bool edgeDropOpen: false
+    property bool edgeDropHovering: false
+    property bool edgeDropSent: false
+    property bool edgeDropOnline: true
+    property bool edgeDropOpenOnDevice: false
+    property int edgeDropFileCount: 0
+    property string edgeDropPhoneName: ""
+    function styleEdgeDropWindow() {}
+    function finishEdgeDropClose() { edgeDropOpen = false }
     function closeCommandPalette() {}
     function noteCommandPaletteShown() {}
     function runCommandPalette(id) {}
     function searchCommandPalette(query) {}
+    property string copied: ""
+    function copyText(text) { copied = text }
+    function checkForUpdates() {}
     function runDoctor() {}
     function doctorFix(id) {}
+    function testConnection() {}
+    // Quitting (#814): what's live, as quit.rs gathers it, and what was asked.
+    property string liveWorkJson: "[]"
+    property bool trayAvailable: true
+    property bool hasDevices: true
+    property int quitAppCalls: 0
+    property int quitNowCalls: 0
+    property var islandMenuAt: null
+    property var islandTransferMenuAt: null
+    property string islandTransferMenuAction: ""
+    function liveWork() { return liveWorkJson }
+    function hasTray() { return trayAvailable }
+    function isQuitting() { return false }
+    function quitApp() { quitAppCalls++ }
+    function quitNow() { quitNowCalls++ }
+    function showIslandMenu(x, y) { islandMenuAt = { x: x, y: y } }
+    function showIslandTransferMenu(x, y) {
+        islandTransferMenuAt = { x: x, y: y }
+        return islandTransferMenuAction
+    }
+
+    // Settings' device cards and Permissions (#293).
+    property int togglesRevision: 0
+    // By device ID: [{ name, on }], and what peerPermissions reports.
+    property var deviceTogglesFor: ({})
+    property var peerPermissionsFor: ({})
+    // "<device>|<what>" for each Ask on phone.
+    property var asks: []
+    function deviceToggles(device) { return deviceTogglesFor[device] || [] }
+    function setDeviceToggle(device, name, on) {
+        const next = Object.assign({}, deviceTogglesFor)
+        next[device] = (next[device] || []).map((t) => t.name === name ? { name: name, on: on } : t)
+        deviceTogglesFor = next
+        togglesRevision++
+    }
+    function peerPermissions(device) { return JSON.stringify(peerPermissionsFor[device] || {}) }
+    function askPeer(device, what) { asks = asks.concat([device + "|" + what]) }
+    function openPhoneStorage(device) {}
+    function unlockNeedsProgramFiles() { return false }
+    // Why a device can't unlock this PC, by device ID ("" when it can).
+    property var unlockUnavailableFor: ({})
+    property var unlockSetUpFor: ({})
+    property var unlockSetUpCalls: []
+    function unlockUnavailable(device) { return unlockUnavailableFor[device] || "" }
+    function unlockSetUp(device) { return Boolean(unlockSetUpFor[device]) }
+    function setUpUnlock(device, password) {
+        unlockSetUpCalls = unlockSetUpCalls.concat([{ device: device, password: password }])
+    }
+    signal unlockResult(string device, string result)
+
+    // Open a link on another PC (#731): what's copied, and "<device>|<link>"
+    // for each link sent. Web and geo: links count as links here.
+    property string copiedLinkForTest: ""
+    property var linksOpened: []
+    function copiedLink() { return copiedLinkForTest }
+    function isHandoffText(text) { return /^(https?:\/\/\S+|geo:\S+)$/i.test(String(text).trim()) }
+    function openLinkOn(device, text) { linksOpened = linksOpened.concat([device + "|" + text]) }
 }

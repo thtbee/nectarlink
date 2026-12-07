@@ -11,7 +11,11 @@
 
 use std::{
     path::{Path, PathBuf},
-    sync::{Mutex, OnceLock, mpsc},
+    sync::{
+        Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
 };
 
 use windows::{
@@ -110,6 +114,14 @@ struct Toaster {
 }
 
 static TOASTER: OnceLock<Mutex<Toaster>> = OnceLock::new();
+
+/// Toasts play Windows' notification sound (Settings › Notifications, #1102).
+static SOUND: AtomicBool = AtomicBool::new(true);
+
+/// Whether toasts that pop up play a sound. A call rings either way.
+pub fn set_sound(on: bool) {
+    SOUND.store(on, Ordering::Relaxed);
+}
 
 /// Whether Windows shows this app's notifications. The user can turn them
 /// off for all apps or for this one (Settings > System > Notifications).
@@ -282,7 +294,7 @@ fn run(icon: &Path, queue: mpsc::Receiver<Command>, handler: Handler) {
 
 fn show_now(notifier: &ToastNotifier, toast: Toast, handler: &'static Handler) -> windows::core::Result<()> {
     let xml = XmlDocument::new()?;
-    xml.LoadXml(&HSTRING::from(toast_xml(&toast)))?;
+    xml.LoadXml(&HSTRING::from(toast_xml(&toast, SOUND.load(Ordering::Relaxed))))?;
     let notification = ToastNotification::CreateToastNotification(&xml)?;
     notification.SetTag(&HSTRING::from(tag(&toast.key)))?;
     notification.SetGroup(&HSTRING::from(group(&toast.device)))?;
@@ -396,8 +408,9 @@ fn ends_call(toast: &Toast) -> bool {
     toast.actions.iter().any(|(id, _)| id == CALL_END)
 }
 
-/// The toast's XML (Windows toast schema).
-fn toast_xml(toast: &Toast) -> String {
+/// The toast's XML (Windows toast schema). Without `sound`, it pops up
+/// without one; a call still rings.
+fn toast_xml(toast: &Toast, sound: bool) -> String {
     let mut xml = String::from(if toast.call {
         r#"<toast launch="open" scenario="incomingCall" useButtonStyle="true"><visual><binding template="ToastGeneric">"#
     } else if ends_call(toast) {
@@ -434,7 +447,8 @@ fn toast_xml(toast: &Toast) -> String {
                 escape(placeholder)
             ));
             xml.push_str(&format!(
-                r#"<action content="Send" arguments="a:{}" hint-inputId="{REPLY_INPUT}"/>"#,
+                r#"<action content="{}" arguments="a:{}" hint-inputId="{REPLY_INPUT}"/>"#,
+                escape(&crate::i18n::tr!("Notifications", "Send")),
                 escape(action)
             ));
         }
@@ -455,7 +469,7 @@ fn toast_xml(toast: &Toast) -> String {
         }
         xml.push_str("</actions>");
     }
-    if toast.silent {
+    if toast.silent || (!sound && !toast.call) {
         xml.push_str(r#"<audio silent="true"/>"#);
     } else if toast.call {
         xml.push_str(r#"<audio src="ms-winsoundevent:Notification.Looping.Call" loop="true"/>"#);
@@ -487,7 +501,7 @@ mod tests {
 
     #[test]
     fn builds_valid_toast_xml() {
-        let xml = toast_xml(&toast());
+        let xml = toast_xml(&toast(), true);
         assert!(xml.contains("Sam &amp; &lt;Alex&gt;"), "{xml}");
         assert!(xml.contains("Lunch &quot;today&quot;?</text>"), "control characters are dropped: {xml}");
         assert!(xml.contains(r#"src="file:///C:/data/cache/icons/com.chat.png""#));
@@ -502,7 +516,7 @@ mod tests {
     #[test]
     fn calls_ring_until_handled() {
         let actions = vec![(CALL_ANSWER.into(), "Answer".into()), (CALL_DECLINE.into(), "Decline".into())];
-        let xml = toast_xml(&Toast { call: true, silent: false, reply: None, actions, ..toast() });
+        let xml = toast_xml(&Toast { call: true, silent: false, reply: None, actions, ..toast() }, true);
         assert!(
             xml.starts_with(r#"<toast launch="open" scenario="incomingCall" useButtonStyle="true">"#),
             "{xml}"
@@ -515,9 +529,22 @@ mod tests {
     }
 
     #[test]
+    fn notification_sound_off_pops_up_without_a_sound_but_calls_still_ring() {
+        let loud = Toast { silent: false, ..toast() };
+        assert!(!toast_xml(&loud, true).contains("<audio"), "Windows' own sound");
+        let quiet = toast_xml(&loud, false);
+        assert!(quiet.ends_with(r#"<audio silent="true"/></toast>"#), "{quiet}");
+        XmlDocument::new().unwrap().LoadXml(&HSTRING::from(quiet)).expect("well-formed XML");
+
+        let actions = vec![(CALL_ANSWER.into(), "Answer".into()), (CALL_DECLINE.into(), "Decline".into())];
+        let call = toast_xml(&Toast { call: true, silent: false, reply: None, actions, ..toast() }, false);
+        assert!(call.contains(r#"Notification.Looping.Call" loop="true""#), "{call}");
+    }
+
+    #[test]
     fn calls_in_progress_end_in_red_quietly() {
         let actions = vec![("mute".into(), "Mute".into()), (CALL_END.into(), "End".into())];
-        let xml = toast_xml(&Toast { silent: true, reply: None, actions, ..toast() });
+        let xml = toast_xml(&Toast { silent: true, reply: None, actions, ..toast() }, true);
         assert!(xml.starts_with(r#"<toast launch="open" useButtonStyle="true">"#), "{xml}");
         assert!(xml.contains(r#"arguments="a:end" hint-buttonStyle="Critical""#), "{xml}");
         assert!(xml.contains(r#"arguments="a:mute"/>"#), "{xml}");
@@ -531,7 +558,7 @@ mod tests {
             progress: Some(Progress { status: "Sending…".into(), value: None, label: String::new() }),
             ..toast()
         };
-        let xml = toast_xml(&toast);
+        let xml = toast_xml(&toast, true);
         assert!(
             xml.contains(r#"<progress value="{progressValue}" status="{progressStatus}" valueStringOverride="{progressLabel}"/>"#),
             "{xml}"

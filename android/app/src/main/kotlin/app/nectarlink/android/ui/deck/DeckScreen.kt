@@ -5,13 +5,12 @@ import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
 import android.view.HapticFeedbackConstants
-import android.view.WindowManager
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -44,29 +43,27 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -84,18 +81,25 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.home.PcAudioOutputsDialog
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.core.DeckLayout
 import app.nectarlink.core.DeckPage
 import app.nectarlink.core.DeckState
 import app.nectarlink.core.DeckTile
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun DeckScreen(
@@ -110,19 +114,47 @@ fun DeckScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val scope = rememberCoroutineScope()
 
-    var fullScreen by rememberSaveable { mutableStateOf(false) }
+    // Its own key: by position alone, a value another screen saved there could
+    // come back here after Android restores the app, as another type (eccd0ad7cb0b).
+    var fullScreen by rememberSaveable(key = "deck_full_screen") { mutableStateOf(false) }
     var access by remember(device.id) { mutableStateOf(Core.RemoteAccess.Allowed) }
     var commandsDenied by remember(device.id) { mutableStateOf(false) }
+    fun pressTile(tile: DeckTile) {
+        // A macro with a command step is held back by the same switch as a command tile.
+        val runsCommands = tile.kind == "run_command" || tile.kind == KIND_MACRO
+        scope.launch {
+            when (core.deckPress(device.id, tile.id)) {
+                Core.DeckPressResult.Ok -> {
+                    access = Core.RemoteAccess.Allowed
+                    if (runsCommands) commandsDenied = false
+                }
+                Core.DeckPressResult.Denied -> {
+                    val chk = core.remoteCheck(device.id)
+                    access = chk
+                    if (chk == Core.RemoteAccess.Allowed && runsCommands) {
+                        commandsDenied = true
+                    }
+                }
+                Core.DeckPressResult.Offline -> {
+                    access = Core.RemoteAccess.Offline
+                }
+                else -> {}
+            }
+        }
+    }
 
-    // Keep the phone's screen on while Deck is open, and restore system bars on exit.
+    val onTilePress = rememberDeckTilePress(device.id, device.name, canPress = { device.online }, onPress = ::pressTile)
+
+    // The screen stays on while Deck is in use with its PC there: on a charger, or
+    // for a while after each tap. Restore system bars on exit. Both are called
+    // every time: a composable skipped by `&&` or `||` shifts the remembered
+    // values after it, and one came back as another type (db2955fed729).
+    val charging = app.nectarlink.android.ui.rememberCharging()
+    val touched = app.nectarlink.android.ui.rememberTouchedRecently()
+    app.nectarlink.android.ui.KeepScreenOn(device.online && (charging || touched))
     DisposableEffect(view, device.id) {
         val window = (context as? Activity)?.window
-        val prevKeepOn = view.keepScreenOn
-        view.keepScreenOn = true
-        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
-            view.keepScreenOn = prevKeepOn
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if (window != null) {
                 WindowCompat.getInsetsController(window, view)
                     .show(WindowInsetsCompat.Type.systemBars())
@@ -142,28 +174,36 @@ fun DeckScreen(
         }
     }
 
-    // Check remote_input access on entry and poll while denied so the banner clears
-    // as soon as the user clicks Allow on the PC.
-    LaunchedEffect(device.id, device.online) {
+    // Check remote_input access on entry and poll while denied (only while visible)
+    // so the banner clears as soon as the user clicks Allow on the PC.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(device.id, device.online, lifecycle) {
         if (!device.online) {
             access = Core.RemoteAccess.Offline
             return@LaunchedEffect
         }
-        access = core.remoteCheck(device.id)
-        while (access == Core.RemoteAccess.Denied && device.online) {
-            delay(1_500)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             access = core.remoteCheck(device.id)
+            while (access == Core.RemoteAccess.Denied && device.online) {
+                delay(1_500)
+                access = core.remoteCheck(device.id)
+            }
         }
     }
 
     val reducedMotion = LocalReducedMotion.current
-    val layout = device.deckLayout ?: remember(context) { fallbackDefaultLayout(context) }
+    val layout = remember(device.deckLayout, context) {
+        device.deckLayout?.let { localizedDefaults(it, context) } ?: fallbackDefaultLayout(context)
+    }
     val liveState = device.deckState ?: DeckState(
         playing = false,
         volume = 50u,
         muted = false,
         micMuted = false,
         outputDevices = emptyList(),
+        togglesOn = emptyList(),
+        wifi = null,
+        bluetooth = null,
     )
     val pages = layout.pages.ifEmpty { fallbackDefaultLayout(context).pages }
     val pagerState = rememberPagerState(pageCount = { pages.size })
@@ -184,7 +224,7 @@ fun DeckScreen(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_back),
+                    painter = painterResource(NectarIcons.Back),
                     contentDescription = stringResource(R.string.action_back),
                 )
             }
@@ -231,6 +271,8 @@ fun DeckScreen(
                 pcName = device.name,
                 liveState = liveState,
                 onSetPcAudio = { vol, muted -> core.setPcAudio(device.id, vol, muted) },
+                onPickOutput = { output -> core.setPcAudioOutput(device.id, output) },
+                onSetRadio = { wifi, bluetooth -> core.setPcRadio(device.id, wifi, bluetooth) },
             )
         }
 
@@ -321,31 +363,11 @@ fun DeckScreen(
                     items(page.tiles, key = { it.id }) { tile ->
                         DeckTileButton(
                             tile = tile,
+                            picture = rememberDeckPicture(core, device.id, tile.image, device.deckLayout),
                             liveState = liveState,
                             compact = isLandscape,
                             enabled = device.online,
-                            onPress = {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                scope.launch {
-                                    when (core.deckPress(device.id, tile.id)) {
-                                        Core.DeckPressResult.Ok -> {
-                                            access = Core.RemoteAccess.Allowed
-                                            if (tile.kind == "run_command") commandsDenied = false
-                                        }
-                                        Core.DeckPressResult.Denied -> {
-                                            val chk = core.remoteCheck(device.id)
-                                            access = chk
-                                            if (chk == Core.RemoteAccess.Allowed && tile.kind == "run_command") {
-                                                commandsDenied = true
-                                            }
-                                        }
-                                        Core.DeckPressResult.Offline -> {
-                                            access = Core.RemoteAccess.Offline
-                                        }
-                                        else -> {}
-                                    }
-                                }
-                            },
+                            onPress = { onTilePress(tile) },
                         )
                     }
                 }
@@ -353,6 +375,65 @@ fun DeckScreen(
         }
     }
 }
+
+private const val KIND_RESTART = "restart_pc"
+private const val KIND_SHUT_DOWN = "shut_down_pc"
+private const val KIND_MACRO = "macro"
+
+/** A Deck button asks first for restart and shut down, wherever the tile is shown. */
+@Composable
+internal fun rememberDeckTilePress(
+    pcId: String,
+    pcName: String,
+    session: Any? = null,
+    canPress: (DeckTile) -> Boolean,
+    onPress: (DeckTile) -> Unit,
+): (DeckTile) -> Unit {
+    val view = LocalView.current
+    var confirming by remember(pcId, session) { mutableStateOf<DeckTile?>(null) }
+    confirming?.let { tile ->
+        val restart = tile.kind == KIND_RESTART
+        val available = canPress(tile)
+        LaunchedEffect(available) {
+            if (!available) confirming = null
+        }
+        AlertDialog(
+            onDismissRequest = { confirming = null },
+            title = {
+                Text(stringResource(
+                    if (restart) R.string.deck_confirm_restart_title else R.string.deck_confirm_shut_down_title,
+                    pcName,
+                ))
+            },
+            text = { Text(stringResource(R.string.deck_confirm_power_text)) },
+            confirmButton = {
+                TextButton(enabled = available, onClick = {
+                    confirming = null
+                    if (canPress(tile)) onPress(tile)
+                }) {
+                    Text(stringResource(if (restart) R.string.deck_confirm_restart else R.string.deck_confirm_shut_down))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = null }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
+
+    return { tile ->
+        if (canPress(tile)) {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            if (tile.kind == KIND_RESTART || tile.kind == KIND_SHUT_DOWN) {
+                confirming = tile
+            } else {
+                onPress(tile)
+            }
+        }
+    }
+}
+
+/** The shade at the bottom of a tile's picture, under its label. */
+private val PICTURE_SHADE = Color.Black.copy(alpha = 0.7f)
 
 private object MaterialResource {
     @Composable
@@ -364,6 +445,8 @@ private fun DeckAudioHeaderBar(
     pcName: String,
     liveState: DeckState,
     onSetPcAudio: (volume: Int?, muted: Boolean?) -> Unit,
+    onPickOutput: (String) -> Unit,
+    onSetRadio: (wifi: Boolean?, bluetooth: Boolean?) -> Unit,
 ) {
     var draggingVolume by remember { mutableStateOf<Float?>(null) }
     var lastSentVolume by remember { mutableStateOf(liveState.volume.toInt()) }
@@ -451,13 +534,24 @@ private fun DeckAudioHeaderBar(
                     }
                 }
             }
+            // The PC's Wi-Fi and Bluetooth (#636).
+            app.nectarlink.android.ui.home.PcRadioSwitches(
+                pcName = pcName,
+                state = liveState,
+                onSet = onSetRadio,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
     }
 
     if (showOutputs && liveState.outputDevices.isNotEmpty()) {
         PcAudioOutputsDialog(
             pcName = pcName,
-            devices = liveState.outputDevices,
+            devices = liveState.outputDevices.filterNot { it.id == "nectarlink:phone_speaker" },
+            onPick = { output ->
+                onPickOutput(output)
+                showOutputs = false
+            },
             onDismiss = { showOutputs = false },
         )
     }
@@ -489,11 +583,12 @@ private fun DeckBanner(
             }
             if (onDismiss != null) {
                 val dismissLabel = stringResource(R.string.action_dismiss)
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.semantics { contentDescription = dismissLabel },
-                ) {
-                    Text("×", style = MaterialTheme.typography.titleMedium)
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        painter = painterResource(NectarIcons.Close),
+                        contentDescription = dismissLabel,
+                        modifier = Modifier.size(NectarIconSize.Md),
+                    )
                 }
             }
         }
@@ -534,7 +629,9 @@ private fun tilePalette(
 }
 
 @Composable
-private fun liveBadgeText(kind: String, state: DeckState): String? = when (kind) {
+internal fun liveBadgeText(tile: DeckTile, state: DeckState): String? = when (tile.kind) {
+    // On and off in turn (#640).
+    "toggle" -> stringResource(if (tile.id in state.togglesOn) R.string.deck_on else R.string.deck_off)
     "media_play_pause" -> stringResource(if (state.playing) R.string.deck_playing else R.string.deck_paused)
     "volume_mute" ->
         if (state.muted) stringResource(R.string.deck_muted)
@@ -548,7 +645,8 @@ private fun liveBadgeText(kind: String, state: DeckState): String? = when (kind)
     else -> null
 }
 
-private fun isLiveHighlighted(kind: String, state: DeckState): Boolean = when (kind) {
+internal fun isLiveHighlighted(tile: DeckTile, state: DeckState): Boolean = when (tile.kind) {
+    "toggle" -> tile.id in state.togglesOn
     "media_play_pause" -> state.playing
     "volume_mute" -> state.muted
     "mic_mute" -> state.micMuted == true
@@ -559,22 +657,50 @@ private fun effectiveIcon(tile: DeckTile, state: DeckState): String = when {
     tile.kind == "media_play_pause" && state.playing -> "pause"
     tile.kind == "mic_mute" && state.micMuted == true -> "mic_off"
     tile.kind == "volume_mute" && state.muted -> "volume_off"
+    tile.kind == "toggle" && tile.icon == "toggle" && tile.id in state.togglesOn -> "toggle_on"
     else -> tile.icon
+}
+
+internal fun deckTileIcon(tile: DeckTile, state: DeckState? = null): Int =
+    NectarIcons.forDeckIcon(
+        name = if (state == null) tile.icon else effectiveIcon(tile, state),
+        highlighted = state != null && isLiveHighlighted(tile, state),
+    )
+
+/**
+ * The picture `image` of a tile on PC `deviceId`'s Deck (#490), or null while
+ * the phone doesn't have it or it doesn't decode. Looked for again on each
+ * new `layout`, since the core sends the layout again once it has fetched one.
+ */
+@Composable
+private fun rememberDeckPicture(core: Core, deviceId: String, image: String?, layout: DeckLayout?): ImageBitmap? {
+    val picture by produceState(image?.let { deckPictures.cached(it) }, deviceId, image, layout) {
+        if (image == null) {
+            value = null
+            return@produceState
+        }
+        val cached = deckPictures.cached(image)
+        value = cached ?: withContext(Dispatchers.IO) {
+            deckPictures.load(image) { core.deckImage(deviceId, image) }
+        }
+    }
+    return picture
 }
 
 @Composable
 private fun DeckTileButton(
     tile: DeckTile,
+    picture: ImageBitmap?,
     liveState: DeckState,
     compact: Boolean,
     enabled: Boolean,
     onPress: () -> Unit,
 ) {
     val reducedMotion = LocalReducedMotion.current
-    val badge = liveBadgeText(tile.kind, liveState)
-    val highlighted = isLiveHighlighted(tile.kind, liveState)
+    val badge = liveBadgeText(tile, liveState)
+    val highlighted = isLiveHighlighted(tile, liveState)
     val palette = tilePalette(tile.color, highlighted)
-    val iconName = effectiveIcon(tile, liveState)
+    val currentOnPress by rememberUpdatedState(onPress)
 
     var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
@@ -611,7 +737,7 @@ private fun DeckTileButton(
                 contentDescription = a11yDescription
                 if (enabled) {
                     onClick(label = a11yDescription) {
-                        onPress()
+                        currentOnPress()
                         true
                     }
                 }
@@ -623,7 +749,7 @@ private fun DeckTileButton(
                         pressed = true
                         try {
                             if (tryAwaitRelease()) {
-                                onPress()
+                                currentOnPress()
                             }
                         } finally {
                             pressed = false
@@ -632,6 +758,22 @@ private fun DeckTileButton(
                 )
             },
     ) {
+        // The tile's picture fills it, under a shade that keeps the label
+        // readable; the Surface clips it to the tile's rounded shape.
+        if (picture != null) {
+            Image(
+                bitmap = picture,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = if (enabled) 1f else 0.55f,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to PICTURE_SHADE)),
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -640,20 +782,23 @@ private fun DeckTileButton(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = if (picture != null) Arrangement.End else Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(if (compact) 34.dp else 36.dp)
-                        .background(palette.iconWell, MaterialTheme.shapes.medium),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    DeckIcon(
-                        name = iconName,
-                        tint = palette.fg,
-                        modifier = Modifier.size(if (compact) 18.dp else 20.dp),
-                    )
+                if (picture == null) {
+                    Box(
+                        modifier = Modifier
+                            .size(if (compact) 34.dp else 36.dp)
+                            .background(palette.iconWell, MaterialTheme.shapes.medium),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(deckTileIcon(tile, liveState)),
+                            contentDescription = null,
+                            tint = palette.fg,
+                            modifier = Modifier.size(if (compact) NectarIconSize.Sm else NectarIconSize.Md),
+                        )
+                    }
                 }
 
                 if (badge != null) {
@@ -680,340 +825,12 @@ private fun DeckTileButton(
                 text = tile.label,
                 style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = palette.fg,
+                color = if (picture != null) Color.White else palette.fg,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
     }
-}
-
-@Composable
-private fun DeckIcon(
-    name: String,
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
-    val scratchPath = remember { Path() }
-    Canvas(modifier = modifier) {
-        drawDeckIcon(name, tint, scratchPath)
-    }
-}
-
-private fun DrawScope.drawDeckIcon(name: String, color: Color, scratchPath: Path) {
-    val w = size.width
-    val h = size.height
-    val stroke = Stroke(
-        width = w * 0.095f,
-        cap = StrokeCap.Round,
-        join = StrokeJoin.Round,
-    )
-    fun sx(x: Float) = x / 24f * w
-    fun sy(y: Float) = y / 24f * h
-    fun pt(x: Float, y: Float) = Offset(sx(x), sy(y))
-
-    when (name) {
-        "play", "play_pause" -> {
-            scratchPath.rewind()
-            scratchPath.moveTo(sx(6f), sy(4.5f))
-            scratchPath.lineTo(sx(19f), sy(12f))
-            scratchPath.lineTo(sx(6f), sy(19.5f))
-            scratchPath.close()
-            drawPath(scratchPath, color = color, style = stroke)
-        }
-        "pause" -> {
-            drawLine(color, pt(8f, 5f), pt(8f, 19f), strokeWidth = stroke.width * 1.15f, cap = StrokeCap.Round)
-            drawLine(color, pt(16f, 5f), pt(16f, 19f), strokeWidth = stroke.width * 1.15f, cap = StrokeCap.Round)
-        }
-        "skip_next" -> {
-            scratchPath.rewind()
-            scratchPath.moveTo(sx(5f), sy(5f))
-            scratchPath.lineTo(sx(15f), sy(12f))
-            scratchPath.lineTo(sx(5f), sy(19f))
-            scratchPath.close()
-            drawPath(scratchPath, color = color, style = stroke)
-            drawLine(color, pt(19f, 5f), pt(19f, 19f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        }
-        "skip_previous" -> {
-            scratchPath.rewind()
-            scratchPath.moveTo(sx(19f), sy(5f))
-            scratchPath.lineTo(sx(9f), sy(12f))
-            scratchPath.lineTo(sx(19f), sy(19f))
-            scratchPath.close()
-            drawPath(scratchPath, color = color, style = stroke)
-            drawLine(color, pt(5f, 5f), pt(5f, 19f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        }
-        "volume_up" -> {
-            drawSpeakerCone(color, stroke, scratchPath, ::sx, ::sy)
-            drawArc(
-                color = color,
-                startAngle = -45f,
-                sweepAngle = 90f,
-                useCenter = false,
-                topLeft = pt(12f, 8f),
-                size = Size(sx(5f), sy(8f)),
-                style = stroke,
-            )
-            drawArc(
-                color = color,
-                startAngle = -45f,
-                sweepAngle = 90f,
-                useCenter = false,
-                topLeft = pt(14f, 5f),
-                size = Size(sx(7f), sy(14f)),
-                style = stroke,
-            )
-        }
-        "volume_down" -> {
-            drawSpeakerCone(color, stroke, scratchPath, ::sx, ::sy)
-            drawArc(
-                color = color,
-                startAngle = -45f,
-                sweepAngle = 90f,
-                useCenter = false,
-                topLeft = pt(12.5f, 8f),
-                size = Size(sx(5f), sy(8f)),
-                style = stroke,
-            )
-        }
-        "volume_off" -> {
-            drawSpeakerCone(color, stroke, scratchPath, ::sx, ::sy)
-            drawLine(color, pt(16f, 9f), pt(21f, 15f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            drawLine(color, pt(21f, 9f), pt(16f, 15f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        }
-        "mic", "mic_off" -> {
-            drawRoundRect(
-                color = color,
-                topLeft = pt(9f, 3f),
-                size = Size(sx(6f), sy(10f)),
-                cornerRadius = CornerRadius(sx(3f), sy(3f)),
-                style = stroke,
-            )
-            drawArc(
-                color = color,
-                startAngle = 0f,
-                sweepAngle = 180f,
-                useCenter = false,
-                topLeft = pt(5f, 6f),
-                size = Size(sx(14f), sy(11f)),
-                style = stroke,
-            )
-            drawLine(color, pt(12f, 17f), pt(12f, 21f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            drawLine(color, pt(8f, 21f), pt(16f, 21f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            if (name == "mic_off") {
-                drawLine(color, pt(4f, 4f), pt(20f, 20f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            }
-        }
-        "lock" -> {
-            drawRoundRect(
-                color = color,
-                topLeft = pt(5f, 11f),
-                size = Size(sx(14f), sy(10f)),
-                cornerRadius = CornerRadius(sx(2f), sy(2f)),
-                style = stroke,
-            )
-            drawArc(
-                color = color,
-                startAngle = 180f,
-                sweepAngle = 180f,
-                useCenter = false,
-                topLeft = pt(8f, 4f),
-                size = Size(sx(8f), sy(8f)),
-                style = stroke,
-            )
-            drawLine(color, pt(8f, 8f), pt(8f, 11f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            drawLine(color, pt(16f, 8f), pt(16f, 11f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        }
-        "desktop" -> {
-            drawRoundRect(
-                color = color,
-                topLeft = pt(3f, 4f),
-                size = Size(sx(18f), sy(12f)),
-                cornerRadius = CornerRadius(sx(2f), sy(2f)),
-                style = stroke,
-            )
-            drawLine(color, pt(8f, 20f), pt(16f, 20f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            drawLine(color, pt(12f, 16f), pt(12f, 20f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        }
-        "switch_window", "windows" -> {
-            drawRoundRect(
-                color = color,
-                topLeft = pt(3f, 7f),
-                size = Size(sx(13f), sy(12f)),
-                cornerRadius = CornerRadius(sx(2f), sy(2f)),
-                style = stroke,
-            )
-            scratchPath.rewind()
-            scratchPath.moveTo(sx(8f), sy(7f))
-            scratchPath.lineTo(sx(8f), sy(5f))
-            scratchPath.lineTo(sx(21f), sy(5f))
-            scratchPath.lineTo(sx(21f), sy(15f))
-            scratchPath.lineTo(sx(16f), sy(15f))
-            drawPath(scratchPath, color = color, style = stroke)
-        }
-        "screenshot", "camera" -> {
-            drawRoundRect(
-                color = color,
-                topLeft = pt(3f, 7f),
-                size = Size(sx(18f), sy(12f)),
-                cornerRadius = CornerRadius(sx(2f), sy(2f)),
-                style = stroke,
-            )
-            drawCircle(color = color, radius = sx(3.2f), center = pt(12f, 13f), style = stroke)
-            drawLine(color, pt(9f, 4.5f), pt(15f, 4.5f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        }
-        "keyboard" -> {
-            drawRoundRect(
-                color = color,
-                topLeft = pt(2f, 5f),
-                size = Size(sx(20f), sy(14f)),
-                cornerRadius = CornerRadius(sx(2f), sy(2f)),
-                style = stroke,
-            )
-            drawLine(color, pt(8f, 15f), pt(16f, 15f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            val r = sx(1f)
-            drawCircle(color = color, radius = r, center = pt(6f, 10f))
-            drawCircle(color = color, radius = r, center = pt(10f, 10f))
-            drawCircle(color = color, radius = r, center = pt(14f, 10f))
-            drawCircle(color = color, radius = r, center = pt(18f, 10f))
-        }
-        "globe" -> {
-            drawCircle(color = color, radius = sx(9f), center = pt(12f, 12f), style = stroke)
-            drawLine(color, pt(3f, 12f), pt(21f, 12f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            drawOval(
-                color = color,
-                topLeft = pt(8f, 3f),
-                size = Size(sx(8f), sy(18f)),
-                style = stroke,
-            )
-        }
-        "text" -> {
-            drawLine(color, pt(4f, 6f), pt(20f, 6f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            drawLine(color, pt(12f, 6f), pt(12f, 19f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            drawLine(color, pt(9f, 19f), pt(15f, 19f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        }
-        "app", "rocket" -> {
-            val cellSize = Size(sx(7f), sy(7f))
-            val cr = CornerRadius(sx(1.5f), sy(1.5f))
-            drawRoundRect(color = color, topLeft = pt(4f, 4f), size = cellSize, cornerRadius = cr, style = stroke)
-            drawRoundRect(color = color, topLeft = pt(13f, 4f), size = cellSize, cornerRadius = cr, style = stroke)
-            drawRoundRect(color = color, topLeft = pt(4f, 13f), size = cellSize, cornerRadius = cr, style = stroke)
-            drawRoundRect(color = color, topLeft = pt(13f, 13f), size = cellSize, cornerRadius = cr, style = stroke)
-        }
-        "terminal" -> {
-            scratchPath.rewind()
-            scratchPath.moveTo(sx(4f), sy(7f))
-            scratchPath.lineTo(sx(10f), sy(12f))
-            scratchPath.lineTo(sx(4f), sy(17f))
-            drawPath(scratchPath, color = color, style = stroke)
-            drawLine(color, pt(12f, 17f), pt(20f, 17f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        }
-        "spark", "bolt" -> {
-            scratchPath.rewind()
-            scratchPath.moveTo(sx(13f), sy(2f))
-            scratchPath.lineTo(sx(4f), sy(14f))
-            scratchPath.lineTo(sx(11f), sy(14f))
-            scratchPath.lineTo(sx(10f), sy(22f))
-            scratchPath.lineTo(sx(20f), sy(10f))
-            scratchPath.lineTo(sx(13f), sy(10f))
-            scratchPath.close()
-            drawPath(scratchPath, color = color, style = stroke)
-        }
-        "music" -> {
-            scratchPath.rewind()
-            scratchPath.moveTo(sx(9f), sy(18f))
-            scratchPath.lineTo(sx(9f), sy(6f))
-            scratchPath.lineTo(sx(19f), sy(4f))
-            scratchPath.lineTo(sx(19f), sy(16f))
-            drawPath(scratchPath, color = color, style = stroke)
-            drawCircle(color = color, radius = sx(2.5f), center = pt(6.5f, 18f), style = stroke)
-            drawCircle(color = color, radius = sx(2.5f), center = pt(16.5f, 16f), style = stroke)
-        }
-        "video" -> {
-            drawRoundRect(
-                color = color,
-                topLeft = pt(3f, 6f),
-                size = Size(sx(12f), sy(12f)),
-                cornerRadius = CornerRadius(sx(2f), sy(2f)),
-                style = stroke,
-            )
-            scratchPath.rewind()
-            scratchPath.moveTo(sx(15f), sy(10f))
-            scratchPath.lineTo(sx(21f), sy(7f))
-            scratchPath.lineTo(sx(21f), sy(17f))
-            scratchPath.lineTo(sx(15f), sy(14f))
-            scratchPath.close()
-            drawPath(scratchPath, color = color, style = stroke)
-        }
-        "folder" -> {
-            scratchPath.rewind()
-            scratchPath.moveTo(sx(3f), sy(6f))
-            scratchPath.lineTo(sx(9f), sy(6f))
-            scratchPath.lineTo(sx(11f), sy(8f))
-            scratchPath.lineTo(sx(21f), sy(8f))
-            scratchPath.lineTo(sx(21f), sy(19f))
-            scratchPath.lineTo(sx(3f), sy(19f))
-            scratchPath.close()
-            drawPath(scratchPath, color = color, style = stroke)
-        }
-        "star" -> {
-            scratchPath.rewind()
-            scratchPath.moveTo(sx(12f), sy(3f))
-            scratchPath.lineTo(sx(14.8f), sy(8.8f))
-            scratchPath.lineTo(sx(21f), sy(9.7f))
-            scratchPath.lineTo(sx(16.5f), sy(14.1f))
-            scratchPath.lineTo(sx(17.6f), sy(20.3f))
-            scratchPath.lineTo(sx(12f), sy(17.4f))
-            scratchPath.lineTo(sx(6.4f), sy(20.3f))
-            scratchPath.lineTo(sx(7.5f), sy(14.1f))
-            scratchPath.lineTo(sx(3f), sy(9.7f))
-            scratchPath.lineTo(sx(9.2f), sy(8.8f))
-            scratchPath.close()
-            drawPath(scratchPath, color = color, style = stroke)
-        }
-        "bell" -> {
-            scratchPath.rewind()
-            scratchPath.moveTo(sx(6f), sy(16f))
-            scratchPath.lineTo(sx(6f), sy(10f))
-            scratchPath.cubicTo(sx(6f), sy(6.5f), sx(18f), sy(6.5f), sx(18f), sy(10f))
-            scratchPath.lineTo(sx(18f), sy(16f))
-            scratchPath.lineTo(sx(4f), sy(16f))
-            scratchPath.lineTo(sx(20f), sy(16f))
-            drawPath(scratchPath, color = color, style = stroke)
-            drawLine(color, pt(10f, 19.5f), pt(14f, 19.5f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        }
-        else -> {
-            // "power" or fallback
-            drawLine(color, pt(12f, 3f), pt(12f, 11f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-            drawArc(
-                color = color,
-                startAngle = -55f,
-                sweepAngle = 290f,
-                useCenter = false,
-                topLeft = pt(5f, 5f),
-                size = Size(sx(14f), sy(14f)),
-                style = stroke,
-            )
-        }
-    }
-}
-
-private fun DrawScope.drawSpeakerCone(
-    color: Color,
-    stroke: Stroke,
-    scratchPath: Path,
-    sx: (Float) -> Float,
-    sy: (Float) -> Float,
-) {
-    scratchPath.rewind()
-    scratchPath.moveTo(sx(11f), sy(5f))
-    scratchPath.lineTo(sx(6f), sy(9f))
-    scratchPath.lineTo(sx(3f), sy(9f))
-    scratchPath.lineTo(sx(3f), sy(15f))
-    scratchPath.lineTo(sx(6f), sy(15f))
-    scratchPath.lineTo(sx(11f), sy(19f))
-    scratchPath.close()
-    drawPath(scratchPath, color = color, style = stroke)
 }
 
 private fun fallbackDefaultLayout(context: Context): DeckLayout = DeckLayout(
@@ -1022,18 +839,59 @@ private fun fallbackDefaultLayout(context: Context): DeckLayout = DeckLayout(
             id = "main",
             name = context.getString(R.string.deck_default_page_main),
             tiles = listOf(
-                DeckTile("play_pause", context.getString(R.string.deck_default_play_pause), "play", "amber", "media_play_pause"),
-                DeckTile("prev_track", context.getString(R.string.deck_default_previous), "skip_previous", "slate", "media_previous"),
-                DeckTile("next_track", context.getString(R.string.deck_default_next), "skip_next", "slate", "media_next"),
-                DeckTile("vol_down", context.getString(R.string.deck_default_volume_down), "volume_down", "teal", "volume_down"),
-                DeckTile("vol_up", context.getString(R.string.deck_default_volume_up), "volume_up", "teal", "volume_up"),
-                DeckTile("vol_mute", context.getString(R.string.deck_default_volume_mute), "volume_off", "teal", "volume_mute"),
-                DeckTile("mic_mute", context.getString(R.string.deck_default_mic_mute), "mic", "coral", "mic_mute"),
-                DeckTile("show_desktop", context.getString(R.string.deck_default_show_desktop), "desktop", "blue", "show_desktop"),
-                DeckTile("switch_window", context.getString(R.string.deck_default_switch_window), "switch_window", "blue", "switch_window"),
-                DeckTile("screenshot", context.getString(R.string.deck_default_screenshot), "screenshot", "violet", "screenshot"),
-                DeckTile("lock_pc", context.getString(R.string.deck_default_lock_pc), "lock", "red", "lock_pc"),
+                DeckTile("play_pause", context.getString(R.string.deck_default_play_pause), "play", "amber", "media_play_pause", image = null),
+                DeckTile("prev_track", context.getString(R.string.deck_default_previous), "skip_previous", "slate", "media_previous", image = null),
+                DeckTile("next_track", context.getString(R.string.deck_default_next), "skip_next", "slate", "media_next", image = null),
+                DeckTile("vol_down", context.getString(R.string.deck_default_volume_down), "volume_down", "teal", "volume_down", image = null),
+                DeckTile("vol_up", context.getString(R.string.deck_default_volume_up), "volume_up", "teal", "volume_up", image = null),
+                DeckTile("vol_mute", context.getString(R.string.deck_default_volume_mute), "volume_off", "teal", "volume_mute", image = null),
+                DeckTile("mic_mute", context.getString(R.string.deck_default_mic_mute), "mic", "coral", "mic_mute", image = null),
+                DeckTile("show_desktop", context.getString(R.string.deck_default_show_desktop), "desktop", "blue", "show_desktop", image = null),
+                DeckTile("switch_window", context.getString(R.string.deck_default_switch_window), "switch_window", "blue", "switch_window", image = null),
+                DeckTile("screenshot", context.getString(R.string.deck_default_screenshot), "screenshot", "violet", "screenshot", image = null),
+                DeckTile("lock_pc", context.getString(R.string.deck_default_lock_pc), "lock", "red", "lock_pc", image = null),
             ),
         ),
     ),
+)
+
+/**
+ * The string for a label the PC's default Deck uses, or null for one the user
+ * chose. The PC sends these in English, whatever language this phone is in.
+ */
+internal fun defaultDeckLabel(label: String): Int? = when (label) {
+    "Play / pause" -> R.string.deck_default_play_pause
+    "Previous" -> R.string.deck_default_previous
+    "Next" -> R.string.deck_default_next
+    "Volume down" -> R.string.deck_default_volume_down
+    "Volume up" -> R.string.deck_default_volume_up
+    "Mute audio" -> R.string.deck_default_volume_mute
+    "Mic mute" -> R.string.deck_default_mic_mute
+    "Show desktop" -> R.string.deck_default_show_desktop
+    "Switch window" -> R.string.deck_default_switch_window
+    "Screenshot" -> R.string.deck_default_screenshot
+    "Lock PC" -> R.string.deck_default_lock_pc
+    "Restart" -> R.string.deck_default_restart
+    "Shut down" -> R.string.deck_default_shut_down
+    "Macro" -> R.string.deck_default_macro
+    else -> null
+}
+
+@Composable
+internal fun deckTileLabel(tile: DeckTile): String =
+    defaultDeckLabel(tile.label)?.let { stringResource(it) } ?: tile.label
+
+private fun localizedDefaults(layout: DeckLayout, context: android.content.Context) = layout.copy(
+    pages = layout.pages.map { page ->
+        page.copy(
+            name = if (page.id == "main" && page.name == "Main") {
+                context.getString(R.string.deck_default_page_main)
+            } else {
+                page.name
+            },
+            tiles = page.tiles.map { tile ->
+                defaultDeckLabel(tile.label)?.let { tile.copy(label = context.getString(it)) } ?: tile
+            },
+        )
+    },
 )

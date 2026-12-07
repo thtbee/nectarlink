@@ -46,3 +46,6 @@
 # Conscrypt (used by Elevated wireless ADB TLS handshake)
 -keep class org.conscrypt.** { *; }
 -dontwarn org.conscrypt.**
+
+# The custom ROM's Nectarlink Services contract is kept in the builds that look
+# for it (proguard-services.pro, GitHub and F-Droid), not in the Play build.

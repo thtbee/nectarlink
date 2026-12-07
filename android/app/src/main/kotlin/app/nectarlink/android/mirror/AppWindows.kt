@@ -16,6 +16,8 @@ import androidx.core.app.NotificationManagerCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.elevated.ElevatedDisplayStream
+import app.nectarlink.android.elevated.InputServer
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.MirrorOptions
 import app.nectarlink.core.MirrorSendResult
@@ -26,11 +28,12 @@ import app.nectarlink.core.mirrorConfig
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.EOFException
-import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /**
@@ -44,6 +47,8 @@ class AppWindows(
     private val scope: CoroutineScope,
     /** Opens a video stream to a PC. */
     private val open: suspend (String) -> MirrorStream,
+    /** Tells a PC why its window (`pc`, `session`) ended (`mirror.stop` with a reason). */
+    private val ended: suspend (String, UInt, String) -> Unit,
     /** A PC's name. */
     private val nameOf: (String) -> String,
 ) {
@@ -52,12 +57,14 @@ class AppWindows(
     private class Window(
         val pc: String,
         val session: UInt,
-        val socket: Socket,
+        val socket: ElevatedDisplayStream,
         @Volatile var width: Int,
         @Volatile var height: Int,
         val dpi: Int,
         val maxSize: Int,
     ) {
+        /** The PC's zoom, in percent of [dpi]. */
+        @Volatile var zoom: Int = 100
         @Volatile var display: Int = -1
     }
 
@@ -74,13 +81,28 @@ class AppWindows(
     fun open(pc: String, options: MirrorOptions): Boolean {
         val pkg = options.app ?: return false
         if (pkg == context.packageName) return false
+        val userId = options.appUser?.toInt() ?: 0
+        if (userId !in 0..MAX_APP_USER) return false
+        if (userId > 0) {
+            if (!Elevated.supportsAppProfiles) return false
+            val gen = Elevated.helperGeneration
+            val allowlist = lastListedSecondary?.takeIf { it.first == gen }?.second ?: run {
+                list(context)
+                lastListedSecondary?.takeIf { it.first == Elevated.helperGeneration }?.second.orEmpty()
+            }
+            if ((pkg to userId) !in allowlist) return false
+        }
         val maxSize = options.maxSize.toInt().coerceIn(320, 1920)
         val (width, height, dpi) = size(maxSize)
-        // A window's display starts asleep while the phone is, and its app
-        // never draws (#152); a display that's awake stays so while the
-        // window is open. Mirroring wakes the screen the same way.
-        Elevated.wakeScreen()
-        val socket = Elevated.openApp(pkg, width, height, dpi, options.bitrate.toInt(), options.fps.toInt()) ?: return false
+        // The phone stays as it is: the helper gives the window a display
+        // that runs while the phone sleeps, or wakes the phone when it
+        // can't (see AppDisplay.createDisplay).
+        // Straight off when it's meant to stay off, so it barely lights up.
+        if (options.screenOff) Elevated.setScreenOff(true)
+        val socket = Elevated.openApp(pkg, width, height, dpi, options.bitrate.toInt(), options.fps.toInt(), userId = userId) ?: run {
+            if (options.screenOff && windows.isEmpty()) Elevated.setScreenOff(false)
+            return false
+        }
         val window = Window(pc, options.session, socket, width, height, dpi, maxSize)
         power[pc] = options.stayAwake to options.screenOff
         windows.put(pc to options.session, window)?.let { runCatching { it.socket.close() } }
@@ -98,8 +120,9 @@ class AppWindows(
 
     /** The helper's packets to the PC, until either side closes. */
     private fun forward(window: Window, stream: MirrorStream) {
+        var reason: String? = null
         try {
-            val input = DataInputStream(window.socket.getInputStream().buffered(1 shl 16))
+            val input = DataInputStream(window.socket.inputStream.buffered(1 shl 16))
             while (true) {
                 val length = input.readInt()
                 if (length < 9 || length > MAX_PACKET) return
@@ -116,7 +139,12 @@ class AppWindows(
                         stream.send(VideoPacketKind.CONFIG, 0u, mirrorConfig(w.toUInt(), h.toUInt(), window.session))
                     }
                     AppDisplay.KIND_KEYFRAME -> stream.send(VideoPacketKind.KEYFRAME, time, data)
-                    else -> stream.send(VideoPacketKind.FRAME, time, data)
+                    AppDisplay.KIND_FRAME -> stream.send(VideoPacketKind.FRAME, time, data)
+                    AppDisplay.KIND_END -> {
+                        reason = data.toString(Charsets.UTF_8).trim().takeIf { it.isNotEmpty() }
+                        continue
+                    }
+                    else -> continue
                 }
                 when (result) {
                     MirrorSendResult.CLOSED -> return
@@ -128,6 +156,9 @@ class AppWindows(
         } catch (e: java.io.IOException) {
             Log.d(TAG, "an app window ended", e)
         } finally {
+            // Said before the stream ends, so the PC has it when the window does,
+            // but a stalled link doesn't hold the window open waiting for it.
+            reason?.let { why -> sayBriefly { ended(window.pc, window.session, why) } }
             stream.end()
             close(window)
         }
@@ -152,33 +183,27 @@ class AppWindows(
     }
 
     private fun keyframe(window: Window) {
-        runCatching {
-            synchronized(window) {
-                window.socket.getOutputStream().apply {
-                    write("K\n".toByteArray())
-                    flush()
-                }
-            }
-        }
+        window.socket.requestKeyframe()
     }
 
-    /** The PC resized an app window: fit to encoder limits and tell the helper. */
-    fun resize(pc: String, session: UInt, width: Int, height: Int) {
+    /**
+     * The PC resized an app window: its own size, fit to encoder limits, so
+     * the picture fills a window of any shape, at the PC's [zoom] (percent
+     * of the window's usual density); tell the helper.
+     */
+    fun resize(pc: String, session: UInt, width: Int, height: Int, zoom: Int) {
         val window = windows[pc to session] ?: return
-        val (phoneW, phoneH) = screen()
-        val (newW, newH) = WindowShape.fit(width, height, window.maxSize, phoneW, phoneH)
-        if (newW == window.width && newH == window.height) return
+        val (newW, newH) = WindowShape.exact(width, height, window.maxSize)
+        if (newW == window.width && newH == window.height && zoom == window.zoom) return
         window.width = newW
         window.height = newH
-        runCatching {
-            synchronized(window) {
-                window.socket.getOutputStream().apply {
-                    write("R $newW $newH ${window.dpi}\n".toByteArray())
-                    flush()
-                }
-            }
-        }
+        window.zoom = zoom
+        val dpi = (window.dpi * zoom / 100).coerceIn(72, 1000)
+        window.socket.resize(newW, newH, dpi)
     }
+
+    /** The display a PC's window runs on, once it has one. */
+    fun displayOf(pc: String, session: UInt): Int? = windows[pc to session]?.display?.takeIf { it >= 0 }
 
     /** The PC's mouse and keyboard on a window. */
     fun input(pc: String, session: UInt, event: MirrorInputEvent) {
@@ -269,14 +294,24 @@ class AppWindows(
 
     companion object {
         private const val TAG = "AppWindows"
-        private const val NOTIFICATION_ID = 7
+        private const val NOTIFICATION_ID = 10
         /** Packets from the helper, at most. */
         private const val MAX_PACKET = 8 shl 20
 
         @Volatile private var instance: AppWindows? = null
+        @Volatile private var lastListedSecondary: Pair<Long, Set<Pair<String, Int>>>? = null
 
-        /** The apps a PC may open in windows: launchable ones, by name, with small icons. */
-        fun list(context: Context): List<PhoneApp> {
+        fun closeAllCurrent() {
+            instance?.closeAll()
+        }
+
+        /**
+         * The apps a PC may open in windows: launchable ones across owned
+         * profiles, by name, with small icons. With [withOff], also the main
+         * user's launchable apps that are turned off, marked `off`, for a PC
+         * that may turn them on again (#762).
+         */
+        fun list(context: Context, withOff: Boolean = false): List<PhoneApp> {
             val manager = context.packageManager
             val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val found = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -286,22 +321,172 @@ class AppWindows(
                 manager.queryIntentActivities(launcher, 0)
             }
             val used = HashSet<String>()
-            val apps = found
-                .map { it.activityInfo }
-                .filter { it.packageName != context.packageName }
-                .distinctBy { it.packageName }
-                .map { info ->
-                    PhoneApp(
-                        pkg = info.packageName,
-                        label = info.loadLabel(manager).toString().trim().ifEmpty { info.packageName },
+            val seen = HashSet<Pair<String, Int>>()
+            val apps = ArrayList<PhoneApp>()
+            val mainByPkg = HashMap<String, Pair<String, ByteArray?>>()
+
+            for (ri in found) {
+                val info = ri.activityInfo
+                val pkg = info.packageName
+                if (pkg == context.packageName || !seen.add(pkg to 0)) continue
+                val label = info.loadLabel(manager).toString().trim().ifEmpty { pkg }
+                val png = cachedIcon(info, manager, used)
+                mainByPkg[pkg] = label to png
+                apps += PhoneApp(pkg = pkg, label = label, icon = png, userId = null, profileKind = null)
+            }
+            if (withOff) {
+                // Components of a turned-off app count as off too: only whole apps
+                // turned off are added, not an app's own hidden entries.
+                val withDisabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    manager.queryIntentActivities(
+                        launcher,
+                        PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DISABLED_COMPONENTS.toLong()),
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    manager.queryIntentActivities(launcher, PackageManager.MATCH_DISABLED_COMPONENTS)
+                }
+                for (ri in withDisabled) {
+                    val info = ri.activityInfo
+                    val pkg = info.packageName
+                    if (info.applicationInfo?.enabled != false) continue
+                    if (pkg == context.packageName || !seen.add(pkg to 0)) continue
+                    val label = info.loadLabel(manager).toString().trim().ifEmpty { pkg }
+                    apps += PhoneApp(
+                        pkg = pkg,
+                        label = label,
                         icon = cachedIcon(info, manager, used),
+                        userId = null,
+                        profileKind = null,
+                        off = true,
                     )
                 }
-                .sortedBy { it.label.lowercase() }
+            }
+
+            var helperGen = 0L
+            if (Elevated.supportsAppProfiles) {
+                helperGen = Elevated.helperGeneration
+                val myUser = android.os.Process.myUserHandle()
+                val myUserId = userIdOf(myUser)
+                val secondaryEntries = Elevated.listSecondaryUserApps(myUserId)
+                val allowedKinds = HashMap<Int, String>()
+                val allowedKeys = HashSet<Pair<Int, String>>()
+                for (entry in secondaryEntries) {
+                    allowedKinds.putIfAbsent(entry.userId, entry.profileKind)
+                    allowedKeys += entry.userId to entry.pkg
+                }
+
+                // Owned unlocked Work / Clone profiles exposed via LauncherApps.
+                val coveredUsers = HashSet<Int>()
+                val launcherApps = context.getSystemService(android.content.pm.LauncherApps::class.java)
+                val userManager = context.getSystemService(android.os.UserManager::class.java)
+                for (profile in launcherApps?.profiles.orEmpty()) {
+                    if (profile == myUser) continue
+                    val userId = userIdOf(profile)
+                    val profileKind = allowedKinds[userId] ?: continue
+                    if (InputServer.isExcludedProfileId(userId)) continue
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                        runCatching { userManager?.isQuietModeEnabled(profile) == true }.getOrDefault(false)
+                    ) {
+                        continue
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+                        runCatching {
+                            val userType = launcherApps.getLauncherUserInfo(profile)?.userType.orEmpty()
+                            InputServer.isExcludedProfileType(userType)
+                        }.getOrDefault(false)
+                    ) {
+                        continue
+                    }
+                    coveredUsers += userId
+                    val activities = runCatching { launcherApps.getActivityList(null, profile) }.getOrDefault(emptyList())
+                    for (info in activities) {
+                        val pkg = info.applicationInfo?.packageName ?: continue
+                        if (pkg == context.packageName || (userId to pkg) !in allowedKeys || !seen.add(pkg to userId)) continue
+                        val label = info.label?.toString()?.trim().orEmpty().ifEmpty {
+                            mainByPkg[pkg]?.first ?: pkg
+                        }
+                        val cacheKey = "${pkg}@${userId}|${profileKind}|${info.applicationInfo?.sourceDir}|${info.applicationInfo?.icon}"
+                        // Work profile icons carry Android's native briefcase badge; clone icons stay unbadged so the PC adds its badge once.
+                        val png = cachedDrawable(cacheKey, used) {
+                            if (profileKind == "work") info.getBadgedIcon(0) else info.getIcon(0)
+                        } ?: mainByPkg[pkg]?.second
+                        apps += PhoneApp(
+                            pkg = pkg,
+                            label = label,
+                            icon = png,
+                            userId = userId.toUInt(),
+                            profileKind = profileKind,
+                        )
+                    }
+                }
+
+                // OEM App Twin / Dual Apps (Xiaomi/HyperOS 999, Honor/Huawei 128+, Samsung 95, ColorOS 999)
+                // hidden from LauncherApps.profiles.
+                for (entry in secondaryEntries) {
+                    val userId = entry.userId
+                    if (userId !in 1..MAX_APP_USER || userId in coveredUsers) continue
+                    val pkg = entry.pkg
+                    if (pkg == context.packageName || !seen.add(pkg to userId)) continue
+                    val base = mainByPkg[pkg]
+                    val label = entry.label.ifEmpty { base?.first ?: loadFallbackLabel(manager, pkg) }
+                    val png = base?.second ?: loadFallbackIcon(manager, pkg, used)
+                    apps += PhoneApp(
+                        pkg = pkg,
+                        label = label,
+                        icon = png,
+                        userId = userId.toUInt(),
+                        profileKind = entry.profileKind,
+                    )
+                }
+            }
+
+            val listedSecondary = apps
+                .mapNotNull { a -> a.userId?.let { a.pkg to it.toInt() } }
+                .toSet()
+            lastListedSecondary = if (Elevated.supportsAppProfiles && helperGen > 0L && helperGen == Elevated.helperGeneration) {
+                helperGen to listedSecondary
+            } else {
+                null
+            }
+            apps.sortWith(compareBy<PhoneApp>({ it.label.lowercase() }, { it.userId ?: 0u }))
             // Forget uninstalled and updated apps' icons.
             icons.keys.retainAll(used)
             return apps
         }
+
+        private fun userIdOf(handle: android.os.UserHandle): Int {
+            val parcel = android.os.Parcel.obtain()
+            return try {
+                handle.writeToParcel(parcel, 0)
+                parcel.setDataPosition(0)
+                parcel.readInt()
+            } finally {
+                parcel.recycle()
+            }
+        }
+
+        private fun loadFallbackLabel(manager: PackageManager, pkg: String): String = runCatching {
+            val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                manager.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                manager.getApplicationInfo(pkg, 0)
+            }
+            manager.getApplicationLabel(appInfo).toString().trim().ifEmpty { pkg }
+        }.getOrDefault(pkg)
+
+        private fun loadFallbackIcon(manager: PackageManager, pkg: String, used: MutableSet<String>): ByteArray? =
+            runCatching {
+                val appInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    manager.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
+                } else {
+                    @Suppress("DEPRECATION")
+                    manager.getApplicationInfo(pkg, 0)
+                }
+                val key = "${pkg}|${appInfo.sourceDir}|${appInfo.icon}"
+                cachedDrawable(key, used) { manager.getApplicationIcon(appInfo) }
+            }.getOrNull()
 
         /**
          * Icons drawn for an earlier list, by package and its installed APK
@@ -311,16 +496,26 @@ class AppWindows(
         private val icons = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
         private val NO_ICON = ByteArray(0)
 
+        private inline fun cachedDrawable(
+            key: String,
+            used: MutableSet<String>,
+            load: () -> android.graphics.drawable.Drawable,
+        ): ByteArray? {
+            used += key
+            val png = icons.getOrPut(key) { runCatching { icon(load()) }.getOrNull() ?: NO_ICON }
+            return png.takeIf { it.isNotEmpty() }
+        }
+
         private fun cachedIcon(
             info: android.content.pm.ActivityInfo,
             manager: PackageManager,
             used: MutableSet<String>,
         ): ByteArray? {
             val key = "${info.packageName}|${info.applicationInfo?.sourceDir}|${info.iconResource}"
-            used += key
-            val png = icons.getOrPut(key) { runCatching { icon(info.loadIcon(manager)) }.getOrNull() ?: NO_ICON }
-            return png.takeIf { it.isNotEmpty() }
+            return cachedDrawable(key, used) { info.loadIcon(manager) }
         }
+
+        private const val MAX_APP_USER = 100_000
 
         /** A PNG of the icon: 64 pixels, or 48 when that's too big. */
         private fun icon(drawable: android.graphics.drawable.Drawable): ByteArray? {
@@ -337,4 +532,15 @@ class AppWindows(
 
         private const val MAX_ICON_BYTES = 8 * 1024
     }
+}
+
+/** How long a closing window waits to tell the PC why; a healthy link answers in milliseconds. */
+internal const val ENDED_WAIT_MS = 1_500L
+
+/**
+ * Runs [say] on this thread for at most [timeoutMs], and never throws: a
+ * request on a stalled link waits up to 10 s for its answer.
+ */
+internal fun sayBriefly(timeoutMs: Long = ENDED_WAIT_MS, say: suspend () -> Unit) {
+    runCatching { runBlocking { withTimeoutOrNull(timeoutMs) { say() } } }
 }

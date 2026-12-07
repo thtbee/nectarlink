@@ -111,6 +111,7 @@ fun FileWatchView(
         }
         player.setOnCompletionListener { playback.playing = false }
         player.setOnPreparedListener { prepared ->
+            playback.player = prepared
             val at = playback.resumeAtMs ?: file.positionMs.toLong()
             if (at > 0) prepared.seekTo(at, MediaPlayer.SEEK_CLOSEST)
             prepared.start()
@@ -127,15 +128,21 @@ fun FileWatchView(
             Log.w(TAG, "can't open the PC's file", it)
             failed = true
         }
-        playback.player = player
         onDispose {
-            playback.resumeAtMs = runCatching { player.currentPosition.toLong() }.getOrNull()?.takeIf { it > 0 }
-                ?: playback.resumeAtMs
-            playback.player = null
+            val prepared = playback.player === player
+            if (prepared) {
+                playback.resumeAtMs = runCatching { player.currentPosition.toLong() }.getOrNull()?.takeIf { it > 0 }
+                    ?: playback.resumeAtMs
+                playback.player = null
+            }
             playback.playing = false
-            runCatching { player.stop() }
-            player.release()
+            // Close the network source first so an in-flight chunk read unblocks immediately
+            // instead of stalling MediaPlayer.release() on the main thread.
             source.close()
+            if (prepared) {
+                runCatching { player.stop() }
+            }
+            player.release()
         }
     }
 
@@ -160,6 +167,8 @@ fun FileWatchView(
                 }
             },
             modifier = if (ratio != null) Modifier.aspectRatio(ratio) else Modifier.fillMaxSize(),
+            // Awake while it plays; paused, finished or failed, the screen sleeps as usual.
+            update = { view -> view.keepScreenOn = playback.playing },
         )
         // Taps over the picture show and hide the controls.
         Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onTap() } })

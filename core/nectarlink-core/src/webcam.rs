@@ -58,7 +58,7 @@ pub(crate) async fn request_keyframe(session: &Session) {
 }
 
 /// A phone opened a `webcam/video` stream (its stream header already read).
-pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut recv: RecvStream) {
+pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, recv: RecvStream) {
     let refuse = |mut send: SendStream, mut recv: RecvStream| {
         let _ = send.reset(VarInt::from_u32(webcam::STOPPED));
         let _ = recv.stop(VarInt::from_u32(webcam::STOPPED));
@@ -70,16 +70,17 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     let accepted = |config: &WebcamConfig| {
         config.is_valid() && (config.codec != webcam::H265 || shared.we_offer(webcam::HEVC))
     };
+    let mut recv = tokio::io::BufReader::with_capacity(64 * 1024, recv);
     let first = match read_video_packet(&mut recv).await {
         Ok(Some(p)) if p.kind == PacketKind::Config => WebcamConfig::from_cbor(&p.data).ok().filter(accepted),
         _ => None,
     };
     let Some(config) = first else {
         tracing::warn!("a phone sent a webcam format this PC can't decode");
-        return refuse(send, recv);
+        return refuse(send, recv.into_inner());
     };
     let Some(sink) = shared.platform.webcam_sink(&peer) else {
-        return refuse(send, recv);
+        return refuse(send, recv.into_inner());
     };
     let stopped = shared.new_webcam_stop(&peer);
     let started_at = std::time::Instant::now();
@@ -119,13 +120,13 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
             }
         }
     }
-    let _ = recv.stop(VarInt::from_u32(webcam::STOPPED));
+    let _ = recv.into_inner().stop(VarInt::from_u32(webcam::STOPPED));
     let _ = send.finish();
-    sink.ended();
     if let Some(row_id) = tl_row {
         shared.finish_timeline_session(row_id, started_at.elapsed().as_secs().max(1));
     }
     if shared.clear_webcam_stop(&peer, &stopped) {
+        sink.ended();
         shared.emit(NodeEvent::Webcam { device: peer, on: false });
     }
 }
@@ -144,6 +145,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::BadMessage, "invalid webcam options")
             } else if !shared.we_offer(webcam::STREAM) {
                 Envelope::error(ErrorCode::Unsupported, "this device doesn't stream a camera")
+            } else if let Err(refusal) =
+                crate::proximity::check(shared, session, crate::proximity::Trusted::Camera).await
+            {
+                refusal
             } else {
                 match tokio::task::spawn_blocking(move || platform.webcam_requested(&peer, &options))
                     .await
@@ -197,7 +202,7 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session) -> Result<Mirr
             ref_id: None,
         })
         .map(|id| (shared.clone(), id, std::time::Instant::now()));
-    Ok(MirrorStream::spawn_stream(send, recv, false, on_end))
+    Ok(MirrorStream::spawn_stream(send, recv, false, false, on_end))
 }
 
 impl Shared {
@@ -222,9 +227,8 @@ impl Shared {
     }
 
     pub(crate) fn stop_webcam(&self, peer: &DeviceId) {
-        if let Some(signal) = self.webcam_stops.lock().unwrap_or_else(|e| e.into_inner()).remove(peer) {
+        if let Some(signal) = self.webcam_stops.lock().unwrap_or_else(|e| e.into_inner()).get(peer).cloned() {
             signal.notify_one();
-            self.emit(NodeEvent::Webcam { device: *peer, on: false });
         }
     }
 }

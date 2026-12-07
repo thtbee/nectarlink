@@ -37,6 +37,13 @@ struct UiTile {
     win: bool,
     status: String,
     subtitle: String,
+    /// A toggle tile that's on (#640).
+    on: bool,
+    /// The ID of the picture shown instead of the icon, or "" (#490).
+    image: String,
+    /// A `file:` URL for that picture, or "" when there's none on disk.
+    #[serde(rename = "imageUrl")]
+    image_url: String,
 }
 
 #[derive(Serialize)]
@@ -94,7 +101,34 @@ fn action_fields(action: &DeckAction) -> (String, bool, bool, bool, bool, String
             let preview: String = command.chars().take(28).collect();
             (command.clone(), false, false, false, false, format!("cmd · {preview}"))
         }
+        DeckAction::RestartPc => {
+            (String::new(), false, false, false, false, tr!("Deck", "Asks on the phone first"))
+        }
+        DeckAction::ShutDownPc => {
+            (String::new(), false, false, false, false, tr!("Deck", "Asks on the phone first"))
+        }
+        DeckAction::Macro { steps } => {
+            // The steps as the editor edits them, in the param field.
+            let editor: Vec<deck::EditorStep> =
+                steps.iter().map(|s| editor_step(&s.action, s.delay_ms)).collect();
+            let json = serde_json::to_string(&editor).unwrap_or_else(|_| "[]".into());
+            let count =
+                if steps.len() == 1 { tr!("Deck", "1 step") } else { tr!("Deck", "%1 steps", steps.len()) };
+            (json, false, false, false, false, count)
+        }
+        DeckAction::Toggle { on, off } => {
+            // On then off, as the editor edits them (#640).
+            let editor = [editor_step(on, 0), editor_step(off, 0)];
+            let json = serde_json::to_string(&editor).unwrap_or_else(|_| "[]".into());
+            (json, false, false, false, false, tr!("Deck", "On / off"))
+        }
     }
+}
+
+/// An action as one entry of the editor's list (a macro step, a toggle's side).
+fn editor_step(action: &DeckAction, delay: u32) -> deck::EditorStep {
+    let (param, ctrl, alt, shift, win, _) = action_fields(action);
+    deck::EditorStep { kind: action.kind().into(), param, ctrl, alt, shift, win, delay }
 }
 
 impl cxx_qt::Initialize for qobject::DeckController {
@@ -125,7 +159,12 @@ impl qobject::DeckController {
                         } else {
                             raw_subtitle
                         };
-                        let status = st.tile_status(&kind).unwrap_or_default();
+                        let on = st.is_on(&t.id);
+                        let status = if kind == deck_kinds::TOGGLE {
+                            if on { tr!("Deck", "On") } else { tr!("Deck", "Off") }
+                        } else {
+                            st.tile_status(&kind).unwrap_or_default()
+                        };
                         UiTile {
                             id: t.id.clone(),
                             label: t.label.clone(),
@@ -139,6 +178,9 @@ impl qobject::DeckController {
                             win,
                             status,
                             subtitle,
+                            on,
+                            image: t.image.clone().unwrap_or_default(),
+                            image_url: t.image.as_deref().map(deck::image_url).unwrap_or_default(),
                         }
                     })
                     .collect(),
@@ -215,6 +257,7 @@ impl qobject::DeckController {
         alt: bool,
         shift: bool,
         win_mod: bool,
+        image: &QString,
     ) -> QString {
         let action =
             match deck::build_action(&String::from(kind), &String::from(param), ctrl, alt, shift, win_mod) {
@@ -228,6 +271,7 @@ impl qobject::DeckController {
             &String::from(icon),
             &String::from(color),
             action,
+            Some(String::from(image).as_str()),
         ) {
             Ok(_) => {
                 self.refresh();
@@ -255,5 +299,32 @@ impl qobject::DeckController {
 
     pub fn set_page_active(&self, active: bool) {
         deck::set_page_active(active);
+    }
+
+    /// Makes the picture file at `url` a tile picture, off the UI thread;
+    /// `image_chosen` tells the editor its ID and URL, or what went wrong.
+    pub fn choose_image(self: Pin<&mut Self>, url: &QString) {
+        let file = std::path::PathBuf::from(String::from(&self.url_to_local_path(url)));
+        let qt = self.qt_thread();
+        let work = move || {
+            let (id, url, error) = match deck::add_image(&file) {
+                Ok(id) => {
+                    let url = deck::image_url(&id);
+                    (id, url, String::new())
+                }
+                Err(e) => (String::new(), String::new(), e),
+            };
+            let _ = qt.queue(move |object| {
+                object.image_chosen(QString::from(&id), QString::from(&url), QString::from(&error))
+            });
+        };
+        if let Err(e) = std::thread::Builder::new().name("deck-picture".into()).spawn(work) {
+            tracing::warn!(error = %e, "couldn't start preparing a deck picture");
+        }
+    }
+
+    /// A `file:` URL for the tile picture `id`, or "" when it's not on disk.
+    pub fn image_url(&self, id: &QString) -> QString {
+        QString::from(&deck::image_url(&String::from(id)))
     }
 }

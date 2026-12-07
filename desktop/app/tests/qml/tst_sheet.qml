@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// Modal sheets keep outer bleed inside their Flickable clip so a primary
+// button's Hive halo (4 px), Graphite shadow (3 px) or keyboard focus ring
+// (3 px) along the right or bottom edge isn't sliced off, while preserving
+// the 24 px visual padding inside the card.
+Item {
+    id: root
+    width: 600
+    height: 400
+
+    property real spacerHeight: 0
+
+    Sheet {
+        id: sheet
+        cardWidth: 420
+        Column {
+            width: parent.width
+            spacing: 16
+            Txt {
+                width: parent.width
+                text: "Allow Phone to control this PC?"
+                role: "headline"
+            }
+            Item {
+                width: parent.width
+                height: root.spacerHeight
+                visible: root.spacerHeight > 0
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 10
+                Button {
+                    variant: "text"
+                    text: "Not now"
+                }
+                Button {
+                    id: allowButton
+                    objectName: "allowButton"
+                    text: "Allow"
+                }
+            }
+        }
+    }
+
+    TestCase {
+        name: "Sheet"
+        when: windowShown
+
+        function init() {
+            Preferences.theme = "hive"
+            root.spacerHeight = 0
+            sheet.close()
+            const flick = findChild(sheet, "sheetFlick")
+            if (flick) flick.contentY = 0
+        }
+
+        function cleanup() {
+            sheet.close()
+            root.spacerHeight = 0
+            Preferences.theme = "bloom"
+        }
+
+        function test_bottom_right_button_keeps_room_for_halo_and_shadow() {
+            sheet.open()
+            waitForRendering(sheet)
+
+            const card = findChild(sheet, "sheetCard")
+            const flick = findChild(sheet, "sheetFlick")
+            const body = findChild(sheet, "sheetBody")
+            const allow = findChild(sheet, "allowButton")
+            verify(card !== null && flick !== null && body !== null && allow !== null)
+
+            // Visual 24 px padding and card sizing stay unchanged.
+            const bodyInCard = body.mapToItem(card, 0, 0)
+            compare(bodyInCard.x, 24)
+            compare(bodyInCard.y, 24)
+            compare(body.width, card.width - 48)
+            compare(card.height, body.childrenRect.height + 48)
+            verify(!flick.interactive, "short sheet does not scroll")
+
+            // At least 4 px of unclipped bleed on all four sides (covers Hive's
+            // 4 px halo, Graphite's 3 px shadow, and the 3 px focus ring).
+            const bodyTL = body.mapToItem(flick, 0, 0)
+            verify(bodyTL.x >= 4, "left bleed room inside clip: " + bodyTL.x)
+            verify(bodyTL.y >= 4, "top bleed room inside clip: " + bodyTL.y)
+
+            const allowBR = allow.mapToItem(flick, allow.width, allow.height)
+            verify(flick.width - allowBR.x >= 4, "right halo not clipped: " + (flick.width - allowBR.x))
+            verify(flick.height - allowBR.y >= 4, "bottom halo not clipped: " + (flick.height - allowBR.y))
+        }
+
+        function test_tall_sheet_scrolls_and_keeps_bleed_at_top_and_bottom() {
+            root.spacerHeight = 500
+            sheet.open()
+            waitForRendering(sheet)
+
+            const card = findChild(sheet, "sheetCard")
+            const flick = findChild(sheet, "sheetFlick")
+            const body = findChild(sheet, "sheetBody")
+            const allow = findChild(sheet, "allowButton")
+            verify(card !== null && flick !== null && body !== null && allow !== null)
+
+            compare(card.height, root.height - 48)
+            verify(flick.interactive, "tall sheet scrolls")
+            compare(body.mapToItem(card, 0, 0).y, 24)
+            verify(body.mapToItem(flick, 0, 0).y >= 4, "top bleed at scroll start")
+
+            flick.contentY = flick.contentHeight - flick.height
+            waitForRendering(sheet)
+
+            const allowCardBottom = card.height - allow.mapToItem(card, 0, allow.height).y
+            verify(Math.abs(allowCardBottom - 24) < 1, "24 px bottom padding at scroll end: " + allowCardBottom)
+            const allowBR = allow.mapToItem(flick, allow.width, allow.height)
+            verify(flick.width - allowBR.x >= 4, "right halo not clipped in tall sheet")
+            verify(flick.height - allowBR.y >= 4, "bottom halo not clipped at scroll end")
+        }
+    }
+}

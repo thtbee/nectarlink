@@ -21,22 +21,23 @@ Sheet {
     }
 
     readonly property var apps: {
-        if (Mirror.appsDevice !== deviceId)
+        if (!sheet.visible || Mirror.appsDevice !== deviceId)
             return []
         try { return JSON.parse(Mirror.apps) } catch (e) { return [] }
     }
     readonly property var recent: {
-        if (Mirror.appsDevice !== deviceId)
+        if (!sheet.visible || Mirror.appsDevice !== deviceId)
             return []
         try { return JSON.parse(Mirror.recentApps) } catch (e) { return [] }
     }
-    readonly property string query: search.text.trim().toLocaleLowerCase()
+    // Chinese names also match their pinyin (search.rs).
+    readonly property string query: search.text.trim()
     readonly property var shown: query.length === 0 ? apps
-        : apps.filter(a => a.label.toLocaleLowerCase().indexOf(query) >= 0 || a.pkg.indexOf(query) >= 0)
+        : apps.filter(a => AppController.textMatches(query, a.pkg, a.label))
     readonly property string loadState: Mirror.appsDevice === deviceId ? Mirror.appsState : ""
 
     function launch(app) {
-        Mirror.startApp(deviceId, app.pkg, app.label)
+        Mirror.startApp(deviceId, app.key || app.pkg, app.label)
         close()
     }
 
@@ -79,8 +80,8 @@ Sheet {
                 anchors.left: parent.left
                 anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18; height: 18
-                path: Icons.search
+                size: 20
+                name: Icons.search
                 color: Theme.surfaceContentVariant
             }
             TextInput {
@@ -91,7 +92,9 @@ Sheet {
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.fontUi
-                font.pixelSize: 14
+                font.variableAxes: Theme.fieldAxes
+                font.pixelSize: Theme.textPx(14)
+                renderType: Theme.textRenderType
                 color: Theme.surfaceContent
                 selectionColor: Theme.primaryContainer
                 selectedTextColor: Theme.primaryContainerContent
@@ -101,7 +104,7 @@ Sheet {
                 Keys.onEnterPressed: if (sheet.shown.length > 0) sheet.launch(sheet.shown[0])
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: search.text.length === 0
+                    visible: Theme.hintShown(search)
                     role: "body"
                     muted: true
                     text: qsTr("Search apps")
@@ -158,7 +161,9 @@ Sheet {
                         height: 82
                         activeFocusOnTab: true
                         Accessible.role: Accessible.Button
-                        Accessible.name: modelData.label
+                        Accessible.name: modelData.profileKind === "work"
+                            ? qsTr("%1 (Work)").arg(modelData.label)
+                            : (modelData.profileKind === "clone" || modelData.cloned === true ? qsTr("%1 (Clone)").arg(modelData.label) : modelData.label)
                         Accessible.onPressAction: sheet.launch(modelData)
                         Keys.onReturnPressed: sheet.launch(modelData)
                         Keys.onEnterPressed: sheet.launch(modelData)
@@ -191,6 +196,7 @@ Sheet {
                                     anchors.fill: parent
                                     source: recentCell.modelData.icon
                                     sourceSize: Qt.size(76, 76)
+                                    asynchronous: true
                                     smooth: true
                                     mipmap: true
                                     visible: status === Image.Ready
@@ -199,6 +205,26 @@ Sheet {
                                     anchors.fill: parent
                                     visible: recentIcon.status !== Image.Ready
                                     name: recentCell.modelData.label
+                                }
+                                Rectangle {
+                                    visible: recentCell.modelData.profileKind === "clone"
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    anchors.rightMargin: -2
+                                    anchors.bottomMargin: -2
+                                    width: 15; height: 15
+                                    radius: 7.5
+                                    color: Theme.primary
+                                    border.width: 2
+                                    border.color: Theme.surface
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: qsTr("Clone")
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        size: 12
+                                        name: Icons.copy
+                                        color: Theme.graphite ? Theme.surface : Theme.primaryContent
+                                    }
                                 }
                             }
                             Txt {
@@ -240,6 +266,8 @@ Sheet {
             cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 112)))
             cellHeight: 104
             boundsBehavior: Flickable.StopAtBounds
+            reuseItems: true
+            cacheBuffer: 320
             delegate: Item {
                 id: cell
                 required property var modelData
@@ -247,7 +275,9 @@ Sheet {
                 height: grid.cellHeight
                 activeFocusOnTab: true
                 Accessible.role: Accessible.Button
-                Accessible.name: modelData.label
+                Accessible.name: modelData.profileKind === "work"
+                    ? qsTr("%1 (Work)").arg(modelData.label)
+                    : (modelData.profileKind === "clone" || modelData.cloned === true ? qsTr("%1 (Clone)").arg(modelData.label) : modelData.label)
                 Accessible.onPressAction: sheet.launch(modelData)
                 Keys.onReturnPressed: sheet.launch(modelData)
                 Keys.onEnterPressed: sheet.launch(modelData)
@@ -280,6 +310,7 @@ Sheet {
                             anchors.fill: parent
                             source: cell.modelData.icon
                             sourceSize: Qt.size(88, 88)
+                            asynchronous: true
                             smooth: true
                             mipmap: true
                             visible: status === Image.Ready
@@ -288,6 +319,26 @@ Sheet {
                             anchors.fill: parent
                             visible: icon.status !== Image.Ready
                             name: cell.modelData.label
+                        }
+                        Rectangle {
+                            visible: cell.modelData.profileKind === "clone"
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.rightMargin: -2
+                            anchors.bottomMargin: -2
+                            width: 16; height: 16
+                            radius: 8
+                            color: Theme.primary
+                            border.width: 2
+                            border.color: Theme.surface
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: qsTr("Clone")
+                            Icon {
+                                anchors.centerIn: parent
+                                size: 12
+                                name: Icons.copy
+                                color: Theme.graphite ? Theme.surface : Theme.primaryContent
+                            }
                         }
                     }
                     Txt {

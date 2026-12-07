@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -15,7 +16,6 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -29,21 +29,29 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -51,10 +59,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -68,12 +79,15 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,6 +107,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -104,24 +120,37 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.WakeState
+import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 enum class RemoteMode { Touchpad, AirMouse, Presentation, Screen }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RemoteScreen(
     device: Device,
@@ -130,28 +159,66 @@ fun RemoteScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     initialMode: RemoteMode = RemoteMode.Touchpad,
+    defaultResolution: Int,
+    defaultFrameRate: Int,
 ) {
     val view = LocalView.current
     val context = LocalContext.current
 
-    // Keep the phone's screen on while controlling the PC, and release any
-    // held laser/button when leaving.
+    // Keep the phone's screen on while controlling the PC (for a while after each
+    // touch), and release any held laser/button when leaving.
+    // Called every time, not behind `&&` (see DeckScreen).
+    val touched = app.nectarlink.android.ui.rememberTouchedRecently()
+    app.nectarlink.android.ui.KeepScreenOn(device.online && touched)
     DisposableEffect(view, device.id) {
-        val window = (context as? Activity)?.window
-        val prevKeepOn = view.keepScreenOn
-        view.keepScreenOn = true
-        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
-            view.keepScreenOn = prevKeepOn
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             core.remoteLaser(device.id, false)
         }
     }
 
+    // The Gamepad takes the whole screen while it's open (#442).
+    var gamepadOpen by rememberSaveable(device.id) { mutableStateOf(false) }
+    if (gamepadOpen && device.has("input.gamepad")) {
+        GamepadScreen(device = device, core = core, onClose = { gamepadOpen = false })
+        return
+    }
+
     var mode by rememberSaveable(initialMode) { mutableStateOf(initialMode) }
     var screenFullScreen by rememberSaveable { mutableStateOf(false) }
-    val isFullScreen = mode == RemoteMode.Screen && screenFullScreen
+    var showScreenControls by rememberSaveable(device.id) { mutableStateOf(false) }
+    var screenControls by remember(device.id, context) {
+        mutableStateOf(ScreenControlsPrefs.get(context, device.id))
+    }
+    var sharedDisplay by rememberSaveable(device.id) { mutableStateOf<Int?>(null) }
+    var sharedWindowId by rememberSaveable(device.id) { mutableStateOf<String?>(null) }
+    var sharedWindowTitle by rememberSaveable(device.id) { mutableStateOf("") }
+    var showWindowPicker by rememberSaveable(device.id) { mutableStateOf(false) }
+    var sourceSelectionTick by rememberSaveable(device.id) { mutableIntStateOf(0) }
+    val canShareWindows = device.has("mirror.windows")
+    // Only a PC that can list its screens or windows gets the picker: elsewhere it would offer a
+    // single "Entire screen" card, and picking it restarts the share for nothing.
+    val canChooseSource = !device.isAndroid && (device.has("mirror.displays") || canShareWindows)
+    var showStreamQuality by rememberSaveable(device.id) { mutableStateOf(false) }
+    var streamResolution by rememberSaveable(device.id, defaultResolution) { mutableIntStateOf(defaultResolution) }
+    var streamFrameRate by rememberSaveable(device.id, defaultFrameRate) { mutableIntStateOf(defaultFrameRate) }
     var access by remember(device.id) { mutableStateOf(Core.RemoteAccess.Allowed) }
+    // In landscape the touchpad takes the screen, with its buttons under it.
+    var touchpadOnlyChosen by rememberSaveable { mutableStateOf(true) }
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val touchpadOnly = landscape && touchpadOnlyChosen && mode == RemoteMode.Touchpad &&
+        device.online && access == Core.RemoteAccess.Allowed
+    val isFullScreen = (mode == RemoteMode.Screen && screenFullScreen) || touchpadOnly
+    DisposableEffect(view, touchpadOnly) {
+        val window = (context as? Activity)?.window
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        if (touchpadOnly) {
+            bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            bars?.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (touchpadOnly) bars?.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
     val utteranceJoiner = remember(device.id) { UtteranceJoiner() }
 
     LaunchedEffect(mode) {
@@ -160,17 +227,20 @@ fun RemoteScreen(
         }
     }
 
-    // Check access on entry and poll while denied so the prompt banner clears
-    // as soon as the user clicks Allow on the PC.
-    LaunchedEffect(device.id, device.online) {
+    // Check access on entry and poll while denied (only while visible) so the
+    // prompt banner clears as soon as the user clicks Allow on the PC.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(device.id, device.online, lifecycle) {
         if (!device.online) {
             access = Core.RemoteAccess.Offline
             return@LaunchedEffect
         }
-        access = core.remoteCheck(device.id)
-        while (access == Core.RemoteAccess.Denied && device.online) {
-            delay(1_500)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             access = core.remoteCheck(device.id)
+            while (access == Core.RemoteAccess.Denied && device.online) {
+                delay(1_500)
+                access = core.remoteCheck(device.id)
+            }
         }
     }
 
@@ -198,7 +268,7 @@ fun RemoteScreen(
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_back),
+                        painter = painterResource(NectarIcons.Back),
                         contentDescription = stringResource(R.string.action_back),
                     )
                 }
@@ -208,6 +278,24 @@ fun RemoteScreen(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
+                if (mode == RemoteMode.Screen && !device.isAndroid) {
+                    IconButton(onClick = { showScreenControls = true }, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            painter = painterResource(NectarIcons.Edit),
+                            contentDescription = stringResource(R.string.screen_controls_edit),
+                            modifier = Modifier.size(NectarIconSize.Md),
+                        )
+                    }
+                }
+                if (device.has("input.gamepad")) {
+                    IconButton(onClick = { gamepadOpen = true }) {
+                        Icon(
+                            painter = painterResource(NectarIcons.Gamepad),
+                            contentDescription = stringResource(R.string.gamepad_open),
+                        )
+                    }
+                    Spacer(Modifier.width(4.dp))
+                }
                 Surface(
                     shape = CircleShape,
                     color = if (device.online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
@@ -215,8 +303,15 @@ fun RemoteScreen(
                 ) {}
             }
 
-            // Mode switcher: Touchpad | Air mouse | Presentation | Screen
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            // Mode switcher: Touchpad | Air mouse | Presentation | Screen. A label shrinks
+            // to fit (large fonts, longer languages) before it's cut short.
+            val modeLabelSize = TextAutoSize.StepBased(
+                minFontSize = 9.sp,
+                maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                stepSize = 0.5.sp,
+            )
+            // Another phone or tablet (#651) has the touchpad and keyboard only.
+            if (!device.isAndroid) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 SegmentedButton(
                     selected = mode == RemoteMode.Touchpad,
                     onClick = { mode = RemoteMode.Touchpad },
@@ -228,6 +323,7 @@ fun RemoteScreen(
                         stringResource(R.string.remote_mode_touchpad),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        autoSize = modeLabelSize,
                     )
                 }
                 SegmentedButton(
@@ -241,6 +337,7 @@ fun RemoteScreen(
                         stringResource(R.string.remote_mode_air),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        autoSize = modeLabelSize,
                     )
                 }
                 SegmentedButton(
@@ -254,6 +351,7 @@ fun RemoteScreen(
                         stringResource(R.string.remote_mode_presentation),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        autoSize = modeLabelSize,
                     )
                 }
                 SegmentedButton(
@@ -267,6 +365,7 @@ fun RemoteScreen(
                         stringResource(R.string.remote_mode_screen),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        autoSize = modeLabelSize,
                     )
                 }
             }
@@ -283,7 +382,10 @@ fun RemoteScreen(
                 )
                 access == Core.RemoteAccess.Unsupported -> StatusBanner(
                     title = null,
-                    text = stringResource(R.string.remote_unsupported_text, device.name),
+                    text = stringResource(
+                        if (device.isAndroid) R.string.remote_unsupported_device_text else R.string.remote_unsupported_text,
+                        device.name,
+                    ),
                 )
             }
         }
@@ -313,6 +415,9 @@ fun RemoteScreen(
                     sensitivity = sensitivity,
                     utteranceJoiner = utteranceJoiner,
                     onStatus = onStatus,
+                    canBeTouchpadOnly = landscape,
+                    touchpadOnly = touchpadOnly,
+                    onTouchpadOnly = { touchpadOnlyChosen = it },
                     modifier = Modifier.fillMaxSize(),
                 )
                 RemoteMode.AirMouse -> AirMouseView(
@@ -332,19 +437,73 @@ fun RemoteScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
                 RemoteMode.Screen -> Column(
-                    modifier = Modifier.fillMaxSize(),
+                    // Above the keyboard while it's open: apps are drawn edge to edge
+                    // (Android 15 and later), so it would cover the typing field.
+                    modifier = Modifier.fillMaxSize().imePadding(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    if (!screenFullScreen && canChooseSource) {
+                        OutlinedButton(onClick = { showWindowPicker = true }) {
+                            Text(
+                                sharedWindowTitle.ifEmpty { stringResource(R.string.pc_mirror_choose_source) },
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (showWindowPicker && canChooseSource) {
+                        PcWindowPicker(
+                            device.id,
+                            core,
+                            canShareWindows = canShareWindows,
+                            qualityLabel = pcMirrorQualityLabel(streamResolution, streamFrameRate),
+                            onStreamQuality = { showStreamQuality = true },
+                            onDismiss = { showWindowPicker = false },
+                        ) { window, display, label ->
+                            sourceSelectionTick++
+                            sharedDisplay = display
+                            sharedWindowId = window?.id
+                            sharedWindowTitle = label
+                            showWindowPicker = false
+                        }
+                    }
+                    if (showStreamQuality) {
+                        PcMirrorQualityPicker(
+                            streamResolution,
+                            streamFrameRate,
+                            onDismiss = { showStreamQuality = false },
+                        ) { resolution, frameRate ->
+                            streamResolution = resolution
+                            streamFrameRate = frameRate
+                            showStreamQuality = false
+                        }
+                    }
                     PcMirrorView(
                         pcId = device.id,
+                        window = sharedWindowId,
+                        selectedDisplay = sharedDisplay,
+                        onDisplayChange = { sharedDisplay = it; sharedWindowTitle = "" },
+                        onChooseSource = if (canChooseSource) ({ showWindowPicker = true }) else null,
+                        sourceSelectionTick = sourceSelectionTick,
                         pcName = device.name,
                         core = core,
                         isFullScreen = screenFullScreen,
                         onFullScreenChange = { screenFullScreen = it },
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        touchpadSensitivity = sensitivity,
+                        onStatus = onStatus,
+                        resolution = streamResolution,
+                        frameRate = streamFrameRate,
+                        onStreamQuality = { showStreamQuality = true },
+                        screenControls = screenControls,
+                        modifier = Modifier.weight(1f, fill = false).align(Alignment.CenterHorizontally),
                     )
                     // The touchpad under the screen: watch the PC and move its pointer together.
-                    if (!screenFullScreen) {
+                    // While typing, the room goes to the screen and the field.
+                    val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
+                    if (screenControls.normal.touchpadVisible &&
+                        !screenFullScreen && sharedWindowId == null && failedPc != device.id &&
+                        !WindowInsets.isImeVisible
+                    ) {
                         TouchpadSurface(
                             pcId = device.id,
                             core = core,
@@ -355,6 +514,183 @@ fun RemoteScreen(
                     }
                 }
             }
+        }
+    }
+    if (mode == RemoteMode.Screen && showScreenControls) {
+        ScreenControlsSheet(
+            device = device,
+            controls = screenControls,
+            onChange = {
+                if (core.state.value.device(device.id) != null) {
+                    screenControls = it
+                    ScreenControlsPrefs.set(context, device.id, it)
+                }
+            },
+            onDismiss = { showScreenControls = false },
+        )
+    }
+}
+
+@Composable
+private fun PcWindowPicker(
+    pcId: String,
+    core: Core,
+    canShareWindows: Boolean,
+    qualityLabel: String,
+    onStreamQuality: () -> Unit,
+    onDismiss: () -> Unit,
+    onChoose: (app.nectarlink.core.PcWindow?, Int?, String) -> Unit,
+) {
+    var screens by rememberSaveable(pcId, canShareWindows) { mutableStateOf(true) }
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val compactCards = with(LocalDensity.current) { windowHeight.toDp() < 480.dp }
+    var displays by remember(pcId) { mutableStateOf<List<app.nectarlink.core.PcDisplay>?>(null) }
+    var displaysFailed by remember(pcId) { mutableStateOf(false) }
+    var displayRetry by remember(pcId) { mutableIntStateOf(0) }
+    LaunchedEffect(pcId, screens, displayRetry) {
+        if (screens && displays == null && !displaysFailed) {
+            displays = core.pcDisplays(pcId, wantPreviews = true)
+            displaysFailed = displays == null
+        }
+    }
+    var windows by remember(pcId) { mutableStateOf<List<app.nectarlink.core.PcWindow>?>(null) }
+    var failed by remember(pcId) { mutableStateOf(false) }
+    var windowRetry by remember(pcId) { mutableIntStateOf(0) }
+    LaunchedEffect(pcId, screens, canShareWindows, windowRetry) {
+        if (screens || !canShareWindows || windows != null || failed) return@LaunchedEffect
+        windows = core.pcWindows(pcId)
+        failed = windows == null
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pc_mirror_choose_source)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (canShareWindows) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf(R.string.pc_mirror_entire_screen, R.string.pc_mirror_applications).forEachIndexed { i, label ->
+                        SegmentedButton(
+                            selected = screens == (i == 0),
+                            onClick = { screens = i == 0 },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2),
+                        ) { Text(stringResource(label)) }
+                    }
+                }
+                if (screens) {
+                    val available = displays
+                    if (displaysFailed) {
+                        Text(stringResource(R.string.pc_mirror_displays_error))
+                        TextButton(onClick = {
+                            displaysFailed = false
+                            displayRetry++
+                        }) { Text(stringResource(R.string.action_try_again)) }
+                    } else if (available == null) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    } else {
+                        PcSourceGrid(maxOf(1, available.size)) { index ->
+                            val display = available.getOrNull(index)
+                            val label = if (display != null) {
+                                stringResource(R.string.pc_mirror_screen, index + 1)
+                            } else {
+                                stringResource(
+                                    if (canShareWindows) R.string.pc_mirror_primary_screen else R.string.pc_mirror_entire_screen,
+                                )
+                            }
+                            val detail = display?.let { "${it.width} × ${it.height}" }
+                            PcSourceCard(label, detail, compactCards, onClick = { onChoose(null, display?.id?.toInt(), label) }) {
+                                PcSourcePreview(display?.preview)
+                            }
+                        }
+                    }
+                } else {
+                    val available = windows
+                    when {
+                        failed -> {
+                            Text(stringResource(R.string.pc_mirror_windows_error))
+                            TextButton(onClick = {
+                                failed = false
+                                windowRetry++
+                            }) { Text(stringResource(R.string.action_try_again)) }
+                        }
+                        available == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        available.isEmpty() -> Text(stringResource(R.string.pc_mirror_no_windows))
+                        else -> PcSourceGrid(available.size, key = { available[it].id }) { index ->
+                            val window = available[index]
+                            PcSourceCard(window.title, detail = null, compact = compactCards, onClick = { onChoose(window, null, window.title) }) {
+                                PcSourcePreview(window.preview)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onStreamQuality) { Text(qualityLabel) }
+        },
+    )
+}
+
+@Composable
+private fun PcSourceGrid(count: Int, key: ((Int) -> Any)? = null, item: @Composable (Int) -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(112.dp),
+        modifier = Modifier.heightIn(max = 320.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(count, key = key) { item(it) }
+    }
+}
+
+@Composable
+private fun PcSourceCard(
+    title: String,
+    detail: String?,
+    compact: Boolean,
+    onClick: () -> Unit,
+    preview: @Composable () -> Unit,
+) {
+    val previewSize = if (compact) Modifier.height(44.dp) else Modifier.aspectRatio(1.6f)
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        ) {
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainer) {
+                Box(Modifier.fillMaxWidth().then(previewSize)) { preview() }
+            }
+            Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+// The PC's preview limits: `mirror::MAX_PREVIEW_BYTES`, and thumbnails fit 192 x 120 (`win/browser.rs`).
+private const val PC_SOURCE_PREVIEW_MAX_BYTES = 48 * 1024
+private const val PC_SOURCE_PREVIEW_MAX_WIDTH = 192
+private const val PC_SOURCE_PREVIEW_MAX_HEIGHT = 120
+
+@Composable
+private fun PcSourcePreview(bytes: ByteArray?) {
+    val image = remember(bytes) {
+        if (bytes == null || bytes.size !in 1..PC_SOURCE_PREVIEW_MAX_BYTES) null
+        else {
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth in 1..PC_SOURCE_PREVIEW_MAX_WIDTH && bounds.outHeight in 1..PC_SOURCE_PREVIEW_MAX_HEIGHT) {
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            } else null
+        }
+    }
+    if (image != null) {
+        Image(image, null, Modifier.fillMaxSize())
+    } else {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(R.drawable.ic_widget_pc),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -450,157 +786,74 @@ private fun TouchpadSurface(
 ) {
     var dragging by remember { mutableStateOf(false) }
     var touchPoint by remember { mutableStateOf<Offset?>(null) }
+    val initialGestures = remember(core, pcId) {
+        core.state.value.device(pcId)?.has("input.gestures") == true
+    }
+    val gestures by remember(core, pcId) {
+        core.state
+            .map { it.device(pcId)?.has("input.gestures") == true }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialGestures)
     val primaryColor = MaterialTheme.colorScheme.primary
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
     val touchpadDesc = stringResource(R.string.remote_mode_touchpad)
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(
-            width = if (dragging) 2.dp else 1.dp,
-            color = if (dragging) primaryColor else outlineColor,
-        ),
-        modifier = modifier
-            .semantics { contentDescription = touchpadDesc }
-            .pointerInput(pcId, sensitivity) {
-                val tapSlop = viewConfiguration.touchSlop
-                // Movement in reference-density pixels, so the same physical swipe moves
-                // the PC pointer and scrolls the same amount on every phone's screen.
-                val toReference = TOUCHPAD_REFERENCE_DENSITY / density
-                val tapTimeoutMs = 240L
-                val doubleTapWindowMs = 260L
-                var lastSingleTapTime = 0L
-
-                awaitEachGesture {
-                    val firstDown = awaitFirstDown(requireUnconsumed = false)
-                    val downTime = System.currentTimeMillis()
-                    var maxPointers = 1
-                    var totalMoved = 0f
-                    var scrollAccumX = 0f
-                    var scrollAccumY = 0f
-                    var isDragHold = (downTime - lastSingleTapTime) <= doubleTapWindowMs
-                    var dragStarted = false
-
-                    touchPoint = firstDown.position
-
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val changes = event.changes
-                        var pressedCount = 0
-                        var firstPressed: androidx.compose.ui.input.pointer.PointerInputChange? = null
-                        for (i in 0 until changes.size) {
-                            val c = changes[i]
-                            if (c.pressed) {
-                                if (firstPressed == null) firstPressed = c
-                                pressedCount++
-                            }
-                        }
-                        if (pressedCount == 0 || firstPressed == null) break
-
-                        if (pressedCount > maxPointers) {
-                            maxPointers = pressedCount
-                            if (dragStarted) {
-                                core.remoteButton(pcId, "left", "up", onStatus)
-                                dragStarted = false
-                                dragging = false
-                            }
-                            isDragHold = false
-                        }
-
-                        if (pressedCount == 1 && maxPointers == 1) {
-                            val change = firstPressed
-                            touchPoint = change.position
-                            val delta = change.positionChange()
-                            val dist = hypot(delta.x, delta.y)
-                            totalMoved += dist
-
-                            if (isDragHold && !dragStarted && totalMoved > tapSlop * 0.6f) {
-                                dragStarted = true
-                                dragging = true
-                                core.remoteButton(pcId, "left", "down", onStatus)
-                            }
-
-                            if (dist > 0.2f) {
-                                val scaledDx = delta.x * toReference * sensitivity
-                                val scaledDy = delta.y * toReference * sensitivity
-                                core.remoteMove(pcId, scaledDx, scaledDy)
-                                change.consume()
-                            }
-                        } else if (pressedCount >= 2) {
-                            touchPoint = firstPressed.position
-                            var avgDx = 0f
-                            var avgDy = 0f
-                            for (i in 0 until changes.size) {
-                                val c = changes[i]
-                                if (c.pressed) {
-                                    val d = c.positionChange()
-                                    avgDx += d.x
-                                    avgDy += d.y
-                                    c.consume()
-                                }
-                            }
-                            avgDx /= pressedCount
-                            avgDy /= pressedCount
-                            totalMoved += hypot(avgDx, avgDy)
-
-                            scrollAccumX += avgDx * toReference
-                            scrollAccumY += avgDy * toReference
-                            val stepPx = 18f
-                            if (abs(scrollAccumX) >= stepPx || abs(scrollAccumY) >= stepPx) {
-                                val notchesX = -(scrollAccumX / 48f)
-                                val notchesY = -(scrollAccumY / 36f)
-                                scrollAccumX = 0f
-                                scrollAccumY = 0f
-                                core.remoteScroll(pcId, notchesX, notchesY, fast = true)
-                            }
-                        }
-                    }
-
-                    touchPoint = null
-                    val elapsed = System.currentTimeMillis() - downTime
-                    if (dragStarted) {
-                        core.remoteButton(pcId, "left", "up", onStatus)
-                        dragging = false
-                        lastSingleTapTime = 0L
-                    } else if (elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
-                        if (maxPointers == 1) {
-                            lastSingleTapTime = System.currentTimeMillis()
-                            core.remoteButton(pcId, "left", "click", onStatus)
-                        } else if (maxPointers == 2) {
-                            lastSingleTapTime = 0L
-                            core.remoteButton(pcId, "right", "click", onStatus)
-                        }
-                    } else {
-                        lastSingleTapTime = 0L
-                    }
-                }
-            },
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.fillMaxSize()) {
-            Canvas(Modifier.fillMaxSize()) {
-                touchPoint?.let { pt ->
-                    drawCircle(
-                        color = primaryColor.copy(alpha = 0.22f),
-                        radius = 28.dp.toPx(),
-                        center = pt,
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(
+                width = if (dragging) 2.dp else 1.dp,
+                color = if (dragging) primaryColor else outlineColor,
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .semantics { contentDescription = touchpadDesc }
+                .pointerInput(pcId, sensitivity, gestures) {
+                    touchpadGestures(
+                        pcId = pcId,
+                        core = core,
+                        sensitivity = sensitivity,
+                        onStatus = onStatus,
+                        onTouch = { touchPoint = it },
+                        onDragging = { dragging = it },
+                        gestures = gestures,
                     )
-                    drawCircle(
-                        color = primaryColor.copy(alpha = 0.65f),
-                        radius = 6.dp.toPx(),
-                        center = pt,
-                    )
+                },
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                Canvas(Modifier.fillMaxSize()) {
+                    touchPoint?.let { pt ->
+                        drawCircle(
+                            color = primaryColor.copy(alpha = 0.22f),
+                            radius = 28.dp.toPx(),
+                            center = pt,
+                        )
+                        drawCircle(
+                            color = primaryColor.copy(alpha = 0.65f),
+                            radius = 6.dp.toPx(),
+                            center = pt,
+                        )
+                    }
                 }
+                Text(
+                    stringResource(R.string.remote_touchpad_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                )
             }
-            Text(
-                stringResource(R.string.remote_touchpad_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-            )
         }
+        ScrollWheelStrip(
+            pcId = pcId,
+            core = core,
+            modifier = Modifier.fillMaxHeight().width(34.dp),
+        )
     }
 }
 
@@ -613,6 +866,9 @@ private fun TouchpadView(
     sensitivity: Float,
     utteranceJoiner: UtteranceJoiner,
     onStatus: (Core.RemoteAccess) -> Unit,
+    canBeTouchpadOnly: Boolean,
+    touchpadOnly: Boolean,
+    onTouchpadOnly: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showKeyboard by rememberSaveable { mutableStateOf(false) }
@@ -634,163 +890,209 @@ private fun TouchpadView(
         }
     }
 
-    Column(
-        // Above the keyboard while it's open: apps are drawn edge to edge
-        // (Android 15 and later), so the keyboard would cover the typing field.
-        modifier = modifier.fillMaxWidth().imePadding(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        // While typing, the keyboard leaves too little room for the touchpad,
-        // and the field below must keep its full height.
-        if (!imeVisible) {
-            TouchpadSurface(
-                pcId = pcId,
-                core = core,
-                sensitivity = sensitivity,
-                onStatus = onStatus,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
-        }
-
-        // Mouse buttons + Keyboard toggle row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            FilledTonalButton(
-                onClick = { core.remoteButton(pcId, "left", "click", onStatus) },
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                modifier = Modifier.weight(0.88f).height(46.dp),
-            ) {
-                Text(
-                    stringResource(R.string.remote_left_click),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            OutlinedButton(
-                onClick = { core.remoteButton(pcId, "middle", "click", onStatus) },
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                modifier = Modifier.weight(1.04f).height(46.dp),
-            ) {
-                Text(
-                    stringResource(R.string.remote_middle_click),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            FilledTonalButton(
-                onClick = { core.remoteButton(pcId, "right", "click", onStatus) },
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                modifier = Modifier.weight(0.94f).height(46.dp),
-            ) {
-                Text(
-                    stringResource(R.string.remote_right_click),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Button(
-                onClick = { showKeyboard = !showKeyboard },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                modifier = Modifier.weight(1.26f).height(46.dp),
-            ) {
-                Text(
-                    stringResource(R.string.remote_keyboard),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-
-        // Scroll rather than squeeze the typing field when the keyboard is up.
+    // Above the keyboard while it's open: apps are drawn edge to edge
+    // (Android 15 and later), so the keyboard would cover the typing field.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth().imePadding()) {
+        // While typing, a strip of touchpad stays when there's room for it and the
+        // field, so the pointer can move without closing the keyboard (#52).
+        val padWhileTyping = maxHeight >= ROOM_FOR_PAD_WHILE_TYPING
         Column(
-            modifier = if (imeVisible) Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()) else Modifier,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (touchpadOnly) Modifier.padding(8.dp) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(if (touchpadOnly) 6.dp else 10.dp),
         ) {
-            // Voice typing bar (Dictate button: hold to talk, or tap to start/stop)
-            VoiceTypingBar(
-                pcId = pcId,
-                pcName = pcName,
-                core = core,
-                utteranceJoiner = utteranceJoiner,
-                onStatus = onStatus,
-            )
+            if (!imeVisible) {
+                TouchpadSurface(
+                    pcId = pcId,
+                    core = core,
+                    sensitivity = sensitivity,
+                    onStatus = onStatus,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            }
 
-            // Special keys & modifiers bar (always accessible in Touchpad mode)
-            SpecialKeysBar(
-                activeMods = activeMods,
-                showExtraKeys = showKeyboard,
-                onToggleMod = { mod ->
-                    if (mod in activeMods) activeMods.remove(mod) else activeMods.add(mod)
-                },
-                onKey = { key, forceMods ->
-                    val mods = forceMods ?: activeMods.toList()
-                    core.remoteKey(pcId, key, mods, onStatus)
-                    if (forceMods == null) activeMods.clear()
-                },
-            )
-        }
-
-        // Soft keyboard input row when toggled open
-        if (showKeyboard) {
-            val typePlaceholder = stringResource(R.string.remote_type_placeholder, pcName)
-            OutlinedTextField(
-                value = typed,
-                onValueChange = { next ->
-                    val diff = typingDiff(typed.text, next.text)
-                    if (activeMods.isNotEmpty() && diff.backspaces == 0 && diff.added.length == 1 &&
-                        diff.added[0].isLetterOrDigit()
-                    ) {
-                        // A shortcut (Ctrl+C...), not text: it stays out of the field.
-                        core.remoteKey(pcId, diff.added.lowercase(), activeMods.toList(), onStatus)
-                        activeMods.clear()
-                        return@OutlinedTextField
-                    }
-                    repeat(diff.backspaces) { i ->
-                        core.remoteKey(pcId, "backspace", if (i == 0) activeMods.toList() else emptyList(), onStatus)
-                    }
-                    if (diff.added.isNotEmpty()) core.remoteText(pcId, diff.added, onStatus)
-                    if (diff.backspaces > 0 || diff.added.isNotEmpty()) activeMods.clear()
-                    // The PC's cursor is at the end of what was typed: keep this one there too.
-                    typed = if (next.selection == TextRange(next.text.length)) {
-                        next
-                    } else {
-                        next.copy(selection = TextRange(next.text.length))
-                    }
-                },
-                placeholder = { Text(typePlaceholder) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(
-                    onSend = {
-                        core.remoteKey(pcId, "enter", activeMods.toList(), onStatus)
-                        activeMods.clear()
-                        typed = TextFieldValue("")
+            // Mouse buttons + Keyboard toggle row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FilledTonalButton(
+                    onClick = { core.remoteButton(pcId, "left", "click", onStatus) },
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(0.88f).height(46.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.remote_left_click),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                OutlinedButton(
+                    onClick = { core.remoteButton(pcId, "middle", "click", onStatus) },
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1.04f).height(46.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.remote_middle_click),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                FilledTonalButton(
+                    onClick = { core.remoteButton(pcId, "right", "click", onStatus) },
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(0.94f).height(46.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.remote_right_click),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Button(
+                    onClick = {
+                        // Typing needs the keys and the field, so show them all.
+                        if (touchpadOnly) onTouchpadOnly(false)
+                        showKeyboard = !showKeyboard
                     },
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
-                    // Backspace with nothing typed here still deletes on the PC.
-                    .onPreviewKeyEvent { event ->
-                        if (event.type == KeyEventType.KeyDown && event.key == Key.Backspace && typed.text.isEmpty()) {
-                            core.remoteKey(pcId, "backspace", activeMods.toList(), onStatus)
-                            activeMods.clear()
-                            true
-                        } else {
-                            false
-                        }
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1.26f).height(46.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.remote_keyboard),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (canBeTouchpadOnly) {
+                    OutlinedButton(
+                        onClick = {
+                            if (!touchpadOnly) showKeyboard = false
+                            onTouchpadOnly(!touchpadOnly)
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1.1f).height(46.dp),
+                    ) {
+                        Text(
+                            stringResource(if (touchpadOnly) R.string.remote_more_controls else R.string.remote_touchpad_only),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    .semantics { contentDescription = typePlaceholder },
-            )
+                }
+            }
+
+            if (touchpadOnly) return@Column
+
+            // Scroll rather than squeeze the typing field when the keyboard is up.
+            Column(
+                modifier = if (imeVisible) Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()) else Modifier,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                // Voice typing bar (Dictate button: hold to talk, or tap to start/stop)
+                VoiceTypingBar(
+                    pcId = pcId,
+                    pcName = pcName,
+                    core = core,
+                    utteranceJoiner = utteranceJoiner,
+                    onStatus = onStatus,
+                )
+
+                // Special keys & modifiers bar (always accessible in Touchpad mode)
+                SpecialKeysBar(
+                    activeMods = activeMods,
+                    showExtraKeys = showKeyboard,
+                    onToggleMod = { mod ->
+                        if (mod in activeMods) activeMods.remove(mod) else activeMods.add(mod)
+                    },
+                    onKey = { key, forceMods ->
+                        val mods = forceMods ?: activeMods.toList()
+                        core.remoteKey(pcId, key, mods, onStatus)
+                        if (forceMods == null) activeMods.clear()
+                    },
+                )
+            }
+
+            // Soft keyboard input row when toggled open
+            if (showKeyboard) {
+                val typePlaceholder = stringResource(R.string.remote_type_placeholder, pcName)
+                OutlinedTextField(
+                    value = typed,
+                    onValueChange = { next ->
+                        val diff = typingDiff(typed.text, next.text)
+                        if (activeMods.isNotEmpty() && diff.backspaces == 0 && diff.added.length == 1 &&
+                            diff.added[0].isLetterOrDigit()
+                        ) {
+                            // A shortcut (Ctrl+C...), not text: it stays out of the field.
+                            core.remoteKey(pcId, diff.added.lowercase(), activeMods.toList(), onStatus)
+                            activeMods.clear()
+                            return@OutlinedTextField
+                        }
+                        repeat(diff.backspaces) { i ->
+                            core.remoteKey(pcId, "backspace", if (i == 0) activeMods.toList() else emptyList(), onStatus)
+                        }
+                        if (diff.added.isNotEmpty()) core.remoteText(pcId, diff.added, onStatus)
+                        if (diff.backspaces > 0 || diff.added.isNotEmpty()) activeMods.clear()
+                        // The cursor and selection here are free to move: an edit anywhere
+                        // goes over as Backspaces from the end, then what follows it again.
+                        typed = next
+                    },
+                    placeholder = { Text(typePlaceholder) },
+                    maxLines = 4,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(
+                        onSend = {
+                            core.remoteKey(pcId, "enter", activeMods.toList(), onStatus)
+                            activeMods.clear()
+                            typed = TextFieldValue("")
+                        },
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                        // Backspace with nothing typed here still deletes on the PC.
+                        .onPreviewKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyDown && event.key == Key.Backspace && typed.text.isEmpty()) {
+                                core.remoteKey(pcId, "backspace", activeMods.toList(), onStatus)
+                                activeMods.clear()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        .semantics { contentDescription = typePlaceholder },
+                )
+            }
+
+            // While typing, the strip sits right above the keyboard, under the
+            // field, where both thumbs reach it (#52).
+            if (imeVisible && padWhileTyping) {
+                TouchpadSurface(
+                    pcId = pcId,
+                    core = core,
+                    sensitivity = sensitivity,
+                    onStatus = onStatus,
+                    modifier = Modifier.height(PAD_WHILE_TYPING).fillMaxWidth(),
+                )
+            }
         }
     }
 }
+
+/** The touchpad strip while the keyboard is open. */
+private val PAD_WHILE_TYPING = 96.dp
+
+/**
+ * Height above the keyboard that fits the strip, the buttons, the field and a row
+ * of the keys below them, which scroll to make room.
+ */
+private val ROOM_FOR_PAD_WHILE_TYPING = 280.dp
 
 @Composable
 private fun AirMouseView(
@@ -812,12 +1114,37 @@ private fun AirMouseView(
     val hasGyro = gyroSensor != null
 
     var padHeld by remember { mutableStateOf(false) }
+    var airLocked by remember(pcId) { mutableStateOf(false) }
+    var pausedForGesture by remember { mutableStateOf(false) }
     var aimOffset by remember { mutableStateOf(Offset.Zero) }
     val filter = remember { AirMouseFilter() }
     val currentSensitivity by rememberUpdatedState(sensitivity)
+    val currentAirLocked by rememberUpdatedState(airLocked)
+    val aiming = airMouseAiming(
+        hasGyro = hasGyro,
+        padHeld = padHeld,
+        airLocked = airLocked,
+        pausedForGesture = pausedForGesture,
+    )
+    val currentAiming by rememberUpdatedState(aiming)
 
-    DisposableEffect(padHeld, pcId, hasGyro) {
-        if (!padHeld || gyroSensor == null || sensorManager == null) {
+    // Turn Keep aiming off if the user leaves the app or locks the phone so a
+    // phone in a pocket or on a desk never drifts the PC pointer.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                airLocked = false
+                padHeld = false
+                pausedForGesture = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    DisposableEffect(aiming, pcId, hasGyro) {
+        if (!aiming || gyroSensor == null || sensorManager == null) {
             filter.reset()
             aimOffset = Offset.Zero
             return@DisposableEffect onDispose {}
@@ -826,7 +1153,7 @@ private fun AirMouseView(
         filter.reset()
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                if (!padHeld || event.sensor.type != Sensor.TYPE_GYROSCOPE || event.values.size < 3) return
+                if (!currentAiming || event.sensor.type != Sensor.TYPE_GYROSCOPE || event.values.size < 3) return
                 val (dx, dy) = filter.onSample(
                     wx = event.values[0],
                     wy = event.values[1],
@@ -867,118 +1194,217 @@ private fun AirMouseView(
         val primaryColor = MaterialTheme.colorScheme.primary
         val outlineColor = MaterialTheme.colorScheme.outlineVariant
         val airDesc = stringResource(R.string.remote_mode_air)
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = if (padHeld) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = if (padHeld) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(
-                width = if (padHeld) 2.dp else 1.dp,
-                color = if (padHeld) primaryColor else outlineColor,
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .semantics { contentDescription = airDesc }
-                .pointerInput(pcId, hasGyro) {
-                    val tapSlop = viewConfiguration.touchSlop
-                    val tapTimeoutMs = 240L
+        Row(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = if (aiming) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = if (aiming) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                border = BorderStroke(
+                    width = if (aiming) 2.dp else 1.dp,
+                    color = if (aiming) primaryColor else outlineColor,
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { contentDescription = airDesc }
+                    .pointerInput(pcId, hasGyro) {
+                        val tapSlop = viewConfiguration.touchSlop
+                        val tapTimeoutMs = 240L
+                        val toReference = TOUCHPAD_REFERENCE_DENSITY / density
 
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
-                        val downTime = System.currentTimeMillis()
-                        var maxPointers = 1
-                        var totalMoved = 0f
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            val downTime = System.currentTimeMillis()
+                            var maxPointers = 1
+                            var totalMoved = 0f
+                            // Two fingers dragging scroll, up and down or sideways (#442),
+                            // like on the touchpad; the pointer holds still meanwhile.
+                            var scrolled = false
+                            var twoFingerMoved = 0f
+                            var scrollAccumX = 0f
+                            var scrollAccumY = 0f
 
-                        filter.reset()
-                        aimOffset = Offset.Zero
-                        padHeld = hasGyro
+                            if (!currentAirLocked) {
+                                filter.reset()
+                                aimOffset = Offset.Zero
+                            }
+                            pausedForGesture = false
+                            padHeld = hasGyro
 
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val changes = event.changes
-                            var pressedCount = 0
-                            for (i in 0 until changes.size) {
-                                val c = changes[i]
-                                if (c.pressed) {
-                                    pressedCount++
-                                    val d = c.positionChange()
-                                    totalMoved += hypot(d.x, d.y)
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val changes = event.changes
+                                var pressedCount = 0
+                                var sumDx = 0f
+                                var sumDy = 0f
+                                for (i in 0 until changes.size) {
+                                    val c = changes[i]
+                                    if (c.pressed) {
+                                        pressedCount++
+                                        val d = c.positionChange()
+                                        totalMoved += hypot(d.x, d.y)
+                                        sumDx += d.x
+                                        sumDy += d.y
+                                    }
+                                }
+                                if (pressedCount == 0) break
+                                if (pressedCount > maxPointers) maxPointers = pressedCount
+                                // Aim with one finger only: a second one stills the pointer,
+                                // even when Keep aiming is on.
+                                pausedForGesture = pressedCount >= 2 || scrolled
+                                padHeld = hasGyro && pressedCount == 1 && !scrolled
+
+                                if (pressedCount >= 2) {
+                                    val avgDx = sumDx / pressedCount
+                                    val avgDy = sumDy / pressedCount
+                                    twoFingerMoved += hypot(avgDx, avgDy)
+                                    if (!scrolled && twoFingerMoved > tapSlop) scrolled = true
+                                    if (scrolled) {
+                                        scrollAccumX += avgDx * toReference
+                                        scrollAccumY += avgDy * toReference
+                                        if (abs(scrollAccumX) >= 18f || abs(scrollAccumY) >= 18f) {
+                                            core.remoteScroll(pcId, -(scrollAccumX / 48f), -(scrollAccumY / 36f), fast = true)
+                                            scrollAccumX = 0f
+                                            scrollAccumY = 0f
+                                        }
+                                    }
+                                    for (i in 0 until changes.size) changes[i].consume()
                                 }
                             }
-                            if (pressedCount == 0) break
-                            if (pressedCount > maxPointers) maxPointers = pressedCount
-                        }
 
-                        padHeld = false
-                        filter.reset()
-                        aimOffset = Offset.Zero
+                            padHeld = false
+                            pausedForGesture = false
+                            if (!currentAirLocked) {
+                                filter.reset()
+                                aimOffset = Offset.Zero
+                            }
 
-                        val elapsed = System.currentTimeMillis() - downTime
-                        if (elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
-                            if (maxPointers == 1) {
-                                core.remoteButton(pcId, "left", "click", onStatus)
-                            } else if (maxPointers == 2) {
-                                core.remoteButton(pcId, "right", "click", onStatus)
+                            val elapsed = System.currentTimeMillis() - downTime
+                            if (!scrolled && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
+                                if (maxPointers == 1) {
+                                    core.remoteButton(pcId, "left", "click", onStatus)
+                                } else if (maxPointers == 2) {
+                                    core.remoteButton(pcId, "right", "click", onStatus)
+                                }
                             }
                         }
-                    }
-                },
-        ) {
-            Box(Modifier.fillMaxSize()) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    val ringColor = if (padHeld) primaryColor.copy(alpha = 0.35f) else outlineColor.copy(alpha = 0.5f)
-                    drawCircle(
-                        color = ringColor,
-                        radius = 44.dp.toPx(),
-                        center = center,
-                    )
-                    val dotCenter = Offset(
-                        x = (center.x + aimOffset.x.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.width - 24.dp.toPx()),
-                        y = (center.y + aimOffset.y.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.height - 24.dp.toPx()),
-                    )
-                    drawCircle(
-                        color = if (padHeld) primaryColor else primaryColor.copy(alpha = 0.45f),
-                        radius = if (padHeld) 10.dp.toPx() else 6.dp.toPx(),
-                        center = dotCenter,
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
-                ) {
-                    Text(
-                        text = if (!hasGyro) {
-                            stringResource(R.string.remote_air_no_gyro_title)
-                        } else if (padHeld) {
-                            stringResource(R.string.remote_air_active, pcName)
-                        } else {
-                            stringResource(R.string.remote_air_hold, pcName)
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                Text(
-                    stringResource(R.string.remote_air_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (padHeld) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val ringColor = if (aiming) primaryColor.copy(alpha = 0.35f) else outlineColor.copy(alpha = 0.5f)
+                        drawCircle(
+                            color = ringColor,
+                            radius = 44.dp.toPx(),
+                            center = center,
+                        )
+                        val dotCenter = Offset(
+                            x = (center.x + aimOffset.x.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.width - 24.dp.toPx()),
+                            y = (center.y + aimOffset.y.dp.toPx() * 0.4f).coerceIn(24.dp.toPx(), size.height - 24.dp.toPx()),
+                        )
+                        drawCircle(
+                            color = if (aiming) primaryColor else primaryColor.copy(alpha = 0.45f),
+                            radius = if (aiming) 10.dp.toPx() else 6.dp.toPx(),
+                            center = dotCenter,
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                    ) {
+                        Text(
+                            text = if (!hasGyro) {
+                                stringResource(R.string.remote_air_no_gyro_title)
+                            } else if (aiming) {
+                                stringResource(R.string.remote_air_active, pcName)
+                            } else {
+                                stringResource(R.string.remote_air_hold, pcName)
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+
+                    Text(
+                        stringResource(R.string.remote_air_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (aiming) {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                    )
+                }
+            }
+
+            ScrollWheelStrip(
+                pcId = pcId,
+                core = core,
+                modifier = Modifier.fillMaxHeight().width(34.dp),
+            )
+        }
+
+        // Hands-free toggle right above Left / Right so one hand can aim and click.
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = if (airLocked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = if (airLocked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (airLocked) primaryColor else outlineColor,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = airLocked,
+                    enabled = hasGyro,
+                    role = Role.Switch,
+                    onValueChange = { airLocked = it },
+                ),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.remote_air_keep_aiming),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.remote_air_keep_aiming_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (airLocked) {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Switch(
+                    checked = airLocked,
+                    onCheckedChange = null,
+                    enabled = hasGyro,
                 )
             }
         }
-
         // Left / Right click buttons under the air mouse pad
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1441,19 +1867,19 @@ private fun SpecialKeysBar(
 
         // Navigation & special keys row: 6 equal columns across the full width
         val keys = listOf(
-            Triple("escape", stringResource(R.string.remote_key_esc), stringResource(R.string.remote_key_esc_desc)),
-            Triple("tab", stringResource(R.string.remote_key_tab), stringResource(R.string.remote_key_tab)),
-            Triple("left", "←", stringResource(R.string.remote_key_left_desc)),
-            Triple("up", "↑", stringResource(R.string.remote_key_up_desc)),
-            Triple("down", "↓", stringResource(R.string.remote_key_down_desc)),
-            Triple("right", "→", stringResource(R.string.remote_key_right_desc)),
+            RemoteNavKey("escape", stringResource(R.string.remote_key_esc), null, stringResource(R.string.remote_key_esc_desc)),
+            RemoteNavKey("tab", stringResource(R.string.remote_key_tab), null, stringResource(R.string.remote_key_tab)),
+            RemoteNavKey("left", null, NectarIcons.ArrowLeft, stringResource(R.string.remote_key_left_desc)),
+            RemoteNavKey("up", null, NectarIcons.ArrowUp, stringResource(R.string.remote_key_up_desc)),
+            RemoteNavKey("down", null, NectarIcons.ArrowDown, stringResource(R.string.remote_key_down_desc)),
+            RemoteNavKey("right", null, NectarIcons.ArrowRight, stringResource(R.string.remote_key_right_desc)),
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for ((key, label, a11yLabel) in keys) {
+            for (navKey in keys) {
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.surface,
@@ -1464,16 +1890,24 @@ private fun SpecialKeysBar(
                         .height(36.dp)
                         .semantics(mergeDescendants = true) {
                             role = Role.Button
-                            contentDescription = a11yLabel
+                            contentDescription = navKey.a11yLabel
                         }
-                        .clickable(role = Role.Button) { onKey(key, null) },
+                        .clickable(role = Role.Button) { onKey(navKey.key, null) },
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 2.dp)) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                        )
+                        if (navKey.iconRes != null) {
+                            Icon(
+                                painter = painterResource(navKey.iconRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(NectarIconSize.Sm),
+                            )
+                        } else {
+                            Text(
+                                text = navKey.label.orEmpty(),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -1761,5 +2195,11 @@ private fun PresentationView(
     }
 }
 
+private data class RemoteNavKey(
+    val key: String,
+    val label: String?,
+    val iconRes: Int?,
+    val a11yLabel: String,
+)
+
 /** The screen density (xxhdpi) the touchpad speeds and scroll steps were tuned at. */
-private const val TOUCHPAD_REFERENCE_DENSITY = 2.625f

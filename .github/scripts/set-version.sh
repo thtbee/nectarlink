@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Sets the workspace's version (a nightly's, say 0.1.5-nightly.7) in
+# Sets the workspace's version (a nightly's, say 0.1.5-nightly.7, or a
+# canary's, the last nightly's with +canary.<commit>) in
 # Cargo.toml: the [workspace.package] version and our own crates' entries in
 # [workspace.dependencies], which must match it. Nothing else changes.
 set -euo pipefail
 
 new="${1:?usage: set-version.sh <version>}"
-if ! [[ "${new}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]+)?$ ]]; then
-    echo "error: ${new} is neither a release nor a nightly version" >&2
+if ! [[ "${new}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]+(\+canary\.[0-9a-f]{7,40})?)?$ ]]; then
+    echo "error: ${new} is neither a release, a nightly nor a canary version" >&2
     exit 1
 fi
 manifest="$(dirname "$0")/../../Cargo.toml"
@@ -19,9 +20,29 @@ fi
 [[ "${old}" == "${new}" ]] && exit 0
 # Dots in the old version are matched literally.
 pattern="${old//./\\.}"
-sed -i -e "s/^version = \"${pattern}\"/version = \"${new}\"/" \
+# -i with its suffix attached works in GNU and BSD (macOS) sed alike.
+sed -i.orig -e "s/^version = \"${pattern}\"/version = \"${new}\"/" \
     -e "/path = /s/version = \"${pattern}\"/version = \"${new}\"/" "${manifest}"
+rm -f "${manifest}.orig"
 grep -c "\"${new}\"" "${manifest}" >/dev/null
+# The phone app's version for F-Droid's update checker (android/app/version.properties),
+# which can't run build.gradle.kts: the same version and the code Gradle gives it.
+plain="${new%%+*}"
+IFS=. read -r major minor patch <<<"${plain%%-*}"
+case "${plain}" in
+    *-nightly.*) build="${plain##*-nightly.}" ;;
+    *) build=999 ;;
+esac
+code=$((major * 10000000 + minor * 100000 + patch * 1000 + 10#${build}))
+properties="$(dirname "$0")/../../android/app/version.properties"
+{
+    echo "# The phone app's version, written out for F-Droid's update checker"
+    echo "# (metadata/app.nectarlink.yml), which can't run build.gradle.kts. It follows"
+    echo "# Cargo.toml: .github/scripts/set-version.sh writes both, and the build stops"
+    echo "# when a release's don't match."
+    echo "versionName=${new}"
+    echo "versionCode=${code}"
+} >"${properties}"
 # Our own crates' entries in Cargo.lock follow, so `--locked` builds still
 # pass; no dependency changes version.
 (cd "$(dirname "${manifest}")" && { cargo update --workspace --offline 2>/dev/null || cargo update --workspace; })

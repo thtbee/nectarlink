@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.audiofx.LoudnessEnhancer
+import android.os.Build
 import android.os.Process
 import android.util.Log
 import java.util.concurrent.LinkedBlockingDeque
@@ -17,8 +18,9 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Plays live PCM-16LE audio frames streamed from a paired PC (`pc.audio.relay`)
  * on a low-latency output (`PERFORMANCE_MODE_LOW_LATENCY`), while a
- * dedicated `THREAD_PRIORITY_URGENT_AUDIO` worker maintains a tight ~35–45 ms
- * jitter cushion without ever calling `pause()`/`flush()` mid-stream.
+ * dedicated `THREAD_PRIORITY_URGENT_AUDIO` worker keeps the cushion
+ * [SpeakerCushion] describes, without ever calling `pause()`/`flush()`
+ * mid-stream.
  */
 class PcSpeakerPlayer(
     private val activity: ActivityWindow = ActivityWindow(ACTIVE_WINDOW_MS),
@@ -30,6 +32,10 @@ class PcSpeakerPlayer(
     )
 
     private val queue = LinkedBlockingDeque<AudioChunk>(MAX_QUEUE_CHUNKS)
+
+    /** How much sound may wait to play, in ms (Settings, #321). */
+    @Volatile
+    var bufferMs: Int = 40
     private val workerRunning = AtomicBoolean(false)
     private val watchdogRunning = AtomicBoolean(false)
     @Volatile
@@ -43,8 +49,19 @@ class PcSpeakerPlayer(
     @Volatile
     private var queuedBytes: Int = 0
 
-    fun playFrame(sampleRate: Int, channels: Int, pcm: ByteArray) {
+    /** Sound dropped for piling up, in ms, for the log. */
+    @Volatile
+    private var droppedMs: Long = 0
+
+    @Volatile
+    var activePcId: String? = null
+        private set
+
+    fun playFrame(sampleRate: Int, channels: Int, pcm: ByteArray, pcId: String? = null) {
         if (pcm.isEmpty() || sampleRate <= 0 || channels <= 0) return
+        if (pcId != null) {
+            activePcId = pcId
+        }
         activity.markActive()
         if (!_playing.value) {
             _playing.value = true
@@ -53,15 +70,16 @@ class PcSpeakerPlayer(
 
         val safeRate = sampleRate.coerceIn(8_000, 96_000)
         val safeChannels = if (channels >= 2) 2 else 1
-        val frameBytes = safeChannels * 2
-        // Cap queued backlog at ~40 ms so Wi-Fi bursts never build up latency
-        // and we never need to flush the hardware AudioTrack.
-        val maxQueuedBytes = (safeRate * frameBytes * 40) / 1000
+        // A few buffers at most, so a burst after a Wi-Fi stall is kept but
+        // the delay stays bounded and the AudioTrack never needs a flush.
+        val maxQueuedBytes = SpeakerCushion.mostQueuedBytes(safeRate, safeChannels, bufferMs)
+        val bytesPerMs = SpeakerCushion.bytes(safeRate, safeChannels, 1).coerceAtLeast(1)
 
         synchronized(queue) {
             while (queuedBytes + pcm.size > maxQueuedBytes || queue.size >= MAX_QUEUE_CHUNKS - 1) {
                 val dropped = queue.pollFirst() ?: break
                 queuedBytes = (queuedBytes - dropped.pcm.size).coerceAtLeast(0)
+                droppedMs += dropped.pcm.size / bytesPerMs
             }
             if (queue.offerLast(AudioChunk(safeRate, safeChannels, pcm))) {
                 queuedBytes += pcm.size
@@ -76,7 +94,14 @@ class PcSpeakerPlayer(
         }
     }
 
+    fun stopForPc(pcId: String) {
+        if (activePcId == pcId) {
+            stop()
+        }
+    }
+
     fun stop() {
+        activePcId = null
         activity.reset()
         _playing.value = false
         watchdogThread?.interrupt()
@@ -147,6 +172,12 @@ class PcSpeakerPlayer(
         var currentRate = 0
         var currentChannels = 0
         var needsPrebuffer = true
+        // The track's underruns seen so far, and what the log last said.
+        var underruns = 0
+        var refills = 0
+        var loggedRefills = 0
+        var loggedDroppedMs = 0L
+        var loggedAtNs = System.nanoTime()
 
         try {
             while (true) {
@@ -164,17 +195,25 @@ class PcSpeakerPlayer(
                     currentRate = first.sampleRate
                     currentChannels = first.channels
                     needsPrebuffer = true
+                    underruns = 0
                 }
 
                 val activeTrack = track ?: continue
 
+                val nowUnderruns = runCatching { activeTrack.underrunCount }.getOrDefault(underruns)
+                if (SpeakerCushion.ranDry(underruns, nowUnderruns)) {
+                    // Ran dry (a Wi-Fi stall): playing on at once would run dry
+                    // again at the next small delay, so gather a buffer first.
+                    underruns = nowUnderruns
+                    refills++
+                    needsPrebuffer = true
+                }
+
                 if (needsPrebuffer) {
-                    // Wait up to 8 ms to accumulate a ~10 ms pre-buffer cushion on stream start
-                    // so minor Wi-Fi jitter never causes an initial underrun while keeping latency minimal.
-                    val frameBytes = first.channels * 2
-                    val prebufferTarget = (first.sampleRate * frameBytes * 10) / 1000
+                    val target = SpeakerCushion.refillBytes(first.sampleRate, first.channels, bufferMs)
+                    val most = SpeakerCushion.refillWaitMs(bufferMs)
                     var waitedMs = 0
-                    while (queuedBytes + first.pcm.size < prebufferTarget && waitedMs < 8) {
+                    while (queuedBytes + first.pcm.size < target && waitedMs < most) {
                         Thread.sleep(2)
                         waitedMs += 2
                     }
@@ -194,6 +233,17 @@ class PcSpeakerPlayer(
                 val writeMs = (System.nanoTime() - startedWriteNs) / 1_000_000L
                 if (writeMs > 25L) {
                     Log.d(TAG, "AudioTrack write blocked ${writeMs}ms (queuedBytes=$queuedBytes)")
+                }
+                val now = System.nanoTime()
+                if (now - loggedAtNs >= LOG_EVERY_NS && (refills != loggedRefills || droppedMs != loggedDroppedMs)) {
+                    Log.i(
+                        TAG,
+                        "ran dry ${refills - loggedRefills} times, dropped ${droppedMs - loggedDroppedMs} ms " +
+                            "for piling up (buffer $bufferMs ms)",
+                    )
+                    loggedRefills = refills
+                    loggedDroppedMs = droppedMs
+                    loggedAtNs = now
                 }
             }
         } catch (_: InterruptedException) {
@@ -237,6 +287,13 @@ class PcSpeakerPlayer(
             val attrs = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .apply {
+                    // The PC's own sound must not go back to the PC with the
+                    // phone's sound or a mirror, or it plays twice and can loop.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        setAllowedCapturePolicy(AudioAttributes.ALLOW_CAPTURE_BY_SYSTEM)
+                    }
+                }
                 .build()
             val format = AudioFormat.Builder()
                 .setSampleRate(sampleRate)
@@ -284,5 +341,8 @@ class PcSpeakerPlayer(
         private const val MAX_QUEUE_CHUNKS = 96
         const val ACTIVE_WINDOW_MS = 3_000L
         private const val WATCHDOG_CHECK_INTERVAL_MS = 1_000L
+
+        /** How often, at most, the log says how the sound is doing. */
+        private const val LOG_EVERY_NS = 30_000_000_000L
     }
 }

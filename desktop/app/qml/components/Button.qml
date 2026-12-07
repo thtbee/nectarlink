@@ -9,6 +9,8 @@ FocusScope {
     id: button
     property string text
     property string iconPath
+    // The filled glyph (transport, or a toggle that's on).
+    property bool iconFilled: false
     property string variant: "fill"
     property string size: "md"
     property bool busy: false
@@ -17,19 +19,39 @@ FocusScope {
     readonly property bool small: size === "sm"
     readonly property bool interactive: enabled && !busy
     readonly property color background: {
+        // A destructive choice: filled in the error color, in every look.
+        if (variant === "danger")
+            return mouse.pressed ? Qt.darker(Theme.error, 1.25) : (mouse.containsMouse ? Qt.darker(Theme.error, 1.1) : Theme.error)
+        if (Theme.fluent) {
+            if (variant === "fill")
+                return mouse.pressed ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.80)
+                    : (mouse.containsMouse ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.90) : Theme.primary)
+            if (variant === "text")
+                return mouse.pressed ? Theme.subtleFillTertiary : (mouse.containsMouse ? Theme.subtleFillSecondary : "transparent")
+            return mouse.pressed ? Theme.controlFillPressed : (mouse.containsMouse ? Theme.controlFillHover : Theme.controlFill)
+        }
         if (variant === "fill")
             return Theme.graphite ? Theme.surfaceContent : Theme.primary
         if (variant === "tonal") {
             if (Theme.glass)
                 return Qt.tint(
-                    Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.54),
-                    Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.18 : 0.14)
+                    Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.64),
+                    Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.20 : 0.12)
                 )
             return Theme.secondaryContainer
         }
+        if (variant === "outline" && Theme.glass)
+            return Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.48)
         return "transparent"
     }
     readonly property color foreground: {
+        if (variant === "danger")
+            return Theme.errorContent
+        if (Theme.fluent) {
+            if (variant === "fill")
+                return mouse.pressed ? Qt.rgba(Theme.primaryContent.r, Theme.primaryContent.g, Theme.primaryContent.b, 0.70) : Theme.primaryContent
+            return mouse.pressed ? Theme.surfaceContentVariant : Theme.surfaceContent
+        }
         if (variant === "fill")
             return Theme.graphite ? Theme.surface : Theme.primaryContent
         if (variant === "tonal")
@@ -39,8 +61,8 @@ FocusScope {
         return Theme.surfaceContent
     }
 
-    implicitHeight: small ? 32 : 40
-    implicitWidth: row.implicitWidth + (variant === "text" ? 20 : (small ? 26 : 36))
+    implicitHeight: Theme.fluent ? (small ? 28 : 32) : (small ? 32 : 40)
+    implicitWidth: row.implicitWidth + (variant === "text" ? 20 : (Theme.fluent ? 24 : (small ? 26 : 36)))
     activeFocusOnTab: true
     opacity: enabled ? 1 : 0.38
 
@@ -82,13 +104,23 @@ FocusScope {
         radius: Theme.pill(height)
         color: button.background
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
-        border.width: button.variant === "outline" || (Theme.glass && (button.variant === "tonal" || button.variant === "fill")) ? 1 : 0
-        border.color: button.variant === "outline"
-            ? (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.38)
-                : (Theme.hive ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.42 : 0.38) : Theme.outline))
-            : Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.32)
+        border.width: Theme.fluent ? (button.variant === "text" ? 0 : 1)
+            : (button.variant === "outline" && !Theme.glass ? 1 : 0)
+        border.color: Theme.fluent
+            ? (button.variant === "fill" ? Qt.rgba(1, 1, 1, 0.08) : Theme.controlStroke)
+            : (Theme.hive ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.42 : 0.38) : Theme.outline)
         scale: mouse.pressed && button.interactive ? Theme.pressScale : 1
         Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+        // Glass: optical specular rim + overhead sheen that catches more light on hover/press.
+        GlassRim {
+            visible: Theme.glass && button.variant !== "text" && width > 0 && height > 0
+            radius: body.radius
+            sheen: button.variant === "outline" ? 0.65 : (button.variant === "fill" || button.variant === "danger" ? 0.85 : 1.05)
+            elevated: true
+            strength: !button.interactive ? 0.6 : (mouse.pressed ? 1.45 : (mouse.containsMouse ? 1.30 : 0.95))
+            Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+        }
 
         // Hive: honey catches the light along the top of a filled button.
         Rectangle {
@@ -101,8 +133,21 @@ FocusScope {
             }
         }
 
-        // Hover & Press state layer.
+        // Fluent: the darker hairline along the bottom that makes a control look raised.
         Rectangle {
+            visible: Theme.fluent && button.variant !== "text" && !mouse.pressed
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: parent.radius
+            anchors.rightMargin: parent.radius
+            height: 1
+            color: button.variant === "fill" ? Qt.rgba(0, 0, 0, Theme.dark ? 0.14 : 0.40) : Theme.controlStrokeBottom
+        }
+
+        // Hover & Press state layer (Fluent changes the fill itself).
+        Rectangle {
+            visible: !Theme.fluent
             anchors.fill: parent
             radius: parent.radius
             color: button.foreground
@@ -123,8 +168,9 @@ FocusScope {
             Icon {
                 visible: button.iconPath.length > 0 && !button.busy
                 anchors.verticalCenter: parent.verticalCenter
-                width: button.small ? 16 : 18; height: width
-                path: button.iconPath
+                size: button.small ? Theme.iconXs : Theme.iconSm
+                name: button.iconPath
+                filled: button.iconFilled
                 color: button.foreground
             }
             Txt {
@@ -133,6 +179,7 @@ FocusScope {
                 role: "label"
                 color: button.foreground
                 size: Theme.graphite ? 11 : (button.small ? 13 : 14)
+                weight: Theme.fluent ? 400 : (Theme.graphite ? Theme.labelStyle.weight : Theme.typography.label.weight)
                 font.underline: Theme.graphite && button.variant === "text"
                 maximumLineCount: 1
                 elide: Text.ElideRight
@@ -156,7 +203,7 @@ FocusScope {
         anchors.fill: parent
         enabled: button.interactive
         hoverEnabled: true
-        cursorShape: button.interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: button.interactive ? Theme.controlCursor : Qt.ArrowCursor
         onClicked: button.clicked()
     }
 }

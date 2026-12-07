@@ -10,17 +10,24 @@ import android.companion.CompanionDeviceManager
 import android.content.Context
 import android.content.IntentSender
 import android.os.Build
+import android.os.ParcelUuid
 import java.util.concurrent.Executor
 
 /**
  * Companion Device Manager (CDM) integration for waking NectarLink when a
- * paired PC's BLE proximity beacon (`NCTR\x01` + 8-byte device ID prefix) is
- * nearby, and granting OS-level background execution / foreground-service start
- * exemptions while associated.
+ * paired PC's Bluetooth beacon is nearby, and granting OS-level background
+ * execution / foreground-service start exemptions while associated.
+ *
+ * A PC's beacon (`nectarlink_core::beacon`) carries `NCTR\x02` and a tag that
+ * changes every 15 minutes, which only its paired phones can work out (the
+ * core gives the frames, `Core.peerBeaconFrames`). PCs before this version
+ * broadcast `NCTR\x01` and the first 8 bytes of their device ID; that filter
+ * stays, for them only, for one release.
  */
 object PcCompanion {
     const val MANUFACTURER_ID: Int = 0xFFFF
 
+    /** The older beacon's header (PCs before rotating beacons). */
     val BEACON_MAGIC: ByteArray = byteArrayOf(
         'N'.code.toByte(),
         'C'.code.toByte(),
@@ -55,8 +62,7 @@ object PcCompanion {
     }
 
     /**
-     * Builds the manufacturer-specific BLE beacon payload a PC broadcasts
-     * (`desktop/app/src/win/ble_beacon.rs`): the 5-byte `NCTR\x01` magic followed
+     * The beacon an older PC broadcasts: the 5-byte `NCTR\x01` magic followed
      * by the first 8 bytes of the PC's 32-byte device ID (13 bytes in all), or
      * just the magic when [deviceId] isn't a valid device ID.
      */
@@ -75,6 +81,34 @@ object PcCompanion {
      */
     fun buildBeaconMask(hasDeviceId: Boolean): ByteArray =
         ByteArray(if (hasDeviceId) 13 else 5) { 0xFF.toByte() }
+
+    /**
+     * What to look for when setting up a PC, as (data, mask) pairs: the
+     * rotating frames its secret gives ([rotating], from the core), or, for a
+     * PC that never gave one (an older version), its old fixed beacon.
+     */
+    fun associationFilters(rotating: List<ByteArray>, deviceId: String?): List<Pair<ByteArray, ByteArray>> {
+        val frames = rotating.filter { it.size == 13 }
+        if (frames.isNotEmpty()) return frames.map { it to buildBeaconMask(hasDeviceId = true) }
+        val legacy = buildBeaconPayload(deviceId)
+        return listOf(legacy to buildBeaconMask(legacy.size == 13))
+    }
+
+    /**
+     * The service UUIDs a macOS PC's beacon may carry around now ([uuids],
+     * from the core; empty for other PCs), since a Mac can't put
+     * manufacturer data in an advert. Malformed ones are left out.
+     */
+    fun associationUuids(uuids: List<String>): List<java.util.UUID> =
+        uuids.mapNotNull { runCatching { java.util.UUID.fromString(it.trim()) }.getOrNull() }.distinct()
+
+    /**
+     * Whether this phone asks its PCs for their beacon: once "Wake when PC is
+     * nearby" is set up ([associated]), and while it's being set up (until
+     * [setupUntilMs], elapsed realtime), since Android looks for the beacon then.
+     */
+    fun wantsBeacon(associated: Boolean, setupUntilMs: Long, nowMs: Long): Boolean =
+        associated || nowMs < setupUntilMs
 
     fun isAssociated(context: Context): Boolean = runCatching {
         val cdm = context.getSystemService(CompanionDeviceManager::class.java) ?: return false
@@ -110,10 +144,40 @@ object PcCompanion {
         }
     }
 
+    /** Removes CompanionDeviceManager associations for a removed PC (or all when no PCs remain paired). */
+    fun disassociateForRemovedPc(context: Context, pcName: String?, noDevicesRemaining: Boolean) {
+        runCatching {
+            val cdm = context.getSystemService(CompanionDeviceManager::class.java) ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                for (info in cdm.myAssociations) {
+                    val matchesName = !pcName.isNullOrBlank() && info.displayName?.toString() == pcName
+                    if (noDevicesRemaining || matchesName) {
+                        val addr = info.deviceMacAddress?.toString()
+                        if (!addr.isNullOrBlank()) {
+                            @Suppress("DEPRECATION")
+                            runCatching { cdm.stopObservingDevicePresence(addr) }
+                        }
+                        runCatching { cdm.disassociate(info.id) }
+                    }
+                }
+            } else if (noDevicesRemaining) {
+                @Suppress("DEPRECATION")
+                for (addr in cdm.associations) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        runCatching { cdm.stopObservingDevicePresence(addr) }
+                    }
+                    runCatching { cdm.disassociate(addr) }
+                }
+            }
+        }
+    }
+
     fun requestAssociation(
         activity: Activity,
         pcName: String,
         pcDeviceId: String? = null,
+        beaconFrames: List<ByteArray> = emptyList(),
+        beaconUuids: List<String> = emptyList(),
         onResult: (Boolean) -> Unit = {},
         onLauncherFallback: (IntentSender) -> Unit,
     ) {
@@ -122,17 +186,19 @@ object PcCompanion {
                 onResult(false)
                 return
             }
-            val payload = buildBeaconPayload(pcDeviceId)
-            val mask = buildBeaconMask(payload.size == 13)
-            val scanFilter = ScanFilter.Builder()
-                .setManufacturerData(MANUFACTURER_ID, payload, mask)
-                .build()
-            val leFilter = BluetoothLeDeviceFilter.Builder()
-                .setScanFilter(scanFilter)
-                .build()
-            val requestBuilder = AssociationRequest.Builder()
-                .addDeviceFilter(leFilter)
-                .setSingleDevice(false)
+            val requestBuilder = AssociationRequest.Builder().setSingleDevice(false)
+            // Any of them: the windows either side of now cover clocks a few minutes apart.
+            for ((payload, mask) in associationFilters(beaconFrames, pcDeviceId)) {
+                val scanFilter = ScanFilter.Builder()
+                    .setManufacturerData(MANUFACTURER_ID, payload, mask)
+                    .build()
+                requestBuilder.addDeviceFilter(BluetoothLeDeviceFilter.Builder().setScanFilter(scanFilter).build())
+            }
+            // A Mac's beacon is a rotating service UUID instead (#862).
+            for (uuid in associationUuids(beaconUuids)) {
+                val scanFilter = ScanFilter.Builder().setServiceUuid(ParcelUuid(uuid)).build()
+                requestBuilder.addDeviceFilter(BluetoothLeDeviceFilter.Builder().setScanFilter(scanFilter).build())
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && pcName.isNotBlank()) {
                 runCatching { requestBuilder.setDisplayName(pcName) }
             }

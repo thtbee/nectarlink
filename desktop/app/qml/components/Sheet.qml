@@ -32,6 +32,14 @@ Item {
         }
     }
 
+    MouseArea {
+        anchors.fill: parent
+        enabled: sheet.opened
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: true
+        onWheel: (wheel) => wheel.accepted = true
+    }
+
     Rectangle {
         id: scrim
         anchors.fill: parent
@@ -49,14 +57,36 @@ Item {
         }
     }
 
+    // Glass: outer 1 px dark contact keyline around the floating modal sheet.
+    Rectangle {
+        visible: Theme.glass
+        anchors.centerIn: card
+        width: card.width + 2
+        height: card.height + 2
+        radius: card.radius + 1
+        color: "transparent"
+        border.width: 1
+        border.color: Theme.dark ? Qt.rgba(0, 0, 0, 0.46) : Qt.rgba(0, 0, 0, 0.12)
+        opacity: card.opacity
+        scale: card.scale
+    }
+
     Rectangle {
         id: card
+        objectName: "sheetCard"
+        readonly property real pad: 24
+        // Keep room inside the Flickable's clip around `body` so a button's
+        // Hive halo (4 px), Graphite shadow (3 px) or focus ring (3 px) on
+        // the right or bottom edge isn't sliced off.
+        readonly property real bleed: 8
         anchors.centerIn: parent
         width: Math.min(sheet.cardWidth, parent.width - 48)
-        height: Math.min(body.childrenRect.height + 48, parent.height - 48)
+        height: Math.min(body.childrenRect.height + pad * 2, parent.height - 48)
         radius: Theme.radiusXl
-        color: Theme.surface
-        border.width: 1
+        color: Theme.glass
+            ? Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, Theme.amoled ? 0.86 : (Theme.dark ? 0.82 : 0.90))
+            : Theme.surface
+        border.width: Theme.glass ? 0 : 1
         border.color: Theme.outlineVariant
         opacity: sheet.opened ? 1 : 0
         scale: sheet.opened || Theme.reduceMotion ? 1 : 0.95
@@ -64,17 +94,30 @@ Item {
         Behavior on scale { enabled: !Theme.reduceMotion; SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard } }
         clip: true
 
+        GlassRim {
+            radius: card.radius
+            strength: 1.15
+            sheen: 0.9
+            elevated: false
+        }
+
+        ScrollRail { flick: sheetFlick }
         Flickable {
+            id: sheetFlick
+            objectName: "sheetFlick"
             anchors.fill: parent
-            anchors.margins: 24
+            anchors.margins: card.pad - card.bleed
             contentWidth: width
-            contentHeight: body.childrenRect.height
+            contentHeight: body.childrenRect.height + card.bleed * 2
             interactive: contentHeight > height
             boundsBehavior: Flickable.StopAtBounds
             clip: true
             Item {
                 id: body
-                width: parent.width
+                objectName: "sheetBody"
+                x: card.bleed
+                y: card.bleed
+                width: Math.max(0, sheetFlick.width - card.bleed * 2)
                 height: childrenRect.height
             }
         }

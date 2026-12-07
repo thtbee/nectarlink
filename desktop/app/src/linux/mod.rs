@@ -8,21 +8,31 @@ pub mod audio;
 pub mod audio_out;
 pub mod autostart;
 pub mod ble_beacon;
+pub mod bluetooth_link;
 pub mod browser;
 pub mod bt_hfp;
 pub mod clipboard;
+pub mod data_control;
 pub mod doctor;
 pub mod elevated;
+#[cfg(linux_gst_nvenc)]
+pub(crate) mod gst_nvenc;
 pub mod h264;
 pub mod http;
 pub mod icon;
 pub mod image;
 pub mod input;
+pub mod island_aware;
 pub mod jumplist;
 pub mod keymap;
 pub mod media_sessions;
+pub mod media_tray;
 pub mod mp4;
 pub mod net;
+pub mod phone_unlock;
+pub mod radios;
+pub(crate) mod screen_portal;
+pub mod share;
 pub mod share_target;
 pub mod shell;
 pub mod shortcut;
@@ -267,6 +277,23 @@ pub(crate) fn parse_system_dark_sources(
     true
 }
 
+/// Whether logind says this session is locked. False where it can't say.
+pub fn session_locked() -> bool {
+    non_tokio(|| {
+        let locked = || -> zbus::Result<bool> {
+            let conn = zbus::blocking::Connection::system()?;
+            let session = zbus::blocking::Proxy::new(
+                &conn,
+                "org.freedesktop.login1",
+                "/org/freedesktop/login1/session/auto",
+                "org.freedesktop.login1.Session",
+            )?;
+            session.get_property("LockedHint")
+        };
+        locked().unwrap_or(false)
+    })
+}
+
 /// Runs `f` outside any active Tokio runtime context so `zbus::blocking` calls
 /// (which use `zbus`'s internal Tokio `Runtime::block_on` when compiled with
 /// the `tokio` feature) never panic with "Cannot start a runtime from within a
@@ -393,6 +420,11 @@ fn read_portal_appearance_u32(key: &str) -> Option<u32> {
 }
 
 /// Whether the desktop prefers a dark color scheme.
+/// No system accent to follow here: the Fluent theme uses its own blue.
+pub fn accent_colors() -> Option<([u8; 3], [u8; 3])> {
+    None
+}
+
 pub fn system_dark() -> bool {
     // XDG Desktop Portal `color-scheme`: 1 = prefer dark, 2 = prefer light, 0 = no preference.
     match read_portal_appearance_u32("color-scheme") {

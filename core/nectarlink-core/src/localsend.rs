@@ -11,7 +11,7 @@
 //!   discovers and sends files to LocalSend peers on the network.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     fs,
     io::ErrorKind,
     net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4},
@@ -79,8 +79,46 @@ const MAX_HEADER_BYTES: usize = 64 * 1024;
 const MAX_JSON_BODY_BYTES: usize = 4 * 1024 * 1024;
 /// An accepted upload session with no upload for this long is dropped.
 const SESSION_IDLE: Duration = Duration::from_secs(30 * 60);
+/// How often an accepted session checks whether it has gone idle.
+const SESSION_IDLE_CHECK: Duration = Duration::from_secs(60);
 /// Connections served at once; more wait in the OS backlog.
 const MAX_CONNECTIONS: usize = 64;
+/// Connections one address may have open at once, so one host can't take every slot.
+const MAX_CONNECTIONS_PER_SOURCE: usize = 16;
+/// The whole request head, and a JSON body, must arrive within this, however
+/// slowly the bytes trickle in.
+const REQUEST_DEADLINE: Duration = Duration::from_secs(60);
+/// Transfers waiting for the user's answer, from one address and in all.
+const MAX_PENDING_APPROVALS_PER_SOURCE: usize = 2;
+const MAX_PENDING_APPROVALS: usize = 16;
+/// Peers listed at most, and at most from one address; the ones seen least
+/// recently make room.
+const MAX_PEERS: usize = 256;
+const MAX_PEERS_PER_SOURCE: usize = 8;
+/// Longest alias, model and device type kept for a peer, in characters.
+const MAX_PEER_TEXT: usize = 128;
+/// How often LocalSend broadcasts a UDP multicast announcement while active
+/// (screen on), and while the screen is off on mobile (`Node::set_screen_interactive`).
+const ANNOUNCE_INTERVAL: Duration = Duration::from_secs(10);
+const ANNOUNCE_SCREEN_OFF: Duration = Duration::from_secs(300);
+
+fn announce_interval(screen_interactive: bool) -> Duration {
+    if screen_interactive { ANNOUNCE_INTERVAL } else { ANNOUNCE_SCREEN_OFF }
+}
+
+/// Register callbacks to announcing peers in flight at once; announces beyond that get none.
+const MAX_REGISTER_CALLBACKS: usize = 8;
+/// Lowest port a LocalSend register callback will connect to.
+const MIN_CALLBACK_PORT: u16 = 1024;
+/// Link-local metadata address, never contacted by a multicast callback.
+const LINK_LOCAL_METADATA_V4: Ipv4Addr = Ipv4Addr::new(169, 254, 169, 254);
+/// Minimum time between register callbacks to the same `(ip, port)`.
+const REGISTER_CALLBACK_COOLDOWN: Duration = Duration::from_secs(3);
+/// Sliding window and ceiling for all register callbacks combined.
+const REGISTER_CALLBACK_WINDOW: Duration = Duration::from_secs(10);
+const MAX_REGISTER_CALLBACKS_PER_WINDOW: usize = 16;
+/// Most callback destinations tracked at once; expired and oldest entries make room.
+const MAX_CALLBACK_TRACKED: usize = 256;
 
 /// A LocalSend device discovered on the local network.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -240,6 +278,8 @@ struct UploadSession {
     transfer: Transfer,
     peer_name: String,
     staging_dir: PathBuf,
+    /// Where the session's files are saved, as it was when the session began.
+    downloads_dir: PathBuf,
     files: Vec<IncomingFileSpec>,
     folder_roots: HashMap<String, PathBuf>,
     saved_items: Vec<PathBuf>,
@@ -247,13 +287,113 @@ struct UploadSession {
     last_progress: Instant,
     /// The last upload request or progress, for expiring idle sessions.
     last_activity: Instant,
-    /// The sender's address; only it may cancel the session.
+    /// The sender's address; only it may upload to or cancel the session.
     peer_ip: std::net::IpAddr,
+}
+
+enum UploadLookup {
+    NotFound,
+    Forbidden,
+    Found(usize, PathBuf, u64, Option<String>, CancellationToken, String),
+}
+
+/// Compares two upload tokens in time that doesn't depend on where they differ.
+fn tokens_match(expected: &str, given: &str) -> bool {
+    let (a, b) = (expected.as_bytes(), given.as_bytes());
+    let mut diff = a.len() ^ b.len();
+    for i in 0..a.len().max(b.len()) {
+        diff |= usize::from(a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0));
+    }
+    diff == 0
+}
+
+impl UploadSession {
+    fn is_from_sender(&self, ip: IpAddr) -> bool {
+        self.peer_ip == ip.to_canonical()
+    }
+
+    fn claim_upload(&mut self, sender_ip: IpAddr, file_id: &str, token: &str) -> UploadLookup {
+        if !self.is_from_sender(sender_ip) {
+            return UploadLookup::Forbidden;
+        }
+        let cancel = self.cancel.clone();
+        let transfer_id = self.transfer.id.clone();
+        match self.files.iter_mut().enumerate().find(|(_, f)| f.file_id == file_id) {
+            None => UploadLookup::NotFound,
+            // Two uploads of one file at once would write the same part file.
+            Some((_, spec)) if !tokens_match(&spec.token, token) || spec.uploaded || spec.uploading => {
+                UploadLookup::Forbidden
+            }
+            Some((idx, spec)) => {
+                self.last_activity = Instant::now();
+                spec.uploading = true;
+                UploadLookup::Found(
+                    idx,
+                    spec.part_path.clone(),
+                    spec.size,
+                    spec.sha256.clone(),
+                    cancel,
+                    transfer_id,
+                )
+            }
+        }
+    }
+}
+
+/// A listed peer, and when it was last heard from.
+#[derive(Debug, Clone)]
+struct KnownPeer {
+    peer: LocalSendPeer,
+    seen: Instant,
+}
+
+/// How many of something each address has open at once (connections, prompts).
+#[derive(Debug, Default)]
+struct SourceLimit {
+    counts: Mutex<HashMap<IpAddr, usize>>,
+}
+
+impl SourceLimit {
+    /// One more for `ip`, unless it already has `per_source` or all have `total`.
+    fn try_take(self: &Arc<Self>, ip: IpAddr, per_source: usize, total: usize) -> Option<SourceSlot> {
+        let mut counts = self.counts.lock().unwrap_or_else(|e| e.into_inner());
+        let all: usize = counts.values().sum();
+        let mine = counts.get(&ip).copied().unwrap_or(0);
+        if mine >= per_source || all >= total {
+            return None;
+        }
+        counts.insert(ip, mine + 1);
+        Some(SourceSlot { limit: self.clone(), ip })
+    }
+}
+
+/// One taken from a [`SourceLimit`], given back when dropped.
+struct SourceSlot {
+    limit: Arc<SourceLimit>,
+    ip: IpAddr,
+}
+
+impl Drop for SourceSlot {
+    fn drop(&mut self) {
+        let mut counts = self.limit.counts.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(count) = counts.get_mut(&self.ip) {
+            *count = count.saturating_sub(1);
+            if *count == 0 {
+                counts.remove(&self.ip);
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum AnnounceWake {
+    Now,
+    Reschedule,
 }
 
 struct RunningState {
     cancel: CancellationToken,
-    announce_tx: tokio::sync::mpsc::UnboundedSender<()>,
+    announce_tx: tokio::sync::mpsc::UnboundedSender<AnnounceWake>,
 }
 
 /// Manages LocalSend discovery, server, and active upload sessions for a [`Node`](crate::Node).
@@ -267,10 +407,106 @@ pub(crate) struct LocalSendState {
     identity: LocalSendIdentity,
     server_tls: Arc<ServerConfig>,
     client_tls: Arc<ClientConfig>,
-    peers: Mutex<HashMap<DeviceId, LocalSendPeer>>,
+    peers: Mutex<HashMap<DeviceId, KnownPeer>>,
     running: Mutex<Option<RunningState>>,
     pending_approvals: Mutex<HashMap<String, oneshot::Sender<bool>>>,
+    /// Who has transfers waiting for the user's answer.
+    approval_sources: Arc<SourceLimit>,
+    register_callbacks: Arc<tokio::sync::Semaphore>,
+    callback_limiter: Mutex<RegisterCallbackLimiter>,
     sessions: Mutex<HashMap<String, Arc<Mutex<UploadSession>>>>,
+}
+
+#[derive(Debug, Default)]
+struct RegisterCallbackLimiter {
+    recent_targets: HashMap<(IpAddr, u16), Instant>,
+    recent_calls: VecDeque<Instant>,
+}
+
+impl RegisterCallbackLimiter {
+    fn try_allow(&mut self, ip: IpAddr, port: u16, now: Instant) -> bool {
+        while self
+            .recent_calls
+            .front()
+            .is_some_and(|t| now.saturating_duration_since(*t) >= REGISTER_CALLBACK_WINDOW)
+        {
+            self.recent_calls.pop_front();
+        }
+        if self.recent_calls.len() >= MAX_REGISTER_CALLBACKS_PER_WINDOW {
+            return false;
+        }
+        let key = (ip.to_canonical(), port);
+        if self
+            .recent_targets
+            .get(&key)
+            .is_some_and(|last| now.saturating_duration_since(*last) < REGISTER_CALLBACK_COOLDOWN)
+        {
+            return false;
+        }
+        if !self.recent_targets.contains_key(&key) && self.recent_targets.len() >= MAX_CALLBACK_TRACKED {
+            self.recent_targets
+                .retain(|_, last| now.saturating_duration_since(*last) < REGISTER_CALLBACK_COOLDOWN);
+            if self.recent_targets.len() >= MAX_CALLBACK_TRACKED
+                && let Some(oldest) =
+                    self.recent_targets.iter().min_by_key(|(_, last)| **last).map(|(k, _)| *k)
+            {
+                self.recent_targets.remove(&oldest);
+            }
+        }
+        self.recent_targets.insert(key, now);
+        self.recent_calls.push_back(now);
+        true
+    }
+
+    fn clear(&mut self) {
+        self.recent_targets.clear();
+        self.recent_calls.clear();
+    }
+}
+
+/// Whether a multicast announce from `ip` asking for callbacks on `port`
+/// points to a local peer we should contact.
+fn is_allowed_callback_target(ip: IpAddr, port: u16, own_nets: &[netdev::ipnet::IpNet]) -> bool {
+    if port < MIN_CALLBACK_PORT {
+        return false;
+    }
+    let ip = ip.to_canonical();
+    match ip {
+        IpAddr::V4(v4) => {
+            if v4.is_loopback()
+                || v4.is_unspecified()
+                || v4.is_multicast()
+                || v4.is_broadcast()
+                || v4 == LINK_LOCAL_METADATA_V4
+            {
+                return false;
+            }
+        }
+        IpAddr::V6(v6) => {
+            if v6.is_loopback() || v6.is_unspecified() || v6.is_multicast() {
+                return false;
+            }
+        }
+    }
+    if own_nets.is_empty() {
+        return match ip {
+            IpAddr::V4(v4) => v4.is_private(),
+            IpAddr::V6(v6) => v6.is_unicast_link_local() || v6.is_unique_local(),
+        };
+    }
+    own_nets.iter().any(|net| match (net, ip) {
+        (netdev::ipnet::IpNet::V4(n), IpAddr::V4(v4)) => {
+            let min_prefix = if n.addr().is_private() { 8 } else { 16 };
+            !n.addr().is_loopback()
+                && n.prefix_len() >= min_prefix
+                && n.contains(&v4)
+                && (n.prefix_len() >= 31 || (v4 != n.network() && v4 != n.broadcast()))
+        }
+        (netdev::ipnet::IpNet::V6(n), IpAddr::V6(v6)) => {
+            !n.addr().is_loopback() && n.prefix_len() >= 48 && n.contains(&v6)
+        }
+        _ => false,
+    })
 }
 
 impl std::fmt::Debug for LocalSendState {
@@ -330,6 +566,9 @@ impl LocalSendState {
             peers: Mutex::new(HashMap::new()),
             running: Mutex::new(None),
             pending_approvals: Mutex::new(HashMap::new()),
+            approval_sources: Arc::default(),
+            register_callbacks: Arc::new(tokio::sync::Semaphore::new(MAX_REGISTER_CALLBACKS)),
+            callback_limiter: Mutex::new(RegisterCallbackLimiter::default()),
             sessions: Mutex::new(HashMap::new()),
         })
     }
@@ -372,7 +611,7 @@ impl LocalSendState {
 
     pub fn peers(&self) -> Vec<LocalSendPeer> {
         let mut list: Vec<LocalSendPeer> =
-            self.peers.lock().unwrap_or_else(|e| e.into_inner()).values().cloned().collect();
+            self.peers.lock().unwrap_or_else(|e| e.into_inner()).values().map(|k| k.peer.clone()).collect();
         list.sort_by(|a, b| {
             a.alias.cmp(&b.alias).then_with(|| a.ip.cmp(&b.ip)).then_with(|| a.port.cmp(&b.port))
         });
@@ -380,7 +619,7 @@ impl LocalSendState {
     }
 
     pub fn peer(&self, id: &DeviceId) -> Option<LocalSendPeer> {
-        self.peers.lock().unwrap_or_else(|e| e.into_inner()).get(id).cloned()
+        self.peers.lock().unwrap_or_else(|e| e.into_inner()).get(id).map(|k| k.peer.clone())
     }
 
     pub fn has_peer(&self, id: &DeviceId) -> bool {
@@ -388,19 +627,33 @@ impl LocalSendState {
     }
 
     pub fn peer_name(&self, id: &DeviceId) -> Option<String> {
-        self.peers.lock().unwrap_or_else(|e| e.into_inner()).get(id).map(|p| p.alias.clone())
+        self.peers.lock().unwrap_or_else(|e| e.into_inner()).get(id).map(|k| k.peer.alias.clone())
     }
 
     pub fn upsert_peer(&self, shared: &Shared, peer: LocalSendPeer) -> bool {
-        if peer.fingerprint == self.identity.fingerprint {
+        if peer.fingerprint == self.identity.fingerprint || peer.fingerprint.chars().count() > MAX_PEER_TEXT {
             return false;
         }
+        let peer = peer.bounded();
         let changed = {
             let mut map = self.peers.lock().unwrap_or_else(|e| e.into_inner());
-            if downgrades(map.get(&peer.id), &peer) {
+            if downgrades(map.get(&peer.id).map(|k| &k.peer), &peer) {
                 return false;
             }
-            map.insert(peer.id, peer.clone()).as_ref() != Some(&peer)
+            let now = Instant::now();
+            match map.get_mut(&peer.id) {
+                Some(known) => {
+                    known.seen = now;
+                    let changed = known.peer != peer;
+                    known.peer = peer;
+                    changed
+                }
+                None => {
+                    make_room_for_peer(&mut map, &peer.ip);
+                    map.insert(peer.id, KnownPeer { peer, seen: now });
+                    true
+                }
+            }
         };
         if changed {
             shared.emit(NodeEvent::LocalSendChanged);
@@ -424,7 +677,7 @@ impl LocalSendState {
         // Called from apps' UI threads too, outside the runtime.
         let _runtime = shared.runtime.enter();
         if let Some(running) = self.running.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-            let _ = running.announce_tx.send(());
+            let _ = running.announce_tx.send(AnnounceWake::Now);
         }
         let weak = Arc::downgrade(shared);
         let port = self.configured_port;
@@ -447,7 +700,7 @@ impl LocalSendState {
             return;
         }
         let cancel = shared.cancel.child_token();
-        let (announce_tx, mut announce_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+        let (announce_tx, mut announce_rx) = tokio::sync::mpsc::unbounded_channel::<AnnounceWake>();
         let configured_port = self.configured_port;
 
         // Bind TCP listener synchronously via std::net::TcpListener or inside tokio task.
@@ -483,6 +736,7 @@ impl LocalSendState {
             tokio::spawn(async move {
                 let Ok(listener) = TcpListener::from_std(std_listener) else { return };
                 let slots = Arc::new(tokio::sync::Semaphore::new(MAX_CONNECTIONS));
+                let sources = Arc::new(SourceLimit::default());
                 loop {
                     let slot = tokio::select! {
                         _ = tcp_cancel.cancelled() => return,
@@ -496,10 +750,21 @@ impl LocalSendState {
                         res = listener.accept() => res,
                     };
                     let Ok((stream, remote_addr)) = accepted else { continue };
+                    // Closed at once: this address already has its share of the slots.
+                    // This computer itself (other LocalSend apps, our own probes) isn't limited.
+                    let per_source = if remote_addr.ip().is_loopback() {
+                        MAX_CONNECTIONS
+                    } else {
+                        MAX_CONNECTIONS_PER_SOURCE
+                    };
+                    let Some(source) = sources.try_take(remote_addr.ip(), per_source, MAX_CONNECTIONS) else {
+                        continue;
+                    };
                     let Some(shared) = weak.upgrade() else { return };
                     let conn_cancel = tcp_cancel.child_token();
                     tokio::spawn(async move {
                         handle_incoming_connection(shared, stream, remote_addr, conn_cancel).await;
+                        drop(source);
                         drop(slot);
                     });
                 }
@@ -551,18 +816,26 @@ impl LocalSendState {
             }
 
             let mut buf = vec![0u8; 8192];
-            let mut ticker = tokio::time::interval(Duration::from_secs(10));
-            ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            let initial_cadence =
+                weak.upgrade().map_or(ANNOUNCE_INTERVAL, |s| announce_interval(s.screen_interactive()));
+            let next_announce = tokio::time::sleep(initial_cadence);
+            tokio::pin!(next_announce);
             loop {
                 tokio::select! {
                     _ = udp_cancel.cancelled() => return,
-                    _ = ticker.tick() => {
+                    _ = &mut next_announce => {
                         let Some(shared) = weak.upgrade() else { return };
                         send_multicast_announcement(&shared, &udp, bound_port, receiving).await;
+                        let cadence = announce_interval(shared.screen_interactive());
+                        next_announce.as_mut().reset(tokio::time::Instant::now() + cadence);
                     }
-                    Some(()) = announce_rx.recv() => {
+                    Some(wake) = announce_rx.recv() => {
                         let Some(shared) = weak.upgrade() else { return };
-                        send_multicast_announcement(&shared, &udp, bound_port, receiving).await;
+                        if matches!(wake, AnnounceWake::Now) {
+                            send_multicast_announcement(&shared, &udp, bound_port, receiving).await;
+                        }
+                        let cadence = announce_interval(shared.screen_interactive());
+                        next_announce.as_mut().reset(tokio::time::Instant::now() + cadence);
                     }
                     res = udp.recv_from(&mut buf) => {
                         let Ok((n, src)) = res else { continue };
@@ -574,12 +847,21 @@ impl LocalSendState {
         });
     }
 
+    /// Updates the periodic multicast announcement cadence when the screen turns on or off.
+    pub fn on_screen_interactive_changed(&self, interactive: bool) {
+        if let Some(running) = self.running.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            let wake = if interactive { AnnounceWake::Now } else { AnnounceWake::Reschedule };
+            let _ = running.announce_tx.send(wake);
+        }
+    }
+
     pub fn stop(&self, shared: &Shared) {
         if let Some(running) = self.running.lock().unwrap_or_else(|e| e.into_inner()).take() {
             running.cancel.cancel();
         }
         self.receiving.store(false, Ordering::SeqCst);
         self.peers.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        self.callback_limiter.lock().unwrap_or_else(|e| e.into_inner()).clear();
         for (_, tx) in self.pending_approvals.lock().unwrap_or_else(|e| e.into_inner()).drain() {
             let _ = tx.send(false);
         }
@@ -609,6 +891,43 @@ impl LocalSendState {
     }
 }
 
+/// Drops the peers seen least recently while `ip` has its most, or the list is full.
+fn make_room_for_peer(map: &mut HashMap<DeviceId, KnownPeer>, ip: &str) {
+    let oldest = |map: &HashMap<DeviceId, KnownPeer>, same_ip: bool| {
+        map.iter().filter(|(_, k)| !same_ip || k.peer.ip == ip).min_by_key(|(_, k)| k.seen).map(|(id, _)| *id)
+    };
+    // This computer itself may run any number of LocalSend apps and profiles.
+    let loopback = ip.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback());
+    while !loopback && map.values().filter(|k| k.peer.ip == ip).count() >= MAX_PEERS_PER_SOURCE {
+        let Some(id) = oldest(map, true) else { break };
+        map.remove(&id);
+    }
+    while map.len() >= MAX_PEERS {
+        let Some(id) = oldest(map, false) else { break };
+        map.remove(&id);
+    }
+}
+
+/// `text` cut to at most [`MAX_PEER_TEXT`] characters.
+fn bounded_text(mut text: String) -> String {
+    if let Some((at, _)) = text.char_indices().nth(MAX_PEER_TEXT) {
+        text.truncate(at);
+    }
+    text
+}
+
+impl LocalSendPeer {
+    /// This peer with its free text cut to a sane length.
+    fn bounded(self) -> Self {
+        Self {
+            alias: bounded_text(self.alias),
+            device_model: self.device_model.map(bounded_text),
+            device_type: bounded_text(self.device_type),
+            ..self
+        }
+    }
+}
+
 /// Whether `update` would move a peer known to speak HTTPS to plain HTTP. An
 /// unauthenticated announce claiming its fingerprint mustn't do that.
 fn downgrades(known: Option<&LocalSendPeer>, update: &LocalSendPeer) -> bool {
@@ -629,6 +948,35 @@ fn end_session(shared: &Shared, session: &Arc<Mutex<UploadSession>>, state: Tran
     shared.unregister_transfer(&transfer.id);
     let _ = fs::remove_dir_all(&staging_dir);
     shared.emit(NodeEvent::Transfer(transfer));
+}
+
+/// Watches an accepted session until it ends: cancelled (from the app, or
+/// with LocalSend turned off) or idle for [`SESSION_IDLE`], it's ended here,
+/// even when no upload is running to notice. Whoever takes a session out of
+/// the session map is the one that ends it, so it ends once.
+fn watch_session(shared: &Arc<Shared>, session_id: String, session: Arc<Mutex<UploadSession>>) {
+    let weak = Arc::downgrade(shared);
+    let cancel = session.lock().unwrap_or_else(|e| e.into_inner()).cancel.clone();
+    tokio::spawn(async move {
+        loop {
+            tokio::select! {
+                _ = cancel.cancelled() => break,
+                _ = tokio::time::sleep(SESSION_IDLE_CHECK) => {
+                    let guard = session.lock().unwrap_or_else(|e| e.into_inner());
+                    if guard.last_activity.elapsed() >= SESSION_IDLE && !guard.files.iter().any(|f| f.uploading) {
+                        break;
+                    }
+                }
+            }
+        }
+        let Some(shared) = weak.upgrade() else { return };
+        let removed = shared.localsend.sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&session_id);
+        if let Some(session) = removed {
+            let _ =
+                tokio::task::spawn_blocking(move || end_session(&shared, &session, TransferState::Cancelled))
+                    .await;
+        }
+    });
 }
 
 /// A timeline entry for the files a session saved before it ended early.
@@ -703,7 +1051,8 @@ async fn handle_udp_packet(shared: &Arc<Shared>, data: &[u8], src: SocketAddr) {
     if dto.fingerprint == shared.localsend.identity.fingerprint || dto.alias.trim().is_empty() {
         return;
     }
-    let ip = match src.ip() {
+    let src_ip = src.ip().to_canonical();
+    let ip = match src_ip {
         IpAddr::V4(v4) => v4.to_string(),
         IpAddr::V6(v6) => v6.to_string(),
     };
@@ -720,14 +1069,33 @@ async fn handle_udp_packet(shared: &Arc<Shared>, data: &[u8], src: SocketAddr) {
         port,
         protocol: protocol.clone(),
     };
+    let peer_id = peer.id;
     let fingerprint = peer.fingerprint.clone();
     shared.localsend.upsert_peer(shared, peer);
 
+    // Don't call back over HTTP to a peer already known to speak HTTPS.
+    if protocol == "http" && shared.localsend.peer(&peer_id).is_some_and(|p| p.protocol == "https") {
+        return;
+    }
+
     let is_announce = dto.announce.or(dto.announcement).unwrap_or(false);
-    if is_announce && shared.localsend.receiving() {
+    // Only call back to peers on a local interface subnet using an unprivileged
+    // port, with per-target and overall rate limits so announce bursts don't
+    // open excessive outbound connections.
+    if is_announce
+        && shared.localsend.receiving()
+        && is_allowed_callback_target(src_ip, port, &shared.own_networks())
+        && let Ok(slot) = shared.localsend.register_callbacks.clone().try_acquire_owned()
+        && shared.localsend.callback_limiter.lock().unwrap_or_else(|e| e.into_inner()).try_allow(
+            src_ip,
+            port,
+            Instant::now(),
+        )
+    {
         let shared = shared.clone();
         tokio::spawn(async move {
             let _ = send_register_callback(&shared, &ip, port, &protocol, &fingerprint).await;
+            drop(slot);
         });
     }
 }
@@ -930,7 +1298,9 @@ async fn handle_incoming_connection(
         ServerStream::Plain(tcp)
     };
 
-    let Ok(head) = read_http_head(&mut stream).await else { return };
+    let Ok(Ok(head)) = tokio::time::timeout(REQUEST_DEADLINE, read_http_head(&mut stream)).await else {
+        return;
+    };
     let (path, query) = match head.target.split_once('?') {
         Some((p, q)) => (p, q),
         None => (head.target.as_str(), ""),
@@ -943,7 +1313,7 @@ async fn handle_incoming_connection(
             let _ = write_http_response(&mut stream, 200, "OK", Some("application/json"), &body).await;
         }
         ("POST", "/api/localsend/v2/register" | "/api/localsend/v1/register") => {
-            let Ok(body) = read_http_body(&mut stream, &head).await else { return };
+            let Ok(body) = read_request_body(&mut stream, &head).await else { return };
             if let Ok(dto) = serde_json::from_slice::<MulticastDto>(&body)
                 && dto.fingerprint != shared.localsend.identity.fingerprint
                 && !dto.alias.trim().is_empty()
@@ -975,7 +1345,7 @@ async fn handle_incoming_connection(
             handle_prepare_upload(&shared, &mut stream, &head, remote_addr, &cancel).await;
         }
         ("POST", "/api/localsend/v2/upload" | "/api/localsend/v1/upload") => {
-            handle_upload(&shared, &mut stream, &head, query).await;
+            handle_upload(&shared, &mut stream, &head, query, remote_addr).await;
         }
         ("POST", "/api/localsend/v2/cancel" | "/api/localsend/v1/cancel") => {
             handle_cancel(&shared, &mut stream, query, remote_addr).await;
@@ -993,7 +1363,7 @@ async fn handle_prepare_upload(
     remote_addr: SocketAddr,
     conn_cancel: &CancellationToken,
 ) {
-    let Ok(body) = read_http_body(stream, head).await else { return };
+    let Ok(body) = read_request_body(stream, head).await else { return };
     let Ok(req) = serde_json::from_slice::<PrepareUploadRequestDto>(&body) else {
         let _ = write_http_response(stream, 400, "Bad Request", None, &[]).await;
         return;
@@ -1009,6 +1379,16 @@ async fn handle_prepare_upload(
         return;
     }
     shared.localsend.sweep_idle_sessions(shared);
+    // Prompts from one address, and in all, are limited: they'd otherwise
+    // stack up and each hold a connection for a minute.
+    let Some(_waiting) = shared.localsend.approval_sources.try_take(
+        remote_addr.ip(),
+        MAX_PENDING_APPROVALS_PER_SOURCE,
+        MAX_PENDING_APPROVALS,
+    ) else {
+        let _ = write_http_response(stream, 429, "Too Many Requests", None, &[]).await;
+        return;
+    };
 
     let ip = remote_addr.ip().to_string();
     let port = req.info.port.unwrap_or(LOCALSEND_DEFAULT_PORT);
@@ -1036,10 +1416,6 @@ async fn handle_prepare_upload(
     let session_id = format!("lss_{}", random_token());
     let transfer_id = format!("ls_{}", random_token());
     let staging_dir = shared.incoming_dir().join("localsend").join(&session_id);
-    if tokio::fs::create_dir_all(&staging_dir).await.is_err() {
-        let _ = write_http_response(stream, 500, "Internal Server Error", None, &[]).await;
-        return;
-    }
 
     let mut sorted_files: Vec<FileDto> = req.files.into_values().collect();
     sorted_files.sort_by(|a, b| a.file_name.cmp(&b.file_name).then_with(|| a.id.cmp(&b.id)));
@@ -1076,6 +1452,17 @@ async fn handle_prepare_upload(
             uploaded: false,
             uploading: false,
         });
+    }
+
+    let fits = |at: &Path| {
+        crate::transfer::free_space(at)
+            .is_none_or(|free| free >= total_bytes.saturating_add(crate::transfer::SPACE_MARGIN))
+    };
+    // Read once: the files go where they started even if the folder changes meanwhile.
+    let downloads_dir = shared.downloads_dir();
+    if !fits(&shared.incoming_dir()) || !fits(&downloads_dir) {
+        let _ = write_http_response(stream, 507, "Insufficient Storage", None, &[]).await;
+        return;
     }
 
     let transfer = Transfer {
@@ -1115,11 +1502,19 @@ async fn handle_prepare_upload(
 
     if !accepted {
         shared.unregister_transfer(&transfer_id);
-        let _ = tokio::fs::remove_dir_all(&staging_dir).await;
         let mut cancelled = transfer;
         cancelled.state = TransferState::Cancelled;
         shared.emit(NodeEvent::Transfer(cancelled));
         let _ = write_http_response(stream, 403, "Forbidden", None, &[]).await;
+        return;
+    }
+
+    if tokio::fs::create_dir_all(&staging_dir).await.is_err() {
+        shared.unregister_transfer(&transfer_id);
+        let mut failed = transfer;
+        failed.state = upload_failed("cannot create staging directory");
+        shared.emit(NodeEvent::Transfer(failed));
+        let _ = write_http_response(stream, 500, "Internal Server Error", None, &[]).await;
         return;
     }
 
@@ -1131,22 +1526,35 @@ async fn handle_prepare_upload(
         transfer: running_transfer,
         peer_name: alias,
         staging_dir,
+        downloads_dir,
         files: specs,
         folder_roots: HashMap::new(),
         saved_items: Vec::new(),
         cancel: cancel.clone(),
         last_progress: Instant::now() - PROGRESS_EVERY,
         last_activity: Instant::now(),
-        peer_ip: remote_addr.ip(),
+        peer_ip: remote_addr.ip().to_canonical(),
     }));
-    shared.localsend.sessions.lock().unwrap_or_else(|e| e.into_inner()).insert(session_id.clone(), session);
+    shared
+        .localsend
+        .sessions
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(session_id.clone(), session.clone());
+    watch_session(shared, session_id.clone(), session);
 
     let resp = PrepareUploadResponseDto { session_id, files: tokens };
     let resp_body = serde_json::to_vec(&resp).unwrap_or_default();
     let _ = write_http_response(stream, 200, "OK", Some("application/json"), &resp_body).await;
 }
 
-async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &HttpHead, query: &str) {
+async fn handle_upload(
+    shared: &Arc<Shared>,
+    stream: &mut ServerStream,
+    head: &HttpHead,
+    query: &str,
+    remote_addr: SocketAddr,
+) {
     let params = parse_query(query);
     let (Some(session_id), Some(file_id), Some(token)) =
         (params.get("sessionId").cloned(), params.get("fileId").cloned(), params.get("token").cloned())
@@ -1163,36 +1571,11 @@ async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &H
         return;
     };
 
-    enum UploadLookup {
-        NotFound,
-        Forbidden,
-        Found(usize, PathBuf, u64, Option<String>, CancellationToken, String),
-    }
-
-    let lookup = {
-        let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
-        guard.last_activity = Instant::now();
-        let cancel = guard.cancel.clone();
-        let transfer_id = guard.transfer.id.clone();
-        match guard.files.iter_mut().enumerate().find(|(_, f)| f.file_id == file_id) {
-            None => UploadLookup::NotFound,
-            // Two uploads of one file at once would write the same part file.
-            Some((_, spec)) if spec.token != token || spec.uploaded || spec.uploading => {
-                UploadLookup::Forbidden
-            }
-            Some((idx, spec)) => {
-                spec.uploading = true;
-                UploadLookup::Found(
-                    idx,
-                    spec.part_path.clone(),
-                    spec.size,
-                    spec.sha256.clone(),
-                    cancel,
-                    transfer_id,
-                )
-            }
-        }
-    };
+    let lookup = session_arc.lock().unwrap_or_else(|e| e.into_inner()).claim_upload(
+        remote_addr.ip(),
+        &file_id,
+        &token,
+    );
 
     let (spec_idx, part_path, expected_size, expected_sha256, cancel, transfer_id) = match lookup {
         UploadLookup::NotFound => {
@@ -1207,6 +1590,7 @@ async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &H
     };
 
     let Ok(mut out) = tokio::fs::File::create(&part_path).await else {
+        session_arc.lock().unwrap_or_else(|e| e.into_inner()).files[spec_idx].uploading = false;
         let _ = write_http_response(stream, 500, "Internal Server Error", None, &[]).await;
         return;
     };
@@ -1222,7 +1606,14 @@ async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &H
     })
     .await;
 
-    let _ = out.flush().await;
+    // A write that fails late shows up here, before the sender hears it arrived.
+    let stream_res = match stream_res {
+        Ok(()) => match out.flush().await {
+            Ok(()) => Ok(()),
+            Err(e) => Err(upload_failed(&format!("can't write: {}", e.kind()))),
+        },
+        Err(state) => Err(state),
+    };
     drop(out);
 
     let stream_res = match (stream_res, expected_sha256) {
@@ -1239,26 +1630,39 @@ async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &H
     };
 
     if let Err(err_state) = stream_res {
-        shared.localsend.sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&session_id);
-        let (shared_ref, session) = (shared.clone(), session_arc.clone());
-        let _ = tokio::task::spawn_blocking(move || end_session(&shared_ref, &session, err_state)).await;
+        // Cancelled or ended meanwhile: whoever took it out of the map ends it.
+        let removed = shared.localsend.sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&session_id);
+        if let Some(session) = removed {
+            let shared_ref = shared.clone();
+            let _ = tokio::task::spawn_blocking(move || end_session(&shared_ref, &session, err_state)).await;
+        }
         let _ = write_http_response(stream, 500, "Upload Interrupted", None, &[]).await;
         return;
     }
 
     // Move completed part file into downloads_dir.
-    let finalize_res = finalize_uploaded_file(shared, &session_arc, spec_idx).await;
+    let finalize_res = finalize_uploaded_file(&session_arc, spec_idx).await;
     if finalize_res.is_err() {
         // The part file is still there: the sender may try this file again.
-        session_arc.lock().unwrap_or_else(|e| e.into_inner()).files[spec_idx].uploading = false;
+        {
+            let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
+            guard.files[spec_idx].uploading = false;
+            guard.transfer.done = guard.transfer.done.saturating_sub(expected_size);
+        }
         let _ = write_http_response(stream, 500, "Internal Server Error", None, &[]).await;
         return;
     }
 
-    // Check if all files in this session are complete.
+    // Check if all files in this session are complete. Taking it out of the
+    // session map claims its end: a cancel that got there first stays a cancel.
     let finished = {
+        let mut sessions = shared.localsend.sessions.lock().unwrap_or_else(|e| e.into_inner());
+        let all_uploaded =
+            session_arc.lock().unwrap_or_else(|e| e.into_inner()).files.iter().all(|f| f.uploaded);
+        let claimed = all_uploaded && sessions.remove(&session_id).is_some();
+        drop(sessions);
         let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.files.iter().all(|f| f.uploaded) {
+        if claimed {
             let saved = guard.saved_items.clone();
             guard.transfer.done = guard.transfer.total;
             guard.transfer.state = TransferState::Done { saved: saved.clone() };
@@ -1276,8 +1680,9 @@ async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &H
     };
 
     if let Some((done_transfer, peer_name, staging_dir, saved, file_count, has_folder)) = finished {
-        shared.localsend.sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&session_id);
         shared.unregister_transfer(&transfer_id);
+        // Lets the session's watcher go; the session is no longer in the map.
+        cancel.cancel();
         let _ = tokio::fs::remove_dir_all(&staging_dir).await;
         let detail = if has_folder {
             match file_count {
@@ -1311,18 +1716,22 @@ async fn handle_upload(shared: &Arc<Shared>, stream: &mut ServerStream, head: &H
 }
 
 async fn finalize_uploaded_file(
-    shared: &Shared,
     session_arc: &Arc<Mutex<UploadSession>>,
     spec_idx: usize,
 ) -> std::io::Result<()> {
-    let downloads_dir = shared.downloads_dir.clone();
     let session_arc = session_arc.clone();
     tokio::task::spawn_blocking(move || {
-        // Sessions finishing at once could pick the same free name.
-        static FINALIZE: Mutex<()> = Mutex::new(());
-        let _one_at_a_time = FINALIZE.lock().unwrap_or_else(|e| e.into_inner());
-        fs::create_dir_all(&downloads_dir)?;
+        // Saves finishing at once, here or elsewhere, could pick the same
+        // free name.
+        let _saving = crate::transfer::saving();
         let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
+        let downloads_dir = guard.downloads_dir.clone();
+        fs::create_dir_all(&downloads_dir)?;
+        // Cancelled meanwhile: nothing more is saved. Checked under the same
+        // lock that ending the session takes, so it's one or the other.
+        if guard.cancel.is_cancelled() {
+            return Err(std::io::Error::new(ErrorKind::Interrupted, "the transfer was cancelled"));
+        }
         let folder = guard.files[spec_idx].folder.clone();
         let safe_name = guard.files[spec_idx].safe_name.clone();
         let part_path = guard.files[spec_idx].part_path.clone();
@@ -1349,10 +1758,8 @@ async fn finalize_uploaded_file(
         };
 
         let dest = unique_path(&target_dir, &storable_name(&safe_name));
-        if fs::rename(&part_path, &dest).is_err() {
-            fs::copy(&part_path, &dest)?;
-            let _ = fs::remove_file(&part_path);
-        }
+        // A copy that fails partway (another volume) leaves nothing behind.
+        crate::transfer::move_file(&part_path, &dest)?;
         crate::transfer::mark_from_elsewhere(&dest);
         if folder.is_none() {
             guard.saved_items.push(dest);
@@ -1378,7 +1785,7 @@ async fn handle_cancel(
         // answer, so it doesn't learn which sessions exist.
         let from_sender = sessions
             .get(session_id)
-            .is_some_and(|s| s.lock().unwrap_or_else(|e| e.into_inner()).peer_ip == remote_addr.ip());
+            .is_some_and(|s| s.lock().unwrap_or_else(|e| e.into_inner()).is_from_sender(remote_addr.ip()));
         if from_sender { sessions.remove(session_id) } else { None }
     });
     if let Some(session_arc) = removed {
@@ -1393,12 +1800,17 @@ async fn handle_cancel(
 
 // ---- Client (Outgoing file transfer to a LocalSendPeer) ----
 
+enum OutgoingLocalSendSource {
+    Path(PathBuf),
+    File(tokio::fs::File),
+}
+
 struct OutgoingLocalSendFile {
     file_id: String,
     file_name: String,
     folder: Option<String>,
     size: u64,
-    file: tokio::fs::File,
+    source: OutgoingLocalSendSource,
 }
 
 pub(crate) async fn send_files(
@@ -1415,17 +1827,32 @@ pub(crate) async fn send_files(
     let mut total_bytes: u64 = 0;
 
     for (idx, file) in files.into_iter().enumerate() {
-        let handle = match file.source {
+        let (size, source) = match file.source {
             FileSource::Path(path) => {
                 let target = outgoing_target_path(&path, file.folder.as_deref());
                 if !source_targets.contains(&target) {
                     source_targets.push(target);
                 }
-                std::fs::File::open(path)?
+                let path_for_meta = path.clone();
+                let size = tokio::task::spawn_blocking(move || -> std::io::Result<u64> {
+                    let f = std::fs::File::open(&path_for_meta)?;
+                    Ok(f.metadata()?.len())
+                })
+                .await
+                .map_err(|e| Error::Internal(e.to_string()))??;
+                (size, OutgoingLocalSendSource::Path(path))
             }
-            FileSource::File(handle) => handle,
+            FileSource::File(handle) => {
+                let (handle, size) =
+                    tokio::task::spawn_blocking(move || -> std::io::Result<(std::fs::File, u64)> {
+                        let len = handle.metadata()?.len();
+                        Ok((handle, len))
+                    })
+                    .await
+                    .map_err(|e| Error::Internal(e.to_string()))??;
+                (size, OutgoingLocalSendSource::File(tokio::fs::File::from_std(handle)))
+            }
         };
-        let size = handle.metadata()?.len();
         let clean_name = safe_file_name(&file.name);
         let wire_name = match file.folder.as_deref() {
             Some(folder) => {
@@ -1446,7 +1873,7 @@ pub(crate) async fn send_files(
             file_name: wire_name,
             folder: file.folder,
             size,
-            file: tokio::fs::File::from_std(handle),
+            source,
         });
     }
 
@@ -1625,6 +2052,16 @@ async fn run_outgoing_transfer(
             return Err(TransferState::Failed(TransferFailure::Other("upload header write failed".into())));
         }
 
+        let mut opened_path_file;
+        let reader: &mut tokio::fs::File = match &mut f.source {
+            OutgoingLocalSendSource::Path(path) => {
+                opened_path_file = tokio::fs::File::open(path)
+                    .await
+                    .map_err(|e| TransferState::Failed(TransferFailure::Other(e.to_string())))?;
+                &mut opened_path_file
+            }
+            OutgoingLocalSendSource::File(file) => file,
+        };
         let mut remaining = f.size;
         let mut buf = vec![0u8; UPLOAD_CHUNK];
         while remaining > 0 {
@@ -1634,7 +2071,7 @@ async fn run_outgoing_transfer(
                     let _ = send_cancel_request(shared, peer, use_tls, &prep.session_id).await;
                     return Err(TransferState::Cancelled);
                 }
-                r = f.file.read(&mut buf[..to_read]) => {
+                r = reader.read(&mut buf[..to_read]) => {
                     r.map_err(|e| TransferState::Failed(TransferFailure::Other(e.to_string())))?
                 }
             };
@@ -1879,11 +2316,21 @@ async fn read_http_body<S: AsyncRead + Unpin>(stream: &mut S, head: &HttpHead) -
             .await
             .map_err(|_| std::io::Error::new(ErrorKind::TimedOut, "HTTP body read timed out"))??;
         if n == 0 {
-            break;
+            return Err(std::io::Error::new(ErrorKind::UnexpectedEof, "unexpected EOF"));
         }
         out.extend_from_slice(&chunk[..n]);
     }
     Ok(out)
+}
+
+/// A request's JSON body, which must arrive within [`REQUEST_DEADLINE`].
+async fn read_request_body<S: AsyncRead + Unpin>(
+    stream: &mut S,
+    head: &HttpHead,
+) -> std::io::Result<Vec<u8>> {
+    tokio::time::timeout(REQUEST_DEADLINE, read_http_body(stream, head))
+        .await
+        .map_err(|_| std::io::Error::new(ErrorKind::TimedOut, "HTTP request took too long"))?
 }
 
 async fn read_chunked_vec<S: AsyncRead + Unpin>(
@@ -1900,9 +2347,12 @@ async fn read_chunked_vec<S: AsyncRead + Unpin>(
                 .await
                 .map_err(|_| std::io::Error::new(ErrorKind::TimedOut, "chunk header timeout"))??;
             if n == 0 {
-                return Ok(out);
+                return Err(std::io::Error::new(ErrorKind::UnexpectedEof, "unexpected EOF"));
             }
             buf.extend_from_slice(&tmp[..n]);
+            if find_crlf(&buf).is_none() && buf.len() > MAX_CHUNK_LINE {
+                return Err(std::io::Error::new(ErrorKind::InvalidData, "chunk size line too long"));
+            }
         }
         let Some(line_end) = find_crlf(&buf) else {
             break;
@@ -1924,14 +2374,15 @@ async fn read_chunked_vec<S: AsyncRead + Unpin>(
                 .await
                 .map_err(|_| std::io::Error::new(ErrorKind::TimedOut, "chunk data timeout"))??;
             if n == 0 {
-                break;
+                return Err(std::io::Error::new(ErrorKind::UnexpectedEof, "unexpected EOF"));
             }
             buf.extend_from_slice(&tmp[..n]);
         }
-        let available = buf.len().min(chunk_size);
-        out.extend_from_slice(&buf[..available]);
-        let drain_len = buf.len().min(chunk_size + 2);
-        buf.drain(..drain_len);
+        if &buf[chunk_size..chunk_size + 2] != b"\r\n" {
+            return Err(std::io::Error::new(ErrorKind::InvalidData, "invalid chunk trailer"));
+        }
+        out.extend_from_slice(&buf[..chunk_size]);
+        buf.drain(..chunk_size + 2);
     }
     Ok(out)
 }
@@ -1989,6 +2440,9 @@ where
                     return Err(upload_failed("upload stream ended early"));
                 }
                 buf.extend_from_slice(&tmp[..n]);
+                if find_crlf(&buf).is_none() && buf.len() > MAX_CHUNK_LINE {
+                    return Err(upload_failed("chunk size line too long"));
+                }
             }
             let Some(line_end) = find_crlf(&buf) else {
                 return Err(upload_failed("upload stream ended early"));
@@ -2044,16 +2498,24 @@ where
             // Consume trailing \r\n after chunk data.
             while buf.len() < 2 {
                 let mut tmp = [0u8; 16];
-                let Ok(Ok(n)) = tokio::time::timeout(IO_TIMEOUT, stream.read(&mut tmp)).await else {
-                    break;
+                let n = tokio::select! {
+                    _ = cancel.cancelled() => return Err(TransferState::Cancelled),
+                    r = tokio::time::timeout(IO_TIMEOUT, stream.read(&mut tmp)) => {
+                        match r {
+                            Ok(Ok(n)) => n,
+                            _ => return Err(TransferState::Failed(TransferFailure::Other("upload read error".into()))),
+                        }
+                    }
                 };
                 if n == 0 {
-                    break;
+                    return Err(TransferState::Failed(TransferFailure::Other("unexpected EOF".into())));
                 }
                 buf.extend_from_slice(&tmp[..n]);
             }
-            let drain_crlf = buf.len().min(2);
-            buf.drain(..drain_crlf);
+            if &buf[..2] != b"\r\n" {
+                return Err(TransferState::Failed(TransferFailure::Other("invalid chunk trailer".into())));
+            }
+            buf.drain(..2);
         }
     } else {
         if head.content_length.is_some_and(|len| len != expected_size) {
@@ -2146,6 +2608,10 @@ async fn read_http_response<S: AsyncRead + Unpin>(stream: &mut S) -> std::io::Re
 fn find_header_end(buf: &[u8]) -> Option<usize> {
     buf.windows(4).position(|w| w == b"\r\n\r\n")
 }
+
+/// Longest chunk-size line accepted (a size in hex, maybe extensions): before an
+/// unauthenticated sender could grow it without end, one CRLF-less byte at a time.
+const MAX_CHUNK_LINE: usize = 1024;
 
 fn find_crlf(buf: &[u8]) -> Option<usize> {
     buf.windows(2).position(|w| w == b"\r\n")
@@ -2341,7 +2807,7 @@ fn der_bit_string(bytes: &[u8]) -> Vec<u8> {
 }
 
 fn build_server_tls_config(identity: &LocalSendIdentity) -> Result<ServerConfig> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = crate::tls::provider();
     let cert = CertificateDer::from(identity.cert_der.clone());
     let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(identity.key_pkcs8.clone()));
     ServerConfig::builder_with_provider(provider)
@@ -2353,7 +2819,7 @@ fn build_server_tls_config(identity: &LocalSendIdentity) -> Result<ServerConfig>
 }
 
 fn build_client_tls_config() -> Result<ClientConfig> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = crate::tls::provider();
     let verifier = Arc::new(LocalSendCertVerifier(provider.clone()));
     let config = ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
@@ -2447,6 +2913,50 @@ mod tests {
         client_tls.read_exact(&mut reply).await.unwrap();
         assert_eq!(&reply, b"pong");
         server_task.await.unwrap();
+    }
+
+    /// The key exchange a client with `client` gets from our server.
+    async fn negotiated_group(client: ClientConfig) -> rustls::NamedGroup {
+        let id = generate_self_signed_identity().unwrap();
+        let acceptor = TlsAcceptor::from(Arc::new(build_server_tls_config(&id).unwrap()));
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut tls = acceptor.accept(tcp).await.unwrap();
+            tls.write_all(b"k").await.unwrap();
+            tls.flush().await.unwrap();
+        });
+        let tcp = TcpStream::connect(addr).await.unwrap();
+        let mut tls = TlsConnector::from(Arc::new(client))
+            .connect(ServerName::try_from("localsend.org").unwrap(), tcp)
+            .await
+            .unwrap();
+        let mut byte = [0u8; 1];
+        tls.read_exact(&mut byte).await.unwrap();
+        server.await.unwrap();
+        tls.get_ref().1.negotiated_key_exchange_group().unwrap().name()
+    }
+
+    // Two NectarLinks agree on the hybrid post-quantum key exchange; another
+    // LocalSend app without it still connects with a classical one.
+    #[tokio::test]
+    async fn localsend_prefers_the_hybrid_key_exchange_and_falls_back() {
+        assert_eq!(
+            negotiated_group(build_client_tls_config().unwrap()).await,
+            rustls::NamedGroup::X25519MLKEM768
+        );
+
+        let mut classical = rustls::crypto::aws_lc_rs::default_provider();
+        classical.kx_groups = vec![rustls::crypto::aws_lc_rs::kx_group::X25519];
+        let classical = Arc::new(classical);
+        let client = ClientConfig::builder_with_provider(classical.clone())
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .dangerous()
+            .with_custom_certificate_verifier(Arc::new(LocalSendCertVerifier(classical)))
+            .with_no_client_auth();
+        assert_eq!(negotiated_group(client).await, rustls::NamedGroup::X25519);
     }
 
     #[test]
@@ -2606,6 +3116,18 @@ mod tests {
         assert!(res.is_err());
         let (res, _) = stream_upload(upload_head(None, true), b"3\r\nhel\r\n", 5).await;
         assert!(res.is_err());
+
+        // Corrupted chunk trailer (not \r\n) is rejected.
+        let (res, _) = stream_upload(upload_head(None, true), b"3\r\nhelXX2\r\nlo\r\n0\r\n\r\n", 5).await;
+        assert!(res.is_err());
+        let mut empty: &[u8] = &[];
+        assert!(read_chunked_vec(&mut empty, b"3\r\nhelXX0\r\n\r\n", 64).await.is_err());
+        assert!(read_chunked_vec(&mut empty, b"5\r\nhel", 64).await.is_err());
+        // A size line that never ends is refused once it's too long, not buffered on.
+        let mut endless: &[u8] = &[b'a'; 64 * 1024];
+        let err = read_chunked_vec(&mut endless, b"", 1 << 20).await.unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::InvalidData);
+        assert!(read_http_body(&mut empty, &upload_head(Some(5), false)).await.is_err());
     }
 
     #[test]
@@ -2638,6 +3160,79 @@ mod tests {
         assert!(!downgrades(None, &peer("http")), "a new HTTP-only peer is fine");
     }
 
+    fn listed_peer(n: u8, ip: &str, seen: Instant) -> (DeviceId, KnownPeer) {
+        let id = DeviceId([n; 32]);
+        let peer = LocalSendPeer {
+            id,
+            alias: format!("Peer {n}"),
+            device_model: None,
+            device_type: "desktop".into(),
+            fingerprint: format!("fp{n}"),
+            ip: ip.into(),
+            port: 53317,
+            protocol: "https".into(),
+        };
+        (id, KnownPeer { peer, seen })
+    }
+
+    #[test]
+    fn one_address_cant_list_more_than_its_share_of_peers() {
+        let start = Instant::now();
+        let mut map = HashMap::new();
+        let (id, known) = listed_peer(200, "192.168.1.9", start);
+        map.insert(id, known);
+        for n in 0..50u8 {
+            make_room_for_peer(&mut map, "192.168.1.66");
+            let (id, known) = listed_peer(n, "192.168.1.66", start + Duration::from_millis(n.into()));
+            map.insert(id, known);
+        }
+        let flooding = map.values().filter(|k| k.peer.ip == "192.168.1.66").count();
+        assert_eq!(flooding, MAX_PEERS_PER_SOURCE);
+        assert!(map.contains_key(&DeviceId([200; 32])), "another host's peer stays");
+        assert!(map.contains_key(&DeviceId([49; 32])), "the newest stays");
+        assert!(!map.contains_key(&DeviceId([0; 32])), "the oldest made room");
+    }
+
+    #[test]
+    fn the_peer_list_has_a_ceiling() {
+        let start = Instant::now();
+        let mut map = HashMap::new();
+        for n in 0..=255u8 {
+            for m in 0..2u8 {
+                let ip = format!("10.0.{m}.{n}");
+                make_room_for_peer(&mut map, &ip);
+                let mut id = [n; 32];
+                id[0] = m;
+                let (_, known) =
+                    listed_peer(n, &ip, start + Duration::from_millis(u64::from(n) * 2 + u64::from(m)));
+                map.insert(DeviceId(id), known);
+            }
+        }
+        assert_eq!(map.len(), MAX_PEERS);
+    }
+
+    #[test]
+    fn peer_text_is_cut_on_a_character_boundary() {
+        let long = "é".repeat(MAX_PEER_TEXT + 10);
+        let cut = bounded_text(long);
+        assert_eq!(cut.chars().count(), MAX_PEER_TEXT);
+        assert_eq!(bounded_text("Laptop".into()), "Laptop");
+    }
+
+    #[test]
+    fn source_limit_counts_per_address_and_in_all() {
+        let limit = Arc::new(SourceLimit::default());
+        let a: IpAddr = Ipv4Addr::new(192, 168, 1, 2).into();
+        let b: IpAddr = Ipv4Addr::new(192, 168, 1, 3).into();
+        let first = limit.try_take(a, 2, 3).unwrap();
+        let _second = limit.try_take(a, 2, 3).unwrap();
+        assert!(limit.try_take(a, 2, 3).is_none(), "a has its two");
+        let _third = limit.try_take(b, 2, 3).unwrap();
+        assert!(limit.try_take(b, 2, 3).is_none(), "three in all");
+        drop(first);
+        assert!(limit.try_take(a, 2, 3).is_some(), "a slot given back can be taken again");
+    }
+
     #[test]
     fn sha256_file_hex_matches_a_known_digest() {
         let dir = tempfile::tempdir().unwrap();
@@ -2647,5 +3242,212 @@ mod tests {
             sha256_file_hex(&path).unwrap(),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
+    }
+
+    #[test]
+    fn announce_interval_slows_while_screen_is_off() {
+        assert_eq!(announce_interval(true), ANNOUNCE_INTERVAL);
+        assert_eq!(announce_interval(false), ANNOUNCE_SCREEN_OFF);
+        assert!(ANNOUNCE_SCREEN_OFF > ANNOUNCE_INTERVAL);
+    }
+
+    #[test]
+    fn upload_tokens_match_only_when_equal() {
+        assert!(tokens_match("abc123", "abc123"));
+        assert!(!tokens_match("abc123", "abc124"));
+        assert!(!tokens_match("abc123", "abc12"));
+        assert!(!tokens_match("abc123", ""));
+        assert!(tokens_match("", ""));
+    }
+
+    #[test]
+    fn upload_must_come_from_the_session_sender() {
+        let sender_v4 = Ipv4Addr::new(192, 168, 1, 20);
+        let sender_ip: IpAddr = sender_v4.into();
+        let other_ip: IpAddr = Ipv4Addr::new(192, 168, 1, 99).into();
+        let mapped_sender_ip: IpAddr = IpAddr::V6(sender_v4.to_ipv6_mapped());
+        let initial_activity =
+            Instant::now().checked_sub(Duration::from_secs(30)).unwrap_or_else(Instant::now);
+
+        let mut session = UploadSession {
+            transfer: Transfer {
+                id: "ls_test".into(),
+                device: DeviceId([1; 32]),
+                direction: Direction::Incoming,
+                names: vec!["photo.jpg".into()],
+                files: 1,
+                total: 12,
+                done: 0,
+                state: TransferState::Running,
+                recording: false,
+                markers: Vec::new(),
+                open_on_arrival: false,
+            },
+            peer_name: "Phone".into(),
+            staging_dir: PathBuf::from("staging"),
+            downloads_dir: PathBuf::from("downloads"),
+            files: vec![IncomingFileSpec {
+                file_id: "f1".into(),
+                token: "tok_expected123456".into(),
+                safe_name: "photo.jpg".into(),
+                folder: None,
+                size: 12,
+                sha256: None,
+                part_path: PathBuf::from("staging/0.part"),
+                uploaded: false,
+                uploading: false,
+            }],
+            folder_roots: HashMap::new(),
+            saved_items: Vec::new(),
+            cancel: CancellationToken::new(),
+            last_progress: initial_activity,
+            last_activity: initial_activity,
+            peer_ip: sender_ip,
+        };
+
+        assert!(session.is_from_sender(sender_ip));
+        assert!(session.is_from_sender(mapped_sender_ip));
+        assert!(!session.is_from_sender(other_ip));
+
+        // Another address is rejected even with the right file id and token,
+        // without marking the file busy or extending the idle timer.
+        assert!(matches!(
+            session.claim_upload(other_ip, "f1", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
+        assert!(matches!(
+            session.claim_upload(other_ip, "missing", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
+        assert!(!session.files[0].uploading);
+        assert_eq!(session.last_activity, initial_activity);
+
+        // The session's sender still needs a matching file id and token.
+        assert!(matches!(
+            session.claim_upload(sender_ip, "f1", "tok_wrong000000000"),
+            UploadLookup::Forbidden
+        ));
+        assert!(matches!(session.claim_upload(sender_ip, "f1", "short"), UploadLookup::Forbidden));
+        assert!(matches!(
+            session.claim_upload(sender_ip, "missing", "tok_expected123456"),
+            UploadLookup::NotFound
+        ));
+        assert!(!session.files[0].uploading);
+
+        // The session's sender (including the IPv4-mapped IPv6 form) claims the slot once.
+        assert!(matches!(
+            session.claim_upload(mapped_sender_ip, "f1", "tok_expected123456"),
+            UploadLookup::Found(0, _, 12, None, _, _)
+        ));
+        assert!(session.files[0].uploading);
+        assert!(matches!(
+            session.claim_upload(sender_ip, "f1", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
+
+        session.files[0].uploading = false;
+        session.files[0].uploaded = true;
+        assert!(matches!(
+            session.claim_upload(sender_ip, "f1", "tok_expected123456"),
+            UploadLookup::Forbidden
+        ));
+    }
+
+    #[test]
+    fn register_callback_only_targets_local_unprivileged_peers() {
+        let ip = |s: &str| -> IpAddr { s.parse().unwrap() };
+        let net = |s: &str| -> netdev::ipnet::IpNet { s.parse().unwrap() };
+        let own = vec![
+            net("192.168.1.10/24"),
+            net("10.0.0.5/8"),
+            net("134.136.22.5/22"),
+            net("2401:4900:1c3a:7d10::1/64"),
+        ];
+
+        assert!(is_allowed_callback_target(ip("192.168.1.42"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(is_allowed_callback_target(ip("10.5.6.7"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(is_allowed_callback_target(ip("::ffff:192.168.1.42"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(is_allowed_callback_target(ip("134.136.22.88"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(is_allowed_callback_target(ip("2401:4900:1c3a:7d10::2"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(is_allowed_callback_target(ip("192.168.1.42"), MIN_CALLBACK_PORT, &own));
+
+        // Privileged ports are refused.
+        assert!(!is_allowed_callback_target(ip("192.168.1.42"), 0, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.1.42"), 80, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.1.42"), 443, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.1.42"), MIN_CALLBACK_PORT - 1, &own));
+
+        // Loopback, unspecified, multicast, broadcast, network, metadata, and off-subnet hosts are refused.
+        assert!(!is_allowed_callback_target(ip("127.0.0.1"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("::1"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("0.0.0.0"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("::"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("224.0.0.167"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("ff02::1"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("255.255.255.255"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.1.255"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.1.0"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(
+            ip("169.254.169.254"),
+            LOCALSEND_DEFAULT_PORT,
+            &[net("169.254.0.1/16")]
+        ));
+        assert!(!is_allowed_callback_target(ip("8.8.8.8"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("192.168.2.42"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("134.136.24.88"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("2401:4900:1c3a:7d11::2"), LOCALSEND_DEFAULT_PORT, &own));
+        assert!(!is_allowed_callback_target(ip("8.8.8.8"), LOCALSEND_DEFAULT_PORT, &[net("8.0.0.1/8")]));
+
+        // When interface enumeration is empty, private IPv4 and local IPv6 remain allowed.
+        assert!(is_allowed_callback_target(ip("192.168.1.42"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(is_allowed_callback_target(ip("10.1.2.3"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(is_allowed_callback_target(ip("fe80::1"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(is_allowed_callback_target(ip("fd00::1"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(!is_allowed_callback_target(ip("8.8.8.8"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(!is_allowed_callback_target(ip("127.0.0.1"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(!is_allowed_callback_target(ip("169.254.169.254"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(!is_allowed_callback_target(ip("169.254.1.2"), LOCALSEND_DEFAULT_PORT, &[]));
+        assert!(!is_allowed_callback_target(ip("2001:4860:4860::8888"), LOCALSEND_DEFAULT_PORT, &[]));
+    }
+
+    #[test]
+    fn register_callback_limiter_enforces_cooldown_and_window() {
+        let start = Instant::now();
+        let mut limiter = RegisterCallbackLimiter::default();
+        let peer_v4 = Ipv4Addr::new(192, 168, 1, 2);
+        let peer_ip: IpAddr = peer_v4.into();
+        let mapped_ip: IpAddr = IpAddr::V6(peer_v4.to_ipv6_mapped());
+
+        // Per-destination cooldown blocks rapid repeats (including IPv4-mapped form).
+        assert!(limiter.try_allow(peer_ip, LOCALSEND_DEFAULT_PORT, start));
+        assert!(!limiter.try_allow(peer_ip, LOCALSEND_DEFAULT_PORT, start + Duration::from_secs(1)));
+        assert!(!limiter.try_allow(mapped_ip, LOCALSEND_DEFAULT_PORT, start + Duration::from_secs(2)));
+        assert!(limiter.try_allow(peer_ip, LOCALSEND_DEFAULT_PORT, start + REGISTER_CALLBACK_COOLDOWN));
+
+        // Sliding window caps total callbacks across distinct destinations.
+        limiter.clear();
+        for i in 0..MAX_REGISTER_CALLBACKS_PER_WINDOW {
+            let ip: IpAddr = Ipv4Addr::new(192, 168, 1, (10 + i) as u8).into();
+            assert!(limiter.try_allow(ip, LOCALSEND_DEFAULT_PORT, start + Duration::from_millis(i as u64)));
+        }
+        assert!(!limiter.try_allow(
+            Ipv4Addr::new(192, 168, 1, 200).into(),
+            LOCALSEND_DEFAULT_PORT,
+            start + Duration::from_secs(1)
+        ));
+        assert!(limiter.try_allow(
+            Ipv4Addr::new(192, 168, 1, 200).into(),
+            LOCALSEND_DEFAULT_PORT,
+            start + REGISTER_CALLBACK_WINDOW
+        ));
+
+        // Tracked targets stay bounded even across many distinct destinations.
+        limiter.clear();
+        for i in 0..MAX_CALLBACK_TRACKED {
+            let ip: IpAddr = Ipv4Addr::new(10, 0, (i / 256) as u8, (i % 256) as u8).into();
+            limiter.recent_targets.insert((ip, LOCALSEND_DEFAULT_PORT), start);
+        }
+        assert!(limiter.try_allow(Ipv4Addr::new(10, 1, 0, 1).into(), LOCALSEND_DEFAULT_PORT, start));
+        assert!(limiter.recent_targets.len() <= MAX_CALLBACK_TRACKED);
     }
 }

@@ -21,8 +21,25 @@ use zbus::zvariant::{ObjectPath, OwnedValue};
 const ART_BYTES: u64 = 256 * 1024;
 const ACTIVE_REFRESH_INTERVAL: Duration = Duration::from_secs(3);
 const IDLE_REFRESH_INTERVAL: Duration = Duration::from_secs(10);
+/// With no phone connected and nothing playing, the players are looked at less
+/// often (MPRIS signals still wake the loop at once).
+const OFFLINE_IDLE_REFRESH_INTERVAL: Duration = Duration::from_secs(15);
+const OFFLINE_EMPTY_REFRESH_INTERVAL: Duration = Duration::from_secs(60);
 const SIGNAL_COALESCE_WINDOW: Duration = Duration::from_millis(60);
 const CALL_PAUSE_TTL: Duration = Duration::from_secs(60 * 30);
+
+/// How long to wait for an MPRIS signal before looking at the players again anyway.
+fn refresh_after(any_playing: bool, has_players: bool, phone_online: bool) -> Duration {
+    if any_playing {
+        ACTIVE_REFRESH_INTERVAL
+    } else if phone_online {
+        IDLE_REFRESH_INTERVAL
+    } else if has_players {
+        OFFLINE_IDLE_REFRESH_INTERVAL
+    } else {
+        OFFLINE_EMPTY_REFRESH_INTERVAL
+    }
+}
 
 const PLAYERCTL_FORMAT: &str = "{{playerName}}\t{{status}}\t{{mpris:trackid}}\t{{xesam:title}}\t{{xesam:artist}}\t{{xesam:album}}\t{{mpris:length}}\t{{position}}\t{{mpris:artUrl}}";
 
@@ -196,6 +213,7 @@ fn run(on_change: &OnChange) {
     loop {
         let players = snapshot(&mut art_cache);
         let any_playing = players.iter().any(|p| p.playing);
+        let has_players = !players.is_empty();
         let should_emit = match &last {
             None => true,
             Some((prev, prev_at)) => players_meaningfully_changed(prev, &players, prev_at.elapsed()),
@@ -204,7 +222,7 @@ fn run(on_change: &OnChange) {
             on_change(players.clone());
             last = Some((players, Instant::now()));
         }
-        let wait_timeout = if any_playing { ACTIVE_REFRESH_INTERVAL } else { IDLE_REFRESH_INTERVAL };
+        let wait_timeout = refresh_after(any_playing, has_players, crate::core_host::has_online_device());
         if wake_rx.recv_timeout(wait_timeout).is_ok() {
             while wake_rx.recv_timeout(SIGNAL_COALESCE_WINDOW).is_ok() {}
         }
@@ -859,6 +877,33 @@ fn gdbus_player_call(bus_name: &str, method: &str, extra_args: &[&str]) -> bool 
     cmd.output().is_ok_and(|o| o.status.success())
 }
 
+fn gdbus_position_us(bus_name: &str) -> Option<i64> {
+    let output = Command::new("gdbus")
+        .args([
+            "call",
+            "--session",
+            "--dest",
+            bus_name,
+            "--object-path",
+            "/org/mpris/MediaPlayer2",
+            "--method",
+            "org.freedesktop.DBus.Properties.Get",
+            "org.mpris.MediaPlayer2.Player",
+            "Position",
+        ])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())?;
+    parse_gdbus_position(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// Reads a position from `gdbus`'s `(<int64 1500000>,)`.
+fn parse_gdbus_position(output: &str) -> Option<i64> {
+    let (_, rest) = output.split_once("int64 ")?;
+    let end = rest.find(|c: char| !c.is_ascii_digit() && c != '-').unwrap_or(rest.len());
+    rest[..end].parse().ok()
+}
+
 /// Computes the relative MPRIS2 `Seek(Offset: x)` delta in microseconds from a
 /// target position (`target_us`) and current position (`current_us`).
 pub(crate) fn compute_seek_offset_us(target_us: i64, current_us: i64) -> i64 {
@@ -1033,8 +1078,12 @@ pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Resu
         MediaAction::Previous => gdbus_player_call(&target_bus, "Previous", &[]),
         MediaAction::Seek => {
             let target_us = i64::try_from(position.unwrap_or(0)).unwrap_or(0).saturating_mul(1000);
-            let offset_str = target_us.to_string();
-            gdbus_player_call(&target_bus, "Seek", &[&offset_str])
+            // `Seek` is relative: without the current position it would jump to
+            // the wrong place, so it doesn't jump at all.
+            gdbus_position_us(&target_bus).is_some_and(|current_us| {
+                let offset_str = compute_seek_offset_us(target_us, current_us).to_string();
+                gdbus_player_call(&target_bus, "Seek", &[&offset_str])
+            })
         }
     };
     if ok {
@@ -1045,10 +1094,11 @@ pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Resu
 }
 
 pub fn pause_for_call() {
-    let _ = std::thread::Builder::new().name("call-media-pause".into()).spawn(pause_for_call_blocking);
+    let _ = std::thread::Builder::new().name("call-media-pause".into()).spawn(pause_for_call_now);
 }
 
-fn pause_for_call_blocking() {
+/// [`pause_for_call`] on this thread, returning once the players are paused.
+pub fn pause_for_call_now() {
     let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
     let mut paused = Vec::new();
 
@@ -1116,6 +1166,12 @@ fn pause_for_call_blocking() {
     }
 }
 
+pub const CAN_OPEN_APP: bool = false;
+
+pub fn open_app(_player: &str, _title: &str) -> bool {
+    false
+}
+
 pub fn resume_after_call() {
     let _ = std::thread::Builder::new().name("call-media-resume".into()).spawn(resume_after_call_blocking);
 }
@@ -1158,6 +1214,15 @@ fn resume_after_call_blocking() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn players_are_looked_at_as_before_while_a_phone_is_connected() {
+        assert_eq!(refresh_after(true, true, false), ACTIVE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, true, true), IDLE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, false, true), IDLE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, true, false), OFFLINE_IDLE_REFRESH_INTERVAL);
+        assert_eq!(refresh_after(false, false, false), OFFLINE_EMPTY_REFRESH_INTERVAL);
+    }
 
     fn sample_player(id: &str, playing: bool, position: Option<u64>) -> MediaPlayer {
         MediaPlayer {
@@ -1212,6 +1277,10 @@ mod tests {
     #[test]
     fn parses_gdbus_getall_player_properties() {
         let gdbus_props = "({'PlaybackStatus': <'Playing'>, 'Position': <int64 30000000>, 'Metadata': <{'mpris:length': <int64 180000000>, 'mpris:artUrl': <'file:///home/user/Album%20Cover.png'>, 'xesam:title': <'Starlight'>, 'xesam:artist': <['Muse']>, 'xesam:album': <'Black Holes and Revelations'>}>, 'CanPlay': <true>, 'CanPause': <true>, 'CanSeek': <true>},)";
+        assert_eq!(parse_gdbus_position("(<int64 1500000>,)\n"), Some(1_500_000));
+        assert_eq!(parse_gdbus_position("(<<int64 7>>,)"), Some(7));
+        assert_eq!(parse_gdbus_position("(<'nope'>,)"), None);
+
         let player = parse_gdbus_player_properties("org.mpris.MediaPlayer2.vlc", gdbus_props)
             .expect("parse gdbus properties");
         assert_eq!(player.id, "vlc");

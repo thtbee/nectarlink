@@ -30,23 +30,29 @@ pub const ACTION_DECLINE: &str = "decline";
 pub fn title(t: &Transfer) -> String {
     match t.names.as_slice() {
         [one] => one.clone(),
-        names if names.len() == t.files => format!("{} files", names.len()),
-        names => format!("{} items", names.len()),
+        names if names.len() == t.files => tr!("Transfers", "%1 files", names.len()),
+        names => tr!("Transfers", "%1 items", names.len()),
     }
 }
 
 /// Sends files and folders to a device; the transfer list shows how it goes.
 pub fn send(device: DeviceId, paths: Vec<PathBuf>) {
-    send_with_mode(device, paths, false);
+    send_with_mode(device, paths, false, None);
+}
+
+/// Like [`send`], and once they're on their way to a device that's online,
+/// shows `sent`: what to do on the phone (apps to install, #762).
+pub fn send_saying(device: DeviceId, paths: Vec<PathBuf>, sent: String) {
+    send_with_mode(device, paths, false, Some(sent));
 }
 
 /// Hands off a document to a device and asks the receiver to open it with its
 /// default app once it arrives.
 pub fn send_handoff(device: DeviceId, paths: Vec<PathBuf>) {
-    send_with_mode(device, paths, true);
+    send_with_mode(device, paths, true, None);
 }
 
-fn send_with_mode(device: DeviceId, paths: Vec<PathBuf>, handoff: bool) {
+fn send_with_mode(device: DeviceId, paths: Vec<PathBuf>, handoff: bool, sent: Option<String>) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         let files = match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
@@ -65,7 +71,10 @@ fn send_with_mode(device: DeviceId, paths: Vec<PathBuf>, handoff: bool) {
         };
         match res {
             Ok(transfer_id) => {
-                crate::bridge::app::show_offline_queued_toast(device, Some(transfer_id));
+                let queued = crate::bridge::app::show_offline_queued_toast(device, Some(transfer_id));
+                if let Some(sent) = sent.filter(|_| !queued) {
+                    show_message(sent);
+                }
             }
             Err(Error::Denied) => show_message(tr!("Transfers", "Files are turned off for that device.")),
             Err(e) => show_message(describe(&e)),
@@ -160,7 +169,7 @@ pub fn send_queue_snapshot() -> (String, i32, i32, bool) {
             };
             let device_name = s.name_of(&item.peer).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| {
                 if item.peer_name.trim().is_empty() {
-                    "your phone".to_owned()
+                    tr!("App", "your phone")
                 } else {
                     item.peer_name.clone()
                 }
@@ -221,8 +230,12 @@ pub fn open(path: &Path) {
         crate::bridge::app::request_activation();
         return;
     }
-    #[cfg(not(target_os = "linux"))]
-    if let Err(e) = std::process::Command::new("explorer").arg(path).spawn() {
+    #[cfg(windows)]
+    if let Err(e) = std::process::Command::new("explorer").arg(native_windows_path(path)).spawn() {
+        tracing::warn!(error = %e, "can't open a received file");
+    }
+    #[cfg(target_os = "macos")]
+    if let Err(e) = std::process::Command::new("open").arg(path).spawn() {
         tracing::warn!(error = %e, "can't open a received file");
     }
     #[cfg(target_os = "linux")]
@@ -237,17 +250,66 @@ pub fn show_in_folder(path: &Path) {
         crate::bridge::app::request_activation();
         return;
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
     {
-        let mut select = std::ffi::OsString::from("/select,");
-        select.push(path);
-        if let Err(e) = std::process::Command::new("explorer").arg(select).spawn() {
+        use std::os::windows::process::CommandExt;
+        // raw_arg: a normal argument with a space in it gets quoted whole, and
+        // Explorer then ignores it and opens Documents.
+        if let Err(e) = std::process::Command::new("explorer").raw_arg(explorer_select_arg(path)).spawn() {
             tracing::warn!(error = %e, "can't show a received file");
         }
+    }
+    #[cfg(target_os = "macos")]
+    if let Err(e) = std::process::Command::new("open").arg("-R").arg(path).spawn() {
+        tracing::warn!(error = %e, "can't show a received file");
     }
     #[cfg(target_os = "linux")]
     if let Err(e) = crate::win::shell::select_in_explorer(path) {
         tracing::warn!(error = %e, "can't show a received file");
+    }
+}
+
+/// Converts forward slashes in `path` to Windows backslashes (Explorer opens
+/// Desktop when given `/`).
+#[cfg(windows)]
+fn native_windows_path(path: &Path) -> std::ffi::OsString {
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    let native: Vec<u16> = path
+        .as_os_str()
+        .encode_wide()
+        .map(|c| if c == u16::from(b'/') { u16::from(b'\\') } else { c })
+        .collect();
+    std::ffi::OsString::from_wide(&native)
+}
+
+/// What Explorer needs to select `path`: `/select,"C:\folder\file"`, with the
+/// quotes around the path only and backslashes (with `/` it opens the Desktop).
+#[cfg(windows)]
+fn explorer_select_arg(path: &Path) -> std::ffi::OsString {
+    let mut arg = std::ffi::OsString::from("/select,\"");
+    arg.push(native_windows_path(path));
+    arg.push("\"");
+    arg
+}
+
+#[cfg(all(test, windows))]
+mod select_tests {
+    use super::*;
+
+    #[test]
+    fn only_the_path_is_quoted() {
+        let arg = explorer_select_arg(Path::new(r"C:\Users\me\My Files\final deck.pptx"));
+        assert_eq!(arg, r#"/select,"C:\Users\me\My Files\final deck.pptx""#);
+    }
+
+    #[test]
+    fn forward_slashes_become_backslashes() {
+        let arg = explorer_select_arg(Path::new("C:/Users/me/Downloads/a.rar"));
+        assert_eq!(arg, r#"/select,"C:\Users\me\Downloads\a.rar""#);
+        assert_eq!(
+            native_windows_path(Path::new("C:/Users/me/Downloads/a.rar")),
+            r"C:\Users\me\Downloads\a.rar"
+        );
     }
 }
 
@@ -270,12 +332,19 @@ pub fn on_event(event: &NodeEvent) {
         toast::show(Toast {
             device: TOAST_GROUP.into(),
             key: format!("req:{}", t.id),
-            title: format!("{device} wants to send {}", title(t)),
-            body: tr!("Transfers", "Accept in NectarLink to save to Downloads\\Nectarlink"),
+            title: tr!("Transfers", "%1 wants to send %2", device, title(t)),
+            body: tr!(
+                "Transfers",
+                "Accept in NectarLink to save to %1",
+                core_host::folder_label(&core_host::downloads_dir())
+            ),
             attribution: "LocalSend".into(),
             icon: None,
             image: None,
-            actions: vec![(ACTION_ACCEPT.into(), "Accept".into()), (ACTION_DECLINE.into(), "Decline".into())],
+            actions: vec![
+                (ACTION_ACCEPT.into(), tr!("Transfers", "Accept")),
+                (ACTION_DECLINE.into(), tr!("Transfers", "Decline")),
+            ],
             reply: None,
             silent: false,
             progress: None,
@@ -306,21 +375,33 @@ pub fn on_event(event: &NodeEvent) {
             core_host::node()
                 .and_then(|n| n.localsend_peers().into_iter().find(|p| p.id == t.device).map(|p| p.alias))
         })
-        .unwrap_or_else(|| "your phone".into());
+        .unwrap_or_else(|| tr!("App", "your phone"));
     let title = title(t);
+    // Where these files went, which may not be where files go now.
+    let folder = core_host::folder_label(first.parent().unwrap_or(first));
+    if core_host::take_passed_over_notice() {
+        show_message(tr!(
+            "Transfers",
+            "The folder chosen for received files isn't available, so they're saved in %1. Check Settings › Files & Sync.",
+            folder
+        ));
+    }
     toast::show(Toast {
         device: TOAST_GROUP.into(),
         key: first.to_string_lossy().into_owned(),
         title,
         body: if auto_open {
-            tr!("Transfers", "From %1, opened from Downloads\\Nectarlink", device)
+            tr!("Transfers", "From %1, opened from %2", device, folder)
         } else {
-            tr!("Transfers", "From %1, saved in Downloads\\Nectarlink", device)
+            tr!("Transfers", "From %1, saved in %2", device, folder)
         },
         attribution: "NectarLink".into(),
         icon: None,
         image: None,
-        actions: vec![(ACTION_OPEN.into(), "Open".into()), (ACTION_SHOW.into(), "Show in folder".into())],
+        actions: vec![
+            (ACTION_OPEN.into(), tr!("Transfers", "Open")),
+            (ACTION_SHOW.into(), tr!("Transfers", "Show in folder")),
+        ],
         reply: None,
         silent: false,
         progress: None,

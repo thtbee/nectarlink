@@ -4,6 +4,7 @@
 
 use crate::i18n::tr;
 use std::{
+    collections::HashSet,
     path::{Path, PathBuf},
     sync::{
         Mutex, MutexGuard,
@@ -13,13 +14,16 @@ use std::{
 };
 
 use nectarlink_core::{
-    DeckAction, DeckConfig, DeckPageConfig, DeckState, DeckTileConfig, DeviceId, KeyMod, deck_colors,
-    deck_icons, deck_kinds,
+    DeckAction, DeckConfig, DeckLayout, DeckPageConfig, DeckState, DeckTileConfig, DeviceId, KeyMod,
+    deck_colors, deck_icons, deck_kinds,
 };
 
-use crate::{core_host, links, state::Changes, win};
+use crate::{core_host, deck_images, links, state::Changes, win};
 
 const FILE_NAME: &str = "deck.json";
+/// How often Wi-Fi and Bluetooth are looked at for a change made on the PC.
+#[cfg(not(target_os = "macos"))]
+const RADIO_CHECK: Duration = Duration::from_secs(5);
 
 struct RuntimeState {
     config: DeckConfig,
@@ -32,6 +36,7 @@ static DECK: Mutex<Option<RuntimeState>> = Mutex::new(None);
 static MEDIA_PLAYING: AtomicBool = AtomicBool::new(false);
 static HAS_MEDIA_SESSION: AtomicBool = AtomicBool::new(false);
 static PAGE_ACTIVE: AtomicBool = AtomicBool::new(false);
+static PAGE_WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -45,6 +50,7 @@ fn sample_live_state() -> DeckState {
     let (volume, muted) = win::audio::speaker_state().unwrap_or((50, false));
     let mic_muted = win::audio::mic_muted();
     let playing = MEDIA_PLAYING.load(Ordering::Relaxed);
+    let (wifi, bluetooth) = win::radios::read();
     let mut output_devices = win::audio::output_devices();
     if crate::pc_audio_stream::is_enabled() {
         output_devices.push(nectarlink_core::AudioOutputDevice {
@@ -53,7 +59,7 @@ fn sample_live_state() -> DeckState {
             is_default: false,
         });
     }
-    DeckState { volume, muted, mic_muted, playing, output_devices }
+    DeckState { volume, muted, mic_muted, playing, output_devices, toggles_on: Vec::new(), wifi, bluetooth }
 }
 
 /// Immediately re-samples and broadcasts `deck.state` to connected phones when
@@ -71,6 +77,7 @@ pub fn broadcast_live_state() {
 pub fn set_page_active(active: bool) {
     let prev = PAGE_ACTIVE.swap(active, Ordering::Relaxed);
     if active && !prev {
+        PAGE_WAKE.notify_waiters();
         core_host::spawn(async {
             reload_from_disk_if_modified();
             refresh_live_state().await;
@@ -87,14 +94,17 @@ pub fn init(data_dir: &Path) {
         let default = DeckConfig::default_deck();
         let _ = default.save(&path);
     }
-    let config = DeckConfig::load(&path);
-    let mtime = file_mtime(&path);
+    let mut mtime = file_mtime(&path);
+    let config = load_config(&path, &mut mtime);
     let initial_state = DeckState {
         volume: 50,
         muted: false,
         mic_muted: Some(false),
         playing: false,
         output_devices: Vec::new(),
+        toggles_on: config.toggles_on_list(),
+        wifi: None,
+        bluetooth: None,
     };
     let wire_layout = config.to_wire_layout();
     {
@@ -104,30 +114,66 @@ pub fn init(data_dir: &Path) {
     core_host::host().hub.update(|_| Changes::DECK);
 
     core_host::spawn(async move {
-        let sampled = tokio::task::spawn_blocking(sample_live_state).await.unwrap_or(DeckState {
+        let mut sampled = tokio::task::spawn_blocking(sample_live_state).await.unwrap_or(DeckState {
             volume: 50,
             muted: false,
             mic_muted: Some(false),
             playing: false,
             output_devices: Vec::new(),
+            toggles_on: Vec::new(),
+            wifi: None,
+            bluetooth: None,
         });
         {
             let mut guard = lock(&DECK);
             if let Some(rt) = guard.as_mut() {
+                sampled.toggles_on = rt.config.toggles_on_list();
                 rt.state = sampled.clone();
             }
         }
         core_host::host().hub.update(|_| Changes::DECK);
         if let Some(node) = core_host::wait_for_node().await {
+            node.set_deck_images(images_for(&wire_layout).await);
             let _ = node.set_deck_layout(wire_layout).await;
             let _ = node.set_deck_state(sampled).await;
         }
         // Windows reports audio changes as they happen; the poll only
         // picks up edits to deck.json while the Deck page is open.
         win::audio::watch(|| core_host::spawn(refresh_live_state()));
-        let mut interval = tokio::time::interval(Duration::from_millis(1500));
+        // Wi-Fi and Bluetooth switched on the PC itself, now and then (#636):
+        // only while someone can see them (the Deck page, or a phone's Deck).
+        // macOS doesn't report the radios yet, so nothing to look at there.
+        #[cfg(not(target_os = "macos"))]
+        core_host::spawn(async {
+            loop {
+                // Registered before the page is looked at: opening it meanwhile still wakes this.
+                let page_wake = PAGE_WAKE.notified();
+                tokio::pin!(page_wake);
+                page_wake.as_mut().enable();
+                if !PAGE_ACTIVE.load(Ordering::Relaxed) && !core_host::has_online_device() {
+                    tokio::select! {
+                        () = &mut page_wake => {}
+                        () = core_host::wait_for_online_device() => {}
+                    }
+                    continue;
+                }
+                // At once on the first pass, then every few seconds.
+                if let Ok(now) = tokio::task::spawn_blocking(win::radios::read).await {
+                    let known = lock(&DECK).as_ref().map(|rt| (rt.state.wifi, rt.state.bluetooth));
+                    if known.is_some_and(|known| known != now) {
+                        refresh_live_state().await;
+                    }
+                }
+                tokio::select! {
+                    () = tokio::time::sleep(RADIO_CHECK) => {}
+                    () = &mut page_wake => {}
+                }
+            }
+        });
+        // Edits to deck.json, while the Deck page is open; asleep while it's closed.
         loop {
-            interval.tick().await;
+            core_host::wait_until(&PAGE_WAKE, || PAGE_ACTIVE.load(Ordering::Relaxed)).await;
+            tokio::time::sleep(Duration::from_millis(1500)).await;
             if !PAGE_ACTIVE.load(Ordering::Relaxed) {
                 continue;
             }
@@ -137,17 +183,32 @@ pub fn init(data_dir: &Path) {
     });
 }
 
+fn load_config(path: &Path, mtime: &mut Option<SystemTime>) -> DeckConfig {
+    let config = DeckConfig::load(path);
+    let Some(migrated) = migrate_tile_ids(&config) else { return config };
+    if file_mtime(path) != *mtime {
+        return config;
+    }
+    // Phones can keep these IDs across connections. Only advertise them once saved.
+    if let Err(e) = migrated.save(path) {
+        tracing::warn!(error = %e, "failed to save migrated Deck tile IDs");
+        return config;
+    }
+    *mtime = file_mtime(path);
+    migrated
+}
+
 fn reload_from_disk_if_modified() {
     let updated_wire = {
         let mut guard = lock(&DECK);
         let Some(rt) = guard.as_mut() else { return };
         let Some(path) = rt.path.as_ref() else { return };
-        let mtime = file_mtime(path);
+        let mut mtime = file_mtime(path);
         if mtime.is_none() || mtime == rt.last_mtime {
             return;
         }
+        let fresh = load_config(path, &mut mtime);
         rt.last_mtime = mtime;
-        let fresh = DeckConfig::load(path);
         if fresh == rt.config {
             return;
         }
@@ -156,27 +217,79 @@ fn reload_from_disk_if_modified() {
     };
     if let Some(wire) = updated_wire {
         core_host::host().hub.update(|_| Changes::DECK);
-        core_host::spawn(async move {
-            if let Some(node) = core_host::node() {
-                let _ = node.set_deck_layout(wire).await;
-            }
-        });
+        publish(wire);
     }
+}
+
+/// The folder deck.json and the tile pictures are in.
+fn data_dir() -> PathBuf {
+    lock(&DECK)
+        .as_ref()
+        .and_then(|rt| rt.path.as_deref()?.parent().map(Path::to_path_buf))
+        .unwrap_or_else(|| core_host::host().data_dir.clone())
+}
+
+/// The picture IDs the layout's tiles name.
+fn named_images(layout: &DeckLayout) -> HashSet<String> {
+    layout.pages.iter().flat_map(|p| &p.tiles).filter_map(|t| t.image.clone()).collect()
+}
+
+/// The PNGs of the pictures the layout names, read from disk.
+async fn images_for(layout: &DeckLayout) -> Vec<Vec<u8>> {
+    let ids = named_images(layout);
+    let dir = data_dir();
+    tokio::task::spawn_blocking(move || deck_images::load(&dir, ids.iter().map(String::as_str)))
+        .await
+        .unwrap_or_default()
+}
+
+/// Gives phones the layout, and first the pictures it names so a phone that
+/// asks for one right away gets it.
+fn publish(wire: DeckLayout) {
+    core_host::spawn(async move {
+        if let Some(node) = core_host::node() {
+            node.set_deck_images(images_for(&wire).await);
+            let _ = node.set_deck_layout(wire).await;
+        }
+    });
+}
+
+/// A `file:` URL for the tile picture `id` when it's on disk, else "".
+pub fn image_url(id: &str) -> String {
+    deck_images::path(&data_dir(), id)
+        .filter(|p| p.is_file())
+        .map(|p| crate::icons::file_url(&p))
+        .unwrap_or_default()
+}
+
+/// Turns a picture file the user chose into a tile picture and keeps it;
+/// returns its ID. Slow for big files: call it off the UI thread.
+pub fn add_image(file: &Path) -> Result<String, String> {
+    let png = deck_images::prepare_file(file)?;
+    deck_images::store(&data_dir(), &png).map_err(|e| {
+        tracing::warn!(error = %e, "failed to save a deck picture");
+        tr!("Deck", "Can't save the picture.")
+    })
 }
 
 /// Re-reads the PC's speaker and mic states and broadcasts `deck.state` if changed.
 pub async fn refresh_live_state() {
-    let Ok(next) = tokio::task::spawn_blocking(sample_live_state).await else {
+    let Ok(mut next) = tokio::task::spawn_blocking(sample_live_state).await else {
         return;
     };
     let changed = {
         let mut guard = lock(&DECK);
         match guard.as_mut() {
-            Some(rt) if rt.state != next => {
-                rt.state = next.clone();
-                true
+            Some(rt) => {
+                // Which toggle tiles are on comes from the Deck, not the system.
+                next.toggles_on = rt.config.toggles_on_list();
+                let changed = rt.state != next;
+                if changed {
+                    rt.state = next.clone();
+                }
+                changed
             }
-            _ => false,
+            None => false,
         }
     };
     if changed {
@@ -187,19 +300,31 @@ pub async fn refresh_live_state() {
     }
 }
 
-/// Called by `crate::media::local_changed` when the PC's SMTC media sessions change.
-pub fn on_local_media_changed(players: &[nectarlink_core::MediaPlayer]) {
+fn update_local_media_playing(players: &[nectarlink_core::MediaPlayer]) -> bool {
     HAS_MEDIA_SESSION.store(!players.is_empty(), Ordering::Relaxed);
     let playing = players.iter().any(|p| p.playing);
-    MEDIA_PLAYING.store(playing, Ordering::Relaxed);
-    core_host::spawn(async {
-        refresh_live_state().await;
-    });
+    MEDIA_PLAYING.swap(playing, Ordering::Relaxed) != playing
+}
+
+/// Called by `crate::media::local_changed` when the PC's SMTC media sessions change.
+pub fn on_local_media_changed(players: &[nectarlink_core::MediaPlayer]) {
+    if update_local_media_playing(players) {
+        core_host::spawn(async {
+            refresh_live_state().await;
+        });
+    }
 }
 
 /// Returns the current [`DeckConfig`].
 pub fn config() -> DeckConfig {
     lock(&DECK).as_ref().map(|rt| rt.config.clone()).unwrap_or_else(DeckConfig::default_deck)
+}
+
+/// One tile as it is now, deck.json edits included, for checking what it
+/// does just before it runs.
+pub fn current_tile(tile_id: &str) -> Option<DeckTileConfig> {
+    reload_from_disk_if_modified();
+    lock(&DECK).as_ref().and_then(|rt| local_tile(&rt.config, tile_id).cloned())
 }
 
 /// Returns the current [`DeckState`].
@@ -208,7 +333,7 @@ pub fn state() -> DeckState {
 }
 
 fn commit_config(mutate: impl FnOnce(&mut DeckConfig)) {
-    let wire = {
+    let (wire, dir) = {
         let mut guard = lock(&DECK);
         let rt = guard.get_or_insert_with(|| RuntimeState {
             config: DeckConfig::default_deck(),
@@ -226,19 +351,29 @@ fn commit_config(mutate: impl FnOnce(&mut DeckConfig)) {
             }
             rt.last_mtime = file_mtime(path);
         }
-        rt.config.to_wire_layout()
+        (rt.config.to_wire_layout(), rt.path.as_deref().and_then(Path::parent).map(Path::to_path_buf))
     };
+    // Pictures no tile names any more go.
+    if let Some(dir) = dir {
+        deck_images::prune(&dir, &named_images(&wire));
+    }
     core_host::host().hub.update(|_| Changes::DECK);
-    core_host::spawn(async move {
-        if let Some(node) = core_host::node() {
-            let _ = node.set_deck_layout(wire).await;
-        }
-    });
+    publish(wire);
 }
 
 /// Called when a paired phone presses a Deck tile (`Platform::deck_press`).
-pub fn handle_press(_peer: &DeviceId, tile_id: &str) -> Result<(), String> {
-    execute_tile(tile_id)
+/// The core checked the device's toggles against the layout phones have,
+/// which can lag an edit of deck.json: a tile that runs a command now is
+/// checked again here, as it is about to run.
+pub fn handle_press(peer: &DeviceId, tile_id: &str) -> Result<(), String> {
+    run_tile(tile_id, Some(peer))
+}
+
+/// Whether `peer` may run Deck tiles with shell commands (its `commands` toggle).
+fn commands_allowed(peer: &DeviceId) -> bool {
+    core_host::node().and_then(|node| node.device_toggles(*peer).ok()).is_some_and(|toggles| {
+        toggles.iter().any(|(name, on)| *name == nectarlink_core::DECK_COMMANDS_TOGGLE && *on)
+    })
 }
 
 /// Called when a paired phone changes the PC's speaker volume and/or mute state
@@ -249,16 +384,26 @@ pub fn handle_set_audio(peer: &DeviceId, volume: Option<u8>, muted: Option<bool>
             || level == nectarlink_core::deck::PHONE_SPEAKER_ON
         {
             let on = level == nectarlink_core::deck::PHONE_SPEAKER_ON;
-            crate::pc_audio_stream::set_target(on.then_some(*peer));
-            crate::pc_audio_stream::set_enabled(on);
-            let dir = &core_host::host().data_dir;
-            let mut s = crate::settings::Settings::load(dir);
-            s.stream_pc_audio_to_phone = on;
-            let _ = s.save(dir);
-            crate::settings::set_stream_pc_audio_to_phone(on);
-            core_host::host().hub.changed(Changes::PREFS);
+            // Everything the PC plays, a call's other side too, would go to the
+            // phone: one this PC hasn't allowed asks here first. Stopping never asks.
+            if on && !crate::settings::pc_audio_phones().contains(&peer.to_string()) {
+                core_host::host().hub.update(|s| {
+                    if s.pc_audio_prompt == Some(*peer) {
+                        return Changes::NONE;
+                    }
+                    s.pc_audio_prompt = Some(*peer);
+                    Changes::REMOTE
+                });
+                crate::bridge::app::request_activation();
+                return Ok(());
+            }
+            play_on_phone(on.then_some(*peer));
             return Ok(());
         }
+        // A level set outright: the next button press counts from it, not
+        // from where an earlier run of presses was heading.
+        #[cfg(windows)]
+        crate::volume_keys::forget_burst();
         win::audio::set_speaker_volume(level)?;
     }
     if let Some(m) = muted {
@@ -270,23 +415,123 @@ pub fn handle_set_audio(peer: &DeviceId, volume: Option<u8>, muted: Option<bool>
     Ok(())
 }
 
-/// Executes a tile's action by ID (used both for remote `deck.press` and the
-/// desktop Deck editor's "Test" button).
+/// The same from the phone's volume buttons (#643): on Windows they press the
+/// PC's volume keys, so its volume pop-up shows. Elsewhere, or when the keys
+/// can't be pressed, the level is set as for the slider.
+pub fn handle_set_audio_by_keys(
+    peer: &DeviceId,
+    volume: Option<u8>,
+    muted: Option<bool>,
+) -> Result<(), String> {
+    #[cfg(windows)]
+    if crate::volume_keys::press(volume, muted) {
+        // Windows' own volume watch tells the phone where it ends up.
+        return Ok(());
+    }
+    handle_set_audio(peer, volume, muted)
+}
+
+/// Plays this PC's sound on `phone`, or stops (`None`), and remembers it.
+pub fn play_on_phone(phone: Option<DeviceId>) {
+    let on = phone.is_some();
+    crate::pc_audio_stream::set_target(phone);
+    crate::pc_audio_stream::set_enabled(on);
+    let dir = &core_host::host().data_dir;
+    let mut s = crate::settings::Settings::load(dir);
+    s.stream_pc_audio_to_phone = on;
+    let _ = s.save(dir);
+    crate::settings::set_stream_pc_audio_to_phone(on);
+    core_host::host().hub.changed(Changes::PREFS);
+}
+
+/// Lets `phone` start playing this PC's sound on itself from now on, without asking.
+pub fn allow_pc_audio_phone(phone: DeviceId) {
+    let id = phone.to_string();
+    let mut phones = crate::settings::pc_audio_phones();
+    if phones.contains(&id) {
+        return;
+    }
+    phones.push(id);
+    crate::settings::set_pc_audio_phones(phones.clone());
+    let dir = &core_host::host().data_dir;
+    let mut s = crate::settings::Settings::load(dir);
+    s.pc_audio_phones = phones;
+    let _ = s.save(dir);
+}
+
+/// Turns this PC's Wi-Fi and/or Bluetooth on or off for a phone
+/// (`pc.radio.set`, #636), then sends phones the state it's in.
+pub fn handle_set_radio(wifi: Option<bool>, bluetooth: Option<bool>) -> Result<(), String> {
+    win::radios::set(wifi, bluetooth)?;
+    core_host::spawn(async {
+        refresh_live_state().await;
+    });
+    Ok(())
+}
+
+/// Makes `id`, one of this PC's real output devices, the default output, for a
+/// phone (`pc.audio.set { output }`). The phone speaker isn't a device to switch to.
+pub fn handle_set_output(id: &str) -> Result<(), String> {
+    if !win::audio::output_devices().iter().any(|d| d.id == id) {
+        return Err("no such output device".into());
+    }
+    win::audio::set_default_output_device(id)?;
+    core_host::spawn(async {
+        refresh_live_state().await;
+    });
+    Ok(())
+}
+
+/// Executes a tile on the PC (including the Deck editor's "Test" button and automations).
 pub fn execute_tile(tile_id: &str) -> Result<(), String> {
+    run_tile(tile_id, None)
+}
+
+fn run_tile(tile_id: &str, peer: Option<&DeviceId>) -> Result<(), String> {
     reload_from_disk_if_modified();
-    let action = {
+    let (id, needs_commands, action, toggled) = {
         let guard = lock(&DECK);
         let rt = guard.as_ref().ok_or_else(|| "deck not initialized".to_owned())?;
-        rt.config
-            .tile(tile_id)
-            .map(|t| t.action.clone())
-            .ok_or_else(|| format!("unknown tile {tile_id:?}"))?
+        let tile = match peer {
+            Some(_) => rt.config.tile(tile_id),
+            None => local_tile(&rt.config, tile_id),
+        }
+        .ok_or_else(|| format!("unknown tile {tile_id:?}"))?;
+        let (action, toggled) = match rt.config.toggle_press(&tile.id) {
+            Some((action, on_after)) => (action, Some(on_after)),
+            None => (tile.action.clone(), None),
+        };
+        (tile.id.clone(), tile.action.requires_commands_toggle(), action, toggled)
     };
+    if let Some(peer) = peer
+        && needs_commands
+        && !commands_allowed(peer)
+    {
+        return Err("Deck commands are turned off for this device".to_owned());
+    }
     let res = execute_action(&action);
+    // A toggle turns over only when its action ran (#640).
+    if let (Ok(()), Some(on)) = (&res, toggled) {
+        set_toggle(&id, on);
+    }
     core_host::spawn(async {
         refresh_live_state().await;
     });
     res
+}
+
+/// Notes whether the toggle tile `tile_id` is on, in deck.json too. The
+/// layout doesn't change, so phones get only the state.
+fn set_toggle(tile_id: &str, on: bool) {
+    let mut guard = lock(&DECK);
+    let Some(rt) = guard.as_mut() else { return };
+    rt.config.set_toggle(tile_id, on);
+    if let Some(path) = &rt.path {
+        if let Err(e) = rt.config.save(path) {
+            tracing::warn!(error = %e, "failed to save deck.json");
+        }
+        rt.last_mtime = file_mtime(path);
+    }
 }
 
 fn execute_action(action: &DeckAction) -> Result<(), String> {
@@ -355,6 +600,33 @@ fn execute_action(action: &DeckAction) -> Result<(), String> {
                 win::shell::run_command(command)
             }
         }
+        DeckAction::RestartPc => win::shell::restart(),
+        DeckAction::ShutDownPc => win::shell::shutdown(),
+        // Runs through its tile, which knows whether it's on (execute_tile).
+        DeckAction::Toggle { .. } => Err("a toggle runs from its tile".into()),
+        DeckAction::Macro { steps } => {
+            // In the background, so the phone hears back at once: its steps
+            // and pauses can take longer than a press waits (#490).
+            let steps = steps.clone();
+            std::thread::Builder::new()
+                .name("deck-macro".into())
+                .spawn(move || run_macro(&steps))
+                .map(|_| ())
+                .map_err(|e| format!("macro: {e}"))
+        }
+    }
+}
+
+/// Runs a macro's steps in order, pausing after each as set. A step that
+/// fails is logged and the rest still run, as with keys pressed by hand.
+fn run_macro(steps: &[nectarlink_core::deck::MacroStep]) {
+    for (i, step) in steps.iter().enumerate() {
+        if let Err(e) = execute_action(&step.action) {
+            tracing::info!(step = i, kind = step.action.kind(), error = %e, "a macro step didn't run");
+        }
+        if step.delay_ms > 0 && i + 1 < steps.len() {
+            std::thread::sleep(std::time::Duration::from_millis(u64::from(step.delay_ms)));
+        }
     }
 }
 
@@ -373,6 +645,62 @@ fn next_unique_id(prefix: &str, existing: &[String]) -> String {
         }
     }
     format!("{prefix}_x")
+}
+
+fn new_tile_id(existing: &mut HashSet<String>, legacy_id: Option<&str>) -> String {
+    loop {
+        let mut uuid: [u8; 16] = rand::random();
+        uuid[6] = (uuid[6] & 0x0f) | 0x40;
+        uuid[8] = (uuid[8] & 0x3f) | 0x80;
+        let uuid = nectarlink_core::beacon::uuid_string(&uuid);
+        let id = if let Some(old) = legacy_id { format!("{old}.{uuid}") } else { uuid };
+        if existing.insert(id.clone()) {
+            return id;
+        }
+    }
+}
+
+fn is_numbered_tile_id(id: &str) -> bool {
+    id.strip_prefix("tile_").is_some_and(|suffix| {
+        suffix == "x"
+            || ((1..=3).contains(&suffix.len())
+                && !suffix.starts_with('0')
+                && suffix.bytes().all(|b| b.is_ascii_digit()))
+    })
+}
+
+/// Existing Desktop automations and Local API callers can still refer to the ID
+/// before migration. Only the exact new ID is accepted from a paired phone.
+fn local_tile<'a>(config: &'a DeckConfig, id: &str) -> Option<&'a DeckTileConfig> {
+    let exact = config.tile(id);
+    if exact.is_some() || !is_numbered_tile_id(id) {
+        return exact;
+    }
+    let mut migrated = config.pages.iter().flat_map(|p| &p.tiles).filter(|tile| {
+        tile.id
+            .split_once('.')
+            .is_some_and(|(old, uuid)| old == id && uuid.len() == 36 && uuid.as_bytes()[14] == b'4')
+    });
+    let tile = migrated.next()?;
+    migrated.next().is_none().then_some(tile)
+}
+
+fn migrate_tile_ids(config: &DeckConfig) -> Option<DeckConfig> {
+    let mut ids: HashSet<_> = config.pages.iter().flat_map(|p| &p.tiles).map(|t| t.id.clone()).collect();
+    if !ids.iter().any(|id| is_numbered_tile_id(id)) {
+        return None;
+    }
+    let mut migrated = config.clone();
+    for tile in migrated.pages.iter_mut().flat_map(|p| &mut p.tiles) {
+        if is_numbered_tile_id(&tile.id) {
+            let id = new_tile_id(&mut ids, Some(&tile.id));
+            if migrated.toggles_on.remove(&tile.id) {
+                migrated.toggles_on.insert(id.clone());
+            }
+            tile.id = id;
+        }
+    }
+    Some(migrated)
 }
 
 /// Adds a new page and returns its ID.
@@ -515,6 +843,10 @@ pub fn build_action(
             }
             DeckAction::RunCommand { command: p.to_owned() }
         }
+        deck_kinds::RESTART_PC => DeckAction::RestartPc,
+        deck_kinds::SHUT_DOWN_PC => DeckAction::ShutDownPc,
+        deck_kinds::MACRO => DeckAction::Macro { steps: build_macro_steps(param)? },
+        deck_kinds::TOGGLE => build_toggle(param)?,
         _ => return Err(format!("Unknown action type {kind:?}.")),
     };
     if !action.is_valid() {
@@ -536,7 +868,78 @@ pub fn build_action(
     Ok(action)
 }
 
+/// One macro step as the Deck editor has it: the same fields as a tile's
+/// action, and the pause after it.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct EditorStep {
+    pub kind: String,
+    #[serde(default)]
+    pub param: String,
+    #[serde(default)]
+    pub ctrl: bool,
+    #[serde(default)]
+    pub alt: bool,
+    #[serde(default)]
+    pub shift: bool,
+    #[serde(default)]
+    pub win: bool,
+    #[serde(default)]
+    pub delay: u32,
+}
+
+/// A macro's steps from the editor's JSON list (#490), each checked as its
+/// own action, with the step's number in what's wrong.
+pub fn build_macro_steps(json: &str) -> Result<Vec<nectarlink_core::MacroStep>, String> {
+    let steps: Vec<EditorStep> =
+        serde_json::from_str(json).map_err(|_| tr!("Deck", "Add the macro's steps."))?;
+    if steps.is_empty() {
+        return Err(tr!("Deck", "Add the macro's steps."));
+    }
+    if steps.len() > nectarlink_core::MAX_MACRO_STEPS {
+        return Err(tr!("Deck", "A macro can have up to %1 steps.", nectarlink_core::MAX_MACRO_STEPS));
+    }
+    let mut out = Vec::with_capacity(steps.len());
+    for (i, step) in steps.iter().enumerate() {
+        let action = build_action(&step.kind, &step.param, step.ctrl, step.alt, step.shift, step.win)
+            .map_err(|e| tr!("Deck", "Step %1: %2", i + 1, e))?;
+        if !action.fits_in_macro() {
+            return Err(tr!("Deck", "Step %1: restart, shut down and macros can't be steps.", i + 1));
+        }
+        if step.delay > nectarlink_core::MAX_MACRO_DELAY_MS {
+            return Err(tr!("Deck", "Step %1: wait at most 10 seconds.", i + 1));
+        }
+        out.push(nectarlink_core::MacroStep { action, delay_ms: step.delay });
+    }
+    if out.iter().map(|s| s.delay_ms).sum::<u32>() > nectarlink_core::MAX_MACRO_TOTAL_DELAY_MS {
+        return Err(tr!("Deck", "A macro can wait 30 seconds in all."));
+    }
+    Ok(out)
+}
+
+/// A toggle from the editor's JSON list of two actions, on then off (#640),
+/// each checked as its own action.
+pub fn build_toggle(json: &str) -> Result<DeckAction, String> {
+    let sides: Vec<EditorStep> = serde_json::from_str(json).unwrap_or_default();
+    let [on, off] = sides.as_slice() else {
+        return Err(tr!("Deck", "Choose what turning it on does, and what turning it off does."));
+    };
+    let side = |step: &EditorStep, what: String| {
+        let action = build_action(&step.kind, &step.param, step.ctrl, step.alt, step.shift, step.win)
+            .map_err(|e| tr!("Deck", "%1: %2", what.clone(), e))?;
+        if action.fits_in_macro() {
+            Ok(action)
+        } else {
+            Err(tr!("Deck", "%1: restart, shut down, macros and toggles can't be used here.", what))
+        }
+    };
+    let on = side(on, tr!("Deck", "Turning on"))?;
+    let off = side(off, tr!("Deck", "Turning off"))?;
+    Ok(DeckAction::Toggle { on: Box::new(on), off: Box::new(off) })
+}
+
 /// Adds or updates a tile on `page_id`. If `tile_id` is empty, creates a new tile.
+/// `image` is the ID of the tile's picture, from [`add_image`] or the tile
+/// as it was, or `None` for its icon.
 pub fn save_tile(
     page_id: &str,
     tile_id: &str,
@@ -544,7 +947,17 @@ pub fn save_tile(
     icon: &str,
     color: &str,
     action: DeckAction,
+    image: Option<&str>,
 ) -> Result<String, String> {
+    let image = image.map(str::trim).filter(|id| !id.is_empty());
+    if let Some(id) = image
+        && !deck_images::exists(&data_dir(), id)
+    {
+        return Err(tr!("Deck", "The picture is missing. Choose it again."));
+    }
+    let image = image.map(str::to_owned);
+    // Pictures chosen in the editor and not kept go with this save.
+    deck_images::clear_pending();
     let kind = action.kind();
     let final_label = if label.trim().is_empty() {
         deck_kinds::default_label(kind).to_owned()
@@ -565,7 +978,7 @@ pub fn save_tile(
     let mut saved_id = String::new();
     let mut err: Option<String> = None;
     commit_config(|cfg| {
-        let all_ids: Vec<String> =
+        let mut all_ids: HashSet<_> =
             cfg.pages.iter().flat_map(|p| p.tiles.iter().map(|t| t.id.clone())).collect();
         let Some(page) = cfg.pages.iter_mut().find(|p| p.id == page_id) else {
             err = Some(tr!("Deck", "Page not found."));
@@ -576,13 +989,14 @@ pub fn save_tile(
                 err = Some(tr!("Deck", "This page already has the maximum number of tiles (24)."));
                 return;
             }
-            let new_id = next_unique_id("tile", &all_ids);
+            let new_id = new_tile_id(&mut all_ids, None);
             let tile = DeckTileConfig {
                 id: new_id.clone(),
                 label: final_label.clone(),
                 icon: final_icon.clone(),
                 color: final_color.clone(),
                 action: action.clone(),
+                image: image.clone(),
             };
             if let Some(clean) = tile.sanitized() {
                 saved_id = clean.id.clone();
@@ -597,6 +1011,7 @@ pub fn save_tile(
                 icon: final_icon.clone(),
                 color: final_color.clone(),
                 action: action.clone(),
+                image: image.clone(),
             };
             if let Some(clean) = updated.sanitized() {
                 saved_id = clean.id.clone();
@@ -641,8 +1056,99 @@ mod tests {
     }
 
     #[test]
+    fn builds_a_toggle_from_its_two_editor_entries() {
+        let json = r#"[{"kind":"run_command","param":"niri msg action power-on-monitors"},
+                       {"kind":"shortcut","param":"m","ctrl":true}]"#;
+        let toggle = build_action("toggle", json, false, false, false, false).unwrap();
+        assert_eq!(
+            toggle,
+            DeckAction::Toggle {
+                on: Box::new(DeckAction::RunCommand { command: "niri msg action power-on-monitors".into() }),
+                off: Box::new(DeckAction::Shortcut { key: "m".into(), mods: vec![KeyMod::Ctrl] }),
+            }
+        );
+        // Both chosen, and neither a toggle, macro or power action.
+        assert!(build_action("toggle", r#"[{"kind":"mic_mute"},null]"#, false, false, false, false).is_err());
+        assert!(build_action("toggle", r#"[{"kind":"mic_mute"}]"#, false, false, false, false).is_err());
+        assert!(
+            build_action(
+                "toggle",
+                r#"[{"kind":"shut_down_pc"},{"kind":"mic_mute"}]"#,
+                false,
+                false,
+                false,
+                false
+            )
+            .is_err()
+        );
+        assert!(
+            build_action(
+                "toggle",
+                r#"[{"kind":"open_url","param":""},{"kind":"mic_mute"}]"#,
+                false,
+                false,
+                false,
+                false
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
     fn unique_ids_skip_existing_ones() {
-        let existing = vec!["tile_1".to_owned(), "tile_2".to_owned()];
-        assert_eq!(next_unique_id("tile", &existing), "tile_3");
+        let existing = vec!["page_1".to_owned(), "page_2".to_owned()];
+        assert_eq!(next_unique_id("page", &existing), "page_3");
+    }
+
+    #[test]
+    fn migrating_tile_ids_preserves_the_tile_and_its_toggle_state() {
+        let mut config = DeckConfig::default_deck();
+        let tile = &mut config.pages[0].tiles[0];
+        tile.id = "tile_1".into();
+        tile.action =
+            DeckAction::Toggle { on: Box::new(DeckAction::VolumeUp), off: Box::new(DeckAction::VolumeDown) };
+        config.set_toggle("tile_1", true);
+
+        let mut migrated = migrate_tile_ids(&config).unwrap();
+        let new_id = migrated.pages[0].tiles[0].id.clone();
+        assert!(new_id.starts_with("tile_1."));
+        assert!(migrated.tile("tile_1").is_none());
+        assert_eq!(local_tile(&migrated, "tile_1").unwrap().id, new_id);
+        assert!(migrated.is_valid());
+        assert!(migrate_tile_ids(&migrated).is_none());
+        config.pages[0].tiles[0].id = new_id.clone();
+        config.set_toggle("tile_1", false);
+        config.set_toggle(&new_id, true);
+        assert_eq!(migrated, config);
+        migrated.pages[0].tiles.remove(0);
+        assert!(local_tile(&migrated, "tile_1").is_none());
+    }
+
+    #[test]
+    fn local_media_playing_change_only_triggers_on_transitions() {
+        let player = |playing| nectarlink_core::MediaPlayer {
+            id: "player.1".into(),
+            app: "Browser".into(),
+            title: Some("Track".into()),
+            artist: None,
+            album: None,
+            playing,
+            duration: None,
+            position: None,
+            actions: Vec::new(),
+            art_key: None,
+            art: None,
+        };
+
+        MEDIA_PLAYING.store(false, Ordering::Relaxed);
+        HAS_MEDIA_SESSION.store(false, Ordering::Relaxed);
+
+        assert!(!update_local_media_playing(&[player(false)]));
+        assert!(HAS_MEDIA_SESSION.load(Ordering::Relaxed));
+        assert!(update_local_media_playing(&[player(true)]));
+        assert!(!update_local_media_playing(&[player(true)]));
+        assert!(update_local_media_playing(&[player(false)]));
+        assert!(!update_local_media_playing(&[]));
+        assert!(!HAS_MEDIA_SESSION.load(Ordering::Relaxed));
     }
 }

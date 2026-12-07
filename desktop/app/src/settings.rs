@@ -21,17 +21,37 @@ pub enum Theme {
     Hive,
     Glass,
     Graphite,
+    /// Windows 11's own look (WinUI 3), with the system accent color.
+    Fluent,
+}
+
+impl Theme {
+    /// The name QML and the settings file use.
+    pub fn name(self) -> &'static str {
+        match self {
+            Theme::Bloom => "bloom",
+            Theme::Hive => "hive",
+            Theme::Glass => "glass",
+            Theme::Graphite => "graphite",
+            Theme::Fluent => "fluent",
+        }
+    }
+
+    /// A theme by name; anything unknown is Bloom, the default.
+    pub fn parse(name: &str) -> Theme {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "hive" => Theme::Hive,
+            "graphite" => Theme::Graphite,
+            "glass" | "blurry" => Theme::Glass,
+            "fluent" => Theme::Fluent,
+            _ => Theme::Bloom,
+        }
+    }
 }
 
 impl<'de> Deserialize<'de> for Theme {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let s = String::deserialize(deserializer).unwrap_or_default();
-        Ok(match s.trim().to_ascii_lowercase().as_str() {
-            "hive" => Theme::Hive,
-            "graphite" => Theme::Graphite,
-            "glass" | "blurry" => Theme::Glass,
-            _ => Theme::Bloom,
-        })
+        Ok(Theme::parse(&String::deserialize(deserializer).unwrap_or_default()))
     }
 }
 
@@ -92,6 +112,45 @@ impl RecordingFormat {
     }
 }
 
+/// How the toolbar of mirroring and app windows lays out its buttons (#729).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum MirrorToolbarLayout {
+    /// Every button in a row along the top or bottom.
+    #[default]
+    Top,
+    /// The buttons down the window's left or right edge.
+    Side,
+    /// The most used buttons, and the rest behind More.
+    Compact,
+}
+
+impl MirrorToolbarLayout {
+    /// The name QML and the settings file use.
+    pub fn name(self) -> &'static str {
+        match self {
+            MirrorToolbarLayout::Top => "top",
+            MirrorToolbarLayout::Side => "side",
+            MirrorToolbarLayout::Compact => "compact",
+        }
+    }
+
+    /// A layout by name; anything unknown is the top bar, as before there was a choice.
+    pub fn parse(name: &str) -> MirrorToolbarLayout {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "side" => MirrorToolbarLayout::Side,
+            "compact" => MirrorToolbarLayout::Compact,
+            _ => MirrorToolbarLayout::Top,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for MirrorToolbarLayout {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Ok(MirrorToolbarLayout::parse(&String::deserialize(deserializer).unwrap_or_default()))
+    }
+}
+
 pub const DEFAULT_LOCAL_API_PORT: u16 = 53320;
 pub const DEFAULT_WINDOW_WIDTH: u32 = 1120;
 pub const DEFAULT_WINDOW_HEIGHT: u32 = 740;
@@ -114,16 +173,496 @@ fn default_window_height() -> u32 {
     DEFAULT_WINDOW_HEIGHT
 }
 
+fn default_history_days() -> u32 {
+    1
+}
+
+fn default_mirror_fps() -> u32 {
+    60
+}
+
+/// A frame rate the phone is asked for: 30, 60, 90 or 120 (60 otherwise).
+pub fn sane_mirror_fps(fps: u32) -> u32 {
+    if matches!(fps, 30 | 60 | 90 | 120) { fps } else { 60 }
+}
+
+pub fn sane_pc_screen_resolution(resolution: i32) -> i32 {
+    if matches!(resolution, 480 | 720 | 1080) { resolution } else { 0 }
+}
+
+pub fn sane_pc_screen_fps(fps: i32) -> i32 {
+    if matches!(fps, 15 | 30 | 60) { fps } else { 0 }
+}
+
+fn default_island_edge() -> String {
+    "top".into()
+}
+
+/// Which edge of the screen Nectar Island sits on (`top` or `bottom`).
+pub fn normalize_island_edge(value: &str) -> String {
+    if value == "bottom" { "bottom".into() } else { default_island_edge() }
+}
+
+fn default_island_position() -> String {
+    "center".into()
+}
+
+fn default_island_look() -> String {
+    "dark".into()
+}
+
+/// The keys that type the newest one-time code, until the user picks others.
+pub const DEFAULT_TYPE_OTP_HOTKEY: &str = "Ctrl+Alt+O";
+
+/// The Fluent theme's backdrops, as Windows 11 draws them.
+pub const FLUENT_BACKDROPS: [&str; 4] = ["mica", "mica_alt", "acrylic", "none"];
+
+fn default_fluent_backdrop() -> String {
+    "mica".into()
+}
+
+/// One of [`FLUENT_BACKDROPS`]; anything else is Mica.
+pub fn normalize_fluent_backdrop(value: &str) -> String {
+    if FLUENT_BACKDROPS.contains(&value) { value.into() } else { default_fluent_backdrop() }
+}
+
+fn default_edge_drop_side() -> String {
+    "right".into()
+}
+
+fn normalize_edge_drop_side(side: &str) -> String {
+    if side.trim().eq_ignore_ascii_case("left") { "left".into() } else { "right".into() }
+}
+
 fn default_true() -> bool {
     true
 }
 
 fn default_close_to_tray() -> bool {
-    !cfg!(target_os = "macos")
+    true
+}
+
+/// The menu bar's icons are one colour, black or white; the others keep the
+/// coloured tile unless asked.
+fn default_tray_one_colour() -> bool {
+    cfg!(target_os = "macos")
+}
+
+/// Declares a tray action setting: its choices as saved in settings.json (the first
+/// is the default, which keeps how the tray behaved before #657), a parser that
+/// falls back to the default, and the live value the tray reads.
+macro_rules! tray_action {
+    ($(#[$doc:meta])* $name:ident, $cell:ident, $get:ident, $set:ident, $default:ident, $normalize:ident,
+     [$($variant:ident = $key:literal),+ $(,)?]) => {
+        $(#[$doc])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[repr(u8)]
+        pub enum $name {
+            $($variant),+
+        }
+
+        impl $name {
+            const ALL: &[Self] = &[$(Self::$variant),+];
+
+            fn key(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $key),+
+                }
+            }
+
+            fn parse(value: &str) -> Self {
+                let value = value.trim();
+                Self::ALL.iter().copied().find(|a| a.key().eq_ignore_ascii_case(value)).unwrap_or(Self::ALL[0])
+            }
+        }
+
+        static $cell: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+        fn $default() -> String {
+            $name::ALL[0].key().to_owned()
+        }
+
+        pub fn $normalize(value: &str) -> String {
+            $name::parse(value).key().to_owned()
+        }
+
+        pub fn $get() -> $name {
+            let raw = $cell.load(std::sync::atomic::Ordering::Relaxed);
+            $name::ALL.get(usize::from(raw)).copied().unwrap_or($name::ALL[0])
+        }
+
+        fn $set(value: &str) -> $name {
+            let action = $name::parse(value);
+            $cell.store(action as u8, std::sync::atomic::Ordering::Relaxed);
+            action
+        }
+    };
+}
+
+/// What a click on the tray icon can do (#657, #914), as saved in settings.json.
+/// Left-click, double-click, middle-click and middle double-click each pick one.
+/// The live value is kept as the action's place in [`TrayClickAction::ALL`], so
+/// the two must stay in the same order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum TrayClickAction {
+    /// Open the main window.
+    Open,
+    /// Show the main window, or hide it when it's showing (#992).
+    ToggleWindow,
+    /// Open the main window with the Command palette (#992).
+    CommandPalette,
+    /// Show or hide the Now playing flyout (#827).
+    Flyout,
+    /// Show or hide the File Shelf.
+    Shelf,
+    /// Open NectarLink with the Send files picker.
+    SendFiles,
+    /// Show the phone's screen.
+    Mirror,
+    /// The tray icon's menu, as a right-click shows it. Windows only.
+    Menu,
+    /// Play or pause what's playing.
+    PlayPause,
+    /// The previous track of what's playing (#1100).
+    Previous,
+    /// The next track of what's playing (#1100).
+    Next,
+    /// Bring up the app that's playing: a player on this PC opens or comes to
+    /// the front where the system allows it; otherwise Now playing opens (#1100).
+    PlayerApp,
+    /// Open the main window on one of its pages (#992).
+    PageMessages,
+    PageCalls,
+    PageNotifications,
+    PagePhotos,
+    PageApps,
+    PageDeck,
+    None,
+}
+
+impl TrayClickAction {
+    const ALL: &[Self] = &[
+        Self::Open,
+        Self::ToggleWindow,
+        Self::CommandPalette,
+        Self::Flyout,
+        Self::Shelf,
+        Self::SendFiles,
+        Self::Mirror,
+        Self::Menu,
+        Self::PlayPause,
+        Self::Previous,
+        Self::Next,
+        Self::PlayerApp,
+        Self::PageMessages,
+        Self::PageCalls,
+        Self::PageNotifications,
+        Self::PagePhotos,
+        Self::PageApps,
+        Self::PageDeck,
+        Self::None,
+    ];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::ToggleWindow => "toggle_window",
+            Self::CommandPalette => "command_palette",
+            Self::Flyout => "flyout",
+            Self::Shelf => "shelf",
+            Self::SendFiles => "send_files",
+            Self::Mirror => "mirror",
+            Self::Menu => "menu",
+            Self::PlayPause => "play_pause",
+            Self::Previous => "previous",
+            Self::Next => "next",
+            Self::PlayerApp => "player_app",
+            Self::PageMessages => "page:messages",
+            Self::PageCalls => "page:calls",
+            Self::PageNotifications => "page:notifications",
+            Self::PagePhotos => "page:photos",
+            Self::PageApps => "page:apps",
+            Self::PageDeck => "page:deck",
+            Self::None => "none",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        let value = value.trim();
+        Self::ALL.iter().copied().find(|a| a.key().eq_ignore_ascii_case(value))
+    }
+
+    /// The main window's page this action opens, as `AppController.currentPage` names it.
+    pub fn page(self) -> Option<&'static str> {
+        match self {
+            Self::PageMessages => Some("messages"),
+            Self::PageCalls => Some("calls"),
+            Self::PageNotifications => Some("notifications"),
+            Self::PagePhotos => Some("photos"),
+            Self::PageApps => Some("apps"),
+            Self::PageDeck => Some("deck"),
+            _ => None,
+        }
+    }
+}
+
+/// Declares one tray click setting: its default (what that click did before
+/// #914), a parser that falls back to it, and the live value the tray reads.
+macro_rules! tray_click {
+    ($(#[$doc:meta])* $cell:ident, $get:ident, $set:ident, $default:ident, $normalize:ident, $fallback:expr) => {
+        $(#[$doc])*
+        static $cell: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new($fallback as u8);
+
+        fn $default() -> String {
+            $fallback.key().to_owned()
+        }
+
+        pub fn $normalize(value: &str) -> String {
+            TrayClickAction::parse(value).unwrap_or($fallback).key().to_owned()
+        }
+
+        #[cfg_attr(target_os = "macos", allow(dead_code))]
+        pub fn $get() -> TrayClickAction {
+            let raw = $cell.load(std::sync::atomic::Ordering::Relaxed);
+            TrayClickAction::ALL.get(usize::from(raw)).copied().unwrap_or($fallback)
+        }
+
+        pub fn $set(value: &str) {
+            let action = TrayClickAction::parse(value).unwrap_or($fallback);
+            $cell.store(action as u8, std::sync::atomic::Ordering::Relaxed);
+        }
+    };
+}
+
+tray_click!(
+    /// What a left-click on the tray icon does.
+    TRAY_LEFT_CLICK,
+    tray_left_click,
+    set_tray_left_click,
+    default_tray_left_click,
+    normalize_tray_left_click,
+    TrayClickAction::Open
+);
+tray_click!(
+    /// What a double-click on the tray icon does.
+    TRAY_DOUBLE_CLICK,
+    tray_double_click,
+    set_tray_double_click,
+    default_tray_double_click,
+    normalize_tray_double_click,
+    TrayClickAction::Open
+);
+tray_click!(
+    /// What a middle-click on the tray icon does.
+    TRAY_MIDDLE_CLICK,
+    tray_middle_click,
+    set_tray_middle_click,
+    default_tray_middle_click,
+    normalize_tray_middle_click,
+    TrayClickAction::None
+);
+tray_click!(
+    /// What a middle double-click on the tray icon does. Nothing by default,
+    /// which keeps a middle-click from waiting to see if a second follows.
+    TRAY_MIDDLE_DOUBLE_CLICK,
+    tray_middle_double_click,
+    set_tray_middle_double_click,
+    default_tray_middle_double_click,
+    normalize_tray_middle_double_click,
+    TrayClickAction::None
+);
+
+tray_click!(
+    /// What a left-click on the media tray icon does (#1100).
+    MEDIA_TRAY_LEFT_CLICK,
+    media_tray_left_click,
+    set_media_tray_left_click,
+    default_media_tray_left_click,
+    normalize_media_tray_left_click,
+    TrayClickAction::PlayPause
+);
+tray_click!(
+    /// What a double-click on the media tray icon does. The same as its click,
+    /// so one click never waits for a second.
+    MEDIA_TRAY_DOUBLE_CLICK,
+    media_tray_double_click,
+    set_media_tray_double_click,
+    default_media_tray_double_click,
+    normalize_media_tray_double_click,
+    TrayClickAction::PlayPause
+);
+tray_click!(
+    /// What a middle-click on the media tray icon does.
+    MEDIA_TRAY_MIDDLE_CLICK,
+    media_tray_middle_click,
+    set_media_tray_middle_click,
+    default_media_tray_middle_click,
+    normalize_media_tray_middle_click,
+    TrayClickAction::Next
+);
+tray_click!(
+    /// What a middle double-click on the media tray icon does: the previous
+    /// track (#1100), so a middle-click waits a moment before it skips ahead.
+    MEDIA_TRAY_MIDDLE_DOUBLE_CLICK,
+    media_tray_middle_double_click,
+    set_media_tray_middle_double_click,
+    default_media_tray_middle_double_click,
+    normalize_media_tray_middle_double_click,
+    TrayClickAction::Previous
+);
+
+/// The double-click setting for a settings file from before it existed: a
+/// double-click opened NectarLink when a left-click did, and added nothing
+/// when a left-click showed Now playing. "none" keeps that, and keeps one
+/// click on the flyout from waiting to see if a second follows.
+fn legacy_tray_double_click(left: &str) -> String {
+    if TrayClickAction::parse(left) == Some(TrayClickAction::Flyout) {
+        TrayClickAction::None.key().to_owned()
+    } else {
+        default_tray_double_click()
+    }
+}
+
+/// What media playing on this PC does while a phone call rings or goes on
+/// (#1090), as saved in settings.json.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum CallMedia {
+    /// Paused, and played again when the call ends.
+    Pause,
+    /// This PC's volume goes down, and back to where it was when the call ends.
+    Lower,
+    /// Left alone.
+    Nothing,
+}
+
+impl CallMedia {
+    pub const ALL: &[Self] = &[Self::Pause, Self::Lower, Self::Nothing];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Pause => "pause",
+            Self::Lower => "lower",
+            Self::Nothing => "nothing",
+        }
+    }
+
+    /// The saved value, or Pause (what calls did before #1090) for anything else.
+    pub fn parse(value: &str) -> Self {
+        let value = value.trim();
+        Self::ALL.iter().copied().find(|m| m.key().eq_ignore_ascii_case(value)).unwrap_or(Self::Pause)
+    }
+}
+
+pub fn normalize_call_media(value: &str) -> String {
+    CallMedia::parse(value).key().to_owned()
+}
+tray_action!(
+    /// What scrolling over the tray icon does.
+    TrayWheelAction,
+    TRAY_WHEEL,
+    tray_wheel,
+    store_tray_wheel,
+    default_tray_wheel,
+    normalize_tray_wheel,
+    [None = "none", Volume = "volume"]
+);
+tray_action!(
+    /// What resting the pointer on the tray icon does.
+    TrayHoverAction,
+    TRAY_HOVER,
+    tray_hover,
+    store_tray_hover,
+    default_tray_hover,
+    normalize_tray_hover,
+    [Off = "off", Flyout = "flyout"]
+);
+
+pub fn set_tray_wheel(action: &str) {
+    let on = store_tray_wheel(action) == TrayWheelAction::Volume;
+    crate::win::tray::set_wheel_enabled(on);
+}
+
+pub fn set_tray_hover(action: &str) {
+    let on = store_tray_hover(action) == TrayHoverAction::Flyout;
+    crate::win::tray::set_hover_flyout(on);
+}
+
+/// The media tray icon (#911) is on, and it stays when nothing plays.
+static MEDIA_TRAY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static MEDIA_TRAY_KEEP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the media tray icon is on.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn media_tray() -> bool {
+    MEDIA_TRAY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Whether the media tray icon stays when nothing plays.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn media_tray_keep() -> bool {
+    MEDIA_TRAY_KEEP.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Turns the media tray icon on or off, and whether it stays when nothing
+/// plays; the icon follows at once.
+pub fn set_media_tray(on: bool, keep: bool) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let was = (MEDIA_TRAY.swap(on, Relaxed), MEDIA_TRAY_KEEP.swap(keep, Relaxed));
+    if was != (on, keep) {
+        crate::bridge::app::media_tray_settings_changed();
+    }
 }
 
 fn default_webcam_camera() -> String {
     "back".to_owned()
+}
+
+/// The player buttons' order: "alphabetical", "custom", or "auto" for anything else.
+pub fn normalize_media_player_order(order: &str) -> String {
+    match order {
+        "alphabetical" | "custom" => order,
+        _ => "auto",
+    }
+    .to_owned()
+}
+
+/// Players remembered in a custom order at most.
+pub const MAX_ORDERED_PLAYERS: usize = 32;
+
+/// A custom player order, tidied: no blank or overlong IDs, each once, at
+/// most [`MAX_ORDERED_PLAYERS`].
+pub fn normalize_player_ids(ids: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for id in ids {
+        if id.trim().is_empty() || id.len() > 512 || out.contains(&id) {
+            continue;
+        }
+        out.push(id);
+        if out.len() == MAX_ORDERED_PLAYERS {
+            break;
+        }
+    }
+    out
+}
+
+/// Now playing's view: "list", or "player" for anything else.
+pub fn normalize_media_view(view: &str) -> String {
+    if view == "list" { "list" } else { "player" }.to_owned()
+}
+
+/// Now playing's default layout (#1106): "compact", "controls" (5 transport
+/// buttons + progress bar, no volume slider), or "full" (with volume bar).
+pub fn normalize_media_layout(layout: &str) -> String {
+    match layout {
+        "controls" | "full" => layout.to_owned(),
+        _ => "compact".to_owned(),
+    }
+}
+
+fn default_media_layout() -> String {
+    "compact".into()
 }
 
 fn normalize_webcam_camera(cam: &str) -> String {
@@ -132,17 +671,36 @@ fn normalize_webcam_camera(cam: &str) -> String {
 
 static CLIPBOARD_AUTO_COPY_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static NECTAR_ISLAND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The Island shows calls (its Calls trigger).
+static NECTAR_ISLAND_CALLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+/// On a Mac, the Island in the menu bar (`Settings::menu_bar_status`).
+static MENU_BAR_STATUS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static STREAM_PC_AUDIO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static SHARE_PC_STORAGE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static FORWARD_PC_NOTIFICATIONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static AWAY_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static FLOW_FOLLOW_CLIPBOARD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+static MIRROR_QUALITY: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+static MIRROR_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(60);
+static PC_SCREEN_QUALITY: std::sync::Mutex<(i32, i32)> = std::sync::Mutex::new((0, 0));
+static SYNC_PASSWORDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static KEEP_POPUPS_PAUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static NOTIFICATION_BADGE_ALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Held while settings are written, and while they're read for a change.
+static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+static USB_DEBUGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+static SYNC_WIFI_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static OPEN_SHARED_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static RING_SOUND: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+/// The folder the user chose for received files (`None` = `Downloads\Nectarlink`).
+static RECEIVED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
 static FOLDER_SYNC_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::folder_sync::FolderSyncRule>>> =
     std::sync::OnceLock::new();
 static AUTOMATION_RULES: std::sync::OnceLock<std::sync::Mutex<Vec<crate::automations::AutomationRule>>> =
     std::sync::OnceLock::new();
+/// Phones allowed on this PC to start playing its sound on themselves.
+static PC_AUDIO_PHONES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 type WindowGeometryState = (Option<String>, Option<i32>, Option<i32>, u32, u32, bool);
 static WINDOW_GEOMETRY: std::sync::Mutex<WindowGeometryState> =
     std::sync::Mutex::new((None, None, None, DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT, false));
@@ -156,12 +714,160 @@ pub fn set_clipboard_auto_copy_received_files(on: bool) {
 }
 
 /// Whether a single file shared from the phone opens in its default app on arrival.
+pub fn mirror_quality() -> crate::mirror::Quality {
+    crate::mirror::Quality::parse(&MIRROR_QUALITY.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+/// The frame rate mirroring asks the phone for (#442).
+pub fn mirror_fps() -> u32 {
+    MIRROR_FPS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_mirror_fps(fps: u32) {
+    MIRROR_FPS.store(sane_mirror_fps(fps), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The PC's outgoing screen quality overrides, zero to follow the phone.
+#[cfg(any(windows, target_os = "linux"))]
+pub fn pc_screen_quality() -> (i32, i32) {
+    *PC_SCREEN_QUALITY.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub fn set_pc_screen_quality(resolution: i32, fps: i32) {
+    *PC_SCREEN_QUALITY.lock().unwrap_or_else(|e| e.into_inner()) =
+        (sane_pc_screen_resolution(resolution), sane_pc_screen_fps(fps));
+}
+
+pub fn set_mirror_quality(quality: &str) {
+    quality.clone_into(&mut MIRROR_QUALITY.lock().unwrap_or_else(|e| e.into_inner()));
+}
+
+/// Whether NectarLink uses phones' USB debugging (adb) at all (#439). Off,
+/// it never asks a phone on a cable for it: no USB connection, pairing,
+/// installing or starting Elevated over USB. Read at startup.
+pub fn usb_debugging() -> bool {
+    USB_DEBUGGING.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_usb_debugging(on: bool) {
+    USB_DEBUGGING.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn sync_passwords() -> bool {
+    SYNC_PASSWORDS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_sync_passwords(on: bool) {
+    SYNC_PASSWORDS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether pausing pop-ups lasts until it's resumed, even across restarts (#442).
+pub fn keep_popups_paused() -> bool {
+    KEEP_POPUPS_PAUSED.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_keep_popups_paused(on: bool) {
+    KEEP_POPUPS_PAUSED.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether the rail's Notifications badge counts everything still on the
+/// phones instead of what came since the page was last open (#1104).
+pub fn notification_badge_all() -> bool {
+    NOTIFICATION_BADGE_ALL.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_notification_badge_all(on: bool) {
+    NOTIFICATION_BADGE_ALL.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Saves whether pop-ups are paused, when that's kept across restarts.
+pub fn remember_popups_paused(paused: bool) {
+    if !keep_popups_paused() {
+        return;
+    }
+    let dir = crate::core_host::host().data_dir.clone();
+    let _ = std::thread::Builder::new().name("save-popups-paused".into()).spawn(move || {
+        // Read and written under one lock, so a toggle can't undo a save in between.
+        if let Err(e) = Settings::update(&dir, |settings| settings.popups_paused = paused) {
+            tracing::warn!(error = %e, "can't save whether pop-ups are paused");
+        }
+    });
+}
+
+pub fn sync_wifi_only() -> bool {
+    SYNC_WIFI_ONLY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_sync_wifi_only(on: bool) {
+    SYNC_WIFI_ONLY.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 pub fn open_shared_files() -> bool {
     OPEN_SHARED_FILES.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 pub fn set_open_shared_files(on: bool) {
     OPEN_SHARED_FILES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The sound file chosen for ringing this PC, if any (`None` is the default sound).
+pub fn ring_sound() -> Option<PathBuf> {
+    RING_SOUND.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_ring_sound(path: Option<PathBuf>) {
+    *RING_SOUND.lock().unwrap_or_else(|e| e.into_inner()) = path;
+}
+
+/// The folder the user chose for received files, if they chose one.
+pub fn received_folder() -> Option<PathBuf> {
+    RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_received_folder(folder: Option<PathBuf>) {
+    *RECEIVED_FOLDER.lock().unwrap_or_else(|e| e.into_inner()) = folder.filter(|p| !p.as_os_str().is_empty());
+    crate::core_host::wake_received_folder();
+}
+
+/// Whether files can be saved in `dir`: it's a folder that's there, and a
+/// file can be made in it.
+pub fn folder_is_writable(dir: &Path) -> bool {
+    if !dir.is_dir() {
+        return false;
+    }
+    let probe = dir.join(format!(".nectarlink-write-check-{}", std::process::id()));
+    match fs::OpenOptions::new().write(true).create_new(true).open(&probe) {
+        Ok(file) => {
+            drop(file);
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        // Left behind by a check that was cut short: the folder takes files.
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+/// Where received files go: the folder the user chose while it's there and
+/// can be written to, else `default`. The flag is true when a chosen folder
+/// was passed over.
+pub fn pick_received_folder(chosen: Option<&Path>, default: PathBuf) -> (PathBuf, bool) {
+    match chosen.filter(|p| !p.as_os_str().is_empty()) {
+        Some(dir) if folder_is_writable(dir) => (dir.to_path_buf(), false),
+        Some(_) => (default, true),
+        None => (default, false),
+    }
+}
+
+/// Enables or disables the Windows screen-edge file drop trigger on `side` (`"left"` or `"right"`).
+pub fn set_screen_edge_drop(on: bool, side: &str) {
+    #[cfg(windows)]
+    crate::win::edge_drop::configure(on, side);
+    #[cfg(not(windows))]
+    let _ = (on, side);
 }
 
 #[allow(dead_code)]
@@ -171,6 +877,27 @@ pub fn nectar_island() -> bool {
 
 pub fn set_nectar_island(on: bool) {
     NECTAR_ISLAND.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether the Island shows calls. Only a Mac asks (one surface per call).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn nectar_island_calls() -> bool {
+    NECTAR_ISLAND_CALLS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_nectar_island_calls(on: bool) {
+    NECTAR_ISLAND_CALLS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether the Island lives in the Mac's menu bar (unless the floating pill
+/// is on). Only a Mac asks.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn menu_bar_status() -> bool {
+    MENU_BAR_STATUS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_menu_bar_status(on: bool) {
+    MENU_BAR_STATUS.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
 #[allow(dead_code)]
@@ -213,6 +940,16 @@ pub fn set_flow_follow_clipboard(on: bool) {
     FLOW_FOLLOW_CLIPBOARD.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Sets the phone beside the PC (#107): the mouse goes over to it at that
+/// side. An unknown device or side, or an empty one, turns it off.
+pub fn set_phone_beside(device: &str, side: &str) {
+    let target = device.parse::<nectarlink_core::DeviceId>().ok().zip(crate::pointer_flow::Side::parse(side));
+    #[cfg(windows)]
+    crate::win::pointer_hooks::configure(target);
+    #[cfg(not(windows))]
+    let _ = target;
+}
+
 #[allow(dead_code)]
 pub fn away_mode() -> bool {
     AWAY_MODE.load(std::sync::atomic::Ordering::Relaxed)
@@ -236,12 +973,304 @@ pub fn set_battery_full_threshold(threshold: u8) {
     BATTERY_FULL_THRESHOLD.store(clamped, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// The sizes Settings offers, in percent.
+pub const UI_SCALES: [u16; 4] = [100, 110, 125, 150];
+
+fn default_ui_scale() -> u16 {
+    100
+}
+
+/// Text sizes Settings offers (#733), in percent, on top of App size:
+/// Default, Large and Larger.
+pub const TEXT_SIZES: [u16; 3] = [100, 112, 125];
+
+/// Nectar Island's sizes (#785), in percent, on top of App size: Small,
+/// Normal and Large.
+pub const ISLAND_SIZES: [u16; 3] = [85, 100, 125];
+
+fn default_percent() -> u16 {
+    100
+}
+
+/// How text is drawn (#785): `auto` (the system's renderer for Chinese and
+/// Japanese on Windows, Qt's otherwise), `sharp` (the system's, lined up
+/// with the pixels) or `smooth` (Qt's, exact shapes).
+pub const TEXT_RENDERINGS: [&str; 3] = ["auto", "sharp", "smooth"];
+
+fn default_text_rendering() -> String {
+    "auto".into()
+}
+
+/// One of [`TEXT_RENDERINGS`]; anything else is `auto`.
+pub fn normalize_text_rendering(value: &str) -> String {
+    if TEXT_RENDERINGS.contains(&value) { value.into() } else { default_text_rendering() }
+}
+
+/// What the phone picture on Home shows (Settings › Appearance): the
+/// theme's own look, each phone's home-screen wallpaper, or one picture
+/// picked on this PC (see crate::phone_picture).
+pub const PHONE_PICTURES: [&str; 3] = ["theme", "wallpaper", "custom"];
+
+fn default_phone_picture() -> String {
+    "theme".into()
+}
+
+/// One of [`PHONE_PICTURES`]; anything else is `theme`.
+pub fn normalize_phone_picture(value: &str) -> String {
+    if PHONE_PICTURES.contains(&value) { value.into() } else { default_phone_picture() }
+}
+
+/// The longest font family name kept: real ones are far shorter.
+const MAX_FONT_FAMILY_CHARS: usize = 200;
+
+/// The font setting (#733): "" for the theme's own, "system", or a
+/// family name, trimmed. A name too long or with control characters to be a
+/// real family is the theme's font.
+pub fn normalize_font_family(value: &str) -> String {
+    let value = value.trim();
+    if value.chars().count() > MAX_FONT_FAMILY_CHARS || value.chars().any(char::is_control) {
+        return String::new();
+    }
+    value.to_owned()
+}
+
 fn default_battery_full_threshold() -> u8 {
     100
 }
 
+/// Low in Settings (#321), what it always was; Medium is 100 and High 200.
+fn default_sound_buffer_ms() -> u16 {
+    40
+}
+
+static PHONE_SOUND_BUFFER_MS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(40);
+
+/// How much of a phone's sound the PC holds before playing it.
+pub fn phone_sound_buffer_ms() -> u32 {
+    PHONE_SOUND_BUFFER_MS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_phone_sound_buffer_ms(ms: u16) {
+    PHONE_SOUND_BUFFER_MS.store(u32::from(ms.clamp(20, 500)), std::sync::atomic::Ordering::Relaxed);
+}
+
+fn default_phone_sound_volume() -> u8 {
+    100
+}
+
+static PHONE_SOUND_VOLUME: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(100);
+
+static CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// Whether cached photo thumbnails and viewer previews are removed as soon as a phone disconnects (#802).
+pub fn clear_photo_thumbnails_on_disconnect() -> bool {
+    CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_clear_photo_thumbnails_on_disconnect(on: bool) {
+    CLEAR_PHOTO_THUMBNAILS_ON_DISCONNECT.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// How loud a phone's sound plays here, `0..=100` of what it sends (#577).
+pub fn phone_sound_volume() -> u8 {
+    PHONE_SOUND_VOLUME.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_phone_sound_volume(level: u8) {
+    PHONE_SOUND_VOLUME.store(level.min(100), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Sets and saves it, for a change from the phone (its volume keys).
+pub fn remember_phone_sound_volume(level: u8) {
+    set_phone_sound_volume(level);
+    let level = phone_sound_volume();
+    let dir = crate::core_host::host().data_dir.clone();
+    let _ = std::thread::Builder::new().name("save-phone-sound-volume".into()).spawn(move || {
+        if let Err(e) = Settings::update(&dir, |settings| settings.phone_sound_volume = level) {
+            tracing::warn!(error = %e, "can't save the phone's sound volume");
+        }
+    });
+}
+
+fn default_battery_low_threshold() -> u8 {
+    15
+}
+
+static BATTERY_LOW_THRESHOLD: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(15);
+
+/// At or under this (and not charging), a phone's battery is low (#478).
+pub fn battery_low_threshold() -> u8 {
+    BATTERY_LOW_THRESHOLD.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_battery_low_threshold(threshold: u8) {
+    BATTERY_LOW_THRESHOLD.store(threshold.clamp(5, 50), std::sync::atomic::Ordering::Relaxed);
+}
+
 static NICKNAMES: std::sync::Mutex<Option<std::collections::HashMap<String, String>>> =
     std::sync::Mutex::new(None);
+
+/// Most apps pinned on one phone.
+pub const MAX_PINNED_APPS: usize = 24;
+
+static PINNED_APPS: std::sync::Mutex<Option<std::collections::HashMap<String, Vec<String>>>> =
+    std::sync::Mutex::new(None);
+
+/// Every phone's pinned apps (#477), by device ID: package names, in order.
+pub fn pinned_apps_all() -> std::collections::HashMap<String, Vec<String>> {
+    PINNED_APPS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+}
+
+pub fn set_pinned_apps_all(pins: std::collections::HashMap<String, Vec<String>>) {
+    *PINNED_APPS.lock().unwrap_or_else(|e| e.into_inner()) = Some(pins);
+}
+
+/// `device`'s pinned apps, in the order they were pinned.
+pub fn pinned_apps(device: &str) -> Vec<String> {
+    PINNED_APPS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|m| m.get(device).cloned())
+        .unwrap_or_default()
+}
+
+/// Pins `pkg` on `device` (last, up to [`MAX_PINNED_APPS`]) or unpins it.
+pub fn set_app_pinned(device: &str, pkg: &str, on: bool) {
+    let mut lock = PINNED_APPS.lock().unwrap_or_else(|e| e.into_inner());
+    let map = lock.get_or_insert_default();
+    let list = map.entry(device.to_owned()).or_default();
+    list.retain(|p| p != pkg);
+    if on && list.len() < MAX_PINNED_APPS {
+        list.push(pkg.to_owned());
+    }
+    if list.is_empty() {
+        map.remove(device);
+    }
+}
+
+static HOME_LAYOUTS: std::sync::Mutex<Option<crate::home_layout::HomeLayouts>> = std::sync::Mutex::new(None);
+
+/// Every phone's Home layout (#476).
+pub fn home_layouts_all() -> crate::home_layout::HomeLayouts {
+    HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
+}
+
+pub fn set_home_layouts_all(layouts: crate::home_layout::HomeLayouts) {
+    *HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner()) = Some(layouts);
+}
+
+/// Reads or changes the Home layouts in one go.
+pub fn with_home_layouts<R>(change: impl FnOnce(&mut crate::home_layout::HomeLayouts) -> R) -> R {
+    let mut lock = HOME_LAYOUTS.lock().unwrap_or_else(|e| e.into_inner());
+    change(lock.get_or_insert_default())
+}
+
+/// Most devices pinned to the sidebar (#873): more than fits even in a
+/// maximized window, and it keeps the list and its menu short.
+pub const MAX_RAIL_DEVICES: usize = 8;
+
+static RAIL_DEVICES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// The devices pinned to the sidebar (#873), by device ID, in the user's order.
+pub fn rail_devices() -> Vec<String> {
+    RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_rail_devices(devices: Vec<String>) {
+    *RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner()) = normalize_rail_devices(devices);
+}
+
+/// Whether `id` can be a device ID as `DeviceId` writes it (z-base-32).
+fn is_device_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric())
+}
+
+/// The pinned list as it may be kept: device IDs only, each once, in order,
+/// up to [`MAX_RAIL_DEVICES`].
+pub fn normalize_rail_devices(devices: Vec<String>) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::with_capacity(devices.len().min(MAX_RAIL_DEVICES));
+    for id in devices {
+        let id = id.trim();
+        if kept.len() < MAX_RAIL_DEVICES && is_device_id(id) && !kept.iter().any(|k| k == id) {
+            kept.push(id.to_owned());
+        }
+    }
+    kept
+}
+
+/// `devices` with `id` pinned last when `on` (unless it's there already or the
+/// list is full), or unpinned otherwise.
+pub fn with_rail_pinned(mut devices: Vec<String>, id: &str, on: bool) -> Vec<String> {
+    if !on {
+        devices.retain(|d| d != id);
+    } else if is_device_id(id) && !devices.iter().any(|d| d == id) && devices.len() < MAX_RAIL_DEVICES {
+        devices.push(id.to_owned());
+    }
+    devices
+}
+
+/// `devices` with `id` moved to place `to` (counted after it's taken out, and
+/// kept within the list). An ID that isn't pinned changes nothing.
+pub fn with_rail_moved(mut devices: Vec<String>, id: &str, to: usize) -> Vec<String> {
+    if let Some(from) = devices.iter().position(|d| d == id) {
+        let moved = devices.remove(from);
+        let to = to.min(devices.len());
+        devices.insert(to, moved);
+    }
+    devices
+}
+
+/// `devices` without the ones that aren't paired any more. `paired` empty
+/// means the device list hasn't loaded yet, and then nothing is dropped:
+/// that would unpin every device.
+pub fn rail_devices_among(mut devices: Vec<String>, paired: &[String]) -> Vec<String> {
+    if !paired.is_empty() {
+        devices.retain(|d| paired.contains(d));
+    }
+    devices
+}
+
+/// An unpaired device leaves the sidebar. Changes the list kept here only;
+/// returns whether it was pinned, so the caller can have it saved.
+pub fn unpin_rail_device(id: &str) -> bool {
+    let mut lock = RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner());
+    let before = lock.len();
+    lock.retain(|d| d != id);
+    lock.len() != before
+}
+
+static KEEP_SCREEN_OFF: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+static OWN_NAME: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// The name the user gave this PC, or "" to go by its hostname (#648).
+pub fn own_name() -> String {
+    OWN_NAME.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_own_name(name: String) {
+    *OWN_NAME.lock().unwrap_or_else(|e| e.into_inner()) = name;
+}
+
+/// The phones whose screen stays off for mirroring and app windows, by device ID.
+pub fn keep_screen_off_phones() -> Vec<String> {
+    KEEP_SCREEN_OFF.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// `phones` with `device` in it when `on`, and out of it otherwise.
+pub fn with_keep_screen_off(mut phones: Vec<String>, device: &str, on: bool) -> Vec<String> {
+    phones.retain(|phone| phone != device);
+    if on {
+        phones.push(device.to_owned());
+    }
+    phones
+}
+
+pub fn set_keep_screen_off_phones(phones: Vec<String>) {
+    *KEEP_SCREEN_OFF.lock().unwrap_or_else(|e| e.into_inner()) = phones;
+}
 
 pub fn device_nicknames() -> std::collections::HashMap<String, String> {
     NICKNAMES.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
@@ -304,6 +1333,7 @@ pub fn set_folder_sync_rules(rules: Vec<crate::folder_sync::FolderSyncRule>) {
         .get_or_init(|| std::sync::Mutex::new(Vec::new()))
         .lock()
         .unwrap_or_else(|e| e.into_inner()) = rules;
+    crate::folder_sync::wake_poller();
 }
 
 pub fn automation_rules() -> Vec<crate::automations::AutomationRule> {
@@ -319,6 +1349,17 @@ pub fn set_automation_rules(rules: Vec<crate::automations::AutomationRule>) {
         .get_or_init(|| std::sync::Mutex::new(Vec::new()))
         .lock()
         .unwrap_or_else(|e| e.into_inner()) = rules;
+    // Phones judge nearness for a "moves away" rule (#862).
+    crate::automations::sync_watch();
+}
+
+/// The phones allowed on this PC to start playing its sound on themselves.
+pub fn pc_audio_phones() -> Vec<String> {
+    PC_AUDIO_PHONES.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_pc_audio_phones(phones: Vec<String>) {
+    *PC_AUDIO_PHONES.lock().unwrap_or_else(|e| e.into_inner()) = phones;
 }
 
 pub fn window_geometry() -> (Option<String>, Option<i32>, Option<i32>, u32, u32, bool) {
@@ -360,6 +1401,10 @@ pub struct Settings {
     pub amoled: bool,
     /// Use the Windows 11 Mica backdrop.
     pub backdrop: bool,
+    /// The Fluent theme's backdrop on Windows 11: "mica", "mica_alt",
+    /// "acrylic" or "none" (the theme's solid colors).
+    #[serde(default = "default_fluent_backdrop")]
+    pub fluent_backdrop: String,
     /// Hive's comb breathes and pulses (it holds still when off, and with
     /// reduced motion or battery saver whatever this says).
     #[serde(default = "default_true", alias = "comb_motion")]
@@ -367,6 +1412,71 @@ pub struct Settings {
     /// Closing the window keeps NectarLink running in the tray.
     #[serde(default = "default_close_to_tray", alias = "close_to_tray")]
     pub close_to_tray: bool,
+    /// The user has said what closing the window does (#814): the first close
+    /// asks until then. A file from before the question lacks the key, and
+    /// those installs already live with closing to the tray, so it reads as
+    /// true there; only a new install starts without it.
+    #[serde(default = "default_true", alias = "close_choice_made")]
+    pub close_choice_made: bool,
+    /// The tray icon in one colour, white or black to match the taskbar
+    /// (#479) or the menu bar, instead of the coloured tile. On by default
+    /// on macOS.
+    #[serde(default = "default_tray_one_colour", alias = "tray_one_colour")]
+    pub tray_one_colour: bool,
+    /// The one-color menu bar icon has been made the default for this Mac's
+    /// settings (see [`Settings::move_tray_icon_default`]). False in a file that
+    /// predates it, which holds `trayOneColour: false` only because every field is saved.
+    #[serde(default)]
+    pub tray_icon_default_applied: bool,
+    /// What left-clicking the tray icon does: a [`TrayClickAction`] key, "open" by default.
+    #[serde(default = "default_tray_left_click", alias = "tray_left_click")]
+    pub tray_left_click: String,
+    /// What double-clicking the tray icon does: a [`TrayClickAction`] key. Empty in a
+    /// file from before #914, which [`Settings::sanitized`] fills in from the left-click.
+    #[serde(default, alias = "tray_double_click")]
+    pub tray_double_click: String,
+    /// What middle-clicking the tray icon does: a [`TrayClickAction`] key, "none" by default.
+    #[serde(default = "default_tray_middle_click", alias = "tray_middle_click")]
+    pub tray_middle_click: String,
+    /// What a middle double-click on the tray icon does: a [`TrayClickAction`] key,
+    /// "none" by default.
+    #[serde(default = "default_tray_middle_double_click", alias = "tray_middle_double_click")]
+    pub tray_middle_double_click: String,
+    /// What scrolling the mouse wheel over the tray icon does: "none" (default) or "volume".
+    #[serde(default = "default_tray_wheel", alias = "tray_wheel")]
+    pub tray_wheel: String,
+    /// What hovering over the tray icon does: "off" (default) or "flyout".
+    #[serde(default = "default_tray_hover", alias = "tray_hover")]
+    pub tray_hover: String,
+    /// A second tray icon for what's playing (#911), on Windows and Linux. Off by default.
+    #[serde(alias = "media_tray")]
+    pub media_tray: bool,
+    /// The media tray icon stays when nothing plays, instead of going away.
+    #[serde(alias = "media_tray_keep")]
+    pub media_tray_keep: bool,
+    /// What left-clicking the media tray icon does (#1100): a [`TrayClickAction`]
+    /// key, "play_pause" by default.
+    #[serde(default = "default_media_tray_left_click", alias = "media_tray_left_click")]
+    pub media_tray_left_click: String,
+    /// What double-clicking the media tray icon does: a [`TrayClickAction`] key,
+    /// "play_pause" by default.
+    #[serde(default = "default_media_tray_double_click", alias = "media_tray_double_click")]
+    pub media_tray_double_click: String,
+    /// What middle-clicking the media tray icon does: a [`TrayClickAction`] key,
+    /// "next" by default.
+    #[serde(default = "default_media_tray_middle_click", alias = "media_tray_middle_click")]
+    pub media_tray_middle_click: String,
+    /// What a middle double-click on the media tray icon does: a
+    /// [`TrayClickAction`] key, "previous" by default.
+    #[serde(default = "default_media_tray_middle_double_click", alias = "media_tray_middle_double_click")]
+    pub media_tray_middle_double_click: String,
+    /// Log more: the USB cable, the connection and the call's sound, for chasing a problem.
+    #[serde(default, alias = "detailed_log")]
+    pub detailed_log: bool,
+    /// Also use this computer's own address book (the Mac's Contacts) for names,
+    /// pictures and new-message suggestions, next to the phone's contacts.
+    #[serde(default, alias = "local_contacts_system")]
+    pub local_contacts_system: bool,
     /// Send what's copied on this PC to connected phones.
     #[serde(alias = "auto_clipboard", alias = "clipboard_sync")]
     pub auto_clipboard: bool,
@@ -379,18 +1489,113 @@ pub struct Settings {
     /// Copy one-time codes from phone notifications and SMS automatically.
     #[serde(alias = "auto_copy_otp", alias = "smart_otp_auto_copy")]
     pub auto_copy_otp: bool,
-    /// Pause PC media playback while a phone call is ringing or active.
+    /// Take an automatically copied one-time code off the clipboard after 45
+    /// seconds, if it's still there (Discussion #744).
+    #[serde(default = "default_true")]
+    pub clear_copied_otp: bool,
+    /// Mark a text conversation read on the phone too when it's read here
+    /// (needs Elevated on the phone).
+    #[serde(alias = "mark_read_on_phone")]
+    pub mark_read_on_phone: bool,
+    /// Show mirrored messaging-app conversations (WhatsApp, Telegram, etc.)
+    /// alongside SMS in the Messages tab (#865). Notifications for those apps
+    /// are unaffected when off.
+    #[serde(default = "default_true", alias = "show_chat_apps_in_messages")]
+    pub show_chat_apps_in_messages: bool,
+    /// Pause PC media playback while a phone call is ringing or active. What
+    /// versions before #1090 read; [`Settings::call_media`] is the setting now,
+    /// and this follows it (true for Pause).
     #[serde(alias = "pause_media_on_call", alias = "auto_pause_media")]
     pub pause_media_on_call: bool,
+    /// What PC media does during a phone call (#1090): a [`CallMedia`] key.
+    /// Empty in a file from before it, which [`Settings::sanitized`] fills in
+    /// from `pause_media_on_call`.
+    #[serde(default, alias = "call_media")]
+    pub call_media: String,
+    /// Leave PC media alone while a call rings that the phone keeps quiet: its
+    /// Do Not Disturb holds it back, or its ringer is on vibrate or silent
+    /// (#1090). Answering the call still pauses or lowers it. On by default.
+    #[serde(default = "default_true", alias = "call_media_skip_quiet")]
+    pub call_media_skip_quiet: bool,
+    /// Play one at a time (#867): pressing Play in NectarLink first pauses
+    /// every other player it shows, this PC's and the phones'.
+    #[serde(alias = "exclusive_playback")]
+    pub exclusive_playback: bool,
+    /// What's playing as the Discord status (#925), through the Discord app
+    /// on this PC. Off by default.
+    #[serde(alias = "discord_presence")]
+    pub discord_presence: bool,
     /// The app's language: a locale name from `i18n::LANGUAGES`, or "" for
     /// the system's.
     pub language: String,
-    /// Play on phone: mute this PC's speakers while a phone watches its
-    /// playback (the phone still gets the sound).
+    /// What the right-hand time on Home's Now playing card shows (#658):
+    /// "remaining", "total" or "both".
+    pub media_time: String,
+    /// How Now playing shows its players (#869): "player" (one, with the
+    /// player switcher) or "list" (the one on top, every other one listed).
+    pub media_view: String,
+    /// Now playing's default layout (#1106): "compact", "controls" (extra
+    /// transport buttons without volume), or "full".
+    #[serde(default = "default_media_layout")]
+    pub media_layout: String,
+    /// Whether the Open app button shows in Now playing's header (#1105).
+    #[serde(default = "default_true")]
+    pub media_show_open_app: bool,
+    /// In the all-players list, place the active player at the bottom (#1109).
+    pub media_active_at_bottom: bool,
+    /// Plain Now playing (#909): no artwork glow behind the card; it keeps
+    /// the app's own colours.
+    pub media_solid_colour: bool,
+    /// The order of this PC's player buttons in Now playing (#910): "auto"
+    /// (as the system lists the sessions), "alphabetical" or "custom".
+    pub media_player_order: String,
+    /// The custom order: player IDs, the first first. Players not in it go
+    /// after these.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub media_player_custom_order: Vec<String>,
+    /// Mute this PC's speakers while a phone plays its sound (#1082): Stream
+    /// PC audio to phone, Play on phone and Sound on phone (the phone still
+    /// gets the sound). The name is from when only Play on phone did.
     pub mute_while_watched: bool,
+    /// Outgoing PC screen share, with zero following the phone.
+    pub pc_screen_resolution: i32,
+    pub pc_screen_fps: i32,
+    /// This PC's name on other devices, or "" for its hostname (#648).
+    pub own_name: String,
     /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
     #[serde(alias = "sync_dnd")]
     pub sync_dnd: bool,
+    /// In mirroring and app windows, Enter sends and Ctrl+Enter makes a new line.
+    #[serde(default, alias = "enter_sends")]
+    pub enter_sends: bool,
+    /// In mirroring and app windows, right-click is a long press instead of Back.
+    #[serde(default)]
+    pub right_click_long_press: bool,
+    /// No floating toolbar in mirroring and app windows (D475): it sits over
+    /// the app's own top corner. Ctrl+Shift+T in a window brings it back.
+    #[serde(default)]
+    pub hide_mirror_toolbar: bool,
+    /// That toolbar's corner, so it can be moved off the app's own buttons.
+    #[serde(default)]
+    pub mirror_toolbar_bottom: bool,
+    #[serde(default)]
+    pub mirror_toolbar_left: bool,
+    /// That toolbar gets a strip of the window to itself, above or below the
+    /// picture, instead of floating over it (#549).
+    #[serde(default)]
+    pub mirror_toolbar_outside: bool,
+    /// That toolbar as a row, a side bar, or a compact row with More (#729).
+    #[serde(default)]
+    pub mirror_toolbar_layout: MirrorToolbarLayout,
+    /// No pop-ups for phone notifications while this PC is locked.
+    #[serde(default, alias = "quiet_when_locked")]
+    pub quiet_when_locked: bool,
+    /// Phones send nothing while this PC is locked, instead of keeping quiet.
+    #[serde(default, alias = "hold_when_locked")]
+    pub hold_when_locked: bool,
+    /// Notifications pop up with a sound (#1102). Calls ring either way.
+    #[serde(default = "default_true", alias = "notification_sound")]
+    pub notification_sound: bool,
     /// Paired phones in Explorer's "Send to" menu.
     #[serde(alias = "send_to_menu")]
     pub send_to_menu: bool,
@@ -400,6 +1605,9 @@ pub struct Settings {
     /// Install a newer release by itself at a quiet moment (with `auto_update`).
     #[serde(alias = "install_updates")]
     pub install_updates: bool,
+    /// Send the anonymous daily count to the report service (#534).
+    #[serde(alias = "daily_count")]
+    pub daily_count: bool,
     /// Which builds to update to: "stable", "nightly", or empty to follow
     /// the installed build's own channel.
     #[serde(alias = "update_channel")]
@@ -410,6 +1618,43 @@ pub struct Settings {
     /// Battery charge level percent to treat as "full" for alerts (default `100`, or `80` for battery protection mode).
     #[serde(default = "default_battery_full_threshold", alias = "battery_full_threshold")]
     pub battery_full_threshold: u8,
+    /// How much of a phone's sound is held before it plays, in ms: more
+    /// survives a busy Wi-Fi, less is closer to live.
+    #[serde(default = "default_sound_buffer_ms", alias = "phone_sound_buffer_ms")]
+    pub phone_sound_buffer_ms: u16,
+    /// How loud a phone's sound plays here, in percent of what it sends:
+    /// the slider under Phone sound on this PC, or the phone's volume keys.
+    #[serde(default = "default_phone_sound_volume")]
+    pub phone_sound_volume: u8,
+    /// The battery level that counts as low, in percent (default 15).
+    #[serde(default = "default_battery_low_threshold", alias = "battery_low_threshold")]
+    pub battery_low_threshold: u8,
+    /// How Settings is laid out (#813): "sidebar" (one section at a time,
+    /// the default) or "one_page" (every section as a header that opens in
+    /// place). Anything else reads as "sidebar".
+    pub settings_layout: String,
+    /// An update armed the one-time offer to try the one-page Settings.
+    pub settings_layout_offer: bool,
+    /// The offer was answered or dismissed (or this is a new install): never again.
+    pub settings_layout_offer_done: bool,
+    /// How big the app draws, in percent of normal ([`UI_SCALES`]). Read when
+    /// the app starts.
+    #[serde(default = "default_ui_scale", alias = "ui_scale")]
+    pub ui_scale: u16,
+    /// How big text draws, in percent ([`TEXT_SIZES`]), on top of `ui_scale`.
+    #[serde(default = "default_percent")]
+    pub text_size: u16,
+    /// The app's font: "" for the theme's, "system", or a family name.
+    pub font_family: String,
+    /// How text is drawn: one of [`TEXT_RENDERINGS`].
+    #[serde(default = "default_text_rendering")]
+    pub text_rendering: String,
+    /// What the phone picture on Home shows: one of [`PHONE_PICTURES`].
+    #[serde(default = "default_phone_picture")]
+    pub phone_picture: String,
+    /// The phones whose screen stays off for mirroring and app windows, by device ID.
+    #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "keep_screen_off")]
+    pub keep_screen_off: Vec<String>,
     /// User-assigned nicknames for paired phones by their device ID (hex string).
     #[serde(
         default,
@@ -417,6 +1662,17 @@ pub struct Settings {
         alias = "device_nicknames"
     )]
     pub device_nicknames: std::collections::HashMap<String, String>,
+    /// Apps pinned to the top of Apps (#477), by device ID: package names.
+    #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty", alias = "pinned_apps")]
+    pub pinned_apps: std::collections::HashMap<String, Vec<String>>,
+    /// Each phone's Home (#476), by device ID, and `default:phone` for the
+    /// phones without their own. A layout that can't be read falls back to
+    /// the default and is kept once, as `corrupt`.
+    #[serde(skip_serializing_if = "crate::home_layout::HomeLayouts::is_empty")]
+    pub home_layouts: crate::home_layout::HomeLayouts,
+    /// Devices pinned to the sidebar (#873), by device ID, in the user's order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "rail_devices")]
+    pub rail_devices: Vec<String>,
     /// Start when the user signs in. Unset until the user chooses: then an
     /// installed copy starts with Windows and a build run from its folder
     /// doesn't.
@@ -437,12 +1693,19 @@ pub struct Settings {
     /// Horizontally mirror the webcam video.
     #[serde(alias = "webcam_mirror")]
     pub webcam_mirror: bool,
+    /// Turn the phone's torch on when the webcam starts with the back camera (#353).
+    #[serde(default)]
+    pub webcam_torch: bool,
     /// Where a phone's microphone plays (an output endpoint ID; `None`: a
     /// virtual audio cable if there is one, else the default output).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub phone_mic_output: Option<String>,
     /// How loud a phone's microphone plays, in percent (50 to 400).
     pub phone_mic_gain: u32,
+    /// The microphone a phone call records on this PC (an input endpoint ID;
+    /// `None`: Windows' default communications microphone).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub call_mic: Option<String>,
     /// Which phone camera lens to stream (`"back"` or `"front"`).
     #[serde(default = "default_webcam_camera", alias = "webcam_camera")]
     pub webcam_camera: String,
@@ -461,12 +1724,26 @@ pub struct Settings {
     /// Global hotkey to slide out the Shelf panel at the screen edge (e.g. `"Ctrl+Alt+S"`, or `""` to disable).
     #[serde(alias = "shelf_hotkey")]
     pub shelf_hotkey: String,
+    /// The global hotkey that types the newest one-time code is on (off by
+    /// default; Windows only for now).
+    pub type_otp_hotkey_on: bool,
+    /// Its keys (e.g. `"Ctrl+Alt+O"`).
+    pub type_otp_hotkey: String,
     /// Whether the localhost HTTP/JSON automation API (`127.0.0.1:<local_api_port>`) is enabled (off by default).
     #[serde(default, alias = "local_api_enabled")]
     pub local_api_enabled: bool,
     /// TCP port on `127.0.0.1` for the localhost automation API.
     #[serde(default = "default_local_api_port", alias = "local_api_port")]
     pub local_api_port: u16,
+    /// Whether the local API may also hand out the phone's notifications and
+    /// conversations (`GET /v1/notifications`, `GET /v1/messages`); off by default.
+    #[serde(default, alias = "local_api_private")]
+    pub local_api_private: bool,
+    /// Whether AI agents may use NectarLink through MCP, the CLI or the v2
+    /// API (off by default; see `crate::agents`).
+    pub agent_access_enabled: bool,
+    /// Every agent is read-only, whatever its own permissions say.
+    pub agent_read_only: bool,
     /// Automatically place small incoming received files onto the Windows clipboard (`CF_HDROP`).
     #[serde(default = "default_true", alias = "clipboard_auto_copy_received_files")]
     pub clipboard_auto_copy_received_files: bool,
@@ -474,10 +1751,58 @@ pub struct Settings {
     /// arrives. Off by default: it's saved in Downloads\Nectarlink either way.
     #[serde(default, alias = "open_shared_files")]
     pub open_shared_files: bool,
+    /// Where files received from devices are saved (`None` = `Downloads\Nectarlink`).
+    #[serde(skip_serializing_if = "Option::is_none", alias = "received_folder")]
+    pub received_folder: Option<PathBuf>,
+    /// Show a floating drop pill when dragging files to the screen edge (Windows, off by default).
+    #[serde(default, alias = "screen_edge_drop")]
+    pub screen_edge_drop: bool,
+    /// Which screen edge triggers the file drop pill (`"left"` or `"right"`).
+    #[serde(default = "default_edge_drop_side", alias = "screen_edge_drop_side")]
+    pub screen_edge_drop_side: String,
+    /// Folder sync and photo backup wait while the phone is only reachable
+    /// through the relay, which may be using its mobile data.
+    #[serde(default, alias = "sync_wifi_only")]
+    pub sync_wifi_only: bool,
+    /// What password managers mark private also goes to phones.
+    #[serde(default, alias = "sync_passwords")]
+    pub sync_passwords: bool,
+    /// Pausing pop-ups lasts across restarts until it's resumed (#442).
+    #[serde(default, alias = "keep_popups_paused")]
+    pub keep_popups_paused: bool,
+    /// Whether pop-ups were paused, kept only with `keep_popups_paused`.
+    #[serde(default, alias = "popups_paused")]
+    pub popups_paused: bool,
+    /// Use phones' USB debugging (adb) for USB features; off, never ask (#439).
+    #[serde(default = "default_true", alias = "usb_debugging")]
+    pub usb_debugging: bool,
+    /// Reach paired phones over Bluetooth when nothing else does (#313).
+    #[serde(default)]
+    pub bluetooth_link: bool,
+    /// How many days notification history is kept: 1, 3, 7 or 30 (#442).
+    #[serde(default = "default_history_days", alias = "notification_history_days")]
+    pub notification_history_days: u32,
+    /// The Notifications badge counts everything still on the phones, not
+    /// only what came since the page was last open (#1104).
+    pub notification_badge_all: bool,
+    /// "sharper", "smoother" or "adaptive"; anything else is the balanced default. Text, so a
+    /// value from a newer version can't stop this file from loading.
+    #[serde(default, alias = "mirror_quality")]
+    pub mirror_quality: String,
+    /// Frames per second for mirroring and app windows: 30, 60, 90 or 120.
+    #[serde(default = "default_mirror_fps", alias = "mirror_fps")]
+    pub mirror_fps: u32,
     /// Send the PC's clipboard to the phone when control moves to it: the mouse
     /// enters the phone's window, or a remote control session starts.
     #[serde(default = "default_true", alias = "flow_follow_clipboard")]
     pub flow_follow_clipboard: bool,
+    /// The phone beside this PC, for its mouse to go over the edge of the
+    /// screen to (#107): its device ID. Empty: none.
+    #[serde(default, skip_serializing_if = "String::is_empty", alias = "phone_beside")]
+    pub phone_beside: String,
+    /// Which side of the PC it's on: "left" or "right".
+    #[serde(default, skip_serializing_if = "String::is_empty", alias = "phone_beside_side")]
+    pub phone_beside_side: String,
     /// Configured one-way / two-way folder synchronization rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "folder_sync_rules")]
     pub folder_sync_rules: Vec<crate::folder_sync::FolderSyncRule>,
@@ -496,12 +1821,42 @@ pub struct Settings {
     /// Trigger Nectar Island for phone notifications.
     #[serde(default, alias = "nectar_island_notifications")]
     pub nectar_island_notifications: bool,
+    /// Which edge of the screen the Island sits on (#472): `top` or `bottom`.
+    #[serde(default = "default_island_edge", alias = "nectar_island_edge")]
+    pub nectar_island_edge: String,
+    /// Where the Island sits along its edge (#472): `left`, `center` or `right`.
+    #[serde(default = "default_island_position", alias = "nectar_island_position")]
+    pub nectar_island_position: String,
+    /// The Island always dark (`dark`), or following the app's light or dark
+    /// look (`theme`, #325).
+    #[serde(default = "default_island_look", alias = "nectar_island_look")]
+    pub nectar_island_look: String,
+    /// The Island also shows what plays on this PC (#472).
+    #[serde(default, alias = "nectar_island_pc_media")]
+    pub nectar_island_pc_media: bool,
+    /// The Island keeps out of the way (#949): small and letting clicks through
+    /// while a window is under it, hidden behind full-screen apps.
+    #[serde(default = "default_true", alias = "nectar_island_step_aside")]
+    pub nectar_island_step_aside: bool,
+    /// How big the Island draws, in percent ([`ISLAND_SIZES`]), on top of `ui_scale`.
+    #[serde(default = "default_percent")]
+    pub nectar_island_size: u16,
+    /// On a Mac, Nectar Island in the menu bar: NectarLink's menu bar item
+    /// shows what's live (a call's time, a transfer's percentage, a badge for
+    /// media) and opens the Island's card under it. On by default; the
+    /// floating pill (`nectar_island`) takes its place while that's on.
+    #[serde(default = "default_true", alias = "menu_bar_status")]
+    pub menu_bar_status: bool,
     /// Configured "When X, Do Y" automation rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "automation_rules")]
     pub automation_rules: Vec<crate::automations::AutomationRule>,
     /// Stream PC system audio to the connected phone (Phone as Speaker / Headphones).
     #[serde(default, alias = "stream_pc_audio_to_phone")]
     pub stream_pc_audio_to_phone: bool,
+    /// Phones allowed here to start playing this PC's sound on themselves;
+    /// any other asks first on the PC.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pc_audio_phones: Vec<String>,
     /// Expose PC user folders (`Downloads`, `Documents`, `Desktop`, `Pictures`) to paired phones.
     #[serde(default, alias = "share_pc_storage")]
     pub share_pc_storage: bool,
@@ -511,6 +1866,9 @@ pub struct Settings {
     /// Allow staying connected over mobile data (LTE/5G) / relay when away from Wi-Fi.
     #[serde(default, alias = "away_mode")]
     pub away_mode: bool,
+    /// Interface selected for connections on Linux. Empty uses system routing.
+    #[serde(default)]
+    pub network_interface: String,
     /// Whether the first-run setup walkthrough has been completed or skipped.
     #[serde(default, alias = "walkthrough_completed")]
     pub walkthrough_completed: bool,
@@ -520,9 +1878,32 @@ pub struct Settings {
     /// Whether the gentle "What's new" card on Home has been dismissed.
     #[serde(default, alias = "whats_new_dismissed")]
     pub whats_new_dismissed: bool,
+    /// The new settings already looked at (#656, `new_settings::NEW` keys).
+    pub seen_new_settings: Vec<String>,
     /// Whether the card on Home inviting to try Hive has been answered.
     #[serde(default, alias = "hive_invite_dismissed")]
     pub hive_invite_dismissed: bool,
+    /// Whether the one-time ask for a star on GitHub has been answered.
+    #[serde(default, alias = "star_prompt_done")]
+    pub star_prompt_done: bool,
+    /// Updated without having answered it: ask as soon as the window opens.
+    #[serde(default, alias = "star_prompt_updated")]
+    pub star_prompt_updated: bool,
+    /// Minutes the window has been in use, up to when a new install is asked.
+    #[serde(default, alias = "star_prompt_minutes")]
+    pub star_prompt_minutes: u32,
+    /// The ask to join the Discord server ended: joined, or dismissed three times.
+    #[serde(default)]
+    pub community_prompt_done: bool,
+    /// An update armed the ask, for when the window is next in use.
+    #[serde(default)]
+    pub community_prompt_due: bool,
+    /// How many times it was shown.
+    #[serde(default)]
+    pub community_prompt_count: u32,
+    /// When it was last armed (Unix seconds), so it comes at most once a month.
+    #[serde(default)]
+    pub community_prompt_at: u64,
     /// OBS Studio's WebSocket port, for `obs:` Deck commands.
     pub obs_port: u16,
     /// OBS's WebSocket password, encrypted with Windows DPAPI (base64). Never stored in clear.
@@ -545,6 +1926,66 @@ pub struct Settings {
     /// Whether the main window was maximized when last open.
     #[serde(default, alias = "window_maximized")]
     pub window_maximized: bool,
+    /// Exclude NectarLink windows from screen sharing and screenshots (Windows 10 2004+).
+    #[serde(default, alias = "hide_from_screen_capture")]
+    pub hide_from_screen_capture: bool,
+    /// The sound file this PC rings with when a phone finds it (`None` is the default sound).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ring_sound: Option<PathBuf>,
+    /// Remove cached photo thumbnails and viewer previews as soon as a phone disconnects (#802).
+    #[serde(default, alias = "clear_photo_thumbnails_on_disconnect")]
+    pub clear_photo_thumbnails_on_disconnect: bool,
+}
+
+/// Settings layouts (#813).
+pub const SETTINGS_LAYOUT_SIDEBAR: &str = "sidebar";
+pub const SETTINGS_LAYOUT_ONE_PAGE: &str = "one_page";
+
+/// The ask to join Discord comes at most once in this long.
+pub const COMMUNITY_PROMPT_EVERY_SECS: u64 = 30 * 24 * 60 * 60;
+/// And stops for good after it was shown this many times.
+pub const COMMUNITY_PROMPT_TIMES: u32 = 3;
+
+impl Settings {
+    /// After an update, the ask to join Discord is armed: unless it ended,
+    /// was shown three times, or came less than a month ago. Never on a new
+    /// install. Whether anything changed.
+    pub fn ask_to_join_after_update(&mut self, now_secs: u64) -> bool {
+        if self.community_prompt_done
+            || self.community_prompt_due
+            || self.community_prompt_count >= COMMUNITY_PROMPT_TIMES
+            || now_secs.saturating_sub(self.community_prompt_at) < COMMUNITY_PROMPT_EVERY_SECS
+        {
+            return false;
+        }
+        self.community_prompt_due = true;
+        self.community_prompt_at = now_secs;
+        true
+    }
+
+    /// After an update, offer the one-page Settings once (#813), unless the
+    /// offer was answered already or it's on already. Whether anything changed.
+    pub fn offer_settings_layout_after_update(&mut self) -> bool {
+        if self.settings_layout_offer_done || self.settings_layout_offer {
+            return false;
+        }
+        if self.settings_layout == SETTINGS_LAYOUT_ONE_PAGE {
+            self.settings_layout_offer_done = true;
+            return true;
+        }
+        self.settings_layout_offer = true;
+        true
+    }
+
+    /// Someone who updated is asked for a star right away, unless they already
+    /// answered: an answer stays through every update. Whether anything changed.
+    pub fn ask_for_star_after_update(&mut self) -> bool {
+        if self.star_prompt_done || self.star_prompt_updated {
+            return false;
+        }
+        self.star_prompt_updated = true;
+        true
+    }
 }
 
 impl Default for Settings {
@@ -555,57 +1996,158 @@ impl Default for Settings {
             color_mode: ColorMode::default(),
             amoled: false,
             backdrop: true,
+            fluent_backdrop: default_fluent_backdrop(),
             comb_motion: true,
             close_to_tray: default_close_to_tray(),
+            close_choice_made: false,
+            tray_one_colour: default_tray_one_colour(),
+            tray_icon_default_applied: true,
+            tray_left_click: default_tray_left_click(),
+            tray_double_click: default_tray_double_click(),
+            tray_middle_click: default_tray_middle_click(),
+            tray_middle_double_click: default_tray_middle_double_click(),
+            tray_wheel: default_tray_wheel(),
+            tray_hover: default_tray_hover(),
+            media_tray: false,
+            media_tray_keep: false,
+            media_tray_left_click: default_media_tray_left_click(),
+            media_tray_double_click: default_media_tray_double_click(),
+            media_tray_middle_click: default_media_tray_middle_click(),
+            media_tray_middle_double_click: default_media_tray_middle_double_click(),
+            detailed_log: false,
+            local_contacts_system: false,
             auto_clipboard: true,
             clipboard_history: true,
             suggest_clipboard_actions: true,
             auto_copy_otp: false,
+            clear_copied_otp: true,
+            mark_read_on_phone: false,
+            show_chat_apps_in_messages: true,
             pause_media_on_call: true,
+            call_media: CallMedia::Pause.key().to_owned(),
+            call_media_skip_quiet: true,
+            exclusive_playback: false,
+            discord_presence: false,
             mute_while_watched: true,
+            pc_screen_resolution: 0,
+            pc_screen_fps: 0,
+            own_name: String::new(),
             language: String::new(),
+            media_time: "remaining".into(),
+            media_view: "player".into(),
+            media_layout: "compact".into(),
+            media_show_open_app: true,
+            media_active_at_bottom: false,
+            media_solid_colour: false,
+            media_player_order: "auto".into(),
+            media_player_custom_order: Vec::new(),
             sync_dnd: false,
+            enter_sends: false,
+            right_click_long_press: false,
+            hide_mirror_toolbar: false,
+            mirror_toolbar_bottom: false,
+            mirror_toolbar_left: false,
+            mirror_toolbar_outside: false,
+            mirror_toolbar_layout: MirrorToolbarLayout::Top,
+            quiet_when_locked: false,
+            hold_when_locked: false,
+            notification_sound: true,
             send_to_menu: true,
             auto_update: true,
             install_updates: true,
+            daily_count: true,
             update_channel: String::new(),
             battery_alerts: true,
             battery_full_threshold: default_battery_full_threshold(),
+            battery_low_threshold: default_battery_low_threshold(),
+            phone_sound_buffer_ms: default_sound_buffer_ms(),
+            phone_sound_volume: default_phone_sound_volume(),
+            ui_scale: default_ui_scale(),
+            text_size: default_percent(),
+            font_family: String::new(),
+            text_rendering: default_text_rendering(),
+            phone_picture: default_phone_picture(),
+            settings_layout: SETTINGS_LAYOUT_SIDEBAR.into(),
+            settings_layout_offer: false,
+            settings_layout_offer_done: false,
+            keep_screen_off: Vec::new(),
             device_nicknames: std::collections::HashMap::new(),
+            pinned_apps: std::collections::HashMap::new(),
+            home_layouts: crate::home_layout::HomeLayouts::default(),
+            rail_devices: Vec::new(),
             start_with_windows: None,
             recordings_folder: None,
             recordings_format: RecordingFormat::default(),
             webcam_phone: None,
             webcam_height: 720,
             webcam_mirror: false,
+            webcam_torch: false,
             webcam_camera: default_webcam_camera(),
             phone_mic_output: None,
             phone_mic_gain: crate::phone_mic::DEFAULT_GAIN,
+            call_mic: None,
             timeline_retention_days: 90,
             continuity_photo_hotkey: "Ctrl+Alt+C".into(),
             continuity_scan_hotkey: "Ctrl+Alt+D".into(),
             command_palette_hotkey: "Ctrl+Alt+Space".into(),
             shelf_hotkey: "Ctrl+Alt+S".into(),
+            type_otp_hotkey_on: false,
+            type_otp_hotkey: DEFAULT_TYPE_OTP_HOTKEY.into(),
             local_api_enabled: false,
             local_api_port: default_local_api_port(),
+            local_api_private: false,
+            agent_access_enabled: false,
+            agent_read_only: false,
             clipboard_auto_copy_received_files: true,
             open_shared_files: false,
+            received_folder: None,
+            screen_edge_drop: false,
+            screen_edge_drop_side: default_edge_drop_side(),
+            sync_wifi_only: false,
+            sync_passwords: false,
+            keep_popups_paused: false,
+            popups_paused: false,
+            usb_debugging: true,
+            bluetooth_link: false,
+            notification_history_days: 1,
+            notification_badge_all: false,
+            mirror_quality: String::new(),
+            mirror_fps: 60,
             flow_follow_clipboard: true,
+            phone_beside: String::new(),
+            phone_beside_side: String::new(),
             folder_sync_rules: Vec::new(),
             nectar_island: false,
             nectar_island_calls: true,
             nectar_island_transfers: true,
             nectar_island_media: true,
             nectar_island_notifications: false,
+            nectar_island_edge: default_island_edge(),
+            nectar_island_position: default_island_position(),
+            nectar_island_look: default_island_look(),
+            nectar_island_pc_media: false,
+            nectar_island_step_aside: true,
+            nectar_island_size: default_percent(),
+            menu_bar_status: true,
             automation_rules: Vec::new(),
             stream_pc_audio_to_phone: false,
+            pc_audio_phones: Vec::new(),
             share_pc_storage: false,
             forward_pc_notifications_to_phone: false,
             away_mode: false,
+            network_interface: String::new(),
             walkthrough_completed: false,
             walkthrough_step: 0,
             whats_new_dismissed: false,
+            seen_new_settings: Vec::new(),
             hive_invite_dismissed: false,
+            star_prompt_done: false,
+            star_prompt_updated: false,
+            star_prompt_minutes: 0,
+            community_prompt_done: false,
+            community_prompt_due: false,
+            community_prompt_count: 0,
+            community_prompt_at: 0,
             obs_port: crate::obs::DEFAULT_PORT,
             obs_password: None,
             window_screen: None,
@@ -614,6 +2156,9 @@ impl Default for Settings {
             window_width: DEFAULT_WINDOW_WIDTH,
             window_height: DEFAULT_WINDOW_HEIGHT,
             window_maximized: false,
+            hide_from_screen_capture: false,
+            ring_sound: None,
+            clear_photo_thumbnails_on_disconnect: false,
         }
     }
 }
@@ -624,18 +2169,64 @@ impl Settings {
     }
 
     pub fn sanitized(mut self) -> Self {
+        self.pc_screen_resolution = sane_pc_screen_resolution(self.pc_screen_resolution);
+        self.pc_screen_fps = sane_pc_screen_fps(self.pc_screen_fps);
+        if !UI_SCALES.contains(&self.ui_scale) {
+            self.ui_scale = default_ui_scale();
+        }
+        if !TEXT_SIZES.contains(&self.text_size) {
+            self.text_size = default_percent();
+        }
+        if !ISLAND_SIZES.contains(&self.nectar_island_size) {
+            self.nectar_island_size = default_percent();
+        }
+        self.font_family = normalize_font_family(&self.font_family);
+        self.text_rendering = normalize_text_rendering(&self.text_rendering);
+        self.phone_picture = normalize_phone_picture(&self.phone_picture);
+        if self.settings_layout != SETTINGS_LAYOUT_ONE_PAGE {
+            self.settings_layout = SETTINGS_LAYOUT_SIDEBAR.into();
+        }
+        if self.settings_layout_offer_done {
+            self.settings_layout_offer = false;
+        }
+        self.fluent_backdrop = normalize_fluent_backdrop(&self.fluent_backdrop);
+        self.nectar_island_edge = normalize_island_edge(&self.nectar_island_edge);
+        if self.tray_double_click.trim().is_empty() {
+            self.tray_double_click = legacy_tray_double_click(&self.tray_left_click);
+        }
+        self.tray_left_click = normalize_tray_left_click(&self.tray_left_click);
+        self.tray_double_click = normalize_tray_double_click(&self.tray_double_click);
+        self.tray_middle_click = normalize_tray_middle_click(&self.tray_middle_click);
+        self.tray_middle_double_click = normalize_tray_middle_double_click(&self.tray_middle_double_click);
+        self.media_tray_left_click = normalize_media_tray_left_click(&self.media_tray_left_click);
+        self.media_tray_double_click = normalize_media_tray_double_click(&self.media_tray_double_click);
+        self.media_tray_middle_click = normalize_media_tray_middle_click(&self.media_tray_middle_click);
+        self.media_tray_middle_double_click =
+            normalize_media_tray_middle_double_click(&self.media_tray_middle_double_click);
+        // A file from before #1090 says only whether calls pause media.
+        if self.call_media.trim().is_empty() {
+            let legacy = if self.pause_media_on_call { CallMedia::Pause } else { CallMedia::Nothing };
+            self.call_media = legacy.key().to_owned();
+        }
+        self.call_media = normalize_call_media(&self.call_media);
+        self.pause_media_on_call = CallMedia::parse(&self.call_media) == CallMedia::Pause;
+        self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
+        self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
+        self.media_view = normalize_media_view(&self.media_view);
+        self.media_layout = normalize_media_layout(&self.media_layout);
+        self.media_player_order = normalize_media_player_order(&self.media_player_order);
+        self.media_player_custom_order =
+            normalize_player_ids(std::mem::take(&mut self.media_player_custom_order));
+        self.screen_edge_drop_side = normalize_edge_drop_side(&self.screen_edge_drop_side);
         self.walkthrough_step = self.walkthrough_step.min(6);
+        self.rail_devices = normalize_rail_devices(std::mem::take(&mut self.rail_devices));
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         self.window_width = self.window_width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
         self.window_height = self.window_height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT);
         if self.window_x.is_none() || self.window_y.is_none() {
             self.window_x = None;
             self.window_y = None;
-        }
-        #[cfg(target_os = "macos")]
-        {
-            self.close_to_tray = false;
         }
         self
     }
@@ -653,22 +2244,61 @@ impl Settings {
     }
 
     pub fn apply_runtime(&self) {
+        crate::local_contacts::configure(self.local_contacts_system);
+        #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+        crate::win::tray::set_one_colour(self.tray_one_colour);
+        set_tray_left_click(&self.tray_left_click);
+        set_tray_double_click(&self.tray_double_click);
+        set_tray_middle_click(&self.tray_middle_click);
+        set_tray_middle_double_click(&self.tray_middle_double_click);
+        set_media_tray_left_click(&self.media_tray_left_click);
+        set_media_tray_double_click(&self.media_tray_double_click);
+        set_media_tray_middle_click(&self.media_tray_middle_click);
+        set_media_tray_middle_double_click(&self.media_tray_middle_double_click);
+        set_tray_wheel(&self.tray_wheel);
+        set_tray_hover(&self.tray_hover);
+        set_media_tray(self.media_tray, self.media_tray_keep);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
+        set_received_folder(self.received_folder.clone());
+        crate::win::toast::set_sound(self.notification_sound);
+        set_screen_edge_drop(self.screen_edge_drop, &self.screen_edge_drop_side);
+        set_sync_wifi_only(self.sync_wifi_only);
+        set_sync_passwords(self.sync_passwords);
+        set_keep_popups_paused(self.keep_popups_paused);
+        set_usb_debugging(self.usb_debugging);
+        crate::win::bluetooth_link::set_enabled(self.bluetooth_link);
+        crate::state::set_history_days(self.notification_history_days);
+        set_notification_badge_all(self.notification_badge_all);
+        set_mirror_quality(&self.mirror_quality);
+        set_mirror_fps(self.mirror_fps);
+        set_pc_screen_quality(self.pc_screen_resolution, self.pc_screen_fps);
         set_flow_follow_clipboard(self.flow_follow_clipboard);
+        set_phone_beside(&self.phone_beside, &self.phone_beside_side);
         set_folder_sync_rules(self.folder_sync_rules.clone());
         set_obs_settings(
             if self.obs_port == 0 { crate::obs::DEFAULT_PORT } else { self.obs_port },
             self.obs_password.clone(),
         );
         set_nectar_island(self.nectar_island);
+        set_nectar_island_calls(self.nectar_island_calls);
+        set_menu_bar_status(self.menu_bar_status);
         set_automation_rules(self.automation_rules.clone());
+        set_pc_audio_phones(self.pc_audio_phones.clone());
         set_stream_pc_audio_to_phone(self.stream_pc_audio_to_phone);
         set_share_pc_storage(self.share_pc_storage);
         set_forward_pc_notifications_to_phone(self.forward_pc_notifications_to_phone);
         set_away_mode(self.away_mode);
         set_battery_full_threshold(self.battery_full_threshold);
+        set_battery_low_threshold(self.battery_low_threshold);
+        set_phone_sound_buffer_ms(self.phone_sound_buffer_ms);
+        set_phone_sound_volume(self.phone_sound_volume);
+        set_keep_screen_off_phones(self.keep_screen_off.clone());
+        set_own_name(self.own_name.clone());
         set_device_nicknames(self.device_nicknames.clone());
+        set_pinned_apps_all(self.pinned_apps.clone());
+        set_home_layouts_all(self.home_layouts.clone());
+        set_rail_devices(self.rail_devices.clone());
         set_window_geometry(
             self.window_screen.clone(),
             self.window_x,
@@ -677,6 +2307,9 @@ impl Settings {
             self.window_height,
             self.window_maximized,
         );
+        crate::bridge::native::ffi::set_hide_from_screen_capture(self.hide_from_screen_capture);
+        set_ring_sound(self.ring_sound.clone());
+        set_clear_photo_thumbnails_on_disconnect(self.clear_photo_thumbnails_on_disconnect);
     }
 
     /// Loads the settings, falling back to defaults if the file is missing.
@@ -707,7 +2340,10 @@ impl Settings {
             }
         };
         match serde_json::from_str::<Settings>(&text) {
-            Ok(settings) => settings.sanitized(),
+            Ok(mut settings) => {
+                settings.move_tray_icon_default();
+                settings.sanitized()
+            }
             Err(e) => {
                 tracing::warn!(error = %e, "settings file is corrupt; using defaults");
                 let _ = fs::rename(&path, path.with_extension("json.corrupt"));
@@ -716,10 +2352,33 @@ impl Settings {
         }
     }
 
+    /// Settings saves every field, so a Mac that ran NectarLink before the one-color menu bar icon
+    /// became the default has `trayOneColour: false` in its file without having chosen it. Once,
+    /// on macOS, that is moved to the default; a choice made afterwards is kept.
+    fn move_tray_icon_default(&mut self) {
+        if !self.tray_icon_default_applied {
+            self.tray_icon_default_applied = true;
+            if cfg!(target_os = "macos") {
+                self.tray_one_colour = default_tray_one_colour();
+            }
+        }
+    }
+
     /// Saves atomically: a crash mid-write never leaves a half-written file.
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
-        static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
         let _guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        self.save_locked(dir)
+    }
+
+    /// Changes what's saved on disk, read and written under the save lock.
+    pub fn update(dir: &Path, change: impl FnOnce(&mut Settings)) -> std::io::Result<()> {
+        let _guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut settings = Settings::load(dir);
+        change(&mut settings);
+        settings.save_locked(dir)
+    }
+
+    fn save_locked(&self, dir: &Path) -> std::io::Result<()> {
         let path = Self::path(dir);
         let tmp = path.with_extension("json.tmp");
         {
@@ -756,6 +2415,103 @@ pub(crate) fn create_private_file(path: &Path) -> std::io::Result<fs::File> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn pins_keep_their_order_and_unpin_cleanly() {
+        set_pinned_apps_all(std::collections::HashMap::new());
+        set_app_pinned("phone", "com.a", true);
+        set_app_pinned("phone", "com.b", true);
+        set_app_pinned("phone", "com.a", true);
+        assert_eq!(pinned_apps("phone"), ["com.b", "com.a"]);
+        set_app_pinned("phone", "com.b", false);
+        set_app_pinned("phone", "com.a", false);
+        assert!(pinned_apps("phone").is_empty());
+        assert!(!pinned_apps_all().contains_key("phone"));
+        for i in 0..MAX_PINNED_APPS + 5 {
+            set_app_pinned("phone", &format!("com.p{i}"), true);
+        }
+        assert_eq!(pinned_apps("phone").len(), MAX_PINNED_APPS);
+        set_pinned_apps_all(std::collections::HashMap::new());
+    }
+
+    #[test]
+    fn fluent_backdrop_is_one_windows_draws() {
+        for kind in FLUENT_BACKDROPS {
+            assert_eq!(normalize_fluent_backdrop(kind), kind);
+        }
+        assert_eq!(normalize_fluent_backdrop("blur"), "mica");
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.fluent_backdrop, "mica", "settings saved before the choice existed");
+        let odd = Settings { fluent_backdrop: "MICA".into(), ..Settings::default() }.sanitized();
+        assert_eq!(odd.fluent_backdrop, "mica");
+    }
+
+    #[test]
+    fn saved_pc_screen_quality_falls_back_to_follow_phone() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        fs::write(&path, r#"{ "pcScreenResolution": 999, "pcScreenFps": 999 }"#).unwrap();
+        let settings = Settings::load(dir.path());
+        assert_eq!((settings.pc_screen_resolution, settings.pc_screen_fps), (0, 0));
+        fs::write(&path, r#"{ "pcScreenResolution": 1080, "pcScreenFps": 60 }"#).unwrap();
+        let settings = Settings::load(dir.path());
+        assert_eq!((settings.pc_screen_resolution, settings.pc_screen_fps), (1080, 60));
+    }
+
+    #[test]
+    fn every_theme_keeps_its_name() {
+        for theme in [Theme::Bloom, Theme::Hive, Theme::Glass, Theme::Graphite, Theme::Fluent] {
+            assert_eq!(Theme::parse(theme.name()), theme);
+        }
+        assert_eq!(Theme::parse("Fluent "), Theme::Fluent);
+        assert_eq!(Theme::parse("blurry"), Theme::Glass);
+        assert_eq!(Theme::parse("unknown"), Theme::Bloom);
+    }
+
+    #[test]
+    fn the_mirror_toolbar_keeps_its_row_unless_another_layout_was_picked() {
+        assert_eq!(Settings::default().mirror_toolbar_layout, MirrorToolbarLayout::Top);
+        for layout in [MirrorToolbarLayout::Top, MirrorToolbarLayout::Side, MirrorToolbarLayout::Compact] {
+            assert_eq!(MirrorToolbarLayout::parse(layout.name()), layout);
+        }
+        assert_eq!(MirrorToolbarLayout::parse(" Side"), MirrorToolbarLayout::Side);
+        assert_eq!(MirrorToolbarLayout::parse("sidebar"), MirrorToolbarLayout::Top);
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarOutside": true }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Top);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarLayout": "compact" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Compact);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mirrorToolbarLayout": 3 }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).mirror_toolbar_layout, MirrorToolbarLayout::Top);
+    }
+
+    #[test]
+    fn an_update_asks_for_a_star_unless_it_was_answered() {
+        let mut new = Settings::default();
+        assert!(new.ask_for_star_after_update());
+        assert!(new.star_prompt_updated);
+        assert!(!new.ask_for_star_after_update(), "nothing more to save the next time");
+
+        // The ask to join Discord: after an update, once a month, three times at most.
+        let month = COMMUNITY_PROMPT_EVERY_SECS;
+        let mut s = Settings::default();
+        assert!(s.ask_to_join_after_update(month));
+        assert!(!s.ask_to_join_after_update(month + 1), "already due");
+        s.community_prompt_due = false;
+        s.community_prompt_count = 1;
+        assert!(!s.ask_to_join_after_update(month + 10), "not again within a month");
+        assert!(s.ask_to_join_after_update(2 * month));
+        s.community_prompt_due = false;
+        s.community_prompt_count = COMMUNITY_PROMPT_TIMES;
+        assert!(!s.ask_to_join_after_update(10 * month), "three times at most");
+        let joined = Settings { community_prompt_done: true, ..Settings::default() };
+        assert!(!{ joined }.ask_to_join_after_update(10 * month));
+
+        let mut answered = Settings { star_prompt_done: true, ..Settings::default() };
+        assert!(!answered.ask_for_star_after_update());
+        assert!(!answered.star_prompt_updated);
+        assert!(answered.star_prompt_done);
+    }
+
     #[cfg(unix)]
     #[test]
     fn settings_and_token_files_are_private() {
@@ -779,8 +2535,16 @@ mod tests {
         assert_eq!(def, Settings::default());
         assert_eq!(def.command_palette_hotkey, "Ctrl+Alt+Space");
         assert_eq!(def.shelf_hotkey, "Ctrl+Alt+S");
+        // One-time codes: cleared after copying, and no shortcut until asked for.
+        assert!(def.clear_copied_otp);
+        assert!(!def.type_otp_hotkey_on);
+        assert_eq!(def.type_otp_hotkey, "Ctrl+Alt+O");
         assert!(!def.local_api_enabled);
+        assert!(!def.screen_edge_drop);
+        assert_eq!(def.screen_edge_drop_side, "right");
+        assert!(!def.local_api_private);
         assert_eq!(def.local_api_port, 53320);
+        assert!(!def.hide_from_screen_capture);
         def.apply_runtime();
         assert!(flow_follow_clipboard());
         assert!(!nectar_island());
@@ -792,57 +2556,169 @@ mod tests {
             color_mode: ColorMode::Dark,
             amoled: false,
             backdrop: false,
+            fluent_backdrop: "mica_alt".into(),
             comb_motion: false,
             close_to_tray: false,
+            close_choice_made: true,
+            tray_one_colour: true,
+            tray_icon_default_applied: true,
+            tray_left_click: "flyout".into(),
+            tray_double_click: "mirror".into(),
+            tray_middle_click: "play_pause".into(),
+            tray_middle_double_click: "page:messages".into(),
+            tray_wheel: "volume".into(),
+            tray_hover: "flyout".into(),
+            media_tray: true,
+            media_tray_keep: true,
+            media_tray_left_click: "player_app".into(),
+            media_tray_double_click: "flyout".into(),
+            media_tray_middle_click: "previous".into(),
+            media_tray_middle_double_click: "none".into(),
+            detailed_log: true,
+            local_contacts_system: true,
             auto_clipboard: false,
             clipboard_history: false,
             suggest_clipboard_actions: false,
             auto_copy_otp: true,
+            clear_copied_otp: false,
+            mark_read_on_phone: true,
+            show_chat_apps_in_messages: false,
             pause_media_on_call: false,
+            call_media: "lower".into(),
+            call_media_skip_quiet: false,
+            exclusive_playback: true,
+            discord_presence: true,
             mute_while_watched: false,
+            pc_screen_resolution: 1080,
+            pc_screen_fps: 60,
+            own_name: "Study PC".into(),
             language: "zh_CN".into(),
+            media_time: "both".into(),
+            media_view: "list".into(),
+            media_layout: "controls".into(),
+            media_show_open_app: false,
+            media_active_at_bottom: true,
+            media_solid_colour: true,
+            media_player_order: "custom".into(),
+            media_player_custom_order: vec!["Spotify.exe".into(), "AIMP".into()],
             sync_dnd: true,
+            enter_sends: true,
+            right_click_long_press: true,
+            hide_mirror_toolbar: true,
+            mirror_toolbar_bottom: true,
+            mirror_toolbar_left: true,
+            mirror_toolbar_outside: true,
+            mirror_toolbar_layout: MirrorToolbarLayout::Side,
+            quiet_when_locked: true,
+            hold_when_locked: true,
+            notification_sound: false,
             send_to_menu: false,
             auto_update: false,
             install_updates: false,
+            daily_count: false,
             update_channel: "nightly".into(),
             battery_alerts: false,
             battery_full_threshold: 80,
+            battery_low_threshold: 10,
+            phone_sound_buffer_ms: 200,
+            phone_sound_volume: 60,
+            ui_scale: 125,
+            text_size: 112,
+            font_family: "Microsoft YaHei UI".into(),
+            text_rendering: "sharp".into(),
+            phone_picture: "wallpaper".into(),
+            keep_screen_off: vec!["abc".to_owned()],
             device_nicknames: std::collections::HashMap::from([("abc".to_owned(), "Work phone".to_owned())]),
+            pinned_apps: std::collections::HashMap::from([(
+                "abc".to_owned(),
+                vec!["com.example.notes".to_owned()],
+            )]),
+            home_layouts: {
+                let catalog = crate::home_layout::Catalog::phone();
+                let mut layouts = crate::home_layout::HomeLayouts::default();
+                let hidden = catalog
+                    .default
+                    .apply(&crate::home_layout::Op::Hide { card: "chat".into() }, &catalog)
+                    .unwrap();
+                layouts.set("abc", hidden);
+                layouts.set(crate::home_layout::DEFAULT_PHONE, catalog.default.clone());
+                layouts.corrupt = Some("{\"cards\":7}".into());
+                layouts
+            },
+            rail_devices: vec!["def".to_owned(), "abc".to_owned()],
             start_with_windows: Some(true),
             recordings_folder: Some(PathBuf::from(r"C:\Recordings")),
             recordings_format: RecordingFormat::Flac,
             webcam_phone: Some("0101".repeat(16)),
             webcam_height: 2160,
             webcam_mirror: true,
+            webcam_torch: true,
             webcam_camera: "front".into(),
             phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
             phone_mic_gain: 250,
+            call_mic: Some("{0.0.1.00000000}.{headset}".into()),
             timeline_retention_days: 30,
             continuity_photo_hotkey: "Ctrl+Alt+P".into(),
             continuity_scan_hotkey: "Ctrl+Alt+S".into(),
             command_palette_hotkey: "Ctrl+Shift+Space".into(),
             shelf_hotkey: "Ctrl+Alt+E".into(),
+            type_otp_hotkey_on: true,
+            type_otp_hotkey: "Ctrl+Shift+F9".into(),
             local_api_enabled: true,
             local_api_port: 54321,
+            local_api_private: true,
+            agent_access_enabled: true,
+            agent_read_only: true,
             clipboard_auto_copy_received_files: false,
             open_shared_files: true,
+            received_folder: Some(PathBuf::from(r"D:\Phone")),
+            screen_edge_drop: true,
+            screen_edge_drop_side: "left".into(),
+            sync_wifi_only: true,
+            sync_passwords: true,
+            keep_popups_paused: true,
+            popups_paused: true,
+            usb_debugging: false,
+            bluetooth_link: true,
+            notification_history_days: 7,
+            notification_badge_all: true,
+            mirror_quality: "sharper".into(),
+            mirror_fps: 120,
             flow_follow_clipboard: false,
+            phone_beside: String::new(),
+            phone_beside_side: String::new(),
             folder_sync_rules: Vec::new(),
             nectar_island: true,
             nectar_island_calls: true,
             nectar_island_transfers: true,
             nectar_island_media: true,
             nectar_island_notifications: false,
+            nectar_island_edge: "bottom".into(),
+            nectar_island_position: "right".into(),
+            nectar_island_look: "theme".into(),
+            nectar_island_pc_media: true,
+            nectar_island_step_aside: false,
+            nectar_island_size: 125,
+            menu_bar_status: false,
             automation_rules: Vec::new(),
             stream_pc_audio_to_phone: true,
+            pc_audio_phones: vec!["phone".into()],
             share_pc_storage: true,
             forward_pc_notifications_to_phone: true,
             away_mode: true,
+            network_interface: "wlan0".into(),
             walkthrough_completed: true,
             walkthrough_step: 4,
             whats_new_dismissed: true,
+            seen_new_settings: vec!["frame-rate".into()],
             hive_invite_dismissed: true,
+            star_prompt_done: true,
+            star_prompt_updated: true,
+            star_prompt_minutes: 3,
+            community_prompt_done: false,
+            community_prompt_due: true,
+            community_prompt_count: 2,
+            community_prompt_at: 1_700_000_000,
             obs_port: crate::obs::DEFAULT_PORT,
             obs_password: None,
             window_screen: Some("DP-1".into()),
@@ -851,9 +2727,197 @@ mod tests {
             window_width: 1280,
             window_height: 820,
             window_maximized: true,
+            hide_from_screen_capture: true,
+            ring_sound: Some(PathBuf::from(r"C:\Sounds\bell.ogg")),
+            clear_photo_thumbnails_on_disconnect: true,
+            settings_layout: SETTINGS_LAYOUT_ONE_PAGE.into(),
+            settings_layout_offer: false,
+            settings_layout_offer_done: true,
         };
         settings.save(dir.path()).unwrap();
         assert_eq!(Settings::load(dir.path()), settings);
+    }
+
+    #[test]
+    fn ring_sound_defaults_to_none_and_is_left_out_of_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().ring_sound, None);
+        Settings::default().save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(!text.contains("ringSound"));
+        fs::write(dir.path().join(FILE_NAME), r#"{ "ringSound": "/home/me/bell.ogg" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).ring_sound, Some(PathBuf::from("/home/me/bell.ogg")));
+    }
+
+    #[test]
+    fn clear_photo_thumbnails_on_disconnect_defaults_to_false_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().clear_photo_thumbnails_on_disconnect);
+        assert!(!Settings::load(dir.path()).clear_photo_thumbnails_on_disconnect);
+
+        let settings = Settings { clear_photo_thumbnails_on_disconnect: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert!(loaded.clear_photo_thumbnails_on_disconnect);
+    }
+
+    #[test]
+    fn the_menu_bar_island_is_on_by_default_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(Settings::default().menu_bar_status);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "nectarIsland": true }"#).unwrap();
+        let older = Settings::load(dir.path());
+        assert!(older.menu_bar_status, "a file from before it existed");
+        assert!(older.nectar_island, "the floating pill someone chose stays");
+
+        let settings = Settings { menu_bar_status: false, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert!(!Settings::load(dir.path()).menu_bar_status);
+    }
+
+    #[test]
+    fn the_media_tray_icon_is_off_by_default_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().media_tray);
+        assert!(!Settings::default().media_tray_keep);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        let old = Settings::load(dir.path());
+        assert!(!old.media_tray && !old.media_tray_keep, "a file without the fields");
+
+        let settings = Settings { media_tray: true, media_tray_keep: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(text.contains("\"mediaTray\": true") && text.contains("\"mediaTrayKeep\": true"), "{text}");
+        let loaded = Settings::load(dir.path());
+        assert!(loaded.media_tray && loaded.media_tray_keep);
+    }
+
+    #[test]
+    fn exclusive_playback_is_off_by_default() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().exclusive_playback);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(!Settings::load(dir.path()).exclusive_playback, "a file without the field");
+
+        let settings = Settings { exclusive_playback: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert!(Settings::load(dir.path()).exclusive_playback);
+    }
+
+    #[test]
+    fn the_discord_status_is_off_by_default_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().discord_presence);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(!Settings::load(dir.path()).discord_presence, "a file without the field");
+
+        let settings = Settings { discord_presence: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(text.contains("\"discordPresence\": true"), "{text}");
+        assert!(Settings::load(dir.path()).discord_presence);
+    }
+
+    #[test]
+    fn media_view_defaults_to_one_player_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().media_view, "player");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mediaView": "grid" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).media_view, "player", "an unknown view reads as one player");
+
+        let settings = Settings { media_view: "list".into(), ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).media_view, "list");
+    }
+
+    #[test]
+    fn media_layout_and_options_default_and_round_trip() {
+        let dir = tempfile::tempdir().unwrap();
+        let def = Settings::default();
+        assert_eq!(def.media_layout, "compact");
+        assert!(def.media_show_open_app);
+        assert!(!def.media_active_at_bottom);
+
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mediaLayout": "bogus" }"#).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.media_layout, "compact");
+        assert!(loaded.media_show_open_app, "missing field keeps default true");
+        assert!(!loaded.media_active_at_bottom);
+
+        for layout in ["controls", "full"] {
+            let s = Settings {
+                media_layout: layout.into(),
+                media_show_open_app: false,
+                media_active_at_bottom: true,
+                ..Settings::default()
+            };
+            s.save(dir.path()).unwrap();
+            let got = Settings::load(dir.path());
+            assert_eq!(got.media_layout, layout);
+            assert!(!got.media_show_open_app);
+            assert!(got.media_active_at_bottom);
+        }
+    }
+
+    #[test]
+    fn media_solid_colour_is_off_by_default_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().media_solid_colour);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(!Settings::load(dir.path()).media_solid_colour);
+
+        let settings = Settings { media_solid_colour: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        assert!(Settings::load(dir.path()).media_solid_colour);
+        assert!(
+            fs::read_to_string(dir.path().join(FILE_NAME)).unwrap().contains("\"mediaSolidColour\": true")
+        );
+    }
+
+    #[test]
+    fn media_player_order_defaults_to_automatic_and_is_tidied() {
+        let dir = tempfile::tempdir().unwrap();
+        let def = Settings::default();
+        assert_eq!(def.media_player_order, "auto");
+        assert!(def.media_player_custom_order.is_empty());
+        assert!(
+            !serde_json::to_string(&def).unwrap().contains("mediaPlayerCustomOrder"),
+            "an empty order isn't written"
+        );
+
+        fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{ "mediaPlayerOrder": "random", "mediaPlayerCustomOrder": ["aimp", "", "  ", "spotify", "aimp"] }"#,
+        )
+        .unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.media_player_order, "auto", "an unknown order reads as automatic");
+        assert_eq!(loaded.media_player_custom_order, ["aimp", "spotify"]);
+
+        let many: Vec<String> = (0..40).map(|i| format!("player{i}")).collect();
+        assert_eq!(normalize_player_ids(many).len(), MAX_ORDERED_PLAYERS);
+
+        let settings = Settings {
+            media_player_order: "custom".into(),
+            media_player_custom_order: vec!["vlc".into(), "aimp".into()],
+            ..Settings::default()
+        };
+        settings.save(dir.path()).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.media_player_order, "custom");
+        assert_eq!(loaded.media_player_custom_order, ["vlc", "aimp"]);
+    }
+
+    #[test]
+    fn hide_from_screen_capture_defaults_to_false_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!Settings::default().hide_from_screen_capture);
+        assert!(!Settings::load(dir.path()).hide_from_screen_capture);
+
+        let settings = Settings { hide_from_screen_capture: true, ..Settings::default() };
+        settings.save(dir.path()).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert!(loaded.hide_from_screen_capture);
     }
 
     #[test]
@@ -888,6 +2952,8 @@ mod tests {
         assert_eq!(s.color_mode, ColorMode::Dark);
         assert!(!s.backdrop);
         assert!(!s.close_to_tray);
+        // A file saved before the setting existed takes the platform's default.
+        assert_eq!(s.tray_one_colour, cfg!(target_os = "macos"));
         assert!(s.auto_clipboard);
         assert!(!s.local_api_enabled);
         assert_eq!(s.local_api_port, 53320);
@@ -979,7 +3045,11 @@ mod tests {
         assert!(!s.clipboard_history);
         assert!(!s.suggest_clipboard_actions);
         assert!(s.auto_copy_otp);
+        assert!(s.clear_copied_otp, "a code copied automatically is cleared unless turned off");
+        assert!(!s.type_otp_hotkey_on);
         assert!(!s.pause_media_on_call);
+        assert_eq!(s.call_media, "nothing", "media that didn't pause for calls is left alone");
+        assert!(s.call_media_skip_quiet);
         assert!(s.sync_dnd);
 
         // 6. Commit 9e2154b (+ timelineRetentionDays) & 70da2e8 (+ continuity/palette hotkeys) & ebe0012 (+ shelfHotkey)
@@ -1057,10 +3127,13 @@ mod tests {
         assert!(!s.auto_clipboard);
         assert!(s.auto_copy_otp);
         assert!(!s.pause_media_on_call);
+        assert_eq!(s.call_media, "nothing");
 
         // 8. Empty `{}` object and unknown legacy enum values (`"theme": "sepia"`, `"accent": "ultraviolet"`)
+        // A settings file, even an empty one, is an existing install: the
+        // first close doesn't ask (#814).
         fs::write(dir.path().join(FILE_NAME), "{}").unwrap();
-        assert_eq!(Settings::load(dir.path()), Settings::default());
+        assert_eq!(Settings::load(dir.path()), Settings { close_choice_made: true, ..Settings::default() });
 
         let unknown_enums = r#"{
             "theme": "sepia",
@@ -1074,6 +3147,37 @@ mod tests {
         assert_eq!(s.seed, "ultraviolet");
         assert_eq!(s.color_mode, ColorMode::System);
         assert_eq!(s.recordings_format, RecordingFormat::M4a);
+
+        // 9. 0.1.7 (+ homeLayouts, #476): a layout that can't be read costs only
+        // itself, and a file from before has none (every phone gets the default).
+        let snap_home = r#"{
+            "theme": "bloom",
+            "homeLayouts": {
+                "0a0b": { "v": 1, "columns": 1, "cards": [
+                    { "id": "device", "lane": 0, "size": "s" },
+                    { "id": "notifications", "lane": 0, "size": "l", "wide": true }
+                ] },
+                "0c0d": { "v": 1, "cards": "broken" }
+            }
+        }"#;
+        fs::write(dir.path().join(FILE_NAME), snap_home).unwrap();
+        let s = Settings::load(dir.path());
+        assert_eq!(s.theme, Theme::Bloom);
+        let catalog = crate::home_layout::Catalog::phone();
+        let saved = s.home_layouts.get("0a0b", &catalog);
+        assert_eq!(saved.columns, 1);
+        assert_eq!(saved.card("device").unwrap().size, crate::home_layout::Size::S);
+        assert!(saved.card("notifications").unwrap().wide);
+        // Saved in columns, it comes onto the free-form grid as it looked:
+        // one column is every column of the grid.
+        assert_eq!(saved.grid, crate::home_layout::GRID_COLUMNS);
+        assert!(saved.cards.iter().all(|c| (c.x, c.w) == (0, crate::home_layout::GRID_COLUMNS)));
+        // The cards the file didn't have come back after their neighbors, with a New pill.
+        assert!(saved.card("chat").unwrap().fresh);
+        assert_eq!(saved.cards.len(), catalog.default.cards.len());
+        assert_eq!(s.home_layouts.get("0c0d", &catalog), catalog.default);
+        assert_eq!(s.home_layouts.corrupt.as_deref(), Some(r#"{"cards":"broken","v":1}"#));
+        assert!(Settings::default().home_layouts.is_empty());
     }
 
     #[test]
@@ -1122,6 +3226,195 @@ mod tests {
         assert_eq!(upgraded.walkthrough_step, 0);
         assert!(upgraded.reconcile_walkthrough_for_paired_devices(2));
         assert!(upgraded.walkthrough_completed);
+    }
+
+    #[test]
+    fn keep_screen_off_adds_and_removes_a_phone_once() {
+        let on = with_keep_screen_off(vec!["a".into()], "b", true);
+        assert_eq!(on, ["a", "b"]);
+        assert_eq!(with_keep_screen_off(on.clone(), "b", true), ["a", "b"]);
+        assert_eq!(with_keep_screen_off(on, "a", false), ["b"]);
+    }
+
+    #[test]
+    fn pinning_to_the_sidebar_appends_once_up_to_the_cap() {
+        let list = with_rail_pinned(Vec::new(), "aaa", true);
+        let list = with_rail_pinned(list, "bbb", true);
+        assert_eq!(list, ["aaa", "bbb"]);
+        assert_eq!(with_rail_pinned(list.clone(), "aaa", true), ["aaa", "bbb"], "no duplicates");
+        assert_eq!(with_rail_pinned(list.clone(), "aaa", false), ["bbb"]);
+        assert_eq!(
+            with_rail_pinned(list.clone(), "zzz", false),
+            ["aaa", "bbb"],
+            "unknown IDs change nothing"
+        );
+        assert_eq!(with_rail_pinned(list.clone(), "", true), ["aaa", "bbb"], "not a device ID");
+        assert_eq!(with_rail_pinned(list, "a/b", true), ["aaa", "bbb"], "not a device ID");
+
+        let mut full = Vec::new();
+        for i in 0..MAX_RAIL_DEVICES + 3 {
+            full = with_rail_pinned(full, &format!("dev{i}"), true);
+        }
+        assert_eq!(full.len(), MAX_RAIL_DEVICES);
+        assert_eq!(full.last().map(String::as_str), Some(format!("dev{}", MAX_RAIL_DEVICES - 1).as_str()));
+    }
+
+    #[test]
+    fn moving_a_pinned_device_keeps_it_inside_the_list() {
+        let list = || vec!["a".to_owned(), "b".to_owned(), "c".to_owned(), "d".to_owned()];
+        assert_eq!(with_rail_moved(list(), "c", 0), ["c", "a", "b", "d"]);
+        assert_eq!(with_rail_moved(list(), "a", 3), ["b", "c", "d", "a"]);
+        assert_eq!(with_rail_moved(list(), "a", 1), ["b", "a", "c", "d"]);
+        assert_eq!(with_rail_moved(list(), "b", 99), ["a", "c", "d", "b"], "past the end goes last");
+        assert_eq!(with_rail_moved(list(), "b", 1), list(), "same place");
+        assert_eq!(with_rail_moved(list(), "x", 0), list(), "not pinned");
+    }
+
+    #[test]
+    fn unpaired_devices_drop_out_only_once_the_device_list_is_known() {
+        let list = vec!["a".to_owned(), "gone".to_owned(), "b".to_owned()];
+        let paired = ["b".to_owned(), "a".to_owned()];
+        assert_eq!(rail_devices_among(list.clone(), &paired), ["a", "b"], "the user's order stays");
+        assert_eq!(rail_devices_among(list.clone(), &[]), list, "nothing loaded yet: nothing dropped");
+    }
+
+    #[test]
+    fn the_pinned_list_is_cleaned_up_when_read() {
+        let mut raw =
+            vec![" abc ".to_owned(), "abc".to_owned(), String::new(), "../x".to_owned(), "x".repeat(65)];
+        raw.extend((0..MAX_RAIL_DEVICES + 2).map(|i| format!("dev{i}")));
+        let kept = normalize_rail_devices(raw);
+        assert_eq!(kept.len(), MAX_RAIL_DEVICES);
+        assert_eq!(kept[0], "abc");
+        assert_eq!(kept[1], "dev0");
+
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "railDevices": ["b", "a", "b", "", "no spaces"] }"#)
+            .unwrap();
+        assert_eq!(Settings::load(dir.path()).rail_devices, ["b", "a"]);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(Settings::load(dir.path()).rail_devices.is_empty(), "a file from before #873 pins nothing");
+
+        Settings::default().save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(!text.contains("railDevices"), "nothing pinned leaves it out of the file");
+        let pinned = Settings { rail_devices: vec!["b".into(), "a".into()], ..Settings::default() };
+        pinned.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).rail_devices, ["b", "a"], "order kept");
+    }
+
+    #[test]
+    fn only_offered_app_sizes_are_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        for (saved, loaded) in [(125, 125), (150, 150), (333, 100), (0, 100)] {
+            fs::write(dir.path().join(FILE_NAME), format!(r#"{{ "uiScale": {saved} }}"#)).unwrap();
+            assert_eq!(Settings::load(dir.path()).ui_scale, loaded);
+        }
+        fs::write(dir.path().join(FILE_NAME), "{}").unwrap();
+        assert_eq!(Settings::load(dir.path()).ui_scale, 100);
+    }
+
+    #[test]
+    fn only_offered_text_and_island_sizes_are_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), "{}").unwrap();
+        let old = Settings::load(dir.path());
+        assert_eq!((old.text_size, old.nectar_island_size), (100, 100), "a file from before the choices");
+        for (saved, loaded) in [(100, 100), (112, 112), (125, 125), (110, 100), (333, 100), (0, 100)] {
+            fs::write(dir.path().join(FILE_NAME), format!(r#"{{ "textSize": {saved} }}"#)).unwrap();
+            assert_eq!(Settings::load(dir.path()).text_size, loaded, "text size {saved}");
+        }
+        for (saved, loaded) in [(85, 85), (100, 100), (125, 125), (150, 100), (0, 100)] {
+            fs::write(dir.path().join(FILE_NAME), format!(r#"{{ "nectarIslandSize": {saved} }}"#)).unwrap();
+            assert_eq!(Settings::load(dir.path()).nectar_island_size, loaded, "island size {saved}");
+        }
+    }
+
+    #[test]
+    fn text_drawing_is_one_of_the_three() {
+        for kind in TEXT_RENDERINGS {
+            assert_eq!(normalize_text_rendering(kind), kind);
+        }
+        assert_eq!(normalize_text_rendering("bogus"), "auto");
+        assert_eq!(normalize_text_rendering("Sharp"), "auto");
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.text_rendering, "auto", "settings saved before the choice existed");
+        let odd = Settings { text_rendering: "native".into(), ..Settings::default() }.sanitized();
+        assert_eq!(odd.text_rendering, "auto");
+    }
+
+    #[test]
+    fn the_phone_picture_is_the_themes_unless_one_of_the_others_is_chosen() {
+        for kind in PHONE_PICTURES {
+            assert_eq!(normalize_phone_picture(kind), kind);
+        }
+        assert_eq!(normalize_phone_picture("photo"), "theme");
+        assert_eq!(normalize_phone_picture("Wallpaper"), "theme");
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.phone_picture, "theme", "settings saved before the choice existed");
+        assert_eq!(Settings::default().phone_picture, "theme");
+        let odd = Settings { phone_picture: "../x".into(), ..Settings::default() }.sanitized();
+        assert_eq!(odd.phone_picture, "theme");
+        let picked: Settings = serde_json::from_str(r#"{ "phonePicture": "custom" }"#).unwrap();
+        assert_eq!(picked.sanitized().phone_picture, "custom");
+    }
+
+    #[test]
+    fn a_font_family_is_kept_trimmed_unless_it_cant_be_one() {
+        assert_eq!(Settings::default().font_family, "", "the theme's font");
+        assert_eq!(normalize_font_family(""), "");
+        assert_eq!(normalize_font_family("system"), "system");
+        assert_eq!(normalize_font_family("  Noto Sans SC "), "Noto Sans SC");
+        assert_eq!(normalize_font_family("微软雅黑"), "微软雅黑");
+        assert_eq!(normalize_font_family(&"a".repeat(200)), "a".repeat(200));
+        assert_eq!(normalize_font_family(&"a".repeat(201)), "", "too long for a family name");
+        assert_eq!(normalize_font_family("Arial\nBold"), "", "control characters");
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "fontFamily": "  Segoe UI  " }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).font_family, "Segoe UI");
+    }
+
+    #[test]
+    fn a_saved_color_tile_moves_to_the_menu_bar_default_once_on_a_mac() {
+        let dir = tempfile::tempdir().unwrap();
+        // Saved before the default changed: every field was written, this one included.
+        fs::write(dir.path().join(FILE_NAME), r#"{"trayOneColour": false}"#).unwrap();
+        let s = Settings::load(dir.path());
+        assert_eq!(s.tray_one_colour, cfg!(target_os = "macos"));
+        assert!(s.tray_icon_default_applied);
+        // The choice made afterwards, saved with the marker, is kept.
+        fs::write(dir.path().join(FILE_NAME), r#"{"trayOneColour": false, "trayIconDefaultApplied": true}"#)
+            .unwrap();
+        assert!(!Settings::load(dir.path()).tray_one_colour);
+        // No file: the default, already moved.
+        let fresh = tempfile::tempdir().unwrap();
+        let d = Settings::load(fresh.path());
+        assert_eq!(d.tray_one_colour, cfg!(target_os = "macos"));
+        assert!(d.tray_icon_default_applied);
+    }
+
+    #[test]
+    fn the_first_close_question_is_for_new_installs_only() {
+        // No file: a new install, which asks on the first close.
+        let fresh = tempfile::tempdir().unwrap();
+        assert!(!Settings::load(fresh.path()).close_choice_made);
+        // A file from before the question: already living with the tray.
+        let old = tempfile::tempdir().unwrap();
+        fs::write(old.path().join(FILE_NAME), r#"{"closeToTray": true, "theme": "bloom"}"#).unwrap();
+        let s = Settings::load(old.path());
+        assert!(s.close_choice_made);
+        assert!(s.close_to_tray);
+        // A new install's file, saved before the question was answered, still asks.
+        let mut saved = Settings::load(fresh.path());
+        saved.save(fresh.path()).unwrap();
+        assert!(!Settings::load(fresh.path()).close_choice_made);
+        // The answer is kept.
+        saved.close_choice_made = true;
+        saved.close_to_tray = false;
+        saved.save(fresh.path()).unwrap();
+        let answered = Settings::load(fresh.path());
+        assert!(answered.close_choice_made);
+        assert!(!answered.close_to_tray);
     }
 
     #[test]
@@ -1175,5 +3468,359 @@ mod tests {
         assert_eq!(partial.window_screen.as_deref(), Some("DP-2"));
         assert_eq!(partial.window_x, None);
         assert_eq!(partial.window_y, None);
+    }
+
+    #[test]
+    fn tray_action_defaults_keep_existing_behavior() {
+        let dir = tempfile::tempdir().unwrap();
+        // Legacy settings file without any tray action keys.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        let loaded = Settings::load(dir.path());
+        assert_eq!(loaded.tray_left_click, "open");
+        assert_eq!(loaded.tray_double_click, "open");
+        assert_eq!(loaded.tray_middle_click, "none");
+        assert_eq!(loaded.tray_middle_double_click, "none");
+        assert_eq!(loaded.tray_wheel, "none");
+        assert_eq!(loaded.tray_hover, "off");
+        assert_eq!(Settings::default().tray_double_click, "open");
+        assert_eq!(Settings::default().tray_middle_double_click, "none");
+
+        // Unknown values sanitize back to the safe defaults.
+        fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{ "trayLeftClick": "bogus", "trayDoubleClick": "bogus", "trayMiddleClick": "bogus", "trayMiddleDoubleClick": "bogus", "trayWheel": "bogus", "trayHover": "bogus" }"#,
+        )
+        .unwrap();
+        let sanitized = Settings::load(dir.path());
+        assert_eq!(sanitized.tray_left_click, "open");
+        assert_eq!(sanitized.tray_double_click, "open");
+        assert_eq!(sanitized.tray_middle_click, "none");
+        assert_eq!(sanitized.tray_middle_double_click, "none");
+        assert_eq!(sanitized.tray_wheel, "none");
+        assert_eq!(sanitized.tray_hover, "off");
+
+        // Valid values round-trip cleanly.
+        let custom = Settings {
+            tray_left_click: "flyout".into(),
+            tray_double_click: "send_files".into(),
+            tray_middle_click: "play_pause".into(),
+            tray_middle_double_click: "toggle_window".into(),
+            tray_wheel: "volume".into(),
+            tray_hover: "flyout".into(),
+            ..Default::default()
+        };
+        custom.save(dir.path()).unwrap();
+        let reloaded = Settings::load(dir.path());
+        assert_eq!(reloaded.tray_left_click, "flyout");
+        assert_eq!(reloaded.tray_double_click, "send_files");
+        assert_eq!(reloaded.tray_middle_click, "play_pause");
+        assert_eq!(reloaded.tray_middle_double_click, "toggle_window");
+        assert_eq!(reloaded.tray_wheel, "volume");
+        assert_eq!(reloaded.tray_hover, "flyout");
+    }
+
+    #[test]
+    fn every_tray_click_takes_every_action() {
+        let keys = [
+            "open",
+            "toggle_window",
+            "command_palette",
+            "flyout",
+            "shelf",
+            "send_files",
+            "mirror",
+            "menu",
+            "play_pause",
+            "previous",
+            "next",
+            "player_app",
+            "page:messages",
+            "page:calls",
+            "page:notifications",
+            "page:photos",
+            "page:apps",
+            "page:deck",
+            "none",
+        ];
+        assert_eq!(keys.len(), TrayClickAction::ALL.len());
+        for key in keys {
+            assert_eq!(TrayClickAction::parse(key).map(TrayClickAction::key), Some(key));
+            assert_eq!(normalize_tray_left_click(key), key);
+            assert_eq!(normalize_tray_double_click(key), key);
+            assert_eq!(normalize_tray_middle_click(&key.to_uppercase()), key);
+            assert_eq!(normalize_tray_middle_double_click(key), key);
+            assert_eq!(normalize_media_tray_left_click(key), key);
+            assert_eq!(normalize_media_tray_double_click(key), key);
+            assert_eq!(normalize_media_tray_middle_click(key), key);
+            assert_eq!(normalize_media_tray_middle_double_click(key), key);
+        }
+        assert_eq!(TrayClickAction::parse(" Mirror "), Some(TrayClickAction::Mirror));
+        assert_eq!(TrayClickAction::parse("volume"), None);
+        assert_eq!(TrayClickAction::parse("page:settings"), None);
+        assert_eq!(normalize_tray_double_click("bogus"), "open");
+        assert_eq!(normalize_tray_middle_click(""), "none");
+        assert_eq!(normalize_tray_middle_double_click("bogus"), "none");
+        // The live value is read back by its place in the list.
+        for (i, action) in TrayClickAction::ALL.iter().enumerate() {
+            assert_eq!(*action as usize, i);
+            // Only the page jumps name a page, and each its own.
+            match action.page() {
+                Some(page) => assert_eq!(action.key(), format!("page:{page}")),
+                None => assert!(!action.key().starts_with("page:"), "{}", action.key()),
+            }
+        }
+    }
+
+    #[test]
+    fn the_media_tray_clicks_keep_what_they_did_and_add_previous() {
+        let dir = tempfile::tempdir().unwrap();
+        // A file from before #1100: play or pause, next, and now previous on a middle double-click.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "mediaTray": true }"#).unwrap();
+        let old = Settings::load(dir.path());
+        assert_eq!(old.media_tray_left_click, "play_pause");
+        assert_eq!(old.media_tray_double_click, "play_pause", "one click never waits");
+        assert_eq!(old.media_tray_middle_click, "next");
+        assert_eq!(old.media_tray_middle_double_click, "previous");
+        let def = Settings::default();
+        assert_eq!(
+            [
+                def.media_tray_left_click.as_str(),
+                def.media_tray_double_click.as_str(),
+                def.media_tray_middle_click.as_str(),
+                def.media_tray_middle_double_click.as_str(),
+            ],
+            ["play_pause", "play_pause", "next", "previous"]
+        );
+        // The main icon's clicks are their own.
+        assert_eq!(def.tray_left_click, "open");
+
+        fs::write(
+            dir.path().join(FILE_NAME),
+            r#"{ "mediaTrayLeftClick": "bogus", "mediaTrayDoubleClick": "", "mediaTrayMiddleClick": "bogus", "mediaTrayMiddleDoubleClick": "bogus" }"#,
+        )
+        .unwrap();
+        let sanitized = Settings::load(dir.path());
+        assert_eq!(sanitized.media_tray_left_click, "play_pause");
+        assert_eq!(sanitized.media_tray_double_click, "play_pause");
+        assert_eq!(sanitized.media_tray_middle_click, "next");
+        assert_eq!(sanitized.media_tray_middle_double_click, "previous");
+
+        let custom = Settings {
+            media_tray_left_click: "player_app".into(),
+            media_tray_double_click: "flyout".into(),
+            media_tray_middle_click: "next".into(),
+            media_tray_middle_double_click: "none".into(),
+            ..Settings::default()
+        };
+        custom.save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(text.contains("\"mediaTrayLeftClick\": \"player_app\""), "{text}");
+        let reloaded = Settings::load(dir.path());
+        assert_eq!(reloaded.media_tray_left_click, "player_app");
+        assert_eq!(reloaded.media_tray_double_click, "flyout");
+        assert_eq!(reloaded.media_tray_middle_click, "next");
+        assert_eq!(reloaded.media_tray_middle_double_click, "none");
+    }
+
+    #[test]
+    fn call_media_comes_from_the_old_switch_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        let def = Settings::default();
+        assert_eq!(def.call_media, "pause", "calls pause media, as before #1090");
+        assert!(def.pause_media_on_call);
+        assert!(def.call_media_skip_quiet);
+
+        // Files from before #1090: the switch decides.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": true }"#).unwrap();
+        let on = Settings::load(dir.path());
+        assert_eq!(on.call_media, "pause");
+        assert!(on.call_media_skip_quiet, "quiet calls are left alone unless turned off");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": false }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).call_media, "nothing");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).call_media, "pause");
+
+        // Once chosen, the choice wins, and the old switch follows it for older versions.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": true, "callMedia": "lower" }"#)
+            .unwrap();
+        let lower = Settings::load(dir.path());
+        assert_eq!(lower.call_media, "lower");
+        assert!(!lower.pause_media_on_call);
+        fs::write(dir.path().join(FILE_NAME), r#"{ "pauseMediaOnCall": false, "callMedia": "bogus" }"#)
+            .unwrap();
+        let odd = Settings::load(dir.path());
+        assert_eq!(odd.call_media, "pause", "a value from a newer build");
+        assert!(odd.pause_media_on_call);
+
+        let custom = Settings {
+            call_media: "nothing".into(),
+            pause_media_on_call: false,
+            call_media_skip_quiet: false,
+            ..Settings::default()
+        };
+        custom.save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(
+            text.contains("\"callMedia\": \"nothing\"") && text.contains("\"callMediaSkipQuiet\": false"),
+            "{text}"
+        );
+        let reloaded = Settings::load(dir.path());
+        assert_eq!(reloaded.call_media, "nothing");
+        assert!(!reloaded.call_media_skip_quiet);
+        assert_eq!(CallMedia::parse(" LOWER "), CallMedia::Lower);
+        assert_eq!(normalize_call_media(""), "pause");
+    }
+
+    #[test]
+    fn a_double_click_from_before_914_keeps_what_it_did() {
+        let dir = tempfile::tempdir().unwrap();
+        // A left-click on Now playing: a double-click added nothing, and one click mustn't wait.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "trayLeftClick": "flyout" }"#).unwrap();
+        let old = Settings::load(dir.path());
+        assert_eq!(old.tray_double_click, "none");
+        // A middle-click kept running at once: a middle double-click does nothing.
+        assert_eq!(old.tray_middle_double_click, "none");
+        // A left-click that opened NectarLink: a double-click opened it too.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "trayLeftClick": "open" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).tray_double_click, "open");
+        // Once chosen, the choice is kept whatever the left-click does.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "trayLeftClick": "flyout", "trayDoubleClick": "open" }"#)
+            .unwrap();
+        assert_eq!(Settings::load(dir.path()).tray_double_click, "open");
+    }
+
+    #[test]
+    fn received_files_go_to_the_default_until_a_folder_is_chosen() {
+        let default = PathBuf::from("Downloads").join("Nectarlink");
+        assert_eq!(pick_received_folder(None, default.clone()), (default.clone(), false));
+        assert_eq!(
+            pick_received_folder(Some(Path::new("")), default.clone()),
+            (default, false),
+            "an empty path is no choice"
+        );
+    }
+
+    #[test]
+    fn received_files_go_to_the_chosen_folder_while_it_takes_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let default = dir.path().join("default");
+        let (picked, passed_over) = pick_received_folder(Some(dir.path()), default);
+        assert_eq!(picked, dir.path());
+        assert!(!passed_over);
+        let left: Vec<_> = fs::read_dir(dir.path()).unwrap().collect();
+        assert!(left.is_empty(), "the check leaves nothing behind");
+    }
+
+    #[test]
+    fn a_missing_or_unusable_folder_falls_back_to_the_default() {
+        let dir = tempfile::tempdir().unwrap();
+        let default = dir.path().join("default");
+        let missing = dir.path().join("unplugged drive");
+        assert_eq!(pick_received_folder(Some(&missing), default.clone()), (default.clone(), true));
+
+        let file = dir.path().join("notes.txt");
+        fs::write(&file, b"not a folder").unwrap();
+        assert_eq!(pick_received_folder(Some(&file), default.clone()), (default.clone(), true));
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let locked = dir.path().join("locked");
+            fs::create_dir(&locked).unwrap();
+            fs::set_permissions(&locked, fs::Permissions::from_mode(0o555)).unwrap();
+            // Root writes anywhere; the check only means something for others.
+            if fs::write(locked.join("probe"), b"").is_err() {
+                assert_eq!(pick_received_folder(Some(&locked), default.clone()), (default, true));
+            }
+            fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+    }
+
+    #[test]
+    fn the_received_folder_is_kept_only_when_chosen() {
+        let chosen: Settings = serde_json::from_str(r#"{ "receivedFolder": "D:\\Phone" }"#).unwrap();
+        assert_eq!(chosen.received_folder, Some(PathBuf::from(r"D:\Phone")));
+        let json = serde_json::to_string(&Settings::default()).unwrap();
+        assert!(!json.contains("receivedFolder"), "the default isn't written");
+        assert_eq!(serde_json::from_str::<Settings>("{}").unwrap().received_folder, None);
+    }
+
+    #[test]
+    fn show_chat_apps_in_messages_defaults_on_and_roundtrips() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(Settings::load(dir.path()).show_chat_apps_in_messages);
+
+        let custom = Settings { show_chat_apps_in_messages: false, ..Settings::default() };
+        custom.save(dir.path()).unwrap();
+        assert!(!Settings::load(dir.path()).show_chat_apps_in_messages);
+    }
+
+    #[test]
+    fn notification_sound_defaults_on_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert!(Settings::load(dir.path()).notification_sound, "on, as before the switch (#1102)");
+
+        let quiet = Settings { notification_sound: false, ..Settings::default() };
+        quiet.save(dir.path()).unwrap();
+        assert!(!Settings::load(dir.path()).notification_sound);
+    }
+
+    #[test]
+    fn settings_layout_defaults_to_the_sidebar_and_reads_back() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::load(dir.path()).settings_layout, "sidebar", "a new install");
+        let s = Settings { settings_layout: "one_page".into(), ..Settings::default() };
+        s.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).settings_layout, "one_page");
+        let odd = Settings { settings_layout: "cards".into(), ..Settings::default() };
+        assert_eq!(odd.sanitized().settings_layout, "sidebar", "a value from a newer build");
+        // A file from before #813 has no such field.
+        std::fs::write(dir.path().join(FILE_NAME), r#"{"theme":"bloom"}"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).settings_layout, "sidebar");
+    }
+
+    #[test]
+    fn the_one_page_offer_comes_once_after_an_update() {
+        let mut s = Settings::default();
+        assert!(s.offer_settings_layout_after_update());
+        assert!(s.settings_layout_offer);
+        assert!(!s.offer_settings_layout_after_update(), "already armed");
+        // Answered: never again, through every later update.
+        s.settings_layout_offer = false;
+        s.settings_layout_offer_done = true;
+        assert!(!s.offer_settings_layout_after_update());
+        assert!(!s.settings_layout_offer);
+        // Already on one page: nothing to offer.
+        let mut on = Settings { settings_layout: "one_page".into(), ..Settings::default() };
+        assert!(on.offer_settings_layout_after_update());
+        assert!(!on.settings_layout_offer && on.settings_layout_offer_done);
+        // Done wins over a stale armed flag.
+        let stale =
+            Settings { settings_layout_offer: true, settings_layout_offer_done: true, ..Settings::default() };
+        assert!(!stale.sanitized().settings_layout_offer);
+    }
+
+    #[test]
+    fn nectar_island_edge_defaults_to_top_round_trips_and_sanitizes() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().nectar_island_edge, "top");
+
+        // An older settings file without the field loads top.
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).nectar_island_edge, "top");
+
+        let bottom = Settings { nectar_island_edge: "bottom".into(), ..Settings::default() };
+        bottom.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).nectar_island_edge, "bottom");
+
+        // An unknown value from a newer build or bad QML write falls back to top.
+        let odd = Settings { nectar_island_edge: "middle".into(), ..Settings::default() };
+        assert_eq!(odd.sanitized().nectar_island_edge, "top");
+        assert_eq!(normalize_island_edge("bottom"), "bottom");
+        assert_eq!(normalize_island_edge("top"), "top");
+        assert_eq!(normalize_island_edge("left"), "top");
+        assert_eq!(normalize_island_edge(""), "top");
     }
 }

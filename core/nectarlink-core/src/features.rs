@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use nectarlink_protocol::{
     DeviceId,
-    messages::{DeviceInfo, DeviceKind, PowerLevel},
+    messages::{DeviceInfo, DeviceKind, PowerLevel, platform::ASSIST_BLOCKED},
 };
 
 use crate::events::ConnectionPath;
@@ -89,6 +89,13 @@ pub enum Requirement {
     Path(ConnectionPath),
     /// The user allows this for the device (see [`DEVICE_TOGGLES`]).
     DeviceToggle(&'static str),
+    /// The phone's own switch of that name for the desktop: on the phone it
+    /// is checked like [`Requirement::DeviceToggle`]; on the desktop it is
+    /// what the phone last announced (`hello.update.allows`), and met while
+    /// that's unknown (a phone app before 0.1.7). Put it before the matching
+    /// `DeviceToggle`: while the phone hasn't allowed it, the PC's switch
+    /// stays greyed, whether it's on or off.
+    PhoneAllows(&'static str),
 }
 
 /// A weaker set of requirements that still gives a useful, limited feature.
@@ -139,6 +146,8 @@ pub enum UpgradeAction {
     EnablePath(ConnectionPath),
     /// Allow something for this device.
     EnableDeviceToggle(&'static str),
+    /// The phone has to allow something for this desktop, on the phone.
+    AllowOnPhone(&'static str),
     /// Update the app on that device.
     UpdateApp(Role),
 }
@@ -162,7 +171,10 @@ impl UpgradeAction {
             UpgradeAction::EnablePath(ConnectionPath::Relay) => ("enablePath", "relay".into()),
             UpgradeAction::EnablePath(ConnectionPath::Lan) => ("enablePath", "lan".into()),
             UpgradeAction::EnablePath(ConnectionPath::Usb) => ("enablePath", "usb".into()),
+            UpgradeAction::EnablePath(ConnectionPath::Bluetooth) => ("enablePath", "bluetooth".into()),
+            UpgradeAction::EnablePath(ConnectionPath::UsbNetwork) => ("enablePath", "usbnet".into()),
             UpgradeAction::EnableDeviceToggle(toggle) => ("enableToggle", toggle.into()),
+            UpgradeAction::AllowOnPhone(toggle) => ("allowOnPhone", toggle.into()),
             UpgradeAction::UpdateApp(Role::Phone) => ("updateApp", "phone".into()),
             UpgradeAction::UpdateApp(Role::Desktop) => ("updateApp", "desktop".into()),
         }
@@ -191,7 +203,8 @@ impl Upgrade {
             UpgradeAction::UpdateApp(_) => Effort::Minutes(2),
             UpgradeAction::GrantPermission(_)
             | UpgradeAction::EnablePath(_)
-            | UpgradeAction::EnableDeviceToggle(_) => Effort::Instant,
+            | UpgradeAction::EnableDeviceToggle(_)
+            | UpgradeAction::AllowOnPhone(_) => Effort::Instant,
         };
         Upgrade { action, effort }
     }
@@ -211,17 +224,21 @@ pub enum UnsupportedReason {
     /// The phone has the needed power level but still doesn't offer the
     /// capability (hardware or OEM limitation).
     NotOnThisDevice,
+    /// The phone runs on HarmonyOS 5 or later, which doesn't let Android apps
+    /// control its screen: it announces `input.assist_blocked` (#541).
+    HarmonyOs,
 }
 
 impl UnsupportedReason {
     /// A stable key for UIs and bindings: `deviceKinds`, `android:<release>`,
-    /// `windows:<build>` or `notOnThisDevice`.
+    /// `windows:<build>`, `notOnThisDevice` or `harmonyos`.
     pub fn describe(self) -> String {
         match self {
             UnsupportedReason::DeviceKinds => "deviceKinds".into(),
             UnsupportedReason::AndroidTooOld { needs } => format!("android:{needs}"),
             UnsupportedReason::WindowsTooOld { needs_build } => format!("windows:{needs_build}"),
             UnsupportedReason::NotOnThisDevice => "notOnThisDevice".into(),
+            UnsupportedReason::HarmonyOs => "harmonyos".into(),
         }
     }
 }
@@ -349,9 +366,15 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     ("notifications", true),
     ("messages", true),
     ("calls", true),
+    // A call's sound on a PC (`call.audio`), with `calls` on too.
+    ("call_audio", true),
     ("contacts", true),
     ("clipboard", true),
+    // Taking that device's clipboard here, with `clipboard` on too (#453).
+    ("clipboard_receive", true),
     ("files", true),
+    // Opening the web links that device sends (`link.open`) in this device's browser.
+    ("links", true),
     ("media", true),
     ("photos", true),
     ("recordings", true),
@@ -371,6 +394,8 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     ("commands", false),
     // Browsing the PC's files from anywhere is opt-in.
     ("remote_files", false),
+    // Unlocking the PC with the phone's fingerprint is opt-in on both sides.
+    ("unlock", false),
 ];
 
 /// The default for a toggle, or `None` if no such toggle exists.
@@ -387,6 +412,9 @@ pub struct MatrixInputs<'a> {
     pub paths: &'a [ConnectionPath],
     /// The user's per-device toggles; missing ones use their default.
     pub toggles: &'a HashMap<String, bool>,
+    /// The toggles the peer has on for this device, as it last announced
+    /// them (`hello.update.allows`), or `None` while unknown.
+    pub peer_allows: Option<&'a BTreeSet<String>>,
 }
 
 /// Computes the state of every feature in [`FEATURES`] and
@@ -401,6 +429,7 @@ pub fn compute(device: DeviceId, inputs: MatrixInputs<'_>) -> CapabilityMatrix {
         _ => None,
     };
     let android_pair = local.os == "android" && peer.os == "android";
+    let desktop_pair = local.role() == Some(Role::Desktop) && peer.role() == Some(Role::Desktop);
     let run = |list: &'static [FeatureDef], applies: Option<(&DeviceFacts, &DeviceFacts)>| {
         list.iter()
             .map(|def| {
@@ -413,6 +442,7 @@ pub fn compute(device: DeviceId, inputs: MatrixInputs<'_>) -> CapabilityMatrix {
                             peer,
                             paths: inputs.paths,
                             toggles: inputs.toggles,
+                            peer_allows: inputs.peer_allows,
                         };
                         evaluate(def, &ctx)
                     }
@@ -426,6 +456,7 @@ pub fn compute(device: DeviceId, inputs: MatrixInputs<'_>) -> CapabilityMatrix {
     // other device (and its Android version).
     let mut features = run(FEATURES, pc_pair);
     features.extend(run(ANDROID_PAIR_FEATURES, android_pair.then_some((peer, local))));
+    features.extend(run(DESKTOP_PAIR_FEATURES, desktop_pair.then_some((peer, local))));
     let features = features.into_iter().collect();
     CapabilityMatrix { device, features }
 }
@@ -437,6 +468,7 @@ struct Context<'a> {
     peer: &'a DeviceFacts,
     paths: &'a [ConnectionPath],
     toggles: &'a HashMap<String, bool>,
+    peer_allows: Option<&'a BTreeSet<String>>,
 }
 
 /// The outcome of checking one requirement.
@@ -466,6 +498,11 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
                 return Check::Met;
             }
             match unlock {
+                // Assist is the phone's accessibility service, which the
+                // phone says its system won't run (HarmonyOS 5 and later).
+                Unlock::Power(PowerLevel::Assist) if ctx.phone.caps.contains(ASSIST_BLOCKED) => {
+                    Check::Impossible(UnsupportedReason::HarmonyOs)
+                }
                 Unlock::Power(level) if power_rank(ctx.phone.power) < power_rank(level) => {
                     Check::Unlockable(Upgrade::new(UpgradeAction::RaisePower(level)))
                 }
@@ -515,15 +552,52 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
                 Check::Unlockable(Upgrade::new(UpgradeAction::EnablePath(path)))
             }
         }
-        Requirement::DeviceToggle(toggle) => {
-            let on = ctx.toggles.get(toggle).copied().or_else(|| toggle_default(toggle)).unwrap_or(false);
-            if on {
-                Check::Met
-            } else {
-                Check::Unlockable(Upgrade::new(UpgradeAction::EnableDeviceToggle(toggle)))
+        Requirement::DeviceToggle(toggle) => local_toggle(toggle, ctx),
+        Requirement::PhoneAllows(toggle) if std::ptr::eq(ctx.phone, ctx.local) => local_toggle(toggle, ctx),
+        Requirement::PhoneAllows(toggle) => match ctx.peer_allows {
+            Some(allows) if !allows.contains(toggle) => {
+                Check::Unlockable(Upgrade::new(UpgradeAction::AllowOnPhone(toggle)))
             }
-        }
+            _ => Check::Met,
+        },
     }
+}
+
+/// This device's own switch for the peer.
+fn local_toggle(toggle: &'static str, ctx: &Context<'_>) -> Check {
+    let on = ctx.toggles.get(toggle).copied().or_else(|| toggle_default(toggle)).unwrap_or(false);
+    if on { Check::Met } else { Check::Unlockable(Upgrade::new(UpgradeAction::EnableDeviceToggle(toggle))) }
+}
+
+/// The toggles a peer may announce in `hello.update.allows`: known names
+/// only, so stored and displayed data stays sane.
+pub(crate) fn sanitize_allows(allows: impl IntoIterator<Item = String>) -> BTreeSet<String> {
+    allows.into_iter().filter(|name| toggle_default(name).is_some()).collect()
+}
+
+/// The capabilities a phone announces only once the user grants each
+/// Android permission (docs/protocol/capabilities.md). A permission counts
+/// as allowed when the phone announces any of them.
+pub const PERMISSION_CAPS: &[(Permission, &[&str])] = &[
+    (Permission::NotificationAccess, &["notify.mirror", "notify.reply", "media.control"]),
+    (Permission::Phone, &["call.state", "call.control", "call.log", "call.dial"]),
+    (Permission::Contacts, &["contacts.read"]),
+    (Permission::Sms, &["sms.read", "sms.send"]),
+    (Permission::Photos, &["photos.read"]),
+    (Permission::Storage, &["storage.read", "storage.write"]),
+    (Permission::Camera, &["camera.stream"]),
+    (Permission::DoNotDisturb, &["toggles.dnd"]),
+    (Permission::WriteSettings, &["toggles.brightness"]),
+];
+
+/// Each Android permission a phone's features use, and whether the phone
+/// has it, read from what it announces. Empty for a device that announced
+/// nothing (never connected), so nothing is claimed about it.
+pub fn phone_permissions(caps: &BTreeSet<String>) -> Vec<(Permission, bool)> {
+    if caps.is_empty() {
+        return Vec::new();
+    }
+    PERMISSION_CAPS.iter().map(|(p, ids)| (*p, ids.iter().any(|id| caps.contains(*id)))).collect()
 }
 
 /// Lowest-effort upgrade among unmet requirements, and the first reason the
@@ -560,7 +634,12 @@ fn summarize(requires: &[Requirement], ctx: &Context<'_>) -> Summary {
 /// of the feature works even if the rest never will); else Unsupported if
 /// something can't be met on this pair; else Locked with the easiest upgrade.
 fn evaluate(def: &FeatureDef, ctx: &Context<'_>) -> FeatureState {
-    let full = summarize(def.requires, ctx);
+    let requires = if def.id == "device.unlock" && ctx.desktop.os == "linux" {
+        LINUX_UNLOCK_REQUIREMENTS
+    } else {
+        def.requires
+    };
+    let full = summarize(requires, ctx);
     if full.met {
         return FeatureState::Available;
     }
@@ -647,9 +726,55 @@ pub const ANDROID_PAIR_FEATURES: &[FeatureDef] = &[
         requires: &[peer("link.open")],
         partial: None,
     },
+    // This device as a touchpad and keyboard for the other one, where it
+    // takes input (Elevated there) and lets this device in (#651).
+    FeatureDef {
+        id: "pair.control",
+        group: FeatureGroup::Input,
+        requires: &[peer(crate::remote::INPUT_INJECT)],
+        partial: None,
+    },
+];
+/// What two PCs do for each other (#432), from this PC's side: the other
+/// one's battery, ringing it, and sending it the clipboard, files and links
+/// (#731). Like [`ANDROID_PAIR_FEATURES`], the requirements name the other PC.
+pub const DESKTOP_PAIR_FEATURES: &[FeatureDef] = &[
+    FeatureDef {
+        id: "pc.battery",
+        group: FeatureGroup::Device,
+        requires: &[peer("device.battery")],
+        partial: None,
+    },
+    FeatureDef {
+        id: "pc.ring",
+        group: FeatureGroup::Device,
+        requires: &[peer("device.ring")],
+        partial: None,
+    },
+    FeatureDef {
+        id: "pc.clipboard",
+        group: FeatureGroup::Clipboard,
+        requires: &[peer("clip.write"), DeviceToggle("clipboard")],
+        partial: None,
+    },
+    FeatureDef {
+        id: "pc.files",
+        group: FeatureGroup::Files,
+        requires: &[peer("files.transfer"), DeviceToggle("files")],
+        partial: None,
+    },
+    // The other PC opens it in its browser, unless its user turned links
+    // off for this PC there (its `links` toggle, checked when it arrives).
+    FeatureDef { id: "pc.links", group: FeatureGroup::Device, requires: &[peer("link.open")], partial: None },
 ];
 const ASSIST: Unlock = Unlock::Power(PowerLevel::Assist);
 const UPDATE: Unlock = Unlock::UpdateApp;
+const LINUX_UNLOCK_REQUIREMENTS: &[Requirement] = &[
+    phone(crate::linux_unlock::KEY, UPDATE),
+    desktop(crate::linux_unlock::PC, UPDATE),
+    Requirement::PhoneAllows(crate::unlock::TOGGLE),
+    DeviceToggle(crate::unlock::TOGGLE),
+];
 
 /// Every feature, in display order. Capability IDs are listed in
 /// docs/protocol/capabilities.md.
@@ -668,9 +793,49 @@ pub const FEATURES: &[FeatureDef] = &[
         partial: None,
     },
     FeatureDef {
+        id: "device.unlock",
+        group: FeatureGroup::Device,
+        requires: &[
+            phone("unlock.key", UPDATE),
+            desktop("unlock.pc", UPDATE),
+            Requirement::PhoneAllows("unlock"),
+            DeviceToggle("unlock"),
+        ],
+        partial: None,
+    },
+    FeatureDef {
+        id: "device.unlock_from_phone",
+        group: FeatureGroup::Device,
+        requires: &[
+            phone("unlock.key", UPDATE),
+            desktop("unlock.pc.from-phone", UPDATE),
+            Requirement::PhoneAllows("unlock"),
+            DeviceToggle("unlock"),
+        ],
+        partial: None,
+    },
+    FeatureDef {
         id: "device.pc_actions",
         group: FeatureGroup::Device,
         requires: &[desktop("pc.power", UPDATE), DeviceToggle("pc_actions")],
+        partial: None,
+    },
+    FeatureDef {
+        id: "device.pc_hibernate",
+        group: FeatureGroup::Device,
+        requires: &[desktop("pc.power.hibernate", UPDATE), DeviceToggle("pc_actions")],
+        partial: None,
+    },
+    FeatureDef {
+        id: "device.pc_shutdown",
+        group: FeatureGroup::Device,
+        requires: &[desktop("pc.power.shutdown", UPDATE), DeviceToggle("pc_actions")],
+        partial: None,
+    },
+    FeatureDef {
+        id: "device.pc_restart",
+        group: FeatureGroup::Device,
+        requires: &[desktop(crate::PC_RESTART, UPDATE), DeviceToggle("pc_actions")],
         partial: None,
     },
     FeatureDef {
@@ -682,7 +847,7 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "device.links_to_phone",
         group: FeatureGroup::Device,
-        requires: &[phone("link.open", UPDATE)],
+        requires: &[phone("link.open", UPDATE), Requirement::PhoneAllows("links")],
         partial: None,
     },
     FeatureDef {
@@ -763,6 +928,16 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    FeatureDef {
+        id: "toggles.location",
+        group: FeatureGroup::Device,
+        requires: &[
+            phone("toggles.location", ELEVATED),
+            desktop("toggles.show", UPDATE),
+            DeviceToggle("toggles"),
+        ],
+        partial: None,
+    },
     // Notifications
     FeatureDef {
         id: "notifications.mirror",
@@ -828,6 +1003,26 @@ pub const FEATURES: &[FeatureDef] = &[
         partial: None,
     },
     FeatureDef {
+        id: "calls.audio",
+        group: FeatureGroup::Calls,
+        requires: &[
+            phone("call.control", Unlock::Permission(Permission::Phone)),
+            // Android 13 lets the shell take a call's sound; before it, no power level helps (#970).
+            AndroidAtLeast(13),
+            phone("call.audio", ELEVATED),
+            DeviceToggle("calls"),
+            DeviceToggle("call_audio"),
+        ],
+        partial: None,
+    },
+    // A PC's "Test call audio": no call, nothing the phone has to allow beyond the toggles.
+    FeatureDef {
+        id: "calls.audio_test",
+        group: FeatureGroup::Calls,
+        requires: &[phone("call.audio.test", UPDATE), DeviceToggle("calls"), DeviceToggle("call_audio")],
+        partial: None,
+    },
+    FeatureDef {
         id: "contacts.read",
         group: FeatureGroup::Calls,
         requires: &[
@@ -840,15 +1035,28 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "clipboard.pc_to_phone",
         group: FeatureGroup::Clipboard,
-        requires: &[phone("clip.write", UPDATE), DeviceToggle("clipboard")],
+        requires: &[
+            phone("clip.write", UPDATE),
+            Requirement::PhoneAllows("clipboard"),
+            DeviceToggle("clipboard"),
+            Requirement::PhoneAllows("clipboard_receive"),
+        ],
         partial: None,
     },
     FeatureDef {
         id: "clipboard.auto_phone_to_pc",
         group: FeatureGroup::Clipboard,
-        requires: &[phone("clip.read.auto", ELEVATED), DeviceToggle("clipboard")],
+        requires: &[
+            phone("clip.read.auto", ELEVATED),
+            Requirement::PhoneAllows("clipboard"),
+            DeviceToggle("clipboard"),
+        ],
         partial: Some(PartialDef {
-            requires: &[phone("clip.share", UPDATE), DeviceToggle("clipboard")],
+            requires: &[
+                phone("clip.share", UPDATE),
+                Requirement::PhoneAllows("clipboard"),
+                DeviceToggle("clipboard"),
+            ],
             limit: "clipboard.limit.manual",
         }),
     },
@@ -882,6 +1090,19 @@ pub const FEATURES: &[FeatureDef] = &[
             phone("storage.read", Unlock::Permission(Permission::Storage)),
             phone("storage.write", Unlock::Permission(Permission::Storage)),
             desktop("storage.mount", UPDATE),
+            Requirement::PhoneAllows("storage"),
+            DeviceToggle("storage"),
+        ],
+        partial: None,
+    },
+    // Choosing a file from the phone's folders in a PC app (the Messages
+    // attach picker), without mounting its storage.
+    FeatureDef {
+        id: "files.browse_phone",
+        group: FeatureGroup::Files,
+        requires: &[
+            phone("storage.read", Unlock::Permission(Permission::Storage)),
+            Requirement::PhoneAllows("storage"),
             DeviceToggle("storage"),
         ],
         partial: None,
@@ -895,6 +1116,12 @@ pub const FEATURES: &[FeatureDef] = &[
             desktop("mirror.view", UPDATE),
             DeviceToggle("mirroring"),
         ],
+        partial: None,
+    },
+    FeatureDef {
+        id: "mirror.windows",
+        group: FeatureGroup::Mirroring,
+        requires: &[desktop("mirror.windows", UPDATE), phone("mirror.view", UPDATE)],
         partial: None,
     },
     FeatureDef {
@@ -936,6 +1163,47 @@ pub const FEATURES: &[FeatureDef] = &[
             ],
             limit: "mirroring.limit.audio_some_apps",
         }),
+    },
+    // Uninstalling a phone app from the PC (D349).
+    FeatureDef {
+        id: "mirroring.app_uninstall",
+        group: FeatureGroup::Mirroring,
+        requires: &[phone("mirror.apps.uninstall", ELEVATED), DeviceToggle("mirroring")],
+        partial: None,
+    },
+    // Looking after a phone's apps from the PC (#762): App info, force stop,
+    // clear storage, turn off and on. No app windows needed (Android Go).
+    // Clearing and turning off also wait for the phone's own switch, which
+    // the phone checks each time.
+    FeatureDef {
+        id: "mirroring.app_manage",
+        group: FeatureGroup::Mirroring,
+        requires: &[phone("mirror.apps.manage", ELEVATED), DeviceToggle("mirroring")],
+        partial: None,
+    },
+    // Keys and mouse buttons as fingers on a mirrored game (#739): several at
+    // once, which only the Elevated shell helper can hold down.
+    FeatureDef {
+        id: "mirroring.key_mapping",
+        group: FeatureGroup::Mirroring,
+        requires: &[
+            phone("mirror.capture", UPDATE),
+            phone("mirror.touch.multi", ELEVATED),
+            desktop("mirror.view", UPDATE),
+            DeviceToggle("mirroring"),
+        ],
+        partial: None,
+    },
+    // Started from the phone (#398).
+    FeatureDef {
+        id: "mirroring.sound_from_phone",
+        group: FeatureGroup::Mirroring,
+        requires: &[
+            phone("mirror.sound", UPDATE),
+            desktop("mirror.listen.ask", UPDATE),
+            DeviceToggle("mirroring"),
+        ],
+        partial: None,
     },
     // The phone's sound on its own, played by the PC without a window.
     FeatureDef {
@@ -993,7 +1261,12 @@ pub const FEATURES: &[FeatureDef] = &[
     FeatureDef {
         id: "media.phone_mic",
         group: FeatureGroup::Media,
-        requires: &[phone("mic.stream", UPDATE), desktop("mic.listen", UPDATE), DeviceToggle("mic")],
+        requires: &[
+            phone("mic.stream", UPDATE),
+            desktop("mic.listen", UPDATE),
+            Requirement::PhoneAllows("mic"),
+            DeviceToggle("mic"),
+        ],
         partial: None,
     },
     FeatureDef {
@@ -1011,6 +1284,18 @@ pub const FEATURES: &[FeatureDef] = &[
         id: "input.remote",
         group: FeatureGroup::Input,
         requires: &[desktop("input.inject", UPDATE)],
+        partial: None,
+    },
+    FeatureDef {
+        id: "input.gamepad",
+        group: FeatureGroup::Input,
+        requires: &[desktop("input.gamepad", UPDATE)],
+        partial: None,
+    },
+    FeatureDef {
+        id: "input.gestures",
+        group: FeatureGroup::Input,
+        requires: &[desktop("input.gestures", UPDATE)],
         partial: None,
     },
     FeatureDef {
@@ -1102,7 +1387,10 @@ mod tests {
         toggles: &HashMap<String, bool>,
     ) -> CapabilityMatrix {
         let paths = [ConnectionPath::Lan];
-        compute(DeviceId([7; 32]), MatrixInputs { local: pc, peer: phone, paths: &paths, toggles })
+        compute(
+            DeviceId([7; 32]),
+            MatrixInputs { local: pc, peer: phone, paths: &paths, toggles, peer_allows: None },
+        )
     }
 
     fn matrix(phone: &DeviceFacts) -> CapabilityMatrix {
@@ -1159,6 +1447,7 @@ mod tests {
             "mirror.audio",
             "toggles.wifi",
             "toggles.bluetooth",
+            "toggles.location",
         ]);
         let m = matrix(&facts(DeviceKind::Phone, "android", "16", PowerLevel::Elevated, &caps));
         for id in [
@@ -1169,6 +1458,7 @@ mod tests {
             "mirroring.audio",
             "toggles.wifi",
             "toggles.bluetooth",
+            "toggles.location",
         ] {
             assert_eq!(m.state(id), Some(FeatureState::Available), "{id}");
         }
@@ -1208,7 +1498,7 @@ mod tests {
             m.state("toggles.flashlight"),
             Some(FeatureState::Unsupported { reason: UnsupportedReason::NotOnThisDevice })
         );
-        for id in ["toggles.wifi", "toggles.bluetooth"] {
+        for id in ["toggles.wifi", "toggles.bluetooth", "toggles.location"] {
             assert_eq!(
                 m.state(id),
                 Some(locked(UpgradeAction::RaisePower(PowerLevel::Elevated), Effort::Minutes(2))),
@@ -1277,6 +1567,47 @@ mod tests {
     }
 
     #[test]
+    fn app_management_needs_the_phones_offer_and_mirroring() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("mirror.apps.manage");
+        // Android 9, and no app windows (an Android Go phone): still there.
+        let phone = facts(DeviceKind::Phone, "android", "9", PowerLevel::Elevated, &caps);
+        let m = matrix(&phone);
+        assert_eq!(m.state("mirroring.app_manage"), Some(FeatureState::Available));
+        assert_ne!(m.state("mirroring.app_windows"), Some(FeatureState::Available));
+
+        let off = HashMap::from([("mirroring".to_owned(), false)]);
+        assert_eq!(
+            matrix_with(&phone, &pc(), &off).state("mirroring.app_manage"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("mirroring"), Effort::Instant))
+        );
+
+        // A phone that doesn't offer it (before 0.1.7, or Elevated through the
+        // system service) gets nothing new.
+        let older = facts(DeviceKind::Phone, "android", "16", PowerLevel::Elevated, BASIC_PHONE);
+        assert_ne!(matrix(&older).state("mirroring.app_manage"), Some(FeatureState::Available));
+    }
+
+    #[test]
+    fn key_mapping_needs_several_fingers_from_the_phone() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("mirror.touch.multi");
+        let phone = facts(DeviceKind::Phone, "android", "14", PowerLevel::Elevated, &caps);
+        assert_eq!(matrix(&phone).state("mirroring.key_mapping"), Some(FeatureState::Available));
+
+        let off = HashMap::from([("mirroring".to_owned(), false)]);
+        assert_eq!(
+            matrix_with(&phone, &pc(), &off).state("mirroring.key_mapping"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("mirroring"), Effort::Instant))
+        );
+
+        // Elevated through the system service, Assist, or a phone before 0.1.7:
+        // no extra fingers, so no key mapping.
+        let older = facts(DeviceKind::Phone, "android", "14", PowerLevel::Elevated, BASIC_PHONE);
+        assert_ne!(matrix(&older).state("mirroring.key_mapping"), Some(FeatureState::Available));
+    }
+
+    #[test]
     fn old_systems_are_unsupported() {
         let phone =
             facts(DeviceKind::Phone, "android", "10", PowerLevel::Elevated, &["mirror.virtual_display"]);
@@ -1308,6 +1639,25 @@ mod tests {
     }
 
     #[test]
+    fn call_sound_says_what_android_it_needs() {
+        let pc = pc();
+        for (release, power) in [("12", PowerLevel::Elevated), ("12", PowerLevel::Basic)] {
+            let phone = facts(DeviceKind::Phone, "android", release, power, BASIC_PHONE);
+            assert_eq!(
+                matrix_with(&phone, &pc, &HashMap::new()).state("calls.audio"),
+                Some(FeatureState::Unsupported { reason: UnsupportedReason::AndroidTooOld { needs: 13 } }),
+                "Android {release} at {power:?}"
+            );
+        }
+        // Android 13 with Elevated, where the phone's audio still refuses.
+        let phone = facts(DeviceKind::Phone, "android", "13", PowerLevel::Elevated, BASIC_PHONE);
+        assert_eq!(
+            matrix_with(&phone, &pc, &HashMap::new()).state("calls.audio"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::NotOnThisDevice })
+        );
+    }
+
+    #[test]
     fn same_on_both_devices() {
         let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
         let pc = pc();
@@ -1315,22 +1665,23 @@ mod tests {
         let toggles = HashMap::new();
         let on_pc = compute(
             DeviceId([1; 32]),
-            MatrixInputs { local: &pc, peer: &phone, paths: &paths, toggles: &toggles },
+            MatrixInputs { local: &pc, peer: &phone, paths: &paths, toggles: &toggles, peer_allows: None },
         );
         let on_phone = compute(
             DeviceId([1; 32]),
-            MatrixInputs { local: &phone, peer: &pc, paths: &paths, toggles: &toggles },
+            MatrixInputs { local: &phone, peer: &pc, paths: &paths, toggles: &toggles, peer_allows: None },
         );
         assert_eq!(on_pc, on_phone);
     }
 
     #[test]
-    fn pairs_without_a_phone_and_a_desktop_are_unsupported() {
+    fn two_pcs_get_only_the_pc_pair_features() {
         let m = matrix_with(&pc(), &pc(), &HashMap::new());
         assert!(
             m.features
-                .values()
-                .all(|s| *s == FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds })
+                .iter()
+                .filter(|(id, _)| !id.starts_with("pc."))
+                .all(|(_, s)| *s == FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds })
         );
     }
 
@@ -1370,6 +1721,38 @@ mod tests {
         assert_eq!(f.android_release(), Some(12));
         let f = facts(DeviceKind::Phone, "android", "beta", PowerLevel::Basic, &[]);
         assert_eq!(f.android_release(), None);
+    }
+
+    #[test]
+    fn linux_unlock_requires_linux_capabilities_and_local_consent() {
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &[crate::linux_unlock::KEY]);
+        let linux = facts(
+            DeviceKind::Desktop,
+            "linux",
+            "test",
+            PowerLevel::NotApplicable,
+            &[crate::linux_unlock::PC],
+        );
+        let legacy = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &[crate::unlock::KEY]);
+        let status = |peer, toggles| {
+            compute(
+                DeviceId([0; 32]),
+                MatrixInputs {
+                    local: &linux,
+                    peer,
+                    paths: &[ConnectionPath::Lan],
+                    toggles,
+                    peer_allows: None,
+                },
+            )
+            .features["device.unlock"]
+        };
+        let disabled = HashMap::new();
+        let enabled = HashMap::from([(crate::unlock::TOGGLE.to_owned(), true)]);
+
+        assert!(matches!(status(&phone, &enabled), FeatureState::Available));
+        assert!(matches!(status(&phone, &disabled), FeatureState::Locked { .. }));
+        assert!(matches!(status(&legacy, &enabled), FeatureState::Locked { .. }));
     }
 
     #[test]
@@ -1428,7 +1811,13 @@ mod tests {
         // On the tablet: the phone's notifications show here.
         let on_tablet = compute(
             DeviceId([1; 32]),
-            MatrixInputs { local: &tablet, peer: &phone, paths: &paths, toggles: &toggles },
+            MatrixInputs {
+                local: &tablet,
+                peer: &phone,
+                paths: &paths,
+                toggles: &toggles,
+                peer_allows: None,
+            },
         );
         for id in
             ["pair.battery", "pair.ring", "pair.notifications", "pair.clipboard", "pair.files", "pair.links"]
@@ -1444,7 +1833,13 @@ mod tests {
         // access there), so they can't show here until it's granted on the tablet.
         let on_phone = compute(
             DeviceId([2; 32]),
-            MatrixInputs { local: &phone, peer: &tablet, paths: &paths, toggles: &toggles },
+            MatrixInputs {
+                local: &phone,
+                peer: &tablet,
+                paths: &paths,
+                toggles: &toggles,
+                peer_allows: None,
+            },
         );
         assert!(matches!(
             on_phone.state("pair.notifications"),
@@ -1454,9 +1849,142 @@ mod tests {
         let off = HashMap::from([("clipboard".to_owned(), false)]);
         let no_clip = compute(
             DeviceId([1; 32]),
-            MatrixInputs { local: &tablet, peer: &phone, paths: &paths, toggles: &off },
+            MatrixInputs { local: &tablet, peer: &phone, paths: &paths, toggles: &off, peer_allows: None },
         );
         assert!(matches!(no_clip.state("pair.clipboard"), Some(FeatureState::Locked { .. })));
+
+        // Control (#651): only a tablet that takes input (Elevated there).
+        assert!(matches!(on_phone.state("pair.control"), Some(FeatureState::Locked { .. })));
+        let elevated_tablet = facts(
+            DeviceKind::Tablet,
+            "android",
+            "15",
+            PowerLevel::Elevated,
+            &[
+                "device.ring",
+                "device.battery",
+                "notify.show",
+                "clip.write",
+                "files.transfer",
+                "link.open",
+                "input.inject",
+            ],
+        );
+        let controls = compute(
+            DeviceId([2; 32]),
+            MatrixInputs {
+                local: &phone,
+                peer: &elevated_tablet,
+                paths: &paths,
+                toggles: &toggles,
+                peer_allows: None,
+            },
+        );
+        assert_eq!(controls.state("pair.control"), Some(FeatureState::Available));
+    }
+
+    #[test]
+    fn two_pcs_get_the_pc_pair_features() {
+        // What every PC offers (BASE_CAPABILITIES and the desktop app's own).
+        let caps: Vec<&str> =
+            PC.iter().copied().chain(["device.battery", "device.ring", "clip.write", "link.open"]).collect();
+        let windows = facts(DeviceKind::Desktop, "windows", "10.0.26200", PowerLevel::NotApplicable, &caps);
+        let mac = facts(DeviceKind::Laptop, "macos", "15.0", PowerLevel::NotApplicable, &caps);
+        let paths = [ConnectionPath::Lan];
+        let on_windows = compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &windows,
+                peer: &mac,
+                paths: &paths,
+                toggles: &HashMap::new(),
+                peer_allows: None,
+            },
+        );
+        for id in ["pc.battery", "pc.ring", "pc.clipboard", "pc.files", "pc.links"] {
+            assert_eq!(on_windows.state(id), Some(FeatureState::Available), "{id}");
+        }
+        // Phone features and phone-pair features don't apply between PCs.
+        for id in ["device.find_phone", "clipboard.pc_to_phone", "pair.clipboard"] {
+            assert_eq!(
+                on_windows.state(id),
+                Some(FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds }),
+                "{id}"
+            );
+        }
+        // Off for the other PC: locked behind its toggle.
+        let off = HashMap::from([("clipboard".to_owned(), false)]);
+        let no_clip = compute(
+            DeviceId([3; 32]),
+            MatrixInputs { local: &windows, peer: &mac, paths: &paths, toggles: &off, peer_allows: None },
+        );
+        assert!(matches!(no_clip.state("pc.clipboard"), Some(FeatureState::Locked { .. })));
+        // An older PC that doesn't take clipboards yet: an update unlocks it.
+        let old: Vec<&str> = caps.iter().copied().filter(|c| *c != "clip.write").collect();
+        let old_mac = facts(DeviceKind::Laptop, "macos", "15.0", PowerLevel::NotApplicable, &old);
+        let with_old = compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &windows,
+                peer: &old_mac,
+                paths: &paths,
+                toggles: &HashMap::new(),
+                peer_allows: None,
+            },
+        );
+        assert!(matches!(
+            with_old.state("pc.clipboard"),
+            Some(FeatureState::Locked { upgrade }) if upgrade.action == UpgradeAction::UpdateApp(Role::Desktop)
+        ));
+        // Links (#731): what the other PC offers decides, not a switch here.
+        // Its own `links` switch for this PC is checked when a link arrives.
+        let off = HashMap::from([("links".to_owned(), false)]);
+        let links_off_here = compute(
+            DeviceId([3; 32]),
+            MatrixInputs { local: &windows, peer: &mac, paths: &paths, toggles: &off, peer_allows: None },
+        );
+        assert_eq!(links_off_here.state("pc.links"), Some(FeatureState::Available));
+        let no_links: Vec<&str> = caps.iter().copied().filter(|c| *c != "link.open").collect();
+        let no_links_mac = facts(DeviceKind::Laptop, "macos", "15.0", PowerLevel::NotApplicable, &no_links);
+        let without_links = compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &windows,
+                peer: &no_links_mac,
+                paths: &paths,
+                toggles: &HashMap::new(),
+                peer_allows: None,
+            },
+        );
+        assert!(matches!(
+            without_links.state("pc.links"),
+            Some(FeatureState::Locked { upgrade }) if upgrade.action == UpgradeAction::UpdateApp(Role::Desktop)
+        ));
+        // A phone paired with a PC has no PC-pair links: it uses its own.
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
+        let with_phone = compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &windows,
+                peer: &phone,
+                paths: &paths,
+                toggles: &HashMap::new(),
+                peer_allows: None,
+            },
+        );
+        assert_eq!(
+            with_phone.state("pc.links"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds })
+        );
+    }
+
+    #[test]
+    fn a_phone_and_a_pc_have_no_pc_pair_features() {
+        let matrix = matrix(&facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE));
+        assert_eq!(
+            matrix.state("pc.files"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds })
+        );
     }
 
     #[test]
@@ -1536,9 +2064,186 @@ mod tests {
             m_storage.state("files.storage"),
             Some(locked(UpgradeAction::UpdateApp(Role::Desktop), Effort::Minutes(2)))
         );
+        // Browsing the phone's folders needs only the phone's side and the toggle.
+        assert_eq!(
+            m.state("files.browse_phone"),
+            Some(locked(UpgradeAction::EnableDeviceToggle("storage"), Effort::Instant))
+        );
+        assert_eq!(m_storage.state("files.browse_phone"), Some(FeatureState::Available));
         assert_eq!(
             m.state("camera.webcam"),
             Some(locked(UpgradeAction::EnableAddon("vcam"), Effort::Minutes(1)))
+        );
+    }
+
+    #[test]
+    fn a_phone_switch_locks_the_pc_side_only_once_the_phone_says_so() {
+        let mut phone_caps = BASIC_PHONE.to_vec();
+        phone_caps.extend(["storage.read", "storage.write", "mic.stream", "link.open"]);
+        let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &phone_caps);
+        let mut pc_caps = PC.to_vec();
+        pc_caps.extend(["storage.mount", "mic.listen"]);
+        let pc = facts(DeviceKind::Laptop, "windows", "10.0.26200", PowerLevel::NotApplicable, &pc_caps);
+        let toggles: HashMap<String, bool> = [("storage".to_owned(), true)].into();
+        let paths = [ConnectionPath::Lan];
+        let on_pc = |allows: Option<&BTreeSet<String>>| {
+            compute(
+                DeviceId([7; 32]),
+                MatrixInputs {
+                    local: &pc,
+                    peer: &phone,
+                    paths: &paths,
+                    toggles: &toggles,
+                    peer_allows: allows,
+                },
+            )
+        };
+        // A 0.1.6 phone never says: nothing is claimed.
+        assert_eq!(on_pc(None).state("files.storage"), Some(FeatureState::Available));
+        // A 0.1.7 phone that hasn't allowed this PC to browse its storage.
+        let allows: BTreeSet<String> = ["mic".to_owned(), "links".to_owned()].into();
+        let m = on_pc(Some(&allows));
+        assert_eq!(
+            m.state("files.storage"),
+            Some(locked(UpgradeAction::AllowOnPhone("storage"), Effort::Instant))
+        );
+        assert_eq!(
+            m.state("files.browse_phone"),
+            Some(locked(UpgradeAction::AllowOnPhone("storage"), Effort::Instant))
+        );
+        assert_eq!(m.state("media.phone_mic"), Some(FeatureState::Available));
+        assert_eq!(m.state("device.links_to_phone"), Some(FeatureState::Available));
+        assert_eq!(UpgradeAction::AllowOnPhone("storage").describe(), ("allowOnPhone", "storage".to_owned()));
+        // Waiting on the phone comes first, whether this PC's switch is on or off.
+        let off: HashMap<String, bool> = HashMap::new();
+        let m = compute(
+            DeviceId([7; 32]),
+            MatrixInputs {
+                local: &pc,
+                peer: &phone,
+                paths: &paths,
+                toggles: &off,
+                peer_allows: Some(&allows),
+            },
+        );
+        assert_eq!(
+            m.state("files.storage"),
+            Some(locked(UpgradeAction::AllowOnPhone("storage"), Effort::Instant))
+        );
+        // On the phone, the phone's own switch decides, whatever the PC says.
+        let phone_side = compute(
+            DeviceId([7; 32]),
+            MatrixInputs {
+                local: &phone,
+                peer: &pc,
+                paths: &paths,
+                toggles: &toggles,
+                peer_allows: Some(&BTreeSet::new()),
+            },
+        );
+        assert_eq!(phone_side.state("media.phone_mic"), Some(FeatureState::Available));
+    }
+
+    #[test]
+    fn announced_allows_keep_known_switches_only() {
+        let kept =
+            sanitize_allows(["storage".to_owned(), "nope".to_owned(), String::new(), "mic".to_owned()]);
+        assert_eq!(kept.into_iter().collect::<Vec<_>>(), ["mic", "storage"]);
+    }
+
+    #[test]
+    fn a_phone_permission_counts_as_allowed_from_its_capabilities() {
+        assert!(phone_permissions(&BTreeSet::new()).is_empty(), "never connected: nothing claimed");
+        let caps: BTreeSet<String> =
+            ["notify.mirror", "call.state", "photos.read"].iter().map(|c| (*c).to_owned()).collect();
+        let perms: HashMap<Permission, bool> = phone_permissions(&caps).into_iter().collect();
+        assert_eq!(perms.get(&Permission::NotificationAccess), Some(&true));
+        assert_eq!(perms.get(&Permission::Phone), Some(&true));
+        assert_eq!(perms.get(&Permission::Contacts), Some(&false));
+        assert_eq!(perms.get(&Permission::Sms), Some(&false));
+        assert_eq!(perms.len(), PERMISSION_CAPS.len());
+    }
+
+    /// Every capability named in PERMISSION_CAPS unlocks with that
+    /// permission somewhere in the registry, so the two can't drift apart.
+    #[test]
+    fn permission_caps_match_the_registry() {
+        for (perm, ids) in PERMISSION_CAPS {
+            for id in *ids {
+                let unlocked_by = FEATURES.iter().flat_map(|f| f.requires.iter()).find_map(|r| match r {
+                    Requirement::Cap { role: Role::Phone, id: cap, unlock: Unlock::Permission(p) }
+                        if cap == id =>
+                    {
+                        Some(*p)
+                    }
+                    _ => None,
+                });
+                assert_eq!(unlocked_by, Some(*perm), "{id}");
+            }
+        }
+    }
+
+    /// A HarmonyOS 5+ phone whose system won't run Assist (#541): control
+    /// from the PC is explained, not offered as an upgrade.
+    #[test]
+    fn assist_blocked_phone_says_why_it_cant_be_controlled() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.extend(["os.harmony", "input.assist_blocked"]);
+        let m = matrix(&facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps));
+        assert_eq!(
+            m.state("mirroring.control"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::HarmonyOs })
+        );
+        assert_eq!(UnsupportedReason::HarmonyOs.describe(), "harmonyos");
+        // Viewing still works, and features that don't need Assist are untouched.
+        assert_eq!(m.state("mirroring.view"), Some(FeatureState::Available));
+        assert_eq!(
+            m.state("mirroring.app_windows"),
+            Some(locked(UpgradeAction::RaisePower(PowerLevel::Elevated), Effort::Minutes(2)))
+        );
+        // The phone's own matrix agrees.
+        let phone = facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps);
+        let paths = [ConnectionPath::Lan];
+        let toggles = HashMap::new();
+        let own = compute(
+            DeviceId([8; 32]),
+            MatrixInputs { local: &phone, peer: &pc(), paths: &paths, toggles: &toggles, peer_allows: None },
+        );
+        assert_eq!(own.state("mirroring.control"), m.state("mirroring.control"));
+    }
+
+    /// The HarmonyOS cap alone changes nothing (HarmonyOS 4 runs Assist as
+    /// Android does), and input that works anyway (Elevated) wins.
+    #[test]
+    fn harmony_phone_keeps_control_where_it_works() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("os.harmony");
+        let m = matrix(&facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps));
+        assert_eq!(
+            m.state("mirroring.control"),
+            Some(locked(UpgradeAction::RaisePower(PowerLevel::Assist), Effort::Minutes(1)))
+        );
+
+        caps.extend(["input.assist_blocked", "mirror.input"]);
+        let m = matrix(&facts(DeviceKind::Phone, "android", "12", PowerLevel::Elevated, &caps));
+        assert_eq!(m.state("mirroring.control"), Some(FeatureState::Available));
+    }
+
+    /// Mirroring switched off for the phone: still Unsupported, since turning
+    /// the switch on wouldn't make control work.
+    #[test]
+    fn assist_blocked_wins_over_a_switch_that_is_off() {
+        let mut caps = BASIC_PHONE.to_vec();
+        caps.push("input.assist_blocked");
+        let toggles = HashMap::from([("mirroring".to_owned(), false)]);
+        let m = matrix_with(
+            &facts(DeviceKind::Phone, "android", "12", PowerLevel::Basic, &caps),
+            &pc(),
+            &toggles,
+        );
+        assert_eq!(
+            m.state("mirroring.control"),
+            Some(FeatureState::Unsupported { reason: UnsupportedReason::HarmonyOs })
         );
     }
 }

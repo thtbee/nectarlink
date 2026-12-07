@@ -23,31 +23,28 @@ use windows::{
             OpenFileMappingW, PAGE_READWRITE, UnmapViewOfFile,
         },
     },
-    core::{PCWSTR, w},
+    core::{HSTRING, PCWSTR, w},
 };
 
-/// The mapping the camera and the app share. The camera's media source runs
-/// inside Windows' Frame Server service, in another session than the app, so
-/// it has to be in the global namespace: the service creates it (only
-/// services may create global objects) and the signed-in user's app opens it.
+#[cfg(windows)]
+use crate::channel::CameraChannel;
+
+/// The mapping the Linux and macOS cameras share with the app. On Unix it
+/// becomes a file owned by the user (`unix_shm_path`). Windows doesn't use it:
+/// each Windows camera has its own channel ([`crate::channel::CameraChannel`]).
 pub const DEFAULT_MAPPING_NAME: &str = "Global\\NectarlinkVcamFrame_v2";
-/// The same mapping in the caller's own session, when the global one can't be
-/// created (the media source running in-process, as in tests).
+/// The fallback name on Unix, and on Windows the app's own session mapping
+/// while it has no camera channel to join.
 pub const LOCAL_MAPPING_NAME: &str = "Local\\NectarlinkVcamFrame_v2";
 /// Wide-string mapping name for local v2 virtual camera frame transport.
 #[cfg(windows)]
 pub const MAPPING_NAME: PCWSTR = w!("Local\\NectarlinkVirtualCamera_v2");
 
-/// Who may use the global mapping: the system, the Frame Server's
-/// LocalService account and administrators fully, signed-in (interactive)
-/// users read and write (the app), nobody else.
-#[cfg(windows)]
-const GLOBAL_SDDL: PCWSTR = w!("D:P(A;;GA;;;SY)(A;;GA;;;LS)(A;;GA;;;BA)(A;;GRGW;;;IU)");
-
 pub const MAX_WIDTH: u32 = 3840;
 pub const MAX_HEIGHT: u32 = 2160;
 pub const MAX_FRAME_BYTES: usize = (MAX_WIDTH as usize) * (MAX_HEIGHT as usize) * 4;
 pub const HEADER_BYTES: usize = std::mem::size_of::<SharedHeader>();
+const _: () = assert!(HEADER_BYTES == 128);
 pub const TOTAL_MAPPING_BYTES: usize = HEADER_BYTES + MAX_FRAME_BYTES;
 
 const MAGIC: u32 = 0x4E4C_5643; // "NLVC"
@@ -72,6 +69,7 @@ pub struct SharedHeader {
 
 /// Reader-local storage; never part of the shared-memory layout.
 struct CachedLiveFrame {
+    seq: u64,
     width: u32,
     height: u32,
     timestamp_us: u64,
@@ -215,28 +213,41 @@ impl SharedFrameMapping {
         h.seq.store(seq.wrapping_add(1), Ordering::Release);
     }
 
-    /// Opens or creates the shared-memory frame mapping with `name` (a
-    /// `Global\` name gets [`GLOBAL_SDDL`]'s permissions).
+    /// Opens or creates the shared-memory frame mapping with `name`, with the
+    /// creating account's default access when it's new.
     #[allow(unsafe_code)]
     pub fn open_or_create(name: &str) -> windows::core::Result<Self> {
-        Self::create_sized(name, TOTAL_MAPPING_BYTES)
+        Self::create_sized(name, TOTAL_MAPPING_BYTES, None)
     }
     pub(crate) fn open_or_create_control(name: &str) -> windows::core::Result<Self> {
-        Self::create_sized(name, HEADER_BYTES + 256)
+        Self::create_sized(name, HEADER_BYTES + 256, None)
     }
+
+    /// For the camera's media source: `channel`'s frame mapping, open only to
+    /// its owner, LocalService and the system. Global when the source runs in
+    /// the Frame Server, else in the caller's session (in-process, as in tests).
+    pub fn for_channel(channel: &CameraChannel) -> windows::core::Result<Self> {
+        let sddl = channel.access_sddl();
+        Self::create_sized(&channel.frame_name(), TOTAL_MAPPING_BYTES, Some(&sddl))
+            .or_else(|_| Self::create_sized(&channel.local_frame_name(), TOTAL_MAPPING_BYTES, Some(&sddl)))
+    }
+
+    /// `channel`'s GPU descriptor mapping, with the same access as its frames.
+    pub(crate) fn control_for_channel(channel: &CameraChannel) -> windows::core::Result<Self> {
+        let sddl = channel.access_sddl();
+        Self::create_sized(&channel.gpu_name(), HEADER_BYTES + 256, Some(&sddl))
+            .or_else(|_| Self::create_sized(&channel.local_gpu_name(), HEADER_BYTES + 256, Some(&sddl)))
+    }
+
     #[allow(unsafe_code)]
-    fn create_sized(name: &str, bytes: usize) -> windows::core::Result<Self> {
+    fn create_sized(name: &str, bytes: usize, sddl: Option<&str>) -> windows::core::Result<Self> {
         let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
         let mut sd = PSECURITY_DESCRIPTOR::default();
-        if name.starts_with("Global\\") {
-            // SAFETY: a constant SDDL string; the descriptor is freed below.
+        if let Some(sddl) = sddl {
+            let sddl = HSTRING::from(sddl);
+            // SAFETY: a NUL-terminated SDDL string; the descriptor is freed below.
             unsafe {
-                ConvertStringSecurityDescriptorToSecurityDescriptorW(
-                    GLOBAL_SDDL,
-                    SDDL_REVISION_1,
-                    &mut sd,
-                    None,
-                )?;
+                ConvertStringSecurityDescriptorToSecurityDescriptorW(&sddl, SDDL_REVISION_1, &mut sd, None)?;
             }
         }
         let attrs = SECURITY_ATTRIBUTES {
@@ -264,17 +275,12 @@ impl SharedFrameMapping {
         Self::map(handle, bytes)
     }
 
-    /// For the camera's media source: the global mapping, or the caller's
-    /// session's when it may not create global objects (in-process tests).
+    /// For a media source reading a caller-chosen mapping (tests).
     pub fn for_camera(name: &str) -> windows::core::Result<Self> {
-        if name == DEFAULT_MAPPING_NAME {
-            Self::open_or_create(DEFAULT_MAPPING_NAME).or_else(|_| Self::open_or_create(LOCAL_MAPPING_NAME))
-        } else {
-            Self::open_or_create(name)
-        }
+        Self::open_or_create(name)
     }
 
-    /// Opens an existing mapping (the app joining the camera's global one).
+    /// Opens an existing mapping (the app joining its camera's channel).
     #[allow(unsafe_code)]
     pub fn open_existing(name: &str) -> windows::core::Result<Self> {
         Self::open_sized(name, TOTAL_MAPPING_BYTES)
@@ -296,7 +302,7 @@ impl SharedFrameMapping {
         // SAFETY: maps the whole section, which is `TOTAL_MAPPING_BYTES` long
         // whichever side created it (both use the same size).
         unsafe {
-            // Read and write only: that's all the app is granted on the global one.
+            // Read and write only: that's all the app is granted on its channel.
             let view = MapViewOfFile(handle, FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, bytes);
             if view.Value.is_null() {
                 let err = windows::core::Error::from_thread();
@@ -326,11 +332,22 @@ impl SharedFrameMapping {
 #[cfg(unix)]
 impl SharedFrameMapping {
     /// Opens or creates the shared-memory frame mapping with `name` in
-    /// `$XDG_RUNTIME_DIR` or `/dev/shm` with `0600` owner-only permissions.
-    #[allow(unsafe_code)]
+    /// `$XDG_RUNTIME_DIR`, `/dev/shm`, or `std::env::temp_dir()` with `0600`
+    /// owner-only permissions.
     pub fn open_or_create(name: &str) -> std::io::Result<Self> {
-        use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
         let path = unix_shm_path(name);
+        Self::open_or_create_at(&path)
+    }
+
+    /// Opens or creates the shared-memory frame mapping at an explicit `path`
+    /// (for example, a macOS App Group container) with `0600` owner-only
+    /// permissions.
+    #[allow(unsafe_code)]
+    pub fn open_or_create_at(path: &std::path::Path) -> std::io::Result<Self> {
+        use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
         // SAFETY: `geteuid` has no preconditions.
         let uid = unsafe { libc::geteuid() };
         let file = std::fs::OpenOptions::new()
@@ -459,6 +476,20 @@ impl SharedFrameMapping {
         String::from_utf8_lossy(&bytes).into_owned()
     }
 
+    /// Reads the phone name without caching a partial update. If a writer is
+    /// busy, the Linux feeder can keep its last idle image until the next poll.
+    #[cfg(target_os = "linux")]
+    pub fn try_load_phone_name(&self) -> Option<String> {
+        let h = self.header();
+        let seq = h.seq.load(Ordering::Acquire);
+        if seq & 1 != 0 {
+            return None;
+        }
+        let name = self.load_phone_name();
+        std::sync::atomic::fence(Ordering::Acquire);
+        (seq == h.seq.load(Ordering::Acquire)).then_some(name)
+    }
+
     /// Marks the webcam stream as idle (placeholder shown) and updates the
     /// phone name displayed on the placeholder card.
     pub fn set_idle(&self, phone_name: &str) {
@@ -466,6 +497,8 @@ impl SharedFrameMapping {
         let seq = h.seq.load(Ordering::Relaxed);
         let odd = if seq & 1 == 0 { seq.wrapping_add(1) } else { seq };
         h.seq.store(odd, Ordering::Release);
+        #[cfg(target_os = "linux")]
+        std::sync::atomic::fence(Ordering::AcqRel);
         self.store_phone_name(phone_name);
         h.active.store(0, Ordering::Release);
         h.seq.store(odd.wrapping_add(1), Ordering::Release);
@@ -522,11 +555,28 @@ impl SharedFrameMapping {
     /// `(false, 0)` when idle (in which case `out_bgrx` is filled with the
     /// placeholder frame). While the writer is busy, repeats the last complete
     /// live frame at the same output dimensions instead of flashing the idle card.
-    #[allow(unsafe_code)]
     pub fn read_bgrx(&self, out_width: u32, out_height: u32, out_bgrx: &mut [u8]) -> (bool, u64) {
+        if let Some(timestamp_us) = self.read_live_bgrx(out_width, out_height, out_bgrx) {
+            return (true, timestamp_us);
+        }
+        render_placeholder_bgrx(out_bgrx, out_width, out_height, &self.load_phone_name());
+        (false, 0)
+    }
+
+    /// Drops the copy of the last live frame (and its buffer): the stream
+    /// stopped, and whatever plays next must come from the writer.
+    pub fn forget_last_frame(&self) {
+        *self.last_read.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+
+    /// Returns a live frame's timestamp, including the last complete frame on
+    /// writer contention. On `None`, the caller supplies its own idle frame
+    /// and must not use the contents of `out_bgrx`.
+    #[allow(unsafe_code)]
+    pub fn read_live_bgrx(&self, out_width: u32, out_height: u32, out_bgrx: &mut [u8]) -> Option<u64> {
         let needed = (out_width as usize) * (out_height as usize) * 4;
         if out_bgrx.len() < needed || out_width == 0 || out_height == 0 {
-            return (false, 0);
+            return None;
         }
         let mut last_read = self.last_read.lock().unwrap_or_else(|e| e.into_inner());
         let h = self.header();
@@ -541,6 +591,19 @@ impl SharedFrameMapping {
                 }
                 if h.active.load(Ordering::Acquire) != 1 {
                     break;
+                }
+                // The same frame as last time: copied from the cache, not converted
+                // again. Its timestamp too, so a restarted writer whose count
+                // happens to land on the cached one isn't taken for the old frame.
+                if let Some(cached) = last_read.as_ref()
+                    && cached.seq == seq1
+                    && cached.width == out_width
+                    && cached.height == out_height
+                    && cached.timestamp_us == h.timestamp_us.load(Ordering::Relaxed)
+                    && h.seq.load(Ordering::Acquire) == seq1
+                {
+                    out_bgrx[..needed].copy_from_slice(&cached.bgrx);
+                    return Some(cached.timestamp_us);
                 }
                 let src_w = h.width.load(Ordering::Relaxed);
                 let src_h = h.height.load(Ordering::Relaxed);
@@ -558,17 +621,19 @@ impl SharedFrameMapping {
                     let seq2 = h.seq.load(Ordering::Acquire);
                     if seq1 == seq2 {
                         let cached = last_read.get_or_insert_with(|| CachedLiveFrame {
+                            seq: seq1,
                             width: out_width,
                             height: out_height,
                             timestamp_us: ts,
                             bgrx: Vec::new(),
                         });
+                        cached.seq = seq1;
                         cached.width = out_width;
                         cached.height = out_height;
                         cached.timestamp_us = ts;
                         cached.bgrx.resize(needed, 0);
                         cached.bgrx.copy_from_slice(&out_bgrx[..needed]);
-                        return (true, ts);
+                        return Some(ts);
                     }
                     contended = true;
                 }
@@ -580,13 +645,11 @@ impl SharedFrameMapping {
                 && cached.height == out_height
             {
                 out_bgrx[..needed].copy_from_slice(&cached.bgrx);
-                return (true, cached.timestamp_us);
+                return Some(cached.timestamp_us);
             }
         }
         *last_read = None;
-        let phone = self.load_phone_name();
-        render_placeholder_bgrx(&mut out_bgrx[..needed], out_width, out_height, &phone);
-        (false, 0)
+        None
     }
 }
 
@@ -1131,6 +1194,31 @@ mod tests {
     }
 
     #[test]
+    fn a_restarted_writer_is_never_shown_the_old_cached_frame() {
+        let name = format!(r"Local\NectarlinkVcamReadCache_{}_restart", std::process::id());
+        let mapping = SharedFrameMapping::open_or_create(&name).unwrap();
+        let old = vec![42u8; 160 * 120 * 4];
+        let new = vec![99u8; 160 * 120 * 4];
+        let mut output = vec![0u8; old.len()];
+        mapping.write_frame("Pixel", 160, 120, 100, &old, false);
+        let seq = mapping.header().seq.load(Ordering::Acquire);
+        assert_eq!(mapping.read_bgrx(160, 120, &mut output), (true, 100));
+
+        // A new writer whose frame count lands where the old one was, with no idle
+        // moment in between for the reader to see.
+        mapping.write_frame("Pixel", 160, 120, 200, &new, false);
+        mapping.header().seq.store(seq, Ordering::Release);
+        assert_eq!(mapping.read_bgrx(160, 120, &mut output), (true, 200));
+        assert_eq!(output, new);
+
+        // A stopped stream forgets the frame: a busy writer then shows the idle card.
+        mapping.forget_last_frame();
+        mapping.header().seq.store(seq + 1, Ordering::Release);
+        assert_eq!(mapping.read_bgrx(160, 120, &mut output), (false, 0));
+        assert_ne!(output, new);
+    }
+
+    #[test]
     fn busy_reads_do_not_reuse_a_frame_at_different_dimensions() {
         let name = format!(r"Local\NectarlinkVcamReadCache_{}_resize", std::process::id());
         let mapping = SharedFrameMapping::open_or_create(&name).unwrap();
@@ -1142,6 +1230,33 @@ mod tests {
         assert_eq!(mapping.read_bgrx(120, 160, &mut output), (false, 0));
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_reader_skips_idle_rendering_and_waits_for_a_complete_name() {
+        let name = format!("nectarlink_vcam_linux_idle_test_{}", std::process::id());
+        let mapping = SharedFrameMapping::open_or_create(&name).unwrap();
+        let (width, height) = (160, 120);
+        let live = vec![42; (width * height * 4) as usize];
+        let mut output = vec![0; live.len()];
+        mapping.write_frame("Phone A", width, height, 123, &live, false);
+        assert_eq!(mapping.read_live_bgrx(width, height, &mut output), Some(123));
+
+        let h = mapping.header();
+        let seq = h.seq.load(Ordering::Acquire);
+        h.seq.store(seq + 1, Ordering::Release);
+        mapping.store_phone_name("Unfinished");
+        assert_eq!(mapping.try_load_phone_name(), None);
+        output.fill(0);
+        assert_eq!(mapping.read_live_bgrx(width, height, &mut output), Some(123));
+        assert_eq!(output, live, "writer contention must keep the last complete live frame");
+
+        mapping.set_idle("Phone B");
+        assert_eq!(mapping.try_load_phone_name().as_deref(), Some("Phone B"));
+        assert_eq!(mapping.read_live_bgrx(width, height, &mut output), None);
+        assert_eq!(output, live, "the caller handles idle frames without rendering BGRX");
+        std::fs::remove_file(unix_shm_path(&name)).unwrap();
+    }
+
     #[test]
     fn the_camera_always_gets_a_mapping_and_the_app_finds_it() {
         // Use a private mapping so this test cannot overwrite an active webcam.
@@ -1150,6 +1265,79 @@ mod tests {
         camera.set_idle("Pixel 9");
         let app = SharedFrameMapping::open_existing(&name).unwrap();
         assert_eq!(app.load_phone_name(), "Pixel 9");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    #[allow(unsafe_code)]
+    fn a_camera_channel_opens_only_to_its_owner_the_camera_service_and_the_system() {
+        use windows::{
+            Win32::{
+                Foundation::{ERROR_SUCCESS, HLOCAL, LocalFree},
+                Security::{
+                    Authorization::{
+                        ConvertSecurityDescriptorToStringSecurityDescriptorW, GetSecurityInfo,
+                        SDDL_REVISION_1, SE_KERNEL_OBJECT,
+                    },
+                    DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
+                },
+            },
+            core::PWSTR,
+        };
+        // An account other than the one running the test.
+        let owner = "S-1-5-21-1000-2000-3000-1001";
+        let mut random = [0x5au8; 16];
+        random[..4].copy_from_slice(&std::process::id().to_le_bytes());
+        let channel = CameraChannel::with_random_secret(owner, random).unwrap();
+        let mapping = SharedFrameMapping::for_channel(&channel).unwrap();
+
+        let mut sd = PSECURITY_DESCRIPTOR::default();
+        // SAFETY: the mapping's handle was created with full access; `sd` is freed below.
+        let status = unsafe {
+            GetSecurityInfo(
+                mapping.handle,
+                SE_KERNEL_OBJECT,
+                DACL_SECURITY_INFORMATION,
+                None,
+                None,
+                None,
+                None,
+                Some(&mut sd),
+            )
+        };
+        assert_eq!(status, ERROR_SUCCESS);
+        let mut text = PWSTR::null();
+        // SAFETY: `sd` is a valid descriptor; `text` is freed below.
+        unsafe {
+            ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                sd,
+                SDDL_REVISION_1,
+                DACL_SECURITY_INFORMATION,
+                &mut text,
+                None,
+            )
+        }
+        .unwrap();
+        // SAFETY: a NUL-terminated string from the call above.
+        let sddl = unsafe { text.to_string() }.unwrap();
+        // SAFETY: both were allocated with LocalAlloc by the calls above.
+        unsafe {
+            let _ = LocalFree(Some(HLOCAL(text.0.cast())));
+            let _ = LocalFree(Some(HLOCAL(sd.0)));
+        }
+
+        // Windows writes the rights back as specific ones, so compare trustees.
+        assert!(sddl.starts_with("D:P("), "{sddl}");
+        let trustees: Vec<&str> = sddl
+            .split('(')
+            .skip(1)
+            .map(|ace| ace.trim_end_matches(')').rsplit(';').next().unwrap_or_default())
+            .collect();
+        assert_eq!(trustees, ["SY", "LS", owner], "{sddl}");
+
+        // The account running the test isn't the owner, so it can't join.
+        assert!(SharedFrameMapping::open_existing(&channel.frame_name()).is_err());
+        assert!(SharedFrameMapping::open_existing(&channel.local_frame_name()).is_err());
     }
 
     #[test]

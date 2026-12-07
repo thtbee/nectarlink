@@ -3,14 +3,15 @@
 //! this app, the network's profile (Public networks hide the PC), whether
 //! there's a network at all, and VPNs, which often keep phones out.
 
-use std::path::Path;
+use std::{collections::HashSet, path::Path};
 
 use windows::{
     Win32::{
         Foundation::{CloseHandle, WAIT_OBJECT_0},
         NetworkManagement::{
             IpHelper::{
-                GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_MULTICAST, GetAdaptersAddresses, IP_ADAPTER_ADDRESSES_LH,
+                FreeMibTable, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_MULTICAST, GetAdaptersAddresses,
+                GetIpForwardTable2, IP_ADAPTER_ADDRESSES_LH, MIB_IPFORWARD_TABLE2,
             },
             WindowsFirewall::{
                 INetFwPolicy2, INetFwRule, NET_FW_ACTION_ALLOW, NET_FW_ACTION_BLOCK, NET_FW_RULE_DIR_IN,
@@ -25,7 +26,7 @@ use windows::{
             WinSock::AF_UNSPEC,
         },
         System::{
-            Com::{CLSCTX_INPROC_SERVER, CoCreateInstance},
+            Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IDispatch},
             Ole::IEnumVARIANT,
             Threading::WaitForSingleObject,
             Variant::{VARIANT, VariantClear},
@@ -35,7 +36,7 @@ use windows::{
             WindowsAndMessaging::SW_HIDE,
         },
     },
-    core::{HSTRING, IUnknown, Interface, PCWSTR, w},
+    core::{HSTRING, Interface, PCWSTR, w},
 };
 
 use super::with_com;
@@ -83,15 +84,18 @@ pub fn firewall(exe: &Path) -> windows::core::Result<Firewall> {
             let mut result = Firewall { on, ..Firewall::default() };
             let rules = policy.Rules()?;
             let all: IEnumVARIANT = rules._NewEnum()?.cast()?;
+            let mut read = 0;
             loop {
                 let mut item = [VARIANT::default()];
                 let mut fetched = 0;
                 if all.Next(&mut item, &mut fetched).is_err() || fetched == 0 {
                     break;
                 }
-                let rule = IUnknown::try_from(&item[0]).ok().and_then(|u| u.cast::<INetFwRule>().ok());
+                // The collection hands out rules as IDispatch VARIANTs.
+                let rule = IDispatch::try_from(&item[0]).ok().and_then(|d| d.cast::<INetFwRule>().ok());
                 let _ = VariantClear(&mut item[0]);
                 let Some(rule) = rule else { continue };
+                read += 1;
                 let applies = rule.Enabled().is_ok_and(|e| e.as_bool())
                     && rule.Direction().is_ok_and(|d| d == NET_FW_RULE_DIR_IN)
                     && rule.Profiles().is_ok_and(|p| p & profiles != 0)
@@ -104,6 +108,11 @@ pub fn firewall(exe: &Path) -> windows::core::Result<Firewall> {
                     Ok(a) if a == NET_FW_ACTION_BLOCK => result.blocked = true,
                     _ => {}
                 }
+            }
+            // Windows always has rules. None read means the answer can't be
+            // trusted, and "not allowed" would send people chasing nothing.
+            if read == 0 {
+                return Err(windows::Win32::Foundation::E_FAIL.into());
             }
             Ok(result)
         }
@@ -138,19 +147,63 @@ pub fn networks() -> windows::core::Result<Vec<Network>> {
     })
 }
 
-/// What the network adapters say: whether one has a local address, and
-/// whether a VPN is up.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// What the network adapters say: whether one has a local address, and the
+/// name of a VPN that's up and carries the internet.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Adapters {
     pub local_address: bool,
-    pub vpn: bool,
+    pub vpn: Option<String>,
+}
+
+const IF_TYPE_PPP: u32 = 23;
+const IF_TYPE_TUNNEL: u32 = 131;
+
+/// Whether an adapter that's up, of interface type `kind` and with
+/// `description` (lowercase), is a VPN. Windows' own IPv6 transition tunnels
+/// (Teredo, IP-HTTPS, 6to4, ISATAP) and a PPPoE internet connection are
+/// tunnel or PPP adapters too, but not VPNs (#662).
+fn is_vpn(kind: u32, description: &str) -> bool {
+    let builtin = ["teredo", "ip-https", "6to4", "isatap", "pppoe"].iter().any(|w| description.contains(w));
+    let named = ["vpn", "wireguard", "tap-windows", "openvpn", "tailscale", "zerotier"]
+        .iter()
+        .any(|w| description.contains(w));
+    named || (!builtin && (kind == IF_TYPE_PPP || kind == IF_TYPE_TUNNEL))
+}
+
+/// The interfaces that carry the internet: a default route (`0.0.0.0/0`,
+/// `::/0`) or OpenVPN's two halves of one (`0.0.0.0/1`, `128.0.0.0/1`).
+/// `None` when the route table can't be read.
+fn internet_interfaces() -> Option<HashSet<u32>> {
+    let mut table: *mut MIB_IPFORWARD_TABLE2 = std::ptr::null_mut();
+    // SAFETY: GetIpForwardTable2 allocates the table, which is read only as
+    // NumEntries rows and freed with FreeMibTable.
+    unsafe {
+        if GetIpForwardTable2(AF_UNSPEC, &mut table).is_err() || table.is_null() {
+            return None;
+        }
+        let rows = std::slice::from_raw_parts((*table).Table.as_ptr(), (*table).NumEntries as usize);
+        let found = rows
+            .iter()
+            .filter(|row| row.DestinationPrefix.PrefixLength <= 1)
+            .map(|row| row.InterfaceIndex)
+            .collect();
+        FreeMibTable(table.cast());
+        Some(found)
+    }
+}
+
+/// Whether a VPN adapter with these interface indexes (IPv4, IPv6; 0 when it
+/// has none) can keep phones out. One that only carries its own network, like
+/// Tailscale without an exit node, leaves the local network alone (#774).
+/// When the routes are unknown, it's assumed it can.
+fn vpn_takes_the_internet(indexes: [u32; 2], internet: Option<&HashSet<u32>>) -> bool {
+    internet.is_none_or(|set| indexes.iter().any(|index| *index != 0 && set.contains(index)))
 }
 
 pub fn adapters() -> Adapters {
-    const IF_TYPE_PPP: u32 = 23;
-    const IF_TYPE_TUNNEL: u32 = 131;
     const IF_TYPE_SOFTWARE_LOOPBACK: u32 = 24;
     let mut found = Adapters::default();
+    let internet = internet_interfaces();
     let mut size: u32 = 32 * 1024;
     let mut buffer = vec![0u8; size as usize];
     // SAFETY: the buffer is sized as GetAdaptersAddresses asks (retried
@@ -181,16 +234,15 @@ pub fn adapters() -> Adapters {
         let mut adapter = buffer.as_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
         while let Some(a) = adapter.as_ref() {
             let up = a.OperStatus.0 == 1;
-            let description = a.Description.to_string().unwrap_or_default().to_lowercase();
+            let description = a.Description.to_string().unwrap_or_default();
             let kind = a.IfType;
             if up && kind != IF_TYPE_SOFTWARE_LOOPBACK {
-                let vpn_like = kind == IF_TYPE_PPP
-                    || kind == IF_TYPE_TUNNEL
-                    || ["vpn", "wireguard", "tap-windows", "openvpn", "tailscale", "zerotier"]
-                        .iter()
-                        .any(|word| description.contains(word));
-                if vpn_like {
-                    found.vpn = true;
+                if is_vpn(kind, &description.to_lowercase()) {
+                    let indexes = [a.Anonymous1.Anonymous.IfIndex, a.Ipv6IfIndex];
+                    if found.vpn.is_none() && vpn_takes_the_internet(indexes, internet.as_ref()) {
+                        let name = a.FriendlyName.to_string().unwrap_or_default();
+                        found.vpn = Some(if name.trim().is_empty() { description } else { name });
+                    }
                 } else {
                     let mut unicast = a.FirstUnicastAddress;
                     while let Some(u) = unicast.as_ref() {
@@ -214,6 +266,11 @@ pub fn adapters() -> Adapters {
     found
 }
 
+/// NectarLink's own firewall rule, named as setup names it
+/// (desktop/installer/nectarlink.nsi). Never NectarLink itself: that's what
+/// Windows names the rules it makes from its "allow access" prompt.
+const FIREWALL_RULE: &str = "NectarLink phone connections";
+
 /// Lets `exe` through the firewall on all network profiles, removing any
 /// rules that block it. Asks for administrator rights (the UAC prompt) and
 /// waits until it's done; `Ok(false)` if the user said no.
@@ -222,8 +279,8 @@ pub fn fix_firewall(exe: &Path) -> windows::core::Result<bool> {
     let clean_exe = raw_exe.strip_prefix(r"\\?\").unwrap_or(&raw_exe);
     let script = format!(
         "/c netsh advfirewall firewall delete rule name=all dir=in program=\"{clean_exe}\" & \
-         netsh advfirewall firewall delete rule name=\"Nectarlink\" dir=in & \
-         netsh advfirewall firewall add rule name=\"Nectarlink\" dir=in action=allow program=\"{clean_exe}\" \
+         netsh advfirewall firewall delete rule name=\"{FIREWALL_RULE}\" dir=in & \
+         netsh advfirewall firewall add rule name=\"{FIREWALL_RULE}\" dir=in action=allow program=\"{clean_exe}\" \
          enable=yes profile=any"
     );
     let parameters = HSTRING::from(script);
@@ -287,5 +344,32 @@ mod tests {
         firewall(&exe).expect("firewall rules");
         networks().expect("networks");
         let _ = adapters();
+        internet_interfaces().expect("route table");
+    }
+
+    #[test]
+    fn only_a_vpn_that_takes_the_internet_counts() {
+        let internet: HashSet<u32> = [12, 40].into();
+        // #774: Tailscale without an exit node carries only the tailnet.
+        assert!(!vpn_takes_the_internet([25, 25], Some(&internet)));
+        assert!(vpn_takes_the_internet([40, 0], Some(&internet)), "a full tunnel over IPv4");
+        assert!(vpn_takes_the_internet([0, 12], Some(&internet)), "a full tunnel over IPv6");
+        assert!(!vpn_takes_the_internet([0, 0], Some(&HashSet::from([0]))), "0 is no interface");
+        assert!(vpn_takes_the_internet([25, 25], None), "unknown routes keep the warning");
+    }
+
+    #[test]
+    fn windows_own_tunnels_arent_vpns() {
+        assert!(is_vpn(IF_TYPE_TUNNEL, "wireguard tunnel"));
+        assert!(is_vpn(IF_TYPE_PPP, "wan miniport (ikev2)"));
+        assert!(is_vpn(6, "tailscale tunnel"));
+        assert!(is_vpn(53, "tap-windows adapter v9"));
+        // #662: not VPNs, though Windows calls them tunnels or PPP.
+        assert!(!is_vpn(IF_TYPE_TUNNEL, "teredo tunneling pseudo-interface"));
+        assert!(!is_vpn(IF_TYPE_TUNNEL, "microsoft ip-https platform adapter"));
+        assert!(!is_vpn(IF_TYPE_TUNNEL, "microsoft 6to4 adapter"));
+        assert!(!is_vpn(IF_TYPE_TUNNEL, "microsoft isatap adapter"));
+        assert!(!is_vpn(IF_TYPE_PPP, "wan miniport (pppoe)"));
+        assert!(!is_vpn(71, "intel(r) wi-fi 6e ax211 160mhz"));
     }
 }

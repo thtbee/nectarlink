@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.notifications
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import app.nectarlink.android.R
+import app.nectarlink.android.ui.MainActivity
+import app.nectarlink.core.Battery
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Battery alerts on Android for paired PCs, phones and tablets (#1098): low
+ * battery while unplugged, and fully charged while plugged in. Once each until
+ * the battery moves on. Its own notification channel, so it can be turned off
+ * in Android's settings.
+ */
+object PcBatteryAlerts {
+    private const val CHANNEL = "pc_battery"
+    private const val TAG = "pc_battery"
+
+    /** At or below this, unplugged, a paired device's battery is low (the PC's own default). */
+    internal const val LOW_AT = 15
+
+    /** At or above this, plugged in, a paired device's battery is full. */
+    internal const val FULL_AT = 100
+
+    /** How far above [LOW_AT] it has to charge before a new low is news. */
+    internal const val RECOVERY = 10
+
+    /** Per-device alert state, kept until the device recovers or unpairs. */
+    internal data class Watch(
+        var toldLow: Boolean = false,
+        var toldFull: Boolean = false,
+        var seen: Boolean = false,
+    )
+
+    private val watches = ConcurrentHashMap<String, Watch>()
+
+    /** What to do with a battery report. */
+    internal enum class Action { AlertLow, AlertFull, Clear, Nothing }
+
+    /**
+     * The rule, kept apart for tests:
+     * - Low and unplugged alerts once (even right after connecting) until
+     *   plugged in or charged past [LOW_AT] + [RECOVERY].
+     * - Full while charging alerts once after connecting (an already-full
+     *   device on first report isn't news) until unplugged or below [FULL_AT].
+     */
+    internal fun decide(level: Int, powered: Boolean, watch: Watch): Action {
+        val low = !powered && level <= LOW_AT
+        val full = powered && level >= FULL_AT
+        var cleared = false
+        if (powered || level >= LOW_AT + RECOVERY) {
+            if (watch.toldLow) {
+                watch.toldLow = false
+                cleared = true
+            }
+        }
+        if (!powered || level < FULL_AT) {
+            if (watch.toldFull) {
+                watch.toldFull = false
+                cleared = true
+            }
+        }
+        val first = !watch.seen
+        watch.seen = true
+        return when {
+            low && !watch.toldLow -> {
+                watch.toldLow = true
+                Action.AlertLow
+            }
+            full && !watch.toldFull -> {
+                watch.toldFull = true
+                if (!first) Action.AlertFull else Action.Nothing
+            }
+            cleared -> Action.Clear
+            else -> Action.Nothing
+        }
+    }
+
+    /** Any paired device [id] named [name] reported [battery]. */
+    fun onBattery(context: Context, id: String, name: String, battery: Battery) {
+        val powered = battery.charging || battery.plugged != null
+        val watch = watches.computeIfAbsent(id) { Watch() }
+        val action = synchronized(watch) { decide(battery.level.toInt(), powered, watch) }
+        when (action) {
+            Action.AlertLow -> show(
+                context,
+                id,
+                context.getString(R.string.pc_battery_low_title, name),
+                context.getString(R.string.pc_battery_low_text, battery.level.toInt()),
+            )
+            Action.AlertFull -> show(
+                context,
+                id,
+                context.getString(R.string.device_battery_full_title, name),
+                context.getString(R.string.device_battery_full_text),
+            )
+            Action.Clear -> runCatching { NotificationManagerCompat.from(context).cancel(TAG, id.hashCode()) }
+            Action.Nothing -> Unit
+        }
+    }
+
+    /** The device was unpaired: forget it, and take its warning away. */
+    fun forget(context: Context, id: String) {
+        watches.remove(id)
+        runCatching { NotificationManagerCompat.from(context).cancel(TAG, id.hashCode()) }
+    }
+
+    private fun show(context: Context, id: String, title: String, text: String) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+            NotificationChannel(CHANNEL, context.getString(R.string.channel_pc_battery), NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        val open = PendingIntent.getActivity(
+            context,
+            id.hashCode(),
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify(TAG, id.hashCode(), notification) }
+    }
+}

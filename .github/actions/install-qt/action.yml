@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Install Qt
+description: >-
+  Restores Qt from this repository's cache and only runs install-qt-action
+  on a miss. The action's own cache first installs aqtinstall with pip (40
+  to 50 seconds, even on a hit) and keys on the runner's kernel version, so
+  each new runner image missed it. On Linux the job installs Qt's system
+  libraries itself, with its other packages.
+
+inputs:
+  version:
+    description: Qt version
+    required: true
+  host:
+    description: aqtinstall host (windows, mac, linux, linux_arm64)
+    required: true
+  arch:
+    description: aqtinstall arch (win64_msvc2022_64, clang_64, linux_gcc_64, ...)
+    required: true
+  save:
+    description: Save Qt to the cache after a miss ("true" for pushes to main only, so other runs don't fill the cache)
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Where Qt goes
+      id: where
+      shell: bash
+      run: |
+        # Where install-qt-action puts it: <RUNNER_WORKSPACE>/Qt.
+        dir="$RUNNER_WORKSPACE/Qt"
+        if [ "$RUNNER_OS" = Windows ]; then dir=$(cygpath -w "$dir"); fi
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+    - name: Restore Qt
+      id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ steps.where.outputs.dir }}
+        key: qt-${{ inputs.version }}-${{ inputs.host }}-${{ inputs.arch }}-v1
+    - name: Download Qt
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+      with:
+        version: ${{ inputs.version }}
+        host: ${{ inputs.host }}
+        target: desktop
+        arch: ${{ inputs.arch }}
+        cache: false
+        install-deps: false
+        # Qt 6.12's repository layout needs a current aqtinstall, pinned to a commit so nothing upstream reaches a build unreviewed.
+        aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
+    # What install-qt-action sets after an install (its "Post-process
+    # installed Qt"), for a restored Qt.
+    - name: Set up the restored Qt
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      env:
+        QT_DIR: ${{ steps.where.outputs.dir }}
+        VERSION: ${{ inputs.version }}
+        HOST: ${{ inputs.host }}
+        ARCH: ${{ inputs.arch }}
+      run: |
+        set -euo pipefail
+        # aqtinstall's directory for each arch, as install-qt-action works it out.
+        case "$HOST:$ARCH" in
+          linux*:linux_*) arch_dir=${ARCH#linux_} ;;
+          mac:clang_64) arch_dir=macos ;;
+          windows*:win64_msvc*_cross_compiled) arch_dir=${ARCH#win64_}; arch_dir=${arch_dir%_cross_compiled} ;;
+          windows*:win64_msvc*) arch_dir=${ARCH#win64_} ;;
+          *) echo "::error::No Qt directory known for $HOST $ARCH"; exit 1 ;;
+        esac
+        native() { if [ "$RUNNER_OS" = Windows ]; then cygpath -w "$1"; else printf '%s\n' "$1"; fi; }
+        root=$QT_DIR
+        if [ "$RUNNER_OS" = Windows ]; then root=$(cygpath -u "$root"); fi
+        qt="$root/$VERSION/$arch_dir"
+        if [ ! -d "$qt/bin" ]; then
+          echo "::error::The restored Qt has no $qt/bin"
+          exit 1
+        fi
+        native "$qt/bin" >> "$GITHUB_PATH"
+        {
+          echo "QT_ROOT_DIR=$(native "$qt")"
+          echo "QT_PLUGIN_PATH=$(native "$qt/plugins")"
+          echo "QML2_IMPORT_PATH=$(native "$qt/qml")"
+          if [ "$RUNNER_OS" = Linux ]; then
+            echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$qt/lib"
+          fi
+          if [ "$RUNNER_OS" != Windows ]; then
+            echo "PKG_CONFIG_PATH=${PKG_CONFIG_PATH:+$PKG_CONFIG_PATH:}$qt/lib/pkgconfig"
+          fi
+          # A cross-compiling Qt names the host Qt that runs its tools.
+          if [ -f "$qt/bin/target_qt.conf" ]; then
+            host_prefix=$(sed -n 's/^HostPrefix=[[:space:]]*//p' "$qt/bin/target_qt.conf" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
+            if [ -n "$host_prefix" ]; then
+              echo "QT_HOST_PATH=$(native "$(cd "$qt/bin" && cd "$host_prefix" && pwd)")"
+            fi
+          fi
+        } >> "$GITHUB_ENV"
+        echo "Qt restored to $(native "$qt")"
+    - name: Save Qt
+      if: steps.cache.outputs.cache-hit != 'true' && inputs.save == 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ steps.where.outputs.dir }}
+        key: ${{ steps.cache.outputs.cache-primary-key }}

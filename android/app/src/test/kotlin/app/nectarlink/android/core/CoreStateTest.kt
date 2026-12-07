@@ -33,7 +33,7 @@ class CoreStateTest {
         val speaker = app.nectarlink.core.AudioOutputDevice(PHONE_SPEAKER_OUTPUT, "Phone speaker (NectarLink)", false)
         val headphones = app.nectarlink.core.AudioOutputDevice("hp", "Headphones", true)
         fun deck(vararg outputs: app.nectarlink.core.AudioOutputDevice) =
-            app.nectarlink.core.DeckState(playing = false, volume = 50u, muted = false, micMuted = null, outputDevices = outputs.toList())
+            app.nectarlink.core.DeckState(playing = false, volume = 50u, muted = false, micMuted = null, outputDevices = outputs.toList(), togglesOn = emptyList(), wifi = null, bluetooth = null)
         val online = CoreState()
             .reduce(Event.DeviceAdded(pc("a", "Desk", 10)))
             .reduce(Event.LinkChanged("a", Link.Online(relayed = false, usb = false, rttMs = 5u)))
@@ -45,6 +45,32 @@ class CoreStateTest {
         assertFalse("no deck state yet", online.pcSpeakerRelayOn)
         val offline = online.reduce(Event.LinkChanged("a", Link.Offline(null)))
         assertFalse("a PC that is offline doesn't keep the phone busy", withDeck(offline, deck(speaker)).pcSpeakerRelayOn)
+    }
+
+    @Test
+    fun proximityVerdictsAreKeptPerPcAndDropped() {
+        val view = app.nectarlink.core.ProximityView(
+            state = "near",
+            reason = "ble",
+            level = app.nectarlink.core.ProximityLevel.ROOM,
+            notify = true,
+            control = false,
+            clipboard = false,
+            overrideUntilMs = null,
+            rssiDbm = (-60).toShort(),
+            pcBeacon = "broadcasting",
+            scanning = true,
+            notificationsHeld = false,
+        )
+        var state = CoreState().reduce(Event.DeviceAdded(pc("a", "Desk", 10)))
+        state = state.reduce(Event.Proximity("a", view))
+        assertEquals(view, state.proximity["a"])
+        state = state.reduce(Event.Proximity("a", null))
+        assertNull("no longer judged", state.proximity["a"])
+        state = state.reduce(Event.Proximity("a", view))
+            .withProximitySettings("a", app.nectarlink.android.proximity.PROXIMITY_OFF.copy(notify = true))
+        state = state.reduce(Event.DeviceRemoved("a"))
+        assertTrue(state.proximity.isEmpty() && state.proximitySettings.isEmpty())
     }
 
     @Test
@@ -118,8 +144,19 @@ class CoreStateTest {
         var state = CoreState().withDevices(listOf(pc("a", "Desk", 1)))
         state = state.reduce(Event.Ring("a", true))
         assertEquals("Desk", state.ringingFrom)
+        assertEquals("a", state.ringingPeer)
+
+        // Renaming the ringing PC updates ringingFrom and removing it still clears ringingFrom.
+        val renamedInfo = DeviceInfo("Office Desk", DeviceKind.DESKTOP, "windows", "10.0.26200", null, null)
+        state = state.reduce(Event.PeerInfoChanged("a", renamedInfo))
+        assertEquals("Office Desk", state.ringingFrom)
+        val removed = state.reduce(Event.DeviceRemoved("a"))
+        assertNull(removed.ringingFrom)
+        assertNull(removed.ringingPeer)
+
         state = state.reduce(Event.Ring("a", false))
         assertNull(state.ringingFrom)
+        assertNull(state.ringingPeer)
 
         val found = DiscoveredDevice("n", "Nearby PC")
         state = state.reduce(Event.Discovered(found)).reduce(Event.Discovered(found))
@@ -151,6 +188,9 @@ class CoreStateTest {
             muted = false,
             micMuted = true,
             outputDevices = outputs,
+            togglesOn = listOf("mon"),
+            wifi = true,
+            bluetooth = null,
         )
         val state = CoreState()
             .reduce(Event.DeviceAdded(pc("a", "Desk", 10)))
@@ -161,6 +201,7 @@ class CoreStateTest {
         assertEquals(false, ds.muted)
         assertEquals(2, ds.outputDevices.size)
         assertEquals("Speakers (Realtek Audio)", ds.outputDevices.first { it.isDefault }.name)
+        assertEquals(listOf("mon"), ds.togglesOn)
     }
 
     @Test
@@ -218,6 +259,9 @@ class CoreStateTest {
         assertEquals(0xFF3E6A8Au, state.device("p1")!!.accent)
 
         assertEquals(state, state.reduce(Event.TimelineChanged))
+        // A note is on the timeline; its notification is Core's, nothing to fold.
+        assertEquals(state, state.reduce(Event.ChatReceived("p1", "n1", "hi")))
+        assertEquals(false, Event.ChatReceived("p1", "n1", "hi").affectsCoreState())
     }
 
     @Test
@@ -249,6 +293,11 @@ class CoreStateTest {
         val elevatedOn = CoreState(inputAccess = false, elevated = true)
             .reduce(Event.RemoteInputRequested("pc-1"))
         assertTrue(!elevatedOn.remoteInputRequested)
+
+        // HarmonyOS 5 and later (#541): nothing to turn on, so nothing asks.
+        val assistBlocked = CoreState(inputAccess = false, elevated = false, assistBlocked = true)
+            .reduce(Event.RemoteInputRequested("pc-1"))
+        assertTrue(!assistBlocked.remoteInputRequested)
     }
 
     @Test

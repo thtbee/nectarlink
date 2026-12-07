@@ -20,8 +20,39 @@ use tokio::sync::broadcast::Receiver;
 
 const WAIT: Duration = Duration::from_secs(20);
 
+/// Minimal valid 1x1 JPEG with a `tag` byte in a COM segment so thumbnails stay distinct.
+fn tiny_jpeg(tag: u8) -> Vec<u8> {
+    vec![
+        0xff, 0xd8, 0xff, 0xfe, 0x00, 0x03, tag, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01,
+        0x01, 0x11, 0x00, 0xff, 0xd9,
+    ]
+}
+
 type MmsRecord = (Vec<String>, String, Vec<nectarlink_core::SmsAttachment>);
+/// A delete the phone was asked for: the conversation, the messages named, and the bound (ms).
+type DeleteRecord = (String, Vec<String>, Option<i64>);
 type RichClipboardRecord = (String, Option<String>, Option<String>);
+type LinuxUnlockPause = (tokio::sync::oneshot::Sender<()>, std::sync::mpsc::Receiver<()>);
+
+fn wait_for_linux_biometric(
+    pause: &Mutex<Option<LinuxUnlockPause>>,
+    attempt: &nectarlink_core::linux_unlock::Attempt,
+) -> Result<(), nectarlink_core::unlock::KeyRefusal> {
+    let pause = pause.lock().unwrap().take();
+    let Some((started, resume)) = pause else { return Ok(()) };
+    started.send(()).unwrap();
+    let deadline = std::time::Instant::now() + WAIT;
+    loop {
+        if attempt.is_cancelled() {
+            return Err(nectarlink_core::unlock::KeyRefusal::Declined);
+        }
+        match resume.recv_timeout(Duration::from_millis(10)) {
+            Ok(()) => return Ok(()),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) if std::time::Instant::now() < deadline => {}
+            err => panic!("test did not resume the biometric: {err:?}"),
+        }
+    }
+}
 
 #[derive(Debug, Default)]
 struct RecordingPlatform {
@@ -29,6 +60,8 @@ struct RecordingPlatform {
     dismissed: Mutex<Vec<String>>,
     actions: Mutex<Vec<(String, String, Option<String>)>>,
     clipboard: Mutex<Vec<String>>,
+    clipboard_private: Mutex<Vec<String>>,
+    clipboard_cleared: Mutex<Vec<String>>,
     clipboard_rich: Mutex<Vec<RichClipboardRecord>>,
     images: Mutex<Vec<(String, Vec<u8>)>>,
     media: Mutex<Vec<(String, MediaAction, Option<u64>)>>,
@@ -38,11 +71,22 @@ struct RecordingPlatform {
     dialed: Mutex<Vec<String>>,
     texts: Mutex<Vec<(Vec<String>, String)>>,
     mms_sent: Mutex<Vec<MmsRecord>>,
+    marked_read: Mutex<Vec<String>>,
+    marked_unread: Mutex<Vec<(String, Option<String>)>>,
+    deleted: Mutex<Vec<DeleteRecord>>,
+    /// Makes the phone's messages refuse a delete.
+    delete_refused: std::sync::atomic::AtomicBool,
     mirror_asks: Mutex<Vec<String>>,
     mirror_reject: std::sync::atomic::AtomicBool,
+    /// Says no computer can be reaching it through adb.
+    adb_off: std::sync::atomic::AtomicBool,
     watch_offers: Mutex<Vec<String>>,
     mic_asks: Mutex<Vec<String>>,
     mic: Arc<TestMicSink>,
+    call_audio_asks: Mutex<Vec<String>>,
+    call_audio: Arc<TestMicSink>,
+    /// What came back of a PC's test sound.
+    call_audio_test: Arc<TestEchoSink>,
     /// What a PC got of a phone's screen.
     screen: Arc<ScreenSink>,
     webcam_asks: Mutex<Vec<String>>,
@@ -52,15 +96,58 @@ struct RecordingPlatform {
     photos: Mutex<std::collections::HashMap<String, std::path::PathBuf>>,
     /// Optional barrier `open_photo` waits on to simulate a slow platform call.
     photo_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+    /// The formats each `open_photo` was told the PC shows.
+    photo_shows: Mutex<Vec<Vec<String>>>,
     remote_inputs: Mutex<Vec<nectarlink_core::RemoteInput>>,
+    /// Game controller updates: the state (`None` = unplug) and whether the
+    /// sender waits for it (a reliable request).
+    remote_pads: Mutex<Vec<(Option<nectarlink_core::PadState>, bool)>>,
+    /// Answers controller updates as if the PC's driver were missing.
+    pad_driver_missing: std::sync::atomic::AtomicBool,
+    /// A stand-in for the phone's Keystore (ADR 0009): what it was asked, how
+    /// it answers, and what it was told to forget.
+    unlock_asks: Mutex<Vec<nectarlink_core::unlock::Ask>>,
+    unlock_answer: Mutex<FakeKeystore>,
+    unlock_forgotten: Mutex<Vec<(nectarlink_core::DeviceId, Option<String>)>>,
+    unlock_initiator: Mutex<Option<nectarlink_core::DeviceId>>,
+    /// Why the PC refuses an unlock a phone asks for, whichever phone asks.
+    unlock_from_phone_refusal: Mutex<Option<nectarlink_core::unlock::FromPhoneRefusal>>,
+    linux_unlock_asks: Mutex<Vec<nectarlink_core::linux_unlock::Ask>>,
+    linux_unlock_keys: Mutex<std::collections::HashMap<(nectarlink_core::DeviceId, u32), Vec<u8>>>,
+    linux_enrollment_pause: Mutex<Option<LinuxUnlockPause>>,
+    linux_signing_pause: Mutex<Option<LinuxUnlockPause>>,
+    linux_forget_pause: Mutex<Option<LinuxUnlockPause>>,
     phone_toggles: Mutex<Vec<(String, nectarlink_core::PhoneToggleValue)>>,
+    proximity_asks: Mutex<Vec<String>>,
+    proximity_allow: std::sync::atomic::AtomicBool,
+    /// How long the owner takes to answer "Allow once?", in ms.
+    proximity_answer_ms: std::sync::atomic::AtomicU64,
     deck_presses: Mutex<Vec<String>>,
     pc_audio_changes: Mutex<Vec<(Option<u8>, Option<bool>)>>,
+    pc_audio_by_keys: Mutex<Vec<(Option<u8>, Option<bool>)>>,
+    pc_audio_outputs: Mutex<Vec<String>>,
     tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     storage: Mutex<Option<nectarlink_core::FolderStorage>>,
+    pc_radio_changes: Mutex<Vec<(Option<bool>, Option<bool>)>>,
+    /// What `phone_wallpaper` reads (none when unset), and how often it's read.
+    wallpaper: Mutex<Option<nectarlink_core::Wallpaper>>,
+    wallpaper_reads: std::sync::atomic::AtomicU32,
 }
 
 impl Platform for RecordingPlatform {
+    fn diag_facts(&self) -> Option<(nectarlink_core::diag::report::DeviceFacts, Vec<(String, String)>)> {
+        let facts = nectarlink_core::diag::report::DeviceFacts {
+            app_version: "0.1.6".into(),
+            os: "Android 16 (API 36)".into(),
+            hardware: vec!["Google Pixel 9".into()],
+            ..Default::default()
+        };
+        Some((facts, vec![("battery_unrestricted".into(), "off".into())]))
+    }
+
+    fn adb_may_be_connected(&self) -> bool {
+        !self.adb_off.load(std::sync::atomic::Ordering::SeqCst)
+    }
     fn start_ringing(&self) {
         self.rings.lock().unwrap().push(true);
     }
@@ -95,6 +182,13 @@ impl Platform for RecordingPlatform {
             rtf.map(str::to_owned),
         ));
         Ok(())
+    }
+    fn set_clipboard_private(&self, text: &str) -> Result<(), String> {
+        self.clipboard_private.lock().unwrap().push(text.to_owned());
+        Ok(())
+    }
+    fn clear_clipboard_private(&self, text: &str) {
+        self.clipboard_cleared.lock().unwrap().push(text.to_owned());
     }
     fn set_clipboard_image(&self, mime: &str, bytes: &[u8]) -> Result<(), String> {
         self.images.lock().unwrap().push((mime.to_owned(), bytes.to_vec()));
@@ -133,11 +227,40 @@ impl Platform for RecordingPlatform {
             return Err("consent declined".into());
         }
         let sound = if options.audio { " with sound" } else { "" };
-        let app = options.app.as_deref().map(|a| format!(" {a} as {}", options.session)).unwrap_or_default();
+        let app = options
+            .app
+            .as_deref()
+            .map(|a| match options.app_user {
+                Some(u) => format!(" {a}@{u} as {}", options.session),
+                None => format!(" {a} as {}", options.session),
+            })
+            .unwrap_or_default();
         let watch = options.watch.as_deref().map(|p| format!(" watching {p}")).unwrap_or_default();
         let only = if options.sound_only { ", sound only" } else { "" };
-        self.mirror_asks.lock().unwrap().push(format!("start {}{sound}{only}{app}{watch}", options.max_size));
+        let on = options.display.map(|d| format!(" on screen {d}")).unwrap_or_default();
+        self.mirror_asks
+            .lock()
+            .unwrap()
+            .push(format!("start {}{sound}{only}{app}{watch}{on}", options.max_size));
         Ok(())
+    }
+    fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
+        vec![nectarlink_core::MirrorWindow {
+            id: "123:456:789".into(),
+            title: "Sample window".into(),
+            preview: if previews { vec![1, 2, 3] } else { Vec::new() },
+        }]
+    }
+    fn mirror_displays(&self, want_previews: bool) -> Vec<nectarlink_core::MirrorDisplay> {
+        [(0, 1920, 1080, true), (1, 2560, 1440, false)]
+            .map(|(id, width, height, primary)| nectarlink_core::MirrorDisplay {
+                id,
+                width,
+                height,
+                primary,
+                preview: if want_previews { vec![17] } else { Vec::new() },
+            })
+            .to_vec()
     }
     fn watch_offered(
         &self,
@@ -162,8 +285,15 @@ impl Platform for RecordingPlatform {
         session: u32,
         width: u32,
         height: u32,
+        _zoom: u32,
     ) {
         self.mirror_asks.lock().unwrap().push(format!("resize {session} {width}x{height}"));
+    }
+    fn mirror_sound_requested(&self, _peer: &nectarlink_core::DeviceId, on: bool) {
+        self.mirror_asks.lock().unwrap().push(format!("sound on={on}"));
+    }
+    fn mirror_volume_changed(&self, _peer: &nectarlink_core::DeviceId, level: u8) {
+        self.mirror_asks.lock().unwrap().push(format!("volume {level}"));
     }
     fn mirror_power_requested(&self, _peer: &nectarlink_core::DeviceId, stay_awake: bool, screen_off: bool) {
         self.mirror_asks.lock().unwrap().push(format!("power awake={stay_awake} off={screen_off}"));
@@ -185,6 +315,25 @@ impl Platform for RecordingPlatform {
     }
     fn mic_stop_requested(&self, _peer: &nectarlink_core::DeviceId) {
         self.mic_asks.lock().unwrap().push("stop".into());
+    }
+    fn call_audio_sink(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+    ) -> Option<Arc<dyn nectarlink_core::MicSink>> {
+        Some(self.call_audio.clone())
+    }
+    fn call_audio_test_sink(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+    ) -> Option<Arc<dyn nectarlink_core::MicSink>> {
+        Some(self.call_audio_test.clone())
+    }
+    fn call_audio_requested(&self, _peer: &nectarlink_core::DeviceId, call_id: &str) -> Result<(), String> {
+        self.call_audio_asks.lock().unwrap().push(format!("start {call_id}"));
+        Ok(())
+    }
+    fn call_audio_stop_requested(&self, _peer: &nectarlink_core::DeviceId) {
+        self.call_audio_asks.lock().unwrap().push("stop".into());
     }
     fn webcam_sink(&self, _peer: &nectarlink_core::DeviceId) -> Option<Arc<dyn nectarlink_core::WebcamSink>> {
         self.webcam_asks.lock().unwrap().push("sink".into());
@@ -218,19 +367,78 @@ impl Platform for RecordingPlatform {
     fn camera_capture_cancelled(&self, _peer: &nectarlink_core::DeviceId, request_id: &str) {
         self.camera_asks.lock().unwrap().push(format!("cancel {request_id}"));
     }
-    fn phone_apps(&self) -> Result<Vec<nectarlink_core::PhoneApp>, String> {
-        let app = |pkg: &str, label: &str, icon: usize| nectarlink_core::PhoneApp {
-            pkg: pkg.into(),
-            label: label.into(),
-            icon: Some(vec![1; icon]),
+    fn pointer_enter(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        edge: nectarlink_core::PointerEdge,
+        y: f32,
+    ) -> Result<nectarlink_core::PointerScreen, String> {
+        self.mirror_asks.lock().unwrap().push(format!("pointer in {edge:?} {y}"));
+        Ok(nectarlink_core::PointerScreen { width: 1080, height: 2400, scale: 2.0 })
+    }
+    fn pointer_move(&self, _peer: &nectarlink_core::DeviceId, moved: nectarlink_core::PointerMove) {
+        let nectarlink_core::PointerMove { dx, dy, buttons, wheel } = moved;
+        self.mirror_asks.lock().unwrap().push(format!("pointer {dx},{dy} b{buttons} w{wheel}"));
+    }
+    fn pointer_where(&self, _peer: &nectarlink_core::DeviceId) -> Option<nectarlink_core::PointerAt> {
+        Some(nectarlink_core::PointerAt { x: 0.0, y: 600.0 })
+    }
+    fn pointer_leave(&self, _peer: &nectarlink_core::DeviceId) {
+        self.mirror_asks.lock().unwrap().push("pointer out".into());
+    }
+    fn app_manage_requested(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        pkg: &str,
+        action: &str,
+    ) -> Result<(), nectarlink_core::AppManageRefusal> {
+        use nectarlink_core::AppManageRefusal;
+        self.mirror_asks.lock().unwrap().push(format!("manage {action} {pkg}"));
+        match pkg {
+            "com.android.systemui" => Err(AppManageRefusal::Protected),
+            "com.example.locked" if nectarlink_core::app_manage::needs_switch(action) => {
+                Err(AppManageRefusal::SwitchOff)
+            }
+            "com.example.broken" => Err(AppManageRefusal::Failed("exit 1".into())),
+            _ => Ok(()),
+        }
+    }
+    fn phone_apps(&self, _with_off: bool) -> Result<Vec<nectarlink_core::PhoneApp>, String> {
+        let app = |pkg: &str, label: &str, icon: usize, user_id: Option<u32>, kind: Option<&str>| {
+            nectarlink_core::PhoneApp {
+                pkg: pkg.into(),
+                label: label.into(),
+                icon: Some(vec![1; icon]),
+                user_id,
+                profile_kind: kind.map(str::to_owned),
+                off: false,
+            }
         };
+        let off = |a: nectarlink_core::PhoneApp| nectarlink_core::PhoneApp { off: true, ..a };
+        // Turned-off apps whether or not they were asked for: the core sends
+        // them only to a PC that asked.
         Ok(vec![
-            app("com.example.notes", "notes", 100),
-            app("com.example.chat", "Chat", 100),
+            off(app("com.example.radio", "Radio", 100, None, None)),
+            // Off is for the main user's apps only: never offered.
+            off(app("com.example.radio", "Radio", 100, Some(10), Some("work"))),
+            app("com.example.notes", "notes", 100, None, None),
+            app("com.example.chat", "Chat", 100, None, None),
+            app("com.example.chat", "Chat", 100, Some(10), Some("work")),
+            app("com.example.chat", "Chat", 100, Some(999), Some("clone")),
+            // Duplicate (pkg, user_id): ignored.
+            app("com.example.chat", "Chat dup", 100, Some(999), Some("clone")),
+            // Out-of-range user_id: never offered.
+            app(
+                "com.example.chat",
+                "Chat bad user",
+                100,
+                Some(nectarlink_core::MIRROR_MAX_APP_USER + 1),
+                Some("clone"),
+            ),
             // Not a package name: never offered.
-            app("not a package", "Bad", 10),
+            app("not a package", "Bad", 10, None, None),
             // Too big an icon: shown without.
-            app("com.example.maps", "Maps", 9 * 1024),
+            app("com.example.maps", "Maps", 9 * 1024, None, None),
         ])
     }
     fn sms_threads(&self, limit: u32) -> Result<Vec<nectarlink_core::SmsThread>, String> {
@@ -241,6 +449,7 @@ impl Platform for RecordingPlatform {
             snippet: format!("text {i}"),
             date: 1_790_000_000_000 - i64::from(i),
             unread: i % 2,
+            fresh: None,
             photo: None,
         };
         Ok((0..5).map(thread).take(limit as usize).collect())
@@ -260,6 +469,7 @@ impl Platform for RecordingPlatform {
             outgoing: date % 2 == 0,
             status: None,
             parts: vec![nectarlink_core::SmsPart { id: "p1".into(), mime: "image/jpeg".into(), size: 3 }],
+            sim: None,
         };
         let newest = before.unwrap_or(100);
         Ok((0..newest).rev().take(limit as usize).map(message).collect())
@@ -278,6 +488,45 @@ impl Platform for RecordingPlatform {
             return self.sms_send(to, body);
         }
         self.mms_sent.lock().unwrap().push((to.to_vec(), body.to_owned(), attachments.to_vec()));
+        Ok(())
+    }
+    fn sms_sims(&self) -> Result<nectarlink_core::CallSims, String> {
+        Ok(nectarlink_core::CallSims { default: Some("1".into()), ..self.call_sims()? })
+    }
+    fn send_sms_on(
+        &self,
+        to: &[String],
+        body: &str,
+        _attachments: &[nectarlink_core::SmsAttachment],
+        sim: &str,
+    ) -> Result<(), String> {
+        self.texts.lock().unwrap().push((to.to_vec(), format!("{body} on {sim}")));
+        Ok(())
+    }
+    fn send_group_sms(
+        &self,
+        to: &[String],
+        body: &str,
+        _attachments: &[nectarlink_core::SmsAttachment],
+        sim: Option<&str>,
+    ) -> Result<(), String> {
+        let on = sim.map(|sim| format!(" on {sim}")).unwrap_or_default();
+        self.texts.lock().unwrap().push((to.to_vec(), format!("group: {body}{on}")));
+        Ok(())
+    }
+    fn sms_mark_read(&self, thread: &str) -> Result<(), String> {
+        self.marked_read.lock().unwrap().push(thread.to_owned());
+        Ok(())
+    }
+    fn sms_mark_unread(&self, thread: &str, message: Option<&str>) -> Result<(), String> {
+        self.marked_unread.lock().unwrap().push((thread.to_owned(), message.map(str::to_owned)));
+        Ok(())
+    }
+    fn sms_delete(&self, thread: &str, messages: &[String], before: Option<i64>) -> Result<(), String> {
+        if self.delete_refused.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err("not allowed".into());
+        }
+        self.deleted.lock().unwrap().push((thread.to_owned(), messages.to_vec(), before));
         Ok(())
     }
     fn sms_part(&self, id: &str) -> Result<(String, Vec<u8>), String> {
@@ -384,14 +633,21 @@ impl Platform for RecordingPlatform {
             .take(limit as usize)
             .collect())
     }
-    fn open_photo(&self, id: &str) -> Result<OutgoingFile, String> {
+    fn open_photo(&self, id: &str, shows: &[String]) -> Result<OutgoingFile, String> {
         let barrier = self.photo_barrier.lock().unwrap().clone();
         if let Some(barrier) = barrier {
             barrier.wait();
             barrier.wait();
         }
+        self.photo_shows.lock().unwrap().push(shows.to_vec());
         let path = self.photos.lock().unwrap().get(id).cloned().ok_or("gone")?;
-        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let mut name = path.file_name().unwrap().to_string_lossy().into_owned();
+        // As a phone does: a format the PC can't show goes as a JPEG of it.
+        let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+        if !shows.is_empty() && !shows.contains(&ext) {
+            let stem = path.file_stem().unwrap().to_string_lossy();
+            name = format!("{stem}.jpg");
+        }
         Ok(OutgoingFile { name, folder: None, source: FileSource::Path(path) })
     }
     fn photo_albums(&self) -> Result<Vec<nectarlink_core::PhotoAlbum>, String> {
@@ -473,6 +729,12 @@ impl Platform for RecordingPlatform {
             .take(limit as usize)
             .collect())
     }
+    fn photo_delete(&self, ids: &[String]) -> Result<u32, String> {
+        if ids.iter().any(|id| id == "overcount") {
+            return Ok(u32::MAX);
+        }
+        Ok(ids.iter().filter(|id| id.as_str() != "gone").count() as u32)
+    }
     fn photo_thumbs(&self, ids: &[String]) -> Result<Vec<nectarlink_core::PhotoThumb>, String> {
         use nectarlink_core::PhotoThumb;
         Ok(ids
@@ -480,7 +742,7 @@ impl Platform for RecordingPlatform {
             .filter_map(|id| match id.as_str() {
                 "media:4" | "media:3" | "media:2" | "media:1" | "media:0" => Some(PhotoThumb {
                     id: id.clone(),
-                    data: vec![0xff, 0xd8, id.as_bytes().last().copied().unwrap()],
+                    data: tiny_jpeg(id.as_bytes().last().copied().unwrap()),
                 }),
                 "oversized" => Some(PhotoThumb {
                     id: id.clone(),
@@ -510,9 +772,127 @@ impl Platform for RecordingPlatform {
         self.remote_inputs.lock().unwrap().push(input);
         Ok(())
     }
+    fn remote_pad(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        pad: Option<nectarlink_core::PadState>,
+        wait: bool,
+    ) -> Result<(), String> {
+        if self.pad_driver_missing.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(nectarlink_core::PAD_DRIVER_MISSING.into());
+        }
+        self.remote_pads.lock().unwrap().push((pad, wait));
+        Ok(())
+    }
     fn set_phone_toggle(&self, id: &str, value: &nectarlink_core::PhoneToggleValue) -> Result<(), String> {
         self.phone_toggles.lock().unwrap().push((id.to_owned(), value.clone()));
         Ok(())
+    }
+    fn phone_wallpaper(&self) -> nectarlink_core::Wallpaper {
+        self.wallpaper_reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.wallpaper
+            .lock()
+            .unwrap()
+            .clone()
+            .unwrap_or_else(|| nectarlink_core::Wallpaper::without(nectarlink_core::wallpaper::NONE))
+    }
+    fn unlock_from_phone(
+        &self,
+        phone: nectarlink_core::DeviceId,
+    ) -> Result<(), nectarlink_core::unlock::FromPhoneRefusal> {
+        if let Some(refusal) = *self.unlock_from_phone_refusal.lock().unwrap() {
+            return Err(refusal);
+        }
+        if *self.unlock_initiator.lock().unwrap() == Some(phone) {
+            Ok(())
+        } else {
+            Err(nectarlink_core::unlock::FromPhoneRefusal::NotEnrolled)
+        }
+    }
+    fn unlock_wrap(
+        &self,
+        _pc: &nectarlink_core::DeviceId,
+        ask: &nectarlink_core::unlock::Ask,
+        key: &[u8],
+    ) -> Result<Vec<u8>, nectarlink_core::unlock::KeyRefusal> {
+        self.unlock_asks.lock().unwrap().push(ask.clone());
+        match *self.unlock_answer.lock().unwrap() {
+            FakeKeystore::Declines => Err(nectarlink_core::unlock::KeyRefusal::Declined),
+            FakeKeystore::Dismissed => Err(nectarlink_core::unlock::KeyRefusal::Dismissed),
+            _ => Ok(std::iter::once(0xAB).chain(key.iter().map(|b| b ^ FAKE_KEYSTORE_KEY)).collect()),
+        }
+    }
+    fn unlock_unwrap(
+        &self,
+        _pc: &nectarlink_core::DeviceId,
+        ask: &nectarlink_core::unlock::Ask,
+        wrapped: &[u8],
+    ) -> Result<Vec<u8>, nectarlink_core::unlock::KeyRefusal> {
+        self.unlock_asks.lock().unwrap().push(ask.clone());
+        let key: Vec<u8> = wrapped.iter().skip(1).map(|b| b ^ FAKE_KEYSTORE_KEY).collect();
+        match *self.unlock_answer.lock().unwrap() {
+            FakeKeystore::Works => Ok(key),
+            FakeKeystore::Declines => Err(nectarlink_core::unlock::KeyRefusal::Declined),
+            FakeKeystore::WrongKey => Ok(key.iter().map(|b| b ^ 1).collect()),
+            FakeKeystore::KeyGone => Err(nectarlink_core::unlock::KeyRefusal::KeyGone),
+            FakeKeystore::Dismissed => Err(nectarlink_core::unlock::KeyRefusal::Dismissed),
+        }
+    }
+    fn linux_unlock_enroll(
+        &self,
+        pc: &nectarlink_core::DeviceId,
+        ask: &nectarlink_core::linux_unlock::Ask,
+        attempt: &nectarlink_core::linux_unlock::Attempt,
+    ) -> Result<Vec<u8>, nectarlink_core::unlock::KeyRefusal> {
+        use ring::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair, KeyPair};
+
+        self.linux_unlock_asks.lock().unwrap().push(ask.clone());
+        let rng = ring::rand::SystemRandom::new();
+        let pkcs8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng).unwrap();
+        let key = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8.as_ref(), &rng).unwrap();
+        wait_for_linux_biometric(&self.linux_enrollment_pause, attempt)?;
+        self.linux_unlock_keys.lock().unwrap().insert((*pc, ask.uid), pkcs8.as_ref().to_vec());
+        Ok(key.public_key().as_ref().to_vec())
+    }
+
+    fn linux_unlock_sign(
+        &self,
+        pc: &nectarlink_core::DeviceId,
+        uid: u32,
+        transcript: &[u8],
+        attempt: &nectarlink_core::linux_unlock::Attempt,
+    ) -> Result<Vec<u8>, nectarlink_core::unlock::KeyRefusal> {
+        use nectarlink_core::unlock::KeyRefusal;
+        use ring::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair};
+
+        match *self.unlock_answer.lock().unwrap() {
+            FakeKeystore::Declines => return Err(KeyRefusal::Declined),
+            FakeKeystore::Dismissed => return Err(KeyRefusal::Dismissed),
+            _ => {}
+        }
+        let keys = self.linux_unlock_keys.lock().unwrap();
+        let pkcs8 = keys.get(&(*pc, uid)).ok_or(KeyRefusal::KeyGone)?;
+        let rng = ring::rand::SystemRandom::new();
+        let key = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8, &rng).unwrap();
+        let signature = key.sign(&rng, transcript).unwrap().as_ref().to_vec();
+        drop(keys);
+        wait_for_linux_biometric(&self.linux_signing_pause, attempt)?;
+        Ok(signature)
+    }
+
+    fn linux_unlock_forget(&self, pc: &nectarlink_core::DeviceId, uid: Option<u32>) {
+        let pause = self.linux_forget_pause.lock().unwrap().take();
+        if let Some((started, resume)) = pause {
+            started.send(()).unwrap();
+            resume.recv_timeout(WAIT).unwrap();
+        }
+        self.linux_unlock_keys.lock().unwrap().retain(|(enrolled_pc, enrolled_uid), _| {
+            enrolled_pc != pc || uid.is_some_and(|u| u != *enrolled_uid)
+        });
+    }
+
+    fn unlock_forget(&self, pc: &nectarlink_core::DeviceId, user: Option<&str>) {
+        self.unlock_forgotten.lock().unwrap().push((*pc, user.map(str::to_owned)));
     }
     fn deck_press(&self, _from: &nectarlink_core::DeviceId, tile: &str) -> Result<(), String> {
         self.deck_presses.lock().unwrap().push(tile.to_owned());
@@ -527,6 +907,35 @@ impl Platform for RecordingPlatform {
         self.pc_audio_changes.lock().unwrap().push((volume, muted));
         Ok(())
     }
+    fn set_pc_audio_by_keys(
+        &self,
+        _from: &nectarlink_core::DeviceId,
+        volume: Option<u8>,
+        muted: Option<bool>,
+    ) -> Result<(), String> {
+        self.pc_audio_by_keys.lock().unwrap().push((volume, muted));
+        Ok(())
+    }
+    fn set_pc_audio_output(&self, _from: &nectarlink_core::DeviceId, id: &str) -> Result<(), String> {
+        self.pc_audio_outputs.lock().unwrap().push(id.to_owned());
+        Ok(())
+    }
+    fn set_pc_radio(
+        &self,
+        _from: &nectarlink_core::DeviceId,
+        wifi: Option<bool>,
+        bluetooth: Option<bool>,
+    ) -> Result<(), String> {
+        self.pc_radio_changes.lock().unwrap().push((wifi, bluetooth));
+        Ok(())
+    }
+    fn proximity_allow_once(&self, _pc: &nectarlink_core::DeviceId, _pc_name: &str, what: &str) -> bool {
+        self.proximity_asks.lock().unwrap().push(what.to_owned());
+        let answer_ms = self.proximity_answer_ms.load(std::sync::atomic::Ordering::SeqCst);
+        std::thread::sleep(std::time::Duration::from_millis(answer_ms));
+        self.proximity_allow.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
     fn storage_list(
         &self,
         path: &str,
@@ -558,10 +967,15 @@ impl Platform for RecordingPlatform {
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
         storage.mkdir(path)
     }
-    fn storage_rename(&self, from: &str, to: &str) -> Result<(), nectarlink_core::StorageError> {
+    fn storage_rename(
+        &self,
+        from: &str,
+        to: &str,
+        replace: bool,
+    ) -> Result<(), nectarlink_core::StorageError> {
         let guard = self.storage.lock().unwrap();
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
-        storage.rename(from, to)
+        storage.rename(from, to, replace)
     }
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), nectarlink_core::StorageError> {
         let guard = self.storage.lock().unwrap();
@@ -641,6 +1055,42 @@ impl nectarlink_core::MicSink for TestMicSink {
     }
 }
 
+/// What a PC's test sound looked like when it came back: its time and size.
+#[derive(Debug, Default)]
+struct TestEchoSink {
+    got: Mutex<Vec<(u64, usize)>>,
+    configs: Mutex<usize>,
+    ended: std::sync::atomic::AtomicBool,
+}
+
+impl nectarlink_core::MicSink for TestEchoSink {
+    fn config(&self, _config: nectarlink_core::MirrorAudioConfig) {
+        *self.configs.lock().unwrap() += 1;
+    }
+    fn audio(&self, time_us: u64, data: Vec<u8>) {
+        self.got.lock().unwrap().push((time_us, data.len()));
+    }
+    fn ended(&self) {
+        self.ended.store(true, std::sync::atomic::Ordering::Release);
+    }
+}
+
+/// How the stand-in Keystore answers.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+enum FakeKeystore {
+    #[default]
+    Works,
+    Declines,
+    /// Unwraps to the wrong key (as if the PC's copy were tampered with).
+    WrongKey,
+    KeyGone,
+    /// The prompt closed before the owner answered (the phone's system cancelled it).
+    Dismissed,
+}
+
+/// The stand-in's "hardware key": wrapping is XOR with it plus a marker.
+const FAKE_KEYSTORE_KEY: u8 = 0x5a;
+
 struct TestDevice {
     node: Node,
     events: Receiver<NodeEvent>,
@@ -673,6 +1123,7 @@ fn init_logging() {
 async fn start_in(dir: TempDir, name: &'static str, kind: DeviceKind) -> TestDevice {
     init_logging();
     let mut config = NodeConfig::new(dir.path(), info(name, kind), "0.0.1-test");
+    config.private_clip_lifetime = Duration::from_millis(300);
     config.lan_discovery = false;
     config.away_mode = false;
     config.key_protector = Some(Arc::new(PlainKeyProtector));
@@ -722,6 +1173,22 @@ async fn wait_online(dev: &mut TestDevice, peer: nectarlink_core::DeviceId) {
     .await
 }
 
+/// [`wait_online`] for a device just started: it dials from the start and
+/// may connect before the test subscribed to its events (`start_in`
+/// subscribes once `Node::start` returns), so a peer it already shows online
+/// counts too. Nothing is missed: later events wait in the receiver.
+async fn wait_online_after_start(dev: &mut TestDevice, peer: nectarlink_core::DeviceId) {
+    let online = dev
+        .node
+        .paired_devices()
+        .unwrap()
+        .iter()
+        .any(|d| d.id == peer && matches!(d.link, LinkState::Online { .. }));
+    if !online {
+        wait_online(dev, peer).await;
+    }
+}
+
 async fn with_timeout<T>(what: &str, fut: impl Future<Output = T>) -> T {
     tokio::time::timeout(WAIT, fut).await.unwrap_or_else(|_| panic!("timed out: {what}"))
 }
@@ -740,6 +1207,35 @@ async fn pair_qr(pc: &mut TestDevice, phone: &mut TestDevice) {
     .await;
     wait_online(phone, pc_id).await;
     wait_online(pc, phone_id).await;
+}
+
+/// A quiet healthy link pings once, to check the new session end to end,
+/// and then lives on QUIC's own keepalives: no ping of its own every 15 s.
+/// It stays online, and its round-trip time is known.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_quiet_session_sends_no_pings_after_the_first() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    tokio::time::sleep(Duration::from_secs(21)).await;
+
+    // Still the same live session (a count needs one), with at most one
+    // more ping: a window can look empty when a keepalive arrives just
+    // after the look (about RTT / 5 s of them).
+    for (who, pings) in
+        [("PC", pc.node.heartbeat_pings(&phone_id)), ("phone", phone.node.heartbeat_pings(&pc_id))]
+    {
+        assert!((1..=2).contains(&pings), "{who} sent {pings} pings in 21 s");
+    }
+    // And neither side saw the other go offline meanwhile.
+    for (dev, peer) in [(&mut pc, phone_id), (&mut phone, pc_id)] {
+        while let Ok(event) = dev.events.try_recv() {
+            let went = matches!(event, NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if device == peer);
+            assert!(!went, "{} saw its peer go offline", dev.name);
+        }
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -786,6 +1282,121 @@ async fn update_hints_reach_peers_now_and_on_connect() {
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
+}
+
+/// Reads `dev`'s events until `peer` is online and `expected` kinds of what
+/// `peer` sends on connect have arrived, failing if any arrived first.
+async fn sent_on_connect_after_online(
+    dev: &mut TestDevice,
+    peer: nectarlink_core::DeviceId,
+    expected: usize,
+    sent_on_connect: impl Fn(&NodeEvent) -> Option<&'static str>,
+) {
+    let name = dev.name;
+    let mut online = false;
+    let mut seen = std::collections::BTreeSet::new();
+    with_timeout("state sent on connect", async {
+        while !online || seen.len() < expected {
+            match dev.events.recv().await {
+                Ok(NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }) if device == peer => {
+                    online = true;
+                }
+                Ok(event) => {
+                    if let Some(what) = sent_on_connect(&event) {
+                        assert!(online, "{name}: {what} came before the peer was online");
+                        seen.insert(what);
+                    }
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                Err(e) => panic!("{name}: event stream ended: {e}"),
+            }
+        }
+    })
+    .await;
+}
+
+/// What a device sends as soon as it's connected is announced after the
+/// peer is online, on both sides and on every reconnect. The side that
+/// registers the session second used to handle it while still registering,
+/// so an app waiting for "online" first missed it.
+#[tokio::test(flavor = "multi_thread")]
+async fn state_sent_on_connect_comes_after_the_peer_is_online() {
+    use nectarlink_core::{PC_WAKE, PcWakeInfo, PhoneToggles, TOGGLES_READ, TOGGLES_SHOW, ringer_modes};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC_WAKE, TOGGLES_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[TOGGLES_READ]).await;
+    pc.node.set_wake_info(PcWakeInfo { macs: vec!["00:00:5E:00:53:01".into()], broadcasts: vec![] }).await;
+    pc.node.announce_update("stable".into(), "0.1.5".into()).await;
+    let toggles = PhoneToggles {
+        dnd: false,
+        ringer: ringer_modes::RING.into(),
+        flashlight: None,
+        volume: 50,
+        brightness: 50,
+        wifi: true,
+        bluetooth: true,
+        location: None,
+    };
+    phone.node.toggles_changed(toggles).await.unwrap();
+
+    let uri = pc.node.pairing_start_qr().await.unwrap();
+    with_timeout("join", phone.node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    for round in 0..4 {
+        if round > 0 {
+            phone.node.set_reconnect(pc_id, false).unwrap();
+            for (dev, peer) in [(&mut phone, pc_id), (&mut pc, phone_id)] {
+                wait_for(dev, "peer offline", |e| match e {
+                    NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == peer => {
+                        Some(())
+                    }
+                    _ => None,
+                })
+                .await;
+            }
+            phone.node.set_reconnect(pc_id, true).unwrap();
+        }
+        sent_on_connect_after_online(&mut phone, pc_id, 2, |e| match e {
+            NodeEvent::WakeInfoChanged { device, .. } if *device == pc_id => Some("wake info"),
+            NodeEvent::UpdateHint { device, .. } if *device == pc_id => Some("update hint"),
+            _ => None,
+        })
+        .await;
+        sent_on_connect_after_online(&mut pc, phone_id, 1, |e| match e {
+            NodeEvent::PhoneToggles { device, .. } if *device == phone_id => Some("toggles"),
+            _ => None,
+        })
+        .await;
+    }
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn local_stop_clears_the_initiators_ring_state() {
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut tablet = device("Tablet", DeviceKind::Phone).await;
+    pair_qr(&mut phone, &mut pc).await;
+    pair_qr(&mut phone, &mut tablet).await;
+
+    for target in [&pc, &tablet] {
+        let target_id = target.node.device_id();
+        phone.node.ring(target_id, true).await.unwrap();
+        wait_for(&mut phone, "remote ring started", |event| match event {
+            NodeEvent::RemoteRing { device, on: true } if *device == target_id => Some(()),
+            _ => None,
+        })
+        .await;
+
+        target.node.stop_ringing().await;
+        wait_for(&mut phone, "remote ring stopped", |event| match event {
+            NodeEvent::RemoteRing { device, on: false } if *device == target_id => Some(()),
+            _ => None,
+        })
+        .await;
+        assert_eq!(*target.platform.rings.lock().unwrap(), [true, false]);
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -838,6 +1449,41 @@ async fn ring_and_battery_flow_between_devices() {
     assert_eq!(stored.name, "Pixel 9 Pro", "rename is persisted");
     assert_eq!(stored.screen, renamed.screen, "screen geometry is persisted");
     let _ = pc_id;
+}
+
+/// The link test (#726) measures the round trip and both directions on the
+/// path in use, moves no more than its cap, and either side can run it again
+/// once the first is done; an unpaired or offline device can't be tested.
+#[tokio::test(flavor = "multi_thread")]
+async fn link_test_measures_round_trip_and_both_directions() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    let test = tokio::time::timeout(Duration::from_secs(30), pc.node.link_test(phone_id, false))
+        .await
+        .expect("a link test takes seconds")
+        .expect("link test runs");
+    assert_eq!(test.path, nectarlink_core::ConnectionPath::Lan);
+    assert!(test.samples > 0 && test.samples + test.lost <= 50, "{test:?}");
+    assert!(test.rtt_p50_ms > 0.0 && test.rtt_p50_ms <= test.rtt_p95_ms, "{test:?}");
+    assert_eq!(test.skipped, None, "{test:?}");
+    assert!(test.up_mbps.is_some_and(|m| m > 0.0), "{test:?}");
+    assert!(test.down_mbps.is_some_and(|m| m > 0.0), "{test:?}");
+
+    // The answering side is free again: the phone tests the PC too.
+    let back = tokio::time::timeout(Duration::from_secs(30), phone.node.link_test(pc_id, false))
+        .await
+        .expect("a link test takes seconds")
+        .expect("link test runs the other way");
+    assert_eq!(back.skipped, None, "{back:?}");
+
+    // Still connected afterwards: the test filled the link for a moment, nothing more.
+    with_timeout("ring", pc.node.ring(phone_id, true)).await.expect("ring after the test");
+
+    let stranger = nectarlink_core::DeviceId([7; 32]);
+    assert!(matches!(pc.node.link_test(stranger, false).await, Err(Error::Offline)));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -926,6 +1572,53 @@ async fn nearby_pairing_with_matching_codes() {
     assert_eq!(phone.node.paired_devices().unwrap().len(), 1);
 }
 
+/// The PC's pairing screen lists the phone too, and its Pair button starts
+/// the pairing from the PC's side. The phone takes it while its own pairing
+/// screen is open (the app makes it accept pairing then, as a PC does).
+#[tokio::test(flavor = "multi_thread")]
+async fn nearby_pairing_started_from_the_pc() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    // Both pairing screens are open: each device accepts pairing.
+    pc.node.pairing_start_qr().await.unwrap();
+    phone.node.pairing_start_qr().await.unwrap();
+    pc.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
+
+    let initiator = pc.node.clone();
+    let task = tokio::spawn(async move { initiator.pairing_start_nearby(phone_id).await });
+    let (pc_code, phone_code) = (sas_code(&mut pc).await, sas_code(&mut phone).await);
+    assert_eq!(pc_code, phone_code, "both screens show the same code");
+    pc.node.pairing_confirm(true).unwrap();
+    phone.node.pairing_confirm(true).unwrap();
+    with_timeout("nearby pairing from the PC", task).await.unwrap().expect("pairing succeeds");
+
+    wait_online(&mut pc, phone_id).await;
+    assert_eq!(phone.node.paired_devices().unwrap().len(), 1);
+    assert_eq!(phone.node.paired_devices().unwrap()[0].id, pc_id);
+}
+
+/// A device that isn't accepting pairing refuses one started from the other
+/// side: what the phone did before its pairing screen accepted pairing.
+#[tokio::test(flavor = "multi_thread")]
+async fn nearby_pairing_is_refused_by_a_device_not_accepting_it() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let phone = device("Pixel", DeviceKind::Phone).await;
+    let phone_id = phone.node.device_id();
+    pc.node.pairing_start_qr().await.unwrap();
+    pc.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
+    let result = with_timeout("refused pairing", pc.node.pairing_start_nearby(phone_id)).await;
+    assert!(result.is_err(), "the phone isn't accepting pairing");
+    assert!(phone.node.paired_devices().unwrap().is_empty());
+    // Said as "open its pairing screen", not as a network problem (#514).
+    wait_for(&mut pc, "not pairing", |e| match e {
+        NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::NotPairing)) => Some(()),
+        NodeEvent::Pairing(PairingEvent::Failed(other)) => panic!("failed as {other:?}"),
+        _ => None,
+    })
+    .await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn nearby_pairing_fails_if_either_user_declines() {
     let (mut pc, mut phone, _) = start_nearby_setup().await;
@@ -1002,6 +1695,7 @@ async fn unpairing_is_mirrored_on_the_other_device() {
     pair_qr(&mut pc, &mut phone).await;
     let pc_id = pc.node.device_id();
 
+    with_timeout("ring before unpair", phone.node.ring(pc_id, true)).await.unwrap();
     with_timeout("unpair", phone.node.unpair(pc_id)).await.unwrap();
     let phone_id = phone.node.device_id();
     wait_for(&mut pc, "device removed", |e| match e {
@@ -1009,9 +1703,104 @@ async fn unpairing_is_mirrored_on_the_other_device() {
         _ => None,
     })
     .await;
+    assert_eq!(*pc.platform.rings.lock().unwrap(), [true, false]);
     assert!(pc.node.paired_devices().unwrap().is_empty());
     assert!(phone.node.paired_devices().unwrap().is_empty());
     assert!(matches!(pc.node.ring(phone_id, true).await, Err(Error::NotPaired)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn qr_pairing_recovers_after_an_offline_unpair() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // The phone is offline when the PC forgets it, so it cannot receive pair.revoke.
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    with_timeout("offline unpair", pc.node.unpair(phone_id)).await.unwrap();
+    assert!(pc.node.paired_devices().unwrap().is_empty());
+
+    let TestDevice { node: old_node, dir, .. } = phone;
+    drop(old_node);
+    let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
+    assert_eq!(phone.node.device_id(), phone_id);
+    let stale = phone.node.paired_devices().unwrap();
+    assert_eq!(stale.len(), 1);
+    assert_eq!(stale[0].id, pc_id);
+
+    // Explicit pairing must work even with a stale pairing on the joining device.
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_peers = pc.node.paired_devices().unwrap();
+    let phone_peers = phone.node.paired_devices().unwrap();
+    assert_eq!(pc_peers.len(), 1);
+    assert_eq!(pc_peers[0].id, phone_id);
+    assert_eq!(phone_peers.len(), 1);
+    assert_eq!(phone_peers[0].id, pc_id);
+    with_timeout("ring after pairing again", pc.node.ring(phone_id, true)).await.unwrap();
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// Nearby pairing between two devices that were paired before (#404): once
+/// after a normal unpair, and once after an unpair the PC never heard about,
+/// so the PC still has the phone.
+#[tokio::test(flavor = "multi_thread")]
+async fn nearby_pairing_works_again_after_unpairing() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Unpaired from the phone while both are online: both forget.
+    with_timeout("unpair", phone.node.unpair(pc_id)).await.unwrap();
+    wait_for(&mut pc, "device removed", |e| match e {
+        NodeEvent::DeviceRemoved(id) if *id == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert!(pc.node.paired_devices().unwrap().is_empty());
+
+    nearby_pair(&mut pc, &mut phone).await;
+    with_timeout("ring after pairing again", pc.node.ring(phone_id, true)).await.unwrap();
+
+    // Unpaired on the phone while the PC is away: the PC keeps a stale pairing.
+    pc.node.shutdown().await;
+    let TestDevice { node: old_pc, dir, .. } = pc;
+    drop(old_pc);
+    with_timeout("offline unpair", phone.node.unpair(pc_id)).await.unwrap();
+    let mut pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
+    assert_eq!(pc.node.paired_devices().unwrap().len(), 1, "the PC still has the phone");
+
+    nearby_pair(&mut pc, &mut phone).await;
+    assert_eq!(pc.node.paired_devices().unwrap().len(), 1);
+    assert_eq!(phone.node.paired_devices().unwrap().len(), 1);
+    with_timeout("ring after the stale pairing", pc.node.ring(phone_id, true)).await.unwrap();
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// The PC shows its pairing screen, the phone picks it, both confirm.
+async fn nearby_pair(pc: &mut TestDevice, phone: &mut TestDevice) {
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.pairing_start_qr().await.unwrap();
+    phone.node.add_known_addrs(pc_id, &pc.node.direct_addrs().await);
+    let initiator = phone.node.clone();
+    let task = tokio::spawn(async move { initiator.pairing_start_nearby(pc_id).await });
+    let (phone_code, pc_code) = (sas_code(phone).await, sas_code(pc).await);
+    assert_eq!(phone_code, pc_code);
+    phone.node.pairing_confirm(true).unwrap();
+    pc.node.pairing_confirm(true).unwrap();
+    with_timeout("nearby pairing", task).await.unwrap().expect("pairing succeeds");
+    wait_online(phone, pc_id).await;
+    wait_online(pc, phone_id).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1023,6 +1812,7 @@ async fn reconnects_after_a_restart() {
 
     let old_ports: std::collections::BTreeSet<u16> =
         phone.node.direct_addrs().await.iter().map(SocketAddr::port).collect();
+    let first_session = pc.node.session_epoch(&phone_id).expect("connected through a session");
     // The phone restarts (app update, reboot...).
     phone.node.shutdown().await;
     wait_for(&mut pc, "peer offline", |e| match e {
@@ -1030,6 +1820,7 @@ async fn reconnects_after_a_restart() {
         _ => None,
     })
     .await;
+    assert_eq!(pc.node.session_epoch(&phone_id), None, "no session while it's offline");
 
     let ports = |addrs: Vec<SocketAddr>| {
         addrs.iter().map(SocketAddr::port).collect::<std::collections::BTreeSet<_>>()
@@ -1048,9 +1839,11 @@ async fn reconnects_after_a_restart() {
     assert_eq!(phone.node.device_id(), phone_id, "identity survives the restart");
     assert_eq!(phone.node.paired_devices().unwrap().len(), 1, "pairing survives the restart");
 
-    wait_online(&mut phone, pc_id).await;
+    wait_online_after_start(&mut phone, pc_id).await;
     wait_online(&mut pc, phone_id).await;
     with_timeout("ring after reconnect", pc.node.ring(phone_id, true)).await.expect("ring works again");
+    let second_session = pc.node.session_epoch(&phone_id).expect("connected again");
+    assert_ne!(second_session, first_session, "a new connection is a new session");
 }
 
 /// "Stop reconnecting" (GitHub #48): the device disconnects and stays
@@ -1079,9 +1872,37 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
     .await;
     assert!(!phone.node.paired_devices().unwrap()[0].reconnect);
     assert!(pc.node.paired_devices().unwrap()[0].reconnect, "only the phone stopped");
-    // The PC dials again with its backoff (1 s, then 2 s); the phone refuses.
+    // The phone refuses before the handshake, so the PC never shows it online
+    // for a moment on each try (and nothing waiting for "online" is fooled).
+    let never_online = |dev: &mut TestDevice, peer: nectarlink_core::DeviceId| {
+        while let Ok(event) = dev.events.try_recv() {
+            if let NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } = event {
+                assert_ne!(device, peer, "{} showed the refusing device online", dev.name);
+            }
+        }
+    };
+    // The PC dials again with its backoff (1 s, then 2 s), and the first dial
+    // turned away tells it why. What it saw before that is the session closing
+    // and any connection already under way when the switch went off (the two
+    // devices dial each other just after pairing): one the phone had greeted
+    // can still reach the PC.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.peer_diagnostics(&phone_id).declined_by_peer {
+        assert!(tokio::time::Instant::now() < deadline, "the PC never heard the phone turn it away");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    while pc.events.try_recv().is_ok() {}
+    // The phone refuses each dial from then on.
     tokio::time::sleep(Duration::from_secs(5)).await;
     assert!(offline(&pc) && offline(&phone), "still disconnected while the PC keeps dialing");
+    never_online(&mut pc, phone_id);
+    // The PC reached the phone each time: its Connection Doctor learns the
+    // phone turned it away, and doesn't count the dials as unreachable
+    // (which it would call AP isolation, #964).
+    let diag = pc.node.peer_diagnostics(&phone_id);
+    assert!(diag.declined_by_peer, "the PC knows the phone has reconnecting off: {diag:?}");
+    assert_eq!(diag.dial_failures, 0, "answered dials aren't unreachable ones");
+    assert!(!phone.node.peer_diagnostics(&pc_id).declined_by_peer, "the phone's own switch isn't a refusal");
 
     // Kept across a restart.
     phone.node.shutdown().await;
@@ -1091,13 +1912,73 @@ async fn stop_reconnecting_keeps_a_device_disconnected_until_turned_back_on() {
     assert!(!phone.node.paired_devices().unwrap()[0].reconnect, "the setting survives a restart");
     tokio::time::sleep(Duration::from_secs(4)).await;
     assert!(offline(&pc) && offline(&phone), "still disconnected after the restart");
+    never_online(&mut pc, phone_id);
 
     // Reconnect: it dials right away.
     phone.node.set_reconnect(pc_id, true).unwrap();
     wait_online(&mut phone, pc_id).await;
     wait_online(&mut pc, phone_id).await;
     assert!(phone.node.paired_devices().unwrap()[0].reconnect);
+    assert!(!pc.node.peer_diagnostics(&phone_id).declined_by_peer, "cleared once they connect");
     with_timeout("ring after reconnecting", pc.node.ring(phone_id, true)).await.expect("ring works again");
+}
+
+/// USB only is a switch on the phone: its open LAN session closes, the PC's
+/// dials are refused and never show it online, and turning it off lets the
+/// PC reconnect.
+#[tokio::test(flavor = "multi_thread")]
+async fn usb_only_closes_a_lan_session_refuses_new_ones_and_lets_the_pc_back_when_turned_off() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let offline = |dev: &TestDevice| {
+        dev.node.paired_devices().unwrap().iter().all(|d| !matches!(d.link, LinkState::Online { .. }))
+    };
+    let never_online = |dev: &mut TestDevice, peer: nectarlink_core::DeviceId| {
+        while let Ok(event) = dev.events.try_recv() {
+            if let NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } = event {
+                assert_ne!(device, peer, "{} showed the USB only phone online over the LAN", dev.name);
+            }
+        }
+    };
+
+    // The open session closes.
+    phone.node.set_usb_only(true);
+    assert!(phone.node.usb_only());
+    for (dev, peer) in [(&mut phone, pc_id), (&mut pc, phone_id)] {
+        wait_for(dev, "the LAN session closing", |e| match e {
+            NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == peer => Some(()),
+            _ => None,
+        })
+        .await;
+    }
+
+    // The PC dials again with its backoff (1 s, then 2 s); the phone refuses.
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert!(offline(&pc) && offline(&phone), "still disconnected while USB only is on");
+    never_online(&mut pc, phone_id);
+    never_online(&mut phone, pc_id);
+
+    // Off again: the PC gets back in.
+    phone.node.set_usb_only(false);
+    assert!(!phone.node.usb_only());
+    wait_online(&mut phone, pc_id).await;
+    wait_online(&mut pc, phone_id).await;
+    // Both sides dial once USB only is off, so the first session can be the
+    // duplicate that closes right after it comes up. The one that stays takes
+    // over without the link going offline, so no new "online" comes: try the
+    // ring again for a moment instead of waiting for one.
+    with_timeout("ring after USB only is off", async {
+        loop {
+            match pc.node.ring(phone_id, true).await {
+                Err(Error::Offline) => tokio::time::sleep(Duration::from_millis(200)).await,
+                result => break result,
+            }
+        }
+    })
+    .await
+    .expect("ring works again");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1136,12 +2017,125 @@ async fn a_phone_stopped_and_started_again_in_the_same_process_reconnects() {
         assert_eq!(phone.node.device_id(), phone_id, "round {round}: same identity");
         assert_eq!(phone.node.usb_port(), Some(usb_port), "round {round}: the USB port was let go");
 
-        wait_online(&mut phone, pc_id).await;
+        wait_online_after_start(&mut phone, pc_id).await;
         wait_online(&mut pc, phone_id).await;
         with_timeout("ring after starting again", pc.node.ring(phone_id, round % 2 == 0))
             .await
             .expect("connected again");
     }
+}
+
+/// Input and capture failures reach the viewer with their session and code.
+#[tokio::test(flavor = "multi_thread")]
+async fn mirror_notices_reach_the_viewer_on_both_platforms() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[nectarlink_core::MIRROR_CAPTURE, nectarlink_core::MIRROR_VIEW],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    with_timeout("notice", phone.node.mirror_notice(pc_id, 2, nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED))
+        .await
+        .unwrap();
+    let (device, session, code) = wait_for(&mut pc, "the notice", |e| match e {
+        NodeEvent::MirrorNotice { device, session, code } => Some((*device, *session, code.clone())),
+        _ => None,
+    })
+    .await;
+    assert_eq!((device, session, code.as_str()), (phone_id, 2, nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED));
+
+    with_timeout(
+        "PC capture failure",
+        pc.node.mirror_notice(
+            phone_id,
+            nectarlink_core::MIRROR_SCREEN,
+            nectarlink_core::MIRROR_NOTICE_PC_CAPTURE_FAILED,
+        ),
+    )
+    .await
+    .unwrap();
+    let (device, session, code) = wait_for(&mut phone, "the notice", |e| match e {
+        NodeEvent::MirrorNotice { device, session, code } => Some((*device, *session, code.clone())),
+        _ => None,
+    })
+    .await;
+    assert_eq!(
+        (device, session, code.as_str()),
+        (pc_id, nectarlink_core::MIRROR_SCREEN, nectarlink_core::MIRROR_NOTICE_PC_CAPTURE_FAILED)
+    );
+}
+
+/// Each packet is reported back to the sender, and well past what a device
+/// from before reports reads (64 bytes): the stream carries on.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_video_stream_outlasts_its_reports() {
+    use nectarlink_core::{MirrorSend, PacketKind};
+
+    let pc_offers = [nectarlink_core::MIRROR_VIEW];
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &pc_offers).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let options = nectarlink_core::MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio: false,
+        session: 0,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+    };
+    with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
+    let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 1280,
+        height: 720,
+        session: 0,
+        display: None,
+    };
+    let sender = stream.clone();
+    tokio::task::spawn_blocking(move || {
+        assert_eq!(sender.send(PacketKind::Config, 0, config.to_cbor()), MirrorSend::Queued);
+        assert_eq!(sender.send(PacketKind::Keyframe, 0, vec![0; 2_000]), MirrorSend::Queued);
+    })
+    .await
+    .unwrap();
+    wait_for(&mut pc, "showing", |e| matches!(e, NodeEvent::Mirroring { on: true, .. }).then_some(())).await;
+
+    let screen = pc.platform.screen.clone();
+    let packets = 300u64;
+    let sender = stream.clone();
+    tokio::task::spawn_blocking(move || {
+        for time in 1..=packets {
+            while sender.send(PacketKind::Frame, time, vec![0; 500]) != MirrorSend::Queued {
+                assert!(!sender.is_closed(), "the stream ended at {time}");
+                sender.send(PacketKind::Keyframe, time, vec![0; 500]);
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    })
+    .await
+    .unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let last = format!("frame {packets} 500");
+    while !screen.got.lock().unwrap().contains(&last) && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(screen.got.lock().unwrap().contains(&last), "the last frame arrives");
+    assert!(!stream.is_closed());
+    assert_eq!(stream.link_rate(), None, "a clear link never makes it wait");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1209,8 +2203,20 @@ async fn capabilities_follow_power_and_toggles() {
     let elevated =
         Upgrade { action: UpgradeAction::RaisePower(PowerLevel::Elevated), effort: Effort::Minutes(2) };
     assert_eq!(matrix.state("clipboard.auto_phone_to_pc"), Some(FeatureState::Locked { upgrade: elevated }));
-    // Both devices compute the same matrix for the pair.
-    assert_eq!(phone.node.capabilities(pc_id).unwrap().features, matrix.features);
+    // Both devices compute the same matrix for the pair, except that what the
+    // phone has to allow for this PC is the phone's own switch on the phone.
+    // Whether the PC has heard what the phone allows yet is a race here.
+    let as_on_phone = |state: FeatureState| match state {
+        FeatureState::Locked { upgrade: Upgrade { action: UpgradeAction::AllowOnPhone(toggle), effort } } => {
+            FeatureState::Locked {
+                upgrade: Upgrade { action: UpgradeAction::EnableDeviceToggle(toggle), effort },
+            }
+        }
+        other => other,
+    };
+    let from_pc: std::collections::BTreeMap<_, _> =
+        matrix.features.iter().map(|(feature, state)| (*feature, as_on_phone(*state))).collect();
+    assert_eq!(phone.node.capabilities(pc_id).unwrap().features, from_pc);
 
     // The phone is raised to Elevated and now offers automatic clipboard.
     phone.node.update_power(PowerLevel::Elevated, vec!["clip.read.auto".into(), "clip.write".into()]).await;
@@ -1333,6 +2339,229 @@ async fn notifications_mirror_to_the_pc_and_actions_reach_the_phone() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_held_pc_gets_no_notifications_and_catches_up_afterwards() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    grant_notification_access(&phone).await;
+    phone.node.notifications_reset(vec![note("a", "com.chat", "Sam", false)]).await;
+    wait_for(&mut pc, "first snapshot", |e| match e {
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id && items.len() == 1 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    pc.node.hold_notifications(true).await;
+    // A round trip after the hold, so the phone has it before posting.
+    with_timeout("ping", pc.node.run_notification_action(phone_id, "a".into(), "1".into(), None)).await.ok();
+    phone.node.notification_posted(note("b", "com.chat", "Alex", false)).await;
+    phone
+        .node
+        .notifications_reset(vec![note("a", "com.chat", "Sam", false), note("b", "com.chat", "Alex", false)])
+        .await;
+
+    pc.node.hold_notifications(false).await;
+    // Lists from before the hold may still be waiting here (they repeat), so wait for
+    // the one with both. Nothing posted while held got through ahead of it.
+    wait_for(&mut pc, "catch-up", |e| match e {
+        NodeEvent::NotificationPosted { device, .. } if *device == phone_id => {
+            panic!("a notification came through while held")
+        }
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id && items.len() == 2 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_clears_a_notification_the_pc_forwarded() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    // The phone shows the PC's notifications.
+    phone.node.update_power(PowerLevel::Basic, vec!["notify.show".into()]).await;
+    with_timeout("phone shows notifications", async {
+        while !pc.node.peer_offers(phone_id, "notify.show") {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await;
+    // The PC forwards its own notification; it offers no notification actions.
+    pc.node.notification_posted(note("pc:win:1:1", "pc.windows", "Rule ran", false)).await;
+    wait_for(&mut phone, "the PC's notification", |e| match e {
+        NodeEvent::NotificationPosted { device, notification } if *device == pc_id => {
+            (notification.key == "pc:win:1:1").then_some(())
+        }
+        NodeEvent::NotificationsReset { device, items } if *device == pc_id => {
+            items.iter().any(|n| n.key == "pc:win:1:1").then_some(())
+        }
+        _ => None,
+    })
+    .await;
+    // Cleared on the phone: the PC hears of it, so it can take it out of its list.
+    with_timeout("dismiss", phone.node.dismiss_notification(pc_id, "pc:win:1:1".into()))
+        .await
+        .expect("a dismiss needs no notify.reply");
+    assert_eq!(*pc.platform.dismissed.lock().unwrap(), vec!["pc:win:1:1".to_owned()]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn apps_hidden_on_the_pc_keep_their_notifications_on_the_phone() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    grant_notification_access(&phone).await;
+    phone
+        .node
+        .notifications_reset(vec![note("a", "com.chat", "Sam", false), note("b", "com.secret", "Pin", false)])
+        .await;
+    wait_for(&mut pc, "both", |e| match e {
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id && items.len() == 2 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    // Hidden on the PC: the phone sends that app's notifications no more, and
+    // the PC's list loses the one it had.
+    pc.node.set_hidden_notification_apps(vec!["com.secret".into()]).await;
+    wait_for(&mut pc, "without the hidden app", |e| match e {
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id && items.len() == 1 => {
+            assert_eq!(items[0].app, "com.chat");
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    phone.node.notification_posted(note("c", "com.secret", "Code", false)).await;
+    phone.node.notification_removed("b".into()).await;
+    phone.node.notification_posted(note("d", "com.chat", "Alex", false)).await;
+    wait_for(&mut pc, "the shown app's post", |e| match e {
+        NodeEvent::NotificationPosted { device, notification } if *device == phone_id => {
+            assert_ne!(notification.app, "com.secret", "a hidden app's notification left the phone");
+            (notification.key == "d").then_some(())
+        }
+        // A key names its app: a hidden app's removal stays on the phone too.
+        NodeEvent::NotificationRemoved { device, key } if *device == phone_id => {
+            assert_ne!(key, "b", "a hidden app's removal left the phone");
+            None
+        }
+        _ => None,
+    })
+    .await;
+
+    // Kept by the phone across a restart: nothing of the hidden app goes over
+    // when it reconnects and sends what it shows.
+    phone.node.shutdown().await;
+    let TestDevice { node: old_node, dir, .. } = phone;
+    drop(old_node);
+    let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
+    grant_notification_access(&phone).await;
+    wait_online_after_start(&mut phone, pc.node.device_id()).await;
+    phone
+        .node
+        .notifications_reset(vec![
+            note("e", "com.secret", "Code", false),
+            note("f", "com.chat", "Kim", false),
+        ])
+        .await;
+    wait_for(&mut pc, "after the restart", |e| match e {
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id => {
+            assert!(
+                items.iter().all(|n| n.app != "com.secret"),
+                "a hidden app's notification left the phone"
+            );
+            items.iter().any(|n| n.key == "f").then_some(())
+        }
+        NodeEvent::NotificationPosted { device, notification } if *device == phone_id => {
+            assert_ne!(notification.app, "com.secret", "a hidden app's notification left the phone");
+            None
+        }
+        _ => None,
+    })
+    .await;
+
+    // Shown again: its notifications come back.
+    pc.node.set_hidden_notification_apps(Vec::new()).await;
+    wait_for(&mut pc, "the app shown again", |e| match e {
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id => {
+            items.iter().any(|n| n.key == "e").then_some(())
+        }
+        _ => None,
+    })
+    .await;
+}
+
+fn chat_notes(dev: &TestDevice, peer: nectarlink_core::DeviceId) -> Vec<(bool, String)> {
+    let page = dev
+        .node
+        .timeline_page(&nectarlink_core::TimelineQuery {
+            kind: Some(nectarlink_core::TimelineKind::Message),
+            device: Some(peer),
+            ..nectarlink_core::TimelineQuery::default()
+        })
+        .unwrap();
+    page.entries.into_iter().map(|e| (e.incoming, e.detail)).collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_chat_between_two_devices_sends_edits_and_deletes_notes() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    let id = with_timeout("send", phone.node.send_chat(pc_id, "on my way".into())).await.expect("sent");
+    let received = wait_for(&mut pc, "the note", |e| match e {
+        NodeEvent::ChatReceived { device, id, text } if *device == phone_id => {
+            Some((id.clone(), text.clone()))
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(received, (id.clone(), "on my way".to_owned()));
+    assert_eq!(chat_notes(&pc, phone_id), vec![(true, "on my way".to_owned())]);
+    assert_eq!(chat_notes(&phone, pc_id), vec![(false, "on my way".to_owned())]);
+
+    // Its writer changes it; the other device can't.
+    let not_mine =
+        with_timeout("edit someone else's", pc.node.edit_chat(phone_id, id.clone(), "hacked".into())).await;
+    assert!(matches!(not_mine, Err(Error::NotFound)), "{not_mine:?}");
+    with_timeout("edit", phone.node.edit_chat(pc_id, id.clone(), "on my way, 5 min".into()))
+        .await
+        .expect("edited");
+    with_timeout("edit arrives", async {
+        while chat_notes(&pc, phone_id) != vec![(true, "on my way, 5 min".to_owned())] {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await;
+
+    // Either deletes it, on both.
+    with_timeout("delete", pc.node.delete_chat(phone_id, id.clone())).await.expect("deleted");
+    assert!(chat_notes(&pc, phone_id).is_empty());
+    with_timeout("delete arrives", async {
+        while !chat_notes(&phone, pc_id).is_empty() {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await;
+    let gone = with_timeout("gone", phone.node.delete_chat(pc_id, id)).await;
+    assert!(matches!(gone, Err(Error::NotFound)), "{gone:?}");
+
+    let empty = with_timeout("empty", phone.node.send_chat(pc_id, "  ".into())).await;
+    assert!(matches!(empty, Err(Error::Protocol(_))), "{empty:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn notification_toggles_are_honored_on_both_devices() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
@@ -1430,6 +2659,15 @@ async fn clipboard_text_goes_both_ways_with_consent() {
         Some(&("Plain survives".to_owned(), Some("<i>Plain</i> survives".to_owned()), None)),
     );
 
+    // The phone stops taking the PC's clipboard but still shares its own (#453).
+    phone.node.set_device_toggle(pc_id, "clipboard_receive", false).unwrap();
+    let refused = with_timeout("not accepted", pc.node.send_clipboard(phone_id, "not taken".into())).await;
+    assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+    assert_eq!(phone.platform.clipboard.lock().unwrap().len(), 3, "nothing new on the phone");
+    with_timeout("still shares", phone.node.send_clipboard(pc_id, "still goes".into())).await.expect("sent");
+    assert_eq!(pc.platform.clipboard.lock().unwrap().last().map(String::as_str), Some("still goes"));
+    phone.node.set_device_toggle(pc_id, "clipboard_receive", true).unwrap();
+
     // The receiver turned the clipboard off for the sender.
     phone.node.set_device_toggle(pc_id, "clipboard", false).unwrap();
     let denied = with_timeout("denied", pc.node.send_clipboard(phone_id, "nope".into())).await;
@@ -1441,6 +2679,44 @@ async fn clipboard_text_goes_both_ways_with_consent() {
 
     let huge = "x".repeat(nectarlink_core::CLIP_MAX_BYTES + 1);
     assert!(matches!(pc.node.send_clipboard(phone_id, huge).await, Err(Error::TooLarge)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_password_arrives_marked_private_and_leaves_no_record() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    phone.node.set_device_toggle(pc_id, "clipboard", true).unwrap();
+    pc.node.set_device_toggle(phone_id, "clipboard", true).unwrap();
+    with_timeout("send", phone.node.send_clipboard_private(pc_id, "hunter2".into())).await.expect("sent");
+
+    assert_eq!(pc.platform.clipboard_private.lock().unwrap().as_slice(), ["hunter2"]);
+    assert!(pc.platform.clipboard.lock().unwrap().is_empty(), "not the normal clipboard call");
+    assert!(pc.node.clipboard_history(None).is_empty(), "nothing in the PC's history");
+    assert!(phone.node.clipboard_history(None).is_empty(), "nothing in the phone's history");
+
+    // It doesn't stay: the receiver is told to take it off the clipboard.
+    let cleared = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if !pc.platform.clipboard_cleared.lock().unwrap().is_empty() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await;
+    assert!(cleared.is_ok(), "the password was left on the clipboard");
+    assert_eq!(pc.platform.clipboard_cleared.lock().unwrap().as_slice(), ["hunter2"]);
+    assert!(phone.platform.clipboard_cleared.lock().unwrap().is_empty(), "only the receiver clears");
+
+    // Never queued for later.
+    let stranger = pc.node.device_id();
+    pc.node.shutdown().await;
+    let later = with_timeout("offline", phone.node.send_clipboard_private(stranger, "hunter2".into())).await;
+    assert!(later.is_err(), "{later:?}");
+    assert!(phone.node.send_queue(None).unwrap().is_empty(), "nothing left in the queue");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1465,9 +2741,12 @@ async fn clipboard_images_go_both_ways_with_consent() {
     })
     .await;
     let photo = data(40_000, 4);
-    with_timeout("phone to pc", phone.node.send_clipboard_image(pc_id, "image/jpeg".into(), photo.clone()))
-        .await
-        .expect("sent");
+    with_timeout(
+        "phone to pc",
+        phone.node.send_clipboard_image_live(pc_id, "image/jpeg".into(), photo.clone()),
+    )
+    .await
+    .expect("sent");
     assert_eq!(*pc.platform.images.lock().unwrap(), [("image/jpeg".to_owned(), photo)]);
 
     // Only PNG and JPEG, and not too large.
@@ -1491,6 +2770,15 @@ async fn clipboard_images_go_both_ways_with_consent() {
     with_timeout("still connected", pc.node.send_clipboard(phone_id, "x".into()))
         .await
         .expect_err("still off");
+
+    pc.node.shutdown().await;
+    wait_for(&mut phone, "PC offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert!(phone.node.send_clipboard_image_live(pc_id, "image/png".into(), data(100, 3)).await.is_err());
+    assert!(phone.node.send_queue(Some(pc_id)).unwrap().is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1642,7 +2930,8 @@ async fn media_is_shared_and_controlled_with_consent() {
     // The PC turns media off for the phone: it's cleared there at once,
     // and the phone stops taking its commands only if the phone turns it off.
     pc.node.set_device_toggle(phone_id, "media", false).unwrap();
-    assert!(wait_for(&mut pc, "cleared", media_of(phone_id)).await.is_empty());
+    // (A state the phone sent just before may still arrive first.)
+    wait_for(&mut pc, "cleared", |e| media_of(phone_id)(e).filter(Vec::is_empty)).await;
     let off = pc.node.media_command(phone_id, "com.music".into(), MediaAction::Play, None).await;
     assert!(matches!(off, Err(Error::Denied)), "{off:?}");
     // On again: the PC asks for what plays now.
@@ -1679,6 +2968,57 @@ async fn media_is_shared_and_controlled_with_consent() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn pc_playback_reaches_both_phones_with_large_artwork() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut first = device("Pixel", DeviceKind::Phone).await;
+    let mut second = device("Tablet", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut first).await;
+    let pc_id = pc.node.device_id();
+
+    let players = (0..4)
+        .map(|i| {
+            let mut p = player(
+                &format!("player-{i}"),
+                &format!("Video {i}"),
+                Some((&format!("art-{i}"), vec![i; 256 * 1024])),
+            );
+            p.playing = i == 3;
+            p
+        })
+        .collect::<Vec<_>>();
+    pc.node.media_changed(players.clone()).await;
+    let state = wait_for(&mut first, "first phone sees video", media_of(pc_id)).await;
+    assert_eq!(state.len(), 4);
+    assert!(state[3].playing && state[3].art.is_some());
+
+    // The second phone joins after playback started. Use a separate event
+    // subscription so waiting for pairing can't consume its first snapshot.
+    let mut events = second.node.events();
+    pair_qr(&mut pc, &mut second).await;
+    let state = with_timeout("second phone sees the already playing video", async {
+        loop {
+            if let Some(players) = media_of(pc_id)(&events.recv().await.unwrap()) {
+                break players;
+            }
+        }
+    })
+    .await;
+    assert_eq!(state.len(), 4);
+    assert!(state[3].playing && state[3].art.is_some());
+
+    let mut paused = players;
+    paused[3].playing = false;
+    pc.node.media_changed(paused).await;
+    for phone in [&mut first, &mut second] {
+        let state = wait_for(phone, "phone sees the pause", |event| {
+            media_of(pc_id)(event).filter(|players| players.len() == 4 && !players[3].playing)
+        })
+        .await;
+        assert_eq!(state[3].title.as_deref(), Some("Video 3"));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn phones_lock_pcs_and_links_open_on_either_side() {
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &["pc.power"]).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
@@ -1687,9 +3027,42 @@ async fn phones_lock_pcs_and_links_open_on_either_side() {
 
     with_timeout("lock", phone.node.pc_power(pc_id, PowerAction::Lock)).await.expect("locked");
     with_timeout("sleep", phone.node.pc_power(pc_id, PowerAction::Sleep)).await.expect("asleep");
-    // The PC answers first and acts a moment later.
+    // A PC that can't hibernate (turned off there), or doesn't offer shutting
+    // down (a Mac), isn't asked to.
+    let refused = phone.node.pc_power(pc_id, PowerAction::Hibernate).await;
+    assert!(matches!(refused, Err(Error::Unsupported)), "{refused:?}");
+    let refused = phone.node.pc_power(pc_id, PowerAction::Shutdown).await;
+    assert!(matches!(refused, Err(Error::Unsupported)), "{refused:?}");
+    let refused = phone.node.pc_power(pc_id, PowerAction::Restart).await;
+    assert!(matches!(refused, Err(Error::Unsupported)), "{refused:?}");
+    pc.node
+        .update_power(
+            PowerLevel::Basic,
+            vec![
+                "pc.power".into(),
+                nectarlink_core::PC_HIBERNATE.into(),
+                nectarlink_core::PC_SHUTDOWN.into(),
+                nectarlink_core::PC_RESTART.into(),
+            ],
+        )
+        .await;
+    for action in [PowerAction::Hibernate, PowerAction::Shutdown, PowerAction::Restart] {
+        let deadline = tokio::time::Instant::now() + WAIT;
+        loop {
+            match phone.node.pc_power(pc_id, action).await {
+                Ok(()) => break,
+                Err(Error::Unsupported) if tokio::time::Instant::now() < deadline => {
+                    tokio::time::sleep(Duration::from_millis(50)).await
+                }
+                Err(e) => panic!("didn't {}: {e}", action.as_str()),
+            }
+        }
+    }
+    // The PC answers first and acts a moment later, so test the actions in any order.
     tokio::time::sleep(Duration::from_millis(800)).await;
-    assert_eq!(*pc.platform.power.lock().unwrap(), [PowerAction::Lock, PowerAction::Sleep]);
+    let mut done: Vec<_> = pc.platform.power.lock().unwrap().iter().map(|a| a.as_str()).collect();
+    done.sort_unstable();
+    assert_eq!(done, ["hibernate", "lock", "restart", "shutdown", "sleep"]);
 
     // A phone doesn't lock or sleep on request.
     let phone_power = pc.node.pc_power(phone_id, PowerAction::Lock).await;
@@ -1708,6 +3081,70 @@ async fn phones_lock_pcs_and_links_open_on_either_side() {
     let script = pc.node.open_link(phone_id, "javascript:alert(1)".into()).await;
     assert!(script.is_err());
     assert_eq!(phone.platform.links.lock().unwrap().len(), 1);
+
+    // The PC's user turned links off for the phone: nothing opens, and the phone hears why.
+    pc.node.set_device_toggle(phone_id, "links", false).unwrap();
+    let refused = with_timeout("refused", phone.node.open_link(pc_id, "https://example.com/b".into())).await;
+    assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+    assert_eq!(*pc.platform.links.lock().unwrap(), ["https://example.com/a"]);
+    // Each side decides for itself: the phone still opens what the PC sends.
+    with_timeout("to phone", pc.node.open_link(phone_id, "https://example.org/c".into()))
+        .await
+        .expect("opened");
+    assert_eq!(phone.platform.links.lock().unwrap().len(), 2);
+    pc.node.set_device_toggle(phone_id, "links", true).unwrap();
+    with_timeout("on again", phone.node.open_link(pc_id, "https://example.com/d".into()))
+        .await
+        .expect("opened");
+    assert_eq!(pc.platform.links.lock().unwrap().len(), 2);
+}
+
+/// Two PCs open links on each other (#731): `pc.links` follows what the
+/// other PC offers, and each PC's own `links` switch for the other decides
+/// what opens there.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_pcs_open_links_on_each_other() {
+    let mut desktop = device("Desktop", DeviceKind::Desktop).await;
+    let mut laptop = device("Laptop", DeviceKind::Laptop).await;
+    pair_qr(&mut desktop, &mut laptop).await;
+    let (desktop_id, laptop_id) = (desktop.node.device_id(), laptop.node.device_id());
+
+    for (node, peer) in [(&desktop.node, laptop_id), (&laptop.node, desktop_id)] {
+        let matrix = node.capabilities(peer).unwrap();
+        assert_eq!(matrix.state("pc.links"), Some(FeatureState::Available));
+        // The phone's own links feature doesn't apply between PCs.
+        assert!(matches!(matrix.state("device.links_to_phone"), Some(FeatureState::Unsupported { .. })));
+    }
+
+    with_timeout("to laptop", desktop.node.open_link(laptop_id, "https://example.com/a".into()))
+        .await
+        .expect("opened");
+    with_timeout("to desktop", laptop.node.open_link(desktop_id, "geo:51.5072,-0.1276".into()))
+        .await
+        .expect("opened");
+    assert_eq!(*laptop.platform.links.lock().unwrap(), ["https://example.com/a"]);
+    assert_eq!(*desktop.platform.links.lock().unwrap(), ["geo:51.5072,-0.1276"]);
+    let script = desktop.node.open_link(laptop_id, "javascript:alert(1)".into()).await;
+    assert!(script.is_err());
+    assert_eq!(laptop.platform.links.lock().unwrap().len(), 1);
+
+    // The laptop's user turned links off for the desktop: nothing opens
+    // there, and the desktop hears why. The laptop still sends its own.
+    laptop.node.set_device_toggle(desktop_id, "links", false).unwrap();
+    let refused =
+        with_timeout("refused", desktop.node.open_link(laptop_id, "https://example.com/b".into())).await;
+    assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+    assert_eq!(laptop.platform.links.lock().unwrap().len(), 1);
+    with_timeout("to desktop", laptop.node.open_link(desktop_id, "https://example.org/c".into()))
+        .await
+        .expect("opened");
+    assert_eq!(desktop.platform.links.lock().unwrap().len(), 2);
+
+    laptop.node.set_device_toggle(desktop_id, "links", true).unwrap();
+    with_timeout("on again", desktop.node.open_link(laptop_id, "https://example.com/d".into()))
+        .await
+        .expect("opened");
+    assert_eq!(*laptop.platform.links.lock().unwrap(), ["https://example.com/a", "https://example.com/d"]);
 }
 
 /// Deterministic, incompressible-looking test data.
@@ -1828,6 +3265,49 @@ async fn folders_arrive_with_their_layout() {
     );
 }
 
+/// The phone's sound volume on the PC (#577) goes both ways: the PC's slider
+/// to the phone, the phone's volume keys to the PC. Only between devices that
+/// both offer it.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_phone_sound_volume_is_shared_both_ways() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VOLUME]).await;
+    let mut old_phone = device_with("Old phone", DeviceKind::Phone, &[nectarlink_core::MIRROR_SOUND]).await;
+    pair_qr(&mut pc, &mut old_phone).await;
+    let old_id = old_phone.node.device_id();
+    let refused = pc.node.mirror_volume(old_id, 50).await;
+    assert!(matches!(refused, Err(Error::Unsupported)), "{refused:?}");
+
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[nectarlink_core::MIRROR_SOUND, nectarlink_core::MIRROR_VOLUME],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    // Until each side has the other's capabilities.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while pc.node.mirror_volume(phone_id, 70).await.is_err()
+        || phone.node.mirror_volume(pc_id, 40).await.is_err()
+    {
+        assert!(tokio::time::Instant::now() < deadline, "capabilities never arrived");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(phone.node.mirror_volume(pc_id, 101).await.is_err(), "over 100 is never sent");
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !(pc.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "volume 40")
+        && phone.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "volume 70"))
+    {
+        assert!(tokio::time::Instant::now() < deadline, "the volume never arrived");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(!pc.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "volume 101"));
+
+    // Mirroring off for the PC: the phone keeps its keys to itself.
+    phone.node.set_device_toggle(pc_id, "mirroring", false).unwrap();
+    assert!(matches!(phone.node.mirror_volume(pc_id, 30).await, Err(Error::Denied)));
+}
+
 /// The phone's sound on its own (#94): the PC asks for the sound alone, the
 /// phone gets that request, and its sound stream plays without any video. A
 /// phone that doesn't offer it is never asked to share its screen instead.
@@ -1845,6 +3325,10 @@ async fn the_phone_sound_plays_on_the_pc_without_its_screen() {
         screen_off: false,
         watch: None,
         sound_only: true,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
     };
 
     // An older phone: no mirror.sound, so the request is refused, not
@@ -1959,14 +3443,23 @@ async fn the_phone_screen_streams_to_the_pc() {
         screen_off: false,
         watch: None,
         sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, options)).await.unwrap();
     assert_eq!(*phone.platform.mirror_asks.lock().unwrap(), ["start 1920 with sound"]);
 
     // The user agreed: the phone streams.
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config =
-        nectarlink_core::MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 1080,
+        height: 2400,
+        session: 0,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [
@@ -2011,14 +3504,28 @@ async fn the_phone_screen_streams_to_the_pc() {
 
     pc.node.mirror_keyframe(phone_id, 0).await;
     pc.node.mirror_power(phone_id, true, true).await.unwrap();
+    // Muted on the PC, the sound goes back to the phone.
+    pc.node.mirror_sound(phone_id, false).await.unwrap();
     // The PC's mouse on the phone's screen; nonsense never leaves the PC.
     use nectarlink_core::{MirrorInput, TouchAction};
     pc.node
-        .mirror_input(phone_id, 0, MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.25 })
+        .mirror_input(
+            phone_id,
+            0,
+            MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.25, pointer: 0 },
+        )
         .await
         .unwrap();
     pc.node.mirror_input(phone_id, 0, MirrorInput::Key { key: "back".into() }).await.unwrap();
+    pc.node.mirror_input(phone_id, 0, MirrorInput::Key { key: "lock".into() }).await.unwrap();
     assert!(pc.node.mirror_input(phone_id, 0, MirrorInput::Key { key: "power".into() }).await.is_err());
+    // A second finger goes only to a phone that holds several at once (#739);
+    // this one doesn't say it does, so it never hears of one.
+    let second = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5, pointer: 1 };
+    assert!(matches!(
+        pc.node.mirror_input(phone_id, 0, second).await,
+        Err(nectarlink_core::Error::Unsupported)
+    ));
     // The PC stops watching: the phone hears it, and its stream closes.
     pc.node.mirror_stop(phone_id, 0).await;
     wait_for(&mut pc, "stopped", |e| matches!(e, NodeEvent::Mirroring { on: false, .. }).then_some(())).await;
@@ -2045,7 +3552,15 @@ async fn the_phone_screen_streams_to_the_pc() {
     }
     assert!(sound.is_closed(), "and its sound stream");
     // The phone records the stop after the streams close; under load that can lag a little.
-    let wanted = ["keyframe 0", "power awake=true off=true", "Touch(Down) on 0", "Key(back) on 0", "stop 0"];
+    let wanted = [
+        "keyframe 0",
+        "power awake=true off=true",
+        "sound on=false",
+        "Touch(Down) on 0",
+        "Key(back) on 0",
+        "Key(lock) on 0",
+        "stop 0",
+    ];
     let deadline = tokio::time::Instant::now() + WAIT;
     let asks = loop {
         let asks = phone.platform.mirror_asks.lock().unwrap().clone();
@@ -2062,6 +3577,231 @@ async fn the_phone_screen_streams_to_the_pc() {
     assert_eq!(shown, ["sink 0", "sink 0"], "the screen and its sound");
 }
 
+/// One PC's mouse and keyboard on another (D432): the other PC takes them
+/// only with remote input on for it, asking once while it's off.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pcs_mouse_goes_over_to_another_pc_with_remote_input_on() {
+    use nectarlink_core::{PointerEdge, PointerMove};
+    let mut left = device_with("Laptop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut right = device_with(
+        "Desktop",
+        DeviceKind::Desktop,
+        &[nectarlink_core::MIRROR_VIEW, nectarlink_core::MIRROR_POINTER, nectarlink_core::INPUT_INJECT],
+    )
+    .await;
+    pair_qr(&mut left, &mut right).await;
+    let (left_id, right_id) = (left.node.device_id(), right.node.device_id());
+
+    // Remote input is off for the laptop: refused, and the desktop asks once.
+    assert!(matches!(left.node.pointer_enter(right_id, PointerEdge::Left, 0.5).await, Err(Error::Denied)));
+    wait_for(&mut right, "the remote input prompt", |e| match e {
+        NodeEvent::RemoteInputRequested { device } if *device == left_id => Some(()),
+        _ => None,
+    })
+    .await;
+    // A move sent anyway lands while it's still off, and goes nowhere.
+    let _ = left.node.pointer_move(right_id, PointerMove { dx: 5, dy: 0, buttons: 0, wheel: 0 }).await;
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(right.platform.mirror_asks.lock().unwrap().is_empty());
+
+    right.node.set_device_toggle(left_id, "remote_input", true).unwrap();
+    let screen = left.node.pointer_enter(right_id, PointerEdge::Left, 0.25).await.unwrap();
+    assert_eq!((screen.width, screen.height), (1080, 2400));
+    left.node.pointer_move(right_id, PointerMove { dx: 7, dy: 3, buttons: 1, wheel: 0 }).await.unwrap();
+    let at = left.node.pointer_where(right_id).await.unwrap();
+    assert_eq!((at.x, at.y), (0.0, 600.0));
+    left.node.pointer_leave(right_id).await.unwrap();
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let asks = loop {
+        let asks = right.platform.mirror_asks.lock().unwrap().clone();
+        if asks.iter().any(|a| a == "pointer out") || tokio::time::Instant::now() >= deadline {
+            break asks;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    };
+    assert_eq!(asks, ["pointer in Left 0.25", "pointer 7,3 b1 w0", "pointer out"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pcs_mouse_goes_over_to_a_phone_that_takes_it() {
+    use nectarlink_core::{PointerEdge, PointerMove};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    // A phone that doesn't offer it (no Elevated) is never asked.
+    assert!(matches!(pc.node.pointer_enter(phone_id, PointerEdge::Left, 0.5).await, Err(Error::Unsupported)));
+    // With Elevated a phone also takes another phone's touchpad (#651): that
+    // must not make it treat the PC's mouse as one PC driving another (#895).
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_POINTER.into(),
+                nectarlink_core::INPUT_INJECT.into(),
+            ],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let screen = loop {
+        match pc.node.pointer_enter(phone_id, PointerEdge::Left, 0.25).await {
+            Ok(screen) => break screen,
+            Err(_) if tokio::time::Instant::now() < deadline => {
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await
+            }
+            Err(e) => panic!("the mouse didn't go over: {e}"),
+        }
+    };
+    assert_eq!((screen.width, screen.height, screen.scale), (1080, 2400, 2.0));
+    assert!(matches!(pc.node.pointer_enter(phone_id, PointerEdge::Left, 2.0).await, Err(Error::Protocol(_))));
+
+    pc.node.pointer_move(phone_id, PointerMove { dx: 10, dy: -4, buttons: 0, wheel: 0 }).await.unwrap();
+    pc.node.pointer_move(phone_id, PointerMove { dx: 0, dy: 0, buttons: 1, wheel: 0 }).await.unwrap();
+    pc.node.pointer_move(phone_id, PointerMove { dx: 0, dy: 0, buttons: 0, wheel: -1 }).await.unwrap();
+    assert!(matches!(
+        pc.node.pointer_move(phone_id, PointerMove { dx: 0, dy: 0, buttons: 9, wheel: 0 }).await,
+        Err(Error::Protocol(_))
+    ));
+    let at = pc.node.pointer_where(phone_id).await.unwrap();
+    assert_eq!((at.x, at.y), (0.0, 600.0));
+    pc.node.pointer_leave(phone_id).await.unwrap();
+
+    let wanted = [
+        "pointer in Left 0.25",
+        "pointer 10,-4 b0 w0",
+        "pointer 0,0 b1 w0",
+        "pointer 0,0 b0 w-1",
+        "pointer out",
+    ];
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let asks = loop {
+        let asks: Vec<String> = phone
+            .platform
+            .mirror_asks
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|a| a.starts_with("pointer"))
+            .cloned()
+            .collect();
+        if asks.len() >= wanted.len() || tokio::time::Instant::now() >= deadline {
+            break asks;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    };
+    assert_eq!(asks, wanted, "in order, and nothing invalid got through");
+
+    // Mirroring turned off for this PC on the phone: the mouse can't come over.
+    phone.node.set_device_toggle(pc.node.device_id(), "mirroring", false).unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        match pc.node.pointer_enter(phone_id, PointerEdge::Right, 0.5).await {
+            Err(Error::Denied) => break,
+            other if tokio::time::Instant::now() >= deadline => panic!("still let in: {other:?}"),
+            _ => tokio::time::sleep(std::time::Duration::from_millis(50)).await,
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_looks_after_the_phones_apps() {
+    use nectarlink_core::{AppManageError, app_manage};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let manage =
+        |pkg: &'static str, action: &'static str| pc.node.manage_phone_app(phone_id, pkg.into(), action);
+
+    // A phone that doesn't offer it (before 0.1.7): nothing reaches it.
+    assert!(matches!(
+        manage("com.example.chat", app_manage::FORCE_STOP).await,
+        Err(AppManageError::Other(Error::Unsupported))
+    ));
+
+    // Elevated, without app windows (an Android Go phone): its apps still list.
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![nectarlink_core::MIRROR_CAPTURE.into(), nectarlink_core::MIRROR_APP_MANAGE.into()],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_MANAGE) {
+        assert!(tokio::time::Instant::now() < deadline, "phone never offered mirror.apps.manage");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
+    // Turned-off apps only for a PC that asks for them.
+    let apps = with_timeout("apps", pc.node.mirror_apps(phone_id)).await.unwrap();
+    assert!(apps.iter().all(|a| !a.off), "{apps:?}");
+    assert!(!apps.iter().any(|a| a.pkg == "com.example.radio"));
+    let apps = with_timeout("apps with off", pc.node.mirror_apps_with_off(phone_id)).await.unwrap();
+    let off: Vec<_> = apps.iter().filter(|a| a.off).map(|a| (a.pkg.as_str(), a.user_id)).collect();
+    assert_eq!(off, [("com.example.radio", None)], "main user only");
+
+    // Each action reaches the phone and comes back done.
+    for action in app_manage::ACTIONS {
+        with_timeout(action, manage("com.example.chat", action)).await.unwrap();
+    }
+    let asks = phone.platform.mirror_asks.lock().unwrap().clone();
+    for action in app_manage::ACTIONS {
+        let wanted = format!("manage {action} com.example.chat");
+        assert!(asks.contains(&wanted), "{wanted}: {asks:?}");
+    }
+
+    // The phone's own refusals reach the PC as themselves.
+    assert!(matches!(manage("com.example.locked", app_manage::OFF).await, Err(AppManageError::SwitchOff)));
+    with_timeout("stop without the switch", manage("com.example.locked", app_manage::FORCE_STOP))
+        .await
+        .unwrap();
+    assert!(matches!(
+        manage("com.android.systemui", app_manage::FORCE_STOP).await,
+        Err(AppManageError::Protected)
+    ));
+    assert!(matches!(
+        manage("com.example.broken", app_manage::CLEAR_DATA).await,
+        Err(AppManageError::Other(Error::Protocol(_)))
+    ));
+
+    // Bad packages and unknown actions never leave the PC.
+    assert!(matches!(
+        manage("not a package", app_manage::OFF).await,
+        Err(AppManageError::Other(Error::Protocol(_)))
+    ));
+    assert!(matches!(
+        manage("com.example.chat", "remove").await,
+        Err(AppManageError::Other(Error::Protocol(_)))
+    ));
+    assert!(
+        !phone
+            .platform
+            .mirror_asks
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|a| a.contains("not a package") || a.contains("remove"))
+    );
+
+    // Mirroring off for that PC on the phone: refused before the phone's platform hears of it.
+    // Turning mirroring off also stops any mirror session, so count only app requests.
+    let manage_asks =
+        || phone.platform.mirror_asks.lock().unwrap().iter().filter(|a| a.starts_with("manage ")).count();
+    phone.node.set_device_toggle(pc_id, "mirroring", false).unwrap();
+    let before = manage_asks();
+    assert!(matches!(
+        manage("com.example.chat", app_manage::INFO).await,
+        Err(AppManageError::Other(Error::Denied))
+    ));
+    assert!(matches!(pc.node.mirror_apps_with_off(phone_id).await, Err(Error::Denied)));
+    assert_eq!(manage_asks(), before);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn phone_apps_open_in_windows_of_their_own() {
     use nectarlink_core::{MirrorInput, MirrorSend, PacketKind};
@@ -2069,7 +3809,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
     let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
-    let app = |session: u32| nectarlink_core::MirrorStart {
+    let app = |session: u32, app_user: Option<u32>| nectarlink_core::MirrorStart {
         max_size: 1280,
         fps: 30,
         bitrate: 4_000_000,
@@ -2080,11 +3820,49 @@ async fn phone_apps_open_in_windows_of_their_own() {
         screen_off: false,
         watch: None,
         sound_only: false,
+        display: None,
+        app_user,
+        window: None,
+        no_prompt: false,
     };
 
     // Not Elevated yet: no apps, no app windows.
     assert!(pc.node.mirror_apps(phone_id).await.is_err());
-    assert!(pc.node.mirror_start(phone_id, app(7)).await.is_err());
+    assert!(pc.node.mirror_start(phone_id, app(7, None)).await.is_err());
+
+    // Bilateral capability gate (`mirror.app_profiles`):
+    // 1. Old PC (no `mirror.app_profiles`) talking to new phone -> phone strips secondary profiles.
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into(),
+                nectarlink_core::MIRROR_APP_PROFILES.into(),
+            ],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_PROFILES) {
+        assert!(tokio::time::Instant::now() < deadline, "phone never advertised app_profiles");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let old_pc_apps =
+        with_timeout("apps without pc profile cap", pc.node.mirror_apps(phone_id)).await.unwrap();
+    assert!(
+        old_pc_apps.iter().all(|a| a.user_id.is_none()),
+        "older PC must not receive secondary-profile duplicates: {old_pc_apps:?}"
+    );
+
+    // 2. New PC (`mirror.app_profiles`) talking to old phone (only `mirror.virtual_display`)
+    // -> PC refuses `app_user` launch and filters secondary apps.
+    pc.node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec![nectarlink_core::MIRROR_VIEW.into(), nectarlink_core::MIRROR_APP_PROFILES.into()],
+        )
+        .await;
     phone
         .node
         .update_power(
@@ -2093,23 +3871,63 @@ async fn phone_apps_open_in_windows_of_their_own() {
         )
         .await;
     let deadline = tokio::time::Instant::now() + WAIT;
-    let apps = loop {
-        match pc.node.mirror_apps(phone_id).await {
-            Ok(apps) => break apps,
-            Err(_) if tokio::time::Instant::now() < deadline => {
-                tokio::time::sleep(std::time::Duration::from_millis(50)).await
-            }
-            Err(e) => panic!("no apps: {e}"),
-        }
-    };
-    let listed: Vec<_> = apps.iter().map(|a| (a.label.as_str(), a.icon.is_some())).collect();
-    assert_eq!(listed, [("Chat", true), ("Maps", false), ("notes", true)], "by name; big icons left out");
+    while !phone.node.peer_offers(pc_id, nectarlink_core::MIRROR_APP_PROFILES)
+        || pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_PROFILES)
+    {
+        assert!(tokio::time::Instant::now() < deadline, "caps did not settle");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let old_phone_apps =
+        with_timeout("apps without phone profile cap", pc.node.mirror_apps(phone_id)).await.unwrap();
+    assert!(old_phone_apps.iter().all(|a| a.user_id.is_none()));
+    assert!(matches!(pc.node.mirror_start(phone_id, app(9, Some(999))).await, Err(Error::Unsupported)));
+
+    // 3. Both offer `mirror.app_profiles`: main, work, and clone profiles appear cleanly.
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into(),
+                nectarlink_core::MIRROR_APP_PROFILES.into(),
+            ],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_APP_PROFILES) {
+        assert!(tokio::time::Instant::now() < deadline, "phone app_profiles missing");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let apps = with_timeout("apps with both profile caps", pc.node.mirror_apps(phone_id)).await.unwrap();
+    let listed: Vec<_> = apps
+        .iter()
+        .map(|a| (a.label.as_str(), a.user_id, a.profile_kind.as_deref(), a.icon.is_some()))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            ("Chat", None, None, true),
+            ("Chat", Some(10), Some("work"), true),
+            ("Chat", Some(999), Some("clone"), true),
+            ("Maps", None, None, false),
+            ("notes", None, None, true),
+        ],
+        "by name and profile; duplicates, out-of-range users, and big icons handled"
+    );
 
     // An app window is a session of its own; the screen's (0) can't have an app.
-    assert!(pc.node.mirror_start(phone_id, app(0)).await.is_err());
-    with_timeout("start", pc.node.mirror_start(phone_id, app(7))).await.unwrap();
+    assert!(pc.node.mirror_start(phone_id, app(0, None)).await.is_err());
+    with_timeout("start cloned", pc.node.mirror_start(phone_id, app(9, Some(999)))).await.unwrap();
+    with_timeout("start", pc.node.mirror_start(phone_id, app(7, None))).await.unwrap();
     let stream = Arc::new(with_timeout("open", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width: 720, height: 1280, session: 7 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 720,
+        height: 1280,
+        session: 7,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [
@@ -2126,9 +3944,10 @@ async fn phone_apps_open_in_windows_of_their_own() {
     })
     .await;
     assert_eq!(session, 7);
-    assert!(matches!(pc.node.mirror_resize(phone_id, 0, 800, 600).await, Err(Error::Protocol(_))));
-    assert!(matches!(pc.node.mirror_resize(phone_id, 7, 10, 600).await, Err(Error::Protocol(_))));
-    pc.node.mirror_resize(phone_id, 7, 1024, 768).await.unwrap();
+    assert!(matches!(pc.node.mirror_resize(phone_id, 0, 800, 600, 100).await, Err(Error::Protocol(_))));
+    assert!(matches!(pc.node.mirror_resize(phone_id, 7, 10, 600, 100).await, Err(Error::Protocol(_))));
+    assert!(matches!(pc.node.mirror_resize(phone_id, 7, 1024, 768, 400).await, Err(Error::Protocol(_))));
+    pc.node.mirror_resize(phone_id, 7, 1024, 768, 100).await.unwrap();
     pc.node.mirror_input(phone_id, 7, MirrorInput::Key { key: "back".into() }).await.unwrap();
     pc.node.mirror_keyframe(phone_id, 7).await;
     pc.node.mirror_stop(phone_id, 7).await;
@@ -2140,9 +3959,14 @@ async fn phone_apps_open_in_windows_of_their_own() {
     assert_eq!(ended, 7);
     // The phone handles some of these off the control stream, so give it a
     // moment to get to all of them.
-    for wanted in
-        ["start 1280 com.example.chat as 7", "resize 7 1024x768", "Key(back) on 7", "keyframe 7", "stop 7"]
-    {
+    for wanted in [
+        "start 1280 com.example.chat@999 as 9",
+        "start 1280 com.example.chat as 7",
+        "resize 7 1024x768",
+        "Key(back) on 7",
+        "keyframe 7",
+        "stop 7",
+    ] {
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
         while !phone.platform.mirror_asks.lock().unwrap().iter().any(|a| a == wanted) {
             let asks = phone.platform.mirror_asks.lock().unwrap().clone();
@@ -2154,9 +3978,15 @@ async fn phone_apps_open_in_windows_of_their_own() {
 
     // The app closes on the phone: its window's stream ends at once, even
     // with no more pictures to send.
-    with_timeout("start again", pc.node.mirror_start(phone_id, app(8))).await.unwrap();
+    with_timeout("start again", pc.node.mirror_start(phone_id, app(8, None))).await.unwrap();
     let stream = Arc::new(with_timeout("open again", phone.node.mirror_open(pc_id)).await.unwrap());
-    let config = nectarlink_core::MirrorConfig { codec: "h264".into(), width: 720, height: 1280, session: 8 };
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 720,
+        height: 1280,
+        session: 8,
+        display: None,
+    };
     let sender = stream.clone();
     tokio::task::spawn_blocking(move || sender.send(PacketKind::Config, 0, config.to_cbor())).await.unwrap();
     wait_for(&mut pc, "showing 8", |e| {
@@ -2168,6 +3998,40 @@ async fn phone_apps_open_in_windows_of_their_own() {
         matches!(e, NodeEvent::Mirroring { session: 8, on: false, .. }).then_some(())
     })
     .await;
+
+    // The app couldn't start: the phone says why, and the PC hears it before
+    // the window ends (#760).
+    with_timeout("start a third", pc.node.mirror_start(phone_id, app(9, None))).await.unwrap();
+    let stream = Arc::new(with_timeout("open a third", phone.node.mirror_open(pc_id)).await.unwrap());
+    let config = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 720,
+        height: 1280,
+        session: 9,
+        display: None,
+    };
+    let sender = stream.clone();
+    tokio::task::spawn_blocking(move || sender.send(PacketKind::Config, 0, config.to_cbor())).await.unwrap();
+    wait_for(&mut pc, "showing 9", |e| {
+        matches!(e, NodeEvent::Mirroring { session: 9, on: true, .. }).then_some(())
+    })
+    .await;
+    let why = format!("  Error: Activity class does not exist. {}", "x".repeat(400));
+    with_timeout("end with a reason", phone.node.mirror_end(pc_id, 9, Some(why))).await;
+    stream.close();
+    let mut reason = None;
+    wait_for(&mut pc, "ended 9", |e| match e {
+        NodeEvent::MirrorEnded { session: 9, reason: r, .. } => {
+            reason = Some(r.clone());
+            None
+        }
+        NodeEvent::Mirroring { session: 9, on: false, .. } => Some(()),
+        _ => None,
+    })
+    .await;
+    let reason = reason.expect("the reason comes first");
+    assert!(reason.starts_with("Error: Activity class does not exist."), "{reason}");
+    assert_eq!(reason.len(), 300, "cut to what mirror.stop carries");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -2197,6 +4061,191 @@ async fn the_pc_reads_and_sends_texts_through_the_phone() {
         [(vec!["+15550100".to_owned()], "On my way".to_owned())]
     );
     assert!(matches!(pc.node.sms_send(phone_id, vec![], "x".into()).await, Err(Error::Protocol(_))));
+
+    // A phone that doesn't list its SIMs has none to pick, and a SIM named
+    // anyway isn't sent: it texts on its default (#474).
+    assert_eq!(with_timeout("no sims", pc.node.sms_sims(phone_id)).await.unwrap(), Default::default());
+    let on_sim = |sim: &str| {
+        pc.node.send_sms_on(phone_id, vec!["+15550100".into()], "Hi".into(), Vec::new(), Some(sim.into()))
+    };
+    with_timeout("text on a sim", on_sim("2")).await.unwrap();
+    assert_eq!(phone.platform.texts.lock().unwrap().last().map(|t| t.1.as_str()), Some("Hi"));
+
+    // With `sms.sims`, the PC sees them and the phone texts on the one picked.
+    phone
+        .node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec![
+                nectarlink_core::SMS_READ.into(),
+                nectarlink_core::SMS_SEND.into(),
+                nectarlink_core::SMS_SIMS.into(),
+            ],
+        )
+        .await;
+    let sims = loop {
+        let sims = with_timeout("sims", pc.node.sms_sims(phone_id)).await.unwrap();
+        if !sims.sims.is_empty() {
+            break sims;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    };
+    assert_eq!((sims.sims.len(), sims.default.as_deref()), (2, Some("1")));
+    with_timeout("text on sim 2", on_sim("2")).await.unwrap();
+    assert_eq!(phone.platform.texts.lock().unwrap().last().map(|t| t.1.as_str()), Some("Hi on 2"));
+
+    // A group text (#720): never through a phone without `sms.group`, which
+    // would text each number, and several numbers without `group` are still
+    // a text to each, as before.
+    let two = || vec!["+15550100".to_owned(), "+15550199".to_owned()];
+    let texts_before = phone.platform.texts.lock().unwrap().len();
+    assert!(!pc.node.peer_sends_group_sms(phone_id));
+    let refused = pc.node.send_group_sms(phone_id, two(), "Dinner?".into(), Vec::new(), None).await;
+    assert!(matches!(refused, Err(Error::Unsupported)), "{refused:?}");
+    assert_eq!(phone.platform.texts.lock().unwrap().len(), texts_before, "nothing reached the phone");
+    with_timeout("each", pc.node.send_sms_on(phone_id, two(), "Each".into(), Vec::new(), None))
+        .await
+        .unwrap();
+    assert_eq!(phone.platform.texts.lock().unwrap().last(), Some(&(two(), "Each".to_owned())));
+
+    // Marking a conversation read is only for a phone that offers it.
+    assert!(matches!(pc.node.sms_mark_read(phone_id, "3".into()).await, Err(Error::Unsupported)));
+    assert!(phone.platform.marked_read.lock().unwrap().is_empty());
+    phone
+        .node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec![
+                nectarlink_core::SMS_READ.into(),
+                nectarlink_core::SMS_SEND.into(),
+                nectarlink_core::SMS_SIMS.into(),
+                nectarlink_core::SMS_MARK_READ.into(),
+            ],
+        )
+        .await;
+    loop {
+        match with_timeout("mark read", pc.node.sms_mark_read(phone_id, "3".into())).await {
+            Ok(()) => break,
+            Err(Error::Unsupported) => tokio::time::sleep(std::time::Duration::from_millis(50)).await,
+            Err(e) => panic!("can't mark read: {e:?}"),
+        }
+    }
+    assert_eq!(*phone.platform.marked_read.lock().unwrap(), ["3"]);
+
+    // With `sms.group`, one group text on the SIM picked; one number alone is
+    // a plain text.
+    phone
+        .node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec![
+                nectarlink_core::SMS_READ.into(),
+                nectarlink_core::SMS_SEND.into(),
+                nectarlink_core::SMS_SIMS.into(),
+                nectarlink_core::SMS_MARK_READ.into(),
+                nectarlink_core::SMS_GROUP.into(),
+            ],
+        )
+        .await;
+    loop {
+        match with_timeout(
+            "group",
+            pc.node.send_group_sms(phone_id, two(), "Dinner?".into(), Vec::new(), Some("2".into())),
+        )
+        .await
+        {
+            Ok(()) => break,
+            Err(Error::Unsupported) => tokio::time::sleep(std::time::Duration::from_millis(50)).await,
+            Err(e) => panic!("no group text: {e:?}"),
+        }
+    }
+    assert!(pc.node.peer_sends_group_sms(phone_id));
+    assert_eq!(phone.platform.texts.lock().unwrap().last(), Some(&(two(), "group: Dinner? on 2".to_owned())));
+    let alone = vec!["+15550100".to_owned()];
+    with_timeout(
+        "alone",
+        pc.node.send_group_sms(phone_id, alone.clone(), "Just you".into(), Vec::new(), None),
+    )
+    .await
+    .unwrap();
+    assert_eq!(phone.platform.texts.lock().unwrap().last(), Some(&(alone, "Just you".to_owned())));
+
+    // A conversation is a number: nothing else goes to the phone.
+    assert!(matches!(pc.node.sms_mark_read(phone_id, "3 OR 1=1".into()).await, Err(Error::Protocol(_))));
+    assert_eq!(phone.platform.marked_read.lock().unwrap().len(), 1);
+
+    // Marking unread and deleting are offered on their own: a phone that offers neither
+    // (the helper isn't running) is asked for nothing.
+    assert!(matches!(pc.node.sms_mark_unread(phone_id, "3".into(), None).await, Err(Error::Unsupported)));
+    assert!(matches!(
+        pc.node.sms_delete(phone_id, "3".into(), vec![], Some(1_700_000_000_000)).await,
+        Err(Error::Unsupported)
+    ));
+    phone
+        .node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec![
+                nectarlink_core::SMS_READ.into(),
+                nectarlink_core::SMS_SEND.into(),
+                nectarlink_core::SMS_SIMS.into(),
+                nectarlink_core::SMS_MARK_READ.into(),
+                nectarlink_core::SMS_MARK_UNREAD.into(),
+                nectarlink_core::SMS_DELETE.into(),
+            ],
+        )
+        .await;
+    loop {
+        match with_timeout("mark unread", pc.node.sms_mark_unread(phone_id, "3".into(), Some("mms:9".into())))
+            .await
+        {
+            Ok(()) => break,
+            Err(Error::Unsupported) => tokio::time::sleep(std::time::Duration::from_millis(50)).await,
+            Err(e) => panic!("can't mark unread: {e:?}"),
+        }
+    }
+    pc.node.sms_mark_unread(phone_id, "3".into(), None).await.unwrap();
+    assert_eq!(
+        *phone.platform.marked_unread.lock().unwrap(),
+        [("3".to_owned(), Some("mms:9".to_owned())), ("3".to_owned(), None)]
+    );
+    pc.node.sms_delete(phone_id, "4".into(), vec!["sms:7".into(), "mms:8".into()], None).await.unwrap();
+    // A whole conversation, as far as the PC showed it.
+    pc.node.sms_delete(phone_id, "5".into(), vec![], Some(1_700_000_000_000)).await.unwrap();
+    // A whole conversation without that bound is never sent.
+    assert!(matches!(pc.node.sms_delete(phone_id, "3".into(), vec![], None).await, Err(Error::Protocol(_))));
+    // Nor named messages with one.
+    assert!(matches!(
+        pc.node.sms_delete(phone_id, "3".into(), vec!["sms:7".into()], Some(1_700_000_000_000)).await,
+        Err(Error::Protocol(_))
+    ));
+    assert_eq!(
+        *phone.platform.deleted.lock().unwrap(),
+        [
+            ("4".to_owned(), vec!["sms:7".to_owned(), "mms:8".to_owned()], None),
+            ("5".to_owned(), vec![], Some(1_700_000_000_000)),
+        ]
+    );
+    // Only numbers reach the phone, and the PC never sends anything else.
+    for bad in ["3 OR 1=1", "", "3;reboot"] {
+        assert!(matches!(pc.node.sms_mark_unread(phone_id, bad.into(), None).await, Err(Error::Protocol(_))));
+        assert!(matches!(
+            pc.node.sms_delete(phone_id, bad.into(), vec![], Some(1_700_000_000_000)).await,
+            Err(Error::Protocol(_))
+        ));
+    }
+    assert!(matches!(
+        pc.node.sms_delete(phone_id, "3".into(), vec!["sms:1) OR (1=1".into()], None).await,
+        Err(Error::Protocol(_))
+    ));
+    assert_eq!(phone.platform.deleted.lock().unwrap().len(), 2);
+    // A phone whose messages refuse the delete says so, and the PC hears it as a failure.
+    phone.platform.delete_refused.store(true, std::sync::atomic::Ordering::Relaxed);
+    assert!(matches!(
+        pc.node.sms_delete(phone_id, "3".into(), vec![], Some(1_700_000_000_000)).await,
+        Err(Error::Protocol(_))
+    ));
+    phone.platform.delete_refused.store(false, std::sync::atomic::Ordering::Relaxed);
 
     // The phone says what changed.
     phone.node.sms_changed(Some("1".into())).await;
@@ -2234,6 +4283,8 @@ async fn calls_show_on_the_pc_which_can_answer_them() {
         missed: false,
         since: None,
         controls: None,
+        app: None,
+        quiet: None,
     };
     // The call in `state` (a PC that just connected may hear the earlier
     // one again).
@@ -2306,6 +4357,69 @@ async fn calls_show_on_the_pc_which_can_answer_them() {
     ));
 }
 
+/// A call in an app (#434): the phone reports it with the app's name, and a
+/// PC answers and ends it without the phone offering control of its own
+/// calls; a phone call's mute, keypad and silence don't apply.
+#[tokio::test(flavor = "multi_thread")]
+async fn app_calls_are_answered_without_phone_call_control() {
+    use nectarlink_core::{CallCommand, CallState};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    // Only calls.state: no permission to control phone calls.
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_STATE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let ringing = CallState {
+        id: "app:1".into(),
+        state: "ringing".into(),
+        incoming: true,
+        number: None,
+        name: Some("Sam".into()),
+        photo: None,
+        missed: false,
+        since: None,
+        controls: None,
+        app: Some("WhatsApp".into()),
+        quiet: None,
+    };
+    phone.node.call_changed(ringing.clone()).await.unwrap();
+    let seen = wait_for(&mut pc, "the app call", |e| match e {
+        NodeEvent::Call { device, call } if *device == phone_id => Some(call.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(seen.app.as_deref(), Some("WhatsApp"));
+
+    for refused in [CallCommand::Silence, CallCommand::Mute(true), CallCommand::Dtmf('1')] {
+        assert!(
+            matches!(pc.node.call_command(phone_id, "app:1".into(), refused).await, Err(Error::Unsupported)),
+            "{refused:?}"
+        );
+    }
+    with_timeout("answer", pc.node.call_command(phone_id, "app:1".into(), CallCommand::Answer))
+        .await
+        .unwrap();
+    phone
+        .node
+        .call_changed(CallState { state: "active".into(), since: Some(1), ..ringing.clone() })
+        .await
+        .unwrap();
+    pc.node.call_command(phone_id, "app:1".into(), CallCommand::Volume(false)).await.unwrap();
+    pc.node.call_command(phone_id, "app:1".into(), CallCommand::Decline).await.unwrap();
+    let seen: Vec<CallCommand> = phone.platform.calls.lock().unwrap().iter().map(|(_, c)| *c).collect();
+    assert_eq!(seen, [CallCommand::Answer, CallCommand::Volume(false), CallCommand::Decline]);
+
+    // A phone call on the same phone still needs call control.
+    phone
+        .node
+        .call_changed(CallState { id: "c9".into(), number: Some("+15550100".into()), app: None, ..ringing })
+        .await
+        .unwrap();
+    assert!(matches!(
+        pc.node.call_command(phone_id, "c9".into(), CallCommand::Answer).await,
+        Err(Error::Unsupported)
+    ));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn new_photos_reach_the_pc_and_come_when_asked() {
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::PHOTOS_SHOW]).await;
@@ -2322,7 +4436,7 @@ async fn new_photos_reach_the_pc_and_come_when_asked() {
         size: pixels.len() as u64,
         taken: 1_790_000_000,
         screenshot: true,
-        thumb: vec![0xff, 0xd8, 0xff],
+        thumb: tiny_jpeg(b'1'),
     };
 
     phone.node.photo_taken(photo.clone()).await.unwrap();
@@ -2337,6 +4451,29 @@ async fn new_photos_reach_the_pc_and_come_when_asked() {
     let id = with_timeout("fetch", pc.node.fetch_photo(phone_id, "media:1".into())).await.unwrap();
     let saved = wait_transfer(&mut pc, &id, "the photo", saved).await;
     assert_eq!(std::fs::read(&saved[0]).unwrap(), pixels);
+
+    // Asked only to show it, the PC says what it can show, and a format it
+    // can't comes as a JPEG. Asked to keep it, the phone hears nothing of it.
+    let heic = phone.dir.path().join("IMG_2.HEIC");
+    std::fs::write(&heic, &pixels).unwrap();
+    phone.platform.photos.lock().unwrap().insert("media:2".into(), heic);
+    let shows = vec!["JPG".to_owned(), "png".to_owned(), "../bad".to_owned()];
+    let id = with_timeout("to show", pc.node.fetch_photo_to_show(phone_id, "media:2".into(), shows))
+        .await
+        .unwrap();
+    let shown = wait_transfer(&mut pc, &id, "the photo to show", crate::saved).await;
+    assert_eq!(shown[0].file_name().unwrap(), "IMG_2.jpg");
+    let id =
+        with_timeout("to show", pc.node.fetch_photo_to_show(phone_id, "media:1".into(), vec!["png".into()]))
+            .await
+            .unwrap();
+    let shown = wait_transfer(&mut pc, &id, "a photo it shows", crate::saved).await;
+    assert_eq!(shown[0].extension().unwrap(), "png", "shown as it is");
+    assert_eq!(
+        *phone.platform.photo_shows.lock().unwrap(),
+        [vec![], vec!["jpg".to_owned(), "png".to_owned()], vec!["png".to_owned()]]
+    );
+    phone.platform.photos.lock().unwrap().remove("media:2");
 
     // Only announced photos can be asked for.
     assert!(matches!(pc.node.fetch_photo(phone_id, "media:2".into()).await, Err(Error::NotFound)));
@@ -2443,7 +4580,7 @@ async fn slow_rpc_does_not_block_control_stream() {
         size: pixels.len() as u64,
         taken: 1_790_000_000,
         screenshot: true,
-        thumb: vec![0xff, 0xd8, 0xff],
+        thumb: tiny_jpeg(b'1'),
     };
     phone.node.photo_taken(photo).await.unwrap();
     wait_for(&mut pc, "the photo", |e| match e {
@@ -2678,6 +4815,15 @@ async fn gallery_albums_paging_thumbs_download_and_toggles() {
         .unwrap();
     assert_eq!(shots.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["media:3", "media:0"]);
 
+    // Deleting asks the phone and reports how many went; nonsense IDs never leave the PC.
+    let ids = vec!["media:4".to_owned(), "gone".to_owned(), "../bad id".to_owned()];
+    assert_eq!(pc.node.photos_delete(phone_id, ids).await.unwrap(), 1);
+    // A larger selection is split into batches and their counts are added.
+    let ids = (0..50).map(|i| format!("media:{i}")).collect();
+    assert_eq!(pc.node.photos_delete(phone_id, ids).await.unwrap(), 50);
+    // A peer cannot report more deleted items than were requested.
+    let result = pc.node.photos_delete(phone_id, vec!["overcount".into()]).await;
+    assert!(matches!(result, Err(Error::Protocol(msg)) if msg == "invalid photo delete count"));
     // Batch thumbnails (oversized or missing ones are skipped without failing the batch).
     let thumbs = with_timeout(
         "thumbs",
@@ -2689,8 +4835,8 @@ async fn gallery_albums_paging_thumbs_download_and_toggles() {
     .await
     .unwrap();
     assert_eq!(thumbs.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["media:4", "media:2"]);
-    assert_eq!(thumbs[0].data, vec![0xff, 0xd8, b'4']);
-    assert_eq!(thumbs[1].data, vec![0xff, 0xd8, b'2']);
+    assert_eq!(thumbs[0].data, tiny_jpeg(b'4'));
+    assert_eq!(thumbs[1].data, tiny_jpeg(b'2'));
 
     // Multi-file download via `fetch_photos`.
     let img4 = phone.dir.path().join("IMG_4.jpg");
@@ -2877,6 +5023,982 @@ async fn remote_input_needs_toggle_and_delivers_motion_keys_and_slides() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn gamepad_goes_to_pcs_that_offer_it_reliably_or_by_datagram() {
+    use std::sync::atomic::Ordering;
+
+    use nectarlink_core::{INPUT_GAMEPAD, INPUT_INJECT, PadState, RemoteInput};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "remote_input", true).unwrap();
+    let pad = PadState {
+        buttons: PadState::A | PadState::RB,
+        lt: 200,
+        lx: -20000,
+        ry: 12000,
+        ..PadState::default()
+    };
+
+    // A PC with the mouse and keyboard but no controller (an older one, or a Mac).
+    pc.node.update_power(PowerLevel::NotApplicable, vec![INPUT_INJECT.into()]).await;
+    wait_for(&mut phone, "input.remote available on phone", |e| match e {
+        NodeEvent::Capabilities(m)
+            if m.device == pc_id && m.state("input.remote") == Some(FeatureState::Available) =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    assert!(matches!(phone.node.remote_pad(pc_id, pad).await, Err(Error::Unsupported)));
+    assert!(matches!(
+        phone.node.remote_input(pc_id, RemoteInput::Pad { pad }).await,
+        Err(Error::Unsupported)
+    ));
+
+    pc.node.update_power(PowerLevel::NotApplicable, vec![INPUT_INJECT.into(), INPUT_GAMEPAD.into()]).await;
+    wait_for(&mut phone, "input.gamepad available on phone", |e| match e {
+        NodeEvent::Capabilities(m)
+            if m.device == pc_id && m.state("input.gamepad") == Some(FeatureState::Available) =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    // Reliable: the PC waits for the controller and says how it went.
+    with_timeout("reliable pad", phone.node.remote_input(pc_id, RemoteInput::Pad { pad })).await.unwrap();
+    assert_eq!(pc.platform.remote_pads.lock().unwrap().as_slice(), &[(Some(pad), true)]);
+
+    // By datagram: never waits.
+    let moved = PadState { lx: 32767, ..pad };
+    phone.node.remote_pad(pc_id, moved).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.platform.remote_pads.lock().unwrap().contains(&(Some(moved), false)) {
+        assert!(tokio::time::Instant::now() < deadline, "timed out waiting for the pad datagram");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    // None of it went in as mouse or keyboard input.
+    assert!(pc.platform.remote_inputs.lock().unwrap().is_empty());
+
+    // Unplugging is reliable.
+    with_timeout("pad off", phone.node.remote_input(pc_id, RemoteInput::PadOff)).await.unwrap();
+    assert_eq!(pc.platform.remote_pads.lock().unwrap().last(), Some(&(None, true)));
+
+    // No driver on the PC: the phone hears it's unsupported, to say what to install.
+    pc.platform.pad_driver_missing.store(true, Ordering::SeqCst);
+    assert!(matches!(
+        with_timeout("pad without driver", phone.node.remote_input(pc_id, RemoteInput::Pad { pad })).await,
+        Err(Error::Unsupported)
+    ));
+    pc.platform.pad_driver_missing.store(false, Ordering::SeqCst);
+
+    // Remote input turned off for this phone: refused like the rest.
+    pc.node.set_device_toggle(phone_id, "remote_input", false).unwrap();
+    assert!(matches!(
+        with_timeout("pad while off", phone.node.remote_input(pc_id, RemoteInput::Pad { pad })).await,
+        Err(Error::Denied)
+    ));
+    // A button the Xbox layout doesn't have never leaves the phone.
+    let bad = PadState { buttons: 0x0800, ..PadState::default() };
+    assert!(phone.node.remote_pad(pc_id, bad).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn linux_unlock_round_trip_binds_the_paired_devices_and_account() {
+    use nectarlink_core::DeviceId;
+    use nectarlink_protocol::{
+        LinuxUnlockChallenge,
+        messages::linux_unlock::{CAP_KEY, CAP_PC},
+    };
+    use ring::signature::{ECDSA_P256_SHA256_ASN1, UnparsedPublicKey};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[CAP_PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &["unlock.key"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let challenge = LinuxUnlockChallenge { pc: pc_id, phone: phone_id, uid: 1000, nonce: [0x45; 32] };
+
+    assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Unsupported)));
+    phone.node.update_power(PowerLevel::Basic, vec![CAP_KEY.into()]).await;
+    with_timeout("Linux phone capability", async {
+        while !pc.node.peer_offers(phone_id, CAP_KEY) {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await;
+
+    let enroll = || pc.node.linux_unlock_enroll(phone_id, challenge.uid, "bee");
+    assert!(matches!(enroll().await, Err(Error::Denied)));
+    assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)));
+    // The PC's own switch refused, and it can say so (#808).
+    assert_eq!(
+        pc.node.linux_unlock_refusal(phone_id).unwrap(),
+        Some(nectarlink_core::linux_unlock::Refusal::Off)
+    );
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    assert!(matches!(enroll().await, Err(Error::Denied)));
+    // Now the PC's checks pass: the phone refused (its switch is still off).
+    assert_eq!(pc.node.linux_unlock_refusal(phone_id).unwrap(), None);
+    assert_eq!(
+        phone.node.linux_unlock_refusal(pc_id).unwrap(),
+        Some(nectarlink_core::linux_unlock::Refusal::Off)
+    );
+    assert!(phone.platform.linux_unlock_asks.lock().unwrap().is_empty());
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    assert!(pc.node.linux_unlock_enroll(phone_id, 0, "root").await.is_err());
+    assert!(matches!(
+        pc.node.linux_unlock_sign(LinuxUnlockChallenge { uid: 0, ..challenge }).await,
+        Err(Error::Denied)
+    ));
+    assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::NotFound)));
+    assert!(matches!(
+        pc.node.linux_unlock_enroll(phone_id, challenge.uid, "bad\nlabel").await,
+        Err(Error::Protocol(_))
+    ));
+
+    let key = with_timeout("Linux unlock enrollment", enroll()).await.unwrap();
+    let asks = phone.platform.linux_unlock_asks.lock().unwrap().clone();
+    assert_eq!(asks.len(), 1);
+    assert_eq!(asks[0].pc_name, "Desktop");
+    assert_eq!(asks[0].user_name, "bee");
+    assert_eq!(asks[0].uid, challenge.uid);
+    assert!(!asks[0].timeout.is_zero());
+    assert!(asks[0].timeout < Duration::from_secs(90));
+    let key = UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, key);
+    let signature = with_timeout("Linux unlock signing", pc.node.linux_unlock_sign(challenge)).await.unwrap();
+    key.verify(&challenge.signing_bytes(), &signature).unwrap();
+
+    let (started, wait_started) = tokio::sync::oneshot::channel();
+    let (resume, wait_resume) = std::sync::mpsc::channel();
+    *phone.platform.linux_signing_pause.lock().unwrap() = Some((started, wait_resume));
+    let mut cancelled = Box::pin(pc.node.linux_unlock_sign(challenge));
+    tokio::select! {
+        result = &mut cancelled => panic!("first unlock finished before cancellation: {result:?}"),
+        started = wait_started => started.unwrap(),
+    };
+    drop(cancelled);
+    let retry_challenge = LinuxUnlockChallenge { nonce: [0x58; 32], ..challenge };
+    let retry = tokio::time::timeout(Duration::from_secs(1), async {
+        loop {
+            match pc.node.linux_unlock_sign(retry_challenge).await {
+                Err(Error::Denied) => tokio::time::sleep(Duration::from_millis(25)).await,
+                result => break result,
+            }
+        }
+    })
+    .await;
+    let _ = resume.send(());
+    let retry = retry.expect("cancelled phone prompt should release the slot").unwrap();
+    key.verify(&retry_challenge.signing_bytes(), &retry).unwrap();
+
+    let (started, wait_started) = tokio::sync::oneshot::channel();
+    let (resume, wait_resume) = std::sync::mpsc::channel();
+    *phone.platform.linux_enrollment_pause.lock().unwrap() = Some((started, wait_resume));
+    let mut cancelled = Box::pin(enroll());
+    tokio::select! {
+        result = &mut cancelled => panic!("enrollment finished before cancellation: {result:?}"),
+        started = wait_started => started.unwrap(),
+    };
+    drop(cancelled);
+    let retry_signature = with_timeout("signing after cancelled enrollment", async {
+        loop {
+            match pc.node.linux_unlock_sign(retry_challenge).await {
+                Err(Error::Denied) => tokio::time::sleep(Duration::from_millis(25)).await,
+                result => break result.unwrap(),
+            }
+        }
+    })
+    .await;
+    drop(resume);
+    key.verify(&retry_challenge.signing_bytes(), &retry_signature).unwrap();
+
+    for other in [
+        LinuxUnlockChallenge { pc: DeviceId([0xab; 32]), ..challenge },
+        LinuxUnlockChallenge { phone: DeviceId([0xcd; 32]), ..challenge },
+        LinuxUnlockChallenge { uid: 1001, ..challenge },
+        LinuxUnlockChallenge { nonce: [0x46; 32], ..challenge },
+    ] {
+        assert!(key.verify(&other.signing_bytes(), &signature).is_err());
+    }
+    let mut other_domain = challenge.signing_bytes();
+    other_domain[0] ^= 1;
+    assert!(key.verify(&other_domain, &signature).is_err());
+    let mut bad_signature = signature;
+    *bad_signature.last_mut().unwrap() ^= 1;
+    assert!(key.verify(&challenge.signing_bytes(), &bad_signature).is_err());
+    assert!(matches!(
+        pc.node.linux_unlock_sign(LinuxUnlockChallenge { pc: phone_id, ..challenge }).await,
+        Err(Error::Denied)
+    ));
+    assert!(matches!(
+        pc.node.linux_unlock_sign(LinuxUnlockChallenge { uid: 1001, ..challenge }).await,
+        Err(Error::NotFound)
+    ));
+
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)));
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    pc.node.linux_unlock_forget(phone_id, challenge.uid).await.unwrap();
+    assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::NotFound)));
+
+    enroll().await.unwrap();
+    let (started, wait_started) = tokio::sync::oneshot::channel();
+    let (resume, wait_resume) = std::sync::mpsc::channel();
+    *phone.platform.linux_signing_pause.lock().unwrap() = Some((started, wait_resume));
+    let (pending, ()) = tokio::join!(pc.node.linux_unlock_sign(challenge), async {
+        with_timeout("phone started signing", wait_started).await.unwrap();
+        let another = LinuxUnlockChallenge { nonce: [0x47; 32], ..challenge };
+        assert!(matches!(pc.node.linux_unlock_sign(another).await, Err(Error::Denied)));
+        phone.node.set_device_toggle(pc_id, "unlock", false).unwrap();
+        with_timeout("phone removes key when disabled", async {
+            while !phone.platform.linux_unlock_keys.lock().unwrap().is_empty() {
+                tokio::time::sleep(Duration::from_millis(25)).await;
+            }
+        })
+        .await;
+        phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+        let _ = resume.send(());
+    });
+    assert!(matches!(pending, Err(Error::Denied)));
+    let after_cleanup = with_timeout("phone finishes deleting the old key", async {
+        loop {
+            match pc.node.linux_unlock_sign(challenge).await {
+                Err(Error::Denied) => tokio::time::sleep(Duration::from_millis(25)).await,
+                result => break result,
+            }
+        }
+    })
+    .await;
+    assert!(matches!(after_cleanup, Err(Error::NotFound)));
+
+    enroll().await.unwrap();
+    let (started, wait_started) = tokio::sync::oneshot::channel();
+    let (resume, wait_resume) = std::sync::mpsc::channel();
+    *phone.platform.linux_forget_pause.lock().unwrap() = Some((started, wait_resume));
+    phone.node.set_device_toggle(pc_id, "unlock", false).unwrap();
+    with_timeout("old phone key cleanup started", wait_started).await.unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    let while_revoking = enroll().await;
+    resume.send(()).unwrap();
+    assert!(matches!(while_revoking, Err(Error::Denied)));
+    let new_key = with_timeout("enrollment after old key cleanup", async {
+        loop {
+            match enroll().await {
+                Err(Error::Denied) => tokio::time::sleep(Duration::from_millis(25)).await,
+                result => break result.unwrap(),
+            }
+        }
+    })
+    .await;
+    let signature = pc.node.linux_unlock_sign(challenge).await.unwrap();
+    UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, new_key)
+        .verify(&challenge.signing_bytes(), &signature)
+        .unwrap();
+
+    let (started, wait_started) = tokio::sync::oneshot::channel();
+    let (resume, wait_resume) = std::sync::mpsc::channel();
+    *phone.platform.linux_signing_pause.lock().unwrap() = Some((started, wait_resume));
+    let (pending, ()) = tokio::join!(
+        tokio::time::timeout(Duration::from_secs(3), pc.node.linux_unlock_sign(challenge)),
+        async {
+            with_timeout("phone started signing before disconnect", wait_started).await.unwrap();
+            phone.node.set_reconnect(pc_id, false).unwrap();
+        }
+    );
+    let _ = resume.send(());
+    assert!(matches!(pending, Ok(Err(Error::Denied | Error::Offline))));
+
+    wait_for(&mut pc, "offline phone", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Offline)));
+    pc.node.unpair(phone_id).await.unwrap();
+    assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::NotPaired)));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn linux_unlock_over_a_usb_only_session() {
+    use nectarlink_core::ConnectionPath;
+    use nectarlink_protocol::{
+        LinuxUnlockChallenge,
+        messages::linux_unlock::{CAP_KEY, CAP_PC},
+    };
+    use ring::signature::{ECDSA_P256_SHA256_ASN1, UnparsedPublicKey};
+
+    let mut phone = start_usb_device("Pixel", DeviceKind::Phone, Some(0), &[CAP_KEY]).await;
+    let mut pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &[CAP_PC]).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    usb_tunnel_from_adb(&pc, &phone).await;
+
+    for dev in [&mut pc, &mut phone] {
+        wait_for(dev, "USB pairing prompt", |e| match e {
+            NodeEvent::Pairing(PairingEvent::SasCode { .. }) => Some(()),
+            _ => None,
+        })
+        .await;
+        dev.node.pairing_confirm(true).unwrap();
+    }
+    wait_online(&mut pc, phone_id).await;
+    wait_online(&mut phone, pc_id).await;
+    assert!(matches!(
+        pc.node.paired_devices().unwrap()[0].link,
+        LinkState::Online { path: ConnectionPath::Usb, .. }
+    ));
+
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    let challenge = LinuxUnlockChallenge { pc: pc_id, phone: phone_id, uid: 1000, nonce: [0x45; 32] };
+    let key = pc.node.linux_unlock_enroll(phone_id, challenge.uid, "bee").await.unwrap();
+    let signature = pc.node.linux_unlock_sign(challenge).await.unwrap();
+    UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, key)
+        .verify(&challenge.signing_bytes(), &signature)
+        .unwrap();
+
+    pc.node.unpair(phone_id).await.unwrap();
+    wait_for(&mut phone, "PC unpaired", |e| match e {
+        NodeEvent::DeviceRemoved(device) if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert!(phone.platform.linux_unlock_keys.lock().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn phone_initiated_unlock_requires_both_toggles_and_pc_acceptance() {
+    use nectarlink_core::unlock::{FROM_PHONE, KEY, PC, PcUnlockRefusal, TOGGLE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC, FROM_PHONE]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let request = || phone.node.unlock_from_phone(pc_id);
+    let refused = |r: Result<(), Error>| match r {
+        Err(Error::PcUnlockRefused(reason)) => reason,
+        other => panic!("expected a refusal with a reason, got {other:?}"),
+    };
+
+    // Off on the phone: it doesn't ask.
+    assert_eq!(refused(request().await), PcUnlockRefusal::Off);
+    phone.node.set_device_toggle(pc_id, TOGGLE, true).unwrap();
+    // Off on the PC: it says so.
+    assert_eq!(refused(request().await), PcUnlockRefusal::Off);
+
+    pc.node.set_device_toggle(phone_id, TOGGLE, true).unwrap();
+    assert_eq!(refused(request().await), PcUnlockRefusal::NotEnrolled, "the PC platform refused the request");
+
+    *pc.platform.unlock_initiator.lock().unwrap() = Some(phone_id);
+    request().await.unwrap();
+    assert!(phone.platform.unlock_asks.lock().unwrap().is_empty(), "the request itself starts no biometric");
+
+    pc.node.set_device_toggle(phone_id, TOGGLE, false).unwrap();
+    assert_eq!(refused(request().await), PcUnlockRefusal::Off);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_hears_why_its_pc_wont_unlock() {
+    use nectarlink_core::unlock::{FROM_PHONE, FromPhoneRefusal, KEY, PC, PcUnlockRefusal, TOGGLE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC, FROM_PHONE]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, TOGGLE, true).unwrap();
+    phone.node.set_device_toggle(pc_id, TOGGLE, true).unwrap();
+    *pc.platform.unlock_initiator.lock().unwrap() = Some(phone_id);
+
+    for (platform, phone_sees) in [
+        (FromPhoneRefusal::NotReady, PcUnlockRefusal::NotReady),
+        (FromPhoneRefusal::NotLocked, PcUnlockRefusal::NotLocked),
+        (FromPhoneRefusal::PasswordFirst, PcUnlockRefusal::PasswordFirst),
+        (FromPhoneRefusal::NotEnrolled, PcUnlockRefusal::NotEnrolled),
+        (FromPhoneRefusal::Busy, PcUnlockRefusal::Busy),
+    ] {
+        *pc.platform.unlock_from_phone_refusal.lock().unwrap() = Some(platform);
+        match phone.node.unlock_from_phone(pc_id).await {
+            Err(Error::PcUnlockRefused(reason)) => assert_eq!(reason, phone_sees, "{platform:?}"),
+            other => panic!("{platform:?}: expected {phone_sees:?}, got {other:?}"),
+        }
+    }
+
+    // Reported only: with nothing refusing, the same request goes through.
+    *pc.platform.unlock_from_phone_refusal.lock().unwrap() = None;
+    phone.node.unlock_from_phone(pc_id).await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_unlocks_its_pc_only_as_enrolled_and_with_its_biometric() {
+    use nectarlink_core::unlock::{MAX_FAILURES, Secret};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let sid = "S-1-5-21-1004336348-1177238915-682003330-1001";
+    let password = || Secret::new(b"hunter2 is not my password".to_vec());
+
+    // Neither side offers it yet.
+    assert!(matches!(pc.node.unlock_enroll(phone_id, sid, "bee", password()).await, Err(Error::Unsupported)));
+
+    pc.node.update_power(PowerLevel::NotApplicable, vec!["unlock.pc".into()]).await;
+    phone.node.update_power(PowerLevel::Basic, vec!["unlock.key".into()]).await;
+    // Wait until each side has the other's capabilities.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let r = pc.node.unlock_enroll(phone_id, sid, "bee", password()).await;
+        if matches!(r, Err(Error::Denied)) {
+            break; // offered both ways now; refused because the toggles are off
+        }
+        assert!(tokio::time::Instant::now() < deadline, "capabilities never arrived: {r:?}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
+    // On at the PC only: the phone still refuses, as off there (not declined).
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    assert!(matches!(pc.node.unlock_enroll(phone_id, sid, "bee", password()).await, Err(Error::Unsupported)));
+    assert!(phone.platform.unlock_asks.lock().unwrap().is_empty(), "the phone's owner was never asked");
+
+    // On at both: the phone's owner agrees, and only sealed data stays on the PC.
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    with_timeout("enroll", pc.node.unlock_enroll(phone_id, sid, "bee", password())).await.unwrap();
+    let ask = phone.platform.unlock_asks.lock().unwrap().last().cloned().unwrap();
+    assert_eq!((ask.pc_name.as_str(), ask.user_name.as_str(), ask.user.as_str()), ("Desktop", "bee", sid));
+    assert_eq!(pc.node.unlock_users(phone_id).unwrap(), vec![(sid.to_owned(), "bee".to_owned())]);
+
+    // An unlock gets exactly the password back, after the phone asks again.
+    let got = with_timeout("unlock", pc.node.unlock_password(phone_id, sid)).await.unwrap();
+    assert_eq!(got.expose(), password().expose());
+    assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), 2, "asked for each use");
+    assert!(
+        matches!(pc.node.unlock_password(phone_id, "S-1-5-21-1-2-3-1002").await, Err(Error::NotFound)),
+        "a user who never enrolled"
+    );
+
+    // The owner declines: no password.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    assert!(matches!(pc.node.unlock_password(phone_id, sid).await, Err(Error::Denied)));
+
+    // The phone's key is gone (a new fingerprint): enroll again.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::KeyGone;
+    assert!(matches!(pc.node.unlock_password(phone_id, sid).await, Err(Error::NotFound)));
+
+    // Keys that don't open it count as failures, and enough of them lock it
+    // out, even for the right key afterwards.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::WrongKey;
+    for _ in 0..MAX_FAILURES {
+        assert!(matches!(pc.node.unlock_password(phone_id, sid).await, Err(Error::Denied)));
+    }
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    assert!(matches!(pc.node.unlock_password(phone_id, sid).await, Err(Error::Denied)), "locked out");
+    assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked, "the phone isn't even asked");
+
+    // Turned off on the phone: its keys go, and so does the PC's sealed copy.
+    phone.node.set_device_toggle(pc_id, "unlock", false).unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.unlock_users(phone_id).unwrap().is_empty() {
+        assert!(tokio::time::Instant::now() < deadline, "the PC kept the sealed password");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    // The phone forgets its keys on a task of its own, so it may finish after the PC.
+    let forgot = || {
+        phone
+            .platform
+            .unlock_forgotten
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|(pc, user)| *pc == pc_id && user.is_none())
+    };
+    while !forgot() {
+        assert!(tokio::time::Instant::now() < deadline, "the phone kept its keys");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn declined_unlock_prompts_count_toward_the_lockout() {
+    use nectarlink_core::unlock::{MAX_FAILURES, Secret};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let sid = "S-1-5-21-1004336348-1177238915-682003330-1001";
+    pc.node.update_power(PowerLevel::NotApplicable, vec!["unlock.pc".into()]).await;
+    phone.node.update_power(PowerLevel::Basic, vec!["unlock.key".into()]).await;
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let r = pc.node.unlock_enroll(phone_id, sid, "bee", Secret::new(b"pw".to_vec())).await;
+        if r.is_ok() {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "never enrolled: {r:?}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
+    // Someone at the lock screen keeps asking; the phone's owner keeps saying no.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    for _ in 0..MAX_FAILURES {
+        assert!(matches!(pc.node.unlock_password(phone_id, sid).await, Err(Error::Denied)));
+    }
+    // Then it stops asking for a while, even if the owner would agree now.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    assert!(pc.node.unlock_locked_out(), "the lock screen can say it's locked out");
+    assert!(matches!(pc.node.unlock_password(phone_id, sid).await, Err(Error::Denied)), "locked out");
+    assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked, "the phone isn't asked again");
+}
+
+/// A prompt the phone's system closed before its owner answered (#929: the lock
+/// screen took it away) is no refusal: neither the PC nor the phone counts it,
+/// so it never locks unlocking out, while a real no still does.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_prompt_the_phone_closed_by_itself_isnt_counted() {
+    use nectarlink_core::unlock::MAX_FAILURES;
+
+    let (pc, phone) = unlock_enrolled().await;
+    let phone_id = phone.node.device_id();
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Dismissed;
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    for _ in 0..=MAX_FAILURES {
+        let r = unlock_when_local(&pc, phone_id).await;
+        assert!(matches!(r, Err(Error::Declined)), "{:?}", r.err());
+    }
+    assert!(!pc.node.unlock_locked_out(), "no lockout on the PC");
+    assert_eq!(
+        phone.platform.unlock_asks.lock().unwrap().len(),
+        asked + MAX_FAILURES + 1,
+        "the phone asked its owner every time: it isn't resting either"
+    );
+
+    // The owner answers now: it unlocks.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    with_timeout("unlock after dismissed prompts", pc.node.unlock_password(phone_id, UNLOCK_SID))
+        .await
+        .unwrap();
+
+    // A real no still counts.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    for _ in 0..MAX_FAILURES {
+        assert!(matches!(pc.node.unlock_password(phone_id, UNLOCK_SID).await, Err(Error::Denied)));
+    }
+    assert!(pc.node.unlock_locked_out());
+}
+
+/// The same for Linux, where the phone keeps the only count: prompts its system
+/// closed don't make it back off, refusals do.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_linux_prompt_the_phone_closed_by_itself_isnt_counted() {
+    use nectarlink_core::unlock::MAX_FAILURES;
+    use nectarlink_protocol::{
+        LinuxUnlockChallenge,
+        messages::linux_unlock::{CAP_KEY, CAP_PC},
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[CAP_PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[CAP_KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    let challenge = LinuxUnlockChallenge { pc: pc_id, phone: phone_id, uid: 1000, nonce: [0x45; 32] };
+    with_timeout("Linux unlock enrollment", async {
+        loop {
+            match pc.node.linux_unlock_enroll(phone_id, challenge.uid, "bee").await {
+                Ok(_) => break,
+                Err(_) => tokio::time::sleep(Duration::from_millis(50)).await,
+            }
+        }
+    })
+    .await;
+
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Dismissed;
+    for i in 0..=MAX_FAILURES {
+        let challenge = LinuxUnlockChallenge { nonce: [i as u8; 32], ..challenge };
+        assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)));
+    }
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    let signed = with_timeout("signing after dismissed prompts", pc.node.linux_unlock_sign(challenge)).await;
+    assert!(signed.is_ok(), "the phone didn't back off: {:?}", signed.err());
+
+    // Refusals still make it back off, even once the owner would agree.
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    for _ in 0..MAX_FAILURES {
+        assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)));
+    }
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    assert!(matches!(pc.node.linux_unlock_sign(challenge).await, Err(Error::Denied)), "backing off");
+}
+
+const UNLOCK_SID: &str = "S-1-5-21-1004336348-1177238915-682003330-1001";
+
+/// Enrolls `UNLOCK_SID` with `phone`, waiting for capabilities and a local path.
+async fn unlock_enroll(pc: &TestDevice, phone: nectarlink_core::DeviceId) {
+    use nectarlink_core::unlock::Secret;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let r = pc.node.unlock_enroll(phone, UNLOCK_SID, "bee", Secret::new(b"pw".to_vec())).await;
+        if r.is_ok() {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "never enrolled: {r:?}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+/// A PC and a phone, paired, with unlocking on at both and `UNLOCK_SID` enrolled.
+async fn unlock_enrolled() -> (TestDevice, TestDevice) {
+    use nectarlink_core::unlock::{KEY, PC};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    unlock_enroll(&pc, phone_id).await;
+    (pc, phone)
+}
+
+/// Asks the phone to unlock, past the moment a fresh connection has no local path yet.
+async fn unlock_when_local(
+    pc: &TestDevice,
+    phone: nectarlink_core::DeviceId,
+) -> Result<nectarlink_core::unlock::Secret, Error> {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        match pc.node.unlock_password(phone, UNLOCK_SID).await {
+            Err(Error::Offline) if tokio::time::Instant::now() < deadline => {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            other => return other,
+        }
+    }
+}
+
+/// The phone stops connecting to the PC; both see the other go.
+async fn part(pc: &mut TestDevice, phone: &mut TestDevice) {
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    for (dev, peer) in [(&mut *phone, pc_id), (&mut *pc, phone_id)] {
+        wait_for(dev, "peer offline", |e| match e {
+            NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == peer => Some(()),
+            _ => None,
+        })
+        .await;
+    }
+}
+
+/// The phone connects to the PC again.
+async fn rejoin(pc: &mut TestDevice, phone: &mut TestDevice) {
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    wait_online(phone, pc_id).await;
+    wait_online(pc, phone_id).await;
+}
+
+/// Waits until `done` holds.
+async fn eventually(what: &str, mut done: impl FnMut() -> bool) {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !done() {
+        assert!(tokio::time::Instant::now() < deadline, "timed out: {what}");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
+/// A phone with unlocking off (one before 0.1.7 never tells the PC) refuses
+/// without asking its owner, and the PC neither counts it nor locks out.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_with_unlocking_off_isnt_asked_or_counted() {
+    use nectarlink_core::unlock::{FORGET_UNLOCK, MAX_FAILURES};
+
+    let (mut pc, mut phone) = unlock_enrolled().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    part(&mut pc, &mut phone).await;
+    phone.node.set_device_toggle(pc_id, "unlock", false).unwrap();
+    eventually("the phone keeps the forget for later", || {
+        phone.node.debug_unlock_forgets_owed(&pc_id) == vec![(FORGET_UNLOCK.to_owned(), None)]
+    })
+    .await;
+    // As a 0.1.6 phone: the PC is never told.
+    phone.node.debug_unlock_forget_unsent(&pc_id, FORGET_UNLOCK, None, false).unwrap();
+    rejoin(&mut pc, &mut phone).await;
+    assert_eq!(pc.node.unlock_users(phone_id).unwrap().len(), 1);
+
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    for _ in 0..=MAX_FAILURES {
+        let r = unlock_when_local(&pc, phone_id).await;
+        assert!(matches!(r, Err(Error::Unsupported)), "{:?}", r.err());
+    }
+    assert!(!pc.node.unlock_locked_out(), "not a decline: no lockout");
+    assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked, "the owner was never asked");
+}
+
+/// After too many unconfirmed prompts the phone rests; a PC that lost its own
+/// count (it restarted) gets that as "can't now", not as declines.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_resting_phone_isnt_counted() {
+    use nectarlink_core::unlock::{MAX_FAILURES, PC};
+
+    let (pc, mut phone) = unlock_enrolled().await;
+    let phone_id = phone.node.device_id();
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Declines;
+    for _ in 0..MAX_FAILURES {
+        assert!(matches!(pc.node.unlock_password(phone_id, UNLOCK_SID).await, Err(Error::Denied)));
+    }
+    assert!(pc.node.unlock_locked_out());
+
+    pc.node.shutdown().await;
+    let TestDevice { node: old_node, dir, .. } = pc;
+    drop(old_node);
+    let mut pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
+    pc.node.update_power(PowerLevel::NotApplicable, vec!["media.control".into(), PC.into()]).await;
+    wait_online_after_start(&mut pc, phone_id).await;
+    assert!(!pc.node.unlock_locked_out(), "a new count after the restart");
+    let pc_id = pc.node.device_id();
+    wait_online_after_start(&mut phone, pc_id).await;
+
+    *phone.platform.unlock_answer.lock().unwrap() = FakeKeystore::Works;
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    for _ in 0..=MAX_FAILURES {
+        let r = unlock_when_local(&pc, phone_id).await;
+        assert!(matches!(r, Err(Error::Unsupported)), "{:?}", r.err());
+    }
+    assert!(!pc.node.unlock_locked_out());
+    assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked, "the resting phone didn't ask");
+}
+
+/// Turned off on the phone while the PC is away: the PC drops its sealed
+/// password as soon as they connect again, without trying to unlock.
+#[tokio::test(flavor = "multi_thread")]
+async fn unlocking_turned_off_on_an_away_phone_reaches_the_pc_later() {
+    use nectarlink_core::unlock::FORGET_UNLOCK;
+
+    let (mut pc, mut phone) = unlock_enrolled().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    part(&mut pc, &mut phone).await;
+    phone.node.set_device_toggle(pc_id, "unlock", false).unwrap();
+    eventually("the phone keeps the forget for later", || {
+        phone.node.debug_unlock_forgets_owed(&pc_id) == vec![(FORGET_UNLOCK.to_owned(), None)]
+    })
+    .await;
+    assert_eq!(pc.node.unlock_users(phone_id).unwrap().len(), 1, "the PC hasn't heard yet");
+
+    let asked = phone.platform.unlock_asks.lock().unwrap().len();
+    rejoin(&mut pc, &mut phone).await;
+    eventually("the PC drops the sealed password", || pc.node.unlock_users(phone_id).unwrap().is_empty())
+        .await;
+    eventually("sent once", || phone.node.debug_unlock_forgets_owed(&pc_id).is_empty()).await;
+    assert_eq!(phone.platform.unlock_asks.lock().unwrap().len(), asked);
+}
+
+/// A user forgotten on the PC while the phone is away: the phone drops that
+/// key when it's back.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_user_forgotten_while_the_phone_is_away_is_forgotten_there_later() {
+    use nectarlink_core::unlock::FORGET_UNLOCK;
+
+    let (mut pc, mut phone) = unlock_enrolled().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    part(&mut pc, &mut phone).await;
+    pc.node.unlock_forget(phone_id, Some(UNLOCK_SID)).await.unwrap();
+    assert!(pc.node.unlock_users(phone_id).unwrap().is_empty());
+    assert_eq!(
+        pc.node.debug_unlock_forgets_owed(&phone_id),
+        vec![(FORGET_UNLOCK.to_owned(), Some(UNLOCK_SID.to_owned()))]
+    );
+    assert!(phone.platform.unlock_forgotten.lock().unwrap().is_empty());
+
+    rejoin(&mut pc, &mut phone).await;
+    let forgot = || {
+        phone
+            .platform
+            .unlock_forgotten
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|(pc, user)| *pc == pc_id && user.as_deref() == Some(UNLOCK_SID))
+    };
+    eventually("the phone drops the key", forgot).await;
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty(), "sent once");
+}
+
+/// A forget that couldn't be sent, then the same user set up again before
+/// the phone reconnects: the old forget must not drop the new key.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_forget_that_wasnt_sent_doesnt_undo_a_new_enrollment() {
+    use nectarlink_core::unlock::FORGET_UNLOCK;
+
+    let (mut pc, mut phone) = unlock_enrolled().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.debug_unlock_forget_unsent(&phone_id, FORGET_UNLOCK, Some(UNLOCK_SID), true).unwrap();
+    assert!(pc.node.unlock_users(phone_id).unwrap().is_empty());
+    assert_eq!(pc.node.debug_unlock_forgets_owed(&phone_id).len(), 1);
+
+    unlock_enroll(&pc, phone_id).await;
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty(), "the new enrollment replaces it");
+
+    part(&mut pc, &mut phone).await;
+    rejoin(&mut pc, &mut phone).await;
+    let got = unlock_when_local(&pc, phone_id).await.unwrap();
+    assert_eq!(got.expose(), b"pw");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(
+        !phone.platform.unlock_forgotten.lock().unwrap().iter().any(|(pc, _)| *pc == pc_id),
+        "the phone was never told to drop the new key"
+    );
+}
+
+/// The same for Linux unlock: turned off on the PC while the phone is away,
+/// the phone drops its keys when it's back; a lost forget followed by a new
+/// enrollment leaves the new key alone.
+#[tokio::test(flavor = "multi_thread")]
+async fn linux_unlock_forgets_reach_an_away_phone_later() {
+    use nectarlink_core::unlock::{FORGET_LINUX, FORGET_UNLOCK};
+    use nectarlink_protocol::messages::linux_unlock::{CAP_KEY, CAP_PC};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[CAP_PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[CAP_KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    let enroll = || async {
+        let deadline = tokio::time::Instant::now() + WAIT;
+        loop {
+            let r = pc.node.linux_unlock_enroll(phone_id, 1000, "bee").await;
+            if r.is_ok() {
+                break;
+            }
+            assert!(tokio::time::Instant::now() < deadline, "never enrolled: {r:?}");
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    };
+    enroll().await;
+
+    // Lost on the way, then set up again: the new key stays.
+    pc.node.debug_unlock_forget_unsent(&phone_id, FORGET_LINUX, Some("1000"), true).unwrap();
+    enroll().await;
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty(), "the new enrollment replaces it");
+
+    // Off on the PC while the phone is away.
+    part(&mut pc, &mut phone).await;
+    pc.node.set_device_toggle(phone_id, "unlock", false).unwrap();
+    eventually("the PC keeps the forget for later", || {
+        pc.node.debug_unlock_forgets_owed(&phone_id)
+            == vec![(FORGET_LINUX.to_owned(), None), (FORGET_UNLOCK.to_owned(), None)]
+    })
+    .await;
+    assert!(!phone.platform.linux_unlock_keys.lock().unwrap().is_empty(), "the phone hasn't heard yet");
+
+    rejoin(&mut pc, &mut phone).await;
+    eventually("the phone drops its Linux keys", || {
+        phone.platform.linux_unlock_keys.lock().unwrap().is_empty()
+    })
+    .await;
+    eventually("sent once", || pc.node.debug_unlock_forgets_owed(&phone_id).is_empty()).await;
+}
+
+/// Turned off and straight back on, on either side while the other is away,
+/// before anything in the background has run: nothing is owed, and the other
+/// side isn't told to drop what's set up afterwards.
+#[tokio::test(flavor = "multi_thread")]
+async fn unlocking_turned_off_and_straight_back_on_owes_nothing() {
+    let (mut pc, mut phone) = unlock_enrolled().await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    part(&mut pc, &mut phone).await;
+    pc.node.set_device_toggle(phone_id, "unlock", false).unwrap();
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", false).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty());
+    assert!(phone.node.debug_unlock_forgets_owed(&pc_id).is_empty());
+    // The background part of "off" has had its time: still nothing owed.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty());
+    assert!(phone.node.debug_unlock_forgets_owed(&pc_id).is_empty());
+    let forgotten = phone.platform.unlock_forgotten.lock().unwrap().len();
+
+    // "Off" dropped the PC's sealed password; set up again once connected.
+    assert!(pc.node.unlock_users(phone_id).unwrap().is_empty());
+    rejoin(&mut pc, &mut phone).await;
+    unlock_enroll(&pc, phone_id).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(pc.node.unlock_users(phone_id).unwrap().len(), 1, "the phone sent no forget");
+    assert_eq!(phone.platform.unlock_forgotten.lock().unwrap().len(), forgotten, "the PC sent no forget");
+    let got = unlock_when_local(&pc, phone_id).await.unwrap();
+    assert_eq!(got.expose(), b"pw");
+}
+
+/// An owed forget stays noted until the other side has it: a delivery cut
+/// off half way leaves it for the next connection, and one whose forget was
+/// dropped meanwhile (unlocking turned back on) doesn't bring it back.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_owed_forget_stays_until_delivered_and_isnt_brought_back() {
+    use nectarlink_core::unlock::FORGET_LINUX;
+    use nectarlink_protocol::messages::linux_unlock::{CAP_KEY, CAP_PC};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[CAP_PC]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[CAP_KEY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "unlock", true).unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let r = pc.node.linux_unlock_enroll(phone_id, 1000, "bee").await;
+        if r.is_ok() {
+            break;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "never enrolled: {r:?}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let owed_1000 = vec![(FORGET_LINUX.to_owned(), Some("1000".to_owned()))];
+
+    // Removed on the PC while the phone is away: noted, not an error.
+    part(&mut pc, &mut phone).await;
+    pc.node.linux_unlock_forget(phone_id, 1000).await.unwrap();
+    assert_eq!(pc.node.debug_unlock_forgets_owed(&phone_id), owed_1000);
+
+    // Back, the phone stalls removing it, and the connection drops: still owed.
+    let (started, wait_started) = tokio::sync::oneshot::channel();
+    let (resume, wait_resume) = std::sync::mpsc::channel();
+    *phone.platform.linux_forget_pause.lock().unwrap() = Some((started, wait_resume));
+    rejoin(&mut pc, &mut phone).await;
+    with_timeout("the phone started removing the key", wait_started).await.unwrap();
+    assert_eq!(pc.node.debug_unlock_forgets_owed(&phone_id), owed_1000, "kept while on its way");
+    part(&mut pc, &mut phone).await;
+    resume.send(()).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(pc.node.debug_unlock_forgets_owed(&phone_id), owed_1000, "kept when it didn't get through");
+
+    // The next connection delivers it, once.
+    rejoin(&mut pc, &mut phone).await;
+    eventually("delivered", || pc.node.debug_unlock_forgets_owed(&phone_id).is_empty()).await;
+
+    // Turned off on the PC; the phone stalls; turned back on; the connection
+    // drops. The stalled delivery mustn't note the dropped forget again.
+    let (started, wait_started) = tokio::sync::oneshot::channel();
+    let (resume, wait_resume) = std::sync::mpsc::channel();
+    *phone.platform.linux_forget_pause.lock().unwrap() = Some((started, wait_resume));
+    pc.node.set_device_toggle(phone_id, "unlock", false).unwrap();
+    with_timeout("the phone started removing the keys", wait_started).await.unwrap();
+    pc.node.set_device_toggle(phone_id, "unlock", true).unwrap();
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty());
+    part(&mut pc, &mut phone).await;
+    resume.send(()).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(pc.node.debug_unlock_forgets_owed(&phone_id).is_empty(), "not brought back");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn voice_recordings_arrive_with_markers_and_respect_capability_and_toggle() {
     use nectarlink_core::{RECORDER, RecordingMarker, TransferFailure};
 
@@ -2972,6 +6094,7 @@ async fn phone_toggles_arrive_on_connect_change_and_respect_capabilities_and_tog
         brightness: 40,
         wifi: true,
         bluetooth: true,
+        location: None,
     };
     phone.node.toggles_changed(initial.clone()).await.unwrap();
 
@@ -3125,6 +6248,8 @@ async fn phone_toggles_arrive_on_connect_change_and_respect_capabilities_and_tog
         brightness: 90,
         wifi: false,
         bluetooth: true,
+        // Location travels too (#746).
+        location: Some(true),
     };
     phone.node.toggles_changed(updated.clone()).await.unwrap();
     let got_updated = wait_for(&mut pc, "updated toggles", |e| match e {
@@ -3152,10 +6277,7 @@ async fn wake_relay_is_only_for_a_paired_pcs_own_address() {
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PC_WAKE]).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
     pc.node
-        .set_wake_info(PcWakeInfo {
-            macs: vec!["00:00:5E:00:53:01".into()],
-            broadcasts: vec!["127.255.255.255".into()],
-        })
+        .set_wake_info(PcWakeInfo { macs: vec!["00:00:5E:00:53:01".into()], broadcasts: Vec::new() })
         .await;
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
@@ -3164,19 +6286,22 @@ async fn wake_relay_is_only_for_a_paired_pcs_own_address() {
         _ => None,
     })
     .await;
-    let loopback = Some(std::net::Ipv4Addr::new(127, 255, 255, 255));
-
-    // The PC's own address: the phone relays it.
-    with_timeout(
+    // A paired PC's own address is authorized. The global broadcast can
+    // still fail on a runner without a broadcast-capable network interface.
+    let own = with_timeout(
         "relay own",
-        pc.node.wake_via_relay(&phone_id, [0x00, 0x00, 0x5e, 0x00, 0x53, 0x01], loopback),
+        pc.node.wake_via_relay(&phone_id, [0x00, 0x00, 0x5e, 0x00, 0x53, 0x01], None),
     )
-    .await
-    .expect("a paired PC's own address is relayed");
-    // Any other address: refused.
+    .await;
+    match own {
+        Ok(()) => {}
+        Err(Error::Protocol(msg)) => assert_eq!(msg, "INTERNAL: couldn't send Wake-on-LAN packet"),
+        other => panic!("unexpected result for a paired PC's own address: {other:?}"),
+    }
+    // Any other address: refused, regardless of whether broadcasting works.
     let other = with_timeout(
         "relay other",
-        pc.node.wake_via_relay(&phone_id, [0x02, 0x11, 0x22, 0x33, 0x44, 0x55], loopback),
+        pc.node.wake_via_relay(&phone_id, [0x02, 0x11, 0x22, 0x33, 0x44, 0x55], None),
     )
     .await;
     assert!(matches!(other, Err(Error::Denied)), "{other:?}");
@@ -3269,7 +6394,66 @@ async fn wake_info_syncs_persists_respects_toggle_and_sends_magic_packet() {
     let (n, _) = with_timeout("receive magic packet", listener.recv_from(&mut buf)).await.unwrap();
     assert_eq!(n, 102);
     assert_eq!(&buf[..102], &magic_packet(&[0x00, 0x00, 0x5E, 0x00, 0x53, 0x01])[..]);
+
+    // When no packet can go out (e.g. no ports to send to), wake surfaces a Network error.
+    let err = phone.node.wake_on_ports(pc_id, &[], &[]).await.unwrap_err();
+    assert!(matches!(err, Error::Network(_)), "got {err:?}");
     phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deck_tiles_picture_reaches_the_phone_checked_against_its_id() {
+    use nectarlink_core::{DECK_ACTIONS, DeckConfig, deck::image_id};
+
+    // Only the header is read by the core: enough for a 64 x 64 PNG.
+    let png = |seed: u8| {
+        let mut bytes = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        bytes.extend_from_slice(&64u32.to_be_bytes());
+        bytes.extend_from_slice(&64u32.to_be_bytes());
+        bytes.extend_from_slice(&[seed; 200]);
+        bytes
+    };
+    let (picture, too_big) = (png(1), vec![0x89; 100_000]);
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[DECK_ACTIONS]).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+
+    let mut cfg = DeckConfig::default_deck();
+    cfg.pages[0].tiles[0].image = Some(image_id(&picture));
+    // A picture the PC doesn't have: that tile keeps its icon.
+    cfg.pages[0].tiles[1].image = Some(image_id(&png(2)));
+    pc.node.set_deck_images(vec![picture.clone(), too_big]);
+    pc.node.set_deck_layout(cfg.to_wire_layout()).await.unwrap();
+
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    let id = image_id(&picture);
+    // The layout arrives, then again once its picture is here.
+    for _ in 0..3 {
+        if phone.node.deck_image(pc_id, &id).is_some() {
+            break;
+        }
+        wait_for(&mut phone, "a deck layout", |e| match e {
+            NodeEvent::DeckLayout { device, .. } if *device == pc_id => Some(()),
+            _ => None,
+        })
+        .await;
+    }
+    assert_eq!(phone.node.deck_image(pc_id, &id), Some(picture));
+    assert_eq!(phone.node.deck_image(pc_id, &image_id(&png(2))), None);
+
+    // Taken off the tile: the phone lets it go with the next layout.
+    cfg.pages[0].tiles[0].image = None;
+    pc.node.set_deck_layout(cfg.to_wire_layout()).await.unwrap();
+    wait_for(&mut phone, "the layout without it", |e| match e {
+        NodeEvent::DeckLayout { device, layout }
+            if *device == pc_id && layout.pages[0].tiles[0].image.is_none() =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(phone.node.deck_image(pc_id, &id), None);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -3283,6 +6467,7 @@ async fn deck_layout_and_state_arrive_press_runs_action_and_respects_toggles_and
 
     let mut cfg = DeckConfig::default_deck();
     cfg.pages[0].tiles.push(DeckTileConfig {
+        image: None,
         id: "run_build".into(),
         label: "Build".into(),
         icon: deck_icons::TERMINAL.into(),
@@ -3297,6 +6482,9 @@ async fn deck_layout_and_state_arrive_press_runs_action_and_respects_toggles_and
         muted: false,
         mic_muted: Some(false),
         output_devices: Vec::new(),
+        toggles_on: Vec::new(),
+        wifi: None,
+        bluetooth: None,
     };
     pc.node.set_deck_state(initial_state.clone()).await.unwrap();
 
@@ -3361,6 +6549,9 @@ async fn deck_layout_and_state_arrive_press_runs_action_and_respects_toggles_and
         muted: true,
         mic_muted: Some(true),
         output_devices: Vec::new(),
+        toggles_on: Vec::new(),
+        wifi: None,
+        bluetooth: None,
     };
     pc.node.set_deck_state(updated_state.clone()).await.unwrap();
     let got_updated = wait_for(&mut phone, "updated deck state", |e| match e {
@@ -3444,6 +6635,47 @@ async fn a_folder_too_big_for_one_answer_is_listed_whole() {
     let mut names: Vec<_> = listed.iter().map(|e| e.name.clone()).collect();
     names.dedup();
     assert_eq!(names.len(), count, "no entry twice");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pc_storage_changes_are_not_hidden_by_the_pc_browser_toggle() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ, STORAGE_WRITE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let storage_root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(storage_root.path().join("Documents")).unwrap();
+    *pc.platform.storage.lock().unwrap() = Some(FolderStorage::new(storage_root.path()));
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // On a PC this toggle means "browse that phone here", not "share this PC's
+    // folders" (#862): it stays off while the phone browses the PC.
+    assert!(pc.node.device_toggles(phone_id).unwrap().contains(&("storage", false)));
+    with_timeout("list PC root", phone.node.storage_list(pc_id, "")).await.unwrap();
+    with_timeout("make a PC folder", phone.node.storage_mkdir(pc_id, "Projects")).await.unwrap();
+
+    let changed = wait_for(&mut phone, "PC storage changed on root", |e| match e {
+        NodeEvent::StorageChanged { device, path } if *device == pc_id => Some(path.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(changed, "");
+    assert!(storage_root.path().join("Projects").is_dir());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pc_audio_stops_when_media_is_turned_off() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let pcm = vec![0u8; 960];
+
+    pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, pcm.clone()).await.unwrap();
+    pc.node.set_device_toggle(phone_id, "media", false).unwrap();
+    assert!(matches!(pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, pcm).await, Err(Error::Denied)));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -3590,16 +6822,70 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
     .unwrap();
     assert_eq!(done.size, payload.len() as u64);
     assert_eq!(std::fs::read(storage_root.path().join("Documents/upload.bin")).unwrap(), payload);
+    // The answer carries the date the file has now, and says so.
+    let kept =
+        std::fs::metadata(storage_root.path().join("Documents/upload.bin")).unwrap().modified().unwrap();
+    assert!(done.actual);
+    assert_eq!(done.modified, kept.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64);
+
+    // If a partial upload is interrupted and the source file's content changes (same size and ID),
+    // the second upload does not splice the stale prefix into the new content.
+    let payload_v1 = data(200 * 1024, 11);
+    let payload_v2 = data(200 * 1024, 22);
+    let changed_file = upload_src.path().join("changed.bin");
+    std::fs::write(&changed_file, &payload_v1).unwrap();
+    let _ = pc
+        .node
+        .storage_write_with_id(
+            phone_id,
+            "Documents/changed.bin",
+            &changed_file,
+            Some("resume-upload-changed".into()),
+            Some(80 * 1024),
+        )
+        .await;
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    std::fs::write(&changed_file, &payload_v2).unwrap();
+    with_timeout(
+        "write after content change",
+        pc.node.storage_write_with_id(
+            phone_id,
+            "Documents/changed.bin",
+            &changed_file,
+            Some("resume-upload-changed".into()),
+            None,
+        ),
+    )
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read(storage_root.path().join("Documents/changed.bin")).unwrap(), payload_v2);
+    pc.node.storage_delete(phone_id, "Documents/changed.bin", true).await.unwrap();
 
     // `rename` moves the uploaded file into `Projects/renamed.bin`.
     with_timeout(
         "rename file",
-        pc.node.storage_rename(phone_id, "Documents/upload.bin", "Projects/renamed.bin"),
+        pc.node.storage_rename(phone_id, "Documents/upload.bin", "Projects/renamed.bin", false),
     )
     .await
     .unwrap();
     assert!(!storage_root.path().join("Documents/upload.bin").exists());
     assert_eq!(std::fs::read(storage_root.path().join("Projects/renamed.bin")).unwrap(), payload);
+
+    // A safe save's last step (#948): renamed over the file only when asked.
+    std::fs::write(storage_root.path().join("Projects/db.kdbx"), b"old").unwrap();
+    std::fs::write(storage_root.path().join("Projects/db.kdbx.tmp"), b"new").unwrap();
+    assert!(
+        pc.node.storage_rename(phone_id, "Projects/db.kdbx.tmp", "Projects/db.kdbx", false).await.is_err()
+    );
+    assert_eq!(std::fs::read(storage_root.path().join("Projects/db.kdbx")).unwrap(), b"old");
+    with_timeout(
+        "replacing rename",
+        pc.node.storage_rename(phone_id, "Projects/db.kdbx.tmp", "Projects/db.kdbx", true),
+    )
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read(storage_root.path().join("Projects/db.kdbx")).unwrap(), b"new");
+    assert!(!storage_root.path().join("Projects/db.kdbx.tmp").exists());
 
     // `delete`: media file moves to trash even with `confirmed = false`; non-media requires `confirmed = true`.
     with_timeout("trash photo", pc.node.storage_delete(phone_id, "DCIM/photo.jpg", false)).await.unwrap();
@@ -3632,6 +6918,133 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
             Err(Error::Denied | Error::NotFound)
         ));
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn storage_streams_ask_allow_once_when_proximity_is_unknown() {
+    use nectarlink_core::{
+        FolderStorage, ProximityRadio, ProximitySettings, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE,
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let storage_root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(storage_root.path().join("Documents")).unwrap();
+    std::fs::write(storage_root.path().join("Documents/readme.txt"), b"0123456789abcdef").unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(storage_root.path()));
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    phone
+        .node
+        .set_proximity_settings(pc_id, ProximitySettings { control: true, ..Default::default() })
+        .unwrap();
+    phone.node.set_proximity_radio(ProximityRadio::Off);
+    pc_hears_proximity(&mut pc, phone_id, "can't tell", |v| {
+        v.state == nectarlink_core::ProximityState::Unknown && v.gates.control
+    })
+    .await;
+
+    // Read and write streams are storage access too: while the phone can't
+    // tell, the owner's "Allow once" covers them just like a folder listing.
+    phone.platform.proximity_allow.store(true, std::sync::atomic::Ordering::SeqCst);
+    let (_, bytes) = with_timeout(
+        "read after allow once",
+        pc.node.storage_read(phone_id, "Documents/readme.txt", 0, None),
+    )
+    .await
+    .unwrap();
+    assert_eq!(bytes, b"0123456789abcdef");
+
+    let upload = storage_root.path().join("local.bin");
+    std::fs::write(&upload, b"uploaded").unwrap();
+    with_timeout(
+        "write after allow once",
+        pc.node.storage_write_with_id(
+            phone_id,
+            "Documents/uploaded.bin",
+            &upload,
+            Some("allow-once-write".into()),
+            None,
+        ),
+    )
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read(storage_root.path().join("Documents/uploaded.bin")).unwrap(), b"uploaded");
+    assert_eq!(
+        phone.platform.proximity_asks.lock().unwrap().as_slice(),
+        &["storage".to_owned()],
+        "the first approval covers this time away"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn storage_streams_share_one_allow_once_and_stay_quiet_after_not_now() {
+    use std::sync::atomic::Ordering::SeqCst;
+
+    use nectarlink_core::{
+        FolderStorage, ProximityRadio, ProximitySettings, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE,
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let storage_root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(storage_root.path().join("Documents")).unwrap();
+    std::fs::write(storage_root.path().join("Documents/readme.txt"), b"0123456789abcdef").unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(storage_root.path()));
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    phone
+        .node
+        .set_proximity_settings(pc_id, ProximitySettings { control: true, ..Default::default() })
+        .unwrap();
+    phone.node.set_proximity_radio(ProximityRadio::Off);
+    pc_hears_proximity(&mut pc, phone_id, "can't tell", |v| {
+        v.state == nectarlink_core::ProximityState::Unknown && v.gates.control
+    })
+    .await;
+
+    // Reads in a burst while the owner takes a moment to say Not now: one
+    // question on the phone, and its answer settles all of them.
+    phone.platform.proximity_answer_ms.store(1000, SeqCst);
+    let read = || pc.node.storage_read(phone_id, "Documents/readme.txt", 0, None);
+    let (first, second, third) =
+        with_timeout("reads while asking", async { tokio::join!(read(), read(), read()) }).await;
+    for refused in [&first, &second, &third] {
+        assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    }
+    assert_eq!(phone.platform.proximity_asks.lock().unwrap().as_slice(), &["storage".to_owned()]);
+
+    // Right after Not now, the phone asks nothing: not for a read, a write
+    // or a listing, even though the owner would allow it now.
+    phone.platform.proximity_allow.store(true, SeqCst);
+    let refused = with_timeout("read after not now", read()).await;
+    assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    let upload = storage_root.path().join("local.bin");
+    std::fs::write(&upload, b"uploaded").unwrap();
+    let refused = with_timeout(
+        "write after not now",
+        pc.node.storage_write_with_id(
+            phone_id,
+            "Documents/uploaded.bin",
+            &upload,
+            Some("quiet-write".into()),
+            None,
+        ),
+    )
+    .await;
+    assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    assert!(!storage_root.path().join("Documents/uploaded.bin").exists());
+    let refused = with_timeout("listing after not now", pc.node.storage_list(phone_id, "Documents")).await;
+    assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    assert_eq!(
+        phone.platform.proximity_asks.lock().unwrap().len(),
+        1,
+        "no new question within the quiet time"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -3768,6 +7181,9 @@ async fn pc_audio_volume_mute_output_devices_and_smart_clipboard_context_chips_f
                 is_default: false,
             },
         ],
+        toggles_on: Vec::new(),
+        wifi: None,
+        bluetooth: None,
     };
     pc.node.set_deck_state(initial_state.clone()).await.unwrap();
 
@@ -3806,6 +7222,20 @@ async fn pc_audio_volume_mute_output_devices_and_smart_clipboard_context_chips_f
     assert!(after_mute.muted);
     assert_eq!(*pc.platform.pc_audio_changes.lock().unwrap(), vec![(Some(40), None), (None, Some(true))]);
 
+    // The phone's volume buttons reach the PC as such, so it can press its own keys (#643).
+    with_timeout("volume buttons up", phone.node.set_pc_audio_by_keys(pc_id, Some(44), Some(false)))
+        .await
+        .unwrap();
+    wait_for(&mut phone, "deck state volume 44", |e| match e {
+        NodeEvent::DeckState { device, state } if *device == pc_id && state.volume == 44 && !state.muted => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(*pc.platform.pc_audio_by_keys.lock().unwrap(), vec![(Some(44), Some(false))]);
+    assert_eq!(pc.platform.pc_audio_changes.lock().unwrap().len(), 2, "not as a level");
+
     // Out-of-range volume or empty request is rejected as a protocol error.
     assert!(matches!(phone.node.set_pc_audio(pc_id, Some(101), None).await, Err(Error::Protocol(_))));
     assert!(matches!(phone.node.set_pc_audio(pc_id, None, None).await, Err(Error::Protocol(_))));
@@ -3814,8 +7244,30 @@ async fn pc_audio_volume_mute_output_devices_and_smart_clipboard_context_chips_f
     pc.node.set_device_toggle(phone_id, "pc_actions", false).unwrap();
     assert!(matches!(phone.node.set_pc_audio(pc_id, Some(50), None).await, Err(Error::Denied)));
 
+    // Switching the output is a PC action too.
+    let headphones = "{0.0.0.00000000}.{headphones-id}".to_owned();
+    assert!(matches!(phone.node.set_pc_audio_output(pc_id, headphones.clone()).await, Err(Error::Denied)));
+    assert!(pc.platform.pc_audio_outputs.lock().unwrap().is_empty());
+
     // Turning `pc_actions` back on re-enables `set_pc_audio`.
     pc.node.set_device_toggle(phone_id, "pc_actions", true).unwrap();
+
+    // The phone switches the PC to the headphones; its list then shows them as the default.
+    with_timeout("switch pc output", phone.node.set_pc_audio_output(pc_id, headphones.clone()))
+        .await
+        .unwrap();
+    let switched = wait_for(&mut phone, "deck state with headphones default", |e| match e {
+        NodeEvent::DeckState { device, state }
+            if *device == pc_id && state.default_output_name() == Some("Headphones (USB DAC)") =>
+        {
+            Some(state.clone())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(switched.output_devices.iter().filter(|d| d.is_default).count(), 1);
+    assert_eq!(*pc.platform.pc_audio_outputs.lock().unwrap(), vec![headphones]);
+    assert!(matches!(phone.node.set_pc_audio_output(pc_id, String::new()).await, Err(Error::Protocol(_))));
     with_timeout("set pc audio unmute + 65", phone.node.set_pc_audio(pc_id, Some(65), Some(false)))
         .await
         .unwrap();
@@ -3970,6 +7422,16 @@ async fn live_notifications_and_task_notify_flow_end_to_end() {
         assert!(update.active && update.exit_code.is_none());
         assert!(update.elapsed_ms >= running.elapsed_ms);
     }
+
+    // With the PC's notifications off on the phone, a task's end only takes
+    // down what was shown: no "finished" notification.
+    phone.node.set_device_toggle(pc.node.device_id(), "notifications", false).unwrap();
+    let failed = TaskNotify { id: "task-build-2".into(), exit_code: Some(1), ..done.clone() };
+    with_timeout("task_notify done while off", pc.node.task_notify(Some(phone_id), failed.clone()))
+        .await
+        .expect("a task's end still goes through");
+    let last = phone.platform.tasks.lock().unwrap().last().cloned().expect("recorded");
+    assert_eq!(last, TaskNotify { exit_code: None, ..failed });
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -4095,7 +7557,8 @@ async fn timeline_records_files_clips_links_photos_recordings_and_sessions_witho
 
     // 6. Screen mirroring session & webcam session (start/end recorded as one line with duration).
     let mstream = phone.node.mirror_open(pc_id).await.unwrap();
-    let mcfg = MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0 }.to_cbor();
+    let mcfg =
+        MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0, display: None }.to_cbor();
     let _ = tokio::task::block_in_place(|| mstream.send(PacketKind::Config, 0, mcfg));
     wait_for(&mut pc, "mirroring started", |e| match e {
         NodeEvent::Mirroring { device, on: true, .. } if *device == phone_id => Some(()),
@@ -4644,6 +8107,110 @@ async fn continuity_camera_respects_photos_toggle() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_phones_wallpaper_comes_when_asked_again_on_change_and_respects_both_photos_toggles() {
+    use nectarlink_core::{Wallpaper, wallpaper};
+    use std::sync::atomic::Ordering;
+
+    fn jpeg(fill: u8) -> Vec<u8> {
+        let mut bytes =
+            vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x0B, 8, 0x03, 0x0C, 0x01, 0x68, 1, 1, 0x11, 0, 0xFF, 0xD9];
+        bytes.resize(30_000, fill);
+        bytes
+    }
+    async fn next_wallpaper(pc: &mut TestDevice, phone: nectarlink_core::DeviceId, what: &str) -> Wallpaper {
+        wait_for(pc, what, |e| match e {
+            NodeEvent::Wallpaper { device, wallpaper } if *device == phone => Some(wallpaper.clone()),
+            _ => None,
+        })
+        .await
+    }
+
+    let mut pc = device("PC", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[wallpaper::SEND]).await;
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(1)));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 0, "not read before a PC asks");
+
+    // Asked: it comes right away.
+    with_timeout("watch the wallpaper", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "the wallpaper").await, Wallpaper::picture(jpeg(1)));
+
+    // Changed on the phone: read once and sent again.
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(2)));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "the new wallpaper").await, Wallpaper::picture(jpeg(2)));
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 2);
+
+    // Photos off for this PC on the phone: no picture, and it says why.
+    phone.node.set_device_toggle(pc_id, "photos", false).unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "photos off").await, Wallpaper::without(wallpaper::OFF));
+    phone.node.set_device_toggle(pc_id, "photos", true).unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "photos on again").await, Wallpaper::picture(jpeg(2)));
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 2, "the picture read last is kept");
+
+    // A live wallpaper: no picture, and why.
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::without(wallpaper::LIVE));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(
+        next_wallpaper(&mut pc, phone_id, "a live wallpaper").await,
+        Wallpaper::without(wallpaper::LIVE)
+    );
+
+    // A picture the phone's app made too big never goes out.
+    *phone.platform.wallpaper.lock().unwrap() =
+        Some(Wallpaper::picture(vec![0xFF; wallpaper::MAX_BYTES + 10]));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(
+        next_wallpaper(&mut pc, phone_id, "a picture too big").await,
+        Wallpaper::without(wallpaper::NONE)
+    );
+
+    // Stopped: a change isn't even read.
+    with_timeout("stop watching", pc.node.watch_wallpaper(phone_id, false)).await.unwrap();
+    let reads = phone.platform.wallpaper_reads.load(Ordering::SeqCst);
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(3)));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), reads, "nobody watches");
+
+    // Changed while nobody watched and the phone's app wasn't listening: the
+    // next PC to ask gets the new one, not the one kept from before.
+    with_timeout("watch again", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "watched again").await, Wallpaper::picture(jpeg(3)));
+    with_timeout("stop again", pc.node.watch_wallpaper(phone_id, false)).await.unwrap();
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(4)));
+    with_timeout("watch once more", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+    assert_eq!(
+        next_wallpaper(&mut pc, phone_id, "the one changed unseen").await,
+        Wallpaper::picture(jpeg(4))
+    );
+    with_timeout("stop once more", pc.node.watch_wallpaper(phone_id, false)).await.unwrap();
+
+    // Photos off for the phone on this PC: it doesn't ask.
+    pc.node.set_device_toggle(phone_id, "photos", false).unwrap();
+    assert!(matches!(pc.node.watch_wallpaper(phone_id, true).await, Err(Error::Denied)));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_phone_from_before_wallpapers_isnt_asked() {
+    // A 0.1.6 phone doesn't offer `wallpaper.send`: the PC doesn't send it
+    // a message it would only refuse, and keeps its own look.
+    let mut pc = device("PC", DeviceKind::Desktop).await;
+    let mut phone = device("Older phone", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    assert!(!pc.node.peer_offers(phone_id, nectarlink_core::wallpaper::SEND));
+    assert!(matches!(pc.node.watch_wallpaper(phone_id, true).await, Err(Error::Unsupported)));
+    assert_eq!(phone.platform.wallpaper_reads.load(std::sync::atomic::Ordering::SeqCst), 0);
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_capture_the_pc_never_asked_for_isnt_saved() {
     use nectarlink_core::{CameraCaptureMode, CameraCaptureResultMeta};
 
@@ -4925,7 +8492,8 @@ async fn localsend_discovers_peer_requires_accept_and_transfers_files_over_https
 
     sender.node.set_localsend_enabled(true).unwrap();
     receiver.node.set_localsend_enabled(true).unwrap();
-    for _ in 0..40 {
+    // Generous: on a busy runner the server can take a while to start.
+    for _ in 0..200 {
         if receiver.node.localsend_receiving() {
             break;
         }
@@ -5159,6 +8727,91 @@ async fn localsend_refuses_duplicate_ids_and_records_a_cancelled_partial_deliver
     assert_eq!(status, 404, "the session is gone");
 
     receiver.node.shutdown().await;
+}
+
+async fn start_receiving_localsend() -> (TestDevice, u16) {
+    let port = free_tcp_port();
+    let receiver =
+        start_localsend_in(tempfile::tempdir().unwrap(), "PC Receiver", DeviceKind::Desktop, port).await;
+    receiver.node.set_localsend_enabled(true).unwrap();
+    for _ in 0..40 {
+        if receiver.node.localsend_receiving() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(receiver.node.localsend_receiving());
+    (receiver, port)
+}
+
+/// Cancelling a receive that was accepted but hasn't started uploading ends
+/// it at once: no upload runs to notice the cancel (SEC-09).
+#[tokio::test]
+async fn localsend_cancelling_an_accepted_idle_receive_ends_it() {
+    let (mut receiver, port) = start_receiving_localsend().await;
+    let offer = localsend_offer(&[("f1", "f1", "first.txt", 5)]);
+    let prepare = tokio::spawn(async move {
+        localsend_request(port, "POST", "/api/localsend/v2/prepare-upload", &offer).await
+    });
+    let req: Transfer = wait_for(&mut receiver, "offer", |e| match e {
+        NodeEvent::Transfer(t) if t.state == TransferState::Requested => Some(t.clone()),
+        _ => None,
+    })
+    .await;
+    receiver.node.accept_transfer(&req.id);
+    let (status, body) = with_timeout("prepare-upload", prepare).await.unwrap();
+    assert_eq!(status, 200);
+    let answer: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    let session = answer["sessionId"].as_str().unwrap().to_owned();
+    let token = answer["files"]["f1"].as_str().unwrap().to_owned();
+    wait_for(&mut receiver, "running", |e| match e {
+        NodeEvent::Transfer(t) if t.id == req.id && t.state == TransferState::Running => Some(()),
+        _ => None,
+    })
+    .await;
+
+    receiver.node.cancel_transfer(&req.id);
+    wait_for(&mut receiver, "cancelled", |e| match e {
+        NodeEvent::Transfer(t) if t.id == req.id && t.state == TransferState::Cancelled => Some(()),
+        _ => None,
+    })
+    .await;
+    let (status, _) = localsend_request(
+        port,
+        "POST",
+        &format!("/api/localsend/v2/upload?sessionId={session}&fileId=f1&token={token}"),
+        b"hello",
+    )
+    .await;
+    assert_eq!(status, 404, "the session is gone");
+    assert!(!receiver.dir.path().join("received").join("first.txt").exists());
+    receiver.node.shutdown().await;
+}
+
+/// One address can't stack up prompts: past two waiting for an answer, it's
+/// told to try later (SEC-06).
+#[tokio::test]
+async fn localsend_limits_waiting_prompts_per_sender() {
+    let (mut receiver, port) = start_receiving_localsend().await;
+    let mut waiting = Vec::new();
+    for n in 0..2 {
+        let offer = localsend_offer(&[("f", "f", &format!("{n}.txt"), 5)]);
+        waiting.push(tokio::spawn(async move {
+            localsend_request(port, "POST", "/api/localsend/v2/prepare-upload", &offer).await
+        }));
+        wait_for(&mut receiver, "offer", |e| match e {
+            NodeEvent::Transfer(t) if t.state == TransferState::Requested => Some(()),
+            _ => None,
+        })
+        .await;
+    }
+    let offer = localsend_offer(&[("f", "f", "third.txt", 5)]);
+    let (status, _) = localsend_request(port, "POST", "/api/localsend/v2/prepare-upload", &offer).await;
+    assert_eq!(status, 429);
+    receiver.node.shutdown().await;
+    for prompt in waiting {
+        prompt.abort();
+    }
 }
 
 #[tokio::test]
@@ -5422,6 +9075,64 @@ async fn a_resume_that_overtakes_its_pause_still_resumes() {
     phone.node.shutdown().await;
 }
 
+/// A sender that's gone (#1055): the receiver's row still ends on Cancel,
+/// whether it stopped paused (and a resume went unanswered) or waiting.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_incoming_row_ends_on_cancel_once_the_sender_is_gone() {
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let src = tempfile::tempdir().unwrap();
+    let big = data(64 * 1024 * 1024, 93);
+
+    // Paused by the sender, which then goes away.
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let paused = pc.node.send_files(phone_id, vec![outgoing(src.path(), "paused.bin", &big)]).await.unwrap();
+    wait_transfer(&mut phone, &paused, "receiving", |t| (t.state == TransferState::Running).then_some(()))
+        .await;
+    pc.node.pause_transfer(&paused);
+    wait_transfer(&mut phone, &paused, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    pc.node.shutdown().await;
+    drop(pc);
+    phone.node.resume_transfer(&paused);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    phone.node.cancel_transfer(&paused);
+    wait_transfer(&mut phone, &paused, "cancelled from pause", |t| {
+        (t.state == TransferState::Cancelled).then_some(())
+    })
+    .await;
+    let part_dir = phone.dir.path().join("incoming").join(pc_id.to_string()).join(&paused);
+    for _ in 0..100 {
+        if !part_dir.exists() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(!part_dir.exists(), "what arrived is removed");
+
+    // The sender goes away mid-transfer: the receiver waits for it.
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let waiting =
+        pc.node.send_files(phone_id, vec![outgoing(src.path(), "waiting.bin", &big)]).await.unwrap();
+    wait_transfer(&mut phone, &waiting, "receiving", |t| (t.state == TransferState::Running).then_some(()))
+        .await;
+    pc.node.shutdown().await;
+    drop(pc);
+    let stopped = wait_transfer(&mut phone, &waiting, "stopped", |t| {
+        (t.state != TransferState::Running).then(|| t.state.clone())
+    })
+    .await;
+    assert_eq!(stopped, TransferState::Waiting);
+    phone.node.cancel_transfer(&waiting);
+    wait_transfer(&mut phone, &waiting, "cancelled while waiting", |t| {
+        (t.state == TransferState::Cancelled).then_some(())
+    })
+    .await;
+
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn battery_signal_strength_and_peer_diagnostics_flow() {
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
@@ -5463,6 +9174,7 @@ async fn battery_signal_strength_and_peer_diagnostics_flow() {
     assert!(diag.mdns_seen_ago_secs.is_some_and(|s| s < 5));
     assert_eq!(diag.mdns_addrs, vec![lan_addr]);
     assert_eq!(diag.dial_failures, 2);
+    assert!(!diag.declined_by_peer);
 
     // 3. Unpairing clears LAN sighting and dial failure diagnostics for the peer.
     with_timeout("unpair", pc.node.unpair(phone_id)).await.unwrap();
@@ -5507,20 +9219,217 @@ async fn start_usb_device_in(
     TestDevice { node, events, platform, dir, name }
 }
 
+/// A fresh nonce for a USB tunnel, as a PC makes one.
+fn usb_nonce() -> String {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    format!("{:032x}", NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+}
+
+/// Opens `pc`'s USB tunnel into `phone` the way it goes through adb: the phone is given
+/// a fresh nonce for that PC first (adb's probe), and the PC's hello carries it.
+async fn usb_tunnel_from_adb(pc: &TestDevice, phone: &TestDevice) -> nectarlink_core::DeviceId {
+    let nonce = usb_nonce();
+    let answer = phone.node.allow_usb_pairing(&pc.node.device_id().to_string(), &nonce);
+    assert_eq!(answer, Some(phone.node.device_id().to_string()), "the probe names the phone");
+    let usb_port = phone.node.usb_port().expect("phone bound its USB listener");
+    let tunnel_addr: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into();
+    pc.node.connect_usb_tunnel(tunnel_addr, Some(&nonce)).await.expect("connect USB tunnel")
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_usb_tunnel_adb_did_not_open_pairs_only_in_pairing_mode() {
+    // Something on the phone reaches the tunnel's port while adb is on, with a hello that
+    // carries no nonce, one the phone wasn't given, or one it was given for another PC
+    // (learned by taking the tunnel's port before the app, say): it may not pair without
+    // pairing mode.
+    #[derive(Debug, Clone, Copy)]
+    enum Hello {
+        NoNonce,
+        NotGiven,
+        GivenForAnotherPc,
+    }
+    for case in [Hello::NoNonce, Hello::NotGiven, Hello::GivenForAnotherPc] {
+        let mut phone = start_usb_device("Pixel USB", DeviceKind::Phone, Some(0), &[]).await;
+        let mut pc = start_usb_device("Not adb", DeviceKind::Desktop, None, &[]).await;
+        let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+        let usb_port = phone.node.usb_port().expect("phone bound ephemeral USB TCP listener");
+        let tunnel_addr: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into();
+        let nonce = match case {
+            Hello::NoNonce => None,
+            Hello::NotGiven => Some(usb_nonce()),
+            Hello::GivenForAnotherPc => {
+                let nonce = usb_nonce();
+                let real_pc = nectarlink_core::DeviceId([0x5a; 32]).to_string();
+                assert!(phone.node.allow_usb_pairing(&real_pc, &nonce).is_some());
+                Some(nonce)
+            }
+        };
+        let nonce = nonce.as_deref();
+        pc.node.connect_usb_tunnel(tunnel_addr, nonce).await.expect("the tunnel itself still opens");
+        // Without a nonce adb didn't vouch for the listener, so the PC doesn't start pairing
+        // on its own: start it by hand, once the tunnel is up.
+        let by_hand = nonce.is_none();
+        let start_by_hand = |pc: &TestDevice| {
+            let node = pc.node.clone();
+            tokio::spawn(async move {
+                let _ = node.pairing_start_nearby(phone_id).await;
+            });
+        };
+        if by_hand {
+            wait_for(&mut pc, "the phone over the tunnel", |e| match e {
+                NodeEvent::Discovered(d) if d.id == phone_id => Some(()),
+                _ => None,
+            })
+            .await;
+            start_by_hand(&pc);
+        }
+
+        let refused = wait_for(&mut pc, "pairing refused", |e| match e {
+            NodeEvent::Pairing(PairingEvent::Failed(r)) => Some(r.clone()),
+            NodeEvent::Pairing(PairingEvent::SasCode { .. }) => {
+                panic!("a code without pairing mode ({case:?})")
+            }
+            _ => None,
+        })
+        .await;
+        assert_eq!(refused, PairingFailure::NotPairing, "{case:?}");
+        while let Ok(Ok(ev)) = tokio::time::timeout(Duration::from_millis(300), phone.events.recv()).await {
+            assert!(
+                !matches!(ev, NodeEvent::Pairing(PairingEvent::SasCode { .. })),
+                "the phone showed a code"
+            );
+        }
+
+        // In pairing mode the same tunnel pairs, with both users confirming the code.
+        phone.node.pairing_start_qr().await.expect("phone pairing mode");
+        if by_hand {
+            start_by_hand(&pc);
+        } else {
+            pc.node.refresh().await;
+        }
+        for dev in [&mut pc, &mut phone] {
+            wait_for(dev, "a code in pairing mode", |e| match e {
+                NodeEvent::Pairing(PairingEvent::SasCode { .. }) => Some(()),
+                _ => None,
+            })
+            .await;
+        }
+        pc.node.pairing_confirm(true).unwrap();
+        phone.node.pairing_confirm(true).unwrap();
+        wait_for(&mut phone, "phone paired in pairing mode", |e| match e {
+            NodeEvent::Pairing(PairingEvent::Paired(d)) if d.id == pc_id => Some(()),
+            _ => None,
+        })
+        .await;
+        wait_for(&mut pc, "pc paired", |e| match e {
+            NodeEvent::Pairing(PairingEvent::Paired(d)) if d.id == phone_id => Some(()),
+            _ => None,
+        })
+        .await;
+
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_tunnel_pairing_needs_adb_to_be_possible() {
+    // Something on the phone that isn't adb (adb is off) reaches the tunnel's
+    // port and asks to pair: the phone isn't in pairing mode, so it refuses
+    // without showing a code.
+    let mut phone = start_usb_device("Pixel USB", DeviceKind::Phone, Some(0), &[]).await;
+    phone.platform.adb_off.store(true, std::sync::atomic::Ordering::SeqCst);
+    let mut pc = start_usb_device("Desktop USB", DeviceKind::Desktop, None, &[]).await;
+    let phone_id = phone.node.device_id();
+    usb_tunnel_from_adb(&pc, &phone).await;
+
+    wait_for(&mut pc, "pc pairing refused", |e| match e {
+        NodeEvent::Pairing(PairingEvent::Failed(_)) => Some(()),
+        NodeEvent::Pairing(PairingEvent::SasCode { peer, .. }) if *peer == phone_id => {
+            panic!("the PC got a code from a phone that should have refused")
+        }
+        _ => None,
+    })
+    .await;
+    while let Ok(Ok(ev)) = tokio::time::timeout(Duration::from_millis(500), phone.events.recv()).await {
+        assert!(!matches!(ev, NodeEvent::Pairing(PairingEvent::SasCode { .. })), "the phone showed a code");
+    }
+    assert!(phone.node.paired_devices().unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_usb_listener_adb_did_not_vouch_for_pairs_with_the_pc_only_in_pairing_mode() {
+    // Something on the phone took the tunnel's port, and adb said it isn't the phone's
+    // app, so the PC's hello carries no nonce. The tunnel still runs, but the PC doesn't
+    // start pairing over it, and when that listener asks the PC to pair over it, the PC
+    // refuses without pairing mode.
+    let mut squatter = start_usb_device("Not the app", DeviceKind::Phone, Some(0), &[]).await;
+    let mut pc = start_usb_device("Desktop USB", DeviceKind::Desktop, None, &[]).await;
+    let pc_id = pc.node.device_id();
+    let usb_port = squatter.node.usb_port().expect("the listener is up");
+    let tunnel_addr: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into();
+    pc.node.connect_usb_tunnel(tunnel_addr, None).await.expect("the tunnel itself still opens");
+    wait_for(&mut squatter, "the PC over the tunnel", |e| match e {
+        NodeEvent::Discovered(d) if d.id == pc_id => Some(()),
+        NodeEvent::Pairing(PairingEvent::SasCode { .. }) => panic!("the PC started pairing"),
+        _ => None,
+    })
+    .await;
+    // The PC's own endpoint has to have used the tunnel for anything to reach it back
+    // through it: the user starts pairing with the listener by hand, which isn't pairing.
+    let squatter_id = squatter.node.device_id();
+    let node = pc.node.clone();
+    tokio::spawn(async move {
+        let _ = node.pairing_start_nearby(squatter_id).await;
+    });
+    let refused = wait_for(&mut pc, "the PC's pairing refused", |e| match e {
+        NodeEvent::Pairing(PairingEvent::Failed(r)) => Some(r.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(refused, PairingFailure::NotPairing);
+
+    let initiator = squatter.node.clone();
+    let task = tokio::spawn(async move { initiator.pairing_start_nearby(pc_id).await });
+    wait_for(&mut squatter, "the PC refused", |e| match e {
+        NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::NotPairing)) => Some(()),
+        NodeEvent::Pairing(PairingEvent::SasCode { .. }) => panic!("the PC took it without pairing mode"),
+        NodeEvent::Pairing(PairingEvent::Failed(other)) => panic!("failed as {other:?}"),
+        _ => None,
+    })
+    .await;
+    let result = with_timeout("pairing towards the PC", task).await.unwrap();
+    assert!(result.is_err(), "the PC isn't in pairing mode");
+    while let Ok(Ok(ev)) = tokio::time::timeout(Duration::from_millis(300), pc.events.recv()).await {
+        assert!(!matches!(ev, NodeEvent::Pairing(PairingEvent::SasCode { .. })), "the PC showed a code");
+    }
+    assert!(pc.node.paired_devices().unwrap().is_empty());
+
+    pc.node.shutdown().await;
+    squatter.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn two_profiles_on_one_phone_each_get_their_own_usb_port() {
     // Android profiles (personal, work, a cloned app) share one loopback: both apps ask
     // for the same port, and the second takes the next one rather than a random port the
     // PC never tries. Each port then reaches its own profile.
-    let base = loop {
+    // Other tests take ports all the time, so a range that looked free can be gone
+    // by the time the devices start: then try another one.
+    let (base, personal, work) = 'range: loop {
         let base = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
         let Some(last) = base.checked_add(nectarlink_core::USB_PORT_COUNT) else { continue };
-        if (base..=last).all(|p| std::net::TcpListener::bind(("127.0.0.1", p)).is_ok()) {
-            break base;
+        if !(base..=last).all(|p| std::net::TcpListener::bind(("127.0.0.1", p)).is_ok()) {
+            continue;
         }
+        let personal = start_usb_device("Pixel", DeviceKind::Phone, Some(base), &[]).await;
+        let work = start_usb_device("Pixel (Work)", DeviceKind::Phone, Some(base), &[]).await;
+        if personal.node.usb_port().is_some() && work.node.usb_port().is_some() {
+            break 'range (base, personal, work);
+        }
+        personal.node.shutdown().await;
+        work.node.shutdown().await;
     };
-    let personal = start_usb_device("Pixel", DeviceKind::Phone, Some(base), &[]).await;
-    let work = start_usb_device("Pixel (Work)", DeviceKind::Phone, Some(base), &[]).await;
     let pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &[]).await;
 
     // Other tests run alongside and take ports too, so which ones are free can vary; what
@@ -5536,9 +9445,9 @@ async fn two_profiles_on_one_phone_each_get_their_own_usb_port() {
 
     let at = |port: u16| -> SocketAddr { ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into() };
     let reached =
-        pc.node.connect_usb_tunnel(at(personal_port)).await.expect("tunnel to the personal profile");
+        pc.node.connect_usb_tunnel(at(personal_port), None).await.expect("tunnel to the personal profile");
     assert_eq!(reached, personal.node.device_id());
-    let reached = pc.node.connect_usb_tunnel(at(work_port)).await.expect("tunnel to the work profile");
+    let reached = pc.node.connect_usb_tunnel(at(work_port), None).await.expect("tunnel to the work profile");
     assert_eq!(reached, work.node.device_id());
 
     pc.node.shutdown().await;
@@ -5554,10 +9463,7 @@ async fn usb_auto_pair_requires_consent_on_both_sides_and_connects_over_usb() {
     let mut pc = start_usb_device("Desktop USB", DeviceKind::Desktop, None, &[]).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
 
-    let usb_port = phone.node.usb_port().expect("phone bound ephemeral USB TCP listener");
-    let tunnel_addr: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into();
-
-    pc.node.connect_usb_tunnel(tunnel_addr).await.expect("connect USB tunnel");
+    usb_tunnel_from_adb(&pc, &phone).await;
 
     // 1. Both PC and Phone emit NodeEvent::Discovered for each other.
     let mut pc_saw_discovered = false;
@@ -5613,8 +9519,20 @@ async fn usb_auto_pair_requires_consent_on_both_sides_and_connects_over_usb() {
     assert!(pc.node.paired_devices().unwrap().is_empty());
     assert!(phone.node.paired_devices().unwrap().is_empty());
 
-    // 5. Re-triggering over USB (via refresh) starts a fresh SAS prompt; confirming on both sides pairs
-    //    and connects with ConnectionPath::Usb.
+    // 5. Right after a decline, pairing over the cable needs the phone's pairing mode, so it
+    //    can't bring up prompt after prompt: re-triggering (via refresh) is refused.
+    pc.node.refresh().await;
+    let refused = wait_for(&mut pc, "pc pairing refused after the decline", |e| match e {
+        NodeEvent::Pairing(PairingEvent::Failed(r)) => Some(r.clone()),
+        NodeEvent::Pairing(PairingEvent::SasCode { .. }) => panic!("a second prompt right after a decline"),
+        _ => None,
+    })
+    .await;
+    assert_eq!(refused, PairingFailure::NotPairing);
+
+    // 6. In pairing mode, re-triggering over USB starts a fresh SAS prompt; confirming on both
+    //    sides pairs and connects with ConnectionPath::Usb.
+    phone.node.pairing_start_qr().await.expect("phone pairing mode");
     pc.node.refresh().await;
     let code_pc_2 = wait_for(&mut pc, "pc second sas code", |e| match e {
         NodeEvent::Pairing(PairingEvent::SasCode { peer, code }) if *peer == phone_id => Some(code.clone()),
@@ -5642,6 +9560,18 @@ async fn usb_auto_pair_requires_consent_on_both_sides_and_connects_over_usb() {
     })
     .await;
 
+    // Neither side keeps offering the other as a nearby device once paired (#514).
+    wait_for(&mut pc, "pc nearby entry gone", |e| match e {
+        NodeEvent::DiscoveryExpired(id) if *id == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    wait_for(&mut phone, "phone nearby entry gone", |e| match e {
+        NodeEvent::DiscoveryExpired(id) if *id == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+
     wait_for(&mut pc, "pc online over usb", |e| match e {
         NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
             if *device == phone_id =>
@@ -5661,7 +9591,7 @@ async fn usb_auto_pair_requires_consent_on_both_sides_and_connects_over_usb() {
     })
     .await;
 
-    // 6. Plugged in, the link stays up: the phone lets the PC dial through the cable instead
+    // 7. Plugged in, the link stays up: the phone lets the PC dial through the cable instead
     //    of racing it, so neither side sees its connection replaced and dropped.
     let settle = tokio::time::Instant::now() + std::time::Duration::from_secs(8);
     let mut drops = 0;
@@ -5705,9 +9635,7 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
     .await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
 
-    let usb_port = phone.node.usb_port().expect("phone USB TCP listener");
-    let tunnel_addr: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into();
-    pc.node.connect_usb_tunnel(tunnel_addr).await.expect("connect USB tunnel");
+    usb_tunnel_from_adb(&pc, &phone).await;
 
     let code_pc = wait_for(&mut pc, "pc sas code", |e| match e {
         NodeEvent::Pairing(PairingEvent::SasCode { peer, code }) if *peer == phone_id => Some(code.clone()),
@@ -5784,11 +9712,20 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
         screen_off: false,
         watch: None,
         sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
     };
     with_timeout("start mirror over USB", pc.node.mirror_start(phone_id, options)).await.unwrap();
     let stream = Arc::new(with_timeout("open mirror over USB", phone.node.mirror_open(pc_id)).await.unwrap());
-    let mirror_cfg =
-        nectarlink_core::MirrorConfig { codec: "h264".into(), width: 1080, height: 2400, session: 0 };
+    let mirror_cfg = nectarlink_core::MirrorConfig {
+        codec: "h264".into(),
+        width: 1080,
+        height: 2400,
+        session: 0,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [
@@ -5818,6 +9755,167 @@ async fn usb_transport_carries_features_when_wifi_unavailable() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_phone_can_only_list_and_view_windows_from_a_pc_that_shares_its_screen() {
+    use nectarlink_core::{MIRROR_CAPTURE, MIRROR_SCREEN, MIRROR_WINDOWS, MirrorStart, PC_MIRROR_TOGGLE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_WINDOWS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    let phone_id = phone.node.device_id();
+    let options = MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio: false,
+        session: MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        window: Some("123:456:789".into()),
+        app_user: None,
+        no_prompt: false,
+    };
+
+    let denied = with_timeout("list without consent", phone.node.mirror_windows(pc_id)).await;
+    assert!(matches!(denied, Err(Error::Denied)), "{denied:?}");
+    let denied = with_timeout("view without consent", phone.node.mirror_start(pc_id, options.clone())).await;
+    assert!(matches!(denied, Err(Error::Denied)), "{denied:?}");
+
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+    assert_eq!(
+        phone.node.capabilities(pc_id).unwrap().state("mirror.windows"),
+        Some(FeatureState::Available)
+    );
+    let windows = with_timeout("list windows", phone.node.mirror_windows(pc_id)).await.unwrap();
+    assert_eq!(windows, pc.platform.mirror_windows(true));
+    with_timeout("view a window", phone.node.mirror_start(pc_id, options.clone())).await.unwrap();
+    assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280"]);
+
+    let mut old_pc = device_with("Laptop", DeviceKind::Desktop, &[MIRROR_CAPTURE]).await;
+    pair_qr(&mut old_pc, &mut phone).await;
+    let old_id = old_pc.node.device_id();
+    old_pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+    assert_ne!(
+        phone.node.capabilities(old_id).unwrap().state("mirror.windows"),
+        Some(FeatureState::Available)
+    );
+    assert!(with_timeout("no window support", phone.node.mirror_windows(old_id)).await.unwrap().is_empty());
+    assert!(
+        with_timeout("no fallback to the full screen", phone.node.mirror_start(old_id, options))
+            .await
+            .is_err()
+    );
+    assert!(old_pc.platform.mirror_asks.lock().unwrap().is_empty());
+}
+
+/// A phone viewing a PC lists its screens and picks one (#442): only from a
+/// PC that offers `mirror.displays` and shares its screen with that phone.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_picks_which_of_the_pcs_screens_it_views() {
+    use nectarlink_core::{MIRROR_CAPTURE, MIRROR_DISPLAYS, MIRROR_SCREEN, MirrorStart, PC_MIRROR_TOGGLE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_DISPLAYS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    let phone_id = phone.node.device_id();
+
+    // Not while the PC doesn't share its screen with this phone.
+    let refused =
+        with_timeout("displays before sharing", phone.node.mirror_displays_with_previews(pc_id, true)).await;
+    assert!(matches!(refused, Err(Error::Denied)), "{refused:?}");
+
+    pc.node.set_device_toggle(phone_id, PC_MIRROR_TOGGLE, true).unwrap();
+    let displays = with_timeout("displays", phone.node.mirror_displays(pc_id)).await.unwrap();
+    assert_eq!(
+        displays.iter().map(|d| (d.id, d.width, d.primary)).collect::<Vec<_>>(),
+        [(0, 1920, true), (1, 2560, false)]
+    );
+    assert!(displays.iter().all(|display| display.preview.is_empty()));
+    let previews = with_timeout("display previews", phone.node.mirror_displays_with_previews(pc_id, true))
+        .await
+        .unwrap();
+    assert!(previews.iter().all(|display| display.preview == [17]));
+
+    let second = MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio: false,
+        session: MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: Some(1),
+        app_user: None,
+        window: None,
+        no_prompt: false,
+    };
+    with_timeout("view the second screen", phone.node.mirror_start(pc_id, second)).await.unwrap();
+    assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280 on screen 1"]);
+
+    // A PC that doesn't list its screens: none, and nothing asked.
+    let mut other = device_with("Laptop", DeviceKind::Desktop, &[MIRROR_CAPTURE]).await;
+    pair_qr(&mut other, &mut phone).await;
+    let none = with_timeout("no displays", phone.node.mirror_displays(other.node.device_id())).await.unwrap();
+    assert!(none.is_empty());
+}
+
+/// Sound on phone: a phone viewing a PC's screen asks for its sound too, and
+/// gets it from a PC that sends it (`mirror.capture.sound`). An older PC is
+/// asked for the screen alone, as before.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_viewing_a_pc_asks_for_its_sound_only_where_it_is_sent() {
+    use nectarlink_core::{
+        MIRROR_CAPTURE, MIRROR_CAPTURE_SOUND, MIRROR_SCREEN, MirrorStart, PC_MIRROR_TOGGLE,
+    };
+
+    let view = |audio: bool| MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio,
+        session: MIRROR_SCREEN,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+    };
+
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_CAPTURE, MIRROR_CAPTURE_SOUND]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    pc.node.set_device_toggle(phone.node.device_id(), PC_MIRROR_TOGGLE, true).unwrap();
+    let pc_id = pc.node.device_id();
+
+    with_timeout("view with sound", phone.node.mirror_start(pc_id, view(true))).await.unwrap();
+    with_timeout("view without", phone.node.mirror_start(pc_id, view(false))).await.unwrap();
+    assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280 with sound", "start 1280"]);
+
+    // A PC from before Sound on phone: the screen alone, never refused for it.
+    let mut older = device_with("Laptop", DeviceKind::Desktop, &[MIRROR_CAPTURE]).await;
+    pair_qr(&mut older, &mut phone).await;
+    older.node.set_device_toggle(phone.node.device_id(), PC_MIRROR_TOGGLE, true).unwrap();
+    with_timeout("older PC", phone.node.mirror_start(older.node.device_id(), view(true))).await.unwrap();
+    assert_eq!(*older.platform.mirror_asks.lock().unwrap(), ["start 1280"]);
+
+    pc.node.shutdown().await;
+    older.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
     use nectarlink_core::{
         MIRROR_CAPTURE, MIRROR_INPUT, MIRROR_SCREEN, MirrorConfig, MirrorInput, MirrorSend, MirrorStart,
@@ -5841,6 +9939,10 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
         screen_off: false,
         watch: None,
         sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
     };
 
     // (a) A paired phone calling `mirror_start` against a PC is denied by default
@@ -5881,7 +9983,13 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
     assert_eq!(*pc.platform.mirror_asks.lock().unwrap(), ["start 1280"]);
 
     let stream = Arc::new(with_timeout("pc mirror_open", pc.node.mirror_open(phone_id)).await.unwrap());
-    let cfg = MirrorConfig { codec: "h264".into(), width: 1280, height: 720, session: MIRROR_SCREEN };
+    let cfg = MirrorConfig {
+        codec: "h264".into(),
+        width: 1280,
+        height: 720,
+        session: MIRROR_SCREEN,
+        display: None,
+    };
     let sender = stream.clone();
     let sent = tokio::task::spawn_blocking(move || {
         [
@@ -5897,15 +10005,9 @@ async fn reverse_mirror_requires_pc_consent_and_remote_input_toggle() {
     })
     .await;
 
-    // (c) `mirror_input` against a PC is refused unless `remote_input` is also on
-    // on both sides.
-    let touch = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5 };
-    let input_denied_both_off = phone.node.mirror_input(pc_id, MIRROR_SCREEN, touch.clone()).await;
-    assert!(
-        matches!(input_denied_both_off, Err(Error::Denied)),
-        "expected Denied when remote_input is off on phone, got {input_denied_both_off:?}"
-    );
-    phone.node.set_device_toggle(pc_id, "remote_input", true).unwrap();
+    // (c) `remote_input` is the PC's to decide: the phone has no such switch of its
+    // own, so with it off on the PC the input is refused there and the PC asks.
+    let touch = MirrorInput::Touch { action: TouchAction::Down, x: 0.5, y: 0.5, pointer: 0 };
     phone.node.mirror_input(pc_id, MIRROR_SCREEN, touch.clone()).await.unwrap();
     wait_for(&mut pc, "pc remote input prompt event", |e| match e {
         NodeEvent::RemoteInputRequested { device } if *device == phone_id => Some(()),
@@ -6275,6 +10377,58 @@ async fn queue_cancel_waiting_and_mid_transfer_cleans_up_and_unpair_drops_queue(
     pc.node.shutdown().await;
 }
 
+/// Whether the database files hold `needle`, as someone reading the disk would see them.
+fn database_contains(dir: &std::path::Path, needle: &[u8]) -> bool {
+    ["nectarlink.db", "nectarlink.db-wal"].iter().any(|name| {
+        std::fs::read(dir.join(name)).is_ok_and(|bytes| bytes.windows(needle.len()).any(|w| w == needle))
+    })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn clearing_removes_queued_clips_and_links_but_not_files() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &["clip.write", "link.open"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    let src = tempfile::tempdir().unwrap();
+    let path = src.path().join("keep.txt");
+    std::fs::write(&path, b"keep").unwrap();
+    pc.node
+        .send_files(
+            phone_id,
+            vec![OutgoingFile {
+                name: "keep.txt".into(),
+                folder: None,
+                source: FileSource::File(std::fs::File::open(&path).unwrap()),
+            }],
+        )
+        .await
+        .unwrap();
+    pc.node.send_clipboard(phone_id, "a-copied-secret".into()).await.unwrap();
+    pc.node.open_link(phone_id, "https://example.com/a-link".into()).await.unwrap();
+    assert_eq!(pc.node.send_queue(Some(phone_id)).unwrap().len(), 3);
+
+    // Clearing the clipboard history takes the clip, not the link or the file.
+    pc.node.clear_clipboard_history().unwrap();
+    let kinds: Vec<_> = pc.node.send_queue(Some(phone_id)).unwrap().iter().map(|i| i.title.clone()).collect();
+    assert_eq!(kinds.len(), 2, "{kinds:?}");
+    assert!(!kinds.iter().any(|t| t.contains("a-copied-secret")));
+
+    // Clearing everything takes the link too; the file the user chose to send stays.
+    pc.node.clear_all_local_data().unwrap();
+    let left = pc.node.send_queue(Some(phone_id)).unwrap();
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].title, "keep.txt");
+    pc.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_preserves_queue() {
     use nectarlink_core::{TimelineKind, TimelineQuery};
@@ -6309,11 +10463,16 @@ async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_
         )
         .await
         .unwrap();
-    pc.node.send_clipboard(phone_id, "offline-clip-text".into()).await.unwrap();
-    pc.node.open_link(phone_id, "https://example.com/offline-link".into()).await.unwrap();
-
     let staging_dir = pc.dir.path().join("queue_staging").join(&file_id);
     assert!(staging_dir.exists());
+
+    // Clearing local history and caches leaves a file waiting to send, and its staged copy.
+    pc.node.clear_all_local_data().unwrap();
+    assert_eq!(pc.node.send_queue(Some(phone_id)).unwrap().len(), 1);
+    assert!(staging_dir.exists(), "clear_all_local_data must not delete queue_staging");
+
+    pc.node.send_clipboard(phone_id, "offline-clip-text".into()).await.unwrap();
+    pc.node.open_link(phone_id, "https://example.com/offline-link".into()).await.unwrap();
 
     // 1. Timeline must NOT record any Sent/Opened entries while items are still waiting in the queue.
     let tl_before = pc
@@ -6336,10 +10495,14 @@ async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_
         "queue coordinator must stay idle while peer is offline, got {ticks_elapsed} ticks in 450ms"
     );
 
-    // 3. Clearing local history/cache must preserve send_queue and staged files.
-    pc.node.clear_all_local_data().unwrap();
-    assert_eq!(pc.node.send_queue(Some(phone_id)).unwrap().len(), 3);
-    assert!(staging_dir.exists(), "clear_all_local_data must not delete queue_staging");
+    // 3. What's waiting to send isn't readable in the database, though the queue shows it.
+    let queue = pc.node.send_queue(Some(phone_id)).unwrap();
+    assert!(queue.iter().any(|i| i.title == "offline-clip-text"));
+    assert!(!database_contains(pc.dir.path(), b"offline-clip-text"), "a queued clip is sealed on disk");
+    assert!(
+        !database_contains(pc.dir.path(), b"example.com/offline-link"),
+        "a queued link is sealed on disk"
+    );
 
     // 4. Bring phone online: all 3 items are delivered, staged files are deleted, and timeline records all 3.
     let mut phone = start_in(phone_dir, "Pixel", DeviceKind::Phone).await;
@@ -6363,6 +10526,11 @@ async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
 
+    // Removed once delivered; on Windows that can take a moment after the send lets go of it.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while staging_dir.exists() && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
     assert!(!staging_dir.exists(), "staged directory must be deleted once file delivery completes");
     let tl_after = pc
         .node
@@ -6375,6 +10543,56 @@ async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
+}
+
+/// A phone sees the PC's Wi-Fi and Bluetooth and switches them (#636), with
+/// the PC's volume's permission.
+#[tokio::test]
+async fn a_phone_switches_the_pcs_wifi_and_bluetooth() {
+    use nectarlink_core::{DECK_ACTIONS, DeckState, PC_RADIOS};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[DECK_ACTIONS, PC_RADIOS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    let initial = DeckState { wifi: Some(true), bluetooth: Some(false), ..DeckState::default() };
+    pc.node.set_deck_state(initial.clone()).await.unwrap();
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    wait_for(&mut phone, "radios in the first deck state", |e| match e {
+        NodeEvent::DeckState { device, state } if *device == pc_id && *state == initial => Some(()),
+        _ => None,
+    })
+    .await;
+
+    with_timeout("bluetooth on", phone.node.set_pc_radio(pc_id, None, Some(true))).await.unwrap();
+    wait_for(&mut phone, "bluetooth on in the deck state", |e| match e {
+        NodeEvent::DeckState { device, state }
+            if *device == pc_id && state.bluetooth == Some(true) && state.wifi == Some(true) =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(*pc.platform.pc_radio_changes.lock().unwrap(), vec![(None, Some(true))]);
+
+    // Nothing to switch is the phone's mistake.
+    assert!(matches!(phone.node.set_pc_radio(pc_id, None, None).await, Err(Error::Protocol(_))));
+    // With PC actions and remote input off, it's denied.
+    pc.node.set_device_toggle(phone_id, "pc_actions", false).unwrap();
+    assert!(matches!(phone.node.set_pc_radio(pc_id, Some(false), None).await, Err(Error::Denied)));
+    assert_eq!(pc.platform.pc_radio_changes.lock().unwrap().len(), 1);
+}
+
+/// A PC that doesn't offer `pc.radios` isn't asked.
+#[tokio::test]
+async fn a_pc_without_radio_controls_is_not_asked() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::DECK_ACTIONS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    assert!(matches!(phone.node.set_pc_radio(pc_id, Some(true), None).await, Err(Error::Unsupported)));
+    assert!(pc.platform.pc_radio_changes.lock().unwrap().is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -6480,6 +10698,10 @@ async fn play_on_phone_lets_the_phone_watch_only_what_the_pc_offered() {
         screen_off: false,
         watch: Some(player.into()),
         sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
     };
 
     // Not offered: the phone can't watch, and the PC isn't asked to share its screen.
@@ -6529,6 +10751,294 @@ async fn play_on_phone_needs_a_phone_that_can_watch() {
     let offer = pc.node.offer_watch(phone.node.device_id(), "Chrome".into(), None).await;
     assert!(matches!(offer, Err(Error::Unsupported)), "{offer:?}");
     assert!(phone.platform.watch_offers.lock().unwrap().is_empty());
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_calls_sound_moves_to_the_pc_and_back() {
+    use nectarlink_core::{CallState, MirrorAudioConfig, MirrorSend, PacketKind};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[nectarlink_core::CALLS_STATE, nectarlink_core::CALLS_CONTROL, nectarlink_core::CALLS_AUDIO],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let call = CallState {
+        id: "c1".into(),
+        state: "ringing".into(),
+        incoming: true,
+        number: None,
+        name: None,
+        photo: None,
+        missed: false,
+        since: None,
+        controls: None,
+        app: None,
+        quiet: None,
+    };
+
+    // Only a call in progress: not a ringing one, not another.
+    phone.node.call_changed(call.clone()).await.unwrap();
+    let ringing = pc.node.call_audio_start(phone_id, "c1".into()).await;
+    assert!(matches!(ringing, Err(Error::NotFound)), "{ringing:?}");
+    phone.node.call_changed(CallState { state: "active".into(), ..call.clone() }).await.unwrap();
+    let other = pc.node.call_audio_start(phone_id, "c0".into()).await;
+    assert!(matches!(other, Err(Error::NotFound)), "{other:?}");
+    with_timeout("call_audio_start", pc.node.call_audio_start(phone_id, "c1".into())).await.unwrap();
+    assert_eq!(*phone.platform.call_audio_asks.lock().unwrap(), ["start c1"]);
+
+    let config = MirrorAudioConfig { codec: nectarlink_core::MIRROR_PCM.into(), rate: 16_000, channels: 1 };
+    async fn send(
+        stream: nectarlink_core::MirrorStream,
+        config: &MirrorAudioConfig,
+    ) -> Arc<nectarlink_core::MirrorStream> {
+        let stream = Arc::new(stream);
+        let (sender, config) = (stream.clone(), config.to_cbor());
+        let sent = tokio::task::spawn_blocking(move || {
+            [
+                sender.send(PacketKind::Config, 0, config),
+                sender.send(PacketKind::Frame, 20_000, vec![7u8; 640]),
+            ]
+        })
+        .await
+        .unwrap();
+        assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
+        stream
+    }
+
+    // The other party, phone to PC.
+    let down = with_timeout("downlink", phone.node.call_audio_open(pc_id, false)).await.unwrap();
+    let _down = send(down, &config).await;
+    let deadline = std::time::Instant::now() + WAIT;
+    while pc.platform.call_audio.got.lock().unwrap().len() < 2 {
+        assert!(std::time::Instant::now() < deadline, "{:?}", pc.platform.call_audio.got.lock().unwrap());
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(pc.platform.call_audio.got.lock().unwrap()[..2], ["config 16000 Hz x1", "audio 640"]);
+
+    // The PC's microphone, PC to phone.
+    let up = with_timeout("uplink", pc.node.call_audio_open(phone_id, true)).await.unwrap();
+    let _up = send(up, &config).await;
+    let pcm = wait_for(&mut phone, "uplink", |e| match e {
+        NodeEvent::CallAudioUplink { device, pcm } if *device == pc_id => Some(pcm.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(pcm, vec![7u8; 640]);
+
+    // The PC stops: the phone is told.
+    pc.node.call_audio_stop(phone_id).await;
+    let deadline = std::time::Instant::now() + WAIT;
+    while !phone.platform.call_audio_asks.lock().unwrap().contains(&"stop".to_owned()) {
+        assert!(std::time::Instant::now() < deadline, "the phone wasn't told to stop");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    // With the call's sound (or calls) off for the PC on the phone, the PC's ask is refused.
+    phone.node.set_device_toggle(pc_id, "call_audio", false).unwrap();
+    let off = pc.node.call_audio_start(phone_id, "c1".into()).await;
+    assert!(matches!(off, Err(Error::Denied)), "{off:?}");
+    phone.node.set_device_toggle(pc_id, "call_audio", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "calls", false).unwrap();
+    let off = pc.node.call_audio_start(phone_id, "c1".into()).await;
+    assert!(matches!(off, Err(Error::Denied)), "{off:?}");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_test_sound_goes_to_the_phone_and_comes_back_with_no_call() {
+    use nectarlink_core::{MirrorAudioConfig, MirrorSend, PacketKind};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_AUDIO_TEST]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Streams nobody asked for are refused: the stream opens, but nothing arrives.
+    assert!(matches!(pc.node.call_audio_test_open(phone_id).await, Err(Error::NotFound)));
+
+    // No call needed.
+    with_timeout("test start", pc.node.call_audio_test_start(phone_id)).await.unwrap();
+    let up = Arc::new(with_timeout("test uplink", pc.node.call_audio_test_open(phone_id)).await.unwrap());
+    let config = MirrorAudioConfig { codec: nectarlink_core::MIRROR_PCM.into(), rate: 16_000, channels: 1 };
+    let sender = up.clone();
+    let sent = tokio::task::spawn_blocking(move || {
+        [
+            sender.send(PacketKind::Config, 0, config.to_cbor()),
+            sender.send(PacketKind::Frame, 20_000, vec![3u8; 640]),
+            sender.send(PacketKind::Frame, 40_000, vec![4u8; 640]),
+        ]
+    })
+    .await
+    .unwrap();
+    assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
+
+    // The phone's speaker gets each packet...
+    let first = wait_for(&mut phone, "test sound", |e| match e {
+        NodeEvent::CallAudioTestUplink { device, pcm } if *device == pc_id => Some(pcm.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(first, vec![3u8; 640]);
+    // ...and the PC gets them back, as they were sent, with their times.
+    let deadline = std::time::Instant::now() + WAIT;
+    while pc.platform.call_audio_test.got.lock().unwrap().len() < 2 {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "{:?}",
+            pc.platform.call_audio_test.got.lock().unwrap()
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(*pc.platform.call_audio_test.got.lock().unwrap(), [(20_000, 640), (40_000, 640)]);
+    assert_eq!(*pc.platform.call_audio_test.configs.lock().unwrap(), 1);
+    // A call's own sound never saw any of it.
+    assert!(pc.platform.call_audio.got.lock().unwrap().is_empty());
+    assert!(phone.platform.call_audio_asks.lock().unwrap().is_empty());
+
+    // The PC stops: the phone's speaker is told, and the PC's sink ends.
+    pc.node.call_audio_test_stop(phone_id).await;
+    wait_for(&mut phone, "test ended", |e| {
+        matches!(e, NodeEvent::CallAudioTestEnded { device } if *device == pc_id).then_some(())
+    })
+    .await;
+    let deadline = std::time::Instant::now() + WAIT;
+    while !pc.platform.call_audio_test.ended.load(std::sync::atomic::Ordering::Acquire) {
+        assert!(std::time::Instant::now() < deadline, "the PC's sink wasn't ended");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    // With the call's sound off for the PC on the phone, the test is refused too.
+    phone.node.set_device_toggle(pc_id, "call_audio", false).unwrap();
+    let off = pc.node.call_audio_test_start(phone_id).await;
+    assert!(matches!(off, Err(Error::Denied)), "{off:?}");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_call_ringing_on_the_phone_ends_a_sound_test() {
+    use nectarlink_core::{CallState, MirrorAudioConfig, MirrorSend, PacketKind};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[nectarlink_core::CALLS_STATE, nectarlink_core::CALLS_AUDIO_TEST],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    with_timeout("test start", pc.node.call_audio_test_start(phone_id)).await.unwrap();
+    let up = Arc::new(with_timeout("test uplink", pc.node.call_audio_test_open(phone_id)).await.unwrap());
+    let config = MirrorAudioConfig { codec: nectarlink_core::MIRROR_PCM.into(), rate: 16_000, channels: 1 };
+    let sender = up.clone();
+    let sent = tokio::task::spawn_blocking(move || {
+        [
+            sender.send(PacketKind::Config, 0, config.to_cbor()),
+            sender.send(PacketKind::Frame, 20_000, vec![3u8; 640]),
+        ]
+    })
+    .await
+    .unwrap();
+    assert!(sent.iter().all(|s| *s == MirrorSend::Queued), "{sent:?}");
+    wait_for(&mut phone, "test sound", |e| {
+        matches!(e, NodeEvent::CallAudioTestUplink { device, .. } if *device == pc_id).then_some(())
+    })
+    .await;
+
+    // A call rings: the phone's speaker stops playing the PC's microphone.
+    let ringing = CallState {
+        id: "c1".into(),
+        state: "ringing".into(),
+        incoming: true,
+        number: None,
+        name: None,
+        photo: None,
+        missed: false,
+        since: None,
+        controls: None,
+        app: None,
+        quiet: None,
+    };
+    phone.node.call_changed(ringing).await.unwrap();
+    wait_for(&mut phone, "test ended", |e| {
+        matches!(e, NodeEvent::CallAudioTestEnded { device } if *device == pc_id).then_some(())
+    })
+    .await;
+    // The PC's side ends with it, and the test is over for the PC too.
+    let deadline = std::time::Instant::now() + WAIT;
+    while !pc.platform.call_audio_test.ended.load(std::sync::atomic::Ordering::Acquire) {
+        assert!(std::time::Instant::now() < deadline, "the PC's sink wasn't ended");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(matches!(pc.node.call_audio_test_open(phone_id).await, Err(Error::NotFound)));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_older_phone_has_no_test_and_a_test_gives_way_to_a_calls_sound() {
+    use nectarlink_core::CallState;
+
+    // A phone without `call.audio.test`: the PC doesn't even ask.
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut old = device_with("Old", DeviceKind::Phone, &[nectarlink_core::CALLS_STATE]).await;
+    pair_qr(&mut pc, &mut old).await;
+    let unsupported = pc.node.call_audio_test_start(old.node.device_id()).await;
+    assert!(matches!(unsupported, Err(Error::Unsupported)), "{unsupported:?}");
+    pc.node.shutdown().await;
+    old.node.shutdown().await;
+
+    // A phone that offers both: a call's sound starting ends the test, and a call's
+    // sound under way keeps the test out.
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[
+            nectarlink_core::CALLS_STATE,
+            nectarlink_core::CALLS_CONTROL,
+            nectarlink_core::CALLS_AUDIO,
+            nectarlink_core::CALLS_AUDIO_TEST,
+        ],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    with_timeout("test start", pc.node.call_audio_test_start(phone_id)).await.unwrap();
+    let call = CallState {
+        id: "c1".into(),
+        state: "active".into(),
+        incoming: true,
+        number: None,
+        name: None,
+        photo: None,
+        missed: false,
+        since: None,
+        controls: None,
+        app: None,
+        quiet: None,
+    };
+    phone.node.call_changed(call).await.unwrap();
+    // Any call on the phone keeps a new test out, even with its sound on the phone.
+    let busy = pc.node.call_audio_test_start(phone_id).await;
+    assert!(matches!(busy, Err(Error::Denied)), "{busy:?}");
+    with_timeout("call audio", pc.node.call_audio_start(phone_id, "c1".into())).await.unwrap();
+    // The test ended; its stream is refused now.
+    assert!(matches!(pc.node.call_audio_test_open(phone_id).await, Err(Error::NotFound)));
+    let _ = pc_id;
+
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
@@ -6729,7 +11239,8 @@ async fn usb_upgrade_reconnect_and_realtime_pcm_do_not_starve_control_rpcs() {
     // Attach USB tunnel while a LAN session is already live: both sides upgrade to ConnectionPath::Usb.
     let usb_port = phone.node.usb_port().expect("phone USB TCP listener");
     let tunnel_addr: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), usb_port).into();
-    pc.node.connect_usb_tunnel(tunnel_addr).await.expect("connect USB tunnel");
+    // Paired already: its keys are checked, so the tunnel needs no nonce.
+    pc.node.connect_usb_tunnel(tunnel_addr, None).await.expect("connect USB tunnel");
 
     wait_for(&mut pc, "pc upgrades to usb", |e| match e {
         NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
@@ -6788,7 +11299,7 @@ async fn usb_upgrade_reconnect_and_realtime_pcm_do_not_starve_control_rpcs() {
     let TestDevice { node: old_phone, dir, .. } = phone;
     drop(old_phone);
     let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
-    wait_online(&mut phone, pc_id).await;
+    wait_online_after_start(&mut phone, pc_id).await;
     wait_online(&mut pc, phone_id).await;
     with_timeout("ring after restart", pc.node.ring(phone_id, false))
         .await
@@ -6906,6 +11417,10 @@ async fn one_time_screen_consent_ends_with_the_pairing() {
         screen_off: false,
         watch: None,
         sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
     };
 
     // "Allow once" lets the phone view the PC's screen during this connection
@@ -6975,4 +11490,921 @@ async fn elevated_over_usb_is_refused_without_a_usb_connection() {
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
+}
+
+struct MockAdbServer {
+    addr: std::net::SocketAddr,
+    commands: Arc<Mutex<Vec<String>>>,
+    devices_tx: tokio::sync::watch::Sender<String>,
+    helper_closed: Arc<tokio::sync::Notify>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl MockAdbServer {
+    async fn start(initial_devices: &str, probe_phone: nectarlink_core::DeviceId) -> Self {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        async fn read_frame(stream: &mut tokio::net::TcpStream) -> Option<String> {
+            let mut len_hex = [0u8; 4];
+            stream.read_exact(&mut len_hex).await.ok()?;
+            let len = usize::from_str_radix(std::str::from_utf8(&len_hex).ok()?, 16).ok()?;
+            let mut buf = vec![0u8; len];
+            stream.read_exact(&mut buf).await.ok()?;
+            String::from_utf8(buf).ok()
+        }
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let commands = Arc::new(Mutex::new(Vec::<String>::new()));
+        let commands_srv = commands.clone();
+        let (devices_tx, devices_rx) = tokio::sync::watch::channel(initial_devices.to_owned());
+        let helper_closed = Arc::new(tokio::sync::Notify::new());
+        let helper_closed_srv = helper_closed.clone();
+
+        let task = tokio::spawn(async move {
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else { break };
+                let commands = commands_srv.clone();
+                let mut rx = devices_rx.clone();
+                let helper_closed = helper_closed_srv.clone();
+                tokio::spawn(async move {
+                    let Some(cmd) = read_frame(&mut socket).await else { return };
+                    commands.lock().unwrap().push(cmd.clone());
+                    if cmd == "host:track-devices" {
+                        if socket.write_all(b"OKAY").await.is_err() {
+                            return;
+                        }
+                        loop {
+                            let body = rx.borrow_and_update().clone();
+                            let frame = format!("{:04x}{body}", body.len());
+                            if socket.write_all(frame.as_bytes()).await.is_err()
+                                || socket.flush().await.is_err()
+                            {
+                                return;
+                            }
+                            if rx.changed().await.is_err() {
+                                return;
+                            }
+                        }
+                    } else if cmd == "host:devices-l" {
+                        let body = rx.borrow().clone();
+                        let frame = format!("OKAY{:04x}{body}", body.len());
+                        let _ = socket.write_all(frame.as_bytes()).await;
+                    } else if cmd.starts_with("host:transport:") {
+                        if socket.write_all(b"OKAY").await.is_err() {
+                            return;
+                        }
+                        let Some(next) = read_frame(&mut socket).await else { return };
+                        commands.lock().unwrap().push(next.clone());
+                        if socket.write_all(b"OKAY").await.is_err() {
+                            return;
+                        }
+                        if let Some(shell_cmd) = next.strip_prefix("shell:") {
+                            if shell_cmd.starts_with("dumpsys package app.nectarlink") {
+                                let out = "[app.nectarlink.adbprobe]:\n  Provider{abc app.nectarlink/.usb.AdbProbeProvider}\n";
+                                let _ = socket.write_all(out.as_bytes()).await;
+                            } else if shell_cmd.starts_with("content query ") {
+                                let out = format!("Row: 0 phone={probe_phone}\n");
+                                let _ = socket.write_all(out.as_bytes()).await;
+                            } else if shell_cmd.contains("app_process /system/bin") {
+                                let _ = socket.write_all(b"ready 41234\n").await;
+                                let _ = socket.flush().await;
+                                let mut buf = [0u8; 64];
+                                while matches!(socket.read(&mut buf).await, Ok(n) if n > 0) {}
+                                helper_closed.notify_waiters();
+                                return;
+                            }
+                            let _ = socket.shutdown().await;
+                        }
+                    }
+                });
+            }
+        });
+        Self { addr, commands, devices_tx, helper_closed, task }
+    }
+}
+
+impl Drop for MockAdbServer {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+async fn start_pc_with_adb(adb_addr: std::net::SocketAddr) -> TestDevice {
+    init_logging();
+    let dir = tempfile::tempdir().unwrap();
+    let mut config = NodeConfig::new(dir.path(), info("pc-adb", DeviceKind::Desktop), "0.0.1-test");
+    config.private_clip_lifetime = Duration::from_millis(300);
+    config.lan_discovery = false;
+    config.away_mode = false;
+    config.key_protector = Some(Arc::new(PlainKeyProtector));
+    config.capabilities = vec!["media.control".into()];
+    config.adb_server = Some(adb_addr);
+    let platform = Arc::new(RecordingPlatform::default());
+    let node = Node::start(config, platform.clone()).await.expect("node starts");
+    let events = node.events();
+    TestDevice { node, events, platform, dir, name: "pc-adb" }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn elevated_starts_over_wireless_adb_without_opening_usb_tunnel() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let adb = MockAdbServer::start("192.168.1.40:5555\tdevice\n", phone.node.device_id()).await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    let apk = "/data/app/~~a==/app.nectarlink-b==/base.apk".to_owned();
+    let token = "0123456789abcdef0123456789abcdef".to_owned();
+    let grants = vec!["pm grant app.nectarlink android.permission.WRITE_SECURE_SETTINGS".to_owned()];
+
+    // Wait until the adb watcher has registered the wireless serial from track-devices.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let port = loop {
+        match phone.node.elevated_usb_start(pc_id, apk.clone(), token.clone(), grants.clone()).await {
+            Ok(port) => break port,
+            Err(Error::Unsupported) if tokio::time::Instant::now() < deadline => {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            other => panic!("unexpected result: {other:?}"),
+        }
+    };
+    assert_eq!(port, 41234);
+
+    let recorded = adb.commands.lock().unwrap().clone();
+    assert!(recorded.iter().any(|c| c == "host:transport:192.168.1.40:5555"));
+    assert!(recorded.iter().any(|c| c == &format!("shell:{}", grants[0])));
+    assert!(recorded.iter().any(|c| c.contains("app_process /system/bin")));
+    assert!(
+        !recorded.iter().any(|c| c.contains(":forward:")),
+        "wireless adb must not open USB forward: {recorded:?}"
+    );
+
+    // Removing the wireless adb device stops the held helper shell cleanly.
+    let closed = adb.helper_closed.notified();
+    adb.devices_tx.send(String::new()).unwrap();
+    tokio::time::timeout(WAIT, closed).await.expect("helper shell closed after wireless adb disconnect");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn elevated_over_wireless_adb_is_refused_when_probe_names_another_device() {
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let other = device("other-phone", DeviceKind::Phone).await;
+    let adb = MockAdbServer::start("192.168.1.40:5555\tdevice\n", other.node.device_id()).await;
+    let mut pc = start_pc_with_adb(adb.addr).await;
+    pair_qr(&mut pc, &mut phone).await;
+
+    let apk = "/data/app/~~a==/app.nectarlink-b==/base.apk";
+    let token = "0123456789abcdef0123456789abcdef";
+    let grants = vec!["pm grant app.nectarlink android.permission.WRITE_SECURE_SETTINGS".to_owned()];
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    let recorded = loop {
+        let res = phone
+            .node
+            .elevated_usb_start(pc.node.device_id(), apk.into(), token.into(), grants.clone())
+            .await;
+        assert!(matches!(res, Err(Error::Unsupported)), "{res:?}");
+        let recorded = adb.commands.lock().unwrap().clone();
+        if recorded.iter().any(|c| c.starts_with("shell:content query ")) {
+            break recorded;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "wireless adb probe never ran: {recorded:?}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    };
+
+    assert!(!recorded.iter().any(|c| c.starts_with("shell:pm grant")), "{recorded:?}");
+    assert!(!recorded.iter().any(|c| c.contains("app_process")), "{recorded:?}");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+    other.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn spoofed_usb_hello_is_not_trusted_without_matching_quic_identity() {
+    use nectarlink_core::{ConnectionPath, DeviceId};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    async fn send_usb_hello(stream: &mut tokio::net::TcpStream, id: &DeviceId, name: &str) {
+        let json = format!(r#"{{"v":1,"id":"{id}","name":"{name}"}}"#);
+        let bytes = json.as_bytes();
+        let mut header = [0u8; 6];
+        header[..4].copy_from_slice(b"NLQU");
+        header[4..6].copy_from_slice(&(bytes.len() as u16).to_be_bytes());
+        stream.write_all(&header).await.unwrap();
+        stream.write_all(bytes).await.unwrap();
+        stream.flush().await.unwrap();
+    }
+
+    async fn read_usb_hello(stream: &mut tokio::net::TcpStream) {
+        let mut header = [0u8; 6];
+        stream.read_exact(&mut header).await.unwrap();
+        assert_eq!(&header[..4], b"NLQU");
+        let len = u16::from_be_bytes([header[4], header[5]]) as usize;
+        let mut payload = vec![0u8; len];
+        stream.read_exact(&mut payload).await.unwrap();
+    }
+
+    let mut phone = start_usb_device("Pixel", DeviceKind::Phone, Some(0), &[]).await;
+    let mut pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    assert!(matches!(
+        phone.node.paired_devices().unwrap()[0].link,
+        LinkState::Online { path: ConnectionPath::Lan, .. }
+    ));
+
+    // 1. Phone side: a local TCP client sends a spoofed UsbHello claiming the paired PC's
+    //    DeviceId (and another claiming an unpaired DeviceId) without completing QUIC TLS.
+    let usb_port = phone.node.usb_port().expect("phone USB TCP listener");
+    let mut spoof_pc = tokio::net::TcpStream::connect(("127.0.0.1", usb_port)).await.unwrap();
+    send_usb_hello(&mut spoof_pc, &pc_id, "Spoofed PC").await;
+    read_usb_hello(&mut spoof_pc).await;
+
+    let fake_id = DeviceId([0x42; 32]);
+    let mut spoof_unpaired = tokio::net::TcpStream::connect(("127.0.0.1", usb_port)).await.unwrap();
+    send_usb_hello(&mut spoof_unpaired, &fake_id, "Spoofed Unpaired").await;
+    read_usb_hello(&mut spoof_unpaired).await;
+
+    // 2. PC side: a local TCP listener replies to connect_usb_tunnel with a spoofed UsbHello
+    //    claiming the paired phone's DeviceId, without forwarding QUIC traffic to the phone.
+    let fake_listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let fake_addr = fake_listener.local_addr().unwrap();
+    let server_task = tokio::spawn(async move {
+        let (mut s, _) = fake_listener.accept().await.unwrap();
+        read_usb_hello(&mut s).await;
+        send_usb_hello(&mut s, &phone_id, "Spoofed Phone").await;
+        tokio::time::sleep(Duration::from_secs(2)).await;
+    });
+    let claimed = pc.node.connect_usb_tunnel(fake_addr, None).await.unwrap();
+    assert_eq!(claimed, phone_id);
+
+    tokio::time::sleep(Duration::from_millis(400)).await;
+
+    // Neither side trusts the unauthenticated UsbHello: links stay on Lan and fake_id is not discovered.
+    assert!(
+        matches!(
+            phone.node.paired_devices().unwrap()[0].link,
+            LinkState::Online { path: ConnectionPath::Lan, .. }
+        ),
+        "phone session must remain on Lan when UsbHello is not backed by QUIC identity"
+    );
+    assert!(
+        matches!(
+            pc.node.paired_devices().unwrap()[0].link,
+            LinkState::Online { path: ConnectionPath::Lan, .. }
+        ),
+        "pc session must remain on Lan when UsbHello is not backed by QUIC identity"
+    );
+    assert!(
+        !phone.node.discovered_devices().iter().any(|d| d.id == fake_id),
+        "unauthenticated UsbHello must not emit or record DiscoveredDevice"
+    );
+
+    server_task.abort();
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// `pc_active` quiets the phone's own notification sounds because the PC
+/// shows them: where either side has notifications off, it doesn't (#384).
+#[tokio::test]
+async fn pc_active_needs_notifications_on_both_sides() {
+    use nectarlink_core::{PhoneToggleValue, TOGGLES_READ, toggle_ids};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[TOGGLES_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let node = pc.node.clone();
+    let send = || node.set_phone_toggle(phone_id, toggle_ids::PC_ACTIVE.into(), PhoneToggleValue::Bool(true));
+
+    with_timeout("pc active", send()).await.unwrap();
+    pc.node.set_device_toggle(phone_id, "notifications", false).unwrap();
+    with_timeout("pc active, its notifications off", send()).await.unwrap();
+    pc.node.set_device_toggle(phone_id, "notifications", true).unwrap();
+    phone.node.set_device_toggle(pc_id, "notifications", false).unwrap();
+    with_timeout("pc active, the phone's notifications off", send()).await.unwrap();
+
+    let recorded = phone.platform.phone_toggles.lock().unwrap().clone();
+    let pc_active = toggle_ids::PC_ACTIVE.to_owned();
+    assert_eq!(
+        recorded,
+        vec![
+            (pc_active.clone(), PhoneToggleValue::Bool(true)),
+            (pc_active.clone(), PhoneToggleValue::Bool(false)),
+            (pc_active, PhoneToggleValue::Bool(false)),
+        ]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn report_parts_come_at_once_and_logs_only_when_shared() {
+    use nectarlink_core::PeerLog;
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Facts, checks and the rest come straight back, with no one asked.
+    let part = with_timeout("facts", pc.node.diag_ask(phone_id, false, true)).await.unwrap();
+    assert_eq!(part.log, PeerLog::NotAsked);
+    assert_eq!(part.part.facts.app_version, "0.1.6");
+    assert_eq!(part.part.facts.hardware, ["Google Pixel 9"]);
+    assert_eq!(part.part.checks, [("battery_unrestricted".to_owned(), "off".to_owned())]);
+    assert!(part.part.log.is_empty());
+    assert!(!phone.node.diag_log_waiting(&pc_id));
+
+    // Asking for the log asks the phone's user; nothing comes until they answer.
+    let part = with_timeout("ask for the log", pc.node.diag_ask(phone_id, true, true)).await.unwrap();
+    assert_eq!(part.log, PeerLog::Asking);
+    wait_for(&mut phone, "the phone is asked", |e| match e {
+        NodeEvent::DiagLogAsked { device } if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert!(phone.node.diag_log_waiting(&pc_id));
+
+    // Asking again straight away doesn't ask the user a second time.
+    let again = with_timeout("ask again", pc.node.diag_ask(phone_id, true, true)).await.unwrap();
+    assert_eq!(again.log, PeerLog::Busy);
+
+    // Not sharing sends no lines.
+    with_timeout("decline", phone.node.diag_log_answer(pc_id, false)).await.unwrap();
+    let lines = wait_for(&mut pc, "the answer", |e| match e {
+        NodeEvent::DiagLog { device, nonce, lines } if *device == phone_id && *nonce == part.nonce => {
+            Some(lines.clone())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(lines, None);
+    assert!(!phone.node.diag_log_waiting(&pc_id));
+
+    // An answer with no request behind it does nothing.
+    with_timeout("unasked", phone.node.diag_log_answer(pc_id, true)).await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bluetooth_link_carries_light_messages_only() {
+    use nectarlink_core::ConnectionPath;
+    // The phone and PC are paired, then both come back on new ports with no
+    // network discovery, so neither reaches the other any more. A Bluetooth
+    // link, which each platform pipes into the core on loopback, carries the
+    // session: a ring goes through, a phone storage listing doesn't.
+    let mut pc = device("Desktop BT", DeviceKind::Desktop).await;
+    let mut phone = start_usb_device("Pixel BT", DeviceKind::Phone, None, &["storage.read"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
+        (pc, phone);
+    pc_node.shutdown().await;
+    phone_node.shutdown().await;
+    // Each kept the other's addresses from the first session: forget them, so the
+    // link is the only way the PC knows to reach the phone.
+    drop((pc_node, phone_node));
+    for dir in [&pc_dir, &phone_dir] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
+    }
+    let mut pc = start_usb_device_in(pc_dir, "Desktop BT", DeviceKind::Desktop, None, &[]).await;
+    let phone = start_usb_device_in(phone_dir, "Pixel BT", DeviceKind::Phone, None, &["storage.read"]).await;
+    assert!(
+        pc.node.bluetooth_wanted().iter().any(|(id, name)| *id == phone_id && name == "Pixel BT"),
+        "an offline paired phone is one Bluetooth would help"
+    );
+
+    // The app opens it from its own thread, outside the node's runtime (#654).
+    let (first, again) = std::thread::scope(|s| {
+        s.spawn(|| (phone.node.start_bluetooth_listener(), phone.node.start_bluetooth_listener()))
+            .join()
+            .expect("opening the listener off the runtime doesn't panic")
+    });
+    let port = first.expect("the Bluetooth listener is up");
+    assert_eq!(again, Some(port), "it's opened once");
+    let link: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into();
+    let connected = with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link)).await;
+    assert_eq!(connected.unwrap(), phone_id);
+    // What the link did, to tell on a failure whether it went elsewhere
+    // (another path between two nodes on one machine) or never came up.
+    let mut seen = Vec::new();
+    let mut direct = false;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        match tokio::time::timeout(remaining, pc.events.recv()).await {
+            Ok(Ok(NodeEvent::LinkChanged { device, link })) if device == phone_id => {
+                if matches!(link, LinkState::Online { path: ConnectionPath::Bluetooth, .. }) {
+                    break;
+                }
+                // Over the link the two learn each other's direct addresses, and two
+                // nodes on one machine always reach each other directly: QUIC moves
+                // to that path, as it should when there is one. Then this run has
+                // nothing on Bluetooth to check.
+                if matches!(link, LinkState::Online { path: ConnectionPath::Lan, .. }) {
+                    direct = true;
+                    break;
+                }
+                seen.push(format!("{link:?}"));
+            }
+            Ok(Ok(_)) => {}
+            Ok(Err(tokio::sync::broadcast::error::RecvError::Lagged(n))) => seen.push(format!("lagged {n}")),
+            Ok(Err(e)) => panic!("event stream ended: {e}"),
+            Err(_) => panic!(
+                "timed out waiting for the phone online over Bluetooth; its link went: {seen:?}; now: {:?}",
+                pc.node
+                    .paired_devices()
+                    .ok()
+                    .and_then(|d| d.into_iter().find(|d| d.id == phone_id))
+                    .map(|d| d.link)
+            ),
+        }
+    }
+    assert!(pc.node.bluetooth_wanted().is_empty(), "an online phone doesn't need a link");
+    assert!(
+        matches!(pc.node.connect_bluetooth(link).await, Err(Error::Denied)),
+        "a second link to a connected phone is refused"
+    );
+    if direct {
+        eprintln!(
+            "the session moved to a direct path between the two test nodes; nothing on Bluetooth to check"
+        );
+        with_timeout("ring over the direct path", pc.node.ring(phone_id, true)).await.expect("connected");
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+        return;
+    }
+
+    with_timeout("ring over Bluetooth", pc.node.ring(phone_id, true)).await.expect("a ring is light");
+    assert!(
+        matches!(
+            with_timeout("list storage", phone.node.storage_list(pc_id, "")).await,
+            Err(Error::Unsupported)
+        ),
+        "listing storage isn't sent over Bluetooth"
+    );
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bluetooth_link_from_an_unpaired_pc_goes_nowhere() {
+    let pc = start_usb_device("Desktop BT", DeviceKind::Desktop, None, &[]).await;
+    let phone = start_usb_device("Pixel BT", DeviceKind::Phone, None, &[]).await;
+    let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
+    let link: SocketAddr = ("127.0.0.1".parse::<std::net::IpAddr>().unwrap(), port).into();
+    assert!(matches!(pc.node.connect_bluetooth(link).await, Err(Error::NotPaired | Error::Network(_))));
+    assert!(pc.node.paired_devices().unwrap().is_empty());
+    assert!(phone.node.paired_devices().unwrap().is_empty());
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// Waits up to 10 s for `check` to hold.
+async fn until(what: &str, mut check: impl FnMut() -> bool) {
+    for _ in 0..200 {
+        if check() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("timed out waiting for {what}");
+}
+
+/// The PC's Bluetooth beacon: only while a paired phone asks for it, in a form
+/// only paired phones recognise, and with a new secret once a phone is removed.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_beacon_is_for_paired_phones_that_ask_for_it() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut quiet = device_with("Quiet", DeviceKind::Phone, &[]).await;
+    pair_qr(&mut pc, &mut quiet).await;
+    let pc_id = pc.node.device_id();
+    let quiet_id = quiet.node.device_id();
+
+    // This phone takes the secret but doesn't ask for the beacon: none.
+    until("the quiet phone's secret", || !quiet.node.peer_beacon_frames(pc_id).is_empty()).await;
+    assert_eq!(pc.node.beacon_frame(), None);
+
+    let mut waker = device_with("Waker", DeviceKind::Phone, &[nectarlink_core::beacon::WAKE]).await;
+    pair_qr(&mut pc, &mut waker).await;
+    let waker_id = waker.node.device_id();
+    until("the PC knows the phone wants it", || pc.node.peer_offers(waker_id, nectarlink_core::beacon::WAKE))
+        .await;
+    let frame = pc.node.beacon_frame().expect("a phone asks for it");
+    assert_eq!(&frame[..5], nectarlink_core::beacon::MAGIC);
+    // Nothing of the PC's device ID is in it.
+    assert!(!frame.windows(4).any(|w| pc_id.as_bytes().windows(4).any(|id| id == w)));
+    // Both phones recognise it.
+    until("the waker's secret", || waker.node.peer_beacon_frames(pc_id).contains(&frame)).await;
+    assert!(quiet.node.peer_beacon_frames(pc_id).contains(&frame));
+
+    // The quiet phone is removed: a new secret, which only the waker gets.
+    with_timeout("unpair", pc.node.unpair(quiet_id)).await.unwrap();
+    let renewed = pc.node.beacon_frame().expect("the waker still asks for it");
+    assert_ne!(renewed, frame);
+    until("the waker's new secret", || waker.node.peer_beacon_frames(pc_id).contains(&renewed)).await;
+    until("the removed phone forgets", || quiet.node.peer_beacon_frames(pc_id).is_empty()).await;
+
+    // With the last phone that asked removed, it stops.
+    with_timeout("unpair", pc.node.unpair(waker_id)).await.unwrap();
+    assert_eq!(pc.node.beacon_frame(), None);
+}
+
+/// What the phone allows a PC reaches the PC (`hello.update.allows`), its
+/// matrix says what's waiting on the phone, and the PC can ask the phone to
+/// show where to allow it (`perm.ask`).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_sees_what_the_phone_allows_and_can_ask_for_it() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &["storage.mount"]).await;
+    let mut phone =
+        device_with("Pixel", DeviceKind::Phone, &["storage.read", "storage.write", "perm.ask"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // The PC shows the phone in File Explorer; the phone hasn't allowed it (off by default).
+    pc.node.set_device_toggle(phone_id, "storage", true).unwrap();
+    let waiting = |m: &nectarlink_core::CapabilityMatrix| {
+        m.state("files.storage")
+            == Some(FeatureState::Locked {
+                upgrade: Upgrade { action: UpgradeAction::AllowOnPhone("storage"), effort: Effort::Instant },
+            })
+    };
+    if !waiting(&pc.node.capabilities(phone_id).unwrap()) {
+        wait_for(&mut pc, "waiting on the phone", |e| match e {
+            NodeEvent::Capabilities(m) if m.device == phone_id && waiting(m) => Some(()),
+            _ => None,
+        })
+        .await;
+    }
+    let perms = pc.node.peer_permissions(phone_id).unwrap();
+    assert!(perms.can_ask);
+    assert!(perms.allows.as_ref().is_some_and(|a| !a.contains("storage") && a.contains("clipboard")));
+
+    // The PC asks; the phone hears it.
+    with_timeout("ask", pc.node.ask_peer(phone_id, "allow:storage")).await.expect("ask is sent");
+    let what = wait_for(&mut phone, "the ask", |e| match e {
+        NodeEvent::PermissionAsked { device, what } if *device == pc_id => Some(what.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(what, "allow:storage");
+    assert!(pc.node.ask_peer(phone_id, "allow:../x").await.is_err(), "malformed asks aren't sent");
+
+    // The phone allows it: the PC's matrix follows.
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    wait_for(&mut pc, "allowed", |e| match e {
+        NodeEvent::Capabilities(m) if m.device == phone_id => {
+            (m.state("files.storage") == Some(FeatureState::Available)).then_some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    // A switch behind one that's already off changes nothing in the matrix,
+    // but the matrix goes out again, so the PC's Settings shows it.
+    for toggle in ["clipboard", "clipboard_receive"] {
+        phone.node.set_device_toggle(pc_id, toggle, false).unwrap();
+        loop {
+            wait_for(&mut pc, toggle, |e| match e {
+                NodeEvent::Capabilities(m) if m.device == phone_id => Some(()),
+                _ => None,
+            })
+            .await;
+            let allows = pc.node.peer_permissions(phone_id).unwrap().allows.unwrap_or_default();
+            if !allows.contains(toggle) {
+                break;
+            }
+        }
+    }
+
+    // A phone that doesn't offer perm.ask isn't asked.
+    assert!(matches!(phone.node.ask_peer(pc_id, "power").await, Err(Error::Unsupported)));
+}
+
+// ---- Proximity awareness (#862) ----
+
+/// The phone's verdict for `pc_id` as the PC hears it, the first matching `pick`.
+async fn pc_hears_proximity(
+    pc: &mut TestDevice,
+    phone_id: nectarlink_core::DeviceId,
+    what: &str,
+    mut pick: impl FnMut(&nectarlink_core::ProximityView) -> bool,
+) -> nectarlink_core::ProximityView {
+    wait_for(pc, what, |e| match e {
+        NodeEvent::Proximity { device, view: Some(view) } if *device == phone_id && pick(view) => {
+            Some(view.clone())
+        }
+        _ => None,
+    })
+    .await
+}
+
+/// Waits until the phone has `pc`'s beacon secret, and gives the frame the
+/// PC broadcasts now.
+async fn beacon_frame_heard(phone: &TestDevice, pc: &TestDevice) -> Vec<u8> {
+    let pc_id = pc.node.device_id();
+    for _ in 0..200 {
+        let frames = phone.node.peer_beacon_frames(pc_id);
+        if frames.len() == 3 {
+            return frames[1].to_vec();
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("the phone never got the PC's beacon secret");
+}
+
+fn notify_while_near() -> nectarlink_core::ProximitySettings {
+    nectarlink_core::ProximitySettings { notify: true, ..Default::default() }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn notifications_are_held_while_the_phone_is_away_and_the_holds_compose() {
+    use nectarlink_core::{ProximityReason, ProximityState};
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    grant_notification_access(&phone).await;
+    phone.node.notifications_reset(vec![note("a", "com.chat", "Sam", false)]).await;
+    wait_for(&mut pc, "first snapshot", |e| match e {
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id && items.len() == 1 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    let frame = beacon_frame_heard(&phone, &pc).await;
+
+    // On, in the same room, and nothing heard yet: away, held.
+    phone.node.set_proximity_settings(pc_id, notify_while_near()).unwrap();
+    let view = pc_hears_proximity(&mut pc, phone_id, "held", |v| v.notifications_held()).await;
+    assert_eq!((view.state, view.reason), (ProximityState::Away, Some(ProximityReason::NotHeard)));
+    assert!(view.gates.notify && !view.gates.control);
+
+    phone.node.notification_posted(note("b", "com.chat", "Alex", false)).await;
+    // The PC's own hold, on and off: its catch-up asks the phone, which is
+    // still holding for being away, so nothing comes.
+    pc.node.hold_notifications(true).await;
+    pc.node.hold_notifications(false).await;
+    let quiet = tokio::time::timeout(Duration::from_millis(1500), async {
+        loop {
+            match pc.events.recv().await {
+                Ok(
+                    NodeEvent::NotificationPosted { device, .. }
+                    | NodeEvent::NotificationsReset { device, .. },
+                ) if device == phone_id => {
+                    return;
+                }
+                Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                Err(e) => panic!("events ended: {e}"),
+            }
+        }
+    })
+    .await;
+    assert!(quiet.is_err(), "notifications reached the PC while the phone was away");
+
+    // The beacon heard strongly: near, released, one snapshot with both.
+    assert_eq!(phone.node.proximity_heard(&frame, -60), Some(pc_id));
+    assert_eq!(phone.node.proximity_heard(b"NCTR\x02somebody", -40), None, "another PC's beacon");
+    wait_for(&mut pc, "catch-up", |e| match e {
+        NodeEvent::NotificationPosted { device, .. } if *device == phone_id => {
+            panic!("a notification came through as a pop-up rather than the catch-up")
+        }
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id && items.len() == 2 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    let view = pc_hears_proximity(&mut pc, phone_id, "near", |v| v.state == ProximityState::Near).await;
+    assert_eq!(view.reason, Some(ProximityReason::Ble));
+    assert!(!view.notifications_held());
+
+    // Near, but the PC holds (locked): still nothing, until it lets go.
+    pc.node.hold_notifications(true).await;
+    with_timeout("ping", pc.node.run_notification_action(phone_id, "a".into(), "1".into(), None)).await.ok();
+    phone.node.notification_posted(note("c", "com.chat", "Kim", false)).await;
+    pc.node.hold_notifications(false).await;
+    wait_for(&mut pc, "catch-up after the PC's hold", |e| match e {
+        NodeEvent::NotificationPosted { device, .. } if *device == phone_id => panic!("posted while held"),
+        NodeEvent::NotificationsReset { device, items } if *device == phone_id && items.len() == 3 => {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_phone_says_why_it_cant_tell_and_the_pc_says_its_beacon_state() {
+    use nectarlink_core::{PcBeacon, ProximityLevel, ProximityReason, ProximityState};
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    pc.node.set_beacon_state(PcBeacon::CantAdvertise).await;
+    phone.node.set_proximity_settings(pc_id, notify_while_near()).unwrap();
+    // The PC's word can reach the phone before the limit is on, and the phone
+    // then reports "can't tell" once without listening; wait for the view
+    // judged with the limit on, which listens.
+    let view = wait_for(&mut phone, "can't tell", |e| match e {
+        NodeEvent::Proximity { device, view: Some(v) }
+            if *device == pc_id && v.state == ProximityState::Unknown && v.gates.notify =>
+        {
+            Some(v.clone())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(view.reason, Some(ProximityReason::PcNoBeacon));
+    assert_eq!(view.pc_beacon, Some(PcBeacon::CantAdvertise));
+    assert!(view.scanning, "it still listens, in case the PC's word is out of date");
+    // The first "can't tell" can predate the limit being switched on. Listen
+    // for the one that carries it, the way the phone's own view above does.
+    let seen = pc_hears_proximity(&mut pc, phone_id, "unknown", |v| {
+        v.state == ProximityState::Unknown && v.gates.notify
+    })
+    .await;
+    assert_eq!(seen.reason, Some(ProximityReason::PcNoBeacon));
+    assert!(seen.notifications_held(), "can't tell counts as away");
+
+    // Bluetooth off on the phone.
+    pc.node.set_beacon_state(PcBeacon::Broadcasting).await;
+    phone.node.set_proximity_radio(nectarlink_core::ProximityRadio::Off);
+    pc_hears_proximity(&mut pc, phone_id, "bt off", |v| v.reason == Some(ProximityReason::BtOff)).await;
+
+    // "I'm at <PC>".
+    phone.node.set_proximity_override(pc_id, true);
+    let seen = pc_hears_proximity(&mut pc, phone_id, "override", |v| v.state == ProximityState::Near).await;
+    assert_eq!(seen.reason, Some(ProximityReason::Override));
+    let own = phone.node.proximity(pc_id).unwrap();
+    assert!(own.override_until_ms.is_some());
+    phone.node.set_proximity_override(pc_id, false);
+    pc_hears_proximity(&mut pc, phone_id, "override ended", |v| v.state != ProximityState::Near).await;
+
+    // On the same network: no Bluetooth needed, so nothing to listen for.
+    let network =
+        nectarlink_core::ProximitySettings { level: ProximityLevel::Network, ..notify_while_near() };
+    phone.node.set_proximity_settings(pc_id, network).unwrap();
+    let seen = pc_hears_proximity(&mut pc, phone_id, "network", |v| v.state == ProximityState::Near).await;
+    assert_eq!((seen.level, seen.reason), (ProximityLevel::Network, Some(ProximityReason::Network)));
+    assert!(phone.node.proximity_scan_targets().is_empty());
+
+    // "Ask on phone" from the PC's read-only row.
+    assert!(pc.node.can_ask_proximity_on_phone(phone_id));
+    assert!(pc.node.ask_proximity_on_phone(phone_id).await);
+    wait_for(&mut phone, "asked on the phone", |e| match e {
+        NodeEvent::ProximityAsked { pc } if *pc == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+    // Only a PC asks.
+    assert!(!phone.node.ask_proximity_on_phone(pc_id).await);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pc_broadcasts_for_a_local_phone_judging_by_its_beacon_only() {
+    use nectarlink_core::ProximityLevel;
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    assert_eq!(pc.node.beacon_frame(), None, "a new phone that doesn't ask to wake by it");
+
+    phone.node.set_proximity_settings(pc_id, notify_while_near()).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "a limit on", |v| v.gates.notify).await;
+    assert!(pc.node.beacon_frame().is_some(), "the phone listens for it");
+    // The PC's beacon secret reaches the phone in a message of its own.
+    until("the phone has the PC's beacon secret", || !phone.node.proximity_scan_targets().is_empty()).await;
+    let targets = phone.node.proximity_scan_targets();
+    assert_eq!(targets.len(), 1);
+    assert_eq!(targets[0].pc, pc_id);
+    assert_eq!(targets[0].frames.len(), 3);
+    assert!(targets[0].uuids.is_empty(), "this PC broadcasts manufacturer data");
+    assert!(pc.node.beacon_uuid().is_some(), "the phone recognises the UUID form a Mac would send too");
+
+    let network =
+        nectarlink_core::ProximitySettings { level: ProximityLevel::Network, ..notify_while_near() };
+    phone.node.set_proximity_settings(pc_id, network).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "network", |v| v.level == ProximityLevel::Network).await;
+    assert_eq!(pc.node.beacon_frame(), None, "the network level needs no beacon");
+
+    phone.node.set_proximity_settings(pc_id, nectarlink_core::ProximitySettings::default()).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "all off", |v| !v.gates.notify).await;
+    assert_eq!(pc.node.beacon_frame(), None, "no limit on");
+
+    // A PC with a "moves away" rule asks the phone to judge anyway.
+    pc.node.set_proximity_watch(true, None).await;
+    for _ in 0..200 {
+        if pc.node.beacon_frame().is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert!(pc.node.beacon_frame().is_some());
+    for _ in 0..200 {
+        if !phone.node.proximity_scan_targets().is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert_eq!(phone.node.proximity_scan_targets().len(), 1, "the phone listens for the PC that asked");
+
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "the phone gone", |e| match e {
+        NodeEvent::Proximity { device, view: None } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(pc.node.beacon_frame(), None, "not for a phone that's gone");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
+    use nectarlink_core::{ProximityLevel, ProximitySettings};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let options = nectarlink_core::MirrorStart {
+        max_size: 1280,
+        fps: 30,
+        bitrate: 4_000_000,
+        audio: false,
+        session: 0,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+    };
+
+    let control_room = ProximitySettings { control: true, ..Default::default() };
+    phone.node.set_proximity_settings(pc_id, control_room).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "control limit", |v| v.gates.control).await;
+    let refused = with_timeout("refused", pc.node.mirror_start(phone_id, options.clone())).await;
+    assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    // Find my phone always works.
+    with_timeout("ring", pc.node.ring(phone_id, true)).await.expect("ring while away");
+    with_timeout("ring off", pc.node.ring(phone_id, false)).await.expect("ring off");
+    assert_eq!(*phone.platform.rings.lock().unwrap(), vec![true, false]);
+
+    // Near (same network): it starts.
+    let control_network = ProximitySettings { level: ProximityLevel::Network, ..control_room };
+    phone.node.set_proximity_settings(pc_id, control_network).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "near", |v| v.state == nectarlink_core::ProximityState::Near).await;
+    with_timeout("start", pc.node.mirror_start(phone_id, options)).await.expect("starts while near");
+
+    // Away again: the phone says why by code, then stops with no reason
+    // text, and the PC's "moves away" rules run for a confirmed move.
+    phone.node.set_proximity_settings(pc_id, control_room).unwrap();
+    let (mut notice, mut stopped, mut walked) = (None, false, None);
+    wait_for(&mut pc, "notice, stop and move", |e| {
+        match e {
+            NodeEvent::MirrorEnded { .. } => panic!("a stop reason was sent"),
+            NodeEvent::MirrorNotice { device, session: 0, code } if *device == phone_id => {
+                notice = Some(code.clone());
+            }
+            NodeEvent::Mirroring { device, session: 0, on: false } if *device == phone_id => stopped = true,
+            NodeEvent::PhoneWalked { device, away } if *device == phone_id => walked = Some(*away),
+            _ => {}
+        }
+        (notice.is_some() && stopped && walked.is_some()).then_some(())
+    })
+    .await;
+    assert_eq!(notice.as_deref(), Some(nectarlink_core::proximity::NOTICE_PHONE_AWAY));
+    assert_eq!(walked, Some(true), "moved away");
+}
+
+/// PC sound goes to the phone as PCM over the session, unchanged: the rate,
+/// the channels and every byte (moved from scale_tests.rs, #1053).
+#[tokio::test(flavor = "multi_thread")]
+async fn pc_audio_pcm_arrives_intact() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    let pcm: Vec<u8> = (0..1920).map(|i| (i % 251) as u8).collect();
+    pc.node.send_pc_audio_pcm(&phone_id, 48_000, 2, pcm.clone()).await.expect("send PCM");
+    let (from, rate, channels, got) = wait_for(&mut phone, "PCM frame", |e| match e {
+        NodeEvent::PcAudioFrame { device, sample_rate, channels, pcm } => {
+            Some((*device, *sample_rate, *channels, pcm.clone()))
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!((from, rate, channels), (pc_id, 48_000, 2));
+    assert_eq!(got, pcm);
 }

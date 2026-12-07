@@ -203,4 +203,129 @@ class LiveNotificationsTest {
         assertEquals("Took 4m 12s · My-PC", TaskNotifications.completionBody("My-PC", 252_000L))
         assertEquals("cargo…", TaskNotifications.shortChipText("cargo build --release"))
     }
+
+    @Test
+    fun `canSenderReadUri prevents confused-deputy URI access from notifications`() {
+        // Reject file:// URIs unconditionally.
+        assertFalse(
+            NotificationReader.canSenderReadUri(
+                scheme = "file",
+                authority = null,
+                appPackage = "app.nectarlink",
+                appUid = 10100,
+                postingUid = 10200,
+                providerUid = null,
+                providerExported = false,
+                providerReadPerm = null,
+                hasExplicitUriGrant = false,
+                holdsReadPerm = false,
+                holdsMediaPerm = false,
+            ),
+        )
+        // Reject NectarLink's own FileProvider even if an explicit URI grant were somehow claimed.
+        assertFalse(
+            NotificationReader.canSenderReadUri(
+                scheme = "content",
+                authority = "app.nectarlink.files",
+                appPackage = "app.nectarlink",
+                appUid = 10100,
+                postingUid = 10200,
+                providerUid = 10100,
+                providerExported = false,
+                providerReadPerm = null,
+                hasExplicitUriGrant = true,
+                holdsReadPerm = true,
+                holdsMediaPerm = true,
+            ),
+        )
+        // Allow when the posting app owns the ContentProvider (e.g. chat app attachment).
+        assertTrue(
+            NotificationReader.canSenderReadUri(
+                scheme = "content",
+                authority = "com.whatsapp.provider.media",
+                appPackage = "app.nectarlink",
+                appUid = 10100,
+                postingUid = 10200,
+                providerUid = 10200,
+                providerExported = false,
+                providerReadPerm = null,
+                hasExplicitUriGrant = false,
+                holdsReadPerm = false,
+                holdsMediaPerm = false,
+            ),
+        )
+        // Reject MediaStore URI when posting app has neither an explicit URI grant nor media permission.
+        assertFalse(
+            NotificationReader.canSenderReadUri(
+                scheme = "content",
+                authority = "media",
+                appPackage = "app.nectarlink",
+                appUid = 10100,
+                postingUid = 10200,
+                providerUid = 10050,
+                providerExported = true,
+                providerReadPerm = null,
+                hasExplicitUriGrant = false,
+                holdsReadPerm = false,
+                holdsMediaPerm = false,
+            ),
+        )
+        // Allow MediaStore URI when posting app holds media permission.
+        assertTrue(
+            NotificationReader.canSenderReadUri(
+                scheme = "content",
+                authority = "media",
+                appPackage = "app.nectarlink",
+                appUid = 10100,
+                postingUid = 10200,
+                providerUid = 10050,
+                providerExported = true,
+                providerReadPerm = null,
+                hasExplicitUriGrant = false,
+                holdsReadPerm = false,
+                holdsMediaPerm = true,
+            ),
+        )
+        // Strip user-id authority prefixes so 0@app.nectarlink.files and 0@sms cannot bypass blocked checks.
+        for (prefixed in listOf("0@app.nectarlink.files", "0@sms")) {
+            assertFalse(
+                NotificationReader.canSenderReadUri(
+                    scheme = "content",
+                    authority = prefixed,
+                    appPackage = "app.nectarlink",
+                    appUid = 10100,
+                    postingUid = 10200,
+                    providerUid = 10050,
+                    providerExported = true,
+                    providerReadPerm = null,
+                    hasExplicitUriGrant = true,
+                    holdsReadPerm = true,
+                    holdsMediaPerm = false,
+                ),
+            )
+        }
+        // Without an explicit URI grant, 0@media must hit the media permission gate rather than falling through.
+        assertFalse(
+            NotificationReader.canSenderReadUri(
+                scheme = "content",
+                authority = "0@media",
+                appPackage = "app.nectarlink",
+                appUid = 10100,
+                postingUid = 10200,
+                providerUid = 10050,
+                providerExported = true,
+                providerReadPerm = "android.permission.READ_EXTERNAL_STORAGE",
+                hasExplicitUriGrant = false,
+                holdsReadPerm = true,
+                holdsMediaPerm = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `notificationWhenMs prefers notification when over later re-enqueue postTime`() {
+        assertEquals(21_040L, NotificationReader.notificationWhenMs(notificationWhen = 21_040L, postTime = 23_360L))
+        assertEquals(23_360L, NotificationReader.notificationWhenMs(notificationWhen = 0L, postTime = 23_360L))
+        assertEquals(23_360L, NotificationReader.notificationWhenMs(notificationWhen = -1L, postTime = 23_360L))
+    }
 }

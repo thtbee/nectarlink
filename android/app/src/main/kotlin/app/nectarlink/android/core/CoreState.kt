@@ -130,6 +130,8 @@ data class Device(
     val id: String,
     val name: String,
     val kind: app.nectarlink.core.DeviceKind,
+    /** "windows", "macos", "linux", "android", or what a newer device says. */
+    val os: String = "",
     val model: String?,
     val accent: UInt? = null,
     val pairedAt: Long,
@@ -147,6 +149,12 @@ data class Device(
     val storageEnabled: Boolean = false,
     /** Whether this PC may ask for this phone's microphone (on by default). */
     val micEnabled: Boolean = true,
+    /** Whether links this device sends open in this phone's browser (on by default). */
+    val linksAllowed: Boolean = true,
+    /** Whether this PC may ask this phone to unlock it (off by default). */
+    val unlockEnabled: Boolean = false,
+    /** Whether this device may use this one as its touchpad and keyboard target (#651, off by default). */
+    val controlAllowed: Boolean = false,
 ) {
     /** A paired phone or tablet rather than a PC. */
     val isAndroid: Boolean
@@ -172,26 +180,50 @@ const val PHONE_SPEAKER_OUTPUT = "nectarlink:phone_speaker"
 private val deviceOrder: Comparator<Device> =
     compareByDescending<Device> { it.online }.thenBy { it.pairedAt }
 
+/**
+ * The connected devices' ids, the one connected longest first: [previous] without those no longer
+ * online in [devices], then the newly online ones in [devices]' order.
+ */
+internal fun nextConnectedOrder(previous: List<String>, devices: List<Device>): List<String> {
+    val online = devices.filter { it.online }.map { it.id }
+    val kept = previous.filter { it in online }
+    return kept + online.filterNot { it in kept }
+}
+
 /** Everything the UI renders, folded from core events. */
 @androidx.compose.runtime.Immutable
 data class CoreState(
     val status: CoreStatus = CoreStatus.Starting,
     /** Paired devices, online first then in pairing order. */
     val devices: List<Device> = emptyList(),
+    /** The connected devices' ids, the one connected longest (as this app saw it) first. */
+    val connectedOrder: List<String> = emptyList(),
     val discovered: List<DiscoveredDevice> = emptyList(),
     val pairing: PairingState = PairingState.Idle,
-    /** Name of the device making this phone ring, or null. */
-    val ringingFrom: String? = null,
+    /** ID of the device making this phone ring, or null. */
+    val ringingPeer: String? = null,
+    val ringingDevices: Set<String> = emptySet(),
     /** Whether the user let NectarLink read notifications (to mirror them). */
     val notificationAccess: Boolean = false,
     /** Whether Android lets NectarLink reach the local network (Android 17). */
     val localNetwork: Boolean = true,
-    /** Whether the Elevated helper runs (wireless debugging). */
+    /** Whether the Elevated helper (`InputServer` via ADB, root, or Shizuku) runs. */
     val elevated: Boolean = false,
+    /** Whether Nectarlink Services completed a verified handshake and is currently connected. */
+    val romServiceAvailable: Boolean = false,
+    /** Bitmask of [NectarlinkServiceContract].CAP_* reported by the connected system service. */
+    val romServiceCapabilities: Long = 0L,
     /** Whether the user turned on control from the PC (the accessibility service). */
     val inputAccess: Boolean = false,
     /** Whether a paired PC tried to inject mouse/keyboard input while input access is off. */
     val remoteInputRequested: Boolean = false,
+    /**
+     * Whether the phone's system won't run the accessibility service at all
+     * (HarmonyOS 5 and later, #541): nothing asks the user to turn it on.
+     */
+    val assistBlocked: Boolean = false,
+    /** Whether the phone runs HarmonyOS 5 or later, where Elevated can't be set up either. */
+    val harmonyNext: Boolean = false,
     /** Whether the user let NectarLink read and send texts (for PCs). */
     val smsAccess: Boolean = false,
     /** Whether the user let NectarLink follow and answer calls (to show them on PCs). */
@@ -246,14 +278,39 @@ data class CoreState(
     val localsendEnabled: Boolean = false,
     /** Whether staying connected over mobile data (LTE/5G) or relay when away from Wi-Fi is enabled. */
     val awayMode: Boolean = false,
+    /** Whether PCs are reached only through a USB cable: no Wi-Fi, mobile data, relay or local discovery. */
+    val usbOnly: Boolean = false,
+    /** Whether PCs may reach this phone over Bluetooth when nothing else does (#313). */
+    val bluetoothLink: Boolean = false,
+    /** Whether the phone has Wi-Fi, Ethernet, USB or a VPN; without one (and without
+     *  [awayMode]) it waits for one rather than trying to reach PCs (#397). */
+    val hasNetwork: Boolean = true,
+    /** Why the phone isn't looking for its PCs on the network it has, if it isn't (#397). */
+    val dialingPause: DialingPause? = null,
     /** Nearby LocalSend devices discovered on the LAN. */
     val localsendPeers: List<LocalSendPeer> = emptyList(),
     /** IDs of paired PCs currently typing on this phone without mirroring. */
     val keyboardFromPc: Set<String> = emptySet(),
     /** Vibrant seed color (`0xRRGGBB`) extracted from currently playing phone or PC media artwork. */
     val activeMediaColor: UInt? = null,
+    /** What this phone limits while it's away from each PC (#862); a PC missing here has them all off. */
+    val proximitySettings: Map<String, app.nectarlink.core.ProximitySettings> = emptyMap(),
+    /** This phone's verdict on each PC it judges nearness for (#862). */
+    val proximity: Map<String, app.nectarlink.core.ProximityView> = emptyMap(),
 ) {
     fun device(id: String): Device? = devices.firstOrNull { it.id == id }
+
+    /** Whether [flag] is provided by normal Elevated or by the verified system service. */
+    fun hasElevatedCapability(flag: Long): Boolean =
+        elevated || (romServiceAvailable && (romServiceCapabilities and flag) == flag)
+
+    /** Whether Elevated setup UI should be hidden because the verified system service covers all core capabilities. */
+    val hideElevated: Boolean
+        get() = romServiceAvailable &&
+            app.nectarlink.services.client.NectarlinkServiceContract.hasAllRequiredCapabilities(
+                romServiceCapabilities,
+                android.os.Build.VERSION.SDK_INT,
+            )
 
     /**
      * Whether a connected PC has "Phone as speaker" on: its deck state lists
@@ -274,6 +331,9 @@ data class CoreState(
         paired: List<PairedDevice>,
         storageAllowed: Set<String> = emptySet(),
         micOff: Set<String> = emptySet(),
+        unlockAllowed: Set<String> = emptySet(),
+        controlAllowed: Set<String> = emptySet(),
+        linksOff: Set<String> = emptySet(),
     ): CoreState {
         val prevById = devices.associateBy { it.id }
         return copy(
@@ -284,9 +344,12 @@ data class CoreState(
                     deckState = prev?.deckState,
                     storageEnabled = if (p.id in storageAllowed) true else prev?.storageEnabled ?: false,
                     micEnabled = p.id !in micOff,
+                    linksAllowed = p.id !in linksOff,
+                    unlockEnabled = p.id in unlockAllowed,
+                    controlAllowed = p.id in controlAllowed,
                 )
             }.sortedWith(deviceOrder),
-        )
+        ).withConnectedOrder()
     }
 
     fun withWakeState(id: String, state: WakeState): CoreState =
@@ -297,21 +360,46 @@ data class CoreState(
             micRequestFrom = if (!enabled && micRequestFrom == id) null else micRequestFrom,
         )
 
+    fun withLinksAllowed(id: String, allowed: Boolean): CoreState =
+        update(id) { it.copy(linksAllowed = allowed) }
+
+    fun withUnlockEnabled(id: String, enabled: Boolean): CoreState =
+        update(id) { it.copy(unlockEnabled = enabled) }
+
+    fun withControlAllowed(id: String, allowed: Boolean): CoreState =
+        update(id) { it.copy(controlAllowed = allowed) }
+
+    fun withProximitySettings(id: String, settings: app.nectarlink.core.ProximitySettings): CoreState =
+        copy(proximitySettings = proximitySettings + (id to settings))
+
     fun withStorageEnabled(id: String, enabled: Boolean): CoreState =
         update(id) { it.copy(storageEnabled = enabled) }.copy(
             storageRequestedFrom = if (enabled && storageRequestedFrom == id) null else storageRequestedFrom,
         )
 
+    val ringingFrom: String? get() = ringingPeer?.let { nameOf(it).orEmpty() }
+
     fun withDevicesOffline(): CoreState = copy(
+        ringingPeer = null,
+        ringingDevices = emptySet(),
         devices = devices.map { d ->
             if (d.online) d.copy(link = Link.Offline(System.currentTimeMillis() / 1000L), wakeState = WakeState.Idle) else d
         }.sortedWith(deviceOrder),
         keyboardFromPc = emptySet(),
         micRequestFrom = null,
-    )
+    ).withConnectedOrder()
+
+    private fun withConnectedOrder(): CoreState {
+        val next = nextConnectedOrder(connectedOrder, devices)
+        return if (next == connectedOrder) this else copy(connectedOrder = next)
+    }
 
     /** Folds one core event into the state. */
-    fun reduce(event: Event): CoreState = when (event) {
+    fun reduce(event: Event): CoreState = reduceEvent(event).let { next ->
+        if (next.devices === devices) next else next.withConnectedOrder()
+    }
+
+    private fun reduceEvent(event: Event): CoreState = when (event) {
         is Event.DeviceAdded -> {
             val device = event.device.toDevice()
             copy(devices = (devices.filterNot { it.id == device.id } + device).sortedWith(deviceOrder))
@@ -319,11 +407,14 @@ data class CoreState(
         is Event.DeviceRemoved -> copy(
             devices = devices.filterNot { it.id == event.id },
             sendQueue = sendQueue.filterNot { it.peerId == event.id },
-            ringingFrom = if (ringingFrom == nameOf(event.id)) null else ringingFrom,
+            ringingPeer = ringingPeer?.takeUnless { it == event.id },
+            ringingDevices = ringingDevices - event.id,
             storageRequestedFrom = if (storageRequestedFrom == event.id) null else storageRequestedFrom,
             webcamRequest = if (webcamRequest?.pcId == event.id) null else webcamRequest,
             micRequestFrom = if (micRequestFrom == event.id) null else micRequestFrom,
             keyboardFromPc = keyboardFromPc - event.id,
+            proximitySettings = proximitySettings - event.id,
+            proximity = proximity - event.id,
         )
         is Event.LinkChanged -> {
             val prev = device(event.id)
@@ -335,6 +426,8 @@ data class CoreState(
                 if (oldLink is Link.Online && newLink is Link.Online &&
                     oldLink.relayed == newLink.relayed &&
                     oldLink.usb == newLink.usb &&
+                    oldLink.usbNetwork == newLink.usbNetwork &&
+                    oldLink.bluetooth == newLink.bluetooth &&
                     (oldLink.rttMs >= 1u) == (newLink.rttMs >= 1u) &&
                     kotlin.math.abs(oldLink.rttMs.toInt() - newLink.rttMs.toInt()) < 3 &&
                     prev.wakeState == WakeState.Idle
@@ -374,11 +467,18 @@ data class CoreState(
             )
         }
         is Event.ReconnectChanged -> update(event.id) { it.copy(reconnect = event.on) }
+        is Event.Proximity -> {
+            val view = event.view
+            if (view == null) copy(proximity = proximity - event.id) else copy(proximity = proximity + (event.id to view))
+        }
+        // Core opens Settings at that PC's away limits.
+        is Event.ProximityAsked -> this
         is Event.Battery -> update(event.id) { it.copy(battery = event.battery) }
         is Event.Capabilities -> update(event.id) { it.copy(features = event.features) }
         is Event.DeckLayout -> update(event.id) { it.copy(deckLayout = event.layout) }
         is Event.DeckState -> update(event.id) { it.copy(deckState = event.state) }
-        is Event.Ring -> copy(ringingFrom = if (event.on) nameOf(event.id) ?: "" else null)
+        is Event.Ring -> copy(ringingPeer = if (event.on) event.id else ringingPeer?.takeUnless { it == event.id })
+        is Event.RemoteRing -> copy(ringingDevices = if (event.on) ringingDevices + event.id else ringingDevices - event.id)
         is Event.Discovered -> copy(discovered = discovered.filterNot { it.id == event.device.id } + event.device)
         is Event.DiscoveryExpired -> copy(discovered = discovered.filterNot { it.id == event.id })
         is Event.PairingCode -> copy(pairing = PairingState.Comparing(event.peer, event.code))
@@ -395,6 +495,8 @@ data class CoreState(
         is Event.ClipboardReceived,
         is Event.ClipboardHistoryChanged,
         is Event.TimelineChanged,
+        // A notification while its chat isn't open (Core); the note itself is on the timeline.
+        is Event.ChatReceived,
         is Event.LocalSendChanged,
         is Event.QueueChanged,
         is Event.QueueDroppedOnUnpair,
@@ -406,7 +508,11 @@ data class CoreState(
         // Shown in Android's media controls (see media/PcMedia).
         is Event.MediaChanged -> this
         is Event.StorageRequested -> copy(storageRequestedFrom = event.id)
-        is Event.RemoteInputRequested -> copy(remoteInputRequested = !inputAccess && !elevated)
+        is Event.RemoteInputRequested -> if (devices.any { it.id == event.id && it.isAndroid }) {
+            this
+        } else {
+            copy(remoteInputRequested = !inputAccess && !elevated && !assistBlocked)
+        }
         // PCs only: phones announce their own photos, calls, contacts, texts, toggles, storage, screen and webcam.
         // Live PC audio frames are played directly by PcSpeakerPlayer in Core.
         is Event.PhotoAdded,
@@ -414,15 +520,23 @@ data class CoreState(
         is Event.CallChanged,
         is Event.CallLogChanged,
         is Event.ContactsChanged,
+        is Event.DiagLogAsked,
+        is Event.PermissionAsked,
+        is Event.ReportLogArrived,
         is Event.SmsChanged,
         is Event.PhoneToggles,
         is Event.Mirroring,
         is Event.StorageChanged,
         is Event.Webcam,
         is Event.PcAudioFrame,
+        is Event.CallAudioUplink,
+        is Event.CallAudioTestUplink,
+        is Event.CallAudioTestEnded,
         is Event.PcMirrorConfig,
         is Event.PcMirrorFrame,
         is Event.PcMirrorEnded,
+        is Event.PcMirrorCaptureFailed,
+        is Event.PcMirrorSecureScreen,
         -> this
     }
 
@@ -490,6 +604,7 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.ClipboardReceived,
     is Event.ClipboardHistoryChanged,
     is Event.TimelineChanged,
+    is Event.ChatReceived,
     is Event.LocalSendChanged,
     is Event.QueueChanged,
     is Event.QueueDroppedOnUnpair,
@@ -499,15 +614,22 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.CallChanged,
     is Event.CallLogChanged,
     is Event.ContactsChanged,
+    is Event.DiagLogAsked,
+    is Event.PermissionAsked,
+    is Event.ReportLogArrived,
     is Event.SmsChanged,
     is Event.PhoneToggles,
     is Event.Mirroring,
     is Event.StorageChanged,
     is Event.Webcam,
     is Event.PcAudioFrame,
+    is Event.CallAudioUplink,
     is Event.PcMirrorConfig,
     is Event.PcMirrorFrame,
     is Event.PcMirrorEnded,
+    is Event.PcMirrorCaptureFailed,
+    is Event.PcMirrorSecureScreen,
+    is Event.ProximityAsked,
     -> false
     else -> true
 }
@@ -521,10 +643,14 @@ fun Transfer.isFinished(): Boolean =
         status !is app.nectarlink.core.TransferStatus.Waiting &&
         status !is app.nectarlink.core.TransferStatus.Paused
 
+/** The transfers left on Home after Clear: the ones still going or waiting for an answer. */
+fun List<Transfer>.withoutFinished(): List<Transfer> = filterNot { it.isFinished() }
+
 internal fun PairedDevice.toDevice() = Device(
     id = id,
     name = info.name,
     kind = info.kind,
+    os = info.os,
     model = info.model,
     accent = info.accent,
     pairedAt = pairedAt,
@@ -532,3 +658,12 @@ internal fun PairedDevice.toDevice() = Device(
     canWake = canWake,
     reconnect = reconnect,
 )
+
+/** Why the phone holds back from looking for its PCs on a network it has (#397). */
+enum class DialingPause {
+    /** Known networks only is on, and this isn't one where a PC was found. */
+    UnknownNetwork,
+
+    /** No PC was reachable for as long as Stop trying after allows. */
+    GaveUp,
+}

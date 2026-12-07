@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.remote
 
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,6 +9,45 @@ import org.junit.Test
 import kotlin.math.abs
 
 class RemoteMathTest {
+    @Test
+    fun theScrollWheelStripSendsANotchPerStepTheWayTwoFingersDo() {
+        // Less than a step builds up without scrolling.
+        assertEquals(0f, scrollWheelNotches(35.9f), 0f)
+        assertEquals(0f, scrollWheelNotches(-35.9f), 0f)
+        // A drag down scrolls up (dy < 0), a drag up scrolls down.
+        assertEquals(-1f, scrollWheelNotches(SCROLL_WHEEL_STEP_PX), 0f)
+        assertEquals(1f, scrollWheelNotches(-SCROLL_WHEEL_STEP_PX), 0f)
+        // A quick drag keeps its remainder instead of rounding to one notch.
+        assertEquals(-2.5f, scrollWheelNotches(90f), 0.0001f)
+    }
+
+    @Test
+    fun slowMovesAreFineAndQuickOnesCoverGround() {
+        val slow = TouchpadBallistics().gain(distance = 1f, dtMs = 8)
+        val medium = TouchpadBallistics().gain(distance = 12f, dtMs = 8)
+        val fast = TouchpadBallistics().gain(distance = 80f, dtMs = 8)
+        assertTrue("slow $slow is finer than 1:1", slow < 1f)
+        assertTrue("medium $medium is between", medium > slow && medium < fast)
+        assertTrue("fast $fast goes further", fast > 2f)
+    }
+
+    @Test
+    fun aLateOrInstantFrameDoesNotLurch() {
+        val ballistics = TouchpadBallistics()
+        repeat(10) { ballistics.gain(distance = 2f, dtMs = 8) }
+        val steady = ballistics.gain(distance = 2f, dtMs = 8)
+        // Two frames landing together: no time between them, then one big move.
+        val instant = ballistics.gain(distance = 2f, dtMs = 0)
+        val burst = ballistics.gain(distance = 16f, dtMs = 8)
+        assertTrue(instant.isFinite() && burst.isFinite())
+        assertTrue("burst $burst stays near steady $steady", burst - steady < 0.8f)
+    }
+
+    @Test
+    fun theSmallestMoveStillMoves() {
+        assertTrue(TouchpadBallistics().gain(distance = 0.1f, dtMs = 8) > 0f)
+    }
+
     @Test
     fun deadZoneSuppressesHandTremorAndRampsSmoothly() {
         val (zeroX, zeroY) = AirMouseFilter.applyDeadZone(0.02f, -0.02f, deadZone = 0.04f)
@@ -64,6 +104,16 @@ class RemoteMathTest {
         val (afterReleaseDx, afterReleaseDy) = filter.step(wx = 0f, wy = 0f, wz = 0f, dtSec = 0.02f)
         assertEquals(0f, afterReleaseDx, 1e-6f)
         assertEquals(0f, afterReleaseDy, 1e-6f)
+    }
+
+    @Test
+    fun airMouseAimingFollowsHoldOrToggleAndPausesForGestures() {
+        assertFalse(airMouseAiming(hasGyro = false, padHeld = true, airLocked = true, pausedForGesture = false))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = false, airLocked = false, pausedForGesture = false))
+        assertTrue(airMouseAiming(hasGyro = true, padHeld = true, airLocked = false, pausedForGesture = false))
+        assertTrue(airMouseAiming(hasGyro = true, padHeld = false, airLocked = true, pausedForGesture = false))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = true, airLocked = false, pausedForGesture = true))
+        assertFalse(airMouseAiming(hasGyro = true, padHeld = false, airLocked = true, pausedForGesture = true))
     }
 
     @Test
@@ -148,6 +198,24 @@ class RemoteMathTest {
         val bottomRight = PcMirrorMath.mapTouchToNormalized(2160f, 1080f, vp, clampOutside = false)!!
         assertEquals(1f, bottomRight.first, 1e-5f)
         assertEquals(1f, bottomRight.second, 1e-5f)
+    }
+
+    @Test
+    fun appControlsFitTheRightMarginAndFallBackWhenItIsTooNarrow() {
+        assertEquals(80.dp, PcMirrorMath.appRailWidth(90.dp, 10.dp))
+        assertEquals(132.dp, PcMirrorMath.appRailWidth(180.dp, 0.dp))
+        assertEquals(56.dp, PcMirrorMath.appRailWidth(58.dp, 0.dp))
+        assertEquals(0.dp, PcMirrorMath.appRailWidth(58.dp, 40.dp))
+        assertEquals(0.dp, PcMirrorMath.appRailWidth(0.dp, 0.dp))
+    }
+
+    @Test
+    fun pcMirrorMatchingAspectFillsTheViewport() {
+        val viewport = PcMirrorMath.computeVideoViewport(1920f, 1080f, 16f / 9f)
+        assertEquals(0f, viewport.left, 1e-3f)
+        assertEquals(0f, viewport.top, 1e-3f)
+        assertEquals(1920f, viewport.width, 1e-3f)
+        assertEquals(1080f, viewport.height, 1e-3f)
     }
 
     @Test
@@ -272,5 +340,70 @@ class RemoteMathTest {
                 sawPhysicalLandscapeSinceEnter = true,
             ),
         )
+    }
+
+    // A 16:9 picture pillarboxed in a 2000 x 900 container: 1600 x 900 at x = 200.
+    private val zoomViewport = PcMirrorMath.computeVideoViewport(2000f, 900f, 16f / 9f)
+
+    @Test
+    fun pinchKeepsThePointUnderTheFingersWhereItWas() {
+        val focusX = 900f
+        val focusY = 300f
+        val before = PcMirrorMath.mapTouchToNormalized(focusX, focusY, zoomViewport)!!
+        val zoom = PcMirrorMath.pinch(PcZoom(), zoomViewport, focusX, focusY, factor = 2f, panX = 0f, panY = 0f)
+        assertEquals(2f, zoom.scale, 0.0001f)
+        val (ux, uy) = PcMirrorMath.unzoom(focusX, focusY, zoomViewport, zoom)
+        val after = PcMirrorMath.mapTouchToNormalized(ux, uy, zoomViewport)!!
+        assertEquals(before.first, after.first, 0.0001f)
+        assertEquals(before.second, after.second, 0.0001f)
+    }
+
+    @Test
+    fun aZoomedPictureAlwaysFillsItsFrame() {
+        // Zoomed at the top-left corner, then dragged far right and down: it stops at the edge.
+        var zoom = PcMirrorMath.pinch(PcZoom(), zoomViewport, 200f, 0f, factor = 3f, panX = 0f, panY = 0f)
+        zoom = PcMirrorMath.pinch(zoom, zoomViewport, 600f, 400f, factor = 1f, panX = 5000f, panY = 5000f)
+        assertEquals(0f, zoom.x, 0.0001f)
+        assertEquals(0f, zoom.y, 0.0001f)
+        // The corners of the frame still land inside the PC's screen.
+        val (lx, ty) = PcMirrorMath.unzoom(zoomViewport.left, zoomViewport.top, zoomViewport, zoom)
+        val (rx, by) = PcMirrorMath.unzoom(zoomViewport.right, zoomViewport.bottom, zoomViewport, zoom)
+        assertTrue(lx >= zoomViewport.left - 0.01f && rx <= zoomViewport.right + 0.01f)
+        assertTrue(ty >= zoomViewport.top - 0.01f && by <= zoomViewport.bottom + 0.01f)
+        // Dragged the other way, it stops at the far edge.
+        zoom = PcMirrorMath.pinch(zoom, zoomViewport, 600f, 400f, factor = 1f, panX = -9000f, panY = -9000f)
+        assertEquals(1f - zoom.scale, zoom.x, 0.0001f)
+        assertEquals(1f - zoom.scale, zoom.y, 0.0001f)
+    }
+
+    @Test
+    fun zoomStaysWithinLimitsAndSnapsBackToTheWholeScreen() {
+        val far = PcMirrorMath.pinch(PcZoom(), zoomViewport, 1000f, 450f, factor = 50f, panX = 0f, panY = 0f)
+        assertEquals(PcMirrorMath.MAX_ZOOM, far.scale, 0.0001f)
+        val almost = PcMirrorMath.pinch(PcZoom(scale = 1.5f), zoomViewport, 1000f, 450f, factor = 0.68f, panX = 0f, panY = 0f)
+        assertEquals(PcZoom(), almost)
+        assertFalse(almost.zoomed)
+        // Not zoomed, a touch maps as it always did.
+        assertEquals(123f to 456f, PcMirrorMath.unzoom(123f, 456f, zoomViewport, PcZoom()))
+        // A broken factor (no movement between events) changes nothing.
+        val zoom = PcZoom(scale = 2f, x = -0.5f, y = -0.25f)
+        assertEquals(zoom, PcMirrorMath.pinch(zoom, zoomViewport, 1000f, 450f, factor = Float.NaN, panX = 0f, panY = 0f))
+    }
+
+    @Test
+    fun fullScreenControlsLayoutSwitchesAtFiftySixAndSeventyTwoDp() {
+        assertEquals(FullScreenControlsLayout.Overlay, PcMirrorMath.fullScreenControlsLayout(0f))
+        assertEquals(FullScreenControlsLayout.Overlay, PcMirrorMath.fullScreenControlsLayout(55.9f))
+        assertEquals(FullScreenControlsLayout.Overlay, PcMirrorMath.fullScreenControlsLayout(Float.NaN))
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(56f))
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(66.7f))
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(71.9f))
+        assertEquals(FullScreenControlsLayout.LabelRails, PcMirrorMath.fullScreenControlsLayout(72f))
+        assertEquals(FullScreenControlsLayout.LabelRails, PcMirrorMath.fullScreenControlsLayout(120f))
+
+        // 2664x1236 phone at 3.5 density viewing a 16:9 PC gets ~66.7 dp side space -> IconRails.
+        val vp = PcMirrorMath.computeVideoViewport(2664f, 1236f, 16f / 9f)
+        val marginDp = vp.left / 3.5f
+        assertEquals(FullScreenControlsLayout.IconRails, PcMirrorMath.fullScreenControlsLayout(marginDp))
     }
 }

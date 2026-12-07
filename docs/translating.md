@@ -1,7 +1,8 @@
 # Translating NectarLink
 
-NectarLink's Android and Windows apps can be translated into any language.
-Simplified Chinese, German and Turkish are complete today.
+NectarLink's Android and desktop apps can be translated into any language.
+Simplified Chinese, Traditional Chinese, German, Spanish, Japanese, Polish, Turkish,
+Brazilian Portuguese, Vietnamese, Russian, Ukrainian and Indonesian are complete today.
 
 ## How to help
 
@@ -25,6 +26,11 @@ A few things that keep translations consistent:
 
 - Name each language in its own language in pickers ("Deutsch", "简体中文").
 - Keep the product name "NectarLink" as it is.
+- Keep feature names in English too: Elevated, Assist, Deck, Shelf, Nectar
+  Island, Timeline, and the update channels Stable, Nightly and Canary. Leave
+  the name undeclined and fit the words around it instead ("die Timeline",
+  "tryb Elevated", "в Timeline"). Where the English uses the word in its
+  ordinary sense ("a stable connection"), translate it as usual.
 - Short UI labels stay short; the English text is already written to fit.
 - If a string's meaning isn't clear from its context, ask in the pull request
   or on [Discussions](https://github.com/thtbee/nectarlink/discussions).
@@ -91,3 +97,12 @@ Turn on the placeholder checks (Weblate enables the Android and Qt format
 checks for these formats), and the "Add missing languages" add-on if you want
 Weblate to offer every language. Pull requests from Weblate run through CI like
 any other.
+
+## Linux packages
+
+The Linux package scripts compile every language offered in desktop Settings
+with Qt Linguist (`lrelease`), including Brazilian Portuguese (`pt_BR`). Install
+`qt6-l10n-tools` and Python 3 before packaging; `LRELEASE` can point to a
+custom Qt Linguist executable. Catalogues are installed in `share/nectarlink`
+and loaded by Qt for both QML and Rust text.
+Choose **Português (Brasil)** in Settings, or follow a system set to `pt-BR`.

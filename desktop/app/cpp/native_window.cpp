@@ -16,6 +16,7 @@
 #include <dwmapi.h>
 #include <dxgi1_3.h>
 #include <windowsx.h>
+#include <cwchar>
 #elif defined(__linux__)
 #include <QtGui/QCursor>
 #include <QtGui/QGuiApplication>
@@ -34,25 +35,27 @@ constexpr DWORD kSystemBackdropType = 38;    // DWMWA_SYSTEMBACKDROP_TYPE
 constexpr int kBackdropNone = 1;             // DWMSBT_NONE
 constexpr int kBackdropMica = 2;             // DWMSBT_MAINWINDOW
 constexpr int kBackdropAcrylic = 3;          // DWMSBT_TRANSIENTWINDOW (Desktop Acrylic blur)
+constexpr int kBackdropMicaAlt = 4;          // DWMSBT_TABBEDWINDOW
 constexpr COLORREF kColorNone = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
 
 constexpr DWORD kFirstWindows11Build = 22000;
 
-// The real Windows build: GetVersionEx lies without a manifest entry, and
-// RtlGetVersion doesn't.
-DWORD windowsBuild()
+// With ExpandedClientAreaHint, Qt adds a child window that paints a title bar
+// of its own: an opaque strip with the icon, the title and the buttons. The
+// app draws its own, and on Windows 11 23H2 Qt's strip shows over it.
+bool hideQtTitleBar(HWND hwnd)
 {
-    using RtlGetVersionFn = LONG(WINAPI *)(OSVERSIONINFOW *);
-    static const DWORD build = [] {
-        OSVERSIONINFOW info { sizeof(info) };
-        if (const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll")) {
-            const auto fn = reinterpret_cast<RtlGetVersionFn>(GetProcAddress(ntdll, "RtlGetVersion"));
-            if (fn && fn(&info) == 0)
-                return info.dwBuildNumber;
-        }
-        return DWORD(0);
-    }();
-    return build;
+    HWND bar = nullptr;
+    EnumChildWindows(hwnd, [](HWND child, LPARAM found) -> BOOL {
+        wchar_t name[16] {};
+        if (!GetClassNameW(child, name, 16) || wcscmp(name, L"_q_titlebar") != 0)
+            return TRUE;
+        *reinterpret_cast<HWND *>(found) = child;
+        return FALSE;
+    }, reinterpret_cast<LPARAM>(&bar));
+    if (bar)
+        ShowWindow(bar, SW_HIDE);
+    return bar != nullptr;
 }
 
 HWND hwndOf(const QWindow *window)
@@ -77,9 +80,43 @@ void trimD3DResources(QQuickWindow *window)
         dxgi3->Release();
     }
 }
+
+// The adapter Qt's D3D11 device runs on: its name, and whether it's Windows'
+// software renderer (Microsoft Basic Render Driver, vendor 0x1414), which
+// Windows falls back to when the graphics driver is missing or broken.
+bool d3dAdapter(QQuickWindow *window, QString *name)
+{
+    QSGRendererInterface *rif = window ? window->rendererInterface() : nullptr;
+    if (!rif)
+        return false;
+    auto *device = static_cast<ID3D11Device *>(
+        rif->getResource(window, QSGRendererInterface::DeviceResource));
+    if (!device)
+        return false;
+    bool software = false;
+    IDXGIDevice *dxgi = nullptr;
+    if (SUCCEEDED(device->QueryInterface(__uuidof(IDXGIDevice), reinterpret_cast<void **>(&dxgi))) && dxgi) {
+        IDXGIAdapter *adapter = nullptr;
+        if (SUCCEEDED(dxgi->GetAdapter(&adapter)) && adapter) {
+            DXGI_ADAPTER_DESC desc = {};
+            if (SUCCEEDED(adapter->GetDesc(&desc))) {
+                *name = QString::fromWCharArray(desc.Description);
+                software = desc.VendorId == 0x1414;
+            }
+            adapter->Release();
+        }
+        dxgi->Release();
+    }
+    return software;
+}
 #else
 void trimD3DResources(QQuickWindow *)
 {
+}
+
+bool d3dAdapter(QQuickWindow *, QString *)
+{
+    return false;
 }
 #endif
 
@@ -340,10 +377,28 @@ private:
                 return true;
         }
         if (item != window_->contentItem()
-            && item->acceptedMouseButtons() != Qt::NoButton) {
+            && item->acceptedMouseButtons() != Qt::NoButton
+            && !isStillFlickable(item)) {
             return true;
         }
         return false;
+    }
+
+    // A Flickable that doesn't flick (the room around the rail and pages,
+    // #607) still takes the left button, and its content item takes every
+    // button once a pointer handler is declared in it (the room's
+    // WheelHandler lands there). Neither is a control: counting them left
+    // nothing in the title bar to drag or resize by (#757). What's inside
+    // still counts.
+    static bool isStillFlickable(const QQuickItem *item)
+    {
+        const auto still = [](const QQuickItem *flick) {
+            return flick && flick->inherits("QQuickFlickable") && !flick->property("interactive").toBool();
+        };
+        if (still(item))
+            return true;
+        const QQuickItem *parent = item->parentItem();
+        return still(parent) && parent->property("contentItem").value<QQuickItem *>() == item;
     }
 
     NativeWindow *window_ = nullptr;
@@ -383,6 +438,7 @@ NativeWindow::NativeWindow(QWindow *parent)
     // closed to the tray instead of keeping GPU buffers in private commit.
     setPersistentSceneGraph(false);
     setPersistentGraphics(false);
+    connect(this, &QQuickWindow::sceneGraphInitialized, this, &NativeWindow::checkAdapter, Qt::DirectConnection);
     connect(this, &QWindow::visibilityChanged, this, [this](QWindow::Visibility) {
         emit windowVisibilityChanged();
     });
@@ -395,10 +451,15 @@ NativeWindow::NativeWindow(QWindow *parent)
 bool NativeWindow::systemBackdropSupported()
 {
 #ifdef _WIN32
-    return windowsBuild() >= kFirstWindows11Build;
+    return windows_build_number() >= kFirstWindows11Build;
 #else
     return false;
 #endif
+}
+
+bool NativeWindow::hideFromScreenCaptureSupported()
+{
+    return hide_from_screen_capture_supported();
 }
 
 void NativeWindow::setBackdrop(bool on)
@@ -417,6 +478,15 @@ void NativeWindow::setAcrylic(bool on)
     m_acrylic = on;
     applyFrame();
     emit acrylicChanged();
+}
+
+void NativeWindow::setMicaAlt(bool on)
+{
+    if (m_micaAlt == on)
+        return;
+    m_micaAlt = on;
+    applyFrame();
+    emit micaAltChanged();
 }
 
 void NativeWindow::setDarkFrame(bool dark)
@@ -548,11 +618,24 @@ bool NativeWindow::grabToFile(const QString &path)
     return image.save(path);
 }
 
+void NativeWindow::setCloseGuard(bool on)
+{
+    if (m_closeGuard == on)
+        return;
+    m_closeGuard = on;
+    emit closeGuardChanged();
+}
+
 bool NativeWindow::event(QEvent *event)
 {
     if (QQmlEngine *engine = qmlEngine(this))
         register_qml_engine(engine);
     if (event->type() == QEvent::Close) {
+        if (m_closeGuard && !close_guard_suspended()) {
+            event->ignore();
+            emit closeBlocked();
+            return true;
+        }
         trimD3DResources(this);
         event->accept();
         emit closeRequested();
@@ -566,6 +649,7 @@ bool NativeWindow::event(QEvent *event)
             == QPlatformSurfaceEvent::SurfaceCreated) {
         const bool handled = QQuickWindow::event(event);
         applyFrame();
+        apply_capture_exclusion(this);
         return handled;
     }
     return QQuickWindow::event(event);
@@ -602,7 +686,10 @@ void NativeWindow::applyFrame()
     // Windows 10 has no system backdrop or caption color: skip both, and the
     // QML side keeps the window opaque there (see systemBackdropSupported).
     if (systemBackdropSupported()) {
-        const int backdrop = m_backdrop ? (m_acrylic ? kBackdropAcrylic : kBackdropMica) : kBackdropNone;
+        if (!hideQtTitleBar(hwnd))
+            qWarning("NativeWindow: Qt's title bar window wasn't found, so it can't be hidden");
+        const int backdrop = !m_backdrop ? kBackdropNone
+            : (m_acrylic ? kBackdropAcrylic : (m_micaAlt ? kBackdropMicaAlt : kBackdropMica));
         DwmSetWindowAttribute(hwnd, kSystemBackdropType, &backdrop, sizeof(backdrop));
         const COLORREF none = kColorNone;
         DwmSetWindowAttribute(hwnd, kCaptionColor, &none, sizeof(none));
@@ -757,4 +844,23 @@ bool NativeWindow::nativeEvent(const QByteArray &eventType, void *message, qintp
     }
 #endif
     return QQuickWindow::nativeEvent(eventType, message, result);
+}
+
+// On the render thread, once the graphics device exists: logs which adapter
+// draws the app (the first time) and tells QML when it's the software one.
+void NativeWindow::checkAdapter()
+{
+    QString name;
+    const bool software = d3dAdapter(this, &name);
+    if (!m_adapterChecked) {
+        m_adapterChecked = true;
+        if (!name.isEmpty())
+            qInfo().noquote() << "graphics adapter:" << name << (software ? "(software rendering)" : "");
+    }
+    QMetaObject::invokeMethod(this, [this, software] {
+        if (m_softwareRendering != software) {
+            m_softwareRendering = software;
+            emit softwareRenderingChanged();
+        }
+    }, Qt::QueuedConnection);
 }

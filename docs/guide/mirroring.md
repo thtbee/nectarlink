@@ -1,6 +1,6 @@
 # Mirroring and App Windows
 
-NectarLink streams your phone's screen to your PC in a dedicated window at up to 60 frames per second with hardware video encoding (H.264, H.265, or AV1) and live audio forwarding. Depending on your Android power level, you can view your screen, control it with your PC mouse and keyboard, open individual Android apps in their own desktop windows (`app window`), launch a full desktop layout (DeX mode), or reverse-mirror your PC's screen to your phone.
+NectarLink streams your phone's screen to your PC in a dedicated window at up to 120 frames per second (60 by default; 90 and 120 where the phone's screen supports them) with hardware video encoding (H.264, H.265, or AV1) and live audio forwarding. Depending on your Android power level, you can view your screen, control it with your PC mouse and keyboard, open individual Android apps in their own desktop windows (`app window`), launch a full desktop layout (DeX mode), or reverse-mirror your PC's screen to your phone.
 
 <p align="center">
   <img src="images/mirroring-window.png" alt="Phone screen mirrored in a window on Windows 11" width="760">
@@ -10,11 +10,12 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 
 | Feature | Requirements |
 | :--- | :--- |
-| **View phone screen and audio on PC (`mirror`)** | `Standard` power level. **Screen mirroring** toggle enabled in PC **Settings › Devices** (on by default). At `Standard` or `Assist`, Android displays a system **Start recording or casting** prompt on your phone each time mirroring starts. With `Elevated`, NectarLink grants `PROJECT_MEDIA` automatically so mirroring starts without a phone prompt. |
-| **Tap, swipe, scroll, and type from PC** | `Assist` (Android Accessibility Service enabled in **Settings › Permissions › Control from your PC**) or `Elevated` (Wireless Debugging). `Elevated` adds real-time touch dragging, UHID physical keyboard layouts, XInput gamepad passthrough, and stylus pressure/tilt. |
+| **View phone screen and audio on PC (`mirror`)** | `Standard` power level. **Screen mirroring** toggle enabled in PC **Settings › Screen** (on by default). At `Standard` or `Assist`, Android displays a system **Start recording or casting** prompt on your phone each time mirroring starts. With `Elevated`, NectarLink grants `PROJECT_MEDIA` automatically so mirroring starts without a phone prompt. |
+| **Tap, swipe, scroll, and type from PC** | `Assist` (Android Accessibility Service enabled in **Settings › Permissions › Control from your PC**) or `Elevated` (Wireless Debugging). `Elevated` adds real-time touch dragging, XInput gamepad passthrough, and stylus pressure/tilt. |
 | **Turn off physical phone screen while mirroring** | `Elevated` power level. |
 | **Phone apps in individual PC windows (`app window`)** | `Elevated` power level on Android 11 or newer. |
-| **Reverse mirroring (PC screen on phone)** | Per-device **Share PC screen to phone** (`pc_mirror`) toggle in PC **Settings › Devices** (off by default), or one-time approval on the PC's consent dialog when requested from the phone. Controlling the PC from the reverse-mirror view also requires **Remote mouse, keyboard & Deck** (`remote_input`, off by default). |
+| **Look after the phone's apps from the PC** | `Elevated` power level. Clear storage and Turn off or on also need **Manage apps from this PC**, in the phone's settings for that PC (off by default). |
+| **Reverse mirroring (PC screen on phone)** | Per-device **Share PC screen to phone** (`pc_mirror`) toggle in PC **Settings › Screen** (off by default), or one-time approval on the PC's consent dialog when requested from the phone. Controlling the PC from the reverse-mirror view also requires **Remote mouse, keyboard & Deck** (`remote_input`, off by default). |
 
 ## Step-by-Step Use
 
@@ -22,8 +23,8 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 
 1. On your PC, click **Mirror screen** on the **Home** screen (or press `Ctrl+Alt+Space` and choose **Mirror phone screen**). You can also start mirroring from your phone by tapping **Mirror to PC** on the Android Home screen.
 2. If your phone is at `Standard` or `Assist`, tap the notification on your phone and approve Android's screen-sharing dialog. If your phone is at `Elevated`, the `mirror` window opens immediately on your PC without a prompt on the phone.
-3. Your phone's screen streams at up to 1920 pixels on the long edge and 60 fps. NectarLink automatically negotiates the best hardware codec supported by both devices (**AV1**, **H.265/HEVC**, or **H.264/AVC**) and adapts when you rotate your phone between portrait and landscape.
-4. On Android 10 and newer, your phone's media and game audio plays through your PC's speakers automatically during mirroring. Click the speaker icon in the `mirror` window toolbar at any time to mute or unmute the phone's audio on your PC.
+3. Your phone's screen streams at up to 1920 pixels on the long edge and 60 fps by default. NectarLink automatically negotiates the best hardware codec supported by both devices (**AV1**, **H.265/HEVC**, or **H.264/AVC**) and adapts when you rotate your phone between portrait and landscape.
+4. On Android 10 and newer, your phone's media and game audio plays through your PC's speakers automatically during mirroring. Click the speaker icon in the `mirror` window toolbar at any time to mute or unmute the phone's audio on your PC. While the phone's own speaker would play it, the phone goes quiet so the sound isn't heard twice; connecting earbuds or a Bluetooth speaker restores the phone's volume. Some audio (apps that opt out of playback capture, navigation voice, the Assistant, and apps targeting Android 9 or older) can't be captured by Android and won't play on the PC.
 
 ### Controlling Your Phone from the Mirror Window
 
@@ -33,9 +34,26 @@ Once `Assist` or `Elevated` is enabled on your phone:
 - **Mouse wheel / two-finger trackpad scroll**: Scrolls vertically or horizontally under the cursor.
 - **Right-click**: Triggers Android **Back**.
 - **Middle-click**: Triggers Android **Home**.
-- **Keyboard typing and shortcuts**: Type directly into any focused Android field. At `Elevated` (when `/dev/uhid` is permitted by your phone's kernel/SELinux policy), NectarLink registers a virtual physical HID keyboard and gamepad so non-US keyboard layouts, key combinations, and connected Xbox/XInput controllers work natively inside Android apps and games.
+- **Keyboard typing and shortcuts**: Type directly into any focused Android field. At `Elevated` (when `/dev/uhid` is permitted by your phone's kernel/SELinux policy), NectarLink registers a virtual gamepad so connected Xbox/XInput controllers work natively inside Android apps and games.
+  In a password box that already has text in it, typing without `Elevated` adds nothing until you select all.
 - **Clipboard and file drop inside the mirror**: Pressing `Ctrl+C` or `Ctrl+V` while the `mirror` window is focused syncs your clipboard, and dragging files from Windows File Explorer onto the `mirror` window sends them straight to `Download/Nectarlink` on your phone.
 - **Stylus / Pen**: Windows Ink pen pressure, tilt, and barrel buttons are forwarded to the phone screen at `Elevated`.
+
+On Xiaomi, Redmi and POCO phones, `Elevated` control also needs **USB debugging (Security settings)** turned on in **Developer options**.
+
+### Dragging Files from the Mirror onto Your PC
+
+Files go the other way too: from the phone onto your desktop, into a folder, or into any app on the PC. Click **Drag files to your PC** (the download arrow) in the toolbar of a mirroring or app window. A tray opens over the bottom of the picture:
+
+- **Just shared**: files you sent to this PC from the phone while its window was open. Share from any app on the phone and pick **NectarLink**, and the file shows up here.
+- **Photos**: the phone's 30 latest photos and videos.
+- **Downloads**: the 30 newest files in the phone's `Download` folder.
+
+Press a tile and drag it where you want it. A file that isn't on the PC yet comes over first: the tile shows how far along it is, and the drag starts as soon as it's here, even if you're still holding it. Small files come over when you rest the pointer on them, so they're usually ready before you press. Hover a tile that's coming over and click the **x** to stop it. Closing the tray stops what's still on its way.
+
+When the phone sends a file while its window is open, a chip with its name shows over the picture for a moment. Drag the chip straight onto your PC, or click it to open the tray.
+
+**Photos** needs **Photos** and **Files** turned on for the phone, and photo access allowed on it. **Downloads** needs the phone to let this PC browse its files (the `storage` permission). A section the phone doesn't allow says how to turn it on; one an older phone doesn't offer isn't shown. **Just shared** works with every phone.
 
 ### Mirror Toolbar and Keyboard Shortcuts
 
@@ -48,7 +66,67 @@ The `mirror` window header includes quick controls and keyboard shortcuts:
 | **Record video (MP4)** | `Ctrl+R` | Records the live mirror stream and phone audio to an `.mp4` file in `Downloads\Nectarlink` using lossless H.264 stream passthrough (zero video re-encoding overhead on your PC). Press `Ctrl+R` again to stop and save. |
 | **Keep phone awake** | Toolbar icon | Prevents your phone's screen timeout from locking the device while mirroring is active. |
 | **Turn phone screen off** | Toolbar icon (`Elevated`) | Blanks your phone's physical OLED/LCD display while the `mirror` window continues running on your PC, and turns the physical display back on automatically when mirroring stops. |
-| **Mute / unmute audio** | Toolbar icon | Toggles phone audio playback on the PC. |
+| **Lock phone** | Toolbar icon | Locks the phone, as its power button would. Shows when you can control the phone. |
+| **Drag files to your PC** | Toolbar icon | Opens the tray of the phone's files to drag onto the PC. See [Dragging Files from the Mirror onto Your PC](#dragging-files-from-the-mirror-onto-your-pc). |
+| **Play the sound on the phone / here** | Toolbar icon | Stops sending the phone's sound to the PC so the phone plays it again, or brings it back to the PC. While it's on the phone, new mirroring leaves it there. |
+| **Hide the toolbar** | `Ctrl+Shift+T` | Hides the toolbar in every mirroring and app window, so it no longer covers the top corner of the app. `Ctrl+Shift+T` in a window, or **Settings › Screen › Toolbar in mirroring and app windows**, shows it again. |
+| **Toolbar beside the picture** | **Settings › Screen** | Gives the toolbar a strip of its own beside the phone's picture, so it never covers the app's buttons. The window grows by the strip, and the toolbar stays in view. Drag it by its grip to the top or the bottom, or to the left or the right for the side bar. |
+| **Key mapping** | Controller icon (`Elevated`), `` ` `` | Turns keys and mouse buttons into touches for games. See [Key Mapping for Games](#key-mapping-for-games). |
+| **Toolbar layout** | Right-click the toolbar | Picks how the toolbar lays out its buttons, in every mirroring and app window. Also in **Settings › Screen › Toolbar layout**. See below. |
+
+#### Toolbar layouts
+
+A narrow, phone-shaped window doesn't have room for every button in one row. Right-click the toolbar or its grip (or press the menu key on one of its buttons) to pick a layout:
+
+- **Top bar**: every button in one row, as before. When the window is narrower than the row, the buttons wrap onto more rows.
+- **Side bar**: the buttons go down the window's left or right edge, the side the toolbar was dragged to. When the window is too short for them all, the bar scrolls. With **Toolbar beside the picture** on, the side bar has a strip of its own and the window is wider by it instead of taller.
+- **Compact**: one short row with Copy screenshot, Record, Fullscreen, the sound button and **More**. **More** opens a menu with the other buttons, which work as they do in the row.
+
+Back, Home and Recent apps keep their own pill in every layout: beside the toolbar or under it, or at the other end of the side bar's strip. In fullscreen the toolbar still shows when the pointer reaches the top edge, in the layout you picked.
+
+### Key Mapping for Games
+
+With `Elevated` on the phone, the mirror window can turn your keyboard and mouse into touches for games made for touch screens. Several keys work at once, so you can move and use skills together.
+
+1. Click the controller button in the window's toolbar, then **New profile**. The editor opens on the picture.
+2. Right-click the picture and pick **Add tap here** or **Add joystick here**. A tap waits for its key: press it. A joystick starts on `W` `A` `S` `D`.
+3. Drag an item to move it, and drag a joystick's edge to make it bigger or smaller. Click an item, then press a key (or a mouse button, for a tap) to change it; for a joystick, press its keys for up, left, down and right in turn.
+4. Name the profile at the top, and click **Done**.
+5. Turn mapping on with **Use key mapping** in the same menu, or the `` ` `` key (left of `1`). Press it again to type normally.
+
+How each item plays:
+
+- **Tap**: holds a finger on its spot while you hold its key.
+- **Joystick**: puts a finger on its middle with the first of its keys and slides it the way the keys point, diagonals included. Let go and it slides back and lifts.
+
+Keys you didn't map keep doing what they do in the mirror window, and the left mouse button stays your own finger on the picture unless you map it. Mapped mouse buttons count only while mapping is on.
+
+The editor works from the keyboard too: `Tab` picks an item, the arrow keys nudge it (with `Shift`, further), `Enter` waits for its key, `Delete` removes it, `Ctrl+Z` undoes, and the menu key adds a tap or joystick. `F2` goes to the name, and `Ctrl+S` saves like **Done**. `Esc` stops waiting for a key, then clears the selection; with nothing selected, it closes the editor like **Cancel**. Nothing is saved until **Done**, and with unsaved changes, `Esc` and **Cancel** ask first: **Discard** throws them away, **Keep editing** (or `Esc` again) goes back to the editor.
+
+A profile is made for the way the phone was turned when you made it, landscape or portrait, and works only that way up. In an app window, the profile made for that app is picked when it opens; on the whole screen, the one you used last. Mapping always starts off, so typing in a game's chat isn't eaten. Faint labels show the keys on the picture while mapping is on; **Show keys on the picture** hides them.
+
+Profiles are small files you can share. **Export…** saves one; **Import…** adds one someone gave you. A file that isn't a key mapping, or has anything off the screen, is refused with **This isn't a key mapping NectarLink can read.** The format:
+
+```json
+{
+  "format": 1,
+  "name": "My game",
+  "app": "com.example.game",
+  "orientation": "landscape",
+  "switch_key": "Backquote",
+  "items": [
+    { "type": "tap", "key": "KeyE", "x": 0.82, "y": 0.64 },
+    { "type": "joystick", "x": 0.15, "y": 0.72, "r": 0.08,
+      "keys": { "up": "KeyW", "left": "KeyA", "down": "KeyS", "right": "KeyD" } }
+  ]
+}
+```
+
+Positions are fractions of the phone's screen (0 to 1, from the left and the top). A joystick's `r` is how far its finger goes, as a fraction of the screen's width. Keys are named by where they sit on a US keyboard (the web's `KeyboardEvent.code` names, plus `MouseRight`, `MouseMiddle`, `MouseX1` and `MouseX2`), so a profile works on any keyboard layout. `app` is optional.
+
+Some online games don't allow key mapping and may treat it as cheating, so check the game's rules first. NectarLink says so the first time you turn it on.
+
+Key mapping needs `Elevated` started through Wireless debugging, Shizuku or root, which can hold several fingers down at once. It isn't offered with `Assist` or with the custom ROM's NectarLink Services.
 
 ### Opening Phone Apps in Their Own PC Windows (`app window`)
 
@@ -59,7 +137,7 @@ With `Elevated` on Android 11 or newer, you can run individual phone apps in sep
 </p>
 
 1. Click **Apps** in the PC sidebar to see every app on your phone. You can also click **Open an app** on **Home**, or any phone notification in the feed, Notification history, or a Windows notification popup.
-2. **Apps** shows a **Recent** row (apps you opened from the PC and apps that recently posted notifications) above your phone's full app list. Type to search, and press Enter to open the first match. Apps already open on the PC are marked with a dot.
+2. **Apps** shows a **Recent** row (apps you opened from the PC and apps that recently posted notifications) above your phone's full app list. Apps are in name order, Chinese names by their pinyin among the others. Type to search, and press Enter to open the first match. Chinese app names also match their pinyin, in full or by initials (`weixin` or `wx` for 微信). Apps already open on the PC are marked with a dot.
 
 <p align="center">
   <img src="images/apps-page.png" alt="The Apps page on the PC listing the phone's apps" width="760">
@@ -67,8 +145,27 @@ With `Elevated` on Android 11 or newer, you can run individual phone apps in sep
 
 3. Click any app. NectarLink creates an isolated virtual display on your phone and opens that app on your PC in its own `app window` with its own Windows taskbar icon.
 4. The app runs independently beside whatever is shown on your phone's physical screen, and typing from your PC does not pop up the on-screen soft keyboard on your phone.
-5. Resize the `app window` on your PC and the Android app dynamically re-lays out to match the new aspect ratio. NectarLink remembers each app's window size and screen position for the next time you open it. You can open multiple `app window` instances side by side in tabs or separate windows.
+5. Resize the `app window` on your PC and the Android app re-lays out to fill the window's new shape when you let go of the edge; while you hold it, the window shows the app blurred under its icon. Hold `Ctrl` and turn the mouse wheel to make the app draw bigger or smaller (50% to 200%). For an app that doesn't take odd shapes well, turn off **Flex mode** in the window's toolbar: the app restarts at your phone's resolution and the window keeps that shape. Flex mode and zoom are remembered for each app. NectarLink remembers each app's window size and screen position for the next time you open it. You can open multiple `app window` instances side by side in tabs or separate windows.
 6. The phone's sound comes to your PC with its app windows, and the phone itself goes quiet. It's the phone's whole sound, so with several app windows open you hear all of them. The speaker icon in any `app window` toolbar mutes it on the PC, and the sound stops when you close the last `app window`.
+7. **Work and cloned apps**: When both your phone and PC support it, **Apps** also includes launchable apps from your unlocked Work profile and cloned / OEM twin profiles (for example Xiaomi Dual Apps / XSpace, Samsung Dual Messenger, ColorOS, or Honor App Twin). Cloned apps show a badge on the icon, while Work-profile apps keep Android's briefcase badge. Locked profiles, profiles in quiet mode, Private Space, Guests, and other device users are never listed or launchable.
+
+### Looking After Your Phone's Apps from the PC
+
+With `Elevated`, **Apps** also does what the phone's App info screen does. This works on any Android version, including Android Go phones that can't open apps in windows. On a phone like that, a note above the apps says why they don't open, and clicking an app highlights the note.
+
+Right-click an app (or long-press it, or press the Menu key) to see:
+
+- **App info on the phone**: opens the app's App info screen on the phone, for anything else, such as permissions or notifications.
+- **Force stop**: stops the app, for one that's stuck.
+- **Clear storage**: clears everything the app keeps on the phone, its accounts, settings and files. It asks again first, since this can't be undone.
+- **Turn off**: turns the app off, as Android's **Disable** does. It stays on the phone but won't run or show up until you turn it on again. It asks again first.
+- **Turn on**: shown for an app that's turned off. Turned-off apps show faded in **Apps**, marked **Off**, so you can find them again.
+
+**App info** and **Force stop** work right away. **Clear storage**, **Turn off** and **Turn on** also need **Manage apps from this PC**, in `Settings › PCs › <PC>` on the phone, off by default; until then the PC says **Turn on Manage apps from this PC on the phone first.** Before clearing or turning off one of Android's own apps or Google Play services, the PC warns that Android and other apps may rely on it.
+
+Some apps are never stopped, cleared or turned off from the PC, since the phone or NectarLink need them: Android itself, System UI, Settings, the phone app, the permission controller, WebView, the package installer, NectarLink, and the home screen, keyboard, SMS and phone apps you use. The PC says so if you try. Only your phone's main user's apps can be looked after, not Work or cloned ones.
+
+To install an app, drop one or more `.apk` files on **Apps**, or click the download button beside the search box. They're sent to the phone, which asks you to confirm each install.
 
 ### Desktop Display Mode (DeX / Desktop Mode)
 
@@ -79,28 +176,41 @@ On phones that support a desktop launcher layout on secondary displays (such as 
 You can also view (and optionally control) your PC's desktop from your phone:
 
 1. On your phone, open **NectarLink** and tap **View PC screen** under **Screen, Camera & Input** (or open the **Control PC** screen and switch to the screen view).
-2. **Explicit PC Consent**: Because a PC screen is sensitive, reverse mirroring is **off by default** (**Share PC screen to phone** in **Settings › Devices**). If it is not already enabled for your phone, your PC displays a modal consent prompt asking whether to **Not now**, **Allow** (for this session only, cleared automatically on disconnect), or **Allow for this device** (enables **Share PC screen to phone** for that phone).
+2. **Explicit PC Consent**: Because a PC screen is sensitive, reverse mirroring is **off by default** (**Share PC screen to phone** in **Settings › Screen**). If it is not already enabled for your phone, your PC displays a modal consent prompt asking whether to **Not now**, **Allow** (for this session only, cleared automatically on disconnect), or **Allow for this device** (enables **Share PC screen to phone** for that phone).
 3. **Sharing indicator**: Throughout any active reverse-mirroring session, the PC window's title bar shows a live pill (**Sharing screen with `<Phone>`**) with a **Stop** button.
 4. **Input Gating**: Viewing the PC screen from your phone is read-only unless you have also enabled **Remote mouse, keyboard & Deck** (`remote_input`) for that phone on your PC.
-5. **Primary display**: The phone sees the PC's primary display. On a PC with several monitors, the others are not shared. To share a different monitor, make it the primary display in Windows **Settings › System › Display**.
+5. **Several screens**: The phone starts on the PC's main screen. When a Windows PC offers its other screens, the **Screen** button moves to the next one, and a sideways swipe with three fingers on the picture goes to the next or previous screen.
 6. **Slow connections**: On a slow link (mobile data through the relay), the PC lowers the video bitrate until the picture flows smoothly, and raises it again once the link recovers.
+7. **Sound on phone**: The screen comes without sound unless you turn on **Sound on phone** under the picture (off by default; the phone remembers it). The PC's sound then plays on the phone the way **Play on phone** sends it, and stops when you leave the screen view or turn the switch off. If **Mute this PC while a phone plays its sound** is on in the PC's **Settings › Sound and media** (it is by default), the PC's own speakers go quiet while you listen and come back afterwards. The switch shows only for a PC with NectarLink 0.1.7 or later; with an older PC, use **Use phone as speaker** instead.
+
+On Linux Wayland, NectarLink automatically tries the CUDA/NVENC capture path for HEVC when all active displays are on NVIDIA and GStreamer provides the required plugins (including `cudaupload` and `nvh265enc`). If the path cannot start or stops producing frames, NectarLink falls back to regular capture. No setting is required. For troubleshooting, restart NectarLink with `NECTARLINK_DISABLE_WAYLAND_NVENC=1` to skip this path.
 
 ## What the Options Do
 
-- **Screen mirroring** (`Settings › Devices` on PC, default: **On**): Allows your PC and phone to start phone-to-PC screen mirroring and `app window` sessions.
-- **Share PC screen to phone** (`Settings › Devices` on PC, default: **Off**): Allows the selected phone to view this PC's screen without showing the one-time consent dialog each time.
-- **Remote mouse, keyboard & Deck** (`Settings › Devices` on PC, default: **Off**): Allows the selected phone to send touch/mouse clicks and keystrokes to this PC (including during reverse mirroring).
-- **Use your PC's mouse and keyboard** (`Settings › Permissions › Control from your PC` on Android): Opens Android Accessibility settings to enable or disable `Assist` mode.
-- **Real touch and keys (Wireless debugging)** (`Settings › Permissions › Control from your PC` on Android): Guides you through setting up or turning off `Elevated` mode.
+- **Mirror quality**: On a direct connection, **Smoother** lowers both screen mirroring and app windows to at most 1280 pixels and 4 Mbps. Reopen an app window after changing it. This reduces encoding, network and decoding work; it can help responsiveness when several apps are open.
+- **Frame rate** (`Settings › Screen`, default: **60**): How many pictures a second the phone sends for screen mirroring and app windows. **90** and **120** are smoother where the phone's screen refreshes that fast, and use more battery and Wi-Fi; **30** is easier on both. Over mobile data through the relay it stays at most 60.
+- **Pin an app to the taskbar** (Windows): right-click an app window's taskbar button and pick **Pin to taskbar**. The pinned icon opens that app in a window, starting NectarLink first if it isn't running.
+- **Dark picture** (the moon button on a mirroring or app window): Swaps light and dark in the picture, for apps with no dark mode of their own, such as a white map. Colors keep their hue. It's remembered for each app and for the phone's screen.
+- **Screen mirroring** (`Settings › Screen` on PC, default: **On**): Allows your PC and phone to start phone-to-PC screen mirroring and `app window` sessions.
+- **Share PC screen to phone** (`Settings › Screen` on PC, default: **Off**): Allows the selected phone to view this PC's screen without showing the one-time consent dialog each time.
+- **Remote mouse, keyboard & Deck** (`Settings › Control` on PC, default: **Off**): Allows the selected phone to send touch/mouse clicks and keystrokes to this PC (including during reverse mirroring).
+- **Use your PC's mouse and keyboard** (`Settings › Permissions › Control from your PC` on Android): Opens Android Accessibility settings to enable or disable `Assist` mode. While `Assist` is off, NectarLink hides it from Android, so it shows in Android's Accessibility settings only when opened from here.
+- **Elevated** (`Settings › Permissions › Control from your PC` on Android): Guides you through setting up or turning off `Elevated` mode.
+- **Mirroring and control only while I'm near** (`Settings › PCs › <PC>` on Android, default: **Off**): Mirroring, app windows, the phone's sound, camera and microphone, control from that PC, file browsing and quick settings need the phone near the PC. Asked while you're away, the PC says **<phone> is away from this PC. Bring it closer to mirror its screen.** If you walk away, what's running stops with **Mirroring stopped because <phone> moved away.** **Find my phone** still works. When the phone can't tell whether it's near, it asks **Allow once?** first. The PC shows the setting under **Settings › Devices** as **Mirroring and control: only while near**.
 
 ## Data and Privacy
 
 - **Live streaming only**: Video frames and audio samples are encoded in hardware, transmitted directly over your end-to-end encrypted QUIC connection, and decoded into GPU textures in memory. Nothing is recorded to disk unless you explicitly press **Save screenshot** (`Ctrl+S`) or **Record video** (`Ctrl+R`).
+- **Files dragged out of the mirror**: A photo or file brought over for a drag waits in NectarLink's cache folder until it's dropped. Each one goes after an hour, the oldest go first beyond 2 GB, and all of them go when NectarLink quits or starts, or when you unpair the phone. They don't show in **Transfers** or **Timeline**. Files you dropped stay where you dropped them.
+- **Screen-edge file drop**: The pill leaves the files a mirror window offers alone, both the ones brought over for a drag and the ones under **Just shared**, so one let go over it isn't sent back to the phone it came from.
 - **Session log in `Timeline`**: When a mirroring session ends, `Timeline` records a single summary entry noting the device name and session duration (without storing any video or screenshots).
+- **Your phone's app list**: It goes to the PC only when **Apps** asks for it. Turned-off apps are listed only for a PC that can look after them, and the PC never saves them. Neither side logs which apps you have or which one you managed.
 - **Consent and visibility**: Phone-to-PC mirroring shows a persistent **Sharing your screen with `<PC>`** notification on your phone with a **Stop** button (and an **app is open in a window on a PC** notification with **Close all** when using `app window` streaming). PC-to-phone reverse mirroring requires PC consent and shows a persistent **Stop sharing** banner on the PC.
 
 ## Limits
 
+- **Dragging from inside a phone app**: Android doesn't show the PC a drag inside a phone app, so a long press in Google Photos or Files can't be pulled past the window's edge. Share it to NectarLink instead (it shows up under **Just shared**), or pick it in the tray.
 - **`FLAG_SECURE` Protected Content**: Android apps that set the `FLAG_SECURE` window flag (such as banking apps, password managers, and DRM-protected video streaming apps like Netflix) render black inside `Standard` and `Assist` `MediaProjection` streams by Android OS design.
 - **Audio Capture Rules and `REMOTE_SUBMIX`**: Standard Android 10+ `AudioPlaybackCapture` captures apps that allow playback capture (`USAGE_MEDIA`, `USAGE_GAME`). Apps that opt out of playback capture in their manifest cannot be captured at `Standard` or `Assist`. At `Elevated`, NectarLink attempts internal audio capture via `REMOTE_SUBMIX` (`UID 2000`), which works on AOSP/Pixel builds but may be blocked by custom SELinux policies on some OEM ROMs (falling back automatically to standard playback capture).
-- **UHID Kernel/SELinux Access**: Virtual physical keyboard (`--uhid-key`) and gamepad (`--uhid-gamepad`) injection at `Elevated` open `/dev/uhid` as `shell` (`UID 2000`). On OEM ROMs whose SELinux policy denies `shell` access to `/dev/uhid`, NectarLink falls back automatically to standard Android `InputManager` key and motion injection.
+- **HarmonyOS 5 and later**: The phone's screen shows on the PC, but HarmonyOS doesn't let Android apps control it, so `Assist` and `Elevated` can't be turned on. The mirror window says so and shows no controls that need them. HarmonyOS 4 and older work like Android.
+- **UHID Kernel/SELinux Access**: The virtual gamepad at `Elevated` opens `/dev/uhid` as `shell` (`UID 2000`). On OEM ROMs whose SELinux policy denies `shell` access to `/dev/uhid`, NectarLink falls back automatically to standard Android `InputManager` key and motion injection.

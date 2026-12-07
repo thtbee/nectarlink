@@ -39,7 +39,7 @@ t = "photos.list"        id = n      b = { album?: text, before?: int, before_id
 t = "photos.items"       re = n      b = { items: [ PhotoItem, ... ] }
 t = "photos.thumbs"      id = n      b = { ids: [ text, ... ] }
 t = "photos.thumbs.list" re = n      b = { thumbs: [ PhotoThumb, ... ] }
-t = "photos.get"         id = n      b = { id?: text, ids?: [ text, ... ] }
+t = "photos.get"         id = n      b = { id?: text, ids?: [ text, ... ], shows?: [ text, ... ] }
 t = "photos.sending"     re = n      b = { transfer: text }
 t = "photos.changed"                 b = {}
 ```
@@ -107,6 +107,16 @@ phone starts sending them as a files transfer ([files](files.md) §2) and
 answers with that transfer's `id`; the PC finds the file(s) there when the
 transfer is done.
 
+`shows` (since 0.1.6) says the PC asks to show the items, not to keep them,
+and lists the still image formats it can show, as lowercase file extensions
+(`jpg`, `png`, `webp`; up to 64 of at most 16 letters and digits each). A
+photo in a format not listed (HEIC, HEIF, AVIF or DNG, say) comes as a JPEG of
+it, upright, named after it with `.jpg`, where the phone can decode it
+(Android 9 and newer); otherwise, and for videos, the file comes as it is.
+Without `shows`, files always come as they are. A phone from before 0.1.6
+ignores it, so a PC can't count on a JPEG: it tells one by the file name's
+extension.
+
 Errors: `NOT_FOUND` when a requested item is gone; `DENIED` when photos or
 files are off for the PC.
 
@@ -114,6 +124,23 @@ files are off for the PC.
 
 Sent (debounced) when the phone's photo or video library changes so
 connected PCs can refresh their album and item lists. It isn't answered.
+
+### 2.7 `photos.delete`
+
+PC to phone: move these items to the phone's trash, where they can still be
+restored. `ids` holds up to 24 items, so a PC sends a larger selection in batches. The phone answers `photos.deleted` with
+`count`, how many went. Items it couldn't move stay and aren't counted. Moving
+without a prompt needs Android 11 or newer and All files access, so otherwise
+`count` is 0.
+A phone that can offers `photos.trash`; one from 0.1.7 on offers `photos.trash-check`
+too, so a PC can tell "can't" from "too old to say" and, for Move (save, then
+trash), says why before saving anything. A phone that offers `photos.delete.ask` (the
+Google Play build, which has no All files access) opens Android's own "Move to trash?"
+on the phone instead and answers 0 at once; once the user confirms, the items go and
+`photos.changed` follows. The PC then says to confirm on the phone, and Move saves the
+copies before the phone asks.
+
+Errors: `DENIED` when photos are off for the PC, `INTERNAL` when the phone couldn't delete them.
 
 ## 3. Privacy
 

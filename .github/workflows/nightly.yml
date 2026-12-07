@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# A nightly: every two hours, when main has changed (more than docs) since the
-# last one and CI passed on it, builds everything as a release does
+# A nightly, only when started by hand: if main has changed (more than docs) since
+# the last one and CI passed on it, builds everything as a release does
 # (build.yml) at version <next>-nightly.N, publishes it as a pre-release
 # named for a flower (nightly-name.py), and points the nightly channel's feed
 # at it (write-feed.py, publish-feed.sh), where installs on Nightly find it.
@@ -8,20 +8,23 @@
 name: Nightly
 
 on:
-  schedule:
-    # Every two hours, off the hour, when GitHub's scheduler is busiest.
-    - cron: "17 */2 * * *"
   workflow_dispatch:
     inputs:
       force:
         description: "Build even if nothing changed since the last nightly"
         type: boolean
         default: false
+      summary:
+        description: "What this nightly brings, in a short paragraph (written from the commits when empty)"
+        type: string
+        default: ""
+      skip_ci_check:
+        description: "Urgent fix: build before CI on main has passed (the builds still have to succeed)"
+        type: boolean
+        default: false
 
-permissions:
-  contents: write
-  # Which CI runs passed, and what they built.
-  actions: read
+# Each job asks for what it needs; nothing by default.
+permissions: {}
 
 # One nightly at a time, in order; a running one is never cancelled.
 concurrency:
@@ -31,6 +34,9 @@ concurrency:
 jobs:
   plan:
     name: Is a nightly due?
+    permissions:
+      contents: read
+      actions: read  # which CI runs passed, and what they built
     runs-on: ubuntu-latest
     outputs:
       due: ${{ steps.plan.outputs.due }}
@@ -39,15 +45,23 @@ jobs:
       name: ${{ steps.plan.outputs.name }}
       commit: ${{ steps.plan.outputs.commit }}
       previous: ${{ steps.plan.outputs.previous }}
+      changes: ${{ steps.plan.outputs.changes }}
+    # Only main makes nightlies.
+    if: github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@v7
+      # The commit this run started from, which is what the build job checks
+      # out too: the tag and the binaries can't come from different commits
+      # when main moves while it runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force || 'false' }}
+          SKIP_CI_CHECK: ${{ inputs.skip_ci_check || 'false' }}
+          SUMMARY: ${{ inputs.summary || '' }}
         run: |
           set -euo pipefail
           commit=$(git rev-parse HEAD)
@@ -75,7 +89,11 @@ jobs:
           # tested commit (a failure, or a run still going, waits for the
           # next slot).
           tested=""
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=50" \
+          if [ "$SKIP_CI_CHECK" = "true" ]; then
+            echo "::warning::building ${commit:0:7} before CI on main has passed (skip_ci_check)"
+            tested="$commit"
+          fi
+          [ -n "$tested" ] || for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=50" \
             --jq '.workflow_runs[] | "\(.id):\(.head_sha)"'); do
             built_here=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${run%%:*}/jobs?per_page=100" \
               --jq '[.jobs[] | select(.name == "Windows app (x64)" and .conclusion == "success")] | length')
@@ -101,6 +119,10 @@ jobs:
           # The next number on the way to it (Android takes up to 998).
           last=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName \
             --jq "[.[].tagName | select(startswith(\"v$base-nightly.\")) | ltrimstr(\"v$base-nightly.\") | tonumber] | max // 0")
+          # A withdrawn nightly's release is gone but its tag stays: installs of
+          # it only update to a higher number, so never hand that one out again.
+          tagged=$(git ls-remote --tags origin "refs/tags/v$base-nightly.*" | sed -n "s|.*refs/tags/v$base-nightly\.\([0-9]*\)$|\1|p" | sort -n | tail -1)
+          [ -n "$tagged" ] && [ "$tagged" -gt "$last" ] && last=$tagged
           number=$((last + 1))
           [ "$number" -le 998 ] || { echo "::error::998 nightlies on the way to $base; release it first"; exit 1; }
           version="$base-nightly.$number"
@@ -111,10 +133,22 @@ jobs:
             echo "number=$number"
             echo "name=$name"
           } >> "$GITHUB_OUTPUT"
+          # What changed, for the notes: a summary paragraph, then the full
+          # list in a section that opens on a click. No line is END_OF_CHANGES.
+          if [ -n "$previous" ]; then
+            git fetch -q origin "refs/tags/$previous:refs/tags/$previous"
+            {
+              echo "changes<<END_OF_CHANGES"
+              python3 .github/scripts/release-notes.py commits nightly "$previous" "$commit" "$SUMMARY"
+              echo "END_OF_CHANGES"
+            } >> "$GITHUB_OUTPUT"
+          fi
           echo "::notice::building $version ($name) from ${commit:0:7}"
 
   build:
     name: Build
+    permissions:
+      contents: read
     needs: plan
     if: needs.plan.outputs.due == 'true'
     uses: ./.github/workflows/build.yml
@@ -126,8 +160,12 @@ jobs:
 
   publish:
     name: Publish the nightly
+    permissions:
+      contents: write  # the release and the feed
     needs: [plan, build]
     runs-on: ubuntu-latest
+    # Holds FEED_SIGNING_KEY, for main and release tags only.
+    environment: feed-signing
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.plan.outputs.version }}
@@ -135,39 +173,61 @@ jobs:
       NAME: ${{ needs.plan.outputs.name }}
       COMMIT: ${{ needs.plan.outputs.commit }}
       PREVIOUS: ${{ needs.plan.outputs.previous }}
+      CHANGES: ${{ needs.plan.outputs.changes }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: files
           merge-multiple: true
-      - uses: actions/checkout@v7
+      # All of it: signing the feed builds core/nectarlink-feed-signature.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: source
-          sparse-checkout: .github/scripts
+      - name: Build the signer
+        run: bash source/.github/scripts/sign-feed.sh build source
       - name: Publish it as a pre-release
         run: |
           set -euo pipefail
           cd files
-          sha256sum *.exe *.deb *.rpm *.AppImage *.tar.gz *.apk install.sh > SHA256SUMS.txt
+          sha256sum *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.apk install.sh > SHA256SUMS.txt
           cat SHA256SUMS.txt
           compare=""
           if [ -n "$PREVIOUS" ]; then
-            compare="What changed since the last nightly: https://github.com/$GITHUB_REPOSITORY/compare/$PREVIOUS...v$VERSION"
+            compare="All the commits since the last nightly: https://github.com/$GITHUB_REPOSITORY/compare/$PREVIOUS...v$VERSION"
           fi
           printf '%s\n' \
             "Nightly $NUMBER, **$NAME**: built from main at ${COMMIT:0:7} on $(date -u +%Y-%m-%d)." \
             "" \
+            "$CHANGES" \
+            "" \
             "A build for trying what's new before it's released, with the latest fixes and features and sometimes new bugs. NectarLink installs on the Nightly channel update to it by themselves; to get it, pick **Nightly** under Settings, Updates, in the PC app or on the phone." \
             "" \
-            "$compare" > notes.md
-          gh release create "v$VERSION" *.exe *.deb *.rpm *.AppImage *.tar.gz *.apk install.sh SHA256SUMS.txt \
+            "$compare" \
+            "" \
+            "Trying it out? Tell us how it goes in the Hive on Discord: https://discord.gg/AA2Dp8PYqf" > notes.md
+          gh release create "v$VERSION" *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.apk install.sh SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease \
             --title "Nightly $NUMBER · $NAME ($VERSION)" --notes-file notes.md
+          # The debug symbols and the R8 mapping, which read crash reports from this
+          # build (#532), stay off the release: they're in this run's windows,
+          # windows-arm64 and android artifacts for 90 days.
       - name: Point the nightly feed at it
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          python3 source/.github/scripts/write-feed.py nightly "v$VERSION" "$NAME" nightly.json
-          bash source/.github/scripts/publish-feed.sh nightly nightly.json
+          # The sums made above, not the release's copy read back.
+          python3 source/.github/scripts/write-feed.py --sums files/SHA256SUMS.txt nightly "v$VERSION" "$NAME" nightly.json
+          bash source/.github/scripts/sign-feed.sh seal source nightly.json nightly.sig.json
+          bash source/.github/scripts/publish-feed.sh nightly nightly.json nightly.sig.json
+      - name: Tell Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_NIGHTLY_WEBHOOK }}
+          DISCORD_ROLE_ID: ${{ vars.DISCORD_NIGHTLY_ROLE_ID }}
+        run: |
+          printf '%s\n' "$CHANGES" | python3 source/.github/scripts/discord-post.py \
+            "Nightly $NUMBER · $NAME ($VERSION)" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
       - name: Keep the last six nightlies
         run: |
           set -euo pipefail

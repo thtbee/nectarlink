@@ -59,3 +59,11 @@ aqtinstall.log
 
 # Kotlin compiler session data
 .kotlin/
+
+# Nix build outputs
+result
+result-*
+
+# Python bytecode from running the repository's scripts.
+__pycache__/
+*.pyc

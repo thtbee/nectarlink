@@ -3,7 +3,10 @@
 //! USB-attached Android devices and set up TCP port forwarding for NectarLink's
 //! USB QUIC tunnel.
 
-use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
+use std::{
+    net::{Ipv4Addr, SocketAddr, SocketAddrV4},
+    time::Duration,
+};
 
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -14,27 +17,221 @@ use tokio_util::sync::CancellationToken;
 /// Default local ADB server address (`127.0.0.1:5037`).
 pub const DEFAULT_ADB_ADDR: SocketAddr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 5037));
 
+/// Per-operation timeout for ADB socket connects, commands, and replies.
+#[cfg(not(test))]
+const ADB_TIMEOUT: Duration = Duration::from_secs(5);
+#[cfg(test)]
+const ADB_TIMEOUT: Duration = Duration::from_millis(200);
+
+async fn with_adb_timeout<F, T>(fut: F) -> Result<T, AdbError>
+where
+    F: std::future::Future<Output = Result<T, AdbError>>,
+{
+    tokio::time::timeout(ADB_TIMEOUT, fut).await.map_err(|_| {
+        AdbError::Io(std::io::Error::new(std::io::ErrorKind::TimedOut, "adb request timed out"))
+    })?
+}
+
+async fn connect_adb(server: SocketAddr) -> Result<TcpStream, AdbError> {
+    with_adb_timeout(async { Ok(TcpStream::connect(server).await?) }).await
+}
+
+/// How long `adb start-server` may take before it's stopped.
+const START_SERVER_LIMIT: Duration = Duration::from_secs(10);
+
+/// The adb to run: `platform-tools` under `ANDROID_HOME`, `ANDROID_SDK_ROOT`,
+/// then the SDK's default folder (where Android Studio puts it, off `PATH`),
+/// or else plain `adb` for `PATH` to find. `var` reads an environment variable.
+fn find_adb(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> std::path::PathBuf {
+    let exe = if cfg!(windows) { "adb.exe" } else { "adb" };
+    let mut sdks: Vec<std::path::PathBuf> =
+        ["ANDROID_HOME", "ANDROID_SDK_ROOT"].into_iter().filter_map(&var).map(Into::into).collect();
+    if cfg!(windows) {
+        sdks.extend(var("LOCALAPPDATA").map(|d| std::path::Path::new(&d).join("Android").join("Sdk")));
+    } else if cfg!(target_os = "macos") {
+        sdks.extend(
+            var("HOME").map(|d| std::path::Path::new(&d).join("Library").join("Android").join("sdk")),
+        );
+    } else {
+        sdks.extend(var("HOME").map(|d| std::path::Path::new(&d).join("Android").join("Sdk")));
+    }
+    sdks.into_iter()
+        .map(|sdk| sdk.join("platform-tools").join(exe))
+        .find(|adb| adb.is_file())
+        .unwrap_or_else(|| exe.into())
+}
+
+/// An adb NectarLink downloaded itself (Google's platform-tools, kept in
+/// its data folder), used when this PC has none of its own.
+static FALLBACK_ADB: std::sync::RwLock<Option<std::path::PathBuf>> = std::sync::RwLock::new(None);
+
+/// Sets (or clears) the adb [`locate_adb`] and [`start_server`] fall back to
+/// when there's none in an SDK folder or on `PATH`.
+pub fn set_fallback_adb(adb: Option<std::path::PathBuf>) {
+    *FALLBACK_ADB.write().unwrap_or_else(|e| e.into_inner()) = adb;
+}
+
+/// The adb to run: an SDK's or one on `PATH` (the PC's own come first, so
+/// an adb server someone already runs is the same version), else the one
+/// NectarLink downloaded. `var` reads an environment variable.
+fn resolve_adb(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<std::path::PathBuf> {
+    let adb = find_adb(&var);
+    if adb.is_absolute() {
+        return Some(adb);
+    }
+    var("PATH")
+        .and_then(|path| std::env::split_paths(&path).map(|dir| dir.join(&adb)).find(|c| c.is_file()))
+        .or_else(|| FALLBACK_ADB.read().unwrap_or_else(|e| e.into_inner()).clone().filter(|p| p.is_file()))
+}
+
+/// The adb [`start_server`] runs, if this PC has one: in an SDK folder, on
+/// `PATH`, or the one NectarLink downloaded ([`set_fallback_adb`]).
+pub fn locate_adb() -> Option<std::path::PathBuf> {
+    resolve_adb(|name| std::env::var_os(name))
+}
+
+/// The adb server adb clients use: `ANDROID_ADB_SERVER_PORT` on this
+/// machine when it's set (adb itself honours it), else [`DEFAULT_ADB_ADDR`].
+pub fn configured_server() -> SocketAddr {
+    configured_server_from(|name| std::env::var(name).ok())
+}
+
+fn configured_server_from(var: impl Fn(&str) -> Option<String>) -> SocketAddr {
+    var("ANDROID_ADB_SERVER_PORT")
+        .as_deref()
+        .and_then(|p| p.trim().parse::<u16>().ok())
+        .filter(|p| *p != 0)
+        .map_or(DEFAULT_ADB_ADDR, |port| SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)))
+}
+
+/// Whether an adb server answers at `server` (blocks up to the adb timeout).
+pub fn server_answers(server: SocketAddr) -> bool {
+    std::net::TcpStream::connect_timeout(&server, ADB_TIMEOUT).is_ok()
+}
+
+/// Runs `adb start-server` when nothing answers at `server`, as scrcpy and
+/// Android Studio do, so a phone on a cable connects after the PC restarts.
+/// A server that answers is left alone: an `adb` of another version would
+/// replace it. Only [`DEFAULT_ADB_ADDR`] is started, since that's where
+/// `adb start-server` listens. Blocks until `adb` exits, at most
+/// [`START_SERVER_LIMIT`]; returns whether it tried. The address adb
+/// listens on when `ANDROID_ADB_SERVER_PORT` is set ([`configured_server`])
+/// is started too.
+pub fn start_server(server: SocketAddr) -> bool {
+    static NOT_FOUND_LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if (server != DEFAULT_ADB_ADDR && server != configured_server())
+        || std::net::TcpStream::connect_timeout(&server, ADB_TIMEOUT).is_ok()
+    {
+        return false;
+    }
+    let Some(adb) = locate_adb() else {
+        // Tried again every minute; once a run is enough to say so.
+        if !NOT_FOUND_LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            tracing::info!("adb isn't installed; USB connections need it");
+        }
+        return true;
+    };
+    let mut cmd = std::process::Command::new(&adb);
+    cmd.arg("start-server")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = match cmd.spawn() {
+        Ok(child) => child,
+        Err(e) => {
+            tracing::warn!(adb = %adb.display(), error = %e, "can't run adb");
+            return true;
+        }
+    };
+    tracing::info!(adb = %adb.display(), "starting the adb server");
+    let deadline = std::time::Instant::now() + START_SERVER_LIMIT;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => tracing::info!("started the adb server"),
+            Ok(Some(status)) => tracing::warn!(code = ?status.code(), "adb couldn't start its server"),
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(100));
+                continue;
+            }
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                tracing::warn!("adb start-server didn't finish in time; stopped it");
+            }
+            Err(e) => tracing::warn!(error = %e, "lost track of adb start-server"),
+        }
+        return true;
+    }
+}
+
 /// Returns `true` if `serial` is non-empty, made only of the characters
 /// serials use, and permitted by the optional `NECTARLINK_ADB_ONLY_SERIAL`
 /// filter. A USB device names its own serial, and it goes into adb commands
 /// as text, so anything else (`;`, spaces, control characters) is refused.
 pub fn is_serial_allowed(serial: &str) -> bool {
-    let trimmed = serial.trim();
-    if trimmed.is_empty()
-        || trimmed.len() > 128
-        || !trimmed
+    if serial != serial.trim() {
+        return false;
+    }
+    if serial.is_empty()
+        || serial.len() > 128
+        || !serial
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b':' | b'[' | b']'))
     {
         return false;
     }
+    if serial.contains(':') || serial.contains('[') || serial.contains(']') {
+        let valid_host_port = if let Some(rest) = serial.strip_prefix('[') {
+            rest.split_once("]:").is_some_and(|(host, port)| {
+                !host.is_empty()
+                    && !host.contains(['[', ']'])
+                    && !port.is_empty()
+                    && port.bytes().all(|b| b.is_ascii_digit())
+            })
+        } else {
+            serial.split_once(':').is_some_and(|(host, port)| {
+                !host.is_empty()
+                    && !host.contains(['[', ']'])
+                    && !port.is_empty()
+                    && port.bytes().all(|b| b.is_ascii_digit())
+            })
+        };
+        if !valid_host_port {
+            return false;
+        }
+    }
     if let Ok(only) = std::env::var("NECTARLINK_ADB_ONLY_SERIAL") {
         let only = only.trim();
-        if !only.is_empty() && trimmed != only {
+        if !only.is_empty() && serial != only {
             return false;
         }
     }
     true
+}
+
+/// Whether adb reaches this device over the network rather than a cable:
+/// `192.168.1.40:5555`, or `adb-XYZ._adb-tls-connect._tcp` from Wireless debugging.
+/// A loopback address stays local (an emulator, or a forward on this PC).
+pub fn is_network_serial(serial: &str) -> bool {
+    let serial = serial.trim();
+    if serial.contains("._adb-tls-connect.") || serial.contains("._adb._tcp") {
+        return true;
+    }
+    let Some((host, port)) = serial.rsplit_once(':') else { return false };
+    if port.is_empty() || !port.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+    match host.parse::<std::net::IpAddr>() {
+        Ok(ip) => !ip.is_loopback(),
+        Err(_) => !host.eq_ignore_ascii_case("localhost"),
+    }
 }
 
 /// Errors returned by ADB server operations.
@@ -78,9 +275,15 @@ pub fn parse_devices_l(input: &str) -> Vec<AdbDevice> {
         }
         let mut parts = trimmed.split_whitespace();
         let Some(serial) = parts.next() else { continue };
-        let Some(state) = parts.next() else { continue };
+        let Some(mut state) = parts.next() else { continue };
         if !is_serial_allowed(serial) {
             continue;
+        }
+        // Linux, without udev rules for the phone: "no permissions (...)".
+        let mut parts = parts.peekable();
+        if state == "no" && parts.peek().is_some_and(|next| next.starts_with("permissions")) {
+            state = "no permissions";
+            parts.next();
         }
         let mut model = None;
         let mut product = None;
@@ -107,29 +310,35 @@ pub fn parse_devices_l(input: &str) -> Vec<AdbDevice> {
 
 /// Sends a length-prefixed command to the ADB server and reads the 4-byte status.
 pub async fn send_command(stream: &mut TcpStream, cmd: &str) -> Result<(), AdbError> {
-    let frame = format!("{:04x}{cmd}", cmd.len());
-    stream.write_all(frame.as_bytes()).await?;
-    stream.flush().await?;
-    let mut status = [0u8; 4];
-    stream.read_exact(&mut status).await?;
-    match &status {
-        b"OKAY" => Ok(()),
-        b"FAIL" => {
-            let reason = read_payload(stream).await.unwrap_or_else(|_| "unknown failure".into());
-            Err(AdbError::Remote(reason))
+    with_adb_timeout(async {
+        let frame = format!("{:04x}{cmd}", cmd.len());
+        stream.write_all(frame.as_bytes()).await?;
+        stream.flush().await?;
+        let mut status = [0u8; 4];
+        stream.read_exact(&mut status).await?;
+        match &status {
+            b"OKAY" => Ok(()),
+            b"FAIL" => {
+                let reason = read_payload_inner(stream).await.unwrap_or_else(|_| "unknown failure".into());
+                Err(AdbError::Remote(reason))
+            }
+            other => {
+                Err(AdbError::Protocol(format!("unexpected ADB status: {}", String::from_utf8_lossy(other))))
+            }
         }
-        other => {
-            Err(AdbError::Protocol(format!("unexpected ADB status: {}", String::from_utf8_lossy(other))))
-        }
-    }
+    })
+    .await
 }
 
-/// Reads a 4-hex-digit length prefix followed by the UTF-8 payload.
-pub async fn read_payload(stream: &mut TcpStream) -> Result<String, AdbError> {
+async fn read_payload_inner(stream: &mut TcpStream) -> Result<String, AdbError> {
     let mut len_hex = [0u8; 4];
     stream.read_exact(&mut len_hex).await?;
+    read_payload_after_len(stream, &len_hex).await
+}
+
+async fn read_payload_after_len(stream: &mut TcpStream, len_hex: &[u8; 4]) -> Result<String, AdbError> {
     let len_str =
-        std::str::from_utf8(&len_hex).map_err(|_| AdbError::Protocol("invalid hex length".into()))?;
+        std::str::from_utf8(len_hex).map_err(|_| AdbError::Protocol("invalid hex length".into()))?;
     let len = usize::from_str_radix(len_str, 16)
         .map_err(|_| AdbError::Protocol(format!("invalid hex length: {len_str}")))?;
     let mut buf = vec![0u8; len];
@@ -139,9 +348,14 @@ pub async fn read_payload(stream: &mut TcpStream) -> Result<String, AdbError> {
     String::from_utf8(buf).map_err(|_| AdbError::Protocol("invalid UTF-8 payload".into()))
 }
 
+/// Reads a 4-hex-digit length prefix followed by the UTF-8 payload.
+pub async fn read_payload(stream: &mut TcpStream) -> Result<String, AdbError> {
+    with_adb_timeout(read_payload_inner(stream)).await
+}
+
 /// Lists attached ADB devices via `host:devices-l`.
 pub async fn list_devices(server: SocketAddr) -> Result<Vec<AdbDevice>, AdbError> {
-    let mut stream = TcpStream::connect(server).await?;
+    let mut stream = connect_adb(server).await?;
     send_command(&mut stream, "host:devices-l").await?;
     let payload = read_payload(&mut stream).await?;
     Ok(parse_devices_l(&payload))
@@ -161,7 +375,7 @@ pub async fn forward_tcp(
     let mut port = if local_port == 0 { free_local_port().await? } else { local_port };
     let mut attempts = 0;
     loop {
-        let mut stream = TcpStream::connect(server).await?;
+        let mut stream = connect_adb(server).await?;
         let cmd = format!("host-serial:{serial}:forward:tcp:{port};tcp:{remote_port}");
         match send_command(&mut stream, &cmd).await {
             Ok(()) => return Ok(port),
@@ -202,10 +416,111 @@ pub async fn shell(server: SocketAddr, serial: &str, command: &str) -> Result<Tc
     if !is_serial_allowed(serial) {
         return Err(AdbError::BlockedSerial(serial.to_owned()));
     }
-    let mut stream = TcpStream::connect(server).await?;
+    let mut stream = connect_adb(server).await?;
     send_command(&mut stream, &format!("host:transport:{serial}")).await?;
     send_command(&mut stream, &format!("shell:{command}")).await?;
     Ok(stream)
+}
+
+/// How long a short shell command's output may take ([`shell_output`]).
+const SHELL_OUTPUT_LIMIT: Duration = Duration::from_secs(15);
+/// How long an install may take after the APK is sent: the phone checks and
+/// compiles it, and it may wait for the user to allow it on the phone.
+const INSTALL_LIMIT: Duration = Duration::from_secs(180);
+
+fn timed_out(what: &str) -> AdbError {
+    AdbError::Io(std::io::Error::new(std::io::ErrorKind::TimedOut, format!("{what} timed out")))
+}
+
+/// Runs a short `command` on `serial` and returns what it printed (at most
+/// `limit` bytes, as text).
+pub async fn shell_output(
+    server: SocketAddr,
+    serial: &str,
+    command: &str,
+    limit: usize,
+) -> Result<String, AdbError> {
+    let stream = shell(server, serial, command).await?;
+    let mut out = Vec::new();
+    tokio::time::timeout(SHELL_OUTPUT_LIMIT, stream.take(limit as u64).read_to_end(&mut out))
+        .await
+        .map_err(|_| timed_out("shell command"))??;
+    Ok(String::from_utf8_lossy(&out).into_owned())
+}
+
+/// Installs (or updates, keeping its data) the APK at `apk` on `serial`, the
+/// way `adb install` does on Android 7 and later: the package manager reads
+/// it straight from the connection, with nothing written to the phone first.
+/// `progress(sent, total)` follows the upload. Returns what the package
+/// manager said, `Success` or `Failure [INSTALL_FAILED_...]` (see
+/// [`install_failure`]).
+pub async fn install_apk(
+    server: SocketAddr,
+    serial: &str,
+    apk: &std::path::Path,
+    mut progress: impl FnMut(u64, u64),
+) -> Result<String, AdbError> {
+    if !is_serial_allowed(serial) {
+        return Err(AdbError::BlockedSerial(serial.to_owned()));
+    }
+    let mut file = tokio::fs::File::open(apk).await?;
+    let total = file.metadata().await?.len();
+    let mut stream = connect_adb(server).await?;
+    send_command(&mut stream, &format!("host:transport:{serial}")).await?;
+    send_command(&mut stream, &format!("exec:cmd package install -r -S {total}")).await?;
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut sent = 0u64;
+    progress(0, total);
+    loop {
+        let n = file.read(&mut buf).await?;
+        if n == 0 {
+            break;
+        }
+        with_adb_timeout(async { Ok(stream.write_all(&buf[..n]).await?) }).await?;
+        sent += n as u64;
+        progress(sent, total);
+    }
+    stream.flush().await?;
+    let mut out = Vec::new();
+    tokio::time::timeout(INSTALL_LIMIT, (&mut stream).take(64 * 1024).read_to_end(&mut out))
+        .await
+        .map_err(|_| timed_out("install"))??;
+    Ok(String::from_utf8_lossy(&out).trim().to_owned())
+}
+
+/// The reason in a package manager's answer (`Failure [INSTALL_FAILED_X: ...]`
+/// gives `INSTALL_FAILED_X`), or `None` when it says `Success`. An answer
+/// that's neither comes back whole.
+pub fn install_failure(answer: &str) -> Option<String> {
+    if answer.lines().any(|l| l.trim() == "Success") {
+        return None;
+    }
+    let reason = answer
+        .lines()
+        .rev()
+        .find_map(|l| l.split_once("Failure [").map(|(_, rest)| rest.trim_end_matches(']').to_owned()))
+        .unwrap_or_else(|| answer.trim().to_owned());
+    let code = reason.split([':', ' ']).next().unwrap_or_default();
+    Some(if code.is_empty() { reason } else { code.to_owned() })
+}
+
+/// Removes `package` from `serial`, with its data. Returns what the package
+/// manager said (see [`install_failure`]).
+pub async fn uninstall(server: SocketAddr, serial: &str, package: &str) -> Result<String, AdbError> {
+    if package.is_empty() || !package.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_') {
+        return Err(AdbError::Protocol(format!("not a package name: {package}")));
+    }
+    if !is_serial_allowed(serial) {
+        return Err(AdbError::BlockedSerial(serial.to_owned()));
+    }
+    let mut stream = connect_adb(server).await?;
+    send_command(&mut stream, &format!("host:transport:{serial}")).await?;
+    send_command(&mut stream, &format!("exec:cmd package uninstall {package}")).await?;
+    let mut out = Vec::new();
+    tokio::time::timeout(SHELL_OUTPUT_LIMIT, (&mut stream).take(4096).read_to_end(&mut out))
+        .await
+        .map_err(|_| timed_out("uninstall"))??;
+    Ok(String::from_utf8_lossy(&out).trim().to_owned())
 }
 
 /// Removes a TCP port forward (`adb -s <serial> forward --remove tcp:<local>`).
@@ -213,7 +528,7 @@ pub async fn kill_forward_tcp(server: SocketAddr, serial: &str, local_port: u16)
     if !is_serial_allowed(serial) {
         return Err(AdbError::BlockedSerial(serial.to_owned()));
     }
-    let mut stream = TcpStream::connect(server).await?;
+    let mut stream = connect_adb(server).await?;
     let cmd = format!("host-serial:{serial}:killforward:tcp:{local_port}");
     send_command(&mut stream, &cmd).await?;
     Ok(())
@@ -231,13 +546,18 @@ where
 {
     let mut stream = tokio::select! {
         _ = cancel.cancelled() => return Ok(()),
-        res = TcpStream::connect(server) => res?,
+        res = connect_adb(server) => res?,
     };
     send_command(&mut stream, "host:track-devices").await?;
     loop {
+        let mut len_hex = [0u8; 4];
+        tokio::select! {
+            _ = cancel.cancelled() => return Ok(()),
+            res = stream.read_exact(&mut len_hex) => { res?; }
+        };
         let payload = tokio::select! {
             _ = cancel.cancelled() => return Ok(()),
-            res = read_payload(&mut stream) => res?,
+            res = with_adb_timeout(read_payload_after_len(&mut stream, &len_hex)) => res?,
         };
         on_change(parse_devices_l(&payload));
     }
@@ -246,6 +566,135 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adb_is_looked_for_in_the_sdk_then_on_path() {
+        let root = std::env::temp_dir().join(format!("nectarlink-find-adb-{}", std::process::id()));
+        let exe = if cfg!(windows) { "adb.exe" } else { "adb" };
+        let with_adb = |sdk: std::path::PathBuf| {
+            std::fs::create_dir_all(sdk.join("platform-tools")).unwrap();
+            std::fs::write(sdk.join("platform-tools").join(exe), b"").unwrap();
+            sdk.join("platform-tools").join(exe)
+        };
+        // The SDK's default folder, under LOCALAPPDATA on Windows and HOME elsewhere.
+        let (base_var, default_sdk) = if cfg!(windows) {
+            ("LOCALAPPDATA", root.join("base").join("Android").join("Sdk"))
+        } else if cfg!(target_os = "macos") {
+            ("HOME", root.join("base").join("Library").join("Android").join("sdk"))
+        } else {
+            ("HOME", root.join("base").join("Android").join("Sdk"))
+        };
+        let in_home = with_adb(root.join("home"));
+        let in_default = with_adb(default_sdk);
+        let env = |vars: &[(&str, std::path::PathBuf)]| {
+            let vars: Vec<(String, std::path::PathBuf)> =
+                vars.iter().map(|(k, v)| (k.to_string(), v.clone())).collect();
+            move |name: &str| vars.iter().find(|(k, _)| k == name).map(|(_, v)| v.clone().into_os_string())
+        };
+
+        let all = env(&[("ANDROID_HOME", root.join("home")), (base_var, root.join("base"))]);
+        assert_eq!(find_adb(all), in_home);
+        let sdk_root_without_adb =
+            env(&[("ANDROID_SDK_ROOT", root.join("empty")), (base_var, root.join("base"))]);
+        assert_eq!(find_adb(sdk_root_without_adb), in_default);
+        let nothing = env(&[(base_var, root.join("empty"))]);
+        assert_eq!(find_adb(nothing), std::path::PathBuf::from(exe));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_downloaded_adb_is_the_last_resort() {
+        let root = std::env::temp_dir().join(format!("nectarlink-fallback-adb-{}", std::process::id()));
+        let exe = if cfg!(windows) { "adb.exe" } else { "adb" };
+        let on_path = root.join("bin");
+        let downloaded = root.join("downloaded").join(exe);
+        std::fs::create_dir_all(&on_path).unwrap();
+        std::fs::create_dir_all(downloaded.parent().unwrap()).unwrap();
+        std::fs::write(&downloaded, b"").unwrap();
+        let no_sdk = root.join("none");
+        let env = |path: Option<std::path::PathBuf>| {
+            let no_sdk = no_sdk.clone();
+            move |name: &str| match name {
+                "PATH" => path.clone().map(Into::into),
+                "LOCALAPPDATA" | "HOME" => Some(no_sdk.clone().into_os_string()),
+                _ => None,
+            }
+        };
+        set_fallback_adb(None);
+        assert_eq!(resolve_adb(env(Some(on_path.clone()))), None);
+        set_fallback_adb(Some(downloaded.clone()));
+        assert_eq!(resolve_adb(env(Some(on_path.clone()))), Some(downloaded.clone()));
+        // The PC's own adb on PATH comes first.
+        std::fs::write(on_path.join(exe), b"").unwrap();
+        assert_eq!(resolve_adb(env(Some(on_path.clone()))), Some(on_path.join(exe)));
+        set_fallback_adb(None);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_package_managers_answer_says_what_went_wrong() {
+        assert_eq!(install_failure("Performing Streamed Install\nSuccess"), None);
+        assert_eq!(
+            install_failure(
+                "Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package app.nectarlink signatures do not match]"
+            ),
+            Some("INSTALL_FAILED_UPDATE_INCOMPATIBLE".into())
+        );
+        assert_eq!(
+            install_failure(
+                "adb: failed\nFailure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]"
+            ),
+            Some("INSTALL_FAILED_USER_RESTRICTED".into())
+        );
+        assert_eq!(install_failure("Failure [-99]"), Some("-99".into()));
+        assert_eq!(install_failure(""), Some(String::new()));
+    }
+
+    #[test]
+    fn a_phone_without_udev_rules_has_no_permissions() {
+        let devices = parse_devices_l(
+            "List of devices attached\n\
+             R5CT20 no permissions (missing udev rules? user is in the plugdev group); see [http://developer.android.com/tools/device.html] usb:1-2 transport_id:3\n\
+             emulator-5554 device product:sdk model:Pixel_7 transport_id:1\n",
+        );
+        assert_eq!(devices[0].state, "no permissions");
+        assert_eq!(devices[0].transport_id.as_deref(), Some("3"));
+        assert_eq!(devices[1].state, "device");
+        assert_eq!(devices[1].model.as_deref(), Some("Pixel_7"));
+    }
+
+    #[test]
+    fn a_listening_server_answers_and_a_closed_port_does_not() {
+        let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let open = listener.local_addr().unwrap();
+        assert!(server_answers(open));
+        drop(listener);
+        assert!(!server_answers(open));
+    }
+
+    #[test]
+    fn only_the_default_adb_address_is_started() {
+        // Nothing answers on port 1, but a mock server's address must never run the real adb.
+        assert!(!start_server(SocketAddr::from((Ipv4Addr::LOCALHOST, 1))));
+    }
+
+    #[test]
+    fn network_serials_are_told_from_cables_and_loopback() {
+        for serial in [
+            "192.168.1.40:5555",
+            "[fe80::1]:5555",
+            "pixel.lan:5555",
+            "adb-1A2B3C4D-xYz._adb-tls-connect._tcp",
+            "adb-1A2B3C4D-xYz._adb-tls-connect._tcp.",
+        ] {
+            assert!(is_network_serial(serial), "{serial}");
+        }
+        for serial in ["SYNTH_SERIAL_001", "emulator-5554", "127.0.0.1:5591", "localhost:5555", "[::1]:5555"]
+        {
+            assert!(!is_network_serial(serial), "{serial}");
+        }
+    }
 
     #[test]
     fn only_serials_made_of_serial_characters_are_allowed() {
@@ -260,7 +709,11 @@ mod tests {
         }
         for serial in [
             "",
+            " emulator-5554",
+            "emulator-5554 ",
             "a;b",
+            "x:kill",
+            "x:forward:tcp",
             "x:forward:tcp:1;tcp:2",
             "a b",
             "a
@@ -483,5 +936,28 @@ emulator-5554          device product:sdk_gphone64_x86_64 model:Pixel_9 device:e
         assert!(recorded.iter().any(|c| c == "host:track-devices"));
 
         srv.abort();
+    }
+
+    #[tokio::test]
+    async fn hung_adb_server_times_out() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let srv = tokio::spawn(async move {
+            let (_socket, _) = listener.accept().await.unwrap();
+            std::future::pending::<()>().await;
+        });
+
+        let err = list_devices(addr).await.unwrap_err();
+        assert!(matches!(err, AdbError::Io(ref e) if e.kind() == std::io::ErrorKind::TimedOut));
+        srv.abort();
+    }
+
+    #[test]
+    fn configured_server_respects_android_adb_server_port() {
+        assert_eq!(configured_server_from(|_| Some("5038".into())), "127.0.0.1:5038".parse().unwrap());
+        assert_eq!(configured_server_from(|_| Some(" 5039 ".into())), "127.0.0.1:5039".parse().unwrap());
+        assert_eq!(configured_server_from(|_| Some("0".into())), DEFAULT_ADB_ADDR);
+        assert_eq!(configured_server_from(|_| Some("not-a-port".into())), DEFAULT_ADB_ADDR);
+        assert_eq!(configured_server_from(|_| None), DEFAULT_ADB_ADDR);
     }
 }

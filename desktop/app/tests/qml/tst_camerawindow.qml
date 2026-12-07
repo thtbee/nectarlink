@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// The phone's camera in a window of its own (Discussion 941): it takes the
+// picture's shape, turns only its own picture, stays on top on request,
+// makes pictures only while it can show them, and comes back where it was.
+Item {
+    id: root
+    width: 200
+    height: 200
+
+    Component {
+        id: windowComponent
+        CameraWindow {}
+    }
+
+    TestCase {
+        name: "CameraWindow"
+        when: windowShown
+
+        property var win: null
+
+        function find(item, pred) {
+            if (!item)
+                return null
+            if (pred(item))
+                return item
+            const kids = item.children || []
+            for (let i = 0; i < kids.length; ++i) {
+                const found = find(kids[i], pred)
+                if (found)
+                    return found
+            }
+            return null
+        }
+        function button(w, label) {
+            return find(w.contentItem, (i) => i.label === label && i.clicked !== undefined)
+        }
+        function video(w) {
+            return find(w.contentItem, (i) => i.stream === "webcam")
+        }
+        function shapeIs(w, shape) {
+            return Math.abs(w.width / w.height / shape - 1) < 0.03
+        }
+
+        function init() {
+            Webcam.reset()
+            win = createTemporaryObject(windowComponent, root)
+            verify(win)
+            video(win).frameSize = Qt.size(1280, 720)
+            tryVerify(() => win.placed)
+            tryVerify(() => shapeIs(win, 16 / 9))
+        }
+
+        function test_takes_the_pictures_shape() {
+            // The phone held upright streams a tall picture.
+            video(win).frameSize = Qt.size(1080, 1920)
+            tryVerify(() => shapeIs(win, 9 / 16))
+            verify(win.height > win.width)
+            video(win).frameSize = Qt.size(1920, 1080)
+            tryVerify(() => shapeIs(win, 16 / 9))
+        }
+
+        function test_turning_turns_only_this_window() {
+            const turn = button(win, "Turn the picture (Ctrl+R)")
+            verify(turn)
+            turn.clicked()
+            compare(win.turn, 90)
+            compare(video(win).rotation, 90)
+            verify(video(win).shapeTurned)
+            tryVerify(() => shapeIs(win, 9 / 16))
+            compare(Webcam.lastPlace.turn, 90)
+            // The webcam's own picture isn't asked to change.
+            compare(Webcam.cameraSets, 0)
+            turn.clicked()
+            turn.clicked()
+            turn.clicked()
+            compare(win.turn, 0)
+            verify(!video(win).shapeTurned)
+            tryVerify(() => shapeIs(win, 16 / 9))
+        }
+
+        function test_keeps_on_top_on_request() {
+            verify(win.onTop)
+            verify(win.flags & Qt.WindowStaysOnTopHint)
+            verify(win.flags & Qt.FramelessWindowHint)
+            button(win, "Don't keep on top").clicked()
+            verify(!win.onTop)
+            verify(!(win.flags & Qt.WindowStaysOnTopHint))
+            verify(win.flags & Qt.FramelessWindowHint)
+            compare(Webcam.lastPlace.onTop, false)
+            button(win, "Keep on top").clicked()
+            verify(win.flags & Qt.WindowStaysOnTopHint)
+        }
+
+        function test_switches_the_phones_camera() {
+            button(win, "Use the front camera").clicked()
+            compare(Webcam.camera, "front")
+            button(win, "Use the back camera").clicked()
+            compare(Webcam.camera, "back")
+            compare(Webcam.cameraSets, 2)
+        }
+
+        function test_pictures_only_while_streaming_and_shown() {
+            tryCompare(Webcam, "windowPreview", true)
+            win.visible = false
+            tryCompare(Webcam, "windowPreview", false)
+            win.visible = true
+            tryCompare(Webcam, "windowPreview", true)
+            Webcam.phase = "idle"
+            tryCompare(Webcam, "windowPreview", false)
+            Webcam.phase = "streaming"
+            tryCompare(Webcam, "windowPreview", true)
+        }
+
+        function test_a_stopped_camera_can_be_started_from_the_window() {
+            Webcam.phase = "idle"
+            const start = find(win.contentItem, (i) => i.text === "Start camera" && i.clicked !== undefined)
+            verify(start)
+            verify(start.visible)
+            verify(!video(win).visible)
+            start.clicked()
+            compare(Webcam.openedFor, "phone-1")
+            Webcam.phase = "asking"
+            verify(!start.visible)
+            Webcam.phase = "streaming"
+            verify(video(win).visible)
+        }
+
+        function test_close_says_when_it_stops_the_camera() {
+            Webcam.windowOwnsStream = true
+            verify(button(win, "Close and stop the camera"))
+            Webcam.windowOwnsStream = false
+            const close = button(win, "Close")
+            verify(close)
+            close.clicked()
+            compare(Webcam.closeCalls, 1)
+        }
+
+        function test_comes_back_where_it_was() {
+            Webcam.place = JSON.stringify({ x: 40, y: 30, width: 400, height: 225, onTop: false, turn: 180 })
+            const again = createTemporaryObject(windowComponent, root)
+            verify(again)
+            video(again).frameSize = Qt.size(1280, 720)
+            tryVerify(() => again.placed)
+            compare(again.turn, 180)
+            verify(!again.onTop)
+            verify(!(again.flags & Qt.WindowStaysOnTopHint))
+            compare(again.width, 400)
+            compare(again.height, 225)
+            compare(again.x, 40)
+            compare(again.y, 30)
+        }
+    }
+}

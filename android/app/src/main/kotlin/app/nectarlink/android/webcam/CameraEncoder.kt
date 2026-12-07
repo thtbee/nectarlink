@@ -90,6 +90,8 @@ internal class CameraEncoder(
     @Volatile private var running = true
     @Volatile private var keyframeWanted = false
     @Volatile private var hevcFailed = false
+    /** Times the H.264 encoder was started again after it failed while streaming. */
+    @Volatile private var h264Restarts = 0
     @Volatile private var cameraFacing: String = if (initialCamera == "front") "front" else "back"
 
     /** Whether the camera in use and the encoder can both do 4K. */
@@ -426,7 +428,7 @@ internal class CameraEncoder(
             }
             val startedCodec = if (encoderName != null) MediaCodec.createByCodecName(encoderName) else MediaCodec.createEncoderByType(mime)
             codec = startedCodec
-            startedCodec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            configureEncoder(startedCodec, format)
             val surface = startedCodec.createInputSurface()
             codecSurface = surface
             startedCodec.start()
@@ -451,6 +453,24 @@ internal class CameraEncoder(
             runCatching { codecSurface?.release() }
             Log.w(TAG, "can't start $codecName encoder for ${outWidth}x${outHeight}", e)
         }.getOrNull()
+    }
+
+    /**
+     * Configures [codec], without the low latency keys if it refuses them: some
+     * encoders (Qualcomm's OMX ones on Huawei's EMUI) fail outright rather than
+     * ignore a mode they don't have, and a little more latency beats no webcam.
+     */
+    private fun configureEncoder(codec: MediaCodec, format: MediaFormat) {
+        try {
+            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        } catch (e: RuntimeException) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) throw e
+            Log.i(TAG, "${codec.name} refused low latency; trying without it")
+            codec.reset()
+            format.removeKey(MediaFormat.KEY_LOW_LATENCY)
+            format.removeKey(MediaFormat.KEY_LATENCY)
+            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        }
     }
 
     private inner class ActiveCodec(
@@ -532,9 +552,19 @@ internal class CameraEncoder(
             } catch (e: Exception) {
                 if (active.get() && running) {
                     Log.w(TAG, "webcam encoder drain interrupted", e)
-                    if (codecName == "h265") {
-                        hevcFailed = true
-                        main.post { if (running && activeCodec === this) bindCamera() }
+                    when {
+                        codecName == "h265" -> {
+                            hevcFailed = true
+                            main.post { if (running && activeCodec === this) bindCamera() }
+                        }
+                        // Android can take the codec back for another app: start it
+                        // again once, and if that fails too, end the stream (the PC
+                        // hears it ended) rather than leave it frozen with the camera on.
+                        h264Restarts < MAX_H264_RESTARTS -> {
+                            h264Restarts++
+                            main.post { if (running && activeCodec === this) bindCamera() }
+                        }
+                        else -> this@CameraEncoder.stop()
                     }
                 }
             }
@@ -544,6 +574,7 @@ internal class CameraEncoder(
     companion object {
         private const val TAG = "CameraEncoder"
         private const val WAIT_US = 40_000L
+        private const val MAX_H264_RESTARTS = 1
         private const val I_FRAME_INTERVAL_SEC = 2
 
         /** Only offer hardware HEVC encoding at the actual requested size/rate. */

@@ -58,8 +58,27 @@ class LocalesTest {
         assertEquals("de", AppLanguage.normalize("de-DE"))
         assertEquals("de", AppLanguage.normalize("de-AT"))
         assertEquals("de", AppLanguage.normalize("de-CH"))
+        assertEquals("zh-TW", AppLanguage.normalize("zh-TW"))
+        assertEquals("zh-TW", AppLanguage.normalize("zh-Hant-TW"))
+        assertEquals("zh-TW", AppLanguage.normalize("zh-HK"))
+        assertEquals("zh-CN", AppLanguage.normalize("zh-Hans-CN"))
+        assertEquals("ja", AppLanguage.normalize("ja"))
+        assertEquals("ja", AppLanguage.normalize("ja-JP"))
+        assertEquals("ja", AppLanguage.normalize("ja-JP-u-ca-japanese"))
+        assertEquals("es", AppLanguage.normalize("es"))
+        assertEquals("es", AppLanguage.normalize("es-ES"))
+        assertEquals("es", AppLanguage.normalize("es-MX"))
         assertEquals("tr", AppLanguage.normalize("tr"))
         assertEquals("tr", AppLanguage.normalize("tr-TR"))
+        assertEquals("pt-BR", AppLanguage.normalize("pt-BR"))
+        assertEquals("pt-BR", AppLanguage.normalize("pt"))
+        assertEquals("pt-BR", AppLanguage.normalize("pt-Latn-BR"))
+        assertEquals("", AppLanguage.normalize("pt-PT"))
+        // Indonesian goes by "in" too on Android and older Java.
+        assertEquals("id", AppLanguage.normalize("id"))
+        assertEquals("id", AppLanguage.normalize("id-ID"))
+        assertEquals("id", AppLanguage.normalize("in"))
+        assertEquals("id", AppLanguage.normalize("in-ID"))
     }
 
     @Test

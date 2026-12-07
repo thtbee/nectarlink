@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.database.ContentObserver
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.location.LocationManager
 import android.media.AudioManager
 import android.net.Uri
 import android.net.wifi.WifiManager
@@ -21,8 +22,18 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.media.ACTION_VOLUME_CHANGED
+import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.core.PhoneToggleValue
 import app.nectarlink.core.PhoneToggles as CorePhoneToggles
+import app.nectarlink.services.client.NectarlinkServiceContract
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -41,11 +52,13 @@ class PhoneToggles(
     private val camera = this.context.getSystemService(CameraManager::class.java)
     private val wifi = this.context.getSystemService(WifiManager::class.java)
     private val bluetooth = this.context.getSystemService(BluetoothManager::class.java)
+    private val location = this.context.getSystemService(LocationManager::class.java)
 
     private val torchCameraId: String? by lazy { findTorchCamera() }
     @Volatile private var torchOn: Boolean = false
     private var started = false
     private var lastSent: CorePhoneToggles? = null
+    private var webcamWatch: Job? = null
 
     private val emitRunnable = Runnable { pushIfChanged() }
     private val followUpRunnable = Runnable { pushIfChanged() }
@@ -98,11 +111,22 @@ class PhoneToggles(
             addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
             addAction(NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED)
             addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
-            addAction(VOLUME_CHANGED_ACTION)
+            addAction(ACTION_VOLUME_CHANGED)
             addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(LocationManager.MODE_CHANGED_ACTION)
         }
-        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        // The flashlight follows the webcam while it streams, so the PC hears when
+        // the webcam starts, stops or switches its torch. Without this the PC kept
+        // showing a torch from the last webcam session as on (#353).
+        webcamWatch = CoroutineScope(Dispatchers.Main).launch {
+            WebcamService.session
+                .map { Triple(it.active, it.hasFlash, it.torchOn) }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { schedulePush() }
+        }
         pushNow()
     }
 
@@ -111,6 +135,8 @@ class PhoneToggles(
         started = false
         mainHandler.removeCallbacks(emitRunnable)
         mainHandler.removeCallbacks(followUpRunnable)
+        webcamWatch?.cancel()
+        webcamWatch = null
         if (torchCameraId != null) {
             runCatching { camera?.unregisterTorchCallback(torchCallback) }
         }
@@ -126,21 +152,25 @@ class PhoneToggles(
         if (torchCameraId != null) add("toggles.flashlight")
         if (canChangeDnd(context)) add("toggles.dnd")
         if (canChangeBrightness(context)) add("toggles.brightness")
-        if (Elevated.running) {
+        if (Elevated.hasCapability(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES)) {
             add("toggles.wifi")
             add("toggles.bluetooth")
         }
+        // Through the helper's shell only: a ROM's service has no location call (#746).
+        if (Elevated.helperRunning) add("toggles.location")
+        addAll(pcActiveCapabilities(app.nectarlink.android.ui.Preferences.isQuietWhileUsingPc(context)))
     }
 
     /** Reads the current state of all phone quick settings. */
     fun snapshot(): CorePhoneToggles = CorePhoneToggles(
         dnd = readDnd(),
         ringer = readRinger(),
-        flashlight = if (torchCameraId != null) torchOn else null,
+        flashlight = readFlashlight(),
         volume = readVolume().toUByte(),
         brightness = readBrightness().toUByte(),
         wifi = readWifi(),
         bluetooth = readBluetooth(),
+        location = readLocation(),
     )
 
     /** Forces an immediate snapshot push to `nectarlink-core`. */
@@ -182,6 +212,11 @@ class PhoneToggles(
                 "bluetooth" -> {
                     val on = (value as? PhoneToggleValue.Bool)?.on ?: return false
                     Elevated.runCommand(if (on) "svc bluetooth enable" else "svc bluetooth disable")
+                }
+                "location" -> {
+                    val on = (value as? PhoneToggleValue.Bool)?.on ?: return false
+                    if (!Elevated.helperRunning) return false
+                    setLocation(on)
                 }
                 "hotspot" -> {
                     val on = (value as? PhoneToggleValue.Bool)?.on ?: return false
@@ -261,12 +296,31 @@ class PhoneToggles(
         return true
     }
 
+    // While the phone is a webcam it holds the camera, and Android refuses
+    // the torch to anyone else: the webcam's own torch then (#353).
     private fun setFlashlight(on: Boolean): Boolean {
+        val webcam = WebcamService.session.value
+        if (webcam.active) {
+            if (!webcam.hasFlash) return false
+            WebcamService.setTorch(on)
+            return true
+        }
         val camId = torchCameraId ?: return false
         val cm = camera ?: return false
-        cm.setTorchMode(camId, on)
-        torchOn = on
-        return true
+        return runCatching { cm.setTorchMode(camId, on) }
+            .onSuccess { torchOn = on }
+            .onFailure { Log.i(TAG, "can't switch the flashlight", it) }
+            .isSuccess
+    }
+
+    /** The flashlight: the webcam's torch while it streams, else the phone's. */
+    private fun readFlashlight(): Boolean? {
+        val webcam = WebcamService.session.value
+        return when {
+            webcam.active && webcam.hasFlash -> webcam.torchOn
+            torchCameraId != null -> torchOn
+            else -> null
+        }
     }
 
     private fun readVolume(): Int {
@@ -291,7 +345,15 @@ class PhoneToggles(
         }
         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(min + 1)
         val index = min + ((clamped / 100f) * (max - min)).roundToInt()
-        am.setStreamVolume(AudioManager.STREAM_MUSIC, index.coerceIn(min, max), 0)
+        val wanted = index.coerceIn(min, max)
+        am.setStreamVolume(AudioManager.STREAM_MUSIC, wanted, 0)
+        // Some phones ignore this without a word (FuntouchOS, #266). Elevated's
+        // helper can still get there with the volume keys.
+        if (am.getStreamVolume(AudioManager.STREAM_MUSIC) != wanted &&
+            Elevated.hasCapability(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES)
+        ) {
+            Elevated.setMusicVolume(wanted)
+        }
         return true
     }
 
@@ -311,13 +373,30 @@ class PhoneToggles(
                 raw,
             )
         }
-        if (Elevated.running) {
+        if (Elevated.hasCapability(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES)) {
             return Elevated.runCommand("settings put system screen_brightness $raw")
         }
         return false
     }
 
     private fun readWifi(): Boolean = runCatching { wifi?.isWifiEnabled == true }.getOrDefault(false)
+
+    /** Whether location is on; null when it can't be read. */
+    private fun readLocation(): Boolean? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            location?.isLocationEnabled
+        } else {
+            @Suppress("DEPRECATION")
+            Settings.Secure.getInt(context.contentResolver, Settings.Secure.LOCATION_MODE) !=
+                Settings.Secure.LOCATION_MODE_OFF
+        }
+    }.getOrNull()
+
+    /** Location on or off through the helper: the location service's command where there is one (Android 11+). */
+    private fun setLocation(on: Boolean): Boolean {
+        val (service, setting) = app.nectarlink.android.elevated.InputServer.locationCommands(on)
+        return Elevated.runCommand(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) service else setting)
+    }
 
     private fun readBluetooth(): Boolean =
         runCatching { bluetooth?.adapter?.isEnabled }.getOrNull()
@@ -347,7 +426,15 @@ class PhoneToggles(
         private const val TAG = "PhoneToggles"
         private const val DEBOUNCE_MS = 120L
         private const val FOLLOW_UP_MS = 450L
-        private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
+        internal const val CAP_PC_ACTIVE_OPT_IN = "toggles.pc_active.opt_in"
+        internal const val CAP_PC_ACTIVE_WANT = "toggles.pc_active.want"
+
+        internal fun pcActiveCapabilities(quietWhileUsingPc: Boolean): List<String> =
+            if (quietWhileUsingPc) {
+                listOf(CAP_PC_ACTIVE_OPT_IN, CAP_PC_ACTIVE_WANT)
+            } else {
+                listOf(CAP_PC_ACTIVE_OPT_IN)
+            }
 
         fun hasDndAccess(context: Context): Boolean =
             context.getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true
@@ -357,7 +444,7 @@ class PhoneToggles(
         fun canChangeDnd(context: Context): Boolean = hasDndAccess(context)
 
         fun canChangeBrightness(context: Context): Boolean =
-            hasWriteSettings(context) || Elevated.running
+            hasWriteSettings(context) || Elevated.hasCapability(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES)
 
         fun dndSettingsIntent(): Intent =
             Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)

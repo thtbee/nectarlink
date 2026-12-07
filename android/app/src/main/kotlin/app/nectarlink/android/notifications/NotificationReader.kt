@@ -1,23 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.notifications
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService.Ranking
 import android.service.notification.NotificationListenerService.RankingMap
 import android.service.notification.StatusBarNotification
 import android.util.LruCache
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.scale
+import app.nectarlink.android.files.OutgoingFiles
 import java.io.ByteArrayOutputStream
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.core.LivePoint
@@ -44,11 +50,12 @@ internal class NotificationReader(private val context: Context) {
         val n = sbn.notification
         val live = extractLive(n)
         if (!shouldMirror(sbn, live)) return null
-        val content = content(n) ?: return null
+        val messaging = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+        val content = content(n, messaging) ?: return null
         val silent = isSilent(sbn, ranking) ||
             (update && (n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0 || live != null))
-        val whenMs = if (live?.chronometer == true && n.`when` > 0L) n.`when` else sbn.postTime
-        val conversation = extractConversation(sbn, n, content.title)
+        val whenMs = notificationWhenMs(n.`when`, sbn.postTime)
+        val conversation = extractConversation(sbn, n, content.title, messaging)
         return Mirrored(
             key = sbn.key,
             app = sbn.packageName,
@@ -62,7 +69,7 @@ internal class NotificationReader(private val context: Context) {
             // Android won't let a listener dismiss these, so a PC's Clear all leaves them.
             ongoing = !sbn.isClearable,
             icon = icon(sbn.packageName),
-            image = image(sbn.key, n, content.title, content.text),
+            image = image(sbn.key, postingUid(sbn), n, content.title, content.text, messaging),
             live = live,
             conversation = conversation,
         )
@@ -156,9 +163,8 @@ internal class NotificationReader(private val context: Context) {
     private data class Content(val title: String?, val text: String?, val sub: String?)
 
     /** Title and text, from a conversation's last message when there is one. */
-    private fun content(n: Notification): Content? {
+    private fun content(n: Notification, conversation: NotificationCompat.MessagingStyle?): Content? {
         val extras = n.extras
-        val conversation = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val last = conversation?.messages?.lastOrNull()
         if (conversation != null && last != null) {
             val sender = last.person?.name?.toString()
@@ -194,8 +200,15 @@ internal class NotificationReader(private val context: Context) {
      * the last image in a conversation. `null` when there's none or it
      * can't be read (images in messages often aren't shared with listeners).
      */
-    private fun image(key: String, n: Notification, title: String?, text: String?): ByteArray? = runCatching {
-        val source = pictureSource(n) ?: return null
+    private fun image(
+        key: String,
+        postingUid: Int,
+        n: Notification,
+        title: String?,
+        text: String?,
+        messaging: NotificationCompat.MessagingStyle?,
+    ): ByteArray? = runCatching {
+        val source = pictureSource(n, postingUid, messaging) ?: return null
         // Apps reuse a key for new posts (X does), and a bitmap's size and
         // generation ID can repeat, so the post's text is part of the key too:
         // an update to the same post reuses its picture, a new post never does.
@@ -211,7 +224,59 @@ internal class NotificationReader(private val context: Context) {
     /** Where a picture comes from: an ID for caching, and how to load it. */
     private class Picture(val id: String, val owned: Bitmap?, val load: () -> Bitmap?)
 
-    private fun pictureSource(n: Notification): Picture? {
+    private fun canPostingAppReadUri(uri: Uri, postingUid: Int): Boolean {
+        val scheme = uri.scheme
+        if (scheme.equals("android.resource", ignoreCase = true)) return true
+        if (!scheme.equals("content", ignoreCase = true)) return false
+        val authority = uri.authority?.takeIf { it.isNotBlank() } ?: return false
+        val provider = runCatching { packages.resolveContentProvider(authority, 0) }.getOrNull() ?: return false
+        val hasExplicitGrant = context.checkUriPermission(
+            uri,
+            0,
+            postingUid,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        ) == PackageManager.PERMISSION_GRANTED
+        val readPerm = provider.readPermission
+        val holdsReadPerm = !readPerm.isNullOrEmpty() &&
+            context.checkPermission(readPerm, 0, postingUid) == PackageManager.PERMISSION_GRANTED
+        val mediaPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        val holdsMediaPerm = context.checkPermission(mediaPerm, 0, postingUid) == PackageManager.PERMISSION_GRANTED
+        return canSenderReadUri(
+            scheme = scheme,
+            authority = authority,
+            appPackage = context.packageName,
+            appUid = context.applicationInfo.uid,
+            postingUid = postingUid,
+            providerUid = provider.applicationInfo.uid,
+            providerExported = provider.exported,
+            providerReadPerm = readPerm,
+            hasExplicitUriGrant = hasExplicitGrant,
+            holdsReadPerm = holdsReadPerm,
+            holdsMediaPerm = holdsMediaPerm,
+        )
+    }
+
+    private fun isSafeIcon(icon: Icon?, postingUid: Int): Boolean {
+        if (icon == null) return false
+        val compat = runCatching { IconCompat.createFromIcon(context, icon) }.getOrNull() ?: return false
+        return when (compat.type) {
+            IconCompat.TYPE_URI, IconCompat.TYPE_URI_ADAPTIVE_BITMAP -> {
+                val uri = runCatching { compat.uri }.getOrNull() ?: return false
+                canPostingAppReadUri(uri, postingUid)
+            }
+            else -> true
+        }
+    }
+
+    private fun pictureSource(
+        n: Notification,
+        postingUid: Int,
+        messaging: NotificationCompat.MessagingStyle?,
+    ): Picture? {
         val extras = n.extras
         val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             extras.getParcelable(Notification.EXTRA_PICTURE, Bitmap::class.java)
@@ -229,14 +294,15 @@ internal class NotificationReader(private val context: Context) {
                 @Suppress("DEPRECATION")
                 extras.getParcelable(Notification.EXTRA_PICTURE_ICON) as? Icon
             }
-            if (icon != null) {
+            if (icon != null && isSafeIcon(icon, postingUid)) {
                 return Picture("icon:${icon.hashCode()}", null) { icon.loadDrawable(context)?.toBitmap() }
             }
         }
-        val message = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+        val message = messaging
             ?.messages
             ?.lastOrNull { it.dataMimeType?.startsWith("image/") == true && it.dataUri != null }
         val uri = message?.dataUri ?: return null
+        if (!canPostingAppReadUri(uri, postingUid)) return null
         return Picture(uri.toString(), null) { decode(uri) }
     }
 
@@ -244,13 +310,19 @@ internal class NotificationReader(private val context: Context) {
     private fun decode(uri: Uri): Bitmap? {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        resolver.openFileDescriptor(uri, "r")?.use { pfd ->
+            if (!OutgoingFiles.isSafeOpenedFd(context, pfd)) return null
+            ParcelFileDescriptor.AutoCloseInputStream(pfd).use { BitmapFactory.decodeStream(it, null, bounds) }
+        } ?: return null
         val longest = maxOf(bounds.outWidth, bounds.outHeight)
         if (longest <= 0) return null
         var sample = 1
         while (longest / (sample * 2) >= IMAGE_PX) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        return resolver.openFileDescriptor(uri, "r")?.use { pfd ->
+            if (!OutgoingFiles.isSafeOpenedFd(context, pfd)) return null
+            ParcelFileDescriptor.AutoCloseInputStream(pfd).use { BitmapFactory.decodeStream(it, null, options) }
+        }
     }
 
     /** A JPEG that fits the protocol's limit, smaller and softer if needed. */
@@ -272,16 +344,23 @@ internal class NotificationReader(private val context: Context) {
         return null
     }
 
-    private fun appName(pkg: String): String = names.get(pkg) ?: runCatching {
+    fun appName(pkg: String): String = names.get(pkg) ?: runCatching {
         packages.getApplicationLabel(packages.getApplicationInfo(pkg, 0)).toString()
     }.getOrDefault(pkg).also { names.put(pkg, it) }
 
     /** The app's icon as a small PNG (the core sends it once per PC). */
     private fun icon(pkg: String): ByteArray? = icons.get(pkg) ?: runCatching {
-        val bitmap = packages.getApplicationIcon(pkg).toBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
-        ByteArrayOutputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-            out.toByteArray()
+        val drawable = packages.getApplicationIcon(pkg)
+        val bitmap = drawable.toBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+        try {
+            ByteArrayOutputStream().use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                out.toByteArray()
+            }
+        } finally {
+            if (drawable !is BitmapDrawable || drawable.bitmap !== bitmap) {
+                bitmap.recycle()
+            }
         }
     }.getOrNull()?.takeIf { it.size <= MAX_ICON_BYTES }?.also { icons.put(pkg, it) }
 
@@ -296,8 +375,9 @@ internal class NotificationReader(private val context: Context) {
         sbn: StatusBarNotification,
         n: Notification,
         fallbackTitle: String?,
+        messaging: NotificationCompat.MessagingStyle?,
     ): NotificationConversation? = runCatching {
-        val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n) ?: return null
+        val style = messaging ?: return null
         val isGroup = style.isGroupConversation
         val userName = style.user.name?.toString()?.trim()
         val userKey = style.user.key
@@ -321,7 +401,7 @@ internal class NotificationReader(private val context: Context) {
             } else {
                 val cacheKey = person.key ?: person.name?.toString().orEmpty()
                 personAvatars.getOrPut(cacheKey) {
-                    runCatching { avatarFromIcon(person.icon?.toIcon(context)) }.getOrNull()
+                    runCatching { avatarFromIcon(person.icon?.toIcon(context), postingUid(sbn)) }.getOrNull()
                 }
             }
             NotificationChatMessage(
@@ -343,7 +423,7 @@ internal class NotificationReader(private val context: Context) {
             }
         }
 
-        val convAvatar = avatarFromIcon(n.getLargeIcon())
+        val convAvatar = avatarFromIcon(n.getLargeIcon(), postingUid(sbn))
             ?: rawMessages.lastOrNull { !it.selfSent && it.avatar != null }?.avatar
 
         buildConversation(
@@ -356,9 +436,36 @@ internal class NotificationReader(private val context: Context) {
     }.getOrNull()
 
     /** Scales and compresses a notification or person `Icon` to a `<= 16 KiB` JPEG. */
-    private fun avatarFromIcon(icon: Icon?): ByteArray? = runCatching {
-        if (icon == null) return null
-        val drawable = icon.loadDrawable(context) ?: return null
+    /**
+     * The posting app's UID, for checking what it may read. `sbn.uid` is
+     * Android 10+; before that the package's UID in our own user, and -1
+     * (nothing readable) for another profile's notifications.
+     */
+    private fun postingUid(sbn: StatusBarNotification): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            sbn.uid
+        } else if (sbn.user != android.os.Process.myUserHandle()) {
+            -1
+        } else {
+            runCatching { context.packageManager.getPackageUid(sbn.packageName, 0) }.getOrDefault(-1)
+        }
+
+    /** Who's calling, for a call notification (#434): CallStyle's caller, else its title. */
+    fun callerName(sbn: StatusBarNotification): String? {
+        val n = sbn.notification
+        return app.nectarlink.android.calls.AppCalls.callerName(n) ?: n.extras.text(Notification.EXTRA_TITLE)
+    }
+
+    /** The caller's photo for a call notification (#434): CallStyle's caller, else the large icon. */
+    fun callerPhoto(sbn: StatusBarNotification): ByteArray? {
+        val n = sbn.notification
+        val icon = app.nectarlink.android.calls.AppCalls.callerIcon(n) ?: n.getLargeIcon()
+        return avatarFromIcon(icon, postingUid(sbn))
+    }
+
+    private fun avatarFromIcon(icon: Icon?, postingUid: Int): ByteArray? = runCatching {
+        if (!isSafeIcon(icon, postingUid)) return null
+        val drawable = icon!!.loadDrawable(context) ?: return null
         val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: AVATAR_PX
         val h = drawable.intrinsicHeight.takeIf { it > 0 } ?: AVATAR_PX
         val scale = minOf(1f, AVATAR_PX.toFloat() / maxOf(w, h))
@@ -394,6 +501,31 @@ internal class NotificationReader(private val context: Context) {
         const val MAX_CHIP_CHARS = 16
         const val MAX_SEGMENTS = 16
         const val MAX_POINTS = 16
+
+        internal fun canSenderReadUri(
+            scheme: String?,
+            authority: String?,
+            appPackage: String,
+            appUid: Int,
+            postingUid: Int,
+            providerUid: Int?,
+            providerExported: Boolean,
+            providerReadPerm: String?,
+            hasExplicitUriGrant: Boolean,
+            holdsReadPerm: Boolean,
+            holdsMediaPerm: Boolean,
+        ): Boolean {
+            if (scheme.equals("android.resource", ignoreCase = true)) return true
+            if (!scheme.equals("content", ignoreCase = true)) return false
+            val cleanAuth = OutgoingFiles.stripAuthorityUserInfo(authority) ?: return false
+            if (!OutgoingFiles.isAllowedShareUri(scheme, cleanAuth, appPackage)) return false
+            if (cleanAuth == "${appPackage.lowercase()}.files") return false
+            if (providerUid == null || providerUid == appUid) return false
+            if (providerUid == postingUid) return true
+            if (hasExplicitUriGrant) return true
+            if (cleanAuth == "media") return holdsMediaPerm
+            return providerExported && !providerReadPerm.isNullOrEmpty() && holdsReadPerm
+        }
 
         internal fun buildConversation(
             styleTitle: String?,
@@ -474,5 +606,13 @@ internal class NotificationReader(private val context: Context) {
                 countdown = chronometer && countdown,
             )
         }
+
+        /**
+         * Prefers the notification's own timestamp when present: apps like Telegram
+         * re-post unread `FLAG_ONLY_ALERT_ONCE` notifications hours later with a new
+         * `sbn.postTime` while keeping `notification.when` at the original message time (#1124).
+         */
+        internal fun notificationWhenMs(notificationWhen: Long, postTime: Long): Long =
+            if (notificationWhen > 0L) notificationWhen else postTime
     }
 }

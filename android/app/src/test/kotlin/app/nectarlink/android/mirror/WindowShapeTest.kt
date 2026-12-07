@@ -18,6 +18,15 @@ class WindowShapeTest {
     }
 
     @Test
+    fun aWindowSizedByThePcIsKeptToTheNearestSixteen() {
+        assertEquals(1920 to 1008, WindowShape.exact(1920, 1008, 1920))
+        assertEquals(848 to 1728, WindowShape.exact(842, 1722, 1920))
+        // Scaled down to the phone's limit first.
+        assertEquals(1920 to 1008, WindowShape.exact(3840, 2018, 1920))
+        assertEquals(240 to 960, WindowShape.exact(100, 960, 1920))
+    }
+
+    @Test
     fun aWindowLikeThePhoneGetsThePhonesExactShape() {
         // Rounding 1080x2340 to multiples of 16 gave 880x1920 (2.18), which
         // Samsung's Camera refused to start on.
@@ -52,5 +61,21 @@ class WindowShapeTest {
         val small = fit(100, 100)
         assertTrue(small.first >= 240 && small.second >= 240)
         assertAligned(small)
+    }
+
+    @Test
+    fun inputCoordinatesAndScrollDeltasClampOvershootWithinScreenBounds() {
+        val (x0, y0) = clampScreenPoint(-0.4f, -0.5f, 1080f, 2340f)
+        assertEquals(0f, x0, 0f)
+        assertEquals(0f, y0, 0f)
+
+        val (x1, y1) = clampScreenPoint(1.4f, 1.5f, 1080f, 2340f)
+        assertEquals(1079f, x1, 0f)
+        assertEquals(2339f, y1, 0f)
+
+        val dxLeftEdge = clampScrollDelta(1f, -500f, 1080f)
+        assertEquals(0f, dxLeftEdge, 0f)
+        val dxRightEdge = clampScrollDelta(1079f, 500f, 1080f)
+        assertEquals(0f, dxRightEdge, 0f)
     }
 }

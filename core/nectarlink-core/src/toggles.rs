@@ -15,8 +15,10 @@ pub use nectarlink_protocol::messages::{
     PhoneToggleSet, PhoneToggleValue, PhoneToggles, ringer_modes, toggle_ids,
     toggles::{
         BLUETOOTH as TOGGLES_BLUETOOTH, BRIGHTNESS as TOGGLES_BRIGHTNESS, DND as TOGGLES_DND,
-        FLASHLIGHT as TOGGLES_FLASHLIGHT, READ as TOGGLES_READ, RINGER as TOGGLES_RINGER,
-        SHOW as TOGGLES_SHOW, VOLUME as TOGGLES_VOLUME, WIFI as TOGGLES_WIFI,
+        FLASHLIGHT as TOGGLES_FLASHLIGHT, LOCATION as TOGGLES_LOCATION,
+        PC_ACTIVE_OPT_IN as TOGGLES_PC_ACTIVE_OPT_IN, PC_ACTIVE_WANT as TOGGLES_PC_ACTIVE_WANT,
+        READ as TOGGLES_READ, RINGER as TOGGLES_RINGER, SHOW as TOGGLES_SHOW, VOLUME as TOGGLES_VOLUME,
+        WIFI as TOGGLES_WIFI,
     },
 };
 use nectarlink_protocol::{DeviceId, Envelope, ErrorCode, messages::types};
@@ -71,6 +73,7 @@ pub fn required_capability(id: &str) -> Option<&'static str> {
         toggle_ids::BRIGHTNESS => TOGGLES_BRIGHTNESS,
         toggle_ids::WIFI | toggle_ids::HOTSPOT => TOGGLES_WIFI,
         toggle_ids::BLUETOOTH => TOGGLES_BLUETOOTH,
+        toggle_ids::LOCATION => TOGGLES_LOCATION,
         toggle_ids::PC_ACTIVE => TOGGLES_READ,
         _ => return None,
     })
@@ -125,6 +128,19 @@ impl Shared {
     }
 }
 
+/// `pc_active` asks the phone to stop its own notification sounds and
+/// vibration because the PC shows its notifications. Where this device doesn't
+/// pass notifications on with `peer` (its notifications toggle is off), the PC
+/// shows none, so it counts as inactive: the phone keeps its own.
+fn pc_active_for(shared: &Shared, peer: &DeviceId, value: PhoneToggleValue) -> PhoneToggleValue {
+    match value {
+        PhoneToggleValue::Bool(true) if !shared.toggle_on(peer, crate::notifications::TOGGLE) => {
+            PhoneToggleValue::Bool(false)
+        }
+        other => other,
+    }
+}
+
 /// Asks a paired phone to change one toggle (`phone.toggle.set`).
 pub(crate) async fn set(
     shared: &Arc<Shared>,
@@ -132,11 +148,12 @@ pub(crate) async fn set(
     id: String,
     value: PhoneToggleValue,
 ) -> Result<()> {
+    let value = if id == toggle_ids::PC_ACTIVE { pc_active_for(shared, &session.peer, value) } else { value };
     let req = PhoneToggleSet { id, value };
     if !req.is_valid() {
         return Err(Error::Protocol("invalid phone toggle or value".into()));
     }
-    if !shared.toggle_on(&session.peer, TOGGLE) {
+    if req.id != toggle_ids::PC_ACTIVE && !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Denied);
     }
     let Some(cap) = required_capability(&req.id) else {
@@ -168,7 +185,18 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         }
         types::PHONE_TOGGLE_SET => {
             let req: PhoneToggleSet = env.body()?;
-            let reply = run_set(shared, &peer, req).await;
+            // `pc_active` only quiets this phone; anything else changes its
+            // settings, which "only while I'm near" covers (#862).
+            let near = if req.id != toggle_ids::PC_ACTIVE && req.is_valid() && shared.toggle_on(&peer, TOGGLE)
+            {
+                crate::proximity::check(shared, session, crate::proximity::Trusted::PhoneToggle).await
+            } else {
+                Ok(())
+            };
+            let reply = match near {
+                Ok(()) => run_set(shared, &peer, req).await,
+                Err(refusal) => refusal,
+            };
             session.send(reply.reply_to(env.id)).await?;
         }
         _ => return Ok(false),
@@ -180,7 +208,7 @@ async fn run_set(shared: &Arc<Shared>, peer: &DeviceId, req: PhoneToggleSet) -> 
     if !req.is_valid() {
         return Envelope::error(ErrorCode::BadMessage, "invalid toggle or value");
     }
-    if !shared.toggle_on(peer, TOGGLE) {
+    if req.id != toggle_ids::PC_ACTIVE && !shared.toggle_on(peer, TOGGLE) {
         return Envelope::error(ErrorCode::Denied, "toggles are off for this device");
     }
     let Some(cap) = required_capability(&req.id) else {
@@ -199,6 +227,7 @@ async fn run_set(shared: &Arc<Shared>, peer: &DeviceId, req: PhoneToggleSet) -> 
     }
     let platform = shared.platform.clone();
     let PhoneToggleSet { id, value } = req;
+    let value = if id == toggle_ids::PC_ACTIVE { pc_active_for(shared, peer, value) } else { value };
     let ran = tokio::task::spawn_blocking(move || platform.set_phone_toggle(&id, &value))
         .await
         .unwrap_or_else(|e| Err(e.to_string()));

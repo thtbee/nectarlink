@@ -107,6 +107,7 @@ Item {
         case "photo": return Icons.photo
         case "recording": return Icons.mic
         case "session": return Icons.mirror
+        case "message": return Icons.messages
         default: return Icons.history
         }
     }
@@ -149,8 +150,8 @@ Item {
                     id: searchIcon
                     x: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 16; height: 16
-                    path: Icons.search
+                    size: 18
+                    name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
                 TextInput {
@@ -161,7 +162,9 @@ Item {
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: Theme.fontUi
-                    font.pixelSize: 14
+                    font.variableAxes: Theme.fieldAxes
+                    font.pixelSize: Theme.textPx(14)
+                    renderType: Theme.textRenderType
                     color: Theme.surfaceContent
                     selectionColor: Theme.primaryContainer
                     selectedTextColor: Theme.primaryContainerContent
@@ -178,7 +181,7 @@ Item {
                 Txt {
                     anchors.left: searchInput.left
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: searchInput.text.length === 0
+                    visible: Theme.hintShown(searchInput)
                     role: "body"
                     muted: true
                     text: qsTr("Search timeline…")
@@ -289,8 +292,8 @@ Item {
                     spacing: 6
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 14; height: 14
-                        path: Icons.phone
+                        size: 16
+                        name: Icons.phone
                         color: deviceBtnLabel.color
                     }
                     Txt {
@@ -306,8 +309,8 @@ Item {
                     }
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 12; height: 12
-                        path: Icons.chevronDown
+                        size: 16
+                        name: Icons.chevronDown
                         color: deviceBtnLabel.color
                     }
                 }
@@ -362,6 +365,7 @@ Item {
                         text: qsTr("Clear timeline")
                         onClicked: {
                             page.confirmClearAll = false
+                            page.deviceMenuOpen = false
                             TimelineModel.clearAll()
                         }
                     }
@@ -386,8 +390,8 @@ Item {
             border.color: Theme.outlineVariant
             Icon {
                 anchors.centerIn: parent
-                width: 22; height: 22
-                path: Icons.history
+                size: 24
+                name: Icons.history
                 color: Theme.surfaceContentVariant
             }
         }
@@ -412,6 +416,7 @@ Item {
     }
 
     // Paged timeline list
+    ScrollRail { flick: listView }
     ListView {
         id: listView
         anchors.top: headerCol.bottom
@@ -421,6 +426,8 @@ Item {
         x: headerCol.x
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        reuseItems: true
+        cacheBuffer: 640
         spacing: 8
         model: TimelineModel
         visible: TimelineModel.count > 0
@@ -451,8 +458,12 @@ Item {
             required property bool canShowInFolder
             required property bool canCopy
             required property bool canSendAgain
+            required property string fullText
 
             readonly property bool showDay: index === 0 || page.dayKey(timestamp) !== page.dayKey(prevTimestamp)
+            // A clip whose title shows only part of its text opens up to show all of it (#442).
+            property bool expanded: false
+            onEntryIdChanged: expanded = false
 
             width: listView.width
             spacing: 6
@@ -469,17 +480,24 @@ Item {
             Rectangle {
                 id: itemCard
                 width: parent.width
-                height: Math.max(62, textCol.implicitHeight + 24)
+                height: head.height + (fullTextView.visible ? fullTextView.height + 14 : 0)
                 radius: Theme.radiusMd
                 color: Theme.cardColor
                 border.width: Theme.graphite ? 1 : 0
                 border.color: Theme.cardBorder
 
+                // The row itself; a clip's whole text opens up below it.
+                Item {
+                    id: head
+                    width: parent.width
+                    height: Math.max(62, textCol.implicitHeight + 24)
+                }
+
                 // Leading thumbnail or kind icon
                 Item {
                     id: leading
                     x: 14
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenter: head.verticalCenter
                     width: 40; height: 40
 
                     RoundedImage {
@@ -501,8 +519,8 @@ Item {
                         border.color: Theme.outlineVariant
                         Icon {
                             anchors.centerIn: parent
-                            width: 18; height: 18
-                            path: page.iconForRow(rowRoot.kind, rowRoot.title)
+                            size: 20
+                            name: page.iconForRow(rowRoot.kind, rowRoot.title)
                             color: Theme.primary
                         }
                     }
@@ -515,7 +533,7 @@ Item {
                     anchors.leftMargin: 12
                     anchors.right: actionsRow.left
                     anchors.rightMargin: 12
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenter: head.verticalCenter
                     spacing: 2
 
                     Row {
@@ -551,7 +569,7 @@ Item {
                     id: actionsRow
                     anchors.right: parent.right
                     anchors.rightMargin: 12
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenter: head.verticalCenter
                     spacing: 6
 
                     Button {
@@ -592,11 +610,43 @@ Item {
                     }
                     IconButton {
                         anchors.verticalCenter: parent.verticalCenter
+                        visible: rowRoot.fullText.length > 0
+                        width: 30; height: 30
+                        iconPath: rowRoot.expanded ? Icons.chevronUp : Icons.chevronDown
+                        label: rowRoot.expanded ? qsTr("Show less") : qsTr("Show all")
+                        onClicked: rowRoot.expanded = !rowRoot.expanded
+                    }
+                    IconButton {
+                        anchors.verticalCenter: parent.verticalCenter
                         width: 30; height: 30
                         iconPath: Icons.close
                         label: qsTr("Remove from timeline")
                         onClicked: TimelineModel.removeEntry(rowRoot.entryId)
                     }
+                }
+
+                // The clip's whole text, selectable so part of it can be copied.
+                TextEdit {
+                    id: fullTextView
+                    visible: rowRoot.expanded && rowRoot.fullText.length > 0
+                    anchors.top: head.bottom
+                    anchors.left: parent.left
+                    anchors.leftMargin: 66
+                    anchors.right: parent.right
+                    anchors.rightMargin: 16
+                    text: visible ? rowRoot.fullText : ""
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.PlainText
+                    font.family: Theme.fontUi
+                    font.variableAxes: Theme.fieldAxes
+                    font.pixelSize: Theme.textPx(13)
+                    renderType: Theme.textRenderType
+                    color: Theme.surfaceContent
+                    selectionColor: Theme.primary
+                    selectedTextColor: Theme.primaryContent
+                    HoverHandler { cursorShape: Qt.IBeamCursor }
                 }
             }
         }
@@ -673,8 +723,8 @@ Item {
                     spacing: 8
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 14; height: 14
-                        path: Icons.phone
+                        size: 16
+                        name: Icons.phone
                         color: TimelineModel.deviceFilter === "" ? Theme.primary : Theme.surfaceContentVariant
                     }
                     Txt {
@@ -691,8 +741,8 @@ Item {
                     anchors.right: parent.right
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 14; height: 14
-                    path: Icons.check
+                    size: 16
+                    name: Icons.check
                     color: Theme.primary
                 }
                 HoverHandler { id: allDevHover; cursorShape: Qt.PointingHandCursor }
@@ -739,8 +789,8 @@ Item {
                         spacing: 8
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 14; height: 14
-                            path: kind === "desktop" || kind === "laptop" ? Icons.laptop : Icons.phone
+                            size: 16
+                            name: kind === "desktop" || kind === "laptop" ? Icons.laptop : Icons.phone
                             color: isCurrent ? Theme.primary : Theme.surfaceContentVariant
                         }
                         Txt {
@@ -757,8 +807,8 @@ Item {
                         anchors.right: parent.right
                         anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 14; height: 14
-                        path: Icons.check
+                        size: 16
+                        name: Icons.check
                         color: Theme.primary
                     }
                     HoverHandler { id: devOptHover; cursorShape: Qt.PointingHandCursor }

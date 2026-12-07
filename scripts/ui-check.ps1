@@ -12,10 +12,10 @@
   component that didn't load. The QML tests can't catch that for the app's
   windows, which need the Rust singletons and NativeWindow.
 
-  It runs twice: once on a fresh folder (the first-run walkthrough), and
-  once with the walkthrough done, so Home opens. Both times the app adds a
-  pretend paired phone to the folder, so the pages that only show with a
-  phone load too.
+  It runs four times: once on a fresh folder (the first-run walkthrough),
+  once with the walkthrough done, so Home opens, and twice more opening
+  Settings, once in each layout. Each time the app adds a pretend paired
+  phone to the folder, so the pages that only show with a phone load too.
 
   -Exe defaults to the staged package (scripts\package.ps1), which has its
   Qt libraries next to it; for target\release, pass -Exe and have Qt's bin
@@ -33,13 +33,25 @@ $repo = Split-Path -Parent $PSScriptRoot
 if (-not $Exe) { $Exe = Join-Path $repo 'target\package\Nectarlink\nectarlink-desktop.exe' }
 if (-not (Test-Path $Exe)) { throw "$Exe not found; run scripts\package.ps1 -StageOnly first, or pass -Exe" }
 
-foreach ($pass in @('walkthrough', 'home')) {
+# Settings loads only when opened: one pass for each layout, the sidebar
+# one with the one-time offer to try the other.
+$settingsPasses = @{
+    'settings-sidebar' = '{ "walkthroughCompleted": true, "settingsLayout": "sidebar", "settingsLayoutOffer": true }'
+    'settings-one-page' = '{ "walkthroughCompleted": true, "settingsLayout": "one_page", "settingsLayoutOfferDone": true }'
+}
+foreach ($pass in @('walkthrough', 'home', 'settings-sidebar', 'settings-one-page')) {
     Write-Host "UI check: $pass"
     $data = Join-Path $repo "target\ui-check\$pass"
     if (Test-Path $data) { Remove-Item -Recurse -Force $data }
     New-Item -ItemType Directory -Force $data | Out-Null
     if ($pass -eq 'home') {
         [System.IO.File]::WriteAllText((Join-Path $data 'desktop-settings.json'), '{ "walkthroughCompleted": true }')
+    }
+    if ($settingsPasses.ContainsKey($pass)) {
+        [System.IO.File]::WriteAllText((Join-Path $data 'desktop-settings.json'), $settingsPasses[$pass])
+        $env:NECTARLINK_UI_CHECK_PAGE = 'settings'
+    } else {
+        $env:NECTARLINK_UI_CHECK_PAGE = ''
     }
     $stderr = Join-Path $data 'stderr.txt'
 
@@ -50,6 +62,9 @@ foreach ($pass in @('walkthrough', 'home')) {
     $null = $app.Handle
     if (-not $app.WaitForExit(120000)) {
         $app.Kill()
+        # What it printed says why: a window that failed to load never quits.
+        $null = $app.WaitForExit(10000)
+        Get-Content $stderr | Write-Host
         throw "the app didn't quit within 2 minutes"
     }
     Get-Content $stderr | Write-Host

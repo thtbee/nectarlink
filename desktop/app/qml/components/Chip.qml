@@ -2,36 +2,46 @@
 import QtQuick
 import app.nectarlink
 
-// A small pill with optional icon. `selected` uses the indicator colors.
+// A small pill with optional icon. `selected` uses the indicator colors and
+// the filled glyph.
 Rectangle {
     id: chip
     property string text
     property string iconPath
+    // Said by screen readers after the text, when the text alone is too short.
+    property string description
     property bool selected: false
     property bool interactive: false
     signal clicked()
 
-    implicitHeight: 30
+    implicitHeight: 32
     implicitWidth: row.implicitWidth + 24
     radius: Theme.pill(height)
     color: Theme.graphite
         ? (selected ? Theme.surfaceContent : "transparent")
         : (Theme.glass
             ? (selected
-                ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.22)
-                : Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.50))
+                ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.16))
+                : Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.54))
             : (selected ? Theme.secondaryContainer : Theme.surfaceContainerHigh))
     Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
-    border.width: Theme.graphite || Theme.glass ? 1 : 0
-    border.color: Theme.glass
-        ? (selected ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.55) : Qt.rgba(1, 1, 1, Theme.dark ? 0.22 : 0.68))
-        : (selected ? Theme.surfaceContent : Theme.outlineVariant)
+    border.width: Theme.graphite ? 1 : 0
+    border.color: selected ? Theme.surfaceContent : Theme.outlineVariant
     scale: chip.interactive && mouse.pressed && !Theme.reduceMotion ? Theme.pressScale : 1.0
     Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+    GlassRim {
+        radius: chip.radius
+        elevated: chip.selected
+        sheen: chip.selected ? 1.05 : 0.75
+        strength: chip.interactive && mouse.pressed ? 1.4 : (chip.interactive && mouse.containsMouse ? 1.25 : (chip.selected ? 1.1 : 0.85))
+        Behavior on strength { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+    }
 
     activeFocusOnTab: interactive && visible && enabled
     Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
     Accessible.name: chip.text
+    Accessible.description: chip.description
     Accessible.onPressAction: if (chip.interactive) chip.clicked()
     Keys.onPressed: (event) => {
         if (chip.interactive && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
@@ -65,8 +75,10 @@ Rectangle {
         Icon {
             visible: chip.iconPath.length > 0
             anchors.verticalCenter: parent.verticalCenter
-            width: 15; height: 15
-            path: chip.iconPath
+            // Graphite's mono chips are denser.
+            size: Theme.graphite ? Theme.iconXs : Theme.iconSm
+            name: chip.iconPath
+            filled: chip.selected
             color: label.color
         }
         Txt {
@@ -75,7 +87,8 @@ Rectangle {
             text: chip.text
             role: "label"
             color: Theme.graphite ? (chip.selected ? Theme.surface : Theme.surfaceContent)
-                                  : (chip.selected ? Theme.secondaryContainerContent : Theme.surfaceContent)
+                                  : (Theme.glass ? Theme.surfaceContent
+                                      : (chip.selected ? Theme.secondaryContainerContent : Theme.surfaceContent))
         }
     }
 

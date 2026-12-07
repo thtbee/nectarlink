@@ -149,7 +149,7 @@ pub fn toggle_mic_mute() -> Result<bool, String> {
     }
 }
 
-fn device_id_string(device: &IMMDevice) -> Option<String> {
+pub(super) fn device_id_string(device: &IMMDevice) -> Option<String> {
     // SAFETY: `GetId` returns a task-allocated wide string freed with `CoTaskMemFree`.
     unsafe {
         let raw: PWSTR = device.GetId().ok()?;
@@ -176,8 +176,18 @@ fn device_friendly_name(device: &IMMDevice) -> Option<String> {
 /// Lists active audio render (output) endpoints on this PC, marking the current
 /// default console output (`is_default: true`) and sorting the default first.
 pub fn output_devices() -> Vec<nectarlink_core::AudioOutputDevice> {
+    endpoints(eRender, eConsole, "Speakers")
+}
+
+/// Lists active microphones on this PC, the default communications one
+/// (what calls record when none is chosen) first and marked `is_default`.
+pub fn input_devices() -> Vec<nectarlink_core::AudioOutputDevice> {
+    endpoints(eCapture, windows::Win32::Media::Audio::eCommunications, "Microphone")
+}
+
+fn endpoints(flow: EDataFlow, role: ERole, unnamed: &str) -> Vec<nectarlink_core::AudioOutputDevice> {
     let _com = ComGuard::new();
-    // SAFETY: Enumerates active render endpoints via `IMMDeviceEnumerator`.
+    // SAFETY: Enumerates active endpoints via `IMMDeviceEnumerator`.
     unsafe {
         let Ok(enumerator) =
             CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL)
@@ -185,8 +195,8 @@ pub fn output_devices() -> Vec<nectarlink_core::AudioOutputDevice> {
             return Vec::new();
         };
         let default_id =
-            enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok().and_then(|d| device_id_string(&d));
-        let Ok(collection) = enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE) else {
+            enumerator.GetDefaultAudioEndpoint(flow, role).ok().and_then(|d| device_id_string(&d));
+        let Ok(collection) = enumerator.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE) else {
             return Vec::new();
         };
         let count = collection.GetCount().unwrap_or(0);
@@ -194,12 +204,58 @@ pub fn output_devices() -> Vec<nectarlink_core::AudioOutputDevice> {
         for i in 0..count {
             let Ok(dev) = collection.Item(i) else { continue };
             let Some(id) = device_id_string(&dev) else { continue };
-            let name = device_friendly_name(&dev).unwrap_or_else(|| "Speakers".into());
+            let name = device_friendly_name(&dev).unwrap_or_else(|| unnamed.into());
             let is_default = default_id.as_deref() == Some(id.as_str());
             out.push(nectarlink_core::AudioOutputDevice { id, name, is_default });
         }
         out.sort_by(|a, b| b.is_default.cmp(&a.is_default).then_with(|| a.name.cmp(&b.name)));
         out
+    }
+}
+
+/// `CPolicyConfigClient` and `IPolicyConfig`: what Windows' own sound settings use
+/// to change the default device. There's no public API for it; this interface
+/// has stayed the same since Windows 7, and audio switchers like EarTrumpet use it.
+const CLSID_POLICY_CONFIG: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
+const IID_POLICY_CONFIG: GUID = GUID::from_u128(0xf8679f50_850a_41cf_9c72_430f290290c8);
+/// `IPolicyConfig::SetDefaultEndpoint`'s place in its vtable: after `IUnknown`'s
+/// three methods and ten of its own.
+const SET_DEFAULT_ENDPOINT_SLOT: usize = 13;
+const RELEASE_SLOT: usize = 2;
+
+/// Makes `id`, an active output device, the default output for apps and system
+/// sounds (console and multimedia), as choosing it in Windows' sound settings does.
+pub fn set_default_output_device(id: &str) -> Result<(), String> {
+    use windows::{
+        Win32::Media::Audio::eMultimedia,
+        core::{HRESULT, HSTRING, IUnknown, Interface},
+    };
+    type SetDefaultEndpoint = unsafe extern "system" fn(*mut std::ffi::c_void, PCWSTR, ERole) -> HRESULT;
+    type Release = unsafe extern "system" fn(*mut std::ffi::c_void) -> u32;
+    if id.trim().is_empty() || id.chars().any(char::is_control) {
+        return Err("output device id is invalid".into());
+    }
+    let _com = ComGuard::new();
+    let wide = HSTRING::from(id);
+    // SAFETY: `CPolicyConfigClient` is activated and queried for `IPolicyConfig`;
+    // its vtable is read only at the documented slots, the interface pointer is
+    // released once, and `wide` outlives the calls.
+    unsafe {
+        let unknown: IUnknown =
+            CoCreateInstance(&CLSID_POLICY_CONFIG, None, CLSCTX_ALL).map_err(|e| e.to_string())?;
+        let mut policy = std::ptr::null_mut();
+        unknown.query(&IID_POLICY_CONFIG, &mut policy).ok().map_err(|e| e.to_string())?;
+        let vtable = *(policy as *const *const usize);
+        let set: SetDefaultEndpoint = std::mem::transmute(*vtable.add(SET_DEFAULT_ENDPOINT_SLOT));
+        let release: Release = std::mem::transmute(*vtable.add(RELEASE_SLOT));
+        let mut result = Ok(());
+        for role in [eConsole, eMultimedia] {
+            if let Err(e) = set(policy, PCWSTR(wide.as_ptr()), role).ok() {
+                result = Err(e.to_string());
+            }
+        }
+        release(policy);
+        result
     }
 }
 
@@ -319,5 +375,19 @@ mod tests {
             assert!(!d.id.is_empty());
             assert!(!d.name.is_empty());
         }
+    }
+
+    /// Calls Windows for real, so not on CI: making the current default output the
+    /// default again changes nothing the user hears, and a made-up device fails.
+    #[test]
+    #[ignore = "uses this PC's audio devices"]
+    fn the_default_output_can_be_set() {
+        let before = output_devices();
+        let Some(default) = before.iter().find(|d| d.is_default) else { return };
+        set_default_output_device(&default.id).expect("setting the current default output");
+        let after = output_devices();
+        assert_eq!(after.iter().find(|d| d.is_default).map(|d| &d.id), Some(&default.id));
+        assert!(set_default_output_device("{0.0.0.00000000}.{not-a-device}").is_err());
+        assert!(set_default_output_device("").is_err());
     }
 }

@@ -81,19 +81,22 @@ class PcNotificationPoster(context: Context) {
             .setSubText(sub.takeIf(String::isNotBlank))
             .setAutoCancel(true)
             .setSilent(n.silent)
+            // A notification the PC updates (a download's progress) sounds once,
+            // not on every update (#1101).
+            .setOnlyAlertOnce(true)
             .setContentIntent(tapIntent)
-        if (fromPeer) {
-            builder.setDeleteIntent(
-                PendingIntent.getBroadcast(
-                    context,
-                    notificationId(deviceId, n.key),
-                    Intent(context, DismissReceiver::class.java)
-                        .putExtra(DismissReceiver.EXTRA_DEVICE, deviceId)
-                        .putExtra(DismissReceiver.EXTRA_KEY, n.key),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                ),
-            )
-        }
+        // Cleared here: the PC or phone it came from hears of it, so it doesn't
+        // send it again when they reconnect (#705).
+        builder.setDeleteIntent(
+            PendingIntent.getBroadcast(
+                context,
+                notificationId(deviceId, n.key),
+                Intent(context, DismissReceiver::class.java)
+                    .putExtra(DismissReceiver.EXTRA_DEVICE, deviceId)
+                    .putExtra(DismissReceiver.EXTRA_KEY, n.key),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            ),
+        )
 
         if (body.length > 48) {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -102,7 +105,7 @@ class PcNotificationPoster(context: Context) {
             builder.setWhen(n.`when`).setShowWhen(true)
         }
         n.icon?.let { iconBytes ->
-            runCatching { BitmapFactory.decodeByteArray(iconBytes, 0, iconBytes.size) }
+            runCatching { decodeLargeIcon(iconBytes) }
                 .getOrNull()
                 ?.let(builder::setLargeIcon)
         }
@@ -121,6 +124,8 @@ class PcNotificationPoster(context: Context) {
         for (removedKey in previous - newKeys) {
             manager?.cancel(notificationId(deviceId, removedKey))
         }
+        // What the PC shows now replaces what was known; the rest is gone.
+        activeKeysByDevice[deviceId]?.retainAll(newKeys)
         for (item in items) {
             post(deviceId, item, fromPeer, deviceName)
         }
@@ -147,6 +152,26 @@ class PcNotificationPoster(context: Context) {
     companion object {
         const val CHANNEL_ID = "pc_notifications"
         const val PEER_CHANNEL_ID = "peer_notifications"
+
+        /** Large icons are shown small; decoding one bigger than this only spends memory. */
+        private const val ICON_PX = 256
+
+        internal fun iconSampleSize(width: Int, height: Int): Int {
+            var sample = 1
+            while (maxOf(width, height) / (sample * 2) >= ICON_PX) sample *= 2
+            return sample
+        }
+
+        /** Decodes a mirrored icon near its shown size: compressed size says nothing about its dimensions. */
+        private fun decodeLargeIcon(bytes: ByteArray): android.graphics.Bitmap? {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = iconSampleSize(bounds.outWidth, bounds.outHeight)
+            }
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        }
     }
 
     /** The user dismissed a paired phone's or tablet's notification here: dismiss it there. */
