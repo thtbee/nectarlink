@@ -28,6 +28,7 @@ pub mod qobject {
         #[qml_singleton]
         #[qproperty(bool, addon_registered, cxx_name = "addonRegistered")]
         #[qproperty(bool, addon_busy, cxx_name = "addonBusy")]
+        #[qproperty(bool, addon_needs_program_files, cxx_name = "addonNeedsProgramFiles")]
         #[qproperty(QString, selected_phone, cxx_name = "selectedPhone")]
         #[qproperty(QString, selected_phone_name, cxx_name = "selectedPhoneName")]
         #[qproperty(i32, height)]
@@ -99,6 +100,7 @@ pub mod qobject {
 pub struct WebcamRust {
     addon_registered: bool,
     addon_busy: bool,
+    addon_needs_program_files: bool,
     selected_phone: QString,
     selected_phone_name: QString,
     height: i32,
@@ -138,6 +140,7 @@ impl qobject::Webcam {
         let hub = &crate::core_host::host().hub;
         self.as_mut().set_addon_registered(webcam::addon_registered());
         self.as_mut().set_addon_busy(webcam::addon_busy());
+        self.as_mut().set_addon_needs_program_files(webcam::addon_needs_program_files());
         self.as_mut().set_height(webcam::height() as i32);
         self.as_mut().set_uhd(webcam::uhd());
         self.as_mut().set_camera(QString::from(webcam::camera()));
