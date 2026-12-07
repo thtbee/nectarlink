@@ -30,7 +30,7 @@ An unknown device on your Wi-Fi network can never read your notifications, clipb
 
 Once paired, each device saves the peer's Ed25519 public key in its local SQLite trust store (`peers` table).
 
-**Install ID**: Each device also shares a 32-character install ID with the devices it pairs with. It is a salted BLAKE3 hash of the Android ID on the phone, or the Windows machine GUID or Linux machine ID on the PC, so the underlying identifier is never sent. It is used for one thing: when you reset and re-pair the same device, the old entry is replaced instead of left behind. Two different devices with the same name are never merged.
+**Install ID**: Each device also gives the devices it pairs with a 32-character install ID, made for that one device: a PC and another PC see different values for the same phone, so they can't tell they know the same phone by it. It is made from a secret that stays on the device (a salted hash of the Android ID on the phone, or the Windows machine GUID or Linux machine ID on the PC), so the underlying identifier is never sent, and it's sent only once a pairing is confirmed, never to a device you haven't approved. It is used for one thing: when you reset or reinstall and re-pair the same device, the old entry is replaced instead of left behind. Two different devices with the same name are never merged. Versions before 0.1.7 sent the same value to every device they paired with.
 
 ## 3. End-to-End Encrypted Connections (QUIC + TLS 1.3)
 

@@ -125,7 +125,11 @@ const PHONE_PROXIMITY: &[&str] = &[
 #[derive(Debug, Clone)]
 pub(crate) struct LocalState {
     pub app_version: String,
+    /// Never with an install ID: the app's is the install's secret, kept in
+    /// `install_key` ([`crate::identity::split_install_secret`]).
     pub device: DeviceInfo,
+    /// Makes the install ID each peer sees once a pairing is confirmed.
+    pub install_key: Option<crate::identity::InstallKey>,
     pub power: PowerLevel,
     pub extra_capabilities: Vec<String>,
     pub battery: Option<Battery>,
@@ -134,6 +138,11 @@ pub(crate) struct LocalState {
 }
 
 impl LocalState {
+    /// This install's ID as `peer` sees it, if the app gave a secret.
+    pub fn install_id_for(&self, peer: &DeviceId) -> Option<String> {
+        self.install_key.as_ref().map(|key| key.id_for(peer))
+    }
+
     pub fn capabilities(&self) -> Vec<String> {
         let mut caps: Vec<String> = BASE_CAPABILITIES.iter().map(|c| (*c).to_owned()).collect();
         if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
@@ -2706,6 +2715,7 @@ impl Node {
         lookups.add(memory.clone());
 
         let (events, _) = broadcast::channel(EVENT_CAPACITY);
+        let (device, install_key) = crate::identity::split_install_secret(config.device.clone());
         let shared = Arc::new(Shared {
             id,
             secret,
@@ -2714,7 +2724,8 @@ impl Node {
             platform,
             local: RwLock::new(LocalState {
                 app_version: config.app_version.clone(),
-                device: config.device.clone(),
+                device,
+                install_key,
                 power: config.power,
                 extra_capabilities: config.capabilities.clone(),
                 battery: None,
@@ -5930,10 +5941,17 @@ impl Node {
         }
     }
 
-    /// Updates this device's description (e.g. after a rename).
+    /// Updates this device's description (e.g. after a rename). Its install
+    /// ID, the install's secret, is kept apart and never sent.
     pub async fn update_device_info(&self, device: DeviceInfo) {
-        let device = device.sanitized();
-        self.shared.local.write().unwrap_or_else(|e| e.into_inner()).device = device.clone();
+        let (device, install_key) = crate::identity::split_install_secret(device.sanitized());
+        {
+            let mut local = self.shared.local.write().unwrap_or_else(|e| e.into_inner());
+            local.device = device.clone();
+            if install_key.is_some() {
+                local.install_key = install_key;
+            }
+        }
         self.shared.announce_name_on_lan();
         let update = HelloUpdate { device: Some(device), ..Default::default() };
         if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update) {

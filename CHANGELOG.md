@@ -593,6 +593,11 @@ change things that need a step from you, and its notes say so.
   apps remember the newest feed they read for each channel and refuse an older one, and a feed
   signed long ago (180 days on Stable, 60 on Nightly) counts as no update known rather than an
   error. Feeds without this are read as before, and 0.1.6 ignores it.
+- **Each paired device gets its own install ID, and only once pairing is confirmed.** The ID that
+  lets a reinstalled phone or PC replace its old entry was the same for every device it paired
+  with and went out before the code was confirmed. Now each device sees a different one, sent
+  only after the pairing is approved. Pairing a reinstalled device with one on 0.1.6 or older
+  can leave its old entry behind once, to remove by hand.
 - **A narrow Now playing never cuts off its Phone / PC switch.** With every button showing in its
   header, the switch was cut off under them. When it gets tight, **Play on phone** and the artwork
   colours button now step aside first. Thanks to [@liqianlong441](https://github.com/liqianlong441)

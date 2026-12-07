@@ -183,8 +183,9 @@ fun deviceInfo(context: Context, activeMediaColor: UInt? = null): DeviceInfo {
 
 /**
  * Identifies this phone across app reinstalls, so a PC replaces the old pairing instead of
- * listing the phone twice. ANDROID_ID is stable for this app's signing key on this phone;
- * only a salted hash of it leaves the phone (see `install_id_from` in the core).
+ * listing the phone twice. ANDROID_ID is stable for this app's signing key on this phone.
+ * This salted hash of it is a secret the core keeps: each PC gets its own install ID made
+ * from it, and only once a pairing is confirmed (see `install_id_from` in the core).
  */
 private fun installId(context: Context): String? = runCatching {
     Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)

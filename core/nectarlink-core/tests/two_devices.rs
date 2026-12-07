@@ -11488,6 +11488,92 @@ async fn a_reinstalled_phone_replaces_its_old_pairing() {
     new.node.shutdown().await;
 }
 
+/// The install ID a PC keeps for a phone.
+fn install_id_of(dev: &TestDevice, peer: nectarlink_core::DeviceId) -> Option<String> {
+    dev.node.paired_devices().unwrap().into_iter().find(|d| d.id == peer).and_then(|d| d.info.install_id)
+}
+
+/// The phone picks the PC from its nearby list and both confirm the code.
+async fn pair_nearby_from(initiator: &mut TestDevice, host: &mut TestDevice) {
+    host.node.pairing_start_qr().await.unwrap();
+    initiator.node.add_known_addrs(host.node.device_id(), &host.node.direct_addrs().await);
+    let (node, host_id) = (initiator.node.clone(), host.node.device_id());
+    let task = tokio::spawn(async move { node.pairing_start_nearby(host_id).await });
+    let (a, b) = (sas_code(initiator).await, sas_code(host).await);
+    assert_eq!(a, b, "both screens show the same code");
+    initiator.node.pairing_confirm(true).unwrap();
+    host.node.pairing_confirm(true).unwrap();
+    with_timeout("nearby pairing", task).await.unwrap().expect("pairing succeeds");
+    wait_online(initiator, host_id).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_pcs_see_different_install_ids_for_one_phone_and_never_its_secret() {
+    const INSTALL: &str = "0123456789abcdef0123456789abcdef";
+    let mut desk = device("desk", DeviceKind::Desktop).await;
+    let mut laptop = device("laptop", DeviceKind::Laptop).await;
+    let mut phone = phone_with_install_id("phone", INSTALL).await;
+    pair_qr(&mut desk, &mut phone).await;
+    pair_qr(&mut laptop, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let at_desk = install_id_of(&desk, phone_id).expect("the desk knows the phone's install ID");
+    let at_laptop = install_id_of(&laptop, phone_id).expect("the laptop knows the phone's install ID");
+    assert_ne!(at_desk, at_laptop, "each PC sees its own");
+    assert_ne!(at_desk, INSTALL, "the secret itself never goes");
+    assert_ne!(at_laptop, INSTALL, "the secret itself never goes");
+    // The PCs gave none (their apps have no secret here), and the phone shows none.
+    assert_eq!(install_id_of(&phone, desk.node.device_id()), None);
+
+    desk.node.shutdown().await;
+    laptop.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// Nearby pairing gives the install ID only once both confirmed: the phone's
+/// in `pair.done`, a host phone's in its last `pair.confirm`. Either way a PC
+/// sees the same value as with a QR code, so a reinstalled phone replaces
+/// its old entry.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_reinstalled_phone_replaces_its_old_pairing_after_nearby_pairing() {
+    const INSTALL: &str = "0123456789abcdef0123456789abcdef";
+    let mut pc = device("pc", DeviceKind::Desktop).await;
+    let pc_id = pc.node.device_id();
+    let mut old = phone_with_install_id("phone", INSTALL).await;
+    let old_id = old.node.device_id();
+    pair_qr(&mut pc, &mut old).await;
+    let by_qr = install_id_of(&pc, old_id).expect("a QR pairing gives it");
+
+    // Paired again from the PC's side: the phone hosts, so its ID comes with
+    // its last confirmation.
+    with_timeout("unpair", pc.node.unpair(old_id)).await.unwrap();
+    wait_for(&mut old, "phone forgets the PC", |e| match e {
+        NodeEvent::DeviceRemoved(device) if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+    pair_nearby_from(&mut pc, &mut old).await;
+    assert_eq!(install_id_of(&pc, old_id).as_deref(), Some(by_qr.as_str()), "the same in either flow");
+
+    old.node.shutdown().await;
+    wait_for(&mut pc, "old phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == old_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    // Reinstalled, and paired from the phone's nearby list: its ID comes with `pair.done`.
+    let mut new = phone_with_install_id("phone", INSTALL).await;
+    pair_nearby_from(&mut new, &mut pc).await;
+    let new_id = new.node.device_id();
+    assert_eq!(install_id_of(&pc, new_id).as_deref(), Some(by_qr.as_str()));
+    let ids: Vec<nectarlink_core::DeviceId> =
+        pc.node.paired_devices().unwrap().into_iter().map(|d| d.id).collect();
+    assert_eq!(ids, vec![new_id], "the old entry is replaced");
+
+    pc.node.shutdown().await;
+    new.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn one_time_screen_consent_ends_with_the_pairing() {
     use nectarlink_core::{MIRROR_CAPTURE, MIRROR_INPUT, MIRROR_SCREEN, MirrorStart};

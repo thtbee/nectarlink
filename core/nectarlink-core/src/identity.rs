@@ -572,10 +572,13 @@ mod keychain {
     }
 }
 
-/// The install ID a device reports to its peers ([`DeviceInfo::install_id`]): a salted
-/// BLAKE3 hash of a platform ID that survives app reinstalls (Android's `ANDROID_ID`,
-/// Windows' `MachineGuid`). The raw ID never leaves the device; the salt keeps the hash
-/// specific to NectarLink, so it can't be matched against other apps' identifiers.
+/// This install's secret, for the app to put in its own [`DeviceInfo::install_id`]: a
+/// salted BLAKE3 hash of a platform ID that survives app reinstalls (Android's
+/// `ANDROID_ID`, which is this app's own on that phone, Windows' `MachineGuid`, Linux's
+/// machine ID). It never leaves the device: the core takes it out of the description it
+/// sends ([`split_install_secret`]) and gives each peer its own install ID instead
+/// ([`InstallKey::id_for`]). The salt keeps it specific to NectarLink, and differs from
+/// the one 0.1.6 and older used, whose value they sent to every peer.
 ///
 /// [`DeviceInfo::install_id`]: nectarlink_protocol::messages::DeviceInfo::install_id
 pub fn install_id_from(platform_id: &str) -> Option<String> {
@@ -583,10 +586,48 @@ pub fn install_id_from(platform_id: &str) -> Option<String> {
     if raw.is_empty() {
         return None;
     }
-    let mut hasher = blake3::Hasher::new_derive_key("nectarlink 2026 install id v1");
+    let mut hasher = blake3::Hasher::new_derive_key("nectarlink 2026 install secret v2");
     hasher.update(raw.as_bytes());
     let hex = hasher.finalize().to_hex();
     Some(hex[..nectarlink_protocol::messages::INSTALL_ID_LEN].to_owned())
+}
+
+/// The key this install's per-peer install IDs are made with, from its secret
+/// ([`install_id_from`]). Its `Debug` never shows it.
+#[derive(Clone)]
+pub(crate) struct InstallKey([u8; 32]);
+
+impl std::fmt::Debug for InstallKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("InstallKey(..)")
+    }
+}
+
+impl InstallKey {
+    /// The key for `secret`, the app's own install ID; `None` when there's none.
+    pub(crate) fn from_secret(secret: &str) -> Option<Self> {
+        let secret = secret.trim();
+        (!secret.is_empty())
+            .then(|| Self(blake3::derive_key("nectarlink 2026 per-peer install id v2", secret.as_bytes())))
+    }
+
+    /// The install ID `peer` sees for this install, told only once a pairing is
+    /// confirmed (protocol §9.6). The same for that peer on every pairing, also after a
+    /// reinstall here (so it replaces its old entry there), and different for every
+    /// other peer, so two of them can't tell they know the same device by it.
+    pub(crate) fn id_for(&self, peer: &nectarlink_protocol::DeviceId) -> String {
+        let hex = blake3::keyed_hash(&self.0, peer.as_bytes()).to_hex();
+        hex[..nectarlink_protocol::messages::INSTALL_ID_LEN].to_owned()
+    }
+}
+
+/// This device's description as it's sent, and the key for its per-peer install
+/// IDs: the app's install ID is its secret, so it's taken out.
+pub(crate) fn split_install_secret(
+    mut device: nectarlink_protocol::messages::DeviceInfo,
+) -> (nectarlink_protocol::messages::DeviceInfo, Option<InstallKey>) {
+    let key = device.install_id.take().as_deref().and_then(InstallKey::from_secret);
+    (device, key)
 }
 
 #[cfg(test)]
@@ -684,6 +725,59 @@ mod tests {
         assert!(nectarlink_protocol::messages::is_valid_install_id(&a));
         assert!(!a.contains("9774d56d682e549c"), "the raw ID never appears");
         assert_eq!(install_id_from("  "), None);
+        // Not the value 0.1.6 sent to every peer for the same ID.
+        let mut v1 = blake3::Hasher::new_derive_key("nectarlink 2026 install id v1");
+        v1.update(b"9774d56d682e549c");
+        assert!(!v1.finalize().to_hex().starts_with(&a));
+    }
+
+    fn peer(byte: u8) -> nectarlink_protocol::DeviceId {
+        nectarlink_protocol::DeviceId([byte; 32])
+    }
+
+    #[test]
+    fn each_peer_sees_its_own_install_id_the_same_every_time() {
+        let secret = install_id_from("9774d56d682e549c").unwrap();
+        let key = InstallKey::from_secret(&secret).unwrap();
+        let (pc, other_pc) = (peer(1), peer(2));
+        let for_pc = key.id_for(&pc);
+        assert!(nectarlink_protocol::messages::is_valid_install_id(&for_pc));
+        // The same PC sees the same value, also after a reinstall here (same secret).
+        assert_eq!(for_pc, InstallKey::from_secret(&secret).unwrap().id_for(&pc));
+        // Another PC sees another one, and neither is the secret.
+        assert_ne!(for_pc, key.id_for(&other_pc));
+        assert_ne!(for_pc, secret);
+        assert_ne!(key.id_for(&other_pc), secret);
+        // Another device paired with the same PC: another value.
+        let elsewhere = InstallKey::from_secret(&install_id_from("9774d56d682e549d").unwrap()).unwrap();
+        assert_ne!(for_pc, elsewhere.id_for(&pc));
+        assert!(InstallKey::from_secret(" ").is_none());
+    }
+
+    #[test]
+    fn the_secret_is_taken_out_of_what_is_sent_and_never_shown() {
+        let secret = install_id_from("9774d56d682e549c").unwrap();
+        let device = nectarlink_protocol::messages::DeviceInfo {
+            name: "Pixel".into(),
+            kind: nectarlink_protocol::messages::DeviceKind::Phone,
+            os: "android".into(),
+            os_ver: "16".into(),
+            model: None,
+            accent: None,
+            screen: None,
+            install_id: Some(secret.clone()),
+        };
+        let (sent, key) = split_install_secret(device.clone());
+        assert_eq!(sent.install_id, None);
+        assert_eq!(sent.name, device.name);
+        let key = key.unwrap();
+        assert!(!format!("{key:?}").contains(&secret));
+        assert_eq!(key.id_for(&peer(1)), InstallKey::from_secret(&secret).unwrap().id_for(&peer(1)));
+        // A platform without one: no key, nothing sent.
+        let (sent, key) =
+            split_install_secret(nectarlink_protocol::messages::DeviceInfo { install_id: None, ..device });
+        assert_eq!(sent.install_id, None);
+        assert!(key.is_none());
     }
 
     #[cfg(target_os = "macos")]

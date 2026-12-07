@@ -39,7 +39,7 @@ Configured in `core/nectarlink-core/src/store.rs` with `PRAGMA journal_mode = WA
 
 ### Schema Migrations (`Store::migrate`)
 
-`Store::open` inspects `PRAGMA user_version` inside a transaction and applies incremental migrations (`v1` → … → `v8`) non-destructively using `CREATE TABLE IF NOT EXISTS` and column checks before setting `PRAGMA user_version = 8`. Version 8 added `peers.install_id`: a salted hash of the other device's Android ID or Windows machine GUID, used only to replace the old entry when the same device is paired again (`cleanup_peers` merges by install ID and device kind, never by name).
+`Store::open` inspects `PRAGMA user_version` inside a transaction and applies incremental migrations (`v1` → … → `v8`) non-destructively using `CREATE TABLE IF NOT EXISTS` and column checks before setting `PRAGMA user_version = 8`. Version 8 added `peers.install_id`: the install ID the other device gave this one (from 0.1.7 made for this device alone, from a secret it keeps; before that, one salted hash of its Android ID or Windows machine GUID for every peer; protocol §9.6), used only to replace the old entry when the same device is paired again (`cleanup_peers` merges by install ID and device kind, never by name).
 
 ## Unified Conversations (`chat_threads` & `chat_messages`)
 

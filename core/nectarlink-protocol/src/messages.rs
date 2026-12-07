@@ -466,7 +466,11 @@ pub struct DeviceInfo {
     pub screen: Option<ScreenShape>,
     /// Identifies the physical device across app reinstalls (a new identity key each
     /// time), so a re-paired device replaces its old entry instead of appearing twice.
-    /// A salted hash, never the raw platform ID; see `install_id_from`.
+    /// From 0.1.7 a device gives each peer its own one, and only in [`PairConfirmed`]
+    /// (or a QR host's `pair.accept`), once the pairing is confirmed; it sends none
+    /// here otherwise. 0.1.6 and older send one value to every peer here, which is
+    /// still read. In the app's own description it's the install's secret, which the
+    /// core never sends (`install_id_from`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub install_id: Option<String>,
 }
@@ -690,6 +694,26 @@ pub struct PairNonce {
 pub struct PairReveal {
     #[serde(rename = "nA", with = "serde_bytes")]
     pub n_a: Vec<u8>,
+}
+
+/// The body of `pair.done` and of the host's last `pair.confirm` (protocol §9.6):
+/// what a device tells the other only once the pairing is confirmed. 0.1.6 and
+/// older send both empty and ignore what's in them.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairConfirmed {
+    /// The sender's install ID as this receiver sees it (see [`DeviceInfo::install_id`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub install_id: Option<String>,
+}
+
+impl PairConfirmed {
+    /// What a peer said once confirmed, read leniently: a body that isn't one (or
+    /// none, from 0.1.6 and older) says nothing, and a malformed ID is dropped.
+    pub fn from_envelope(env: &crate::Envelope) -> Self {
+        let mut confirmed: Self = env.body().unwrap_or_default();
+        confirmed.install_id = confirmed.install_id.filter(|id| is_valid_install_id(id));
+        confirmed
+    }
 }
 
 // ---- Notifications (docs/protocol/notifications.md) ----
@@ -7020,6 +7044,29 @@ name"
     }
 
     #[test]
+    fn what_is_said_once_a_pairing_is_confirmed_is_read_leniently() {
+        let id = "0123456789abcdef0123456789abcdef";
+        let sent = PairConfirmed { install_id: Some(id.into()) };
+        let env = Envelope::from_cbor(&Envelope::new(types::PAIR_DONE, &sent).unwrap().to_cbor()).unwrap();
+        assert_eq!(PairConfirmed::from_envelope(&env), sent);
+        // 0.1.6 and older send these empty.
+        for t in [types::PAIR_DONE, types::PAIR_CONFIRM] {
+            let empty = Envelope::from_cbor(&Envelope::empty(t).to_cbor()).unwrap();
+            assert_eq!(PairConfirmed::from_envelope(&empty), PairConfirmed::default());
+        }
+        // A malformed ID, or a body that isn't one, says nothing.
+        let bad =
+            Envelope::new(types::PAIR_DONE, &PairConfirmed { install_id: Some("NOT-HEX".into()) }).unwrap();
+        assert_eq!(PairConfirmed::from_envelope(&bad), PairConfirmed::default());
+        let odd = Envelope::new(types::PAIR_DONE, &vec![1u8, 2, 3]).unwrap();
+        assert_eq!(PairConfirmed::from_envelope(&odd), PairConfirmed::default());
+        // Nothing to say: nothing on the wire but the type, as before.
+        let quiet = Envelope::new(types::PAIR_CONFIRM, &PairConfirmed::default()).unwrap();
+        let legacy_reader: Empty = Envelope::from_cbor(&quiet.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(legacy_reader, Empty {});
+    }
+
+    #[test]
     fn screen_shape_and_battery_full_in_round_trip_and_sanitize() {
         let screen = ScreenShape {
             v: 1,
@@ -9149,7 +9196,15 @@ name"
 
             match i % 6 {
                 0 => try_decode!(Hello, HelloUpdate, DeviceInfo, ScreenShape, Ping, Battery, Ring, ErrorBody),
-                1 => try_decode!(StreamHeader, PairRequest, PairAccept, PairCommit, PairNonce, PairReveal),
+                1 => try_decode!(
+                    StreamHeader,
+                    PairRequest,
+                    PairAccept,
+                    PairCommit,
+                    PairNonce,
+                    PairReveal,
+                    PairConfirmed
+                ),
                 2 => try_decode!(
                     Notification,
                     NotificationLive,

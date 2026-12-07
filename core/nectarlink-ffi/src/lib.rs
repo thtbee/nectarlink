@@ -72,7 +72,10 @@ pub struct DeviceInfo {
     pub accent: Option<u32>,
     #[uniffi(default = None)]
     pub screen: Option<ScreenShape>,
-    /// Identifies the device across reinstalls; see [`install_id_from`].
+    /// For this device: the install's secret from [`install_id_from`], which the core
+    /// never sends (each peer gets its own install ID from it once paired). For a
+    /// peer: the install ID it gave this device, so a re-paired one replaces its old
+    /// entry.
     #[uniffi(default = None)]
     pub install_id: Option<String>,
 }
@@ -6336,8 +6339,10 @@ pub fn theme_scheme_from_seed(seed_rgb: u32) -> FfiThemeScheme {
     core::scheme_from_seed_rgb(seed_rgb).into()
 }
 
-/// The install ID for a platform ID that survives reinstalls (Android's `ANDROID_ID`):
-/// a salted hash, so the raw ID never leaves the device. `None` for an empty input.
+/// This install's secret for a platform ID that survives reinstalls (Android's
+/// `ANDROID_ID`): a salted hash, for [`DeviceInfo::install_id`]. Neither it nor the raw
+/// ID ever leaves the device; each peer gets its own install ID made from it, once a
+/// pairing is confirmed. `None` for an empty input.
 #[uniffi::export]
 pub fn install_id_from(platform_id: String) -> Option<String> {
     core::install_id_from(&platform_id)
