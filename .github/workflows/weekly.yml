@@ -10,6 +10,8 @@ on:
   schedule:
     - cron: "17 4 * * 1"  # Mondays, 04:17 UTC
   workflow_dispatch:
+  push:
+    branches: [refactor/ci-safety]
 
 permissions:
   contents: read
