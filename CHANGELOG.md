@@ -564,6 +564,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **A call moved to the PC comes back to the phone at once when the connection drops.** Before,
+  the call stayed silent for about 15 seconds, until the connection timed out, with the phone's
+  call volume turned down meanwhile. Now the phone takes the call back as soon as it sees the PC
+  is gone, or after 3 seconds without the PC's microphone.
 - **A narrow Now playing never cuts off its Phone / PC switch.** With every button showing in its
   header, the switch was cut off under them. When it gets tight, **Play on phone** and the artwork
   colours button now step aside first. Thanks to [@liqianlong441](https://github.com/liqianlong441)

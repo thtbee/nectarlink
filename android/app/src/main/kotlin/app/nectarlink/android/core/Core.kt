@@ -1179,6 +1179,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         app.nectarlink.android.notifications.TaskNotifications.cancelRunning(context, event.id)
                     }
                     pcSpeakerPlayer.stopForPc(event.id)
+                    // A call heard on that PC is back on the phone now, not after QUIC gives up.
+                    CallAudioService.linkLost(event.id)
                     if (_pcMirrorConfig.value?.pcId == event.id) {
                         _pcMirrorConfig.value = null
                     }
