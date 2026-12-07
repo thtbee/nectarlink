@@ -127,8 +127,8 @@ impl EventLog {
 
     fn after(&self, since: u64, limit: usize, keep: &impl Fn(&Event) -> bool) -> (Vec<Event>, bool) {
         let inner = lock(&self.inner);
-        let oldest = inner.events.front().map(|e| e.seq).unwrap_or(inner.next + 1);
-        let missed = since > 0 && since + 1 < oldest;
+        let oldest = inner.events.front().map(|e| e.seq).unwrap_or(inner.next.saturating_add(1));
+        let missed = since > 0 && since < oldest.saturating_sub(1);
         let found = inner.events.iter().filter(|e| e.seq > since && keep(e)).take(limit).cloned().collect();
         (found, missed)
     }

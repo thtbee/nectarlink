@@ -571,6 +571,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Agent `transfer.control`, `transfer.accept`, `timeline.list`, and `events.wait` now enforce
+  device permissions and cursor bounds.** Agents restricted to specific devices or with Clipboard,
+  Files, or Messages toggled off can no longer pause/cancel/accept transfers or search chat and
+  clipboard details for disallowed devices, and passing `since = u64::MAX` to `events.wait` no
+  longer overflows.
 - **A narrow Now playing never cuts off its Phone / PC switch.** With every button showing in its
   header, the switch was cut off under them. When it gets tight, **Play on phone** and the artwork
   colours button now step aside first. Thanks to [@liqianlong441](https://github.com/liqianlong441)
