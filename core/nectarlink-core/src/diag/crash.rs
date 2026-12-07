@@ -193,8 +193,16 @@ fn panic_record(
     let location = location.map(normalize_location).unwrap_or_else(|| "<unknown>".to_owned());
     // Without the line, so a moved line is still the same bug.
     let place = location.split(':').next().unwrap_or("");
+    let sig = signature(&["panic", place, &message]);
+    // An OS error's number and kind say which failure it was (#1188); they're
+    // numbers and a fixed word, never anything of the user's. Not part of the
+    // signature, so one bug stays one issue whatever error set it off.
+    let message = match formatted.filter(|_| fixed.is_none()).and_then(os_error) {
+        Some(os) => format!("{message} ({os})"),
+        None => message,
+    };
     CrashRecord {
-        sig: signature(&["panic", place, &message]),
+        sig,
         kind: "panic".to_owned(),
         location,
         message,
@@ -206,6 +214,30 @@ fn panic_record(
         build: None,
         memory: None,
     }
+}
+
+/// The OS error in a formatted panic message, as "os error 10055, Uncategorized":
+/// from an `io::Error` printed with `{:?}` (`Os { code: 10055, kind: Uncategorized, … }`)
+/// or `{}` (`… (os error 10055)`). Only the digits and the kind's ASCII letters are
+/// kept, never the message beside them.
+fn os_error(text: &str) -> Option<String> {
+    fn digits(s: &str) -> Option<&str> {
+        let s = s.trim_start_matches('-');
+        let end = s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len());
+        (end > 0 && end <= 12).then(|| &s[..end])
+    }
+    let code = text
+        .find("Os { code: ")
+        .and_then(|i| digits(&text[i + "Os { code: ".len()..]))
+        .or_else(|| text.rfind("(os error ").and_then(|i| digits(&text[i + "(os error ".len()..])))?;
+    let kind = text.find(", kind: ").map(|i| &text[i + ", kind: ".len()..]).and_then(|rest| {
+        let end = rest.find(|c: char| !c.is_ascii_alphabetic()).unwrap_or(rest.len());
+        (1..=40).contains(&end).then(|| &rest[..end])
+    });
+    Some(match kind {
+        Some(kind) => format!("os error {code}, {kind}"),
+        None => format!("os error {code}"),
+    })
 }
 
 /// The whole of cxx's "panic in ffi function `label`, aborting.", the
@@ -460,6 +492,34 @@ mod tests {
         assert!(!r.message.contains("0712"));
         let bare = panic_record(None, None, Some("Mum said hi"), None, "0.1.6", 1);
         assert_eq!(bare.message, "<details hidden>");
+    }
+
+    #[test]
+    fn an_os_error_keeps_its_number_and_kind_only() {
+        let debug = r#"unexpected error when polling the I/O driver: Os { code: 10055, kind: Uncategorized, message: "An operation on a socket could not be performed because C:\Users\Mum" }"#;
+        let r = panic_record(Some("tokio/src/runtime/io/driver.rs:9:5"), None, Some(debug), None, "0.1.7", 1);
+        assert_eq!(
+            r.message,
+            "unexpected error when polling the I/O driver: <details hidden> (os error 10055, Uncategorized)"
+        );
+        assert!(!r.message.contains("Mum"));
+        let plain =
+            panic_record(None, None, Some("bind failed: Access is denied. (os error 5)"), None, "0.1.7", 1);
+        assert_eq!(plain.message, "bind failed: <details hidden> (os error 5)");
+        // The same bug with another error code is still one signature.
+        let other = panic_record(
+            Some("tokio/src/runtime/io/driver.rs:9:5"),
+            None,
+            Some(
+                "unexpected error when polling the I/O driver: Os { code: 10022, kind: InvalidInput, message: \"x\" }",
+            ),
+            None,
+            "0.1.7",
+            1,
+        );
+        assert_eq!(other.sig, r.sig);
+        assert_eq!(os_error("no error here"), None);
+        assert_eq!(os_error("Os { code: 12345678901234567890, kind: X }"), None, "too long to be a code");
     }
 
     #[test]
