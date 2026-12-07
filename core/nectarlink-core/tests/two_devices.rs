@@ -10749,6 +10749,15 @@ async fn play_on_phone_offers_a_video_file_the_phone_reads_in_ranges() {
             .unwrap();
     assert!(past.is_empty());
 
+    // Turning media off revokes the open file offer permanently (re-enabling
+    // media does not revive the old offer without offering again).
+    pc.node.set_device_toggle(phone_id, "media", false).unwrap();
+    let revoked = phone.node.watch_file_read(pc_id, 0, 10).await;
+    assert!(matches!(revoked, Err(Error::Denied)), "{revoked:?}");
+    pc.node.set_device_toggle(phone_id, "media", true).unwrap();
+    let still_revoked = phone.node.watch_file_read(pc_id, 0, 10).await;
+    assert!(matches!(still_revoked, Err(Error::Denied)), "{still_revoked:?}");
+
     // A streamed offer replaces it: the file can't be read any more.
     with_timeout("offer a stream", pc.node.offer_watch(phone_id, "Chrome".into(), None)).await.unwrap();
     let after = phone.node.watch_file_read(pc_id, 0, 10).await;
@@ -10814,7 +10823,16 @@ async fn play_on_phone_lets_the_phone_watch_only_what_the_pc_offered() {
     let denied = phone.node.mirror_start(pc_id, screen).await;
     assert!(matches!(denied, Err(Error::Denied)), "{denied:?}");
 
-    // With media off for the phone, the PC can't offer.
+    // With media off for the phone, the PC can't offer, and previously offered
+    // watches can no longer start or open a stream (even if media is turned back on).
+    pc.node.set_device_toggle(phone_id, "media", false).unwrap();
+    let watch_revoked = phone.node.mirror_start(pc_id, watch("Chrome")).await;
+    assert!(matches!(watch_revoked, Err(Error::Denied)), "{watch_revoked:?}");
+    let open_revoked = pc.node.mirror_open(phone_id).await;
+    assert!(matches!(open_revoked, Err(Error::Denied)), "{open_revoked:?}");
+    pc.node.set_device_toggle(phone_id, "media", true).unwrap();
+    let watch_still_revoked = phone.node.mirror_start(pc_id, watch("Chrome")).await;
+    assert!(matches!(watch_still_revoked, Err(Error::Denied)), "{watch_still_revoked:?}");
     pc.node.set_device_toggle(phone_id, "media", false).unwrap();
     let off = pc.node.offer_watch(phone_id, "Chrome".into(), None).await;
     assert!(matches!(off, Err(Error::Denied)), "{off:?}");
