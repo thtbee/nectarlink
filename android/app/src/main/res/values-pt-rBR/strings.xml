@@ -24,7 +24,7 @@
     <string name="pair_failed_rejected">Os códigos não conferiram, então nada foi pareado.</string>
     <string name="pair_failed_declined">Um dos dispositivos recusou o pareamento.</string>
     <string name="pair_failed_expired">O código expirou. Gere outro no PC.</string>
-    <string name="pair_failed_unreachable">Não foi possível acessar o PC. Confira se os dois estão na mesma rede.</string>
+    <string name="pair_failed_unreachable">Não foi possível acessar o PC. Confira se os dois estão na mesma rede. Se o PC nunca mostrar este celular, abra o Diagnóstico de conexão no NectarLink do PC.</string>
     <string name="pair_failed_not_pairing">O outro dispositivo não está pronto para parear. Abra a tela de pareamento dele e tente de novo.</string>
     <string name="pair_failed_other">Esse não é um código de pareamento do NectarLink ou algo deu errado.</string>
     <string name="your_pc">seu PC</string>
@@ -938,6 +938,7 @@
 
     <!-- Send queue -->
     <string name="send_queue_title_count">Aguardando para enviar · %1$d</string>
+    <string name="send_queue_resend">Reenviar</string>
     <string name="send_queue_cancel_all">Cancelar tudo</string>
     <string name="send_queue_clear">Limpar</string>
     <string name="send_queue_waiting_for">Aguardando %1$s</string>

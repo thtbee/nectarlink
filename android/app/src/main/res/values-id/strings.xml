@@ -1293,7 +1293,7 @@
     <string name="pair_failed_rejected">Kode tidak cocok, jadi tidak ada perangkat yang dipasangkan.</string>
     <string name="pair_failed_declined">Pemasangan ditolak di salah satu perangkat.</string>
     <string name="pair_failed_expired">Kode sudah kedaluwarsa. Tampilkan kode baru di PC Anda.</string>
-    <string name="pair_failed_unreachable">Tidak dapat menjangkau PC. Pastikan keduanya berada di jaringan yang sama.</string>
+    <string name="pair_failed_unreachable">Tidak dapat menjangkau PC. Pastikan keduanya berada di jaringan yang sama. Jika PC tidak pernah menampilkan ponsel ini, buka Connection Doctor di NectarLink pada PC.</string>
     <string name="pair_failed_not_pairing">Perangkat lain belum siap dipasangkan. Buka layar pemasangannya, lalu coba lagi.</string>
     <string name="pair_failed_other">Ini bukan kode pemasangan NectarLink, atau terjadi kesalahan.</string>
     <string name="your_pc">PC Anda</string>
@@ -1673,6 +1673,7 @@
 
     <!-- Send queue -->
     <string name="send_queue_title_count">Menunggu dikirim · %1$d</string>
+    <string name="send_queue_resend">Kirim ulang</string>
     <string name="send_queue_cancel_all">Batalkan semua</string>
     <string name="send_queue_clear">Bersihkan</string>
     <string name="send_queue_waiting_for">Menunggu %1$s</string>

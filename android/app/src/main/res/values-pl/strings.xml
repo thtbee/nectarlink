@@ -24,7 +24,7 @@
     <string name="pair_failed_rejected">Kody się nie zgadzały, więc urządzenia nie zostały sparowane.</string>
     <string name="pair_failed_declined">Parowanie zostało odrzucone na jednym z urządzeń.</string>
     <string name="pair_failed_expired">Kod wygasł. Wyświetl nowy kod na komputerze.</string>
-    <string name="pair_failed_unreachable">Nie udało się połączyć z komputerem. Upewnij się, że oba urządzenia są w tej samej sieci.</string>
+    <string name="pair_failed_unreachable">Nie udało się połączyć z komputerem. Upewnij się, że oba urządzenia są w tej samej sieci. Jeśli komputer nigdy nie pokazuje tego telefonu, otwórz Diagnostykę połączenia w NectarLink na komputerze.</string>
     <string name="pair_failed_not_pairing">Drugie urządzenie nie jest gotowe do parowania. Otwórz na nim ekran parowania i spróbuj ponownie.</string>
     <string name="pair_failed_other">To nie jest kod parowania NectarLink lub wystąpił błąd.</string>
     <string name="your_pc">Twój komputer</string>
@@ -951,6 +951,7 @@
 
     <!-- Send queue -->
     <string name="send_queue_title_count">Oczekujące na wysłanie · %1$d</string>
+    <string name="send_queue_resend">Wyślij ponownie</string>
     <string name="send_queue_cancel_all">Anuluj wszystko</string>
     <string name="send_queue_clear">Wyczyść</string>
     <string name="send_queue_waiting_for">Oczekiwanie na %1$s</string>

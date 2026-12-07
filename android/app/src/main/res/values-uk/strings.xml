@@ -24,7 +24,7 @@
     <string name="pair_failed_rejected">Коди не збіглися, тому нічого не спарено.</string>
     <string name="pair_failed_declined">Спарювання відхилено на одному з пристроїв.</string>
     <string name="pair_failed_expired">Термін дії коду минув. Покажіть новий на ПК.</string>
-    <string name="pair_failed_unreachable">Не вдалося зв\'язатися з ПК. Переконайтеся, що обидва пристрої в одній мережі.</string>
+    <string name="pair_failed_unreachable">Не вдалося зв\'язатися з ПК. Переконайтеся, що обидва пристрої в одній мережі. Якщо ПК так і не показує цей телефон, відкрийте «Діагностику з\'єднання» в NectarLink на ПК.</string>
     <string name="pair_failed_not_pairing">Інший пристрій не готовий до спарювання. Відкрийте на ньому екран спарювання й спробуйте ще раз.</string>
     <string name="pair_failed_other">Це не код спарювання NectarLink, або щось пішло не так.</string>
     <string name="your_pc">ваш ПК</string>
@@ -951,6 +951,7 @@
 
     <!-- Send queue -->
     <string name="send_queue_title_count">Очікує надсилання · %1$d</string>
+    <string name="send_queue_resend">Надіслати знову</string>
     <string name="send_queue_cancel_all">Скасувати все</string>
     <string name="send_queue_clear">Очистити</string>
     <string name="send_queue_waiting_for">Чекаємо на %1$s</string>

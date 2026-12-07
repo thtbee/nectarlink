@@ -29,7 +29,7 @@
     <string name="pair_failed_rejected">코드가 일치하지 않아 페어링되지 않았습니다.</string>
     <string name="pair_failed_declined">기기 중 하나에서 페어링을 거부했습니다.</string>
     <string name="pair_failed_expired">코드가 만료되었습니다. PC에서 새 코드를 표시하세요.</string>
-    <string name="pair_failed_unreachable">PC에 연결할 수 없습니다. 두 기기가 같은 네트워크에 있는지 확인하세요.</string>
+    <string name="pair_failed_unreachable">PC에 연결할 수 없습니다. 두 기기가 같은 네트워크에 있는지 확인하세요. PC에 이 휴대폰이 나타나지 않으면 PC의 NectarLink에서 연결 진단을 여세요.</string>
     <string name="pair_failed_not_pairing">상대 기기가 페어링할 준비가 되지 않았습니다. 해당 기기의 페어링 화면을 연 다음 다시 시도하세요.</string>
     <string name="pair_failed_other">NectarLink 페어링 코드가 아니거나 문제가 발생했습니다.</string>
     <string name="your_pc">내 PC</string>
@@ -935,6 +935,7 @@
 
     <!-- Send queue -->
     <string name="send_queue_title_count">전송 대기 중 · %1$d</string>
+    <string name="send_queue_resend">다시 보내기</string>
     <string name="send_queue_cancel_all">모두 취소</string>
     <string name="send_queue_clear">지우기</string>
     <string name="send_queue_waiting_for">%1$s 대기 중</string>
