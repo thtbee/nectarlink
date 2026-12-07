@@ -299,10 +299,9 @@ mod imp {
                 {
                     return wayland.replace_with(options);
                 }
-                // A stale selection must not take over another phone's active capture.
-                if options.display.is_some() && guard.as_ref().is_some_and(|s| s.peer != peer) {
-                    return Err("start Wayland screen sharing before selecting a monitor".into());
-                }
+                // Monitor IDs last for one grant, so one this phone names now is
+                // from an earlier sharing: start on the default monitor, as a phone
+                // asking for none would, also when it takes over from another phone.
                 options.display = None;
             }
             if let Some(previous) = guard.as_ref() {
