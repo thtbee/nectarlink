@@ -583,7 +583,9 @@ class PhoneStorage(
         }
         val treeUri = srcFolder.uri
         val docId = resolveSafDocId(treeUri, srcSub)
-        if (sameSafPath(srcSub, dstSub)) return
+        // Only the very same path is nothing to do: one that differs only in
+        // case is a rename (Photo.jpg to photo.jpg), as on all-files storage.
+        if (srcSub == dstSub) return
         if (safPathWithin(dstSub, srcSub)) {
             throw StorageFailure.Invalid("cannot move a folder into itself")
         }
@@ -818,10 +820,6 @@ class PhoneStorage(
         /** How shared storage compares names: case and accent encoding aside. */
         internal fun nameKey(name: String): String =
             Normalizer.normalize(name.lowercase(Locale.ROOT), Normalizer.Form.NFC)
-
-        /** Whether two SAF logical paths name the same place, as shared storage compares names. */
-        internal fun sameSafPath(first: List<String>, second: List<String>): Boolean =
-            first.size == second.size && first.zip(second).all { (a, b) -> nameKey(a) == nameKey(b) }
 
         /** Whether [child] is strictly inside [parent], as shared storage compares names. */
         internal fun safPathWithin(child: List<String>, parent: List<String>): Boolean =
