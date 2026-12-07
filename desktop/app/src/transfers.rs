@@ -145,8 +145,8 @@ pub fn clear_finished_queue(device: Option<DeviceId>) {
     }
 }
 
-/// Serializes the current `send_queue` into `(json, waiting_count, total_count, has_failed_or_expired)`.
-pub fn send_queue_snapshot() -> (String, i32, i32, bool) {
+/// Serializes the current `send_queue` into `(json, waiting_count, has_failed_or_expired)`.
+pub fn send_queue_snapshot() -> (String, i32, bool) {
     use nectarlink_core::{QueueKind, QueueStatus};
 
     core_host::host().hub.read(|s| {
@@ -218,9 +218,8 @@ pub fn send_queue_snapshot() -> (String, i32, i32, bool) {
             }));
         }
 
-        let total_count = i32::try_from(s.send_queue.len()).unwrap_or(i32::MAX);
         let json = serde_json::Value::Array(arr).to_string();
-        (json, waiting_count, total_count, has_failed_or_expired)
+        (json, waiting_count, has_failed_or_expired)
     })
 }
 

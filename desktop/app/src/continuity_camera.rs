@@ -36,7 +36,6 @@ struct ActiveRequest {
 struct PendingPastePrompt {
     title: String,
     body: String,
-    target_name: String,
 }
 
 #[derive(Debug, Default)]
@@ -51,12 +50,10 @@ static STATE: Mutex<ContinuityState> = Mutex::new(ContinuityState { active: None
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ContinuityView {
     pub busy: bool,
-    pub mode: String,
     pub status: String,
     pub paste_prompt_visible: bool,
     pub paste_prompt_title: String,
     pub paste_prompt_body: String,
-    pub paste_target_name: String,
 }
 
 /// Pure decision for what to do after placing a captured image on the clipboard.
@@ -67,7 +64,7 @@ enum DeliveryDecision {
     /// A target window was remembered when the request started, but is no longer
     /// alive/visible when the capture arrived. Do not blindly paste elsewhere;
     /// ask the user in NectarLink.
-    PromptMissingTarget { title: String, body: String, target_name: String },
+    PromptMissingTarget { title: String, body: String },
     /// No external target window was remembered when the request started.
     ClipboardOnly { toast: String },
 }
@@ -119,7 +116,7 @@ fn decide_delivery_action(
                 ),
             )
         };
-        return DeliveryDecision::PromptMissingTarget { title, body, target_name };
+        return DeliveryDecision::PromptMissingTarget { title, body };
     }
     let toast = if scan {
         tr!("ContinuityCamera", "Scanned document from %1 copied to clipboard", device_name)
@@ -142,9 +139,8 @@ fn notify_continuity() {
 /// Returns a snapshot of the current Continuity Camera UI state.
 pub fn view() -> ContinuityView {
     let guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
-    let (busy, mode, status) = match &guard.active {
+    let (busy, status) = match &guard.active {
         Some(active) if !active.queued_offline => {
-            let mode_str = active.mode.as_str().to_owned();
             let status_str = match active.mode {
                 CameraCaptureMode::Photo => {
                     tr!("ContinuityCamera", "Take a photo on %1…", active.device_name)
@@ -153,25 +149,16 @@ pub fn view() -> ContinuityView {
                     tr!("ContinuityCamera", "Scan a document on %1…", active.device_name)
                 }
             };
-            (true, mode_str, status_str)
+            (true, status_str)
         }
-        _ => (false, String::new(), String::new()),
+        _ => (false, String::new()),
     };
-    let (paste_prompt_visible, paste_prompt_title, paste_prompt_body, paste_target_name) =
-        if let Some(prompt) = &guard.prompt {
-            (true, prompt.title.clone(), prompt.body.clone(), prompt.target_name.clone())
-        } else {
-            (false, String::new(), String::new(), String::new())
-        };
-    ContinuityView {
-        busy,
-        mode,
-        status,
-        paste_prompt_visible,
-        paste_prompt_title,
-        paste_prompt_body,
-        paste_target_name,
-    }
+    let (paste_prompt_visible, paste_prompt_title, paste_prompt_body) = if let Some(prompt) = &guard.prompt {
+        (true, prompt.title.clone(), prompt.body.clone())
+    } else {
+        (false, String::new(), String::new())
+    };
+    ContinuityView { busy, status, paste_prompt_visible, paste_prompt_title, paste_prompt_body }
 }
 
 /// Starts a Continuity Camera capture (`"photo"` or `"scan"`) on the active
@@ -410,10 +397,10 @@ pub fn on_event(event: &NodeEvent) {
                     crate::bridge::app::show_message(toast);
                     spawn_focus_and_paste(hwnd);
                 }
-                DeliveryDecision::PromptMissingTarget { title, body, target_name } => {
+                DeliveryDecision::PromptMissingTarget { title, body } => {
                     {
                         let mut guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
-                        guard.prompt = Some(PendingPastePrompt { title, body, target_name });
+                        guard.prompt = Some(PendingPastePrompt { title, body });
                     }
                     notify_continuity();
                     crate::bridge::app::request_activation();
@@ -499,9 +486,8 @@ mod tests {
             false,
         );
         match decision {
-            DeliveryDecision::PromptMissingTarget { title, body, target_name } => {
+            DeliveryDecision::PromptMissingTarget { title, body } => {
                 assert_eq!(title, "Scanned document ready on clipboard");
-                assert_eq!(target_name, "Notes - Notion");
                 assert!(body.contains("Notes - Notion"));
                 assert!(body.contains("no longer open"));
             }

@@ -130,8 +130,6 @@ pub mod qobject {
         #[qproperty(QString, wake_adapter)]
         /// `"enabled"`, `"disabled"`, `"unknown"`, or `"none"`.
         #[qproperty(QString, wake_state)]
-        /// True when `wake_adapter` is wired Ethernet, false for Wi-Fi or none.
-        #[qproperty(bool, wake_wired)]
         /// Running under the Niri compositor, where an idle Island still takes clicks.
         #[qproperty(bool, on_niri)]
         /// Running on Wayland with wlr-layer-shell support compiled in, plugin
@@ -164,11 +162,9 @@ pub mod qobject {
         /// Continuity Camera state (in-flight request and fallback paste prompt).
         #[qproperty(bool, continuity_camera_busy)]
         #[qproperty(QString, continuity_camera_status)]
-        #[qproperty(QString, continuity_camera_mode)]
         #[qproperty(bool, continuity_paste_prompt_visible)]
         #[qproperty(QString, continuity_paste_prompt_title)]
         #[qproperty(QString, continuity_paste_prompt_body)]
-        #[qproperty(QString, continuity_paste_target_name)]
         /// Command Palette state and latest open latency measurement.
         #[qproperty(bool, command_palette_open)]
         #[qproperty(QString, command_palette_results)]
@@ -195,10 +191,6 @@ pub mod qobject {
         #[qproperty(bool, edge_drop_open_on_device)]
         #[qproperty(i32, edge_drop_file_count)]
         #[qproperty(QString, edge_drop_phone_name)]
-        /// Pre-encoded QR code path and module size for the Android release APK link.
-        #[qproperty(QString, apk_qr_path)]
-        #[qproperty(i32, apk_qr_size)]
-        #[qproperty(QString, apk_qr_svg)]
         /// In-app Features Guide reader sheet state and markdown/plain text body.
         #[qproperty(bool, guide_doc_open)]
         #[qproperty(QString, guide_doc_title)]
@@ -288,9 +280,6 @@ pub mod qobject {
         #[qinvokable]
         fn set_menu_bar_panel_shown(self: &AppController, shown: bool);
 
-        /// Toggles the slide-out Shelf panel at the screen edge without stealing focus.
-        #[qinvokable]
-        fn toggle_shelf(self: Pin<&mut AppController>);
         /// Hides the Shelf panel and releases its cached items.
         #[qinvokable]
         fn close_shelf(self: Pin<&mut AppController>);
@@ -769,7 +758,6 @@ pub struct AppControllerRust {
     laser_y: f32,
     wake_adapter: QString,
     wake_state: QString,
-    wake_wired: bool,
     on_niri: bool,
     layer_shell_supported: bool,
     current_page: QString,
@@ -784,11 +772,9 @@ pub struct AppControllerRust {
     device_badges: QString,
     continuity_camera_busy: bool,
     continuity_camera_status: QString,
-    continuity_camera_mode: QString,
     continuity_paste_prompt_visible: bool,
     continuity_paste_prompt_title: QString,
     continuity_paste_prompt_body: QString,
-    continuity_paste_target_name: QString,
     command_palette_open: bool,
     command_palette_results: QString,
     command_palette_open_ms: f64,
@@ -814,9 +800,6 @@ pub struct AppControllerRust {
     edge_drop_open_on_device: bool,
     edge_drop_file_count: i32,
     edge_drop_phone_name: QString,
-    apk_qr_path: QString,
-    apk_qr_size: i32,
-    apk_qr_svg: QString,
     guide_doc_open: bool,
     guide_doc_title: QString,
     guide_doc_body: QString,
@@ -1315,16 +1298,6 @@ impl cxx_qt::Initialize for qobject::AppController {
         self.as_mut().set_data_retention_summary(QString::default());
         self.as_mut().set_localsend_peers_json(QString::from("[]"));
         self.as_mut().set_shelf_items(QString::default());
-        if let Ok(qr) = crate::qr::encode("https://github.com/thtbee/nectarlink/releases/latest") {
-            let svg = format!(
-                "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {size} {size}\" shape-rendering=\"crispEdges\"><rect width=\"{size}\" height=\"{size}\" fill=\"white\"/><path d=\"{path}\" fill=\"black\"/></svg>",
-                size = qr.size,
-                path = qr.path
-            );
-            self.as_mut().set_apk_qr_path(QString::from(&qr.path));
-            self.as_mut().set_apk_qr_size(qr.size as i32);
-            self.as_mut().set_apk_qr_svg(QString::from(&svg));
-        }
         let initial_phone_colors = core_host::host().hub.read(|s| phone_colors_json(&s.devices));
         self.as_mut().set_phone_colors(QString::from(&initial_phone_colors));
         self.as_mut().refresh_appearance();
@@ -2174,7 +2147,6 @@ impl qobject::AppController {
             laser,
             wake_adapter,
             wake_state,
-            wake_wired,
             waiting_count,
         ) = hub.read(|s| {
             let ringing =
@@ -2203,7 +2175,6 @@ impl qobject::AppController {
             let battery = tray_battery(&connected);
             let wake_adapter = s.wake.primary().map(|a| a.label.clone()).unwrap_or_default();
             let wake_state = s.wake.state_str();
-            let wake_wired = s.wake.primary().is_some_and(|a| a.wired);
             let phone_colors = phone_colors_json(&s.devices);
             let waiting_count = waiting_in_queue(s);
             (
@@ -2224,7 +2195,6 @@ impl qobject::AppController {
                 s.laser,
                 wake_adapter,
                 wake_state,
-                wake_wired,
                 waiting_count,
             )
         });
@@ -2286,7 +2256,6 @@ impl qobject::AppController {
         }
         self.as_mut().set_wake_adapter(QString::from(&wake_adapter));
         self.as_mut().set_wake_state(QString::from(wake_state));
-        self.as_mut().set_wake_wired(wake_wired);
         // Truncation is fine: QML only compares revisions for equality.
         self.as_mut().set_caps_revision(caps_version as i32);
         self.as_mut().set_phone_toggles_revision(toggles_version as i32);
@@ -2332,12 +2301,10 @@ impl qobject::AppController {
     fn refresh_continuity(mut self: Pin<&mut Self>) {
         let view = crate::continuity_camera::view();
         self.as_mut().set_continuity_camera_busy(view.busy);
-        self.as_mut().set_continuity_camera_mode(QString::from(&view.mode));
         self.as_mut().set_continuity_camera_status(QString::from(&view.status));
         self.as_mut().set_continuity_paste_prompt_visible(view.paste_prompt_visible);
         self.as_mut().set_continuity_paste_prompt_title(QString::from(&view.paste_prompt_title));
         self.as_mut().set_continuity_paste_prompt_body(QString::from(&view.paste_prompt_body));
-        self.as_mut().set_continuity_paste_target_name(QString::from(&view.paste_target_name));
     }
 
     fn refresh_palette(mut self: Pin<&mut Self>) {
@@ -3288,6 +3255,7 @@ impl qobject::AppController {
         }
     }
 
+    /// Toggles the slide-out Shelf panel at the screen edge without stealing focus.
     pub fn toggle_shelf(mut self: Pin<&mut Self>) {
         if self.shelf_open {
             self.close_shelf();

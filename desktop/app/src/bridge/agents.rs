@@ -55,13 +55,6 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setPaused"]
         fn set_paused(self: &Agents, id: &QString, paused: bool);
-        #[qinvokable]
-        #[cxx_name = "setReadOnly"]
-        fn set_read_only(self: &Agents, id: &QString, read_only: bool);
-        /// Turns one permission ("messages:write") on or off for an agent.
-        #[qinvokable]
-        #[cxx_name = "setGrant"]
-        fn set_grant(self: &Agents, id: &QString, grant: &QString, on: bool);
         /// "allow", "always" or "deny".
         #[qinvokable]
         fn answer(self: &Agents, id: &QString, decision: &QString);
@@ -170,25 +163,6 @@ impl qobject::Agents {
 
     pub fn set_paused(&self, id: &QString, paused: bool) {
         crate::agents::update_client(&String::from(id), |c| c.paused = paused);
-    }
-
-    pub fn set_read_only(&self, id: &QString, read_only: bool) {
-        crate::agents::update_client(&String::from(id), |c| c.read_only = read_only);
-    }
-
-    pub fn set_grant(&self, id: &QString, grant: &QString, on: bool) {
-        let Some(g) = Grant::parse(&String::from(grant)) else { return };
-        crate::agents::update_client(&String::from(id), |c| {
-            if on {
-                c.grants.insert(g);
-            } else {
-                c.grants.remove(&g);
-                // Taking write away keeps read.
-                if g.access == nectarlink_actions::Access::Write {
-                    c.grants.insert(Grant::new(g.scope, nectarlink_actions::Access::Read));
-                }
-            }
-        });
     }
 
     pub fn answer(&self, id: &QString, decision: &QString) {

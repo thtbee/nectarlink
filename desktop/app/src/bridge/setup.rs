@@ -40,7 +40,6 @@ pub mod qobject {
         #[qproperty(QString, message)]
         #[qproperty(QString, icon_url, cxx_name = "iconUrl")]
         #[qproperty(QString, qr_url, cxx_name = "qrUrl")]
-        #[qproperty(QString, android_url, cxx_name = "androidUrl")]
         /// Windows: whether setup adds a desktop shortcut.
         #[qproperty(bool, desktop_shortcut, cxx_name = "desktopShortcut")]
         /// Windows, first installs: whether the user can pick the folder.
@@ -93,7 +92,6 @@ pub struct SetupRust {
     message: QString,
     icon_url: QString,
     qr_url: QString,
-    android_url: QString,
     desktop_shortcut: bool,
     can_choose_dir: bool,
     install_dir: QString,
@@ -130,7 +128,6 @@ impl cxx_qt::Initialize for qobject::Setup {
         self.as_mut().set_phase(QString::from("welcome"));
         self.as_mut().set_icon_url(QString::from(&setup::icon_url(192)));
         self.as_mut().set_qr_url(QString::from(&setup::android_qr("#2C1600", "#FFFFFF")));
-        self.as_mut().set_android_url(QString::from(setup::ANDROID_URL));
         match mode() {
             Some(Mode::Remove { installed }) => {
                 *INSTALLED_DIR.lock().unwrap_or_else(|e| e.into_inner()) = Some(installed.clone());
