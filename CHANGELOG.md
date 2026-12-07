@@ -23,6 +23,13 @@ change things that need a step from you, and its notes say so.
   scrollbar shows when they don't all fit, and the section you open, or move to with Tab, scrolls
   into view. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1158](https://github.com/thtbee/nectarlink/issues/1158)).
+- **The phone as a webcam on a Mac.** The Mac app now carries the NectarLink Webcam camera
+  extension, and **Set up** next to **Virtual camera add-on** installs it. macOS asks you to allow
+  it once, in System Settings › General › Login Items & Extensions › Camera Extensions, and
+  NectarLink says when it's waiting for that or why the install failed. Before, the phone's
+  **Start webcam** had nothing to send to on a Mac. Thanks to
+  [@farfromrefug](https://github.com/farfromrefug)
+  ([#527](https://github.com/thtbee/nectarlink/pull/527)).
 - **The Island, Shelf and laser dot dock on Wayland desktops with layer-shell.** On KDE Plasma,
   Sway, Hyprland, Niri and other compositors with layer-shell, a build with LayerShellQt (the Nix
   package, or one built from source with it) places them as on X11, and Settings offers the

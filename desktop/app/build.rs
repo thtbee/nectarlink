@@ -733,7 +733,10 @@ fn main() {
         build_macos_status_item();
         build_macos_notify();
         build_macos_beacon();
+        build_macos_sysext();
         println!("cargo:rustc-link-lib=framework=AppKit");
+        println!("cargo:rustc-link-lib=framework=Security");
+        println!("cargo:rustc-link-lib=framework=SystemExtensions");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
         println!("cargo:rustc-link-lib=framework=CoreAudio");
         println!("cargo:rustc-link-lib=framework=AudioToolbox");
@@ -822,6 +825,15 @@ fn build_macos_beacon() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_beacon");
+}
+
+fn build_macos_sysext() {
+    println!("cargo::rerun-if-changed=cpp/mac_sysext.mm");
+    cc::Build::new()
+        .file("cpp/mac_sysext.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_sysext");
 }
 
 fn build_macos_audio_loopback() {

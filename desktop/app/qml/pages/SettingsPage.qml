@@ -2412,10 +2412,14 @@ Item {
                             width: parent.width
                             iconPath: StrokeIcons.video
                             title: qsTr("Virtual camera add-on")
-                            description: Webcam.addonRegistered
+                            description: Webcam.addonStatus !== ""
+                                ? Webcam.addonStatus
+                                : Webcam.addonRegistered
                                 ? qsTr("Registered for Zoom, Teams & Meet.")
                                 : Webcam.addonNeedsProgramFiles
                                 ? qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
+                                : Qt.platform.os === "osx"
+                                ? qsTr("One-time setup for Zoom, Teams & Meet. macOS asks you to approve it.")
                                 : qsTr("One-time setup (admin required) for Zoom, Teams & Meet.")
                             Row {
                                 spacing: 12
@@ -2437,6 +2441,14 @@ Item {
                                         muted: true
                                         text: qsTr("Ready")
                                     }
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: Webcam.addonNeedsApproval
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: qsTr("Open System Settings")
+                                    onClicked: Webcam.openApprovalSettings()
                                 }
                                 Button {
                                     anchors.verticalCenter: parent.verticalCenter
