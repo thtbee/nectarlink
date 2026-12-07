@@ -10,8 +10,10 @@
 //!   `name=<hidden>`, so a new log line that carries a name, a message or a
 //!   file can't leak it by accident;
 //! - from other libraries (iroh and so on), text fields are hidden too,
-//!   except errors that are plain I/O errors, written as their kind and OS
-//!   code (`io:AddrNotAvailable/os10049`).
+//!   errors included, except an error that is (or comes from) an OS error,
+//!   written as its kind and OS code (`io:AddrNotAvailable/os10049`). An
+//!   error given as text (`error = %e` or `?e`) counts as one when its text
+//!   carries the OS code, as `(os error 10049)` or `Os { code: 10049, .. }`.
 //!
 //! All text written, the message included, goes through [`redact::text`]
 //! first. The message is meant to be fixed text; one that's built from
@@ -163,8 +165,12 @@ struct Fields {
 
 impl Fields {
     fn shows_text(&self, field: &Field) -> bool {
-        let name = field.name();
-        if self.ours { SAFE_FIELDS.contains(&name) } else { name == "error" }
+        self.ours && SAFE_FIELDS.contains(&field.name())
+    }
+
+    /// Another library's error: written only as an OS error's kind and code.
+    fn their_error(&self, field: &Field) -> bool {
+        !self.ours && field.name() == "error"
     }
 
     fn push(&mut self, field: &Field, value: &str) {
@@ -186,16 +192,48 @@ impl Fields {
         } else if self.shows_text(field) {
             let value = redact::text(value);
             self.push(field, &value);
+        } else if self.their_error(field)
+            && let Some(code) = os_error_code(value)
+        {
+            self.push(field, &io_summary(&std::io::Error::from_raw_os_error(code)));
         } else {
             self.hidden(field);
         }
     }
 }
 
+/// `io:Kind/osN` for an I/O error, `io:Kind` when it has no OS code.
+fn io_summary(io: &std::io::Error) -> String {
+    let code = io.raw_os_error().map(|c| format!("/os{c}")).unwrap_or_default();
+    format!("io:{:?}{code}", io.kind())
+}
+
+/// The I/O error among `error`'s causes, if one is.
+fn io_cause<'a>(error: &'a (dyn Error + 'static)) -> Option<&'a std::io::Error> {
+    let mut cause = error.source();
+    while let Some(e) = cause {
+        if let Some(io) = e.downcast_ref::<std::io::Error>() {
+            return Some(io);
+        }
+        cause = e.source();
+    }
+    None
+}
+
+/// The OS error code an error's text carries: `(os error 10049)` at the end
+/// of an I/O error's Display, or `Os { code: 10049, .. }` in its Debug.
+fn os_error_code(text: &str) -> Option<i32> {
+    ["(os error ", "Os { code: "].iter().find_map(|marker| {
+        let (_, after) = text.rsplit_once(*marker)?;
+        let digits = after.split(|c: char| !c.is_ascii_digit() && c != '-').next()?;
+        digits.parse().ok()
+    })
+}
+
 impl Visit for Fields {
     fn record_debug(&mut self, field: &Field, value: &dyn fmt::Debug) {
         // `%x` arrives here too, written with its Display.
-        if field.name() == "message" || self.shows_text(field) {
+        if field.name() == "message" || self.shows_text(field) || self.their_error(field) {
             self.text(field, &format!("{value:?}"));
         } else {
             self.hidden(field);
@@ -208,10 +246,14 @@ impl Visit for Fields {
 
     fn record_error(&mut self, field: &Field, value: &(dyn Error + 'static)) {
         if let Some(io) = value.downcast_ref::<std::io::Error>() {
-            let code = io.raw_os_error().map(|c| format!("/os{c}")).unwrap_or_default();
-            self.push(field, &format!("io:{:?}{code}", io.kind()));
-        } else if self.ours && self.shows_text(field) {
+            self.push(field, &io_summary(io));
+        } else if self.shows_text(field) {
             self.text(field, &value.to_string());
+        } else if self.their_error(field)
+            && let Some(io) = io_cause(value)
+        {
+            // Another library's error that comes from an I/O error: only that.
+            self.push(field, &io_summary(io));
         } else {
             self.hidden(field);
         }
@@ -390,6 +432,48 @@ mod tests {
         assert!(out.contains("/os10049"), "{out}");
         assert!(out.contains("peer=<hidden>"), "{out}");
         assert!(out.contains("port=5353"), "{out}");
+    }
+
+    #[test]
+    fn other_libraries_errors_given_as_text_keep_only_the_os_error() {
+        #[derive(Debug)]
+        struct Wrapped(std::io::Error);
+        impl fmt::Display for Wrapped {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                write!(f, "CANARY-WRAPPED relay handshake failed")
+            }
+        }
+        impl Error for Wrapped {
+            fn source(&self) -> Option<&(dyn Error + 'static)> {
+                Some(&self.0)
+            }
+        }
+        let shown = "CANARY-DISPLAY can't bind to bees-pc.local: refused (os error 98)";
+        let io = std::io::Error::from_raw_os_error(2);
+        let wrapped = Wrapped(std::io::Error::from_raw_os_error(13));
+        let out = logged(|| {
+            tracing::warn!(target: "iroh::net", error = %shown, "bind failed");
+            tracing::warn!(target: "iroh::net", error = ?io, "open failed");
+            tracing::warn!(target: "iroh::net", error = %"CANARY-PLAIN no route to bee@example.com", "dial failed");
+            tracing::warn!(target: "iroh::net", error = "CANARY-STR certificate for DESKTOP-7QK2L1M", "tls failed");
+            tracing::warn!(target: "iroh::net", error = &wrapped as &(dyn Error + 'static), "relay failed");
+        });
+        assert!(!out.contains("CANARY-"), "{out}");
+        let lines: Vec<&str> = out.lines().collect();
+        assert_eq!(lines.len(), 5, "{out}");
+        assert!(lines[0].contains("bind failed error=io:") && lines[0].ends_with("/os98"), "{out}");
+        assert!(lines[1].contains("open failed error=io:") && lines[1].ends_with("/os2"), "{out}");
+        assert!(lines[2].ends_with("dial failed error=<hidden>"), "{out}");
+        assert!(lines[3].ends_with("tls failed error=<hidden>"), "{out}");
+        assert!(lines[4].contains("relay failed error=io:") && lines[4].ends_with("/os13"), "{out}");
+    }
+
+    #[test]
+    fn our_own_errors_keep_their_redacted_text() {
+        let out = logged(|| {
+            tracing::warn!(target: "nectarlink_core::x", error = %"can't reach the phone: timed out", "send failed");
+        });
+        assert!(out.contains("error=\"can't reach the phone: timed out\""), "{out}");
     }
 
     #[test]
