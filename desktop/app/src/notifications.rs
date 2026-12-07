@@ -752,6 +752,12 @@ pub fn on_toast(event: ToastEvent) {
         {
             return;
         }
+        // Photo backup's notice: opening it opens the app, as below.
+        ToastEvent::Dismissed { device, .. } | ToastEvent::Action { device, .. }
+            if device == crate::photo_backup::TOAST_GROUP =>
+        {
+            return;
+        }
         ToastEvent::Action { device, action, .. } if device == crate::clipboard::TOAST_GROUP => {
             if action == crate::clipboard::ACTION_CLIP_SUGGESTION {
                 crate::clipboard::run_last_suggestion();

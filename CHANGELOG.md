@@ -575,6 +575,12 @@ change things that need a step from you, and its notes say so.
   redaction.** `clean_message` previously replaced only the single unhyphenated code returned by
   `one_time_code` within 1 KiB, leaving codes like `482-913`, bare clipboard codes, additional
   codes in one message, and codes in longer text visible and searchable unless codes were allowed.
+- **Photo backup stops downloading a photo it can't save over and over.** When an item couldn't be
+  saved, the backup asked the phone for it again straight away, for as long as it kept failing,
+  using data and battery with nothing to show for it. An item that fails now waits, a minute at
+  first and longer each time up to six hours, while the others carry on, and after a few tries one
+  notice says some items couldn't be saved. A photo whose size changed after the phone listed it
+  (edited since, say) is now saved instead of counting as a failure.
 - **A narrow Now playing never cuts off its Phone / PC switch.** With every button showing in its
   header, the switch was cut off under them. When it gets tight, **Play on phone** and the artwork
   colours button now step aside first. Thanks to [@liqianlong441](https://github.com/liqianlong441)
