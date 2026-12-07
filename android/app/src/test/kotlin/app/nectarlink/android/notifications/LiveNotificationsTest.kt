@@ -328,4 +328,15 @@ class LiveNotificationsTest {
         assertEquals(23_360L, NotificationReader.notificationWhenMs(notificationWhen = 0L, postTime = 23_360L))
         assertEquals(23_360L, NotificationReader.notificationWhenMs(notificationWhen = -1L, postTime = 23_360L))
     }
+
+    @Test
+    fun `notificationWhenMs ignores an app time in the future except for a chronometer`() {
+        val post = 1_000_000L
+        // A reminder that names an event tomorrow sorts by when it was posted.
+        assertEquals(post, NotificationReader.notificationWhenMs(post + 86_400_000L, post))
+        // A few seconds of clock skew still counts as the app's time.
+        assertEquals(post + 5_000L, NotificationReader.notificationWhenMs(post + 5_000L, post))
+        // A countdown's end time is kept: the PC shows the timer from it.
+        assertEquals(post + 600_000L, NotificationReader.notificationWhenMs(post + 600_000L, post, chronometer = true))
+    }
 }

@@ -36,7 +36,7 @@ Notification = {
   title:    text?,       // e.g. the sender
   text:     text?,       // The body, expanded if the app provides more
   sub:      text?,       // Secondary line, e.g. a conversation or account name
-  when:     int,         // When it was posted, Unix milliseconds
+  when:     int,         // When it happened, Unix milliseconds: the app's own time unless that's in the future, else when it was posted (a timer's start or end as is)
   actions:  [Action],    // In display order, at most 5
   silent:   bool,        // Arrived without sound or pop-up on the phone; don't alert either
   ongoing:  bool,        // The phone won't dismiss it (ongoing or no-clear); absent means false
