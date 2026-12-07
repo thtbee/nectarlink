@@ -38,6 +38,7 @@ jobs:
       contents: read
       actions: read  # which CI runs passed, and what they built
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       due: ${{ steps.plan.outputs.due }}
       version: ${{ steps.plan.outputs.version }}
@@ -164,6 +165,7 @@ jobs:
       contents: write  # the release and the feed
     needs: [plan, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Holds FEED_SIGNING_KEY, for main and release tags only.
     environment: feed-signing
     env:

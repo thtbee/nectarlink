@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The core tests CI leaves out: the ones that reach the real relays over the
+# internet, and the scale and transfer benchmarks (the perf-tests feature).
+# Once a week and by hand, so a relay change or a slowdown shows up within
+# days. Nothing waits on it: no other workflow or required check uses it.
+# The tests that need a PC's sound, screen, GPU or other hardware stay manual.
+name: Weekly relay tests and benchmarks
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"  # Mondays, 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  relays:
+    name: Real relay tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked -p nectarlink-core --lib -- --ignored --exact \
+            node::away_tests::away_switch_reaches_a_real_relay_while_running \
+            node::away_tests::a_phone_on_the_lan_checks_only_its_home_relay 2>&1 | tee "$RUNNER_TEMP/relays.log"
+          # A renamed test would match nothing and pass quietly.
+          grep -q "test result: ok. 2 passed" "$RUNNER_TEMP/relays.log" ||
+            { echo "::error::expected both relay tests to run"; exit 1; }
+
+  benchmarks:
+    name: Scale and transfer benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Build
+        id: build
+        run: cargo test --locked --release -p nectarlink-core --features perf-tests --test scale_tests --test transfer_bench --no-run
+      - name: Scale tests
+        run: cargo test --locked --release -p nectarlink-core --features perf-tests --test scale_tests -- --ignored --nocapture
+      # Runs even when a scale limit failed, so the numbers are there to compare.
+      - name: Transfer benchmarks
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: cargo test --locked --release -p nectarlink-core --features perf-tests --test transfer_bench -- --ignored --nocapture --test-threads 1
