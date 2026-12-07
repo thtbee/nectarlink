@@ -1711,7 +1711,7 @@
     <string name="crash_card_sent">Obrigado, o relatório de falha foi enviado</string>
     <string name="crash_card_title">O NectarLink fechou inesperadamente</string>
     <string name="crash_card_failed">Não foi possível enviar o relatório de falha. Use Ver antes para enviar de outro jeito.</string>
-    <string name="crash_card_body">Um relatório de falha ajuda a corrigir. Ele diz onde no NectarLink aconteceu e quais versões você usa, nada pessoal.</string>
+    <string name="crash_card_body">Um relatório de falha ajuda a corrigir. Ele vira uma issue pública no GitHub, com onde no NectarLink aconteceu, as versões, sistemas e modelos dos seus dispositivos, as verificações deles e como os recursos vêm funcionando.</string>
     <string name="crash_card_look">Ver antes</string>
     <string name="crash_card_off">Não perguntar sobre falhas</string>
     <string name="crash_card_fixed">Esta falha foi corrigida no NectarLink %1$s. Atualize para receber a correção.</string>

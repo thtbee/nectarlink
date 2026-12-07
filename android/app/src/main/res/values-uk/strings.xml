@@ -1723,7 +1723,7 @@
     <string name="crash_card_sent">Дякуємо, звіт про збій надіслано</string>
     <string name="crash_card_title">NectarLink несподівано закрився</string>
     <string name="crash_card_failed">Не вдалося надіслати звіт про збій. Натисніть «Спершу переглянути», щоб надіслати його іншим способом.</string>
-    <string name="crash_card_body">Звіт про збій допоможе його виправити. У ньому лише місце в NectarLink, де стався збій, і версії, якими ви користуєтеся, нічого особистого.</string>
+    <string name="crash_card_body">Звіт про збій допоможе його виправити. Він стає публічним issue на GitHub: місце в NectarLink, де стався збій, версії, системи й моделі ваших пристроїв, результати їхніх перевірок і те, як працювали функції.</string>
     <string name="crash_card_look">Спершу переглянути</string>
     <string name="crash_card_off">Не питати про збої</string>
     <string name="crash_card_fixed">Цей збій виправлено в NectarLink %1$s. Оновіться, щоб отримати виправлення.</string>

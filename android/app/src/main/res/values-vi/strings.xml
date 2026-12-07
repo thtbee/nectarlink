@@ -1636,7 +1636,7 @@
     <string name="crash_card_sent">Cảm ơn, đã gửi báo cáo sự cố treo</string>
     <string name="crash_card_title">NectarLink đã đóng bất ngờ</string>
     <string name="crash_card_failed">Không gửi được báo cáo sự cố treo. Hãy dùng Xem trước để gửi theo cách khác.</string>
-    <string name="crash_card_body">Báo cáo sự cố treo giúp khắc phục lỗi. Báo cáo cho biết lỗi xảy ra ở đâu trong NectarLink và bạn dùng phiên bản nào, không có gì cá nhân.</string>
+    <string name="crash_card_body">Báo cáo sự cố treo giúp khắc phục lỗi. Báo cáo trở thành một issue công khai trên GitHub, gồm nơi xảy ra lỗi trong NectarLink, phiên bản, hệ điều hành và mẫu máy của các thiết bị của bạn, kết quả kiểm tra và tình trạng hoạt động của các tính năng.</string>
     <string name="crash_card_look">Xem trước</string>
     <string name="crash_card_off">Không hỏi về sự cố treo</string>
     <string name="crash_card_fixed">Sự cố treo này đã được sửa trong NectarLink %1$s. Hãy cập nhật để nhận bản sửa.</string>

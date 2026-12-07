@@ -167,7 +167,7 @@
     <string name="crash_card_sent">Terima kasih, laporan crash telah dikirim</string>
     <string name="crash_card_title">NectarLink tertutup secara tak terduga</string>
     <string name="crash_card_failed">Laporan crash tidak dapat dikirim. Gunakan Lihat dulu untuk mengirimnya dengan cara lain.</string>
-    <string name="crash_card_body">Laporan crash membantu memperbaikinya. Isinya menyebut di bagian mana NectarLink terjadi masalah dan versi yang Anda pakai, tanpa data pribadi.</string>
+    <string name="crash_card_body">Laporan crash membantu memperbaikinya. Laporan ini menjadi issue publik di GitHub, berisi bagian NectarLink tempat masalah terjadi, versi, sistem, dan model perangkat Anda, hasil pemeriksaannya, dan kinerja fitur belakangan ini.</string>
     <string name="crash_card_look">Lihat dulu</string>
     <string name="crash_card_off">Jangan tanya soal crash</string>
     <string name="crash_card_fixed">Crash ini diperbaiki di NectarLink %1$s. Perbarui untuk mendapatkan perbaikannya.</string>

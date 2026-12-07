@@ -1721,7 +1721,7 @@
     <string name="crash_card_sent">Gracias, el informe de fallo se envió</string>
     <string name="crash_card_title">NectarLink se cerró de forma inesperada</string>
     <string name="crash_card_failed">No se pudo enviar el informe de fallo. Usa Ver antes para enviarlo de otra forma.</string>
-    <string name="crash_card_body">Un informe de fallo ayuda a arreglarlo. Dice en qué parte de NectarLink pasó y qué versiones usas, nada personal.</string>
+    <string name="crash_card_body">Un informe de fallo ayuda a arreglarlo. Se publica como una incidencia pública en GitHub, con la parte de NectarLink donde pasó, las versiones, sistemas y modelos de tus dispositivos, sus comprobaciones y cómo han ido las funciones.</string>
     <string name="crash_card_look">Ver antes</string>
     <string name="crash_card_off">No preguntar por cierres inesperados</string>
     <string name="crash_card_fixed">Este cierre inesperado está corregido en NectarLink %1$s. Actualiza para tener la corrección.</string>

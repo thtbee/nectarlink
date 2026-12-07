@@ -680,6 +680,10 @@ change things that need a step from you, and its notes say so.
   updates on its own with no way to stop it, though the privacy page said there was one. Settings ›
   About now has **Check for updates automatically**, on by default. With it off, the phone only
   checks when you tap **Check for updates**, and doesn't install updates by itself.
+- **The crash card says what a crash report holds.** It said the report had nothing personal in
+  it, but a report also lists your devices' versions, systems and models, their checks and how
+  features have been doing, and it becomes a public issue on GitHub. The card on the phone and the
+  PC now says so.
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to
