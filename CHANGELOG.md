@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **The Island, Shelf and laser dot dock on Wayland desktops with layer-shell.** On KDE Plasma,
+  Sway, Hyprland, Niri and other compositors with layer-shell, a build with LayerShellQt (the Nix
+  package, or one built from source with it) places them as on X11, and Settings offers the
+  Island's edge and position there. GNOME and X11 stay as they are. Thanks to
+  [@Konakonai](https://github.com/Konakonai) ([#1185](https://github.com/thtbee/nectarlink/pull/1185)).
 - **Customize Screen controls and pin Deck actions on Android.** In **Control PC › Screen**, tap
   the edit button to rearrange or hide built-in controls, pin Deck actions, and optionally hide the
   touchpad, with separate per-PC layouts for normal and fullscreen views and a one-tap reset to
@@ -559,6 +564,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The Send clipboard tile opens NectarLink on a long press and says when no PC is connected.**
+  Long-pressing it in Quick Settings opens the app, and it reads **Not connected** under its name
+  while no PC is (Android 10+). Thanks to [@m-uvex](https://github.com/m-uvex)
+  ([#1194](https://github.com/thtbee/nectarlink/pull/1194)).
 - **Pairing on Android 17 says when local network access is off.** Without Android 17's local network
   permission no PC can be reached, and pairing only said to check both were on the same network.
   It now explains why and offers **Allow**, and a phone's report says whether it's on
