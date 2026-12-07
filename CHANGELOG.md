@@ -23,11 +23,17 @@ change things that need a step from you, and its notes say so.
   scrollbar shows when they don't all fit, and the section you open, or move to with Tab, scrolls
   into view. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1158](https://github.com/thtbee/nectarlink/issues/1158)).
+- **One Mac app for Apple silicon and Intel.** The Mac download is now
+  `Nectarlink-<version>-macos-universal.dmg`, which runs on both, from macOS 14.4 on. Once
+  NectarLink has an Apple Developer ID, the build signs and notarizes it, so macOS opens it
+  without **Open Anyway**. Thanks to [@farfromrefug](https://github.com/farfromrefug)
+  ([#484](https://github.com/thtbee/nectarlink/pull/484)).
 - **The phone as a webcam on a Mac.** The Mac app now carries the NectarLink Webcam camera
   extension, and **Set up** next to **Virtual camera add-on** installs it. macOS asks you to allow
   it once, in System Settings › General › Login Items & Extensions › Camera Extensions, and
   NectarLink says when it's waiting for that or why the install failed. Before, the phone's
-  **Start webcam** had nothing to send to on a Mac. Thanks to
+  **Start webcam** had nothing to send to on a Mac. macOS only installs it from a signed app, so
+  until NectarLink has an Apple Developer ID, **Set up** stays greyed out and says so. Thanks to
   [@farfromrefug](https://github.com/farfromrefug)
   ([#527](https://github.com/thtbee/nectarlink/pull/527)).
 - **The Island, Shelf and laser dot dock on Wayland desktops with layer-shell.** On KDE Plasma,

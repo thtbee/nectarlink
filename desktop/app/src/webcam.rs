@@ -389,6 +389,19 @@ pub fn addon_needs_program_files() -> bool {
     }
 }
 
+/// Whether the add-on can't be set up because macOS only installs the camera
+/// extension from an app signed with an Apple Developer ID, and this copy isn't.
+pub fn addon_needs_signed_app() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        !vcam::can_install()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
 /// Whether macOS is waiting for the user to allow the virtual camera in System Settings.
 pub fn addon_needs_approval() -> bool {
     #[cfg(target_os = "macos")]
@@ -425,6 +438,11 @@ pub fn setup_addon() {
     if addon_needs_program_files() {
         // The helper would refuse it: don't ask for administrator rights for nothing.
         tracing::warn!("virtual camera: NectarLink isn't installed in Program Files; not asking");
+        return;
+    }
+    if addon_needs_signed_app() {
+        // macOS would refuse the request: Settings already says what it needs.
+        tracing::warn!("virtual camera: this build isn't signed to install the camera extension; not asking");
         return;
     }
     let already_busy = state(|s| {

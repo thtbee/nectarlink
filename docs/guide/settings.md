@@ -212,7 +212,7 @@ Per paired device:
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Virtual camera add-on** | **Set up** / **Remove** | Registers or unregisters `nectarlink_vcam.dll` with Windows 11 Media Foundation (requires a one-time Administrator prompt) so **NectarLink Webcam** appears in Zoom, Teams, Meet, and OBS. |
+| **Virtual camera add-on** | **Set up** / **Remove** | Registers or unregisters `nectarlink_vcam.dll` with Windows 11 Media Foundation (requires a one-time Administrator prompt) so **NectarLink Webcam** appears in Zoom, Teams, Meet, and OBS. On a Mac it installs or removes the camera extension, which you then allow once in System Settings (**Open System Settings**); that needs NectarLink signed with an Apple Developer ID, which the Mac preview isn't yet. |
 | **Phone** *(shown when more than one phone is paired)* | First paired phone | Picks which paired phone provides the webcam video feed. |
 | **Camera** | `Back` (default), `Front` | Selects the phone's rear or front camera lens. |
 | **Mirror image** | **Off** (default) | Flips the webcam video horizontally. |

@@ -30,6 +30,8 @@ You can preview your phone's camera inside NectarLink's **Settings › Camera** 
 2. Next to **Virtual camera add-on**, click **Set up** and approve the Windows User Account Control (UAC) administrator prompt.
 3. NectarLink registers `nectarlink_vcam.dll` with Windows 11's Media Foundation `MFCreateVirtualCamera` service. Once registered, the status indicator shows **Ready** (and you can unregister it at any time by clicking **Remove**).
 
+On a Mac, the add-on is the **NectarLink Webcam** camera extension inside NectarLink.app. Install NectarLink in the Applications folder, click **Set up**, then turn on **NectarLink Webcam** in **System Settings › General › Login Items & Extensions › Camera Extensions** (**Open System Settings** takes you there). macOS only installs a camera extension from an app signed with an Apple Developer ID. The Mac preview isn't signed yet, so until it is, the row says so and **Set up** stays greyed out.
+
 #### Starting and Controlling the Webcam Stream
 
 1. Start the webcam from either side:
@@ -128,7 +130,7 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 - **Media during calls** (`Settings › Calls` on PC, default: **Pause**): Pauses PC media, lowers this PC's volume, or does nothing while your phone rings or is in a call, and puts it back when the call ends. **Not for calls my phone keeps quiet** (default: **On**) leaves it alone while a call rings that Do Not Disturb, vibrate or silent keeps quiet on the phone.
 - **Phone as microphone** (`Settings › Sound and media` on PC): **Start** asks the phone for its microphone. **Output** picks where its sound plays: a virtual audio cable's input (picked by itself when there is one), or speakers to listen in.
 - **Microphone volume** (`Settings › Sound and media` on PC): How loud the phone's microphone plays. Phones come in quieter than a headset, so it starts at 150%.
-- **Virtual camera add-on** (`Settings › Camera` on PC): Registers or removes the Windows 11 `NectarLink Webcam` Media Foundation virtual camera.
+- **Virtual camera add-on** (`Settings › Camera` on PC): Registers or removes the Windows 11 `NectarLink Webcam` Media Foundation virtual camera, or on a Mac installs or removes the `NectarLink Webcam` camera extension (needs a signed copy of NectarLink).
 - **Phone** (`Settings › Camera` on PC, shown when multiple phones are paired): Selects which paired phone is used for the webcam.
 - **Camera** (`Settings › Camera` on PC, default: **Back**): Selects the **Back** or **Front** phone lens.
 - **Mirror image** (`Settings › Camera` on PC, default: **Off**): Flips the webcam video horizontally.

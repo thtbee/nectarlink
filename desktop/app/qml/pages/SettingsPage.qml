@@ -2418,6 +2418,8 @@ Item {
                                 ? qsTr("Registered for Zoom, Teams & Meet.")
                                 : Webcam.addonNeedsProgramFiles
                                 ? qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
+                                : Webcam.addonNeedsSignedApp
+                                ? qsTr("Needs NectarLink signed with an Apple Developer ID, which this preview isn't yet. macOS only adds a camera from a signed app.")
                                 : Qt.platform.os === "osx"
                                 ? qsTr("One-time setup for Zoom, Teams & Meet. macOS asks you to approve it.")
                                 : qsTr("One-time setup (admin required) for Zoom, Teams & Meet.")
@@ -2454,7 +2456,8 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     variant: Webcam.addonRegistered ? "outline" : "tonal"
                                     size: "sm"
-                                    enabled: !Webcam.addonBusy && (Webcam.addonRegistered || !Webcam.addonNeedsProgramFiles)
+                                    enabled: !Webcam.addonBusy && (Webcam.addonRegistered
+                                        || (!Webcam.addonNeedsProgramFiles && !Webcam.addonNeedsSignedApp))
                                     text: Webcam.addonRegistered ? qsTr("Remove") : qsTr("Set up")
                                     onClicked: Webcam.addonRegistered ? Webcam.removeAddon() : Webcam.setupAddon()
                                 }

@@ -987,7 +987,19 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Updater", "Update now, or later from Settings."), // desktop/app/src/updater.rs
     QT_TRANSLATE_NOOP("Updater", "Updates for this copy come from your package manager."), // desktop/app/src/updater.rs
     QT_TRANSLATE_NOOP("Updater", "Your phone reconnects on its own."), // desktop/app/src/updater.rs
+    QT_TRANSLATE_NOOP("Webcam", "Allow NectarLink Webcam in System Settings › General › Login Items & Extensions › Camera Extensions, then try again."), // desktop/app/src/mac/vcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "Move NectarLink.app to the Applications folder, then try again."), // desktop/app/src/mac/vcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Starting camera on %1…"), // desktop/app/src/bridge/webcam.rs
     QT_TRANSLATE_NOOP("Webcam", "Streaming %1 × %2 · %3 fps from %4"), // desktop/app/src/bridge/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "The camera extension isn't inside this copy of NectarLink.app."), // desktop/app/src/mac/vcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "The camera extension request failed (%1)."), // desktop/app/src/mac/vcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "The camera extension request failed: %1"), // desktop/app/src/mac/vcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "The camera extension request was canceled."), // desktop/app/src/mac/vcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "The camera extension wasn't approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items & Extensions › Camera Extensions."), // desktop/app/src/mac/vcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "The camera extension will be ready after you restart your Mac."), // desktop/app/src/mac/vcam.rs
     QT_TRANSLATE_NOOP("Webcam", "This PC can't decode the phone's camera video."), // desktop/app/src/webcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "This copy of NectarLink doesn't include the camera extension. Install NectarLink from its DMG into the Applications folder."), // desktop/app/src/mac/vcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items & Extensions › Camera Extensions."), // desktop/app/src/mac/vcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "macOS didn't let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn't allow system extensions."), // desktop/app/src/mac/vcam.rs
+    QT_TRANSLATE_NOOP("Webcam", "macOS rejected the camera extension: %1"), // desktop/app/src/mac/vcam.rs
 };

@@ -8,8 +8,12 @@ QtObject {
     property bool addonRegistered: false
     property bool addonBusy: false
     property bool addonNeedsProgramFiles: false
+    property bool addonNeedsSignedApp: false
+    property bool addonNeedsApproval: false
+    property string addonStatus: ""
     property int setupCalls: 0
     function setupAddon() { setupCalls++ }
+    function openApprovalSettings() {}
     function removeAddon() { addonRegistered = false }
 
     property string phase: "streaming"
