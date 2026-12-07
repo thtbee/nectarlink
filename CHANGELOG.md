@@ -591,6 +591,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The app shows only replies from the NectarLink team and from people who sent reports.** A
+  report's conversation in the app, and its notification, also showed comments anyone on GitHub left
+  on the issue. Someone used that to post a harmful command on reports. Other people's comments now
+  stay on GitHub, behind the issue's link.
 - **An app window opened on a locked phone starts, or says to unlock the phone.** The phone now
   wakes first, with its own screen kept dark, when the window's display would be asleep, so the
   app can come up. Where the phone still won't start the app until it's unlocked, the window ends

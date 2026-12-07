@@ -6984,7 +6984,7 @@ fn answers(entries: Vec<core::diag::send::ThreadEntry>) -> Vec<ReportAnswer> {
 /// `body`) for its `comments_url`; none when GitHub didn't answer.
 #[uniffi::export]
 pub fn report_thread(rid: String, status: u16, body: Vec<u8>) -> Option<Vec<ReportAnswer>> {
-    core::diag::send::read_thread(&rid, status, &body).map(answers)
+    core::diag::send::read_thread(&rid, status, &body).map(|t| answers(core::diag::send::visible(t)))
 }
 
 /// The newest answer from anyone but the person, for a notification.

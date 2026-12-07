@@ -190,6 +190,9 @@ object Reports {
                     reportThread(followed.rid, answers.first, answers.second)?.lastOrNull()?.who == "you"
                 if (ownReply) return@runCatching
                 val latest = answers?.let { (s, b) -> reportLatestAnswer(followed.rid, s, b) }
+                // A comment from someone outside the project isn't announced:
+                // its text never shows in the app.
+                if (notice is app.nectarlink.core.ReportNotice.Replied && answers?.first?.toInt() == 200 && latest == null) return@runCatching
                 ReportNotices.show(context, notice, followed.rid, latest, conversation?.canReply == true)
             }
         }

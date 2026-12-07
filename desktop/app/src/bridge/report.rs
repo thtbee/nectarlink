@@ -387,6 +387,8 @@ fn conversations_json(followed: &[Sent], threads: &[(String, Option<Vec<send::Th
                 .map(|entries| {
                     entries
                         .iter()
+                        // Comments from anyone outside the project stay on GitHub.
+                        .filter(|e| !matches!(e.who, send::Who::Someone(_)))
                         .map(|e| {
                             let (who, login) = match &e.who {
                                 send::Who::Team => ("team", ""),
@@ -568,6 +570,11 @@ pub fn follow_up() {
                 continue;
             }
             let latest = thread.as_deref().and_then(send::latest_answer).cloned();
+            // A comment from someone outside the project isn't announced:
+            // its text never shows in the app.
+            if matches!(notice, send::Notice::Replied { .. }) && thread.is_some() && latest.is_none() {
+                continue;
+            }
             crate::report_requests::notice(notice, &followed.rid, latest, followed.can_reply());
         }
     }
