@@ -475,7 +475,7 @@ internal class RecentPhotos(
             maxBytes: Int,
         ): ByteArray? = runCatching {
             val uri = ContentUris.withAppendedId(collection, mediaId)
-            val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val loaded = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 context.contentResolver.loadThumbnail(uri, Size(targetPx, targetPx), null)
             } else {
                 @Suppress("DEPRECATION")
@@ -495,6 +495,15 @@ internal class RecentPhotos(
                     )
                 }
             } ?: return null
+            // loadThumbnail only samples down by whole steps, so a screenshot or a
+            // 4:3 photo can come back larger than asked; the PC refuses a preview
+            // over its size limit, so fit it here.
+            val (w, h) = fitWithin(loaded.width, loaded.height, targetPx)
+            val bitmap = if (w == loaded.width && h == loaded.height) {
+                loaded
+            } else {
+                Bitmap.createScaledBitmap(loaded, w, h, true).also { loaded.recycle() }
+            }
             try {
                 val out = ByteArrayOutputStream(maxBytes.coerceAtMost(32 * 1024))
                 var quality = 82

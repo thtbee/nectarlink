@@ -39,13 +39,10 @@ impl Shared {
     }
 
     pub(crate) async fn photo_taken(&self, photo: PhotoNew) -> Result<()> {
-        if !photo.is_valid() {
-            return Err(if photo.thumb.len() > photos::MAX_THUMB_BYTES {
-                Error::TooLarge
-            } else {
-                Error::Protocol("invalid photo".into())
-            });
-        }
+        // An oversized preview costs the preview, not the photo.
+        let Some(photo) = photo.with_valid_thumb() else {
+            return Err(Error::Protocol("invalid photo".into()));
+        };
         let env = Envelope::new(types::PHOTOS_NEW, &photo)?;
         for session in self.photo_targets() {
             let _ = session.send(env.clone()).await;
@@ -201,7 +198,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::PHOTOS_NEW => {
             let photo: PhotoNew = env.body()?;
             let shows = shared.we_offer(photos::SHOW);
-            if shows && photo.is_valid() && shared.toggle_on(&peer, TOGGLE) {
+            if shows
+                && shared.toggle_on(&peer, TOGGLE)
+                && let Some(photo) = photo.with_valid_thumb()
+            {
                 shared.emit(NodeEvent::PhotoAdded { device: peer, photo });
             }
             Ok(true)
