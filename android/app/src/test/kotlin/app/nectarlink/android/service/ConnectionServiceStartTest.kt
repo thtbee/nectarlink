@@ -112,4 +112,16 @@ class ConnectionServiceStartTest {
         assertFalse(ConnectionService.shouldPromoteBeforeStop(requiresForeground = false, foregroundStarted = false))
         assertFalse(ConnectionService.shouldPromoteBeforeStop(requiresForeground = false, foregroundStarted = true))
     }
+
+    @Test
+    fun `usb wake counts as foreground start even without extra flag`() {
+        assertTrue(
+            ConnectionService.intentRequiresForeground(
+                action = ConnectionService.ACTION_USB_WAKE,
+                foregroundExtra = false,
+            ),
+        )
+        assertTrue(ConnectionService.intentRequiresForeground(action = null, foregroundExtra = true))
+        assertFalse(ConnectionService.intentRequiresForeground(action = null, foregroundExtra = false))
+    }
 }
