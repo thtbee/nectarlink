@@ -1445,6 +1445,8 @@
 <string name="update_done_text">Chạm để mở. Các PC của bạn sẽ tự kết nối lại.</string>
 <string name="update_auto_title">Tự động cài đặt cập nhật</string>
 <string name="update_auto_text">Các phiên bản mới từ GitHub được cài đặt ở chế độ nền.</string>
+<string name="update_check_auto_title">Tự động kiểm tra cập nhật</string>
+<string name="update_check_auto_text">Tìm phiên bản mới trên GitHub mỗi ngày một lần, hoặc sáu giờ một lần với Nightly.</string>
 <string name="update_nightly">Nightly %1$d</string>
 <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
 <string name="update_channel_title">Kênh cập nhật</string>

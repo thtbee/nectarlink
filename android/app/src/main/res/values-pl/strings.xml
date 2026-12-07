@@ -1531,6 +1531,8 @@
     <string name="update_done_text">Dotknij, aby otworzyć. Komputery połączą się ponownie automatycznie.</string>
     <string name="update_auto_title">Instaluj aktualizacje automatycznie</string>
     <string name="update_auto_text">Nowe wersje z GitHub są instalowane w tle.</string>
+    <string name="update_check_auto_title">Sprawdzaj aktualizacje automatycznie</string>
+    <string name="update_check_auto_text">Szuka nowej wersji na GitHubie raz dziennie, a na kanale Nightly co sześć godzin.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Kanał aktualizacji</string>

@@ -1394,6 +1394,8 @@
     <string name="update_done_text">Нажмите, чтобы открыть. ПК переподключатся сами.</string>
     <string name="update_auto_title">Устанавливать обновления автоматически</string>
     <string name="update_auto_text">Новые версии с GitHub устанавливаются в фоне.</string>
+    <string name="update_check_auto_title">Проверять обновления автоматически</string>
+    <string name="update_check_auto_text">Ищет новую версию на GitHub раз в день, а на канале Nightly каждые шесть часов.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Канал обновлений</string>

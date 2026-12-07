@@ -676,6 +676,10 @@ change things that need a step from you, and its notes say so.
   is open. Pairing nearby works as before, with the pairing screen open on both devices; a device
   without its pairing screen open no longer shows in the other's list of nearby devices, since it
   couldn't be paired with anyway.
+- **Update checks on Android can be turned off.** The GitHub build of the phone app checked for
+  updates on its own with no way to stop it, though the privacy page said there was one. Settings ›
+  About now has **Check for updates automatically**, on by default. With it off, the phone only
+  checks when you tap **Check for updates**, and doesn't install updates by itself.
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to

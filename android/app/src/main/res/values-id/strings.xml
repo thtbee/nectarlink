@@ -296,6 +296,8 @@
     <string name="update_done_text">Ketuk untuk membukanya. PC Anda tersambung kembali dengan sendirinya.</string>
     <string name="update_auto_title">Instal pembaruan otomatis</string>
     <string name="update_auto_text">Versi baru dari GitHub diinstal di latar belakang.</string>
+    <string name="update_check_auto_title">Periksa pembaruan otomatis</string>
+    <string name="update_check_auto_text">Mencari versi baru di GitHub sekali sehari, atau setiap enam jam di Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Kanal pembaruan</string>

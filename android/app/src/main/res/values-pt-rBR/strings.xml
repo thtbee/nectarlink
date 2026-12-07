@@ -1518,6 +1518,8 @@
     <string name="update_done_text">Toque para abrir. Seus PCs vão se reconectar automaticamente.</string>
     <string name="update_auto_title">Instalar atualizações automaticamente</string>
     <string name="update_auto_text">Novas versões do GitHub são instaladas em segundo plano.</string>
+    <string name="update_check_auto_title">Verificar atualizações automaticamente</string>
+    <string name="update_check_auto_text">Procura uma nova versão no GitHub uma vez por dia, ou a cada seis horas no Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Canal de atualização</string>

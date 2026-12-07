@@ -1525,6 +1525,8 @@
     <string name="update_done_text">Tap to open it. Your PCs reconnect on their own.</string>
     <string name="update_auto_title">Install updates automatically</string>
     <string name="update_auto_text">New versions from GitHub install in the background.</string>
+    <string name="update_check_auto_title">Check for updates automatically</string>
+    <string name="update_check_auto_text">Looks for a new version on GitHub once a day, or every six hours on Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Update channel</string>

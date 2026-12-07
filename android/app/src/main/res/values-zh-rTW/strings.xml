@@ -1379,6 +1379,8 @@
     <string name="update_done_text">輕觸開啟。你的電腦會自動重新連線。</string>
     <string name="update_auto_title">自動安裝更新</string>
     <string name="update_auto_text">來自 GitHub 的新版本會在背景安裝。</string>
+    <string name="update_check_auto_title">自動檢查更新</string>
+    <string name="update_check_auto_text">每天在 GitHub 上尋找一次新版本，Nightly 頻道每六小時一次。</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d（%2$s）</string>
     <string name="update_channel_title">更新頻道</string>
