@@ -21304,7 +21304,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="985"/>
         <source>Updates for this copy come from your package manager.</source>
-        <translation>此版本的更新由您的套件管理員提供。</translation>
+        <translation>此版本的更新由你的套件管理員提供。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="986"/>

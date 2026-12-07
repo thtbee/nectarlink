@@ -18938,12 +18938,12 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2855"/>
         <source>Now playing layout</source>
-        <translation>Układ Teraz odtwarzane</translation>
+        <translation>Układ W trakcie odtwarzania</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2856"/>
         <source>Which controls Now playing opens with on Home and in the tray flyout.</source>
-        <translation>Jakie przyciski sterowania Teraz odtwarzane pokazuje na ekranie głównym i w oknie zasobnika.</translation>
+        <translation>Jakie przyciski sterowania pokazuje W trakcie odtwarzania na ekranie głównym i w okienku zasobnika.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2860"/>
@@ -18975,7 +18975,7 @@ Wymagania
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2886"/>
         <source>Keep the open-app button in Now playing&apos;s header. Clicking the cover or title still opens the app.</source>
-        <translation>Zachowuje przycisk otwierania aplikacji w nagłówku Teraz odtwarzane. Kliknięcie okładki lub tytułu nadal otwiera aplikację.</translation>
+        <translation>Zachowuje przycisk otwierania aplikacji w nagłówku W trakcie odtwarzania. Kliknięcie okładki lub tytułu nadal otwiera aplikację.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2915"/>

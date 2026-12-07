@@ -33,7 +33,7 @@ change things that need a step from you, and its notes say so.
   [#1109](https://github.com/thtbee/nectarlink/issues/1109)).
 - **Battery alerts between paired phones and tablets.** Android now sends low-battery and
   fully-charged notifications for paired phones and tablets as well as laptops, under the **Device
-  battery** notification channel
+  battery** notification channel. Thanks to [@jed84](https://github.com/jed84)
   ([#1098](https://github.com/thtbee/nectarlink/issues/1098)).
 - **Hands-free Air mouse toggle.** In **Control PC › Air mouse**, **Keep aiming** below the pad
   keeps gyroscope aiming active without holding a finger down, so you can move the pointer and
@@ -390,7 +390,7 @@ change things that need a step from you, and its notes say so.
 - **Quit NectarLink, on the phone and on the PC.** On the phone, **Quit** in the app's
   **More options** menu stops NectarLink until you open it again, from its icon or by sharing
   something to it, so your PCs stop getting its calls, messages and notifications. On the PC,
-  quit from the foot of the Settings sidebar, the tray, a right-click on Nectar Island, the
+  quit from the foot of **Settings › General**, the tray, a right-click on Nectar Island, the
   Command Palette, or Ctrl+Q (Cmd+Q on a Mac). It only asks first when quitting would stop
   something, like a file still sending, a call, screen sharing or the phone's webcam, and says
   what. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
@@ -651,7 +651,8 @@ change things that need a step from you, and its notes say so.
   first.** Re-enabling the hidden `InputService` component and launching Accessibility settings in
   the same instant could race Android's `AccessibilityManager` reloading the service list (leaving
   NectarLink missing on Samsung One UI and other ROMs). NectarLink now waits briefly for
-  `AccessibilityManager` to report the service as installed before opening Settings
+  `AccessibilityManager` to report the service as installed before opening Settings. Thanks to
+  [@Marigo001](https://github.com/Marigo001)
   ([#892](https://github.com/thtbee/nectarlink/issues/892)).
 - **Screen sharing and other Android prompts no longer leave a blank card in Recents.** Translucent
   and standalone-task helper screens (`MirrorConsentActivity`, `MicStartActivity`,
@@ -677,9 +678,9 @@ change things that need a step from you, and its notes say so.
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1149](https://github.com/thtbee/nectarlink/pull/1149)).
 - **Home Now playing cards honor the Full layout setting.** Choosing **Full** under
-  **Settings › Appearance › Now playing layout** now opens the player expanded with its volume
-  bar on Home (both inside the phone card and in the standalone card), instead of resetting to
-  collapsed when a player appears. Thanks to
+  **Settings › Sound and media › Now playing layout** now opens the player expanded with its
+  volume bar on Home (both inside the phone card and in the standalone card), instead of resetting
+  to collapsed when a player appears. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1151](https://github.com/thtbee/nectarlink/pull/1151)).
 - **Hardened Android native tombstone parser against corrupt protobuf lengths and symbol names.**
@@ -757,9 +758,9 @@ change things that need a step from you, and its notes say so.
   a unique ID alongside the timestamp so two sends in the same millisecond no longer collide.
   Thanks to [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1129](https://github.com/thtbee/nectarlink/pull/1129)).
-- **Tighter media and SMS validation.** Photo thumbnails, avatars and wallpapers check JPEG pixel
-  dimensions before decoding, Android downsamples large contact and caller photos before allocating
-  a bitmap, and SMS recipients reject control characters. Thanks to
+- **Tighter media and SMS validation.** Photos, photo thumbnails and notification pictures check
+  JPEG pixel dimensions before decoding, Android downsamples large contact and caller photos before
+  allocating a bitmap, and SMS recipients reject control characters. Thanks to
   [@TheFootlessBird](https://github.com/TheFootlessBird)
   ([#1133](https://github.com/thtbee/nectarlink/pull/1133),
   [#1137](https://github.com/thtbee/nectarlink/pull/1137),

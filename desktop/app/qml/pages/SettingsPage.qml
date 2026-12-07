@@ -265,10 +265,6 @@ Item {
     function openResult(result) {
         searchQuery = ""
         searchInput.text = ""
-        if (result.section === "quit") {
-            page.focusQuit()
-            return
-        }
         showSection(result.section, result.item)
     }
 
