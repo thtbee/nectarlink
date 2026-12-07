@@ -11,10 +11,10 @@ import app.nectarlink
 //   2. File transfer in progress (circular progress ring + transfer title & speed)
 //   3. Active media playback on Phone or PC (album art + scrolling song title + Play/Pause & Next)
 Window {
+    id: islandWin
+    // Right-to-left languages (Arabic) mirror the whole window.
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
-
-    id: islandWin
     // The Island's right-click menu opens against this window (app_helpers.cpp).
     objectName: "nectarIsland"
     property bool layerShellActive: false

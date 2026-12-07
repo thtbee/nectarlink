@@ -117,7 +117,7 @@ FocusScope {
                 role: "caption"
                 size: Theme.graphite ? 9 : 11
                 // Graphite's tracked capitals don't fit a short tile.
-                font.letterSpacing: Theme.graphite || Theme.fluent || Theme.cjk ? 0 : nameText.spec.tracking * nameText.scaledSize
+                font.letterSpacing: Theme.graphite || Theme.fluent || Theme.cjk || Theme.arabic ? 0 : nameText.spec.tracking * nameText.scaledSize
                 color: tile.contentColor
                 text: tile.label
                 wrapMode: Text.Wrap

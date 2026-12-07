@@ -11,10 +11,10 @@ import app.nectarlink
 // active application, and only instantiated while AppController.shelfOpen is
 // true so nothing runs while hidden.
 Window {
+    id: shelfWin
+    // Right-to-left languages (Arabic) mirror the whole window.
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
-
-    id: shelfWin
     objectName: "nectarShelf"
 
     title: qsTr("NectarLink Shelf")

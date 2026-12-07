@@ -7,10 +7,10 @@ import app.nectarlink
 // The main window: navigation rail, title bar and pages. Before any device
 // is paired it shows the welcome (pairing) screen instead.
 NativeWindow {
+    id: window
+    // Right-to-left languages (Arabic) mirror the whole window.
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
-
-    id: window
 
     // Closing goes through handleClose(): ask the first time, quit, or keep
     // running in the tray (#814). NativeWindow lets every close through once

@@ -133,7 +133,7 @@ FocusScope {
                 horizontalAlignment: Text.AlignHCenter
                 role: "caption"
                 size: Theme.graphite ? 9 : 11
-                font.letterSpacing: Theme.graphite ? 0 : (graphiteLabel ? Theme.labelStyle.tracking : spec.tracking) * size
+                font.letterSpacing: Theme.graphite || Theme.cjk || Theme.arabic ? 0 : (graphiteLabel ? Theme.labelStyle.tracking : spec.tracking) * size
                 color: qbtn.contentColor
                 text: qbtn.shortTitle
                 // "Phone sound" fits on two lines rather than ending in "…".

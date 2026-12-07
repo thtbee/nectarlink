@@ -7,10 +7,10 @@ import app.nectarlink
 // A phone's screen, or one of its apps, in a window of its own, sized like
 // the phone. One per mirroring (`mirrorKey`); closing it ends that one.
 Window {
+    id: win
+    // Right-to-left languages (Arabic) mirror the whole window.
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
-
-    id: win
     required property string mirrorKey
     // The toolbar and its menus have fixed sizes: their text keeps the design
     // size whatever Text size says (#733).

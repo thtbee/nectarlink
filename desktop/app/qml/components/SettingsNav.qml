@@ -110,7 +110,7 @@ Item {
                         size: 11.5
                         font.family: Theme.fontLabel
                         font.capitalization: Theme.graphite ? Font.AllUppercase : Font.MixedCase
-                        font.letterSpacing: Theme.graphite ? 0.8 : 0
+                        font.letterSpacing: Theme.graphite && !Theme.arabic ? 0.8 : 0
                         muted: true
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone

@@ -8,10 +8,10 @@ import app.nectarlink
 // the picture's shape, turns and stays on top. It shares the webcam's
 // stream; closing it stops the camera only if this window started it.
 Window {
+    id: win
+    // Right-to-left languages (Arabic) mirror the whole window.
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
-
-    id: win
 
     readonly property bool running: Webcam.phase === "streaming" || Webcam.phase === "asking"
     readonly property bool streaming: Webcam.phase === "streaming"
