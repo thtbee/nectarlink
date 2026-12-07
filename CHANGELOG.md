@@ -604,6 +604,13 @@ change things that need a step from you, and its notes say so.
   Permissions link now sits level with its line, and Clipboard ends in one footer like the other
   sections. Thanks to [@Del235](https://github.com/Del235) for reporting
   ([#1182](https://github.com/thtbee/nectarlink/issues/1182)).
+- **A clip that didn't reach the PC goes again, and no longer pushes Home down.** On Android, a
+  clip whose send failed is sent once more by itself while the PC is connected, if it's under
+  5 minutes old and nothing newer went to that PC; otherwise it's dropped, and older queued clips
+  for the same PC go too. One that still fails has **Resend** and **Dismiss**. Waiting clips now
+  show in a small notice above the bottom bar instead of a card in the list, so the buttons on
+  Home stay where they are. Thanks to [@jed84](https://github.com/jed84) for reporting
+  ([#1197](https://github.com/thtbee/nectarlink/issues/1197)).
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to

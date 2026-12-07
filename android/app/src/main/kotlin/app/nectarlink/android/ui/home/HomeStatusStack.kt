@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.LocalNetwork
+import app.nectarlink.android.core.isClipboard
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorSession
 import app.nectarlink.android.mirror.PcSoundVolume
@@ -425,7 +426,8 @@ internal fun LazyListScope.homeSetupStack(
             }
         }
     }
-    if (state.sendQueue.isNotEmpty()) {
+    // Clips float above the dock instead ([PendingClipNoticeHost], #1197).
+    if (state.sendQueue.any { !it.kind.isClipboard() }) {
         item(key = "send_queue", contentType = "send_queue") {
             Box(
                 modifier = Modifier.guideHighlightRing(

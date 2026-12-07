@@ -1253,6 +1253,9 @@ private fun App(
                                     onHighlightConsumed = { pendingHighlightTarget = null },
                                     onEditingChange = { homeEditing = it },
                                     onShowUndoSnackbar = showUndoSnackbar,
+                                    // The clip notice floats just above the dock, and not under a snackbar (#1197).
+                                    bottomInset = padding.calculateBottomPadding(),
+                                    snackbarShowing = snackbar.currentSnackbarData != null,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }

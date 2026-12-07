@@ -451,7 +451,7 @@ On Android, tap **Settings** in the floating bottom dock. You can view all setti
 
 #### Customizing Home on Android
 
-Each paired device keeps its own Home layout. The PC card comes first, with the PC's name as its title, then **Control** and **Now playing**. Live banners and incoming requests always show above the cards. Setup cards, the send queue and transfers sit under the PC card and the **Control** and **Now playing** cards right after it; on a Home you arranged, they sit under the PC card wherever you put it.
+Each paired device keeps its own Home layout. The PC card comes first, with the PC's name as its title, then **Control** and **Now playing**. Live banners and incoming requests always show above the cards. Setup cards, the send queue and transfers sit under the PC card and the **Control** and **Now playing** cards right after it; on a Home you arranged, they sit under the PC card wherever you put it. A clip waiting for a PC shows in a small notice above the bottom bar instead, so the cards don't move when it comes or goes.
 
 - **Permissions & setup:** The **×** hides the card until something it hasn't listed before needs setting up, with **Undo**. **Settings › Permissions** always lists everything.
 - **Transfers:** **Clear** takes sent, received, failed and cancelled transfers off the card. Ones still going stay, and the card goes once nothing is left. Your files and the Timeline keep them.

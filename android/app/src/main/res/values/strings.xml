@@ -952,6 +952,7 @@
     <string name="send_queue_failed_reason">Failed · %1$s</string>
     <string name="send_queue_expired_reason">Expired · %1$s</string>
     <string name="send_queue_retry">Retry</string>
+    <string name="send_queue_resend">Resend</string>
     <string name="send_queue_dismiss">Dismiss</string>
     <string name="send_queue_offline_toast">%1$s is offline. Will send when it\'s back.</string>
     <string name="send_queue_undo">Undo</string>

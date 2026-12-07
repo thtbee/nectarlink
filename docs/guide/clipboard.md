@@ -13,7 +13,7 @@ NectarLink shares your clipboard between your PC and your Android phone. Copy pl
 | **Android Permissions** | No special permission is needed for PC-to-phone clipboard sync or manual phone-to-PC sending. |
 | **Android Power Level** | `Standard` for automatic PC-to-phone sync and one-tap phone-to-PC sending (via Quick Settings tile, share sheet, widget, or app button). `Elevated` enables **automatic background phone-to-PC clipboard sync** whenever you copy text in any Android app. |
 | **Per-Device Toggle** | **Clipboard** (enabled by default in **Settings › Clipboard** on the PC). |
-| **Network** | Local network, USB cable, or **Connect over mobile data**. If the target device is offline, your latest clipboard send waits in the `Waiting to send` queue (replacing any older queued clip for that device) and arrives automatically on reconnect. |
+| **Network** | Local network, USB cable, or **Connect over mobile data**. If the target device is offline, your latest clipboard send waits in the `Waiting to send` queue (replacing any older queued clip for that device) and arrives automatically on reconnect. On the phone, a waiting clip shows in a small notice just above the bottom bar, so nothing on Home moves. If it doesn't get through, the phone tries once more while the PC is connected, as long as the clip is under 5 minutes old and you haven't copied anything newer to that PC since; otherwise it's dropped. A clip that still fails shows **Resend** and **Dismiss**. |
 
 ## Step-by-Step Use
 

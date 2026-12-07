@@ -1207,6 +1207,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     // Maybe updated while away: it may take notes now.
                     _chatUnsupported.update { it - event.id }
                     retryWaitingRecordings(event.id)
+                    // A clip that failed while it was away goes again (#1197).
+                    settleQueuedClips(event.id, mayResend = true)
                     // Plugged into a PC with USB debugging allowed: it can start Elevated.
                     if (!Elevated.running) scope.launch(Dispatchers.IO) { Elevated.startOverUsb() }
                     scope.launch(Dispatchers.Default) {
@@ -1993,6 +1995,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         }
                         prev.copy(sendQueue = merged)
                     }
+                    resendFailedClips(items)
                 }
             } finally {
                 refreshQueueRunning.set(false)
@@ -2032,6 +2035,85 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             startJob?.join()
             runCatching { node?.clearFinishedQueueItems(peerId) }
             refreshSendQueue()
+        }
+    }
+
+    // ---- Clips left in the queue (#1197) ----
+
+    /** When a clip last started on its way to each PC: a clip queued for it before then is old. */
+    private val clipSentAtMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * Clips already sent again by themselves, with the connection (session epoch) it was on:
+     * once per connection, so another failure waits for Resend or Dismiss, or the next one.
+     */
+    private val clipsResent = java.util.concurrent.ConcurrentHashMap<String, ULong>()
+
+    /** PCs whose queued clips are being looked at now, so a burst of queue changes looks once. */
+    private val clipsSettling: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** A clip went to [pcId] (or was queued for it), started at [startedAtMs]. */
+    private fun noteClipSent(pcId: String, startedAtMs: Long) {
+        clipSentAtMs.merge(pcId, startedAtMs, ::maxOf)
+        settleQueuedClips(pcId, mayResend = false)
+    }
+
+    /** A clip that failed for a PC that's here gets its one more go on this connection. */
+    private fun resendFailedClips(queue: List<QueueItemUi>) {
+        // Sent or gone from the queue: nothing to remember about it.
+        val queued = queue.map { it.id }.toSet()
+        clipsResent.keys.retainAll(queued)
+        val online = _state.value.devices.filter { it.online }.map { it.id }.toSet()
+        queue.filter {
+            it.kind.isClipboard() && it.status is FfiQueueStatus.Failed && it.peerId in online &&
+                clipsResent[it.id] == null
+        }
+            .map { it.peerId }
+            .distinct()
+            .forEach { settleQueuedClips(it, mayResend = true) }
+    }
+
+    /**
+     * Drops the clips queued for [pcId] that something newer replaced and, when [mayResend],
+     * sends a failed one again while [pcId] is connected ([ClipboardResend]).
+     */
+    private fun settleQueuedClips(pcId: String, mayResend: Boolean) {
+        if (mayResend && !clipsSettling.add(pcId)) return
+        scope.launch(Dispatchers.IO) {
+            try {
+                startJob?.join()
+                if (mayResend) {
+                    // A link that just came up, or the try that just failed on it: give it a
+                    // moment first.
+                    delay(CLIP_RESEND_SETTLE_MS)
+                }
+                val currentNode = node ?: return@launch
+                // Which connection this is; none while the PC is away, and then nothing goes again.
+                val epoch = if (mayResend) runCatching { currentNode.sessionEpoch(pcId) }.getOrNull() else null
+                val queue = runCatching { currentNode.sendQueue(pcId).map { it.toUi() } }.getOrNull() ?: return@launch
+                val plan = ClipboardResend.plan(
+                    queue = queue,
+                    peerId = pcId,
+                    nowMs = System.currentTimeMillis(),
+                    lastSentAtMs = clipSentAtMs[pcId],
+                    resent = clipsResent.filterValues { it == epoch }.keys,
+                    mayResend = epoch != null,
+                )
+                if (plan.isEmpty) return@launch
+                for (id in plan.drop) {
+                    clipsResent.remove(id)
+                    runCatching { currentNode.cancelQueueItem(id) }
+                        .onFailure { Log.d(TAG, "old clip not dropped from the queue: $it") }
+                }
+                if (plan.resend != null && epoch != null) {
+                    clipsResent[plan.resend] = epoch
+                    runCatching { currentNode.retryQueueItem(plan.resend) }
+                        .onFailure { Log.d(TAG, "failed clip not sent again: $it") }
+                }
+                refreshSendQueue()
+            } finally {
+                if (mayResend) clipsSettling.remove(pcId)
+            }
         }
     }
 
@@ -2335,7 +2417,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             startJob?.join()
             val currentNode = node ?: return@launch
             for (pc in autoClipboardTargets()) {
+                val startedAtMs = System.currentTimeMillis()
                 runCatching { currentNode.sendClipboardPrivate(pc.id, text) }
+                    .onSuccess { noteClipSent(pc.id, startedAtMs) }
                     .onFailure { Log.d(TAG, "private clip not sent to ${pc.id}") }
             }
         }
@@ -2376,7 +2460,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             startJob?.join()
             val currentNode = node ?: return@launch
             for (pc in autoClipboardTargets()) {
+                val startedAtMs = System.currentTimeMillis()
                 runCatching { currentNode.sendClipboardRich(pc.id, text, html, null) }
+                    .onSuccess { noteClipSent(pc.id, startedAtMs) }
                     .onFailure { Log.d(TAG, "auto clipboard not sent to ${pc.id}: $it") }
             }
         }
@@ -2413,7 +2499,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 val image = (PhoneClipboard.readImage(context, uri) as? PhoneClipboard.ImageResult.Ready)?.image ?: return@withLock
                 for (pc in autoClipboardTargets()) {
                     if (!stillAllowed()) break
-                    if (pc.id in targets) runCatching { currentNode.sendClipboardImageLive(pc.id, image.mime, image.bytes) }
+                    if (pc.id in targets) {
+                        val startedAtMs = System.currentTimeMillis()
+                        runCatching { currentNode.sendClipboardImageLive(pc.id, image.mime, image.bytes) }
+                            .onSuccess { noteClipSent(pc.id, startedAtMs) }
+                    }
                 }
             }
         }
@@ -2456,8 +2546,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         var failure: String? = null
         for (pc in pcs) {
             val wasOnline = pc.online
+            val startedAtMs = System.currentTimeMillis()
             try {
                 send(node, pc.id)
+                // Went or was queued: a clip still queued from before is old now (#1197).
+                noteClipSent(pc.id, startedAtMs)
                 if (wasOnline) {
                     sentTo += pc.name
                 } else {
@@ -4024,6 +4117,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         const val OWN_NAME_MAX = 64
         /** How long a PC may be away before its running tasks come off this phone. */
         const val TASKS_AWAY_MS = 30 * 60_000L
+        /** How long a PC that just connected has before a failed clip is sent to it again (#1197). */
+        const val CLIP_RESEND_SETTLE_MS = 2_000L
         /** The most entries the core gives in one page (`MAX_TIMELINE_PAGE_LIMIT`). */
         const val CHAT_PAGE = 250
         /** How often, at most, waking the screen checks the connections. */
