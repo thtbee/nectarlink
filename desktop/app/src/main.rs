@@ -1101,27 +1101,24 @@ fn main() -> ExitCode {
     let updated_from = updater::note_running_version(&data_dir);
     nectarlink_core::whats_new::note_start(&data_dir, updated_from.is_some());
     // A new install has seen every new setting; an update shows them (#656).
-    {
-        let mut saved = settings::Settings::load(&data_dir);
+    let _ = settings::Settings::update(&data_dir, |saved| {
         if let Some(seen) = new_settings::first_start(&saved.seen_new_settings, updated_from.is_some()) {
             saved.seen_new_settings = seen;
             // A new install starts with today's Settings: nothing to offer (#813).
             if updated_from.is_none() {
                 saved.settings_layout_offer_done = true;
             }
-            let _ = saved.save(&data_dir);
         }
-    }
+    });
     if updated_from.is_some() {
-        let mut saved = settings::Settings::load(&data_dir);
         let now =
             std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-        let star = saved.ask_for_star_after_update();
-        let join = saved.ask_to_join_after_update(now);
-        let layout = saved.offer_settings_layout_after_update();
-        if (star || join || layout)
-            && let Err(e) = saved.save(&data_dir)
-        {
+        let saved = settings::Settings::update(&data_dir, |saved| {
+            saved.ask_for_star_after_update();
+            saved.ask_to_join_after_update(now);
+            saved.offer_settings_layout_after_update();
+        });
+        if let Err(e) = saved {
             tracing::warn!(error = %e, "can't save settings");
         }
     }
@@ -1146,9 +1143,10 @@ fn main() -> ExitCode {
             (None, Some(mine)) => mine,
             (pc, _) => {
                 let channel = pc.unwrap_or_else(updater::channel);
-                let mut saved = settings::Settings::load(&data_dir);
-                saved.update_channel = channel.as_str().into();
-                if let Err(e) = saved.save(&data_dir) {
+                let saved = settings::Settings::update(&data_dir, |saved| {
+                    saved.update_channel = channel.as_str().into()
+                });
+                if let Err(e) = saved {
                     tracing::warn!(error = %e, "can't save settings");
                 }
                 channel
@@ -1161,10 +1159,9 @@ fn main() -> ExitCode {
                 // A new release line (0.1 to 0.2) invites to try Hive again,
                 // once; every nightly and patch would ask every few days.
                 if updater::new_release_line(&previous, env!("CARGO_PKG_VERSION")) {
-                    let mut saved = settings::Settings::load(&data_dir);
-                    if std::mem::take(&mut saved.hive_invite_dismissed)
-                        && let Err(e) = saved.save(&data_dir)
-                    {
+                    let saved =
+                        settings::Settings::update(&data_dir, |saved| saved.hive_invite_dismissed = false);
+                    if let Err(e) = saved {
                         tracing::warn!(error = %e, "can't save settings");
                     }
                 }

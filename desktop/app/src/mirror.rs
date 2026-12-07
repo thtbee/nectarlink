@@ -559,10 +559,9 @@ pub fn remember_screen_off(device: DeviceId, on: bool) {
         on,
     );
     crate::settings::set_keep_screen_off_phones(phones.clone());
-    let dir = core_host::host().data_dir.clone();
-    let mut saved = crate::settings::Settings::load(&dir);
-    saved.keep_screen_off = phones;
-    if let Err(e) = saved.save(&dir) {
+    let saved =
+        crate::settings::Settings::update(&core_host::host().data_dir, |s| s.keep_screen_off = phones);
+    if let Err(e) = saved {
         tracing::warn!(error = %e, "can't save settings");
     }
     core_host::host().hub.changed(Changes::MIRROR);

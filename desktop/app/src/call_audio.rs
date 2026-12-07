@@ -280,10 +280,8 @@ pub fn set_mic(id: String) {
             show_message(mic_message(&e));
         }
     });
-    let dir = &core_host::host().data_dir;
-    let mut settings = crate::settings::Settings::load(dir);
-    settings.call_mic = Some(id);
-    if let Err(e) = settings.save(dir) {
+    let saved = crate::settings::Settings::update(&core_host::host().data_dir, |s| s.call_mic = Some(id));
+    if let Err(e) = saved {
         tracing::warn!(error = %e, "can't save the call microphone");
     }
     #[cfg(any(windows, target_os = "macos"))]

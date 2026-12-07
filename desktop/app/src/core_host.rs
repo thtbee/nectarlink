@@ -439,13 +439,14 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     let send_queue = node.send_queue(None).unwrap_or_default();
     let status = CoreStatus::Ready { device_id: node.device_id(), name: this_device().name };
     crate::clipboard::apply_history_setting(&node);
-    let mut saved_settings = crate::settings::Settings::load(&data_dir);
-    let walkthrough_reconciled = saved_settings.reconcile_walkthrough_for_paired_devices(devices.len());
-    if walkthrough_reconciled {
-        let _ = saved_settings.save(&data_dir);
-    }
+    let mut walkthrough_reconciled = false;
+    let mut timeline_retention_days = 0;
+    let _ = crate::settings::Settings::update(&data_dir, |s| {
+        walkthrough_reconciled = s.reconcile_walkthrough_for_paired_devices(devices.len());
+        timeline_retention_days = s.timeline_retention_days;
+    });
     let _ = node.set_timeline_retention(nectarlink_core::TimelineRetention {
-        max_days: saved_settings.timeline_retention_days,
+        max_days: timeline_retention_days,
         max_entries: nectarlink_core::DEFAULT_TIMELINE_MAX_ENTRIES,
     });
     let _ = host.node.set(node);

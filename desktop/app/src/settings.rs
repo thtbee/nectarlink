@@ -2370,11 +2370,17 @@ impl Settings {
         self.save_locked(dir)
     }
 
-    /// Changes what's saved on disk, read and written under the save lock.
+    /// Changes what's saved on disk, read and written under the save lock, so
+    /// two changes at once can't undo each other. Every load, change and save
+    /// of the file goes through here. Nothing is written when nothing changed.
     pub fn update(dir: &Path, change: impl FnOnce(&mut Settings)) -> std::io::Result<()> {
         let _guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut settings = Settings::load(dir);
+        let before = settings.clone();
         change(&mut settings);
+        if settings == before {
+            return Ok(());
+        }
         settings.save_locked(dir)
     }
 
@@ -2414,6 +2420,36 @@ pub(crate) fn create_private_file(path: &Path) -> std::io::Result<fs::File> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn changes_at_once_to_different_settings_both_stay() {
+        let dir = tempfile::tempdir().unwrap();
+        const ROUNDS: u32 = 50;
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                for _ in 0..ROUNDS {
+                    Settings::update(dir.path(), |s| s.star_prompt_minutes += 1).unwrap();
+                }
+            });
+            scope.spawn(|| {
+                for _ in 0..ROUNDS {
+                    Settings::update(dir.path(), |s| s.community_prompt_at += 1).unwrap();
+                }
+            });
+        });
+        let saved = Settings::load(dir.path());
+        assert_eq!(saved.star_prompt_minutes, ROUNDS);
+        assert_eq!(saved.community_prompt_at, u64::from(ROUNDS));
+    }
+
+    #[test]
+    fn an_update_that_changes_nothing_writes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        Settings::update(dir.path(), |_| {}).unwrap();
+        assert!(!Settings::path(dir.path()).exists());
+        Settings::update(dir.path(), |s| s.walkthrough_completed = true).unwrap();
+        assert!(Settings::load(dir.path()).walkthrough_completed);
+    }
 
     #[test]
     fn pins_keep_their_order_and_unpin_cleanly() {

@@ -92,10 +92,7 @@ pub fn set_gain(percent: u32) {
 }
 
 fn save(update: impl FnOnce(&mut crate::settings::Settings)) {
-    let dir = &core_host::host().data_dir;
-    let mut settings = crate::settings::Settings::load(dir);
-    update(&mut settings);
-    if let Err(e) = settings.save(dir) {
+    if let Err(e) = crate::settings::Settings::update(&core_host::host().data_dir, update) {
         tracing::warn!(error = %e, "can't save the microphone's settings");
     }
 }

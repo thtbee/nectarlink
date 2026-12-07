@@ -1614,10 +1614,9 @@ fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, action: String) 
         }
         // Test hooks for screenshot automation; debug builds only.
         "open-home" if cfg!(debug_assertions) => {
-            let dir = &core_host::host().data_dir;
-            let mut st = crate::settings::Settings::load(dir);
-            st.walkthrough_completed = true;
-            let _ = st.save(dir);
+            let _ = crate::settings::Settings::update(&core_host::host().data_dir, |st| {
+                st.walkthrough_completed = true;
+            });
             core_host::host().hub.changed(Changes::PREFS);
             object.as_mut().set_current_page(QString::from("home"));
             object.activate_requested();
@@ -1645,11 +1644,10 @@ fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, action: String) 
         }
         s if cfg!(debug_assertions) && s.starts_with("walkthrough-step:") => {
             if let Ok(step) = s["walkthrough-step:".len()..].parse::<u8>() {
-                let dir = &core_host::host().data_dir;
-                let mut st = crate::settings::Settings::load(dir);
-                st.walkthrough_completed = false;
-                st.walkthrough_step = step.min(6);
-                let _ = st.save(dir);
+                let _ = crate::settings::Settings::update(&core_host::host().data_dir, |st| {
+                    st.walkthrough_completed = false;
+                    st.walkthrough_step = step.min(6);
+                });
                 core_host::host().hub.changed(Changes::PREFS);
                 object.activate_requested();
             }
@@ -1669,8 +1667,6 @@ fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, action: String) 
         // Test hook for screenshots and theme checks; debug builds only.
         s if cfg!(debug_assertions) && s.starts_with("theme:") => {
             let mode = &s["theme:".len()..];
-            let dir = &core_host::host().data_dir;
-            let mut st = crate::settings::Settings::load(dir);
             // `<theme>` or `<theme>-dark` / `<theme>-light`; plain "graphite" is dark.
             use crate::settings::{ColorMode, Theme};
             let (name, color) = match mode.rsplit_once('-') {
@@ -1678,10 +1674,11 @@ fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, action: String) 
                 Some((name, "light")) => (name, Some(ColorMode::Light)),
                 _ => (mode, None),
             };
-            st.theme = Theme::parse(name);
-            st.color_mode =
-                color.unwrap_or(if name == "graphite" { ColorMode::Dark } else { ColorMode::Light });
-            let _ = st.save(dir);
+            let _ = crate::settings::Settings::update(&core_host::host().data_dir, |st| {
+                st.theme = Theme::parse(name);
+                st.color_mode =
+                    color.unwrap_or(if name == "graphite" { ColorMode::Dark } else { ColorMode::Light });
+            });
             core_host::host().hub.changed(Changes::PREFS);
             object.activate_requested();
         }

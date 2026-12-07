@@ -436,10 +436,8 @@ pub fn play_on_phone(phone: Option<DeviceId>) {
     let on = phone.is_some();
     crate::pc_audio_stream::set_target(phone);
     crate::pc_audio_stream::set_enabled(on);
-    let dir = &core_host::host().data_dir;
-    let mut s = crate::settings::Settings::load(dir);
-    s.stream_pc_audio_to_phone = on;
-    let _ = s.save(dir);
+    let _ =
+        crate::settings::Settings::update(&core_host::host().data_dir, |s| s.stream_pc_audio_to_phone = on);
     crate::settings::set_stream_pc_audio_to_phone(on);
     core_host::host().hub.changed(Changes::PREFS);
 }
@@ -453,10 +451,7 @@ pub fn allow_pc_audio_phone(phone: DeviceId) {
     }
     phones.push(id);
     crate::settings::set_pc_audio_phones(phones.clone());
-    let dir = &core_host::host().data_dir;
-    let mut s = crate::settings::Settings::load(dir);
-    s.pc_audio_phones = phones;
-    let _ = s.save(dir);
+    let _ = crate::settings::Settings::update(&core_host::host().data_dir, |s| s.pc_audio_phones = phones);
 }
 
 /// Turns this PC's Wi-Fi and/or Bluetooth on or off for a phone

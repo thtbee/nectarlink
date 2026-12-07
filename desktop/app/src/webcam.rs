@@ -233,10 +233,7 @@ pub fn shutdown() {
 }
 
 fn save_settings(update: impl FnOnce(&mut Settings)) {
-    let dir = &core_host::host().data_dir;
-    let mut s = Settings::load(dir);
-    update(&mut s);
-    if let Err(e) = s.save(dir) {
+    if let Err(e) = Settings::update(&core_host::host().data_dir, update) {
         tracing::warn!(error = %e, "can't save webcam settings");
     }
 }
