@@ -496,11 +496,6 @@ pub fn secure_random(buf: &mut [u8]) -> bool {
     file.read_exact(buf).is_ok()
 }
 
-/// Runs `f` on the current thread (no-op COM wrapper on Linux).
-pub fn with_com<T>(f: impl FnOnce() -> T) -> T {
-    f()
-}
-
 /// Milliseconds from UTC to local time at `at_ms` (Unix epoch ms).
 /// East of UTC is positive.
 #[allow(unsafe_code)]
@@ -533,42 +528,36 @@ pub fn free_space(path: &std::path::Path) -> Option<u64> {
 
 /// Whether the running Wayland compositor advertises `zwlr_layer_shell_v1`.
 /// Cached after the first probe so GNOME/Mutter and X11 stay on regular windows.
+#[cfg(linux_layer_shell)]
 pub fn compositor_supports_layer_shell() -> bool {
-    #[cfg(linux_layer_shell)]
-    {
-        use std::sync::OnceLock;
-        use wayland_client::globals::{GlobalListContents, registry_queue_init};
-        use wayland_client::protocol::wl_registry::{self, WlRegistry};
-        use wayland_client::{Connection, Dispatch, QueueHandle};
+    use std::sync::OnceLock;
+    use wayland_client::globals::{GlobalListContents, registry_queue_init};
+    use wayland_client::protocol::wl_registry::{self, WlRegistry};
+    use wayland_client::{Connection, Dispatch, QueueHandle};
 
-        struct Probe;
-        impl Dispatch<WlRegistry, GlobalListContents> for Probe {
-            fn event(
-                _: &mut Self,
-                _: &WlRegistry,
-                _: wl_registry::Event,
-                _: &GlobalListContents,
-                _: &Connection,
-                _: &QueueHandle<Self>,
-            ) {
-            }
+    struct Probe;
+    impl Dispatch<WlRegistry, GlobalListContents> for Probe {
+        fn event(
+            _: &mut Self,
+            _: &WlRegistry,
+            _: wl_registry::Event,
+            _: &GlobalListContents,
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
         }
+    }
 
-        static SUPPORTED: OnceLock<bool> = OnceLock::new();
-        *SUPPORTED.get_or_init(|| {
-            let Ok(conn) = Connection::connect_to_env() else {
-                return false;
-            };
-            let Ok((globals, _queue)) = registry_queue_init::<Probe>(&conn) else {
-                return false;
-            };
-            globals.contents().clone_list().iter().any(|g| g.interface == "zwlr_layer_shell_v1")
-        })
-    }
-    #[cfg(not(linux_layer_shell))]
-    {
-        false
-    }
+    static SUPPORTED: OnceLock<bool> = OnceLock::new();
+    *SUPPORTED.get_or_init(|| {
+        let Ok(conn) = Connection::connect_to_env() else {
+            return false;
+        };
+        let Ok((globals, _queue)) = registry_queue_init::<Probe>(&conn) else {
+            return false;
+        };
+        globals.contents().clone_list().iter().any(|g| g.interface == "zwlr_layer_shell_v1")
+    })
 }
 
 #[cfg(test)]
@@ -609,11 +598,6 @@ mod tests {
         let mut buf = [0u8; 32];
         assert!(secure_random(&mut buf));
         assert!(buf.iter().any(|&b| b != 0));
-    }
-
-    #[test]
-    fn runs_closure_with_com() {
-        assert_eq!(with_com(|| 42), 42);
     }
 
     #[test]

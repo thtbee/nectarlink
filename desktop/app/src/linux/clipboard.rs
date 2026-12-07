@@ -82,18 +82,12 @@ static LAST_FILES: Mutex<Option<Vec<PathBuf>>> = Mutex::new(None);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Image {
     Png(Vec<u8>),
-    Bitmap(Vec<u8>),
 }
 
 impl Image {
     pub fn to_png(&self) -> Result<Vec<u8>, String> {
         match self {
             Image::Png(bytes) => Ok(bytes.clone()),
-            Image::Bitmap(dib) => {
-                let bmp = image::bmp_from_dib(dib).ok_or_else(|| "invalid DIB header".to_string())?;
-                let decoded = image::decode(&bmp).map_err(|e| e.to_string())?;
-                image::encode_png(&decoded).map_err(|e| e.to_string())
-            }
         }
     }
 }
@@ -117,7 +111,7 @@ pub(crate) fn fingerprint(clip: &Clip) -> Option<Fingerprint> {
             let stripped = normalized.trim_end_matches('\n');
             if stripped.trim().is_empty() { None } else { Some(Fingerprint::Text(fnv(stripped.as_bytes()))) }
         }
-        Clip::Image(Image::Png(bytes) | Image::Bitmap(bytes)) => {
+        Clip::Image(Image::Png(bytes)) => {
             if let Ok(bitmap) = image::decode(bytes) {
                 Some(Fingerprint::Image(fnv(&bitmap.bgra)))
             } else if !bytes.is_empty() {
@@ -1167,7 +1161,7 @@ mod tests {
     }
 
     #[test]
-    fn image_png_and_bitmap_round_trip_and_update_fingerprint() {
+    fn image_png_round_trips() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let bmp = Bitmap { width: 4, height: 4, bgra: [0x42, 0x84, 0xC6, 0xFF].repeat(16) };
         let png = image::encode_png(&bmp).expect("encode png");
@@ -1175,11 +1169,6 @@ mod tests {
         let read_png = read_image_png().expect("read_image_png");
         let decoded = image::decode(&read_png).expect("decode round-trip png");
         assert_eq!(decoded, bmp);
-
-        let dib = image::dibv5(&bmp);
-        let img_from_dib = Image::Bitmap(dib);
-        let converted = img_from_dib.to_png().expect("Bitmap::to_png");
-        assert_eq!(image::decode(&converted).expect("decode"), bmp);
     }
 
     #[test]

@@ -281,14 +281,6 @@ pub fn select_in_explorer(path: &Path) -> Result<(), String> {
     open_folder(folder)
 }
 
-/// Runs `program` with `arguments` (split on spaces, `"` groups).
-pub fn run(program: &Path, arguments: &str) -> Result<(), String> {
-    let args = split_args(arguments);
-    let mut cmd = Command::new(program);
-    cmd.args(&args);
-    spawn_and_reap(cmd).map_err(|e| e.to_string())
-}
-
 fn split_args(arguments: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut current = String::new();
