@@ -728,6 +728,33 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
 }
 
 /**
+ * The parts of a network's link properties that matter to reaching a PC:
+ * which network and interface, its addresses (without the lifetimes Android
+ * renews on every IPv6 router advertisement), its DNS servers and whether it
+ * has a default route. Order doesn't matter.
+ */
+internal data class LinkShape(
+    val network: String,
+    val iface: String?,
+    val addresses: Set<String>,
+    val dns: Set<String>,
+    val defaultRoute: Boolean,
+) {
+    companion object {
+        fun of(network: String, iface: String?, addresses: List<String>, dns: List<String>, defaultRoute: Boolean) =
+            LinkShape(network, iface, addresses.toSet(), dns.toSet(), defaultRoute)
+
+        fun of(network: Network, link: LinkProperties) = of(
+            network = network.toString(),
+            iface = link.interfaceName,
+            addresses = link.linkAddresses.map { "${it.address.hostAddress}/${it.prefixLength}" },
+            dns = link.dnsServers.map { it.hostAddress.orEmpty() },
+            defaultRoute = link.routes.any { it.isDefaultRoute },
+        )
+    }
+}
+
+/**
  * Tells the core when connectivity changes. Android doesn't let native code
  * watch the network, so iroh needs this to re-check paths quickly.
  *
@@ -748,16 +775,28 @@ class NetworkMonitor(private val context: Context, private val onChange: (defaul
         /** Whether the default network was confirmed working, last we heard. */
         private var validated = false
 
+        /** The default network's link properties as last reported, in the parts that matter. */
+        private var shape: LinkShape? = null
+
         override fun onAvailable(network: Network) = onChange(true)
         override fun onLost(network: Network) {
             validated = false
+            shape = null
             onChange(true)
         }
 
         // Right after boot a network is "available" before it has its
         // addresses and routes, and before it's known to work: both come
-        // later, and the core has to hear of them too.
-        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = onChange(true)
+        // later, and the core has to hear of them too. Android also calls this
+        // each time an IPv6 router renews an address's lifetime, every few
+        // minutes on many home networks, and each call re-checked every path
+        // and woke Elevated all night: only a change that matters counts.
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+            val now = LinkShape.of(network, linkProperties)
+            if (now == shape) return
+            shape = now
+            onChange(true)
+        }
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
             val now = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
             if (now != validated) {

@@ -41,6 +41,7 @@ pub mod otp;
 mod pairing;
 pub mod palette;
 mod photos;
+mod pkarr;
 pub mod play_on_phone;
 pub mod proximity;
 pub mod relays;

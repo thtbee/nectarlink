@@ -122,12 +122,17 @@ impl Feed {
     }
 
     /// Stores a notification (its icon separately); returns it without the
-    /// icon, sanitized, or `None` if it can't be shown.
+    /// icon, sanitized, or `None` if it can't be shown or there's nothing new
+    /// to send (see [`unchanged_repost`]).
     fn post(&self, notification: Notification) -> Option<Notification> {
         let mut n = notification.sanitized()?;
+        let icon = n.icon.take();
         let mut state = self.lock();
         state.active = true;
-        if let Some(icon) = n.icon.take() {
+        if state.items.get(&n.key).is_some_and(|before| unchanged_repost(before, &n)) {
+            return None;
+        }
+        if let Some(icon) = icon {
             if !state.icons.contains_key(&n.app)
                 && state.icons.len() >= MAX_CACHED_ICONS
                 && let Some(evict) = state.icons.keys().next().cloned()
@@ -407,6 +412,16 @@ impl Shared {
     }
 }
 
+/// Whether `now` is `before` posted again with nothing new: apps repost a
+/// notification when anything in it changes, much of which isn't mirrored
+/// (a timer ticking, a progress bar the phone shows but we don't, an
+/// ongoing status refreshed), and each repost sent everything again, its
+/// pictures and conversation avatars included. A repost that alerts on the
+/// phone still goes, so the PC can alert too.
+fn unchanged_repost(before: &Notification, now: &Notification) -> bool {
+    now.silent && *before == Notification { silent: before.silent, ..now.clone() }
+}
+
 /// Runs a conversation write on a blocking thread and gives back the thread it
 /// changed, if any. A snapshot can hold dozens of conversations, and SQLite
 /// waits on the disk, which mustn't hold up the async workers (two on Android)
@@ -595,3 +610,53 @@ async fn run_blocking(
 
 /// Per-session record of which apps' icons were sent.
 pub(crate) type SentIcons = Mutex<HashSet<String>>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn notification(text: &str, silent: bool) -> Notification {
+        Notification {
+            key: "0|com.example|1|null|10001".into(),
+            app: "com.example".into(),
+            app_name: "Example".into(),
+            title: Some("Delivery".into()),
+            text: Some(text.into()),
+            sub: None,
+            when: 1_700_000_000_000,
+            actions: Vec::new(),
+            silent,
+            ongoing: false,
+            icon: Some(vec![0x89, b'P', b'N', b'G']),
+            image: None,
+            live: None,
+            conversation: None,
+        }
+    }
+
+    #[test]
+    fn a_silent_repost_with_nothing_new_is_not_sent_again() {
+        let feed = Feed::default();
+        assert!(feed.post(notification("On its way", false)).is_some(), "the first post goes");
+        assert!(feed.post(notification("On its way", true)).is_none(), "nothing new");
+        assert!(feed.post(notification("On its way", true)).is_none(), "still nothing new");
+        let changed = feed.post(notification("Arriving now", true)).expect("new text goes");
+        assert_eq!(changed.text.as_deref(), Some("Arriving now"));
+        assert!(changed.icon.is_none(), "the icon is kept apart from what's sent");
+    }
+
+    #[test]
+    fn a_repost_that_alerts_again_still_goes() {
+        let feed = Feed::default();
+        assert!(feed.post(notification("Reminder", false)).is_some());
+        assert!(feed.post(notification("Reminder", false)).is_some(), "it rang again on the phone");
+    }
+
+    #[test]
+    fn a_removed_notification_posted_again_goes() {
+        let feed = Feed::default();
+        assert!(feed.post(notification("On its way", true)).is_some());
+        feed.remove("0|com.example|1|null|10001");
+        assert!(feed.post(notification("On its way", true)).is_some());
+    }
+}

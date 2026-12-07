@@ -1193,9 +1193,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // new connection: the round-trip time changes every few heartbeats on
                 // Wi-Fi, and redoing all this each time cost battery for nothing.
                 val link = event.link
+                if (LinkChanges.sameConnection(previousLink, link, previousSession, session)) return
                 // Listening for a PC's beacon depends on the path (#862).
                 proximityMonitor?.poke()
-                if (LinkChanges.sameConnection(previousLink, link, previousSession, session)) return
                 // After the state has the new link: learn the network, or count the wait (#397).
                 onDialing {
                     learnNetwork(link)
@@ -3132,11 +3132,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      */
     fun reconnectNow() {
         start()
+        // A PC at the edge of Bluetooth range can appear again and again.
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastReconnectNow < RECONNECT_CHECK_EVERY_MS) return
+        lastReconnectNow = now
         scope.launch {
             node?.networkChanged()
             if (!Elevated.running) Elevated.start()
         }
     }
+
+    private var lastReconnectNow = Long.MIN_VALUE / 2
 
     /**
      * Elevated while the wireless debugging helper runs, Assist when the

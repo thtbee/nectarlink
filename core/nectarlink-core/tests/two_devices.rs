@@ -8163,12 +8163,18 @@ async fn a_phones_wallpaper_comes_when_asked_again_on_change_and_respects_both_p
     assert_eq!(next_wallpaper(&mut pc, phone_id, "the new wallpaper").await, Wallpaper::picture(jpeg(2)));
     assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 2);
 
+    // Told of a change that changed nothing (Android does on colour changes):
+    // read again, and the same picture isn't sent again. Were it sent, it
+    // would come before the next event below.
+    phone.node.wallpaper_changed().await;
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 3);
+
     // Photos off for this PC on the phone: no picture, and it says why.
     phone.node.set_device_toggle(pc_id, "photos", false).unwrap();
     assert_eq!(next_wallpaper(&mut pc, phone_id, "photos off").await, Wallpaper::without(wallpaper::OFF));
     phone.node.set_device_toggle(pc_id, "photos", true).unwrap();
     assert_eq!(next_wallpaper(&mut pc, phone_id, "photos on again").await, Wallpaper::picture(jpeg(2)));
-    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 2, "the picture read last is kept");
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 3, "the picture read last is kept");
 
     // A live wallpaper: no picture, and why.
     *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::without(wallpaper::LIVE));

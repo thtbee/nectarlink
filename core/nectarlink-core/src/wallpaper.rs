@@ -141,11 +141,23 @@ impl Shared {
 }
 
 /// Phone: the wallpaper changed, or what may be read of it (a permission
-/// came or went): read it again and send it to every PC that watches.
+/// came or went): read it again and send it to every PC that watches, if it
+/// isn't what they already have. Android also says the wallpaper changed
+/// when only its colours were worked out again (dark mode, some live and
+/// rotating wallpapers), and resending the same picture each time added up.
 pub(crate) async fn changed(shared: &Arc<Shared>) {
     let sessions = shared.wallpaper.watching(shared);
     // Forgotten even with nobody watching: the next PC to ask reads it anew.
-    *shared.wallpaper.latest.lock().await = None;
+    let before = shared.wallpaper.latest.lock().await.take();
+    if sessions.is_empty() {
+        return;
+    }
+    if let Some(before) = before
+        && before == shared.current_wallpaper().await
+    {
+        tracing::debug!("the wallpaper read again is the same; not sent");
+        return;
+    }
     for session in sessions {
         shared.send_wallpaper(&session).await;
     }

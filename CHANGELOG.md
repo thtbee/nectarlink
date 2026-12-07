@@ -651,6 +651,17 @@ change things that need a step from you, and its notes say so.
   when a notification comes in couldn't be traced. Both now give the reason, and the PC's log notes
   video it couldn't decode. Thanks to [@princemalikxp](https://github.com/princemalikxp) for the
   reports ([#1113](https://github.com/thtbee/nectarlink/issues/1113)).
+- **An idle Android phone wakes up and sends much less in the background.** With Connect over
+  mobile data on, the phone published its relay address again on every screen on and off, and when
+  that failed it tried again every few seconds all day. It now keeps one publisher, publishes only
+  when the address changes, and waits longer after each failure, up to 15 minutes. A connection
+  that keeps dropping a minute or two in now waits longer before each redial instead of
+  reconnecting and sending everything again at once. The phone also ignores network updates that
+  only renew an IPv6 address (each one re-checked every connection and woke Elevated), doesn't send
+  a notification again when an app reposts it unchanged, doesn't resend the same wallpaper when
+  Android only worked out its colours again, doesn't resend its features to the PC when they didn't
+  change, and lets go of the pairing screen's fast discovery and multicast lock when that screen is
+  left open in the background ([#800](https://github.com/thtbee/nectarlink/issues/800)).
 - **Nix flake builds and runtime audio tools on recent `nixos-unstable`.** `flake.nix` now includes
   `aws-lc` and `sqlite` for system-library builds and wraps the desktop app with `pulseaudio` in
   `PATH` so `pactl` is available on PipeWire NixOS systems. Thanks to

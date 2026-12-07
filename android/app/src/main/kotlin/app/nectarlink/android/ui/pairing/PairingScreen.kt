@@ -37,7 +37,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.LocalNetwork
@@ -134,9 +134,12 @@ fun PairingScreen(
     var showCodeLink by remember { mutableStateOf<String?>(null) }
     val pairing = state.pairing
     val reducedMotion = LocalReducedMotion.current
-    DisposableEffect(Unit) {
+    // While the screen shows, not while it's composed: left open behind the
+    // home screen or with the screen off, it kept the Wi-Fi multicast lock
+    // and asked the network who's there every 0.7 s all night.
+    LifecycleStartEffect(Unit) {
         actions.visible(true)
-        onDispose { actions.visible(false) }
+        onStopOrDispose { actions.visible(false) }
     }
 
     LaunchedEffect(showing) {
