@@ -571,11 +571,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
-- **Agent `transfer.control`, `transfer.accept`, `timeline.list`, and `events.wait` now enforce
-  device permissions and cursor bounds.** Agents restricted to specific devices or with Clipboard,
-  Files, or Messages toggled off can no longer pause/cancel/accept transfers or search chat and
-  clipboard details for disallowed devices, and passing `since = u64::MAX` to `events.wait` no
-  longer overflows.
+- **Hyphenated, bare, multi-code, and longer than 1 KiB one-time codes no longer slip past AI agent
+  redaction.** `clean_message` previously replaced only the single unhyphenated code returned by
+  `one_time_code` within 1 KiB, leaving codes like `482-913`, bare clipboard codes, additional
+  codes in one message, and codes in longer text visible and searchable unless codes were allowed.
 - **A narrow Now playing never cuts off its Phone / PC switch.** With every button showing in its
   header, the switch was cut off under them. When it gets tight, **Play on phone** and the artwork
   colours button now step aside first. Thanks to [@liqianlong441](https://github.com/liqianlong441)
