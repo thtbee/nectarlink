@@ -385,6 +385,31 @@ pub fn secure_random(buf: &mut [u8]) -> bool {
     unsafe { BCryptGenRandom(None, buf, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }.is_ok()
 }
 
+/// Keeps Windows' multithreaded COM apartment for as long as the app runs.
+///
+/// windows-rs caches each agile WinRT factory (the radios', for one) in a
+/// static for the life of the process. A thread that set COM up only around
+/// one call and then took it down again could be the last one in the
+/// apartment, and ending the apartment can unload the factory's code, so the
+/// next call through the cached factory read freed memory and the app
+/// crashed (#1099, `Radio::GetRadiosAsync` under the Deck's live state).
+/// Held for the whole run, the apartment never ends under a cached factory.
+pub fn keep_mta() {
+    use windows::Win32::System::Com::CoIncrementMTAUsage;
+    static KEPT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    KEPT.get_or_init(|| {
+        // SAFETY: no arguments; the cookie is never handed back, which is
+        // what keeps the apartment for the rest of the process.
+        match unsafe { CoIncrementMTAUsage() } {
+            Ok(_cookie) => true,
+            Err(e) => {
+                tracing::warn!(error = %e, "can't keep COM's multithreaded apartment");
+                false
+            }
+        }
+    });
+}
+
 /// Runs `f` with COM available on this thread.
 pub fn with_com<T>(f: impl FnOnce() -> T) -> T {
     // SAFETY: balanced below; if the thread already has COM in another mode

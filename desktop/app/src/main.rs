@@ -811,6 +811,10 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
 }
 
 fn main() -> ExitCode {
+    // Before any thread uses WinRT, so a cached factory never outlives its
+    // apartment (#1099).
+    #[cfg(windows)]
+    win::keep_mta();
     #[cfg(linux_gst_nvenc)]
     if let Some(code) = win::gst_nvenc::worker_main() {
         return code;
