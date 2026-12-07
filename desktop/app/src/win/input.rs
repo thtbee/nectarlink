@@ -730,7 +730,7 @@ pub fn gesture(gesture: nectarlink_core::TouchGesture) {
             }
             send_inputs(&inputs);
             if opening {
-                std::thread::spawn(|| {
+                let watching = nectarlink_core::threads::spawn("switcher-idle", || {
                     loop {
                         std::thread::sleep(Duration::from_millis(500));
                         let idle = SWITCHER
@@ -747,6 +747,10 @@ pub fn gesture(gesture: nectarlink_core::TouchGesture) {
                         }
                     }
                 });
+                if watching.is_none() {
+                    // Nothing would let go of Alt once the swipe goes quiet.
+                    close_switcher();
+                }
             }
         }
         G::SwitcherDone => close_switcher(),

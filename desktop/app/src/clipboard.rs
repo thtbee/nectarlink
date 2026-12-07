@@ -169,7 +169,7 @@ fn make_thumbs(node: Node, ids: Vec<String>) {
         THUMBS_ASKED.store(true, Ordering::Release);
         return;
     }
-    std::thread::spawn(move || {
+    let spawned = nectarlink_core::threads::spawn("clipboard-thumbs", move || {
         let mut made = false;
         for id in ids {
             let url = node
@@ -194,6 +194,10 @@ fn make_thumbs(node: Node, ids: Vec<String>) {
             core_host::host().hub.changed(Changes::CLIPBOARD | Changes::TIMELINE);
         }
     });
+    if spawned.is_none() {
+        // The next refresh asks again.
+        MAKING_THUMBS.store(false, Ordering::Release);
+    }
 }
 
 pub fn copy_history_item(id: &str) {

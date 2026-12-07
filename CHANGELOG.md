@@ -576,6 +576,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The PC app carries on when Windows won't start another thread.** Saving what you've read,
+  making clipboard previews, media commands, update checks and a few other jobs each started a
+  thread in a way that closed the whole app if Windows refused one, as it does when the PC is short
+  of memory. Now only that one job is skipped. A Bluetooth link the app didn't end up using no
+  longer waits for it forever, and a crash like this now notes how many threads and how much memory
+  the app held, so the report shows whether NectarLink or the PC ran short
+  ([#1222](https://github.com/thtbee/nectarlink/issues/1222)).
 - **AI agents don't see one-time codes written with a dash, on their own, or several in one message.**
   Codes like 482-913, a copied code on its own, a second code in the same message and codes in long
   text are hidden from agents now, while balances, dates, prices and phone or order numbers beside

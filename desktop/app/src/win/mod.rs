@@ -40,6 +40,7 @@ pub mod net;
 pub mod player_window;
 pub mod pointer_hooks;
 pub mod radios;
+pub mod resources;
 pub mod screen_capture;
 pub mod secure_desktop;
 pub mod send_menu;

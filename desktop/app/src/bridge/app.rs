@@ -899,7 +899,7 @@ pub fn install_update_in_background() {
         object.as_mut().set_update_progress(-1.0);
         object.as_mut().set_update_status(QString::from(&tr!("App", "Downloading the update…")));
         let qt = object.qt_thread();
-        std::thread::spawn(move || {
+        let spawned = nectarlink_core::threads::spawn("update-install", move || {
             let progress_qt = qt.clone();
             // A panic would leave the update busy until a restart: it's a failure.
             let result = std::panic::catch_unwind(move || {
@@ -934,6 +934,12 @@ pub fn install_update_in_background() {
                 }
             });
         });
+        if spawned.is_none() {
+            object.as_mut().set_update_busy(false);
+            object.as_mut().set_update_progress(-1.0);
+            object.as_mut().set_update_status(QString::default());
+            object.toast(QString::from(&tr!("App", "The update couldn't be installed. Try again.")));
+        }
     });
     if started.is_err() {
         tracing::warn!("can't start the update");
@@ -3011,7 +3017,7 @@ impl qobject::AppController {
         }
         self.as_mut().set_update_busy(true);
         let qt = self.qt_thread();
-        std::thread::spawn(move || {
+        let spawned = nectarlink_core::threads::spawn("update-check", move || {
             let message = std::panic::catch_unwind(|| crate::updater::check_now(true))
                 .unwrap_or_else(|_| Some(tr!("App", "Couldn't check for updates. Try again.")));
             let _ = qt.queue(move |mut object| {
@@ -3021,6 +3027,10 @@ impl qobject::AppController {
                 }
             });
         });
+        if spawned.is_none() {
+            self.as_mut().set_update_busy(false);
+            self.toast(QString::from(&tr!("App", "Couldn't check for updates. Try again.")));
+        }
     }
 
     pub fn install_update(self: Pin<&mut Self>) {

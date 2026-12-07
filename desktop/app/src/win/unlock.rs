@@ -952,9 +952,24 @@ fn watch_first_unlock(session: u32, user: &str) {
     if state == SessionState::Locked && same_logon_as_before(session, logon, user) {
         return;
     }
+    // One watcher is enough: the pipe starting over while the session stays
+    // locked mustn't add another each time (#1222).
+    static WATCHING: AtomicBool = AtomicBool::new(false);
+    if WATCHING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    struct Watching;
+    impl Drop for Watching {
+        fn drop(&mut self) {
+            WATCHING.store(false, Ordering::SeqCst);
+        }
+    }
     let user = user.to_owned();
     let mut looked = state == SessionState::Locked;
+    let watching = Watching;
     let _ = std::thread::Builder::new().name("unlock-first".into()).spawn(move || {
+        // Ends the watch however the thread ends, or with the closure if it never starts.
+        let _watching = watching;
         loop {
             std::thread::sleep(std::time::Duration::from_secs(2));
             let (state, logon) = session_info(session);

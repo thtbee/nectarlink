@@ -197,37 +197,52 @@ pub fn run_elevated(arg: &'static str, on_done: impl FnOnce(bool) + Send + 'stat
 /// [`run_elevated`], telling `on_done` the exit code: `None` when it didn't
 /// start (the prompt was declined) or was still running after a minute.
 pub fn run_elevated_for_code(arg: &'static str, on_done: impl FnOnce(Option<u32>) + Send + 'static) {
-    std::thread::spawn(move || {
-        let Ok(exe) = std::env::current_exe() else {
-            on_done(None);
-            return;
-        };
-        let exe_h = HSTRING::from(exe.as_os_str());
-        let params_h = HSTRING::from(arg);
-        let mut info = SHELLEXECUTEINFOW {
-            cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
-            fMask: SEE_MASK_NOCLOSEPROCESS,
-            lpVerb: w!("runas"),
-            lpFile: PCWSTR(exe_h.as_ptr()),
-            lpParameters: PCWSTR(params_h.as_ptr()),
-            nShow: SW_HIDE.0,
-            ..Default::default()
-        };
-        let ok = unsafe { ShellExecuteExW(&mut info) }.is_ok();
-        if !ok || info.hProcess.is_invalid() {
-            on_done(None);
-            return;
+    fn take<T>(slot: &std::sync::Mutex<Option<T>>) -> Option<T> {
+        slot.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+    // Shared with the thread, so a thread that never starts still answers.
+    let on_done = std::sync::Arc::new(std::sync::Mutex::new(Some(on_done)));
+    let worker = on_done.clone();
+    let started = nectarlink_core::threads::spawn("run-elevated", move || {
+        let code = elevated_exit_code(arg);
+        if let Some(done) = take(&*worker) {
+            done(code);
         }
-        // SAFETY: a valid process handle from ShellExecuteExW, closed once here.
-        let code = unsafe {
-            let exited = WaitForSingleObject(info.hProcess, 60_000) == WAIT_OBJECT_0;
-            let mut code = 1u32;
-            let read = GetExitCodeProcess(info.hProcess, &mut code).is_ok();
-            let _ = CloseHandle(info.hProcess);
-            (exited && read).then_some(code)
-        };
-        on_done(code);
     });
+    if started.is_none()
+        && let Some(done) = take(&*on_done)
+    {
+        done(None);
+    }
+}
+
+/// Runs `nectarlink-desktop.exe <arg>` elevated and waits up to a minute for
+/// its exit code: `None` when it didn't start or didn't end in time.
+fn elevated_exit_code(arg: &str) -> Option<u32> {
+    let exe = std::env::current_exe().ok()?;
+    let exe_h = HSTRING::from(exe.as_os_str());
+    let params_h = HSTRING::from(arg);
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOCLOSEPROCESS,
+        lpVerb: w!("runas"),
+        lpFile: PCWSTR(exe_h.as_ptr()),
+        lpParameters: PCWSTR(params_h.as_ptr()),
+        nShow: SW_HIDE.0,
+        ..Default::default()
+    };
+    let ok = unsafe { ShellExecuteExW(&mut info) }.is_ok();
+    if !ok || info.hProcess.is_invalid() {
+        return None;
+    }
+    // SAFETY: a valid process handle from ShellExecuteExW, closed once here.
+    unsafe {
+        let exited = WaitForSingleObject(info.hProcess, 60_000) == WAIT_OBJECT_0;
+        let mut code = 1u32;
+        let read = GetExitCodeProcess(info.hProcess, &mut code).is_ok();
+        let _ = CloseHandle(info.hProcess);
+        (exited && read).then_some(code)
+    }
 }
 
 /// `MFCreateVirtualCamera`, from `mfsensorgroup.dll`.

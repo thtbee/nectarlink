@@ -461,7 +461,7 @@ pub fn pick_custom(path: PathBuf) {
         s.problem.clear();
     });
     changed();
-    std::thread::spawn(move || {
+    let spawned = nectarlink_core::threads::spawn("phone-picture-custom", move || {
         let made = std::fs::metadata(&path)
             .map_err(|_| "unreadable")
             .and_then(|meta| if meta.len() > MAX_PICKED_BYTES { Err("too_big") } else { Ok(()) })
@@ -485,6 +485,10 @@ pub fn pick_custom(path: PathBuf) {
         });
         changed();
     });
+    if spawned.is_none() {
+        with(|s| s.busy = false);
+        changed();
+    }
 }
 
 // ---- On disk ----

@@ -52,6 +52,7 @@ mod session;
 mod sms;
 pub mod storage;
 mod store;
+pub mod threads;
 pub mod timeline;
 mod tls;
 pub mod toggles;

@@ -924,6 +924,9 @@ fn main() -> ExitCode {
     }
     logging::init(&data_dir);
     nectarlink_core::diag::crash::install_panic_hook();
+    // A thread Windows refused notes what the app held then (#1222).
+    #[cfg(windows)]
+    nectarlink_core::diag::crash::set_resource_probe(win::resources::describe);
     // Home and the other phone pages only load with a paired phone, and a
     // page that fails to load must fail the check.
     if options.ui_check

@@ -705,7 +705,7 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
             if started_adb.is_none_or(|at| at.elapsed() >= ADB_START_EVERY) {
                 started_adb = Some(Instant::now());
                 let poke_thread = Arc::clone(&poke);
-                std::thread::spawn(move || {
+                crate::threads::spawn("adb-start", move || {
                     if nectarlink_adb::start_server(adb_addr) && nectarlink_adb::server_answers(adb_addr) {
                         poke_thread.notify_one();
                     }

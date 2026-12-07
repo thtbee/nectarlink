@@ -39,6 +39,9 @@ const BTHPROTO_RFCOMM: i32 = 3;
 /// after links that didn't work.
 const FIRST_WAIT: Duration = Duration::from_secs(20);
 const LONGEST_WAIT: Duration = Duration::from_secs(300);
+/// How long a forwarded link waits for the core to connect: it does at once,
+/// giving up after 3 s ([`nectarlink_core::usb`]'s hello timeout).
+const CORE_CONNECT_WAIT: Duration = Duration::from_secs(10);
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -179,8 +182,11 @@ impl Link {
     fn forward(self) -> std::io::Result<SocketAddr> {
         let listener = TcpListener::bind(("127.0.0.1", 0))?;
         let addr = listener.local_addr()?;
+        listener.set_nonblocking(true)?;
         std::thread::Builder::new().name("bt-link".into()).spawn(move || {
-            let Ok((core, _)) = listener.accept() else { return };
+            // A core that gave up never connects: the thread and the link
+            // mustn't wait for it forever (#1222).
+            let Some(core) = accept_within(&listener, CORE_CONNECT_WAIT) else { return };
             let _ = core.set_nodelay(true);
             self.pipe(core);
         })?;
@@ -194,7 +200,7 @@ impl Link {
         let up = {
             let link = link.clone();
             let mut core_write = core;
-            std::thread::spawn(move || {
+            nectarlink_core::threads::spawn("bt-link-up", move || {
                 let mut buf = vec![0u8; 16 * 1024];
                 // SAFETY: recv into a buffer this thread owns.
                 loop {
@@ -206,6 +212,8 @@ impl Link {
                 let _ = core_write.shutdown(Shutdown::Both);
             })
         };
+        // Without its other half the link can't work: dropping it closes both ends.
+        let Some(up) = up else { return };
         let mut buf = vec![0u8; 16 * 1024];
         while let Ok(n) = core_read.read(&mut buf) {
             if n == 0 || !link.send_all(&buf[..n]) {
@@ -228,6 +236,28 @@ impl Link {
             data = &data[n as usize..];
         }
         true
+    }
+}
+
+/// The first connection to `listener` (non-blocking) within `wait`, made
+/// blocking like any other stream.
+fn accept_within(listener: &TcpListener, wait: Duration) -> Option<TcpStream> {
+    let deadline = std::time::Instant::now() + wait;
+    loop {
+        match listener.accept() {
+            Ok((stream, _)) => {
+                // Windows hands out accepted sockets non-blocking like the listener.
+                stream.set_nonblocking(false).ok()?;
+                return Some(stream);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock && std::time::Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(e) => {
+                tracing::debug!(error = %e, "the core didn't take a Bluetooth link");
+                return None;
+            }
+        }
     }
 }
 
@@ -256,6 +286,28 @@ mod tests {
         assert_eq!(likeliest_first(&devices, &wanted, &HashMap::new()), vec![20, 10, 30]);
         let known = HashMap::from([(pixel, 30)]);
         assert_eq!(likeliest_first(&devices, &wanted, &known), vec![30, 20, 10]);
+    }
+
+    #[test]
+    fn a_link_the_core_never_takes_stops_waiting() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let started = std::time::Instant::now();
+        assert!(accept_within(&listener, Duration::from_millis(200)).is_none());
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn a_link_the_core_takes_is_handed_over_blocking() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let mut client = TcpStream::connect(addr).unwrap();
+        let mut accepted = accept_within(&listener, Duration::from_secs(5)).expect("the core connected");
+        client.write_all(b"hi").unwrap();
+        let mut got = [0u8; 2];
+        accepted.read_exact(&mut got).expect("a blocking read waits for the bytes");
+        assert_eq!(&got, b"hi");
     }
 
     #[test]

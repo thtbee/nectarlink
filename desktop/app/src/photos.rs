@@ -2496,7 +2496,12 @@ pub fn share_items(ids: Vec<String>) {
     });
     gallery_changed();
     if let Some(files) = cached {
-        std::thread::spawn(move || share_ready(stage_for_share(&share_dir(), files, true)));
+        let spawned = nectarlink_core::threads::spawn("photos-share", move || {
+            share_ready(stage_for_share(&share_dir(), files, true));
+        });
+        if spawned.is_none() {
+            share_ready(Vec::new());
+        }
         return;
     }
     let (Some(device), Some(node)) = (device, core_host::node()) else {

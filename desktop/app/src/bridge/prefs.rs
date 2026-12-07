@@ -1732,7 +1732,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         super::subscribe(self.qt_thread(), crate::state::Changes::PREFS, Self::refresh_runtime_flags);
         // Asking Windows takes a moment: not on this thread.
         let qt = self.qt_thread();
-        std::thread::spawn(move || {
+        nectarlink_core::threads::spawn("update-channel-shared", move || {
             let shared = crate::updater::task_installs();
             let _ = qt.queue(move |p| p.set_update_channel_shared(shared));
         });

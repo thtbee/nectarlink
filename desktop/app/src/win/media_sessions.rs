@@ -1234,7 +1234,7 @@ pub fn pause_for_call() {
     if MANAGER.get().is_none() {
         return;
     }
-    std::thread::spawn(pause_for_call_now);
+    nectarlink_core::threads::spawn("media-pause-for-call", pause_for_call_now);
 }
 
 /// [`pause_for_call`] on this thread, returning once the sessions are paused.
@@ -1272,7 +1272,7 @@ pub fn pause_for_call_now() {
 /// are still paused.
 pub fn resume_after_call() {
     let Some(manager) = MANAGER.get().cloned() else { return };
-    std::thread::spawn(move || {
+    nectarlink_core::threads::spawn("media-resume-after-call", move || {
         // SAFETY: initialize COM for this worker thread.
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);

@@ -1059,7 +1059,7 @@ fn mark_read(device: DeviceId, scope: ReadScope<'_>) {
         (done, seen)
     });
     if let Some(seen) = seen {
-        std::thread::spawn(move || save_seen(device, &seen));
+        nectarlink_core::threads::spawn("messages-save-seen", move || save_seen(device, &seen));
     }
     if !done.clear_local.is_empty() {
         messages_local::update(device, |l| {
@@ -1656,7 +1656,7 @@ pub fn open_thread(thread: String) {
         (s.device, date.and_then(|date| note_seen(s, &thread, date)))
     });
     if let Some((device, seen)) = seen {
-        std::thread::spawn(move || save_seen(device, &seen));
+        nectarlink_core::threads::spawn("messages-save-seen", move || save_seen(device, &seen));
     }
     // Opened: no longer marked unread.
     if let Some(device) = device {
@@ -2770,7 +2770,7 @@ pub fn close_thread() {
         note_seen(s, &thread, date)
     });
     if let Some((device, seen)) = seen {
-        std::thread::spawn(move || save_seen(device, &seen));
+        nectarlink_core::threads::spawn("messages-save-seen", move || save_seen(device, &seen));
     }
     state(|s| {
         s.thread = None;
