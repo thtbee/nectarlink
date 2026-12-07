@@ -9,9 +9,10 @@ $GITHUB_OUTPUT. Modes:
   --all           build everything (a manual run, or a base we can't read)
 
 A pull request builds each part of the project its paths reach: the core
-crates, the desktop app, the Android app, the Linux packages or the report
-service. Root build settings (Cargo.toml, Cargo.lock, the toolchain), this
-workflow and paths this file doesn't know build everything, as on main. The
+crates, the desktop app, the Android app, the Linux packages, the report
+service or the PowerToys helper. Root build settings (Cargo.toml, Cargo.lock,
+the toolchain), this workflow and paths this file doesn't know build
+everything, as on main. The
 jobs main doesn't require and that mostly catch platform-specific breakage
 (the macOS and Linux release builds, Linux on ARM64, Core on macOS and ARM64)
 run on a pull request only when it touches their platform's code.
@@ -36,7 +37,7 @@ EVERYTHING = re.compile(
 # Paths no build or test reads beyond what every run checks anyway (format,
 # log lines, generated files, licenses): the build jobs skip them.
 CHECKS_ONLY = re.compile(
-    r"^(docs/design/|\.github/|tools/powertoys-extension/"
+    r"^(docs/design/|\.github/"
     r"|(\.editorconfig|\.gitattributes|\.gitignore|DCO\.txt|LICENSE|deny\.toml"
     r"|rustfmt\.toml|flake\.(nix|lock))$)"
 )
@@ -61,6 +62,8 @@ LINUX_PACKAGES = re.compile(
     r"^(desktop/packaging/linux/|desktop/app/i18n/|desktop/app/src/i18n\.rs$|assets/)"
 )
 REPORT_SERVICE = re.compile(r"^tools/report-worker/")
+# The PowerToys helper is its own crate, outside the workspace.
+POWERTOYS = re.compile(r"^tools/powertoys-extension/")
 
 # The platform code behind the jobs that only run on a pull request touching it.
 # The DMG's icon comes from assets/brand.
@@ -96,6 +99,7 @@ FLAGS = [
     "android",
     "linux_pkg",
     "worker",
+    "powertoys",
     "macos_release",
     "linux_release",
     "fast_profile",
@@ -155,7 +159,8 @@ def classify(paths, mode, root=Path(".")):
         return everything(fast_profile=True)
     for p in code:
         known = any(
-            r.match(p) for r in (CHECKS_ONLY, CORE, DESKTOP, ANDROID, LINUX_PACKAGES, REPORT_SERVICE, MACOS_DESKTOP)
+            r.match(p)
+            for r in (CHECKS_ONLY, CORE, DESKTOP, ANDROID, LINUX_PACKAGES, REPORT_SERVICE, POWERTOYS, MACOS_DESKTOP)
         )
         if EVERYTHING.match(p) or not known:
             return everything(fast_profile=True)
@@ -175,6 +180,7 @@ def classify(paths, mode, root=Path(".")):
         "android": touched(ANDROID),
         "linux_pkg": touched(LINUX_PACKAGES),
         "worker": touched(REPORT_SERVICE),
+        "powertoys": touched(POWERTOYS),
         "macos_release": touched(MACOS_DESKTOP),
         "linux_release": linux_desktop,
         "fast_profile": True,

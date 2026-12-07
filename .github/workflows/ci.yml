@@ -49,6 +49,7 @@ jobs:
       android: ${{ steps.diff.outputs.android }}
       linux_pkg: ${{ steps.diff.outputs.linux_pkg }}
       worker: ${{ steps.diff.outputs.worker }}
+      powertoys: ${{ steps.diff.outputs.powertoys }}
       macos_release: ${{ steps.diff.outputs.macos_release }}
       linux_release: ${{ steps.diff.outputs.linux_release }}
       fast_profile: ${{ steps.diff.outputs.fast_profile }}
@@ -702,6 +703,28 @@ jobs:
         run: npx tsc --noEmit
       - name: Tests (in the Workers runtime)
         run: npx vitest run
+
+  # The PowerToys helper is its own crate with its own lock file, outside the
+  # workspace, so the jobs above don't see it. Checked here, not released.
+  powertoys:
+    name: PowerToys helper
+    needs: changes
+    if: needs.changes.outputs.powertoys == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/powertoys-extension
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --locked
 
   policy:
     name: Licenses and dependencies
