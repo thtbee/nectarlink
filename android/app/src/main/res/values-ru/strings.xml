@@ -112,6 +112,7 @@
     <string name="elevated_root_hint">На этом телефоне есть root, поэтому Elevated может запускаться через него: без связывания, и он сам возвращается после перезагрузки или вдали от Wi-Fi. Разрешения те же, что с отладкой по Wi-Fi.</string>
     <string name="elevated_running_root">Вкл., через root: мышь и клавиатура ПК работают как настоящий сенсорный экран и клавиатура.</string>
     <string name="elevated_root_failed">Root не разрешён, или менеджер root не может запустить помощник NectarLink от имени пользователя shell. В KernelSU или APatch сначала добавьте NectarLink в список суперпользователей и попробуйте снова. Или настройте через отладку по Wi-Fi.</string>
+    <string name="elevated_root_no_groups">Менеджер root запустил помощник NectarLink от имени пользователя shell, но без групп пользователя shell, поэтому помощник не смог открыть соединение. Magisk 26 или новее их выдаёт: обновите Magisk и попробуйте снова. Или настройте через отладку по Wi-Fi.</string>
     <string name="elevated_shizuku_hint">Установлен Shizuku, поэтому Elevated может запускаться через него: без отдельного связывания, и он работает вдали от Wi-Fi, пока запущен Shizuku. Разрешения те же, что с отладкой по Wi-Fi.</string>
     <string name="elevated_running_shizuku">Вкл., через Shizuku: мышь и клавиатура ПК работают как настоящий сенсорный экран и клавиатура.</string>
     <string name="elevated_shizuku_waiting">Ожидание Shizuku. Запустите его в приложении Shizuku, затем откройте NectarLink.</string>

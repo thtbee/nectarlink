@@ -118,6 +118,7 @@
     <string name="elevated_root_hint">このスマートフォンはルート化されているため、代わりにルート権限経由で Elevated を開始できます。ペアリングは不要で、再起動後やWi-Fiから切断された後も自動的に復帰します。権限はワイヤレス デバッグ時と同様です。</string>
     <string name="elevated_running_root">オン（root経由）：PCのマウスとキーボードが、本物のタッチスクリーンやキーボードのように動作します。</string>
     <string name="elevated_root_failed">ルート権限が許可されていないか、ルート管理ツールがシェルユーザーとしてNectarLinkのヘルパーを起動できない可能性があります。KernelSUまたはAPatchでは、まずNectarLinkをスーパーユーザーリストに追加してから再度お試しください。あるいは、代わりにワイヤレス デバッグで設定してください。</string>
+    <string name="elevated_root_no_groups">ルート管理ツールはNectarLinkのヘルパーをシェルユーザーとして起動しましたが、シェルユーザーのグループが付いていないため、ヘルパーが接続を開けませんでした。Magisk 26以降ならグループが付きます。Magiskを更新してから再度お試しください。あるいは、代わりにワイヤレス デバッグで設定してください。</string>
     <string name="elevated_shizuku_hint">Shizukuがインストールされているため、代わりにそれ経由で Elevated を開始できます。独自のペアリングは不要で、Shizukuの動作中はWi-Fi環境外でも継続して動作します。権限はワイヤレス デバッグ時と同様です。</string>
     <string name="elevated_running_shizuku">オン（Shizuku経由）：PCのマウスとキーボードが、本物のタッチスクリーンやキーボードのように動作します。</string>
     <string name="elevated_shizuku_waiting">Shizukuを待っています。Shizukuアプリで起動してから、NectarLinkを開いてください。</string>

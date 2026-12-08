@@ -116,6 +116,7 @@
     <string name="elevated_root_hint">هذا الهاتف يملك صلاحيات الجذر (root)، لذا يمكن تشغيل Elevated عبرها بدلاً من ذلك: دون إقران، ويعود تلقائيًا بعد إعادة التشغيل أو عند الابتعاد عن Wi-Fi. ويحصل على الأذونات نفسها كما مع تصحيح الأخطاء اللاسلكي.</string>
     <string name="elevated_running_root">مفعّل عبر صلاحيات الجذر: يعمل الماوس ولوحة المفاتيح في الكمبيوتر كشاشة لمس ولوحة مفاتيح حقيقيتين.</string>
     <string name="elevated_root_failed">لم يُسمح بصلاحيات الجذر، أو لا يستطيع مدير الجذر تشغيل أداة NectarLink المساعدة بصفة مستخدم shell. على KernelSU أو APatch، أضف NectarLink إلى قائمة Superuser أولاً، ثم حاول مرة أخرى. أو أعدّه باستخدام تصحيح الأخطاء اللاسلكي بدلاً من ذلك.</string>
+    <string name="elevated_root_no_groups">شغّل مدير الجذر أداة NectarLink المساعدة بصفة مستخدم shell لكن دون مجموعات مستخدم shell، فلم تستطع الأداة فتح اتصالها. يمنحها Magisk 26 أو أحدث: حدّث Magisk ثم حاول مرة أخرى. أو أعدّه باستخدام تصحيح الأخطاء اللاسلكي بدلاً من ذلك.</string>
     <string name="elevated_shizuku_hint">\u200FShizuku مثبّت، لذا يمكن تشغيل Elevated من خلاله بدلاً من ذلك: دون إقران خاص به، ويستمر في العمل بعيدًا عن Wi-Fi ما دام Shizuku يعمل. ويحصل على الأذونات نفسها كما مع تصحيح الأخطاء اللاسلكي.</string>
     <string name="elevated_running_shizuku">مفعّل عبر Shizuku: يعمل الماوس ولوحة المفاتيح في الكمبيوتر كشاشة لمس ولوحة مفاتيح حقيقيتين.</string>
     <string name="elevated_shizuku_waiting">في انتظار Shizuku. شغّله من تطبيق Shizuku، ثم افتح NectarLink.</string>

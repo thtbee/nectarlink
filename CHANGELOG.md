@@ -714,6 +714,13 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Elevated through root says why it didn't start, and finds more root managers.** Magisk older
+  than 26 can't give the shell user its groups, so the helper it started couldn't open its
+  connection, and the phone only said root wasn't allowed. It now says to update Magisk, or to use
+  Wireless debugging. NectarLink also finds `su` where a root manager put it off the usual path,
+  and a warning the root manager prints no longer reads as a refusal. Thanks to
+  [@maxwellhouse102](https://github.com/maxwellhouse102) for reporting it
+  ([#1250](https://github.com/thtbee/nectarlink/issues/1250)).
 - **The phone app no longer crashes drawing the air mouse pad when it's very small.** In split screen or on the first layout, its aim dot was kept in an empty range, which threw. Thanks to whoever sent the report ([#1244](https://github.com/thtbee/nectarlink/issues/1244)).
 - **Elevated through Shizuku keeps running when Android closes the phone app in the background.**
   Shizuku ended the helper along with NectarLink, and the app Android started again couldn't start
