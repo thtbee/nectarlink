@@ -134,7 +134,7 @@ internal sealed interface RowPlace {
 internal enum class DeviceKinds { ANY, PC, PEER }
 
 /** What a build or phone must have for a row to be there. */
-internal enum class RowGate { ALL, NOT_PLAY, PLAY, BANKING_PAUSE, UPDATES, ALL_FILES, LANGUAGE, UNLOCK, ELEVATED_SETUP, PRIVACY_PAGE }
+internal enum class RowGate { ALL, NOT_PLAY, PLAY, BANKING_PAUSE, OTHER_SERVICES, UPDATES, ALL_FILES, LANGUAGE, UNLOCK, ELEVATED_SETUP, PRIVACY_PAGE }
 
 /** What the running build and phone offer, for [RowGate]. */
 internal data class RowContext(
@@ -146,12 +146,15 @@ internal data class RowContext(
     val unlockSupported: Boolean,
     val elevatedSetupShown: Boolean,
     val privacyPage: Boolean,
+    /** Pause for banking apps can pause other apps' accessibility services (GitHub and F-Droid, Android 12+). */
+    val otherServices: Boolean = false,
 ) {
     fun allows(gate: RowGate): Boolean = when (gate) {
         RowGate.ALL -> true
         RowGate.NOT_PLAY -> !play
         RowGate.PLAY -> play
         RowGate.BANKING_PAUSE -> bankingPause
+        RowGate.OTHER_SERVICES -> bankingPause && otherServices
         RowGate.UPDATES -> updates
         RowGate.ALL_FILES -> allFilesOffered
         RowGate.LANGUAGE -> languagePicker
@@ -310,6 +313,13 @@ internal enum class SettingRow(
     RELAY_CHECK("relay.check", RowPlace.OnSub(SettingsSub.RELAY), R.string.relay_check_all),
     RELAY_ADD("relay.add", RowPlace.OnSub(SettingsSub.RELAY), R.string.relay_add),
     BANKING_CHOOSE("banking.choose", RowPlace.OnSub(SettingsSub.BANKING), R.string.banking_choose, gate = RowGate.BANKING_PAUSE),
+    BANKING_SERVICES(
+        "banking.services",
+        RowPlace.OnSub(SettingsSub.BANKING),
+        R.string.banking_other_accessibility_title,
+        R.string.banking_other_accessibility_choose,
+        gate = RowGate.OTHER_SERVICES,
+    ),
     ;
 
     companion object {

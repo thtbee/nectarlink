@@ -516,6 +516,7 @@ private fun rememberRowContext(state: CoreState): RowContext {
             unlockSupported = unlock,
             elevatedSetupShown = !state.hideElevated,
             privacyPage = app.nectarlink.android.ui.Link.PRIVACY.url.isNotEmpty(),
+            otherServices = app.nectarlink.android.banking.BankingServiceChoices.available,
         )
     }
 }

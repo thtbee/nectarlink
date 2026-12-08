@@ -41,10 +41,11 @@ internal val GITHUB = RowContext(
     unlockSupported = true,
     elevatedSetupShown = true,
     privacyPage = false,
+    otherServices = true,
 )
 
 /** The Google Play build: no updates, no All files access, the privacy page linked. */
-internal val PLAY = GITHUB.copy(play = true, updates = false, allFilesOffered = false, privacyPage = true)
+internal val PLAY = GITHUB.copy(play = true, updates = false, allFilesOffered = false, privacyPage = true, otherServices = false)
 
 /** The F-Droid build: like GitHub's, but F-Droid updates it. */
 internal val FDROID = GITHUB.copy(updates = false)
