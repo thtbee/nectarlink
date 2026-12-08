@@ -740,6 +740,7 @@ Item {
     // ---- Conversations ----
     Item {
         id: list
+        anchors.left: parent.left
         visible: page.threads.length > 0 || page.archivedThreads.length > 0 || Messages.hasChatThreads || (page.ready && page.deviceId.length > 0)
         width: Math.min(340, Math.max(260, page.width * 0.34))
         height: parent.height
@@ -938,9 +939,19 @@ Item {
             anchors.right: parent.right
             height: visible ? 34 : 0
             visible: Messages.hasChatThreads && page.availableApps.length > 2
-            contentWidth: filterRow.implicitWidth + 32
+            // At least as wide as the bar: the chips start at its right end in
+            // a right-to-left language, scrolled there (#1251).
+            contentWidth: Math.max(width, filterRow.implicitWidth + 32)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            readonly property bool rtl: LayoutMirroring.enabled
+            function startAtEnd() {
+                if (rtl)
+                    contentX = Math.max(0, contentWidth - width)
+            }
+            onContentWidthChanged: startAtEnd()
+            onWidthChanged: startAtEnd()
+            onRtlChanged: contentX = rtl ? Math.max(0, contentWidth - width) : 0
 
             // A mouse wheel only turns up and down: let it move the chips
             // sideways, so the ones past the edge can be reached.
@@ -958,7 +969,8 @@ Item {
 
             Row {
                 id: filterRow
-                x: 16
+                anchors.left: parent.left
+                anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 Repeater {
@@ -1553,7 +1565,8 @@ Item {
                         }
                         Item {
                             id: sFace
-                            x: 16
+                            anchors.left: parent.left
+                            anchors.leftMargin: 16
                             anchors.verticalCenter: parent.verticalCenter
                             width: 34; height: 34
                             RoundedImage {
@@ -1690,7 +1703,8 @@ Item {
 
             RoundedImage {
                 id: attThumb
-                x: 8
+                anchors.left: parent.left
+                anchors.leftMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 width: 48; height: 48
                 radius: Theme.radiusSm
@@ -1979,7 +1993,8 @@ Item {
         }
         Item {
             id: face
-            x: 20
+            anchors.left: parent.left
+            anchors.leftMargin: 20
             anchors.verticalCenter: parent.verticalCenter
             width: 40; height: 40
             RoundedImage {
@@ -2022,7 +2037,8 @@ Item {
         }
         // Chosen: a check over the picture; selecting: a ring to choose it by.
         Rectangle {
-            x: face.x - 4
+            // On the picture's top left corner, its top right when mirrored.
+            x: LayoutMirroring.enabled ? face.x + face.width + 4 - width : face.x - 4
             y: face.y - 4
             width: 22; height: 22
             radius: 11
@@ -2192,7 +2208,8 @@ Item {
         Txt {
             id: sender
             anchors.top: day.bottom
-            x: 30
+            anchors.left: parent.left
+            anchors.leftMargin: 30
             height: bubble.showSender ? implicitHeight + 2 : 0
             visible: bubble.showSender
             role: "bodySmall"
@@ -2283,7 +2300,8 @@ Item {
                         radius: 14
                         color: "transparent"
                         Row {
-                            x: 12
+                            anchors.left: parent.left
+                            anchors.leftMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 10
                             Rectangle {
@@ -2328,7 +2346,8 @@ Item {
                 id: text
                 anchors.top: audiosCol.bottom
                 anchors.topMargin: 9
-                x: 14
+                anchors.left: parent.left
+                anchors.leftMargin: 14
                 width: Math.min(implicitWidth, bubble.maxWidth - 28)
                 visible: bubble.message.body.length > 0 || bubble.message.attachments > 0
                 text: bubble.message.body.length > 0
@@ -2353,7 +2372,8 @@ Item {
         }
         // A ring to choose it by while selecting, a check when chosen.
         Rectangle {
-            x: 3
+            anchors.left: parent.left
+            anchors.leftMargin: 3
             anchors.verticalCenter: content.verticalCenter
             width: 18; height: 18
             radius: 9
@@ -2456,7 +2476,8 @@ Item {
             visible: !!bubble.message.code
             Button {
                 id: codeButton
-                x: 24
+                anchors.left: parent.left
+                anchors.leftMargin: 24
                 y: 4
                 variant: "tonal"
                 size: "sm"
@@ -2592,7 +2613,9 @@ Item {
 
         Rectangle {
             id: attachCard
-            x: Math.max(8, Math.min(attachMenu.origin.x, page.width - width - 8))
+            // From the button's left edge, or its right one in a right-to-left language.
+            x: Math.max(8, Math.min(LayoutMirroring.enabled ? attachMenu.origin.x + attachButton.width - width : attachMenu.origin.x,
+                page.width - width - 8))
             y: attachMenu.origin.y - height - 6
             width: 220
             height: attachCol.height + 10
@@ -2607,7 +2630,8 @@ Item {
 
             Column {
                 id: attachCol
-                x: 5
+                anchors.left: parent.left
+                anchors.leftMargin: 5
                 y: 5
                 width: parent.width - 10
                 spacing: 2
@@ -2644,7 +2668,8 @@ Item {
                             }
                         }
                         Row {
-                            x: 10
+                            anchors.left: parent.left
+                            anchors.leftMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 10
                             Icon {

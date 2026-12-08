@@ -160,7 +160,8 @@ FocusScope {
     }
     Badge {
         objectName: "railDeviceBadge"
-        x: circle.x + circle.width - width / 2 - 2
+        readonly property real ltrX: circle.x + circle.width - width / 2 - 2
+        x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
         y: circle.y - 4
         count: item.badge
     }

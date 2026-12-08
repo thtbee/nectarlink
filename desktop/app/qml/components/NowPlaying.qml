@@ -667,7 +667,9 @@ Card {
                             continue
                         const rowAbove = other.y + other.height <= py
                         const sameRow = py >= other.y && py < other.y + other.height
-                        if (rowAbove || (sameRow && other.x + other.width / 2 < px))
+                        // Reading order runs right to left when mirrored.
+                        const centre = other.x + other.width / 2
+                        if (rowAbove || (sameRow && (LayoutMirroring.enabled ? centre > px : centre < px)))
                             before++
                     }
                     return before
@@ -702,7 +704,9 @@ Card {
                                 event.accepted = true
                             } else if (card.arrangePlayers && (event.modifiers & Qt.ControlModifier)
                                        && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
-                                const to = playerChip.index + (event.key === Qt.Key_Left ? -1 : 1)
+                                // Towards the arrow: the chips run right to left when mirrored.
+                                const back = (event.key === Qt.Key_Left) !== LayoutMirroring.enabled
+                                const to = playerChip.index + (back ? -1 : 1)
                                 if (to >= 0 && to < chipRepeater.count) {
                                     card.chipFocusAfterMove = modelData.id
                                     card.playerMoved(modelData.id, to)
@@ -799,7 +803,10 @@ Card {
                 height: 20
                 radius: 1
                 color: Theme.primary
-                x: next ? next.x - 4 : (last ? last.x + last.width + 2 : 0)
+                // Before the chip it lands in front of: on its right when mirrored.
+                x: LayoutMirroring.enabled
+                    ? (next ? next.x + next.width + 2 : (last ? last.x - 4 : 0))
+                    : (next ? next.x - 4 : (last ? last.x + last.width + 2 : 0))
                 y: (next ? next.y : (last ? last.y : 0)) + 2
             }
         }
@@ -929,6 +936,8 @@ Card {
             Row {
                 id: compactControls
                 objectName: "compactMediaControls"
+                // Media controls keep their order in a right-to-left language.
+                layoutDirection: LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
                 visible: !card.showExpandedControls
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -975,6 +984,9 @@ Card {
         Column {
             id: progressRow
             readonly property bool shown: card.duration > 0
+            // The seek bar and its times run left to right in every language.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             width: parent.width
             height: bar.height + spacing + timeRow.height
             spacing: 2
@@ -1121,6 +1133,8 @@ Card {
 
             Row {
                 objectName: "expandedTransportRow"
+                // Media controls keep their order in a right-to-left language.
+                layoutDirection: LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 10
 
@@ -1450,7 +1464,8 @@ Card {
 
                         Rectangle {
                             id: rowCover
-                            x: 6
+                            anchors.left: parent.left
+                            anchors.leftMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
                             width: 36
                             height: 36

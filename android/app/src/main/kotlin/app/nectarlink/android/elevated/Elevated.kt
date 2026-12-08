@@ -78,7 +78,12 @@ object Elevated {
         data class Failed(val reason: Reason) : State
     }
 
-    enum class Reason { WrongCode, NoPairingDialog, NotPaired, RootDenied, ShizukuNotRunning, ShizukuDenied, ShizukuRoot, Other }
+    /**
+     * Why starting failed. [RootDenied]: root didn't run NectarLink's command, or not as the
+     * shell user. [RootNoGroups]: it did, but gave the shell user none of its groups, so the
+     * helper couldn't open its socket (Magisk older than 26, #1250).
+     */
+    enum class Reason { WrongCode, NoPairingDialog, NotPaired, RootDenied, RootNoGroups, ShizukuNotRunning, ShizukuDenied, ShizukuRoot, Other }
 
     private const val TAG = "Elevated"
 
@@ -98,16 +103,6 @@ object Elevated {
     private const val SHIZUKU = "shizuku"
     /** The helper Shizuku keeps running, for a later process to reconnect to ([ShizukuShellRules.KeptHelper], #1246). */
     private const val KEPT_HELPER = "shizuku_helper"
-    /** The shell user, which the helper runs as however it's started. */
-    private const val SHELL_UID = "2000"
-    /**
-     * The shell user's groups as adbd gives them: input, log, adb, storage,
-     * Bluetooth, inet (sockets), network stats, readproc, uhid (gamepads)
-     * and readtracefs.
-     */
-    private val SHELL_GROUPS = listOf(1004, 1007, 1011, 1015, 1028, 1078, 1079, 3001, 3002, 3003, 3006, 3009, 3011, 3012)
-    /** Android lets only this group open sockets, the helper's included. */
-    private const val INET_GROUP = "3003"
     /** The version [compileIfUpdated] last asked Android to compile. */
     private const val COMPILED_VERSION = "compiled_version"
     /** Whether NectarLink turns Wireless debugging back on by itself (on unless turned off). */
@@ -201,15 +196,6 @@ object Elevated {
         return client
     }
 
-    private val suPaths = arrayOf(
-        "/system/bin/su",
-        "/system/xbin/su",
-        "/sbin/su",
-        "/debug_ramdisk/su",
-        "/data/adb/ksu/bin/su",
-        "/data/adb/ap/bin/su",
-    )
-
     /**
      * Whether the phone is rooted (Magisk, KernelSU, APatch), so Elevated may
      * offer root as a way to start. Only looks: nothing asks for root until the
@@ -218,8 +204,10 @@ object Elevated {
      * NectarLink there and coming back shows it at once.
      */
     fun isRootAvailable(): Boolean =
-        suPaths.any { runCatching { java.io.File(it).exists() }.getOrDefault(false) } ||
+        RootShell.SU_PATHS.any(::fileExists) ||
             (::context.isInitialized && RootManagers.anyInstalled(context.packageManager))
+
+    private fun fileExists(path: String) = runCatching { java.io.File(path).exists() }.getOrDefault(false)
 
     /** Whether the user set Elevated up through root. */
     private fun usesRoot() = isRootAvailable() && prefs().getBoolean(ROOT, false)
@@ -272,7 +260,7 @@ object Elevated {
         if (started) {
             cancelRetry()
         } else {
-            _state.value = State.Failed(Reason.RootDenied)
+            _state.value = State.Failed(rootFailure)
         }
         started
     }
@@ -807,30 +795,47 @@ object Elevated {
      * Starts [InputServer] through `su` (Magisk, KernelSU, APatch), without
      * Wireless debugging. It runs as the shell user, as through Wireless
      * debugging: root only starts it. A root manager that can't switch to
-     * that user fails here rather than run the helper as root.
+     * that user fails here rather than run the helper as root. Leaves why it
+     * failed in [rootFailure].
      */
     private fun tryStartWithRootLocked(): Boolean {
         if (!isRootAvailable()) return false
-        val uid = asShell("id -u")?.trim()
-        if (uid != SHELL_UID) {
-            Log.i(TAG, "root can't start the helper as the shell user (got ${uid ?: "nothing"})")
-            return false
+        rootFailure = Reason.RootDenied
+        val su = when (val choice = rootShell()) {
+            is RootShell.Choice.Use -> choice
+            is RootShell.Choice.NotShell -> {
+                Log.i(TAG, "root can't start the helper as the shell user (it runs commands as uid ${choice.uid})")
+                return false
+            }
+            RootShell.Choice.NotAllowed -> {
+                Log.i(TAG, "root didn't run NectarLink's command: not allowed, or no su it can run")
+                return false
+            }
         }
-        grants().forEach { asShell(it) }
+        grants().forEach { grant ->
+            val answer = runSu(su.su, grant)
+            if (answer?.exit != 0) Log.i(TAG, "root: \"$grant\" didn't work: ${answer?.let { it.err.ifBlank { it.out }.trim() } ?: "su couldn't be run"}")
+        }
+        // What the helper says on stderr, to tell a socket it couldn't open from anything else.
+        val said = java.util.Collections.synchronizedList(mutableListOf<String>())
+        var errors: Thread? = null
         return runCatching {
             val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
             val apk = context.applicationInfo.sourceDir
             val cmd = "CLASSPATH=$apk app_process /system/bin ${InputServer::class.java.name} $token"
-            val proc = ProcessBuilder(suAsShell() + listOf("-c", cmd)).start()
+            val proc = ProcessBuilder(su.su + listOf("-c", cmd)).start()
             rootProcess = proc
             // The helper reports what fails (a screen it can't capture) on
             // stderr. Read it, so it reaches the log and a full pipe never
             // stalls the helper.
-            Thread {
+            errors = Thread {
                 runCatching {
-                    proc.errorStream.bufferedReader().lineSequence().forEach { line -> Log.i(TAG, "root-helper: $line") }
+                    proc.errorStream.bufferedReader().lineSequence().forEach { line ->
+                        Log.i(TAG, "root-helper: $line")
+                        if (said.size < SAID_KEPT) said += line
+                    }
                 }
-            }.apply { isDaemon = true }.start()
+            }.apply { isDaemon = true }.also { it.start() }
             val output = proc.inputStream.bufferedReader()
             val first = output.readLine().orEmpty()
             val port = first.removePrefix("ready ").toIntOrNull()
@@ -851,12 +856,21 @@ object Elevated {
                     scheduleRetry()
                 }
             }.start()
+            Log.i(TAG, "started through root (${su.form.label})")
             true
         }.onFailure {
-            Log.i(TAG, "the helper didn't start through root", it)
+            Log.i(TAG, "the helper didn't start through root (${su.form.label})", it)
             runCatching { rootProcess?.destroyForcibly() }
             rootProcess = null
             rootActive = false
+            // The helper has ended: what it said is all in.
+            errors?.join(SAID_WAIT_MS)
+            if (RootShell.missingGroups(synchronized(said) { said.toList() }, su.inet)) {
+                Log.i(TAG, "the root manager gives the shell user no groups, so the helper can't open its socket: Magisk 26 or newer gives them")
+                rootFailure = Reason.RootNoGroups
+            }
+            // Asked again next time: root may have been taken away, or the root manager updated.
+            rootSu = null
         }.getOrDefault(false)
     }
 
@@ -951,43 +965,66 @@ object Elevated {
         ShizukuElevated.Problem.Root -> Reason.ShizukuRoot
     }
 
-    /** Runs [command] as the shell user through `su`; its output, or null if it didn't run. */
-    private fun asShell(command: String): String? = runSu(suAsShell(), command)
-
-    /** The `su` that [suAsShell] settled on, once root answered. */
+    /** The way to the shell user that root answered to ([rootShell]), once it did. */
     @Volatile
-    private var shellSu: List<String>? = null
+    private var rootSu: RootShell.Choice.Use? = null
+
+    /** Why root didn't start the helper the last time ([tryStartWithRootLocked]), for Set up to say. */
+    @Volatile
+    private var rootFailure = Reason.RootDenied
 
     /**
-     * `su` to the shell user with the shell user's groups, which Magisk 26+
-     * and KernelSU take as -g and -G. A plain `su 2000` leaves the user in no
-     * group at all, so the helper can't open its socket (no inet) or make a
-     * gamepad (no uhid). Root managers without -G get the plain one.
+     * How to ask `su` for the shell user ([RootShell.find]): with the shell
+     * user's groups, which Magisk 26+ and KernelSU take as -g and -G,
+     * else plain `su 2000`, which leaves it in no group at all, so the helper
+     * may not open its socket (no inet) or make a gamepad (no uhid). Through
+     * the `su` on the PATH, or where root managers put theirs when it isn't
+     * there. Each try goes to the log with what it gave back.
      */
-    private fun suAsShell(): List<String> = shellSu ?: run {
-        val plain = listOf("su", SHELL_UID)
-        val withGroups = listOf("su", "-g", SHELL_UID) + SHELL_GROUPS.flatMap { listOf("-G", it.toString()) } + SHELL_UID
-        val groups = runSu(withGroups, "id -G")?.trim()?.split(Regex("\\s+"))
-        when {
-            groups != null && INET_GROUP in groups -> withGroups.also { shellSu = it }
-            groups != null -> plain.also {
-                shellSu = it
-                Log.i(TAG, "root gives the shell user no inet group: the helper may not open its socket")
-            }
-            // -G not understood, or root not allowed (yet): ask again next time.
-            else -> plain
+    private fun rootShell(): RootShell.Choice {
+        rootSu?.let { return it }
+        val (choice, probes) = RootShell.find(RootShell.binaries(::fileExists)) { su -> runSu(su, RootShell.WHO_AM_I) }
+        probes.forEach { Log.i(TAG, "root: $it") }
+        if (choice is RootShell.Choice.Use) {
+            if (!choice.inet) Log.i(TAG, "root gives the shell user no inet group: the helper may not open its socket")
+            rootSu = choice
         }
+        return choice
     }
 
-    /** Runs [command] through `su` with [su] as its arguments; its output, or null if it didn't run. */
-    private fun runSu(su: List<String>, command: String): String? = runCatching {
-        val process = ProcessBuilder(su + listOf("-c", command)).redirectErrorStream(true).start()
-        if (!process.waitFor(SU_WAIT_S, java.util.concurrent.TimeUnit.SECONDS)) {
-            process.destroyForcibly()
+    /**
+     * Runs [command] through `su` with [su] as its arguments. Its exit code
+     * (null when it didn't end in time) and its output and errors apart, so a
+     * warning on stderr can't spoil the answer; null when `su` couldn't be
+     * run at all (not there).
+     */
+    private fun runSu(su: List<String>, command: String): RootShell.Answer? {
+        val process = try {
+            ProcessBuilder(su + listOf("-c", command)).start()
+        } catch (e: java.io.IOException) {
             return null
         }
-        process.inputStream.bufferedReader().readText().takeIf { process.exitValue() == 0 }
-    }.getOrNull()
+        return runCatching {
+            process.outputStream.close()
+            // Read alongside, so a long answer can't fill the pipe and hold su up.
+            val err = StringBuilder()
+            val errors = Thread { runCatching { process.errorStream.bufferedReader().readText().let { synchronized(err) { err.append(it) } } } }
+                .apply { isDaemon = true }.also { it.start() }
+            val out = StringBuilder()
+            val output = Thread { runCatching { process.inputStream.bufferedReader().readText().let { synchronized(out) { out.append(it) } } } }
+                .apply { isDaemon = true }.also { it.start() }
+            if (!process.waitFor(SU_WAIT_S, java.util.concurrent.TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                return@runCatching RootShell.Answer(null, "", "")
+            }
+            output.join(SAID_WAIT_MS)
+            errors.join(SAID_WAIT_MS)
+            RootShell.Answer(process.exitValue(), synchronized(out) { out.toString() }, synchronized(err) { err.toString() })
+        }.getOrElse {
+            process.destroyForcibly()
+            RootShell.Answer(null, "", it.toString())
+        }
+    }
 
     /**
      * Whether Elevated turns Wireless debugging back on by itself when it finds it off,
@@ -2218,6 +2255,10 @@ object Elevated {
     private const val CONNECT_MS = 10_000L
     /** How long a `su` command may take; the first one waits for the root manager's prompt. */
     private const val SU_WAIT_S = 30L
+    /** How many of the root helper's first stderr lines are kept, to tell why it stopped. */
+    private const val SAID_KEPT = 20
+    /** How long to wait for what a `su` command or the root helper said, once it ended. */
+    private const val SAID_WAIT_MS = 2_000L
     /**
      * Waits between attempts to start again; the last one repeats. Up to 10
      * minutes: a network change or wireless debugging coming on tries at once

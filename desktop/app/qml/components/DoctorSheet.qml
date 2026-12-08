@@ -89,7 +89,8 @@ Sheet {
 
                         Rectangle {
                             id: badge
-                            x: 8
+                            anchors.left: parent.left
+                            anchors.leftMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
                             width: 28; height: 28
                             radius: 14
@@ -214,7 +215,8 @@ Sheet {
                     height: Math.max(resultIcon.height, resultWords.height)
                     Icon {
                         id: resultIcon
-                        x: 8
+                        anchors.left: parent.left
+                        anchors.leftMargin: 8
                         y: 2
                         size: 16
                         name: result.modelData.ok ? Icons.check : Icons.warning

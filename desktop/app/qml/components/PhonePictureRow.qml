@@ -105,7 +105,8 @@ Column {
 
         RoundedImage {
             id: customThumb
-            x: 16 + Theme.iconLg + 16
+            anchors.left: parent.left
+            anchors.leftMargin: 16 + Theme.iconLg + 16
             anchors.verticalCenter: parent.verticalCenter
             width: 30
             height: 64
@@ -129,8 +130,9 @@ Column {
     Column {
         id: notesColumn
         visible: root.notes.length > 0
-        x: 16 + Theme.iconLg + 16
-        width: parent.width - x - 16
+        anchors.left: parent.left
+        anchors.leftMargin: 16 + Theme.iconLg + 16
+        width: parent.width - (16 + Theme.iconLg + 16) - 16
         bottomPadding: 12
         spacing: 4
         Repeater {

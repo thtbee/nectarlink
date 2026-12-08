@@ -116,7 +116,8 @@ Sheet {
                         }
                         Rectangle {
                             id: box
-                            x: 6
+                            anchors.left: parent.left
+                            anchors.leftMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
                             width: 20; height: 20
                             radius: Theme.graphite ? 2 : 6

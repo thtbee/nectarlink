@@ -42,6 +42,9 @@ class VideoView : public QQuickItem, public QAbstractNativeEventFilter
     // Whether text from input methods (the emoji panel, IMEs for Chinese and
     // other languages) is taken, and given out through `textCommitted`.
     Q_PROPERTY(bool acceptsText READ acceptsText WRITE setAcceptsText NOTIFY acceptsTextChanged)
+    // The text an input method is still composing (pinyin before a character
+    // is picked, say), shown on the PC and never sent; empty when none is.
+    Q_PROPERTY(QString preedit READ preedit NOTIFY preeditChanged)
     // Frosted, the picture is drawn blurred and dimmed, and covers the item
     // (what overflows is cut off): what a window shows while it's resized.
     Q_PROPERTY(bool frosted READ frosted WRITE setFrosted NOTIFY frostedChanged)
@@ -83,6 +86,7 @@ public:
     void setWindowRelaunch(const QString &relaunch);
     bool acceptsText() const { return m_acceptsText; }
     void setAcceptsText(bool on);
+    QString preedit() const { return m_preedit; }
     bool frosted() const { return m_frosted; }
     void setFrosted(bool on);
     bool frozen() const { return m_frozen; }
@@ -118,6 +122,7 @@ signals:
     void windowAppIdChanged();
     void windowRelaunchChanged();
     void acceptsTextChanged();
+    void preeditChanged();
     void frostedChanged();
     void frozenChanged();
     void changedSinceFrozenChanged();
@@ -138,6 +143,7 @@ protected:
 private:
     Q_INVOKABLE void frameArrived();
     void applyWindowChrome();
+    void setPreedit(const QString &text);
 
     QString m_stream;
     QSize m_frameSize;
@@ -148,6 +154,7 @@ private:
     QString m_windowAppId;
     QString m_windowRelaunch;
     bool m_acceptsText = false;
+    QString m_preedit;
     // The window whose key events `nativeKey` reads, before any item sees them.
     QPointer<QQuickWindow> m_keyWindow;
     int m_nativeKey = -1;

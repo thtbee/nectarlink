@@ -70,7 +70,8 @@ Item {
     }
     Icon {
         id: kindIcon
-        x: 12
+        anchors.left: parent.left
+        anchors.leftMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         size: Theme.iconLg
         name: row.kind === "tablet" || row.kind === "phone" ? Icons.phone : Icons.laptop

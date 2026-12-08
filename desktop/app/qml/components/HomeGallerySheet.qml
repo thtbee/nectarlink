@@ -105,7 +105,8 @@ Sheet {
 
                 Rectangle {
                     id: offIcon
-                    x: 12
+                    anchors.left: parent.left
+                    anchors.leftMargin: 12
                     y: 12
                     width: 40; height: 40
                     radius: Theme.graphite ? Theme.radiusSm : Theme.radiusMd

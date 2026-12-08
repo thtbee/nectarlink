@@ -380,8 +380,13 @@ Item {
         const w = grid.cellWidth
         const h = grid.cellHeight
         if (columns <= 0 || w <= 0 || h <= 0) return
-        const c1 = Math.max(0, Math.floor(Math.min(bandFrom.x, bandTo.x) / w))
-        const c2 = Math.min(columns - 1, Math.floor(Math.max(bandFrom.x, bandTo.x) / w))
+        // Mirrored, GridView puts the first column at the right: the column
+        // under x counts from there, as GridView itself places them.
+        const left = Math.floor(Math.min(bandFrom.x, bandTo.x) / w)
+        const right = Math.floor(Math.max(bandFrom.x, bandTo.x) / w)
+        const last = Math.floor(grid.width / w) - 1
+        const c1 = Math.max(0, grid.LayoutMirroring.enabled ? last - right : left)
+        const c2 = Math.min(columns - 1, grid.LayoutMirroring.enabled ? last - left : right)
         const r1 = Math.max(0, Math.floor(Math.min(bandFrom.y, bandTo.y) / h))
         const r2 = Math.floor(Math.max(bandFrom.y, bandTo.y) / h)
         const next = Object.assign({}, bandBase)
@@ -710,6 +715,7 @@ Item {
     // ---- Left pane: Albums list ----
     Item {
         id: albumPane
+        anchors.left: parent.left
         visible: !page.phoneOffline && !page.showingFiles
         width: page.width < 760 ? 200 : 248
         height: parent.height
@@ -1424,7 +1430,8 @@ Item {
                                 border.color: Theme.outlineVariant
                                 Txt {
                                     id: fullPath
-                                    x: 8
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 8
                                     y: 5
                                     width: parent.width - 16
                                     role: "bodySmall"
@@ -1914,7 +1921,8 @@ Item {
 
             Item {
                 id: coverBox
-                x: 10
+                anchors.left: parent.left
+                anchors.leftMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 width: 36; height: 36
                 Rectangle {

@@ -129,8 +129,10 @@ FocusScope {
         }
     }
     Badge {
-        // On the icon's top right corner.
-        x: pill.x + pill.width / 2 + (Theme.fluent ? 2 : 6)
+        objectName: "navBadge"
+        // On the icon's top right corner (top left when mirrored).
+        readonly property real ltrX: pill.x + pill.width / 2 + (Theme.fluent ? 2 : 6)
+        x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
         y: pill.y - (Theme.fluent ? 2 : 1)
         count: item.badge
     }

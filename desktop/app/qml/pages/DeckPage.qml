@@ -468,6 +468,7 @@ Item {
 
                                 DeckBadge {
                                     id: iconBadge
+                                    anchors.left: parent.left
                                     width: 34; height: 34
                                     color: tileSlot.highlighted
                                         ? Theme.primaryContainer
@@ -800,7 +801,9 @@ Item {
                     border.color: Theme.outlineVariant
 
                     DeckBadge {
-                        x: 10; y: 10
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
+                        y: 10
                         width: 24; height: 24
                         color: Theme.graphite ? Theme.surfaceContainerHigh : Theme.secondaryContainer
                         imageUrl: editorSheet.tileImageUrl
@@ -986,7 +989,8 @@ Item {
 
                         Column {
                             id: stepCol
-                            x: 10
+                            anchors.left: parent.left
+                            anchors.leftMargin: 10
                             y: 8
                             width: parent.width - 20
                             spacing: 6

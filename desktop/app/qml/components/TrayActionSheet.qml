@@ -90,7 +90,8 @@ Sheet {
                         }
                         Icon {
                             id: actionIcon
-                            x: 12
+                            anchors.left: parent.left
+                            anchors.leftMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             size: Theme.iconSm
                             name: option.modelData.icon || ""

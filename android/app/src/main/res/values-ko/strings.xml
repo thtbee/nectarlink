@@ -123,6 +123,7 @@
     <string name="elevated_root_hint">이 휴대폰은 루팅되어 있으므로 Elevated를 Root로 시작할 수도 있습니다. 페어링이 필요 없고, 다시 시작하거나 Wi-Fi에서 벗어나도 자동으로 다시 켜집니다. 무선 디버깅을 사용할 때와 같은 권한을 얻습니다.</string>
     <string name="elevated_running_root">켜짐(Root 사용): PC의 마우스와 키보드가 실제 터치스크린과 키보드처럼 작동합니다.</string>
     <string name="elevated_root_failed">Root 권한이 허용되지 않았거나, 루팅 관리 앱이 NectarLink 도우미를 셸 사용자로 시작할 수 없습니다. KernelSU 또는 APatch에서는 먼저 NectarLink를 슈퍼유저 목록에 추가한 다음 다시 시도하세요. 또는 무선 디버깅으로 설정하세요.</string>
+    <string name="elevated_root_no_groups">루팅 관리 앱이 NectarLink 도우미를 셸 사용자로 시작했지만 셸 사용자의 그룹 없이 시작해서 도우미가 연결을 열 수 없었습니다. Magisk 26 이상은 그룹을 함께 줍니다. Magisk를 업데이트한 다음 다시 시도하세요. 또는 무선 디버깅으로 설정하세요.</string>
     <string name="elevated_shizuku_hint">Shizuku가 설치되어 있으므로 Elevated를 Shizuku로 시작할 수도 있습니다. 별도의 페어링이 필요 없고, Shizuku가 실행 중이면 Wi-Fi에서 벗어나도 계속 작동합니다. 무선 디버깅을 사용할 때와 같은 권한을 얻습니다.</string>
     <string name="elevated_running_shizuku">켜짐(Shizuku 사용): PC의 마우스와 키보드가 실제 터치스크린과 키보드처럼 작동합니다.</string>
     <string name="elevated_shizuku_waiting">Shizuku를 기다리는 중입니다. Shizuku 앱에서 Shizuku를 시작한 다음 NectarLink를 여세요.</string>

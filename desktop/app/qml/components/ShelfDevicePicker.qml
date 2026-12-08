@@ -74,7 +74,7 @@ Item {
     // text so the header keeps its size.
     Rectangle {
         visible: picker.canPick
-        x: -6
+        x: LayoutMirroring.enabled ? -4 : -6
         y: -2
         width: parent.width + 10
         height: parent.height + 4

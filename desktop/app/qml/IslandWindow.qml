@@ -1389,6 +1389,8 @@ Window {
                 Row {
                     id: compactMediaControls
                     anchors.right: parent.right
+                    // Media controls keep their order in a right-to-left language.
+                    layoutDirection: LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
 
@@ -1757,6 +1759,8 @@ Window {
                 Row {
                     id: expandedControlsRow
                     anchors.right: parent.right
+                    // Media controls keep their order in a right-to-left language.
+                    layoutDirection: LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
 

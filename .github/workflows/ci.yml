@@ -128,11 +128,13 @@ jobs:
         run: |
           python3 -m unittest discover -s .github/scripts -p 'test_*.py'
           python3 .github/scripts/check_log_privacy.py
-      - name: The move check works, and build.rs lists every QML file
+      - name: The move check works, build.rs lists every QML file, and the QML mirrors
         if: matrix.os == 'ubuntu-latest'
         run: |
           python3 scripts/move-check.py --self-test
           python3 scripts/check-qml-files.py
+          python3 scripts/check-qml-mirroring.py --self-test
+          python3 scripts/check-qml-mirroring.py
       - name: Clippy
         if: needs.changes.outputs.core == 'true'
         shell: bash

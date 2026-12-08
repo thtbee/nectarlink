@@ -921,27 +921,27 @@
 <context>
     <name>AppsPage</name>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="164"/>
+        <location filename="../qml/pages/AppsPage.qml" line="165"/>
         <source>Install an app on %1</source>
         <translation>Instal aplikasi di %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="166"/>
+        <location filename="../qml/pages/AppsPage.qml" line="167"/>
         <source>Android apps (*.apk)</source>
         <translation>Aplikasi Android (*.apk)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="190"/>
+        <location filename="../qml/pages/AppsPage.qml" line="191"/>
         <source>Phone apps</source>
         <translation>Aplikasi ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="191"/>
+        <location filename="../qml/pages/AppsPage.qml" line="192"/>
         <source>Open %1&apos;s apps here</source>
         <translation>Buka aplikasi %1 di sini</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="200"/>
+        <location filename="../qml/pages/AppsPage.qml" line="201"/>
         <source>Pair your phone to open its apps in windows on this PC.</source>
         <translation>Pasangkan ponsel Anda untuk membuka aplikasinya di jendela pada PC ini.</translation>
     </message>
@@ -956,217 +956,221 @@
         <translation>Membuka aplikasi di jendela memerlukan Android %1 atau yang lebih baru di ponsel.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="79"/>
         <source>Opening apps in windows needs Elevated running on the phone.</source>
-        <translation>Membuka aplikasi di jendela memerlukan Elevated yang berjalan di ponsel.</translation>
+        <translation type="vanished">Membuka aplikasi di jendela memerlukan Elevated yang berjalan di ponsel.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="80"/>
+        <location filename="../qml/pages/AppsPage.qml" line="81"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>Siapkan Wireless debugging di NectarLink pada ponsel untuk membuka aplikasinya di sini.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="256"/>
+        <location filename="../qml/pages/AppsPage.qml" line="257"/>
         <source>Search apps</source>
         <translation>Cari aplikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="265"/>
+        <location filename="../qml/pages/AppsPage.qml" line="266"/>
         <source>Search %1&apos;s apps</source>
         <translation>Cari aplikasi %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="273"/>
+        <location filename="../qml/pages/AppsPage.qml" line="274"/>
         <source>Install an app (.apk) on %1</source>
         <translation>Instal aplikasi (.apk) di %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="280"/>
+        <location filename="../qml/pages/AppsPage.qml" line="281"/>
         <source>Refresh</source>
         <translation>Muat ulang</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="327"/>
+        <location filename="../qml/pages/AppsPage.qml" line="328"/>
         <source>Right-click an app, or press and hold it, for what you can do with it.</source>
         <translation>Klik kanan aplikasi, atau tekan lama, untuk melihat apa yang bisa Anda lakukan dengannya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="367"/>
+        <location filename="../qml/pages/AppsPage.qml" line="368"/>
         <source>No apps match.</source>
         <translation>Tidak ada aplikasi yang cocok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="367"/>
+        <location filename="../qml/pages/AppsPage.qml" line="368"/>
         <source>No apps to open.</source>
         <translation>Tidak ada aplikasi untuk dibuka.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="368"/>
+        <location filename="../qml/pages/AppsPage.qml" line="369"/>
         <source>Getting the phone&apos;s apps…</source>
         <translation>Mengambil daftar aplikasi ponsel…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="375"/>
+        <location filename="../qml/pages/AppsPage.qml" line="376"/>
         <source>Try again</source>
         <translation>Coba lagi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="407"/>
+        <location filename="../qml/pages/AppsPage.qml" line="408"/>
         <source>Pinned</source>
         <translation>Disematkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="426"/>
+        <location filename="../qml/pages/AppsPage.qml" line="427"/>
         <source>Recent</source>
         <translation>Terbaru</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="447"/>
+        <location filename="../qml/pages/AppsPage.qml" line="448"/>
         <source>All apps</source>
         <translation>Semua aplikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="493"/>
+        <location filename="../qml/pages/AppsPage.qml" line="494"/>
         <source>Drop to install on %1</source>
         <translation>Lepas untuk memasang di %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="511"/>
+        <location filename="../qml/pages/AppsPage.qml" line="512"/>
         <source>%1, turned off</source>
         <translation>%1, nonaktif</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="515"/>
+        <location filename="../qml/pages/AppsPage.qml" line="516"/>
         <source>%1, open</source>
         <translation>%1, buka</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="610"/>
+        <location filename="../qml/pages/AppsPage.qml" line="611"/>
         <source>Off</source>
         <translation>Nonaktif</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="639"/>
+        <location filename="../qml/pages/AppsPage.qml" line="640"/>
         <source>Turned off on %1. Turn it on to open it.</source>
         <translation>Nonaktif di %1. Aktifkan untuk membukanya.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="647"/>
+        <location filename="../qml/pages/AppsPage.qml" line="648"/>
         <source>Open in a window</source>
         <translation>Buka di jendela</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="659"/>
+        <location filename="../qml/pages/AppsPage.qml" line="660"/>
         <source>Unpin</source>
         <translation>Lepas sematan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="659"/>
+        <location filename="../qml/pages/AppsPage.qml" line="660"/>
         <source>Pin to the top</source>
         <translation>Sematkan ke atas</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="674"/>
+        <location filename="../qml/pages/AppsPage.qml" line="675"/>
         <source>Remove from desktop</source>
         <translation>Hapus dari desktop</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="674"/>
+        <location filename="../qml/pages/AppsPage.qml" line="675"/>
         <source>Remove from app menu</source>
         <translation>Hapus dari menu aplikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="675"/>
+        <location filename="../qml/pages/AppsPage.qml" line="676"/>
         <source>Add to desktop</source>
         <translation>Tambahkan ke desktop</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="675"/>
+        <location filename="../qml/pages/AppsPage.qml" line="676"/>
         <source>Add to app menu</source>
         <translation>Tambahkan ke menu aplikasi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="692"/>
+        <location filename="../qml/pages/AppsPage.qml" line="693"/>
         <source>App info on the phone</source>
         <translation>Info aplikasi di ponsel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="701"/>
+        <location filename="../qml/pages/AppsPage.qml" line="702"/>
         <source>Force stop</source>
         <translation>Paksa berhenti</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="710"/>
+        <location filename="../qml/pages/AppsPage.qml" line="711"/>
         <source>Turn on</source>
         <translation>Aktifkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="720"/>
+        <location filename="../qml/pages/AppsPage.qml" line="721"/>
         <source>Clear all of %1&apos;s data</source>
         <translation>Hapus semua data %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="721"/>
+        <location filename="../qml/pages/AppsPage.qml" line="722"/>
         <source>Clear storage</source>
         <translation>Hapus penyimpanan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="730"/>
+        <location filename="../qml/pages/AppsPage.qml" line="731"/>
         <source>Its accounts, settings and files on the phone go. This can&apos;t be undone.</source>
         <translation>Akun, pengaturan, dan filenya di ponsel akan hilang. Ini tidak bisa dibatalkan.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="739"/>
+        <location filename="../qml/pages/AppsPage.qml" line="740"/>
         <source>Turn off %1</source>
         <translation>Nonaktifkan %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="740"/>
+        <location filename="../qml/pages/AppsPage.qml" line="741"/>
         <source>Turn off</source>
         <translation>Nonaktifkan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="749"/>
+        <location filename="../qml/pages/AppsPage.qml" line="750"/>
         <source>It stays on the phone but won&apos;t run or show up until you turn it on again.</source>
         <translation>Aplikasi tetap ada di ponsel, tetapi tidak berjalan atau muncul sampai Anda mengaktifkannya lagi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="759"/>
+        <location filename="../qml/pages/AppsPage.qml" line="760"/>
         <source>Android and other apps may rely on %1.</source>
         <translation>Android dan aplikasi lain mungkin bergantung pada %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="770"/>
+        <location filename="../qml/pages/AppsPage.qml" line="771"/>
         <source>Uninstall it from %1</source>
         <translation>Copot dari %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="771"/>
+        <location filename="../qml/pages/AppsPage.qml" line="772"/>
         <source>Uninstall</source>
         <translation>Copot</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="505"/>
+        <location filename="../qml/pages/AppsPage.qml" line="506"/>
         <source>%1 (Work)</source>
         <translation>%1 (Kerja)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="506"/>
+        <location filename="../qml/pages/AppsPage.qml" line="80"/>
+        <source>Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.</source>
+        <translation>Membuka aplikasi di jendela memerlukan Elevated yang berjalan di ponsel. Siapkan di NectarLink pada ponsel, atau colokkan ponsel ke PC ini dengan USB debugging aktif. Lewat kabel, PC ini juga memerlukan adb: Pengaturan › Instal di ponsel bisa mengambilnya.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="507"/>
         <source>%1 (Clone)</source>
         <translation>%1 (Klon)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="514"/>
+        <location filename="../qml/pages/AppsPage.qml" line="515"/>
         <source>%1 (Work), open</source>
         <translation>%1 (Kerja), terbuka</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="515"/>
+        <location filename="../qml/pages/AppsPage.qml" line="516"/>
         <source>%1 (Clone), open</source>
         <translation>%1 (Klon), terbuka</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="574"/>
+        <location filename="../qml/pages/AppsPage.qml" line="575"/>
         <source>Clone</source>
         <translation>Klon</translation>
     </message>
@@ -6931,30 +6935,30 @@ Kebutuhannya
 <context>
     <name>HomeCardFrame</name>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="326"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="341"/>
         <source>%1 options</source>
         <translation>Opsi %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="365"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="382"/>
         <source>S</source>
         <comment>card size</comment>
         <translation>K</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="365"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="382"/>
         <source>L</source>
         <comment>card size</comment>
         <translation>B</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="365"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="382"/>
         <source>M</source>
         <comment>card size</comment>
         <translation>S</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="369"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="386"/>
         <source>Size</source>
         <translation>Ukuran</translation>
     </message>
@@ -6963,12 +6967,12 @@ Kebutuhannya
         <translation type="vanished">Lebar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="381"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="398"/>
         <source>Hide</source>
         <translation>Sembunyikan</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="382"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="399"/>
         <source>Hide %1</source>
         <translation>Sembunyikan %1</translation>
     </message>

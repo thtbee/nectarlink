@@ -5,6 +5,8 @@ called through UniFFI (`core/nectarlink-ffi`).
 
 ## Build
 
+From the repo root, run `./scripts/android-dev.ps1` to build one ABI, install it and tail NectarLink logs.
+
 Needs the Android SDK (platform 37, NDK 30.0.16248370), Rust with the
 Android targets, and `cargo-ndk`:
 

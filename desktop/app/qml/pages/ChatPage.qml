@@ -300,7 +300,8 @@ Item {
             border.color: Theme.cardBorder
             Column {
                 id: transfersColumn
-                x: 12
+                anchors.left: parent.left
+                anchors.leftMargin: 12
                 width: parent.width - 24
                 Repeater {
                     model: TransferList
@@ -324,7 +325,8 @@ Item {
             height: 34
             Icon {
                 id: editIcon
-                x: 16
+                anchors.left: parent.left
+                anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
                 size: 16
                 name: Icons.edit

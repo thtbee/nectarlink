@@ -60,7 +60,8 @@ Column {
                     width: 64; height: 64
                     radius: Theme.radiusLg
                     anchors.verticalCenter: parent.verticalCenter
-                    x: parent.width / 2 - 140
+                    // PC to phone reads right to left in a right-to-left language.
+                    x: LayoutMirroring.enabled ? parent.width / 2 + 76 : parent.width / 2 - 140
                     color: Theme.secondaryContainer
                     Icon {
                         anchors.centerIn: parent
@@ -74,7 +75,7 @@ Column {
                     width: 64; height: 64
                     radius: Theme.radiusLg
                     anchors.verticalCenter: parent.verticalCenter
-                    x: parent.width / 2 + 76
+                    x: LayoutMirroring.enabled ? parent.width / 2 - 140 : parent.width / 2 + 76
                     color: pane.installed ? Theme.primary : Theme.secondaryContainer
                     Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
                     Icon {
@@ -107,8 +108,10 @@ Column {
                 Row {
                     id: cable
                     anchors.verticalCenter: parent.verticalCenter
-                    x: pcBubble.x + pcBubble.width + 10
-                    width: phoneBubble.x - x - 10
+                    readonly property Item from: LayoutMirroring.enabled ? phoneBubble : pcBubble
+                    readonly property Item to: LayoutMirroring.enabled ? pcBubble : phoneBubble
+                    x: from.x + from.width + 10
+                    width: to.x - x - 10
                     spacing: 6
                     Repeater {
                         model: Math.max(0, Math.floor(cable.width / 12))
@@ -131,8 +134,8 @@ Column {
                         id: travel
                         running: pane.motion && pane.busy && pane.visible
                         loops: Animation.Infinite
-                        from: cable.x
-                        to: cable.x + cable.width - 12
+                        from: LayoutMirroring.enabled ? cable.x + cable.width - 12 : cable.x
+                        to: LayoutMirroring.enabled ? cable.x : cable.x + cable.width - 12
                         duration: 1100
                         easing.type: Easing.InOutSine
                     }
@@ -375,8 +378,11 @@ Column {
         opacity: enabled ? 1 : 0.5
         Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal } }
 
+        // The circle leads: on the right in a right-to-left language.
+        readonly property bool rtl: LayoutMirroring.enabled
         Rectangle {
             id: dot
+            x: step.rtl ? step.width - width : 0
             width: 30; height: 30
             radius: 15
             color: step.done ? Theme.primary : step.current ? Theme.primaryContainer : Theme.surfaceContainerHigh
@@ -410,7 +416,7 @@ Column {
         // The line down to the next step, filling in once this one is done.
         Rectangle {
             visible: !step.last
-            x: dot.width / 2 - 1
+            x: dot.x + dot.width / 2 - 1
             y: dot.height + 4
             width: 2
             height: step.height - dot.height - 8
@@ -427,8 +433,8 @@ Column {
 
         Txt {
             id: header
-            x: dot.width + 14
-            width: step.width - x
+            x: step.rtl ? 0 : dot.width + 14
+            width: step.width - dot.width - 14
             y: (dot.height - height) / 2
             role: "body"
             weight: Font.DemiBold
@@ -495,7 +501,9 @@ Column {
         Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
         Row {
             id: hintRow
-            x: 12; y: 12
+            anchors.left: parent.left
+            anchors.leftMargin: 12
+            y: 12
             width: parent.width - 24
             spacing: 12
             Icon {
@@ -587,7 +595,9 @@ Column {
 
         Column {
             id: rowCol
-            x: 14; y: 14
+            anchors.left: parent.left
+            anchors.leftMargin: 14
+            y: 14
             width: parent.width - 28
             spacing: 10
 

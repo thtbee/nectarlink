@@ -30,7 +30,9 @@ Item {
     property real lastMove: 0
 
     z: 2
-    x: flick ? (onView ? 0 : flick.x) + flick.width - width - inset : 0
+    // On the view's right edge, or its left one in a right-to-left language.
+    readonly property bool rtl: LayoutMirroring.enabled
+    x: flick ? (onView ? 0 : flick.x) + (rtl ? inset : flick.width - width - inset) : 0
     y: flick && !onView ? flick.y : 0
     width: 12
     height: flick ? flick.height : 0
@@ -75,7 +77,7 @@ Item {
         id: thumb
         width: rail.hot ? 8 : 5
         radius: width / 2
-        x: rail.width - width - 2
+        x: rail.rtl ? 2 : rail.width - width - 2
         height: Math.max(32, rail.height * rail.ratio)
         y: {
             const free = 1 - rail.ratio

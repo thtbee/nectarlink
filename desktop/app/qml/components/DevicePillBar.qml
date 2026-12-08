@@ -25,15 +25,26 @@ Item {
         anchors.leftMargin: Theme.contentPadding
         anchors.rightMargin: Theme.contentPadding
         anchors.bottomMargin: 1
-        contentWidth: pillRow.implicitWidth
+        // At least as wide as the bar, so the chips can start at its right
+        // end in a right-to-left language, and are scrolled there (#1251).
+        contentWidth: Math.max(width, pillRow.implicitWidth)
         contentHeight: height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.HorizontalFlick
         interactive: contentWidth > width
+        readonly property bool rtl: LayoutMirroring.enabled
+        function startAtEnd() {
+            if (rtl)
+                contentX = Math.max(0, contentWidth - width)
+        }
+        onContentWidthChanged: startAtEnd()
+        onWidthChanged: startAtEnd()
+        onRtlChanged: contentX = rtl ? Math.max(0, contentWidth - width) : 0
 
         Row {
             id: pillRow
+            anchors.left: parent.left
             height: pillScroll.height
             spacing: 8
 

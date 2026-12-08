@@ -82,12 +82,15 @@ Item {
 
     Rectangle {
         id: card
+        // Hangs from the button's bottom right corner, or its bottom left one
+        // in a right-to-left language.
+        readonly property bool rtl: LayoutMirroring.enabled
         readonly property point anchorPos: panel.anchorItem
-            ? panel.anchorItem.mapToItem(panel, panel.anchorItem.width, panel.anchorItem.height)
-            : Qt.point(panel.width - 8, Theme.topBarHeight)
+            ? panel.anchorItem.mapToItem(panel, rtl ? 0 : panel.anchorItem.width, panel.anchorItem.height)
+            : Qt.point(rtl ? 8 : panel.width - 8, Theme.topBarHeight)
         width: Math.min(360, panel.width - 16)
         height: Math.min(header.height + list.contentHeight + footer.height + 4, 480, panel.height - y - 12)
-        x: Math.max(8, Math.min(anchorPos.x - width, panel.width - width - 8))
+        x: Math.max(8, Math.min(rtl ? anchorPos.x : anchorPos.x - width, panel.width - width - 8))
         y: Math.max(anchorPos.y + 6, Theme.topBarHeight) + (panel.opened || Theme.reduceMotion ? 0 : -4)
         radius: Theme.radiusLg
         color: Theme.surfaceContainerHigh
@@ -184,7 +187,8 @@ Item {
                 Txt {
                     id: itemText
                     visible: row.modelData.kind === "item"
-                    x: 12
+                    anchors.left: parent.left
+                    anchors.leftMargin: 12
                     width: parent.width - 12
                     text: row.modelData.kind === "item" ? row.modelData.text : ""
                     role: "bodySmall"
@@ -195,7 +199,8 @@ Item {
                 }
                 Txt {
                     visible: row.modelData.kind === "more"
-                    x: 12
+                    anchors.left: parent.left
+                    anchors.leftMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.modelData.kind === "more" ? row.modelData.text : ""
                     role: "caption"

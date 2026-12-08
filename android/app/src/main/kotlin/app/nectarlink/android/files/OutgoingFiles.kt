@@ -9,6 +9,7 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
 import android.system.Os
+import android.util.Log
 import app.nectarlink.core.FileToSend
 import java.io.File
 
@@ -98,12 +99,23 @@ internal object OutgoingFiles {
     fun open(context: Context, uris: List<Uri>): List<FileToSend> {
         if (uris.size > maxFiles) throw TooManyFiles()
         val files = mutableListOf<FileToSend>()
+        var skipped = 0
         try {
             for (uri in uris) {
-                if (!isAllowedShareUri(uri.scheme, uri.authority, context.packageName)) continue
-                val fd = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: continue
+                if (!isAllowedShareUri(uri.scheme, uri.authority, context.packageName)) {
+                    skipped++
+                    continue
+                }
+                val fd = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }
+                    .onFailure { Log.w(TAG, "can't open shared file (${it.javaClass.simpleName})") }
+                    .getOrNull()
+                if (fd == null) {
+                    skipped++
+                    continue
+                }
                 if (!isSafeOpenedFd(context, fd)) {
                     runCatching { fd.close() }
+                    skipped++
                     continue
                 }
                 val name = displayName(context, uri)
@@ -113,7 +125,30 @@ internal object OutgoingFiles {
             closeAll(files)
             throw e
         }
+        if (skipped > 0) {
+            Log.w(TAG, "skipped $skipped of ${uris.size} outgoing files")
+        }
         return files
+    }
+
+    /**
+     * Opens outgoing files and notifies [onOpened] once opening finishes
+     * (whether it opened files, hit [TooManyFiles], or threw), so a
+     * short-lived screen like [app.nectarlink.android.clipboard.SendActivity]
+     * can keep its temporary URI read grants alive until every descriptor is
+     * detached and still always close afterward.
+     */
+    internal fun <T> openAndNotify(
+        open: () -> List<T>,
+        onTooMany: () -> Unit,
+        onOpened: (() -> Unit)? = null,
+    ): List<T>? = try {
+        open()
+    } catch (_: TooManyFiles) {
+        onTooMany()
+        null
+    } finally {
+        runCatching { onOpened?.invoke() }
     }
 
     /** Why a folder can't be sent. */
@@ -180,6 +215,7 @@ internal object OutgoingFiles {
         }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
 
     private const val MAX_DEPTH = 32
+    private const val TAG = "OutgoingFiles"
 
     /**
      * Each file stays open until it's sent. Android 9 and later allow an

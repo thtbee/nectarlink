@@ -24,7 +24,8 @@ Rectangle {
 
     Column {
         id: content
-        x: 14
+        anchors.left: parent.left
+        anchors.leftMargin: 14
         y: 10
         width: parent.width - 28
         spacing: 6

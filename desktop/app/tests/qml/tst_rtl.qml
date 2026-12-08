@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// In a right-to-left language (Arabic) every window mirrors (#1251): the
+// pieces that used to stay on the left, or run off the window's left edge,
+// now sit on the right, in sight, with nothing squeezed to nothing.
+Item {
+    id: root
+    width: 1100
+    height: 800
+
+    // Everything under test is made in here, mirrored as the windows are.
+    Item {
+        id: mirrored
+        anchors.fill: parent
+        LayoutMirroring.enabled: true
+        LayoutMirroring.childrenInherit: true
+    }
+
+    Component {
+        id: starComponent
+        StarPrompt {
+            minuteMs: 10
+            minutesOfUse: 3
+            updatedWaitMs: 10
+        }
+    }
+    Component {
+        id: rowComponent
+        ListRow {
+            width: 500
+            title: "Pure black (AMOLED)"
+            description: "Pitch-black surfaces."
+            iconPath: Icons.moon
+            Toggle { label: "Pure black" }
+        }
+    }
+    Component {
+        id: foldComponent
+        FoldHeader {
+            width: 600
+            iconPath: StrokeIcons.settingsCall
+            title: "Calls"
+            subtitle: "Answer and place calls on this PC"
+            onToggled: open = !open
+        }
+    }
+    Component {
+        id: navComponent
+        NavItem {
+            width: Theme.railWidth
+            iconPath: Icons.bell
+            text: "Notifications"
+            badge: 3
+        }
+    }
+    Component {
+        id: splitComponent
+        HomeDeviceLayout {
+            width: 700
+            Rectangle { width: parent.width; height: 120 }
+            player: Rectangle { width: 200; height: 120 }
+        }
+    }
+    Component {
+        id: flickComponent
+        Item {
+            anchors.fill: parent
+            property alias flick: flick
+            property alias rail: rail
+            Flickable {
+                id: flick
+                anchors.fill: parent
+                contentHeight: 3000
+            }
+            ScrollRail {
+                id: rail
+                flick: flick
+            }
+        }
+    }
+    Component {
+        id: settingsComponent
+        SettingsPage {
+            width: root.width
+            height: root.height
+            active: true
+        }
+    }
+
+    function find(item, name) {
+        if (!item) return null
+        if (item.objectName === name) return item
+        const kids = item.children || []
+        for (let i = 0; i < kids.length; i++) {
+            const hit = find(kids[i], name)
+            if (hit) return hit
+        }
+        return null
+    }
+
+    // An item's left and right edges in the test window.
+    function edges(item) {
+        const p = item.mapToItem(root, 0, 0)
+        return { left: p.x, right: p.x + item.width }
+    }
+
+    TestCase {
+        name: "RightToLeft"
+        when: windowShown
+
+        function init() {
+            Preferences.starPromptDone = false
+            Preferences.starPromptUpdated = true
+            Preferences.starPromptMinutes = 0
+        }
+
+        function test_the_star_prompt_unfolds_inside_the_window() {
+            const prompt = createTemporaryObject(starComponent, mirrored, { eligible: true })
+            tryCompare(prompt, "phase", "open")
+            const star = root.find(prompt, "starButton")
+            tryVerify(() => star.enabled, 5000)
+            const pill = root.edges(root.find(prompt, "starPill"))
+            const question = root.edges(root.find(prompt, "starQuestion"))
+            // In the bottom left corner, where it was drawn off the edge (#1251).
+            fuzzyCompare(pill.left, 20, 0.5)
+            verify(question.left >= pill.left, JSON.stringify([question, pill]))
+            verify(question.right <= pill.right, JSON.stringify([question, pill]))
+            verify(root.edges(star).right <= pill.right)
+        }
+
+        function test_a_settings_row_puts_its_control_on_the_left() {
+            const row = createTemporaryObject(rowComponent, mirrored)
+            waitForRendering(row)
+            const control = root.edges(root.find(row, "rowTrailing"))
+            const texts = root.edges(root.find(row, "rowTexts"))
+            verify(control.left < 20, JSON.stringify(control))
+            verify(texts.left >= control.right, JSON.stringify([texts, control]))
+            verify(texts.right <= row.width + 0.5, JSON.stringify(texts))
+            verify(texts.right - texts.left > 100)
+
+            // Stacked under the title, it lines up with the title's start: its right.
+            row.stackBelow = true
+            waitForRendering(row)
+            const under = root.edges(root.find(row, "rowTrailing"))
+            const title = root.edges(root.find(row, "rowTexts"))
+            fuzzyCompare(under.right, title.right, 0.5)
+        }
+
+        function test_a_settings_header_mirrors_and_opens_with_left() {
+            const header = createTemporaryObject(foldComponent, mirrored)
+            waitForRendering(header)
+            const chevron = root.edges(root.find(header, "foldChevron"))
+            const texts = root.edges(root.find(header, "foldTexts"))
+            const tile = root.edges(root.find(header, "foldTile"))
+            fuzzyCompare(chevron.left, 12, 0.5)
+            fuzzyCompare(tile.right, header.width - 12, 0.5)
+            verify(texts.left >= chevron.right, JSON.stringify([texts, chevron]))
+            verify(texts.right <= tile.left, JSON.stringify([texts, tile]))
+            verify(texts.right - texts.left > 200)
+
+            header.forceActiveFocus()
+            keyClick(Qt.Key_Right)
+            verify(!header.open)
+            keyClick(Qt.Key_Left)
+            verify(header.open)
+            keyClick(Qt.Key_Right)
+            verify(!header.open)
+        }
+
+        function test_a_rail_badge_sits_on_the_icons_left() {
+            const nav = createTemporaryObject(navComponent, mirrored)
+            waitForRendering(nav)
+            const badge = root.find(nav, "navBadge")
+            verify(badge.visible)
+            verify(badge.x + badge.width / 2 < nav.width / 2, badge.x)
+        }
+
+        function test_the_device_card_puts_the_phone_info_on_the_right() {
+            const split = createTemporaryObject(splitComponent, mirrored)
+            waitForRendering(split)
+            verify(split.sideBySide)
+            const info = root.edges(root.find(split, "deviceInfo"))
+            const divider = root.edges(root.find(split, "deviceDivider"))
+            const player = root.edges(root.find(split, "devicePlayer"))
+            fuzzyCompare(info.right, split.width, 0.5)
+            fuzzyCompare(player.left, 0, 0.5)
+            verify(divider.right <= info.left, JSON.stringify([divider, info]))
+            verify(divider.left >= player.right, JSON.stringify([divider, player]))
+        }
+
+        function test_the_scroll_bar_is_on_the_left() {
+            const holder = createTemporaryObject(flickComponent, mirrored)
+            waitForRendering(holder)
+            verify(holder.rail.visible)
+            verify(holder.rail.x < 20, holder.rail.x)
+        }
+
+        function test_settings_has_its_sidebar_on_the_right() {
+            const page = createTemporaryObject(settingsComponent, mirrored)
+            tryVerify(() => page.ready === undefined || page.ready, 5000)
+            waitForRendering(page)
+            verify(!page.onePage)
+            const sidebar = root.edges(root.find(page, "settingsSidebar"))
+            const content = root.edges(root.find(page, "settingsContent"))
+            fuzzyCompare(sidebar.right, root.width - Theme.contentPadding, 0.5)
+            fuzzyCompare(content.left, 0, 0.5)
+            verify(content.right <= sidebar.left - 16, JSON.stringify([content, sidebar]))
+            verify(content.right - content.left > 400, JSON.stringify(content))
+        }
+    }
+}

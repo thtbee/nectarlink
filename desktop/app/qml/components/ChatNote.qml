@@ -78,7 +78,8 @@ Item {
 
         TextEdit {
             id: body
-            x: 14
+            anchors.left: parent.left
+            anchors.leftMargin: 14
             y: 9
             width: Math.min(implicitWidth, note.maxWidth - 28)
             text: note.hasUrl ? note.linkified(note.text) : note.text

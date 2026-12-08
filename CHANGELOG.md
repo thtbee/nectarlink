@@ -734,6 +734,29 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Sharing several pictures or files to the PC sends all of them.** The share screen closed
+  while the files were still opening, and Android took back NectarLink's access to the rest with
+  it, so a share of three pictures could arrive as two. It now waits until they're open. Thanks
+  to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+- **The PC app lays out properly in Arabic.** The main window showed no page, the sidebar stayed
+  on the left and the "Enjoying NectarLink?" prompt ran off the window's edge. The sidebar now sits
+  on the right with the pages beside it, and the rest of the app follows: Settings, lists, menus,
+  the title bar and the prompts at the bottom. Media controls, progress bars and the phone's own
+  screen keep their left-to-right order. Thanks to
+  [@kh2000629kh-oss](https://github.com/kh2000629kh-oss) for the clear report
+  ([#1251](https://github.com/thtbee/nectarlink/issues/1251)).
+- **Typing with an input method in phone windows holds up better.** When Assist can't put a word
+  from your PC's input method (Chinese pinyin, say) into the phone's text box, Elevated now pastes
+  it in, so it isn't lost. The word you're still spelling shows over the picture, and the keys
+  that spell and pick it stay on the PC. Thanks to [@3195035550](https://github.com/3195035550)
+  ([#1249](https://github.com/thtbee/nectarlink/issues/1249)).
+- **Elevated through root says why it didn't start, and finds more root managers.** Magisk older
+  than 26 can't give the shell user its groups, so the helper it started couldn't open its
+  connection, and the phone only said root wasn't allowed. It now says to update Magisk, or to use
+  Wireless debugging. NectarLink also finds `su` where a root manager put it off the usual path,
+  and a warning the root manager prints no longer reads as a refusal. Thanks to
+  [@maxwellhouse102](https://github.com/maxwellhouse102) for reporting it
+  ([#1250](https://github.com/thtbee/nectarlink/issues/1250)).
 - **The phone app no longer crashes drawing the air mouse pad when it's very small.** In split screen or on the first layout, its aim dot was kept in an empty range, which threw. Thanks to whoever sent the report ([#1244](https://github.com/thtbee/nectarlink/issues/1244)).
 - **Elevated through Shizuku keeps running when Android closes the phone app in the background.**
   Shizuku ended the helper along with NectarLink, and the app Android started again couldn't start

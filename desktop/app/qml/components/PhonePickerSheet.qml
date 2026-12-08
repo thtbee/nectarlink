@@ -364,13 +364,16 @@ Sheet {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 38
                         height: parent.height
-                        contentWidth: crumbRow.width
-                        contentX: Math.max(0, contentWidth - width)
+                        // The deepest folder in sight: at the right end, or
+                        // the left one in a right-to-left language (#1251).
+                        contentWidth: Math.max(width, crumbRow.width)
+                        contentX: LayoutMirroring.enabled ? 0 : Math.max(0, contentWidth - width)
                         clip: true
                         interactive: contentWidth > width
                         boundsBehavior: Flickable.StopAtBounds
                         Row {
                             id: crumbRow
+                            anchors.left: parent.left
                             height: parent.height
                             spacing: 2
                             Repeater {

@@ -148,7 +148,8 @@ Item {
 
                 Icon {
                     id: searchIcon
-                    x: 14
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     size: 18
                     name: Icons.search
@@ -332,7 +333,8 @@ Item {
 
             Item {
                 id: confirmRow
-                x: 14
+                anchors.left: parent.left
+                anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 28
                 height: Math.max(confirmLabel.height, confirmBtns.height)
@@ -496,7 +498,8 @@ Item {
                 // Leading thumbnail or kind icon
                 Item {
                     id: leading
-                    x: 14
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
                     anchors.verticalCenter: head.verticalCenter
                     width: 40; height: 40
 
@@ -680,7 +683,9 @@ Item {
         visible: page.deviceMenuOpen && TimelineModel.hasAny && DeviceList.count > 1
         width: Math.max(deviceDropdownBtn.width, 200)
         height: deviceMenuCol.height + 10
-        x: headerCol.x + headerCol.width - width
+        // Under the device button, at the header's end (its left end in a
+        // right-to-left language).
+        x: LayoutMirroring.enabled ? headerCol.x : headerCol.x + headerCol.width - width
         y: headerCol.y + filterBar.y + filterBar.height + 6
         radius: Theme.radiusMd
         color: Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest
@@ -689,7 +694,8 @@ Item {
 
         Column {
             id: deviceMenuCol
-            x: 5
+            anchors.left: parent.left
+            anchors.leftMargin: 5
             y: 5
             width: parent.width - 10
             spacing: 2
@@ -718,7 +724,8 @@ Item {
                 }
 
                 Row {
-                    x: 10
+                    anchors.left: parent.left
+                    anchors.leftMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
                     Icon {
@@ -784,7 +791,8 @@ Item {
                     }
 
                     Row {
-                        x: 10
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 8
                         Icon {

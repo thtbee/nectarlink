@@ -62,7 +62,9 @@ Item {
 
     Item {
         id: icon
-        x: 4; y: 10
+        anchors.left: parent.left
+        anchors.leftMargin: 4
+        y: 10
         width: 28; height: 28
         Image {
             id: image

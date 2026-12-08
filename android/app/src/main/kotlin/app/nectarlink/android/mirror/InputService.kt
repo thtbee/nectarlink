@@ -415,13 +415,16 @@ class InputService : AccessibilityService() {
     /** Drops a password typed from the PC once nothing was typed for a while. */
     private val secretIdle = Runnable { secret.expire(SystemClock.uptimeMillis()) }
 
-    /** Changes the focused text field: its text and selection in, the new text and cursor out. */
-    private fun edit(change: (String, Int, Int) -> Edit?) {
+    /**
+     * Changes the focused text field: its text and selection in, the new text and cursor out.
+     * False when there's no field Assist can see, or the field didn't take the new text.
+     */
+    private fun edit(change: (String, Int, Int) -> Edit?): Boolean {
         val node = focused()?.takeIf { isNodeEditable(it) }
         if (node == null) {
             // No field to type into: a password field left behind keeps nothing.
             forgetSecret()
-            return
+            return false
         }
         runCatching { node.refresh() }
         val showingHint = node.isShowingHintText
@@ -444,9 +447,13 @@ class InputService : AccessibilityService() {
         } else {
             node.textSelectionEnd.takeIf { it in start..text.length } ?: start
         }
-        val result = change(text, start, end) ?: return
+        val result = change(text, start, end) ?: return true
+        if (!write(node, result, setText = result.text != text || usePending)) {
+            typing.clear()
+            return false
+        }
         typing.remember(node, text, result.text, result.cursor, now)
-        write(node, result, setText = result.text != text || usePending)
+        return true
     }
 
     /**
@@ -454,7 +461,7 @@ class InputService : AccessibilityService() {
      * runs on what Assist typed there itself ([SecretField]). Never writes the
      * field's shown text back, and logs nothing of what's typed.
      */
-    private fun editSecret(node: AccessibilityNodeInfo, showingHint: Boolean, change: (String, Int, Int) -> Edit?) {
+    private fun editSecret(node: AccessibilityNodeInfo, showingHint: Boolean, change: (String, Int, Int) -> Edit?): Boolean {
         typing.clear()
         val shown = if (showingHint) 0 else node.text?.length ?: 0
         val decided = secret.edit(node, shown, node.textSelectionStart, node.textSelectionEnd, SystemClock.uptimeMillis()) { text, start, end ->
@@ -467,15 +474,18 @@ class InputService : AccessibilityService() {
         }
         main.removeCallbacks(secretIdle)
         if (secret.holding) main.postDelayed(secretIdle, SecretField.IDLE_MS)
+        // [SecretField] already counts the edit as made: nothing else types it again.
+        return true
     }
 
-    /** Puts [result] in [node]: its text when [setText], then the cursor. */
-    private fun write(node: AccessibilityNodeInfo, result: Edit, setText: Boolean) {
+    /** Puts [result] in [node]: its text when [setText], then the cursor. False if the text didn't go in. */
+    private fun write(node: AccessibilityNodeInfo, result: Edit, setText: Boolean): Boolean {
         if (setText) {
-            node.performAction(
+            val took = node.performAction(
                 AccessibilityNodeInfo.ACTION_SET_TEXT,
                 Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, result.text) },
             )
+            if (!took) return false
         }
         node.performAction(
             AccessibilityNodeInfo.ACTION_SET_SELECTION,
@@ -484,6 +494,7 @@ class InputService : AccessibilityService() {
                 putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, result.cursor)
             },
         )
+        return true
     }
 
     private fun isNodeEditable(node: AccessibilityNodeInfo): Boolean =
@@ -584,6 +595,22 @@ class InputService : AccessibilityService() {
         fun handle(input: MirrorInputEvent) {
             val service = instance ?: return
             service.main.post { service.handle(input) }
+        }
+
+        /**
+         * Types [text] into the focused field, or runs [otherwise] (on the main thread) when
+         * there's no field Assist can see or it didn't take the text: some apps' text boxes
+         * don't show to accessibility services, or don't take text from them (#1249). Queued
+         * behind earlier input. Logs nothing of what's typed.
+         */
+        fun typeOr(text: String, otherwise: () -> Unit) {
+            val service = instance ?: return otherwise()
+            service.main.post {
+                PcTyping.writeOr({ service.type(text) }) {
+                    Log.i(TAG, "no field took the text; handing it on")
+                    otherwise()
+                }
+            }
         }
 
         /**
