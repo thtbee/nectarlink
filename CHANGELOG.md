@@ -669,9 +669,8 @@ change things that need a step from you, and its notes say so.
 - **Smaller desktop installs.** The Windows, Linux and Mac apps leave out the parts of Qt they
   never load: unused looks for Qt's controls, Qt's developer tools and their type files, and the
   plugins for Qt's own networking, which the app doesn't use. The Windows app also leaves out the
-  Microsoft runtime libraries nothing loads. The translations no longer carry the English text and
-  notes meant for translators, and the notices print a license text several libraries share once,
-  instead of once for each.
+  Microsoft runtime libraries nothing loads, and the notices print a license text several
+  libraries share once, instead of once for each.
 
 - **Keep phone screen off works for app windows on Android 14 and later.** Opening an app from
   the PC's Apps list turns the phone's screen off when the setting is on, and the app window's

@@ -470,10 +470,6 @@ fn compile_translations() {
         let out_qm = out_path.join(&qm_name);
         let compiled = std::process::Command::new(&lrelease)
             .arg("-silent")
-            // Leaves out the source text and comments the app never reads:
-            // lookups go by hash, and lrelease keeps the context where
-            // hashes collide.
-            .arg("-compress")
             .arg(&ts)
             .arg("-qm")
             .arg(&out_qm)

@@ -202,9 +202,7 @@ if ($translationSources.Count -gt 0) {
     foreach ($source in $translationSources) {
         $ts = $source.FullName
         $qm = Join-Path $stage "$($source.BaseName).qm"
-        # -compress leaves out the source text and comments the app never
-        # reads: lookups go by hash, with the context kept where hashes collide.
-        Invoke-Native "lrelease $($source.Name)" { & $lrelease -compress $ts -qm $qm }
+        Invoke-Native "lrelease $($source.Name)" { & $lrelease $ts -qm $qm }
     }
 }
 
