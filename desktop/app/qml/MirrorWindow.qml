@@ -1519,7 +1519,8 @@ Window {
         }
         Icon {
             id: rowIcon
-            x: 10
+            anchors.left: parent.left
+            anchors.leftMargin: 10
             anchors.verticalCenter: parent.verticalCenter
             size: 18
             visible: row.iconPath.length > 0
@@ -1719,7 +1720,8 @@ Window {
                     }
                     Rectangle {
                         visible: toolbarMenu.withActions
-                        x: 4
+                        anchors.left: parent.left
+                        anchors.leftMargin: 4
                         width: parent.width - 8
                         height: visible ? 1 : 0
                         color: Qt.rgba(1, 1, 1, 0.12)
@@ -1742,7 +1744,8 @@ Window {
                     }
                     Txt {
                         visible: toolbarMenu.keysMenu && (win.keymap.profiles || []).length > 0
-                        x: 10
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
                         width: parent.width - 20
                         // Padding, not a height made from implicitHeight: that
                         // height fed back into it (a binding loop).
@@ -1766,7 +1769,8 @@ Window {
                     }
                     Rectangle {
                         visible: toolbarMenu.keysMenu
-                        x: 4
+                        anchors.left: parent.left
+                        anchors.leftMargin: 4
                         width: parent.width - 8
                         height: visible ? 1 : 0
                         color: Qt.rgba(1, 1, 1, 0.12)
@@ -1811,7 +1815,8 @@ Window {
                     }
                     Txt {
                         visible: !toolbarMenu.keysMenu
-                        x: 10
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
                         width: parent.width - 20
                         bottomPadding: 6
                         role: "caption"

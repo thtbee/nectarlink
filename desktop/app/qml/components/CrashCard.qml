@@ -40,7 +40,8 @@ Rectangle {
 
     Column {
         id: content
-        x: 16
+        anchors.left: parent.left
+        anchors.leftMargin: 16
         y: 16
         width: card.width - 32
         spacing: 10

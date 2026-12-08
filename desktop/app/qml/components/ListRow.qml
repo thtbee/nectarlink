@@ -36,7 +36,7 @@ Item {
 
     readonly property bool stackTrailing: stackBelow || (trailingSlot.childrenRect.width > row.width * 0.52 && row.width > 0)
     /** How wide the trailing control can be: under the title when stacked, beside it otherwise. */
-    readonly property real trailingRoom: stackTrailing ? Math.max(0, width - texts.x) : width * 0.52
+    readonly property real trailingRoom: stackTrailing ? Math.max(0, texts.width) : width * 0.52
 
     implicitHeight: stackTrailing
         ? texts.implicitHeight + trailingSlot.childrenRect.height + 34
@@ -57,6 +57,7 @@ Item {
     }
     Column {
         id: texts
+        objectName: "rowTexts"
         anchors.left: icon.visible ? icon.right : parent.left
         anchors.leftMargin: icon.visible ? row.iconGap : 0
         anchors.right: row.stackTrailing ? parent.right : trailingSlot.left
@@ -68,6 +69,7 @@ Item {
             height: titleText.height
             Txt {
                 id: titleText
+                anchors.left: parent.left
                 width: Math.min(implicitWidth, parent.width - (newPill.visible ? newPill.width + 8 : 0))
                 text: row.title
                 opacity: row.dimmed ? 0.62 : 1
@@ -106,10 +108,14 @@ Item {
     }
     Item {
         id: trailingSlot
+        objectName: "rowTrailing"
         // Placed by x, not by swapping anchors: a left anchor that a binding
         // turned off could stay on, so a row that stopped stacking stretched
         // across and its control sat over the title.
-        x: row.stackTrailing ? texts.x : row.width - width
+        // Mirrored in a right-to-left language: the control on the left, or
+        // under the title's right edge when stacked.
+        readonly property bool rtl: LayoutMirroring.enabled
+        x: row.stackTrailing ? (rtl ? texts.x + texts.width - width : texts.x) : (rtl ? 0 : row.width - width)
         y: row.stackTrailing ? (texts.y + texts.implicitHeight + 10) : Math.round((row.height - height) / 2)
         width: childrenRect.width
         height: childrenRect.height

@@ -272,7 +272,8 @@ Item {
 
                 Icon {
                     id: searchIcon
-                    x: 14
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     size: 18
                     name: Icons.search
@@ -369,7 +370,8 @@ Item {
 
             Item {
                 id: confirmRow
-                x: 14
+                anchors.left: parent.left
+                anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 28
                 height: Math.max(confirmLabel.implicitHeight, confirmBtns.implicitHeight)
@@ -434,7 +436,8 @@ Item {
             border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
             Row {
                 id: toastsOffRow
-                x: 12
+                anchors.left: parent.left
+                anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 24
                 spacing: 12

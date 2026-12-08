@@ -99,7 +99,8 @@ Sheet {
 
                 Column {
                     id: convCol
-                    x: 14
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
                     y: 14
                     width: parent.width - 28
                     spacing: 10
@@ -164,7 +165,8 @@ Sheet {
                             color: mine ? Theme.secondaryContainer : Theme.surfaceContainerHighest
                             Column {
                                 id: bubbleCol
-                                x: 12
+                                anchors.left: parent.left
+                                anchors.leftMargin: 12
                                 y: 10
                                 width: parent.width - 24
                                 spacing: 4

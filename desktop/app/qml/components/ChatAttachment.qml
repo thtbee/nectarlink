@@ -146,7 +146,9 @@ Item {
         // A picture or video, large.
         Item {
             id: preview
-            x: 4; y: 4
+            anchors.left: parent.left
+            anchors.leftMargin: 4
+            y: 4
             visible: attachment.inPlace
             width: attachment.previewWidth
             height: attachment.inPlace ? attachment.previewHeight : 0
@@ -203,7 +205,8 @@ Item {
         // The image itself, or what kind of file it is.
         Item {
             id: leading
-            x: 8
+            anchors.left: parent.left
+            anchors.leftMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             visible: !attachment.inPlace
             width: attachment.inPlace ? 0 : 48

@@ -321,8 +321,11 @@ FocusScope {
                 id: actionRow
                 objectName: "cardActions"
                 // Placed by x and y, not by anchors that switch: a right
-                // anchor a binding turned off could stay on.
-                x: header.stacked ? 0 : header.width - header.moreRoom - width
+                // anchor a binding turned off could stay on. Mirrored in a
+                // right-to-left language.
+                x: LayoutMirroring.enabled
+                    ? (header.stacked ? header.width - width : header.moreRoom)
+                    : (header.stacked ? 0 : header.width - header.moreRoom - width)
                 y: header.stacked ? header.lineHeight + 4 : Math.round((header.lineHeight - height) / 2)
                 spacing: 6
                 visible: !frame.editing

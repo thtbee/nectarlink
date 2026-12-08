@@ -265,7 +265,8 @@ Item {
     // Subtle vertical thread bar connecting expanded notifications in the same app group.
     Rectangle {
         visible: item.isGroupChild
-        x: 27
+        anchors.left: parent.left
+        anchors.leftMargin: 27
         y: 0
         width: 2
         height: parent.height
@@ -277,7 +278,9 @@ Item {
     // App icon, or its initial when the phone didn't send one.
     Item {
         id: icon
-        x: item.isGroupChild ? 20 : 12; y: 12
+        anchors.left: parent.left
+        anchors.leftMargin: item.isGroupChild ? 20 : 12
+        y: 12
         width: item.isGroupChild ? 24 : 32; height: item.isGroupChild ? 24 : 32
         Image {
             id: image
@@ -418,6 +421,10 @@ Item {
         // Live progress bar (smooth, indeterminate, or multi-segment with milestone points).
         Item {
             id: liveBarBox
+            // Progress isn't mirrored in a right-to-left language: its segments
+            // and milestone points all run left to right.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             width: parent.width
             height: 12
             visible: item.hasProgress

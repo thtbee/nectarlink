@@ -489,7 +489,8 @@ Item {
 
             Icon {
                 id: placeGlyph
-                x: 12
+                anchors.left: parent.left
+                anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 size: 18
                 name: pane.placeIcon(placeRow.name)
@@ -561,6 +562,7 @@ Item {
     // ---- Left: places ----
     Item {
         id: placesPane
+        anchors.left: parent.left
         width: pane.width < 760 ? 200 : 248
         height: parent.height
 
@@ -592,7 +594,8 @@ Item {
         Txt {
             id: placesLabel
             anchors.top: placesHeader.bottom
-            x: 20
+            anchors.left: parent.left
+            anchors.leftMargin: 20
             height: 26
             visible: pane.available && pane.places.length > 0
             role: "label"
@@ -1234,20 +1237,22 @@ Item {
             readonly property bool wide: width >= 520
 
             Head {
-                x: 56
-                width: parent.width - x - (heads.wide ? 260 : 100)
+                anchors.left: parent.left
+                anchors.leftMargin: 56
+                width: parent.width - 56 - (heads.wide ? 260 : 100)
                 key: "name"
                 label: qsTr("Name")
             }
             Head {
-                x: parent.width - 260
+                // The columns mirror in a right-to-left language.
+                x: LayoutMirroring.enabled ? 260 - width : parent.width - 260
                 width: 150
                 visible: heads.wide
                 key: "date"
                 label: qsTr("Modified")
             }
             Head {
-                x: parent.width - 100
+                x: LayoutMirroring.enabled ? 100 - width : parent.width - 100
                 width: 80
                 key: "size"
                 label: qsTr("Size")
@@ -1380,7 +1385,8 @@ Item {
                     }
                     Icon {
                         id: kindGlyph
-                        x: 14
+                        anchors.left: parent.left
+                        anchors.leftMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
                         size: 20
                         name: pane.kindIcon(fileRow.kind)
@@ -1400,7 +1406,7 @@ Item {
                     }
                     Txt {
                         id: dateCell
-                        x: parent.width - 252
+                        x: LayoutMirroring.enabled ? 252 - width : parent.width - 252
                         width: 150
                         anchors.verticalCenter: parent.verticalCenter
                         visible: heads.wide

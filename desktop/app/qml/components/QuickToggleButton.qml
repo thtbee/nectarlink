@@ -142,7 +142,8 @@ FocusScope {
         border.color: Theme.outlineVariant
         Txt {
             id: tipText
-            x: 8
+            anchors.left: parent.left
+            anchors.leftMargin: 8
             y: 5
             width: parent.width - 16
             role: "bodySmall"

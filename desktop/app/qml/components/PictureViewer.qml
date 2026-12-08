@@ -67,10 +67,10 @@ FocusScope {
             return
         if (event.key === Qt.Key_Escape) {
             viewer.close()
-        } else if (event.key === Qt.Key_Left) {
-            viewer.step(-1)
-        } else if (event.key === Qt.Key_Right) {
-            viewer.step(1)
+        } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+            // The pictures run right to left in a right-to-left language.
+            const back = (event.key === Qt.Key_Left) !== LayoutMirroring.enabled
+            viewer.step(back ? -1 : 1)
         } else if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) {
             stage.zoomBy(1.25)
         } else if (event.key === Qt.Key_Minus) {

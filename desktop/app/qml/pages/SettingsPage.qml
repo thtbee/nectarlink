@@ -24,6 +24,8 @@ Item {
     readonly property bool wideLayout: page.width >= 680
     // Below 680 px both layouts fold (#813).
     readonly property bool onePage: Preferences.settingsLayout === "one_page" || !wideLayout
+    // A right-to-left language: the sidebar on the right.
+    readonly property bool rtl: LayoutMirroring.enabled
 
     SettingsLogic { id: settingsLogic }
     SettingsFolds {
@@ -706,8 +708,11 @@ Item {
     // ---- The sidebar: the sections in their groups (wide windows, Sidebar layout) ----
     SettingsNav {
         id: categoryRail
+        objectName: "settingsSidebar"
         visible: !page.onePage
-        x: Theme.contentPadding
+        // On the right in a right-to-left language, as the pages follow.
+        anchors.left: parent.left
+        anchors.leftMargin: Theme.contentPadding
         y: Theme.contentPadding
         width: 232
         height: parent.height - Theme.contentPadding * 2
@@ -727,7 +732,7 @@ Item {
 
     Rectangle {
         visible: !page.onePage
-        x: categoryRail.x + categoryRail.width + 16
+        x: page.rtl ? categoryRail.x - 16 - width : categoryRail.x + categoryRail.width + 16
         y: Theme.contentPadding
         width: 1
         height: parent.height - Theme.contentPadding * 2
@@ -739,9 +744,10 @@ Item {
     ScrollRail { flick: contentFlickable }
     Flickable {
         id: contentFlickable
-        x: page.onePage ? 0 : (categoryRail.x + categoryRail.width + 33)
+        objectName: "settingsContent"
+        x: page.onePage || page.rtl ? 0 : (categoryRail.x + categoryRail.width + 33)
         y: 0
-        width: parent.width - x
+        width: page.onePage ? parent.width : parent.width - Theme.contentPadding - categoryRail.width - 33
         height: parent.height
         contentHeight: column.height + Theme.contentPadding * 2
         boundsBehavior: Flickable.StopAtBounds
@@ -825,6 +831,7 @@ Item {
 
                 Rectangle {
                     id: searchBox
+                    anchors.left: parent.left
                     width: parent.width - (foldAllButton.visible && !searchRow.stacked ? foldAllButton.width + 8 : 0)
                     height: 40
                     radius: Theme.graphite ? Theme.radiusSm : height / 2
@@ -874,7 +881,10 @@ Item {
                 Button {
                     id: foldAllButton
                     visible: page.onePage && folds.open.length > 0
-                    x: searchRow.stacked ? 0 : searchRow.width - width
+                    // After the search box, or under its start when stacked;
+                    // mirrored in a right-to-left language.
+                    x: page.rtl ? (searchRow.stacked ? searchRow.width - width : 0)
+                        : (searchRow.stacked ? 0 : searchRow.width - width)
                     y: searchRow.stacked ? searchBox.height + 8 : Math.round((searchBox.height - height) / 2)
                     variant: "text"
                     size: "sm"
@@ -2541,7 +2551,8 @@ Item {
                     border.color: Theme.warning
                     Row {
                         id: bandRow
-                        x: 14
+                        anchors.left: parent.left
+                        anchors.leftMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 28
                         spacing: 10
@@ -3782,7 +3793,8 @@ Item {
                             ListRow {
                                 id: graphiteAmoledRow
                                 visible: appearanceBottomPair.showGraphiteAmoled
-                                x: 0
+                                // Side by side, the first on the right in a right-to-left language.
+                                x: appearanceBottomPair.splitCols && LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: appearanceBottomPair.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: appearanceBottomPair.colWidth
                                 iconPath: Icons.moon
@@ -3814,7 +3826,7 @@ Item {
                             ListRow {
                                 id: micaRow
                                 visible: appearanceBottomPair.showMica
-                                x: appearanceBottomPair.splitCols ? (parent.width - width) : 0
+                                x: appearanceBottomPair.splitCols && !LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: !appearanceBottomPair.showGraphiteAmoled
                                     ? 0
                                     : (appearanceBottomPair.splitCols
@@ -3977,7 +3989,8 @@ Item {
 
                             ListRow {
                                 id: startWinRow
-                                x: 0
+                                // Side by side, the first on the right in a right-to-left language.
+                                x: startupPairRow.splitCols && LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: startupPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: startupPairRow.colWidth
                                 iconPath: StrokeIcons.play
@@ -4018,7 +4031,7 @@ Item {
                                 id: closeChoiceRow
                                 // settings:general:on-close (the first-close question, the Island menu).
                                 objectName: "on-close"
-                                x: startupPairRow.splitCols ? (parent.width - width) : 0
+                                x: startupPairRow.splitCols && !LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: startupPairRow.splitCols
                                     ? Math.round((parent.height - height) / 2)
                                     : (startWinRow.implicitHeight + 1)
@@ -4436,7 +4449,8 @@ Item {
 
                             ListRow {
                                 id: paletteShortcutRow
-                                x: 0
+                                // Side by side, the first on the right in a right-to-left language.
+                                x: shortcutsPairRow1.splitCols && LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: shortcutsPairRow1.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: shortcutsPairRow1.colWidth
                                 iconPath: StrokeIcons.search
@@ -4511,7 +4525,7 @@ Item {
 
                             ListRow {
                                 id: shelfShortcutRow
-                                x: shortcutsPairRow1.splitCols ? (parent.width - width) : 0
+                                x: shortcutsPairRow1.splitCols && !LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: shortcutsPairRow1.splitCols
                                     ? Math.round((parent.height - height) / 2)
                                     : (paletteShortcutRow.implicitHeight + 1)
@@ -4586,7 +4600,8 @@ Item {
 
                             ListRow {
                                 id: photoShortcutRow
-                                x: 0
+                                // Side by side, the first on the right in a right-to-left language.
+                                x: shortcutsPairRow2.splitCols && LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: shortcutsPairRow2.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: shortcutsPairRow2.colWidth
                                 iconPath: StrokeIcons.camera
@@ -4661,7 +4676,7 @@ Item {
 
                             ListRow {
                                 id: scanShortcutRow
-                                x: shortcutsPairRow2.splitCols ? (parent.width - width) : 0
+                                x: shortcutsPairRow2.splitCols && !LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: shortcutsPairRow2.splitCols
                                     ? Math.round((parent.height - height) / 2)
                                     : (photoShortcutRow.implicitHeight + 1)
@@ -4957,7 +4972,8 @@ Item {
 
                             ListRow {
                                 id: clipHistRow
-                                x: 0
+                                // Side by side, the first on the right in a right-to-left language.
+                                x: historyPairRow.splitCols && LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: historyPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: historyPairRow.colWidth
                                 iconPath: StrokeIcons.clipboard
@@ -5012,7 +5028,7 @@ Item {
 
                             ListRow {
                                 id: notifHistRow
-                                x: historyPairRow.splitCols ? (parent.width - width) : 0
+                                x: historyPairRow.splitCols && !LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: historyPairRow.splitCols
                                     ? Math.round((parent.height - height) / 2)
                                     : (clipHistRow.implicitHeight + 1)
@@ -5191,7 +5207,8 @@ Item {
 
                             ListRow {
                                 id: photoCacheRow
-                                x: 0
+                                // Side by side, the first on the right in a right-to-left language.
+                                x: cachePairRow.splitCols && LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: cachePairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
                                 width: cachePairRow.colWidth
                                 iconPath: Icons.photo
@@ -5227,7 +5244,7 @@ Item {
 
                             ListRow {
                                 id: transferHistRow
-                                x: cachePairRow.splitCols ? (parent.width - width) : 0
+                                x: cachePairRow.splitCols && !LayoutMirroring.enabled ? (parent.width - width) : 0
                                 y: cachePairRow.splitCols
                                     ? Math.round((parent.height - height) / 2)
                                     : (photoCacheRow.implicitHeight + 1)

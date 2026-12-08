@@ -114,7 +114,7 @@ FocusScope {
         width: 6
         height: 6
         radius: 3
-        x: body.width - 11
+        x: LayoutMirroring.enabled ? 5 : body.width - 11
         y: 7
         color: Theme.primary
         visible: opacity > 0

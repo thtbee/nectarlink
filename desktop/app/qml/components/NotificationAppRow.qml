@@ -48,7 +48,8 @@ Item {
 
     Item {
         id: appIcon
-        x: 4
+        anchors.left: parent.left
+        anchors.leftMargin: 4
         anchors.verticalCenter: parent.verticalCenter
         width: 28; height: 28
         Image {

@@ -70,7 +70,7 @@ Card {
         height: 34
         readonly property real span: 60
         function frac(v) { return Math.max(0, Math.min(1, (v + span) / span)) }
-        Txt { id: barLabel; width: 118; role: "caption"; muted: true; text: bar.label; anchors.verticalCenter: parent.verticalCenter }
+        Txt { id: barLabel; anchors.left: parent.left; width: 118; role: "caption"; muted: true; text: bar.label; anchors.verticalCenter: parent.verticalCenter }
         Rectangle {
             id: track
             anchors.left: barLabel.right
@@ -166,7 +166,9 @@ Card {
             color: Theme.surfaceContainerHigh
             Txt {
                 id: modeText
-                x: 12; y: 8
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                y: 8
                 width: parent.width - 24
                 role: "bodySmall"
                 wrapMode: Text.WordWrap

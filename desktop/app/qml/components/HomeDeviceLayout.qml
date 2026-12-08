@@ -36,13 +36,14 @@ Item {
     Column {
         id: infoColumn
         objectName: "deviceInfo"
+        x: split.sideBySide && LayoutMirroring.enabled ? split.width - width : 0
         width: split.sideBySide ? split.width - split.playerWidth - split.gap * 2 - 1 : split.width
         spacing: 14
     }
 
     Rectangle {
         objectName: "deviceDivider"
-        x: split.sideBySide ? infoColumn.width + split.gap : 0
+        x: split.sideBySide ? (LayoutMirroring.enabled ? split.width - infoColumn.width - split.gap - 1 : infoColumn.width + split.gap) : 0
         y: split.sideBySide ? 0 : infoColumn.height + split.gap
         width: split.sideBySide ? 1 : split.width
         height: split.sideBySide ? split.height : 1
@@ -52,7 +53,8 @@ Item {
     Item {
         id: playerSlot
         objectName: "devicePlayer"
-        x: split.sideBySide ? split.width - split.playerWidth : 0
+        // Mirrored in a right-to-left language: the info on the right.
+        x: split.sideBySide && !LayoutMirroring.enabled ? split.width - split.playerWidth : 0
         y: {
             if (!split.sideBySide)
                 return infoColumn.height + split.gap * 2 + 1

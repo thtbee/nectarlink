@@ -237,7 +237,8 @@ Window {
 
                     Row {
                         id: emptyRow
-                        x: 14
+                        anchors.left: parent.left
+                        anchors.leftMargin: 14
                         y: 14
                         width: parent.width - 28
                         spacing: 10

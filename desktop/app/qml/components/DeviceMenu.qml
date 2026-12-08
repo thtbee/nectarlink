@@ -88,7 +88,8 @@ Item {
     Rectangle {
         id: card
         objectName: "deviceMenuCard"
-        x: Theme.railWidth + 8
+        // Beside the rail: on its left in a right-to-left language.
+        x: LayoutMirroring.enabled ? menu.width - Theme.railWidth - 8 - width : Theme.railWidth + 8
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 18
         width: 280
@@ -112,7 +113,9 @@ Item {
         WheelScroll { flick: scroller }
         Flickable {
             id: scroller
-            x: 8; y: 8
+            anchors.left: parent.left
+            anchors.leftMargin: 8
+            y: 8
             width: parent.width - 16
             height: parent.height - 16
             contentWidth: width
@@ -129,7 +132,8 @@ Item {
                 Txt {
                     objectName: "pinnedLabel"
                     visible: foldedRows.count > 0
-                    x: 12
+                    anchors.left: parent.left
+                    anchors.leftMargin: 12
                     width: parent.width - 24
                     height: 28
                     text: qsTr("Pinned", "Device list heading: pinned devices that don't fit in the sidebar")
@@ -185,7 +189,8 @@ Item {
                 Txt {
                     objectName: "pinsFullNote"
                     visible: menu.pinsFull && DeviceList.count > menu.pinned.length
-                    x: 12
+                    anchors.left: parent.left
+                    anchors.leftMargin: 12
                     width: parent.width - 24
                     topPadding: 4
                     bottomPadding: 4
@@ -225,7 +230,8 @@ Item {
                     }
                     Icon {
                         id: plusIcon
-                        x: 12
+                        anchors.left: parent.left
+                        anchors.leftMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
                         size: Theme.iconLg
                         name: Icons.plus

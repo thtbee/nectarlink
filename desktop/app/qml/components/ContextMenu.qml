@@ -73,8 +73,9 @@ Item {
 
     Rectangle {
         id: card
-        // Below and right of the point, moved back inside the page where there's no room.
-        x: Math.max(8, Math.min(menu.origin.x, menu.width - width - 8))
+        // Below and right of the point (left in a right-to-left language),
+        // moved back inside the page where there's no room.
+        x: Math.max(8, Math.min(LayoutMirroring.enabled ? menu.origin.x - width : menu.origin.x, menu.width - width - 8))
         y: Math.max(8, Math.min(menu.origin.y, menu.height - height - 8))
         width: 280
         height: column.height + 10
@@ -89,7 +90,8 @@ Item {
 
         Column {
             id: column
-            x: 5
+            anchors.left: parent.left
+            anchors.leftMargin: 5
             y: 5
             width: parent.width - 10
             spacing: 2
@@ -137,14 +139,16 @@ Item {
                     Rectangle {
                         visible: entry.separator
                         anchors.verticalCenter: parent.verticalCenter
-                        x: 6
+                        anchors.left: parent.left
+                        anchors.leftMargin: 6
                         width: parent.width - 12
                         height: 1
                         color: Theme.outlineVariant
                     }
                     Row {
                         visible: !entry.separator
-                        x: 10
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 10
                         opacity: entry.pickable ? 1 : 0.45

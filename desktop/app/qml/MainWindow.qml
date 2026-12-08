@@ -751,6 +751,22 @@ NativeWindow {
         interactive: false
         boundsBehavior: Flickable.StopAtBounds
         clip: overflows
+        // Mirrored, the rail is at the right end of the room: keep the view
+        // that far from the right end as the window resizes, so the rail stays
+        // in sight (#1251).
+        readonly property bool rtl: LayoutMirroring.enabled
+        property real gapToEnd: 0
+        function keepEnd() {
+            if (rtl)
+                contentX = Math.max(0, contentWidth - width - gapToEnd)
+        }
+        onContentXChanged: if (rtl) gapToEnd = Math.max(0, contentWidth - width - contentX)
+        onWidthChanged: keepEnd()
+        onContentWidthChanged: keepEnd()
+        onRtlChanged: {
+            gapToEnd = 0
+            contentX = rtl ? Math.max(0, contentWidth - width) : 0
+        }
 
         // A handler here sits on the content item, which then takes every
         // button; the title bar's hit test on Linux skips it (#757).
@@ -830,6 +846,10 @@ NativeWindow {
         id: rail
         parent: shell.contentItem
         visible: !window.welcome
+        // On the leading side: the right in a right-to-left language (#1251).
+        // Without an anchor it stayed on the left while the pages, anchored to
+        // it, mirrored to nothing.
+        anchors.left: parent.left
         width: Theme.railWidth
         height: parent.height
         color: "transparent"
@@ -1048,7 +1068,8 @@ NativeWindow {
             }
             // What's waiting on the other devices: a reason to click.
             Badge {
-                x: chipIcon.x + chipIcon.width - width / 2 - 2
+                readonly property real ltrX: chipIcon.x + chipIcon.width - width / 2 - 2
+                x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
                 y: chipIcon.y - 4
                 count: window.otherDevicesBadge
             }
@@ -1113,16 +1134,20 @@ NativeWindow {
         anchors.left: rail.right
         anchors.right: parent.right
         height: parent.height
+        // The pages' rounded corner faces the rail: top right when mirrored.
+        readonly property bool rtl: LayoutMirroring.enabled
+        readonly property real railCorner: Theme.fluent ? 8 : 18
 
         // Fluent: pages sit on one layer over Mica, rounded at the top left with
         // a hairline, as in WinUI's NavigationView. The title bar stays on Mica.
         Rectangle {
             visible: Theme.fluent
-            x: 0
+            x: main.rtl ? -1 : 0
             y: Theme.topBarHeight
             width: parent.width + 1
             height: parent.height - Theme.topBarHeight + 1
-            topLeftRadius: 8
+            topLeftRadius: main.rtl ? 0 : 8
+            topRightRadius: main.rtl ? 8 : 0
             color: Theme.layerFill
             border.width: 1
             border.color: Theme.layerStroke
@@ -1136,18 +1161,20 @@ NativeWindow {
             y: Theme.topBarHeight - 1
             width: parent.width + 2
             height: parent.height - Theme.topBarHeight + 2
-            topLeftRadius: 19
+            topLeftRadius: main.rtl ? 0 : 19
+            topRightRadius: main.rtl ? 19 : 0
             color: "transparent"
             border.width: 1
             border.color: Theme.dark ? Qt.rgba(0, 0, 0, 0.30) : Qt.rgba(0, 0, 0, 0.08)
         }
         Rectangle {
             visible: Theme.glass
-            x: 0
+            x: main.rtl ? -1 : 0
             y: Theme.topBarHeight
             width: parent.width + 1
             height: parent.height - Theme.topBarHeight + 1
-            topLeftRadius: 18
+            topLeftRadius: main.rtl ? 0 : 18
+            topRightRadius: main.rtl ? 18 : 0
             color: "transparent"
             border.width: 1
             border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.72)
@@ -1387,7 +1414,8 @@ NativeWindow {
             anchors.bottom: parent.bottom
             width: parent.width
             clip: true
-            topLeftRadius: Theme.fluent ? 8 : 18
+            topLeftRadius: main.rtl ? 0 : main.railCorner
+            topRightRadius: main.rtl ? main.railCorner : 0
             // Fluent: the WinUI layer behind this already draws layerFill + hairline over the backdrop.
             // Hive: lets the comb show faintly through, under opaque cards.
             color: Theme.fluent
@@ -1414,6 +1442,7 @@ NativeWindow {
                 anchors.right: parent.right
                 height: 36
                 topLeftRadius: pages.topLeftRadius
+                topRightRadius: pages.topRightRadius
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.05 : 0.24) }
                     GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }

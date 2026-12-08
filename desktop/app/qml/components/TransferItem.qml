@@ -89,7 +89,9 @@ Item {
 
     Row {
         id: row
-        x: 4; y: 10
+        anchors.left: parent.left
+        anchors.leftMargin: 4
+        y: 10
         width: parent.width - 8
         spacing: 12
 

@@ -188,7 +188,8 @@ Item {
                             SettingsIcon {
                                 id: navIcon
                                 readonly property bool light: navItem.modelData.light === true
-                                x: 12
+                                anchors.left: parent.left
+                                anchors.leftMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 // Appearance's glyph is 20 px in the same 18 px slot,
                                 // so every label starts in one column.

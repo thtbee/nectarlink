@@ -178,7 +178,8 @@ Item {
 
         Row {
             id: chipRow
-            x: 8
+            anchors.left: parent.left
+            anchors.leftMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             Rectangle {
@@ -264,7 +265,8 @@ Item {
 
         Row {
             id: tabs
-            x: 10
+            anchors.left: parent.left
+            anchors.leftMargin: 10
             y: 8
             spacing: 4
             Repeater {
@@ -315,7 +317,8 @@ Item {
 
         ListView {
             id: list
-            x: 10
+            anchors.left: parent.left
+            anchors.leftMargin: 10
             y: 44
             width: parent.width - 20
             height: 108
@@ -386,7 +389,8 @@ Item {
                     // A video, over its thumbnail.
                     Rectangle {
                         visible: tile.modelData.video && thumbImage.status === Image.Ready
-                        x: 6
+                        anchors.left: parent.left
+                        anchors.leftMargin: 6
                         y: parent.height - height - 6
                         width: 20
                         height: 20
@@ -415,7 +419,8 @@ Item {
                             visible: tile.phase === "getting" && tile.progress < 0
                         }
                         Rectangle {
-                            x: 8
+                            anchors.left: parent.left
+                            anchors.leftMargin: 8
                             y: parent.height - 10
                             width: parent.width - 16
                             height: 4
@@ -493,7 +498,7 @@ Item {
                     onTriggered: MirrorDrag.prefetch(tile.key)
                 }
                 IconButton {
-                    x: face.width - width - 2
+                    x: LayoutMirroring.enabled ? 2 : face.width - width - 2
                     y: 2
                     width: 26
                     height: 26
@@ -527,7 +532,8 @@ Item {
 
         // Nothing to show yet, or why.
         Item {
-            x: 16
+            anchors.left: parent.left
+            anchors.leftMargin: 16
             y: 44
             width: parent.width - 32
             height: 108
@@ -576,7 +582,8 @@ Item {
 
         Txt {
             objectName: "dragTrayFooter"
-            x: 16
+            anchors.left: parent.left
+            anchors.leftMargin: 16
             y: 160
             width: parent.width - 32
             elide: Text.ElideRight

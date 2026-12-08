@@ -307,6 +307,7 @@ Item {
                     // A small window onto the comb, in Hive's own colors.
                     Rectangle {
                         id: hiveSample
+                        anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         width: 56; height: 56
                         radius: 14
@@ -977,7 +978,9 @@ Item {
 
                                 Row {
                                     id: queueRowInner
-                                    x: 4; y: 9
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 4
+                                    y: 9
                                     width: parent.width - 8
                                     spacing: 12
 
@@ -1143,6 +1146,7 @@ Item {
                         visible: deviceFrame.size === "s"
                         Rectangle {
                             id: deviceRowBadge
+                            anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
                             width: 40; height: 40
                             radius: Theme.radiusMd
@@ -1225,6 +1229,7 @@ Item {
                             // starts at the same place for every phone and tablet (#917).
                             PhoneFront {
                                 id: phoneArt
+                                anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
                                 slotHeight: deviceFrame.width >= 480 ? 156 : 142
                                 screenData: home.screenData
@@ -1676,7 +1681,8 @@ Item {
                         border.color: Theme.outlineVariant
                         Column {
                             id: wifiConfirmCol
-                            x: 12
+                            anchors.left: parent.left
+                            anchors.leftMargin: 12
                             y: 10
                             width: parent.width - 24
                             spacing: 8
@@ -2185,7 +2191,8 @@ Item {
                         }
 
                         Row {
-                            x: 12
+                            anchors.left: parent.left
+                            anchors.leftMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 24
                             spacing: 8
@@ -2294,7 +2301,8 @@ Item {
                         border.color: Theme.outlineVariant
                         Row {
                             id: heldAway
-                            x: 12
+                            anchors.left: parent.left
+                            anchors.leftMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 24
                             spacing: 12
@@ -2406,7 +2414,8 @@ Item {
                         border.color: Theme.outlineVariant
                         Row {
                             id: toastsOff
-                            x: 12
+                            anchors.left: parent.left
+                            anchors.leftMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 24
                             spacing: 12
@@ -3057,7 +3066,9 @@ Item {
 
                             Item {
                                 id: clipIconBox
-                                x: 4; y: 12
+                                anchors.left: parent.left
+                                anchors.leftMargin: 4
+                                y: 12
                                 width: 28; height: 28
                                 Icon {
                                     anchors.centerIn: parent
