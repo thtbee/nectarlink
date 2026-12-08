@@ -50,5 +50,7 @@ PY
 mkdir -p "${DEST}"
 while IFS= read -r catalogue; do
     [[ -n "${catalogue}" ]] || continue
-    "${LRELEASE}" "${catalogue}" -qm "${DEST}/$(basename "${catalogue}" .ts).qm"
+    # -compress: without the source text and comments the app never reads
+    # (lookups go by hash; the context stays where hashes collide).
+    "${LRELEASE}" -compress "${catalogue}" -qm "${DEST}/$(basename "${catalogue}" .ts).qm"
 done <<< "${CATALOGUES}"

@@ -84,6 +84,7 @@ install -m 0644 "${SCRIPT_DIR}/nectarlink.desktop" "${PKG_ROOT}/usr/share/applic
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${PKG_ROOT}/usr/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
 bash "${SCRIPT_DIR}/install-icons.sh" "${PKG_ROOT}/usr/share/icons/hicolor"
+bash "${SCRIPT_DIR}/write-notices.sh" "${PKG_ROOT}/usr/share/doc/nectarlink" "${DEB_ARCH}"
 
 QT_DEPENDS=""
 bundle_private_qt_if_needed() {
@@ -92,10 +93,8 @@ bundle_private_qt_if_needed() {
         QT_DEPENDS=", libqt6core6t64 | libqt6core6, libqt6gui6, libqt6widgets6, libqt6qml6, libqt6quick6, libqt6network6, libqt6opengl6, libqt6dbus6, libqt6svg6, qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtqml-workerscript"
         return 0
     fi
-    local qt_libs qt_plugins qt_qml
+    local qt_libs
     qt_libs="$("${qmake_bin}" -query QT_INSTALL_LIBS 2>/dev/null || true)"
-    qt_plugins="$("${qmake_bin}" -query QT_INSTALL_PLUGINS 2>/dev/null || true)"
-    qt_qml="$("${qmake_bin}" -query QT_INSTALL_QML 2>/dev/null || true)"
     if [[ -z "${qt_libs}" || "${qt_libs}" == /usr/* ]]; then
         QT_DEPENDS=", libqt6core6t64 | libqt6core6, libqt6gui6, libqt6widgets6, libqt6qml6, libqt6quick6, libqt6network6, libqt6opengl6, libqt6dbus6, libqt6svg6, qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtqml-workerscript"
         return 0
@@ -105,60 +104,8 @@ bundle_private_qt_if_needed() {
     local dest="${PKG_ROOT}/usr/lib/nectarlink"
     mkdir -p "${dest}/lib" "${dest}/plugins" "${dest}/qml"
 
-    local pattern
-    for pattern in \
-        "libQt6Core.so*" \
-        "libQt6Gui.so*" \
-        "libQt6Widgets.so*" \
-        "libQt6Qml*.so*" \
-        "libQt6Quick*.so*" \
-        "libQt6Network.so*" \
-        "libQt6OpenGL.so*" \
-        "libQt6Svg.so*" \
-        "libQt6DBus.so*" \
-        "libQt6XcbQpa.so*" \
-        "libQt6WaylandClient.so*" \
-        "libQt6WaylandEglClientHwIntegration.so*" \
-        "libQt6WlShellIntegration.so*" \
-        "libQt6ShaderTools.so*" \
-        "libQt6LabsFolderListModel.so*" \
-        "libicui18n.so*" \
-        "libicuuc.so*" \
-        "libicudata.so*"
-    do
-        compgen -G "${qt_libs}/${pattern}" >/dev/null && cp -a "${qt_libs}"/${pattern} "${dest}/lib/" || true
-    done
-    # Caught by the patterns above but unused, and they need Qt modules that
-    # aren't bundled (Sql, Test).
-    rm -f "${dest}"/lib/libQt6QmlLocalStorage.so* "${dest}"/lib/libQt6QuickTest.so*
-
-    if [[ -n "${qt_plugins}" && -d "${qt_plugins}" ]]; then
-        local plug_dir
-        for plug_dir in \
-            platforms \
-            platformthemes \
-            wayland-decoration-client \
-            wayland-graphics-integration-client \
-            wayland-shell-integration \
-            xcbglintegrations \
-            imageformats \
-            iconengines \
-            tls
-        do
-            if [[ -d "${qt_plugins}/${plug_dir}" ]]; then
-                cp -a "${qt_plugins}/${plug_dir}" "${dest}/plugins/"
-            fi
-        done
-    fi
-
-    if [[ -n "${qt_qml}" && -d "${qt_qml}" ]]; then
-        local qml_dir
-        for qml_dir in QtQuick QtQml QtCore Qt; do
-            if [[ -d "${qt_qml}/${qml_dir}" ]]; then
-                cp -a "${qt_qml}/${qml_dir}" "${dest}/qml/"
-            fi
-        done
-    fi
+    # Only what the app loads (qt-bundle.sh lists it).
+    bash "${SCRIPT_DIR}/qt-bundle.sh" "${qmake_bin}" "${dest}/lib" "${dest}/plugins" "${dest}/qml"
 
     cat > "${dest}/qt.conf" <<'QTEOF'
 [Paths]

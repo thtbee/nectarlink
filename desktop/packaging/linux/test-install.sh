@@ -29,8 +29,16 @@ case "\$2" in
 esac
 EOF
 chmod +x "${WORK}/qmake"
+# The QML modules the packages copy (qt-bundle.sh), as empty stand-ins, and
+# notices written beforehand, so no Rust build is needed.
+while IFS= read -r module; do
+    mkdir -p "${WORK}/qt/qml/${module}"
+    printf 'module %s\n' "${module//\//.}" > "${WORK}/qt/qml/${module}/qmldir"
+done < <(bash "${SCRIPT_DIR}/qt-bundle.sh" --qml-modules)
+printf '%s\n' 'stand-in notices' > "${WORK}/notices.txt"
 
 export BIN_PATH="${WORK}/nectarlink-desktop" QMAKE="${WORK}/qmake" OUT_DIR="${DIST}" VERSION=9.9.9
+export NOTICES="${WORK}/notices.txt"
 "${SCRIPT_DIR}/build-deb.sh" >/dev/null
 "${SCRIPT_DIR}/build-rpm.sh" >/dev/null
 "${SCRIPT_DIR}/build-tarball.sh" >/dev/null
@@ -39,8 +47,15 @@ export BIN_PATH="${WORK}/nectarlink-desktop" QMAKE="${WORK}/qmake" OUT_DIR="${DI
 dpkg-deb -x "${DIST}/nectarlink_9.9.9_$(dpkg --print-architecture).deb" "${WORK}/deb-content"
 test -s "${WORK}/deb-content/usr/share/nectarlink/nectarlink_pt_BR.qm"
 test ! -e "${WORK}/deb-content/usr/share/nectarlink/nectarlink_xx.qm"
+# The license and notices, and the QML modules qt-bundle.sh lists.
+test -s "${WORK}/deb-content/usr/share/doc/nectarlink/LICENSE"
+test -s "${WORK}/deb-content/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt"
+test -f "${WORK}/deb-content/usr/lib/nectarlink/qml/QtQuick/Controls/Basic/qmldir"
+rpm -qlp "${DIST}/nectarlink-9.9.9-1.$(uname -m).rpm" | grep -qx /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
 tar -tzf "${DIST}/Nectarlink-9.9.9-linux-$(uname -m).tar.gz" > "${WORK}/tar-content"
 grep -q '/share/nectarlink/nectarlink_pt_BR.qm$' "${WORK}/tar-content"
+grep -q '^Nectarlink-9.9.9-linux-[^/]*/THIRD-PARTY-NOTICES.txt$' "${WORK}/tar-content"
+grep -q '^Nectarlink-9.9.9-linux-[^/]*/LICENSE$' "${WORK}/tar-content"
 if grep -q '/nectarlink_xx.qm$' "${WORK}/tar-content"; then
     echo "error: stale catalogue was included in the tarball" >&2
     exit 1

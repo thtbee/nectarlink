@@ -205,6 +205,25 @@ fn fonts_qrc() -> PathBuf {
     out
 }
 
+/// Windows only: the Qt Quick Controls style, as `:/qtquickcontrols2.conf`.
+/// The app draws no Controls itself; only QtQuick.Dialogs' own dialog does,
+/// when Windows' file picker can't be used. Qt would pick FluentWinUI3 on
+/// Windows 11 and Windows on 10, which the package leaves out
+/// (scripts/package.ps1), so the dialog uses Basic, which it keeps.
+fn controls_conf_qrc() -> PathBuf {
+    let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
+    let conf = out.join("qtquickcontrols2.conf");
+    write_if_changed(&conf, "[Controls]\nStyle=Basic\n");
+    let path = conf.display().to_string().replace('\\', "/");
+    let qrc = format!(
+        "<RCC>\n  <qresource prefix=\"/\">\n    \
+         <file alias=\"qtquickcontrols2.conf\">{path}</file>\n  </qresource>\n</RCC>\n"
+    );
+    let qrc_path = out.join("controls.qrc");
+    write_if_changed(&qrc_path, qrc);
+    qrc_path
+}
+
 /// Icon sizes in the .exe: every size Explorer, the taskbar, Start and
 /// Alt+Tab ask for at 100 to 200% scale. Windows takes an exact match, or
 /// scales down the next size up, so each missing one comes out soft.
@@ -451,6 +470,10 @@ fn compile_translations() {
         let out_qm = out_path.join(&qm_name);
         let compiled = std::process::Command::new(&lrelease)
             .arg("-silent")
+            // Leaves out the source text and comments the app never reads:
+            // lookups go by hash, and lrelease keeps the context where
+            // hashes collide.
+            .arg("-compress")
             .arg(&ts)
             .arg("-qm")
             .arg(&out_qm)
@@ -638,6 +661,9 @@ fn main() {
     let mut builder = CxxQtBuilder::new_qml_module(module).qt_module("Quick");
     if matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("linux" | "macos")) {
         builder = builder.qt_module("Widgets");
+    }
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        builder = builder.qrc(controls_conf_qrc());
     }
     builder = builder.include_dir("cpp").include_dir(&out_dir);
     if let Some((ref inc_dir, _)) = layer_shell

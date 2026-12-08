@@ -300,10 +300,10 @@ if [[ -z "${LRELEASE}" ]]; then
 fi
 qm_count=0
 if [[ -n "${LRELEASE}" ]]; then
-    for ts in "${DESKTOP_DIR}"/i18n/nectarlink_*.ts; do
-        "${LRELEASE}" -silent "${ts}" -qm "${RESOURCES_DIR}/$(basename "${ts%.ts}").qm"
-        qm_count=$((qm_count + 1))
-    done
+    # The languages Settings offers, as on Windows and Linux: a catalogue
+    # still being translated stays out.
+    LRELEASE="${LRELEASE}" bash "${REPO_ROOT}/desktop/packaging/linux/build-translations.sh" "${RESOURCES_DIR}" >/dev/null
+    qm_count="$(find "${RESOURCES_DIR}" -maxdepth 1 -name 'nectarlink_*.qm' | wc -l | tr -d ' ')"
 else
     for qm in "$(dirname "${BIN_PATH:-$(release_bin "${RUST_TARGETS[0]}" nectarlink-desktop)}")"/nectarlink_*.qm; do
         if [[ -f "${qm}" ]]; then
@@ -337,6 +337,67 @@ fi
 
 echo "Bundling Qt frameworks via ${MACDEPLOYQT}..."
 "${MACDEPLOYQT}" "${APP_DIR}" -qmldir="${DESKTOP_DIR}/qml" -always-overwrite
+
+# macdeployqt copies every Controls style, which QtQuick.Dialogs pulls in,
+# and modules its scan reaches but the app never loads. Only QtQuick.Dialogs'
+# own dialog draws Controls, in the macOS style, which builds on Fusion and
+# Basic: those stay. Gone: the other styles, Qt SQL and its drivers (with
+# LocalStorage, their only user), Particles, VectorImage, XmlListModel and
+# Qt's design and tooling modules, the TLS and network information plugins
+# (for Qt's own networking, which the app doesn't use), Windows icons, and
+# type descriptions only Qt's tools read.
+FRAMEWORKS_DIR="${CONTENTS_DIR}/Frameworks"
+PLUGINS_DIR="${CONTENTS_DIR}/PlugIns"
+QML_DIR="${RESOURCES_DIR}/qml"
+for style in FluentWinUI3 Imagine IOS Material Universal; do
+    rm -rf "${FRAMEWORKS_DIR}/QtQuickControls2${style}.framework" "${FRAMEWORKS_DIR}/QtQuickControls2${style}StyleImpl.framework"
+    lower="$(printf '%s' "${style}" | tr '[:upper:]' '[:lower:]')"
+    rm -f "${PLUGINS_DIR}/quick/libqtquickcontrols2${lower}styleplugin.dylib" \
+        "${PLUGINS_DIR}/quick/libqtquickcontrols2${lower}styleimplplugin.dylib"
+done
+for framework in QtSql QtQmlLocalStorage QtQuickParticles QtQuickVectorImage QtQuickVectorImageGenerator \
+    QtQuickVectorImageHelpers QtQuickShapesDesignHelpers QtQmlDesignSupport QtQmlXmlListModel; do
+    rm -rf "${FRAMEWORKS_DIR}/${framework}.framework"
+done
+for plugin in qmllocalstorageplugin particlesplugin qquickvectorimageplugin qquickvectorimagehelpersplugin \
+    qtquickshapesdesignhelpersplugin qmldesignsupportplugin qmlxmllistmodelplugin quicktoolingplugin; do
+    rm -f "${PLUGINS_DIR}/quick/lib${plugin}.dylib"
+done
+rm -rf "${PLUGINS_DIR}/sqldrivers" "${PLUGINS_DIR}/tls" "${PLUGINS_DIR}/networkinformation"
+rm -f "${PLUGINS_DIR}/imageformats/libqico.dylib"
+for module in QtQuick/Controls/FluentWinUI3 QtQuick/Controls/Imagine QtQuick/Controls/iOS QtQuick/Controls/Material \
+    QtQuick/Controls/Universal QtQuick/LocalStorage QtQuick/Particles QtQuick/VectorImage QtQuick/Shapes/DesignHelpers \
+    QtQuick/tooling QtQml/DesignSupport QtQml/XmlListModel; do
+    rm -rf "${QML_DIR:?}/${module}"
+done
+find "${QML_DIR}" -name '*.qmltypes' -type f -delete
+find "${QML_DIR}" -name designer -type d -prune -exec rm -rf {} +
+
+# Nothing kept links a Qt framework that's gone, and every QML module kept
+# has the modules it imports and its plugin.
+missing_links=""
+while IFS= read -r -d '' file; do
+    while read -r dep; do
+        framework="$(printf '%s' "${dep}" | sed -n 's|^@[a-z_]*/\(.*/\)\{0,1\}\(Qt[A-Za-z0-9]*\.framework/.*\)$|\2|p')"
+        if [[ -n "${framework}" && ! -e "${FRAMEWORKS_DIR}/${framework}" ]]; then
+            missing_links+="  ${file#"${APP_DIR}"/} links ${dep}"$'\n'
+        fi
+    done < <(otool -L "${file}" 2>/dev/null | awk '/^\t/ { print $1 }')
+done < <(find "${MACOS_DIR}" "${FRAMEWORKS_DIR}" "${PLUGINS_DIR}" -type f \( -perm -u+x -o -name '*.dylib' \) -print0)
+if [[ -n "${missing_links}" ]]; then
+    printf 'error: the app needs Qt frameworks it no longer has:\n%s' "${missing_links}" >&2
+    exit 1
+fi
+python3 "${REPO_ROOT}/scripts/check-qml-modules.py" --qml "${QML_DIR}" --os macos \
+    --plugins "${PLUGINS_DIR}/quick" --app-qml "${DESKTOP_DIR}/qml"
+
+# The license and what the app includes, inside the bundle so they're signed with it.
+install -m 0644 "${REPO_ROOT}/LICENSE" "${RESOURCES_DIR}/LICENSE"
+notice_targets=()
+for target in "${RUST_TARGETS[@]}"; do
+    notice_targets+=(--target "${target}")
+done
+(cd "${REPO_ROOT}" && cargo xtask notices "${RESOURCES_DIR}/THIRD-PARTY-NOTICES.txt" "${notice_targets[@]}")
 
 # version_gt <a> <b>: whether macOS version a is newer than b.
 version_gt() {
