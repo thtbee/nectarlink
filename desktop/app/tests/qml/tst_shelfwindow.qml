@@ -5,7 +5,8 @@ import app.nectarlink
 
 // The Shelf as clipboard history (#1169): pinned then recent clips, type filters and
 // search, pin reordering (#1168), a send bound to the device picked when it was queued,
-// Clear recent keeping pins, and closing on a click outside unless it's pinned open (#1239).
+// Clear recent keeping pins, and closing on a click outside unless it's pinned open (#1239),
+// also when it opened without focus over a full-screen app or Windows refused it focus.
 Item {
     id: root
     width: 400
@@ -92,6 +93,19 @@ Item {
 
         function cleanup() {
             loader.active = false
+            AppController.shelfNoActivate = false
+        }
+
+        function lastWatch() {
+            const list = root.calls("watchOutside")
+            return list.length > 0 ? list[list.length - 1].args[0] : undefined
+        }
+
+        // Puts focus on the other window without the Shelf closing for it.
+        function leaveShelfUnfocused() {
+            shelf.keepOpen = true
+            other.requestActivate()
+            tryVerify(() => other.active && !shelf.active)
         }
 
         function rowIds() {
@@ -198,6 +212,72 @@ Item {
             tryVerify(() => shelf.active)
             other.requestActivate()
             tryVerify(() => root.calls("closeShelf").length === 1)
+        }
+
+        function test_opens_without_focus_over_a_full_screen_app() {
+            loader.active = false
+            AppController.shelfCalls = []
+            AppController.shelfNoActivate = true
+            loader.active = true
+            tryVerify(() => loader.item && loader.item.visible)
+            verify(shelf.noActivate)
+            verify(shelf.flags & Qt.WindowDoesNotAcceptFocus)
+            leaveShelfUnfocused()
+            wait(50)
+            verify(lastWatch() !== true)
+
+            // Not pinned open: a click outside it closes it.
+            shelf.keepOpen = false
+            tryVerify(() => lastWatch() === true)
+            shelf.keepOpen = true
+            tryVerify(() => lastWatch() === false)
+            shelf.keepOpen = false
+            tryVerify(() => lastWatch() === true)
+
+            // A press in search takes focus, so losing it closes the Shelf again.
+            const focusArea = root.findAll(shelf.contentItem, item => item.objectName === "shelfSearchFocus")[0]
+            verify(focusArea && focusArea.enabled)
+            shelf.promote()
+            verify(!shelf.noActivate)
+            verify(!(shelf.flags & Qt.WindowDoesNotAcceptFocus))
+            verify(!focusArea.enabled)
+            tryVerify(() => lastWatch() === false)
+            compare(root.calls("closeShelf").length, 0)
+        }
+
+        function test_refused_focus_falls_back_to_watching_clicks() {
+            // It had focus once: losing it closes the Shelf, nothing to watch.
+            leaveShelfUnfocused()
+            shelf.checkActivation()
+            verify(!shelf.focusRefused)
+
+            // Windows never gave it focus.
+            shelf.wasActive = false
+            shelf.checkActivation()
+            verify(shelf.focusRefused)
+            wait(50)
+            verify(lastWatch() !== true)
+            shelf.keepOpen = false
+            tryVerify(() => lastWatch() === true)
+            compare(root.calls("closeShelf").length, 0)
+
+            // Focus arrives after all: the watch stops, and click-away works as usual.
+            shelf.requestActivate()
+            tryVerify(() => shelf.active)
+            tryVerify(() => lastWatch() === false)
+            other.requestActivate()
+            tryVerify(() => root.calls("closeShelf").length === 1)
+        }
+
+        function test_focused_shelf_never_watches() {
+            shelf.keepOpen = false
+            shelf.requestActivate()
+            tryVerify(() => shelf.active)
+            shelf.checkActivation()
+            verify(!shelf.focusRefused)
+            verify(!shelf.watchOutside)
+            wait(50)
+            compare(root.calls("watchOutside").length, 0)
         }
     }
 }

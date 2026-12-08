@@ -4,7 +4,11 @@ import QtQuick.Window
 import app.nectarlink
 
 // The Shelf stays lightweight by using the shared clipboard history previews
-// and is only instantiated while AppController.shelfOpen is true.
+// and is only instantiated while AppController.shelfOpen is true. It takes focus
+// when it opens and closes when focus goes elsewhere. Over a full-screen app it
+// opens without focus instead (taking it can minimise a game) until a click into
+// search or an edit needs the keyboard; while it has no focus, a click outside it
+// closes it.
 Window {
     id: shelfWin
     // Right-to-left languages (Arabic) mirror the whole window.
@@ -14,8 +18,20 @@ Window {
 
     title: qsTr("NectarLink Shelf")
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        | (noActivate ? Qt.WindowDoesNotAcceptFocus : 0)
     color: "transparent"
     visible: false
+
+    // Opened over a full-screen app: shown without taking focus. Read once as it
+    // opens, so nothing changes the window on its way out.
+    property bool noActivate: false
+    // It asked for focus and Windows said no, so it never hears focus leave.
+    property bool focusRefused: false
+    // Without focus, losing it can't close the Shelf: the app watches for a click
+    // outside it instead.
+    readonly property bool watchOutside: visible && !closing && !active && (noActivate || focusRefused)
+        && !keepOpen && !nativeDragActive && !nativeFocusGrabSupported
+    onWatchOutsideChanged: Qt.callLater(syncOutsideWatch)
 
     readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
     readonly property int availH: Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080
@@ -89,6 +105,30 @@ Window {
         return (filter === "all" || filter === type)
             && (matches(clip.text) || matches(clip.deviceName)
                 || (type === "images" && matches(qsTranslate("HomePage", "Image"))))
+    }
+
+    function syncOutsideWatch() {
+        AppController.setShelfWatchingOutside(watchOutside)
+    }
+
+    function activate() {
+        requestActivate()
+        activationCheck.restart()
+    }
+
+    function checkActivation() {
+        if (visible && !closing && !active && !wasActive)
+            focusRefused = true
+    }
+
+    // Takes focus when the keyboard is needed (search, editing a clip), which
+    // also lets Esc close it.
+    function promote() {
+        if (!noActivate && !focusRefused)
+            return
+        noActivate = false
+        focusRefused = false
+        activate()
     }
 
     function dismiss() {
@@ -256,9 +296,11 @@ Window {
     }
 
     Component.onCompleted: {
+        noActivate = AppController.shelfNoActivate
         AppController.styleShelfWindow()
         visible = true
-        Qt.callLater(() => shelfWin.requestActivate())
+        if (!noActivate)
+            Qt.callLater(() => shelfWin.activate())
         if (!Theme.reduceMotion) {
             slideAnim.restart()
         }
@@ -305,6 +347,14 @@ Window {
         sequences: [StandardKey.Cancel]
         enabled: !deviceMenu.opened && !clipMenu.opened && !editSheet.opened && !clearSheet.opened
         onActivated: shelfWin.dismiss()
+    }
+
+    // Windows can refuse a window focus (another app is busy in front); then
+    // click-away falls back to watching for a click outside.
+    Timer {
+        id: activationCheck
+        interval: 400
+        onTriggered: shelfWin.checkActivation()
     }
 
     Timer {
@@ -535,6 +585,19 @@ Window {
                                 visible: Theme.hintShown(search)
                                 text: qsTr("Search Shelf")
                                 elide: Text.ElideRight
+                            }
+                        }
+
+                        // Typing needs focus: a press here takes it, and still
+                        // reaches the field underneath.
+                        MouseArea {
+                            objectName: "shelfSearchFocus"
+                            anchors.fill: parent
+                            enabled: shelfWin.noActivate || shelfWin.focusRefused
+                            onPressed: (mouse) => {
+                                shelfWin.promote()
+                                search.forceActiveFocus()
+                                mouse.accepted = false
                             }
                         }
                     }
@@ -1545,6 +1608,7 @@ Window {
                             ? qsTr("the copied image") : qsTr("the copied text"), clip.id)
                         break
                     case "edit":
+                        shelfWin.promote()
                         editText.text = clip.text
                         editSheet.open()
                         editText.forceActiveFocus()

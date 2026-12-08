@@ -27,6 +27,7 @@ pub enum TrayEvent {
     FlyoutDismiss,
     CommandPalette,
     Shelf,
+    ShelfDismiss,
     TakePhoto,
     ScanDocument,
     FindPhone,
@@ -338,6 +339,9 @@ pub fn position_flyout_window(_title: &str, _phys_x: i32, _phys_y: i32, _no_acti
 pub fn activate_flyout_window(_title: &str) {}
 
 pub fn set_flyout_watching(_watching: bool) {}
+
+/// Windows only: the Shelf takes focus here, and closes when it loses it.
+pub fn set_shelf_watching(_title: &str, _watching: bool) {}
 
 #[cfg(test)]
 mod tests {

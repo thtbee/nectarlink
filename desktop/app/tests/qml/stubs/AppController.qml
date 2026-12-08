@@ -308,9 +308,11 @@ QtObject {
     function sendClipboard(device) {}
     // The Shelf (ShelfWindow.qml): what it was given and what it asked for.
     property string shelfItems: ""
+    property bool shelfNoActivate: false
     property var shelfCalls: []
     function recordShelfCall(name, args) { shelfCalls = shelfCalls.concat([{ name: name, args: args }]) }
     function closeShelf() { recordShelfCall("closeShelf", []) }
+    function setShelfWatchingOutside(watching) { recordShelfCall("watchOutside", [watching]) }
     function refreshShelf() {}
     function setShelfDevice(device) { recordShelfCall("setShelfDevice", [device]) }
     function dropToShelf(device, urls, text) { recordShelfCall("dropToShelf", [device, urls, text]) }

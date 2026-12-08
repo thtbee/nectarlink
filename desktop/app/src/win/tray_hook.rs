@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tray icon's low-level mouse hook, on a thread of its own.
 //!
-//! Windows doesn't send wheel events to tray icons, and a flyout that isn't
-//! focused doesn't hear clicks outside it. A low-level mouse hook sees both.
+//! Windows doesn't send wheel events to tray icons, and a flyout or Shelf
+//! that isn't focused doesn't hear clicks outside it. A low-level mouse hook sees both.
 //! Every mouse event on the system waits for such a hook, so it can't run on
 //! the UI thread: a long layout there would lag the whole mouse, and Windows
 //! drops a hook that's slow to answer. Here it runs on a thread that only
@@ -34,7 +34,7 @@ use windows::Win32::{
     },
 };
 
-use super::tray::{WM_FLYOUT_DISMISS, WM_TRAY_WHEEL};
+use super::tray::{WM_FLYOUT_DISMISS, WM_SHELF_DISMISS, WM_TRAY_WHEEL};
 
 /// What the tray watches the mouse for, in physical screen pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -48,16 +48,27 @@ pub struct Watch {
     /// The media tray icon (#911), if it's showing: a click there plays or
     /// pauses, and leaves the flyout open (#1067).
     pub media_icon: RECT,
+    /// A click outside the Shelf and the main icon, while the Shelf is open
+    /// without focus (over a full-screen app, or Windows refused it focus).
+    pub shelf_outside: bool,
+    pub shelf: RECT,
 }
 
 pub const NO_RECT: RECT = RECT { left: 0, top: 0, right: 0, bottom: 0 };
 
 impl Watch {
-    pub const NONE: Watch =
-        Watch { wheel: false, outside: false, icon: NO_RECT, flyout: NO_RECT, media_icon: NO_RECT };
+    pub const NONE: Watch = Watch {
+        wheel: false,
+        outside: false,
+        icon: NO_RECT,
+        flyout: NO_RECT,
+        media_icon: NO_RECT,
+        shelf_outside: false,
+        shelf: NO_RECT,
+    };
 
     fn any(&self) -> bool {
-        self.wheel || self.outside
+        self.wheel || self.outside || self.shelf_outside
     }
 }
 
@@ -115,6 +126,15 @@ pub fn classify(watch: &Watch, msg: u32, pt: POINT, mouse_data: u32) -> Option<H
         }
         _ => None,
     }
+}
+
+/// Whether a low-level mouse event is a button going down outside the Shelf.
+/// The main icon is left out: a click there toggles the Shelf by itself.
+pub fn outside_shelf(watch: &Watch, msg: u32, pt: POINT) -> bool {
+    matches!(msg, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN)
+        && watch.shelf_outside
+        && !point_in_rect(pt, watch.shelf)
+        && !point_in_rect(pt, watch.icon)
 }
 
 /// Starts the hook thread for `tray`. It hooks the mouse only once `set`
@@ -213,12 +233,16 @@ fn unhook() {
 }
 
 unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    let hit = if code == HC_ACTION as i32 {
+    let (hit, shelf) = if code == HC_ACTION as i32 {
         // SAFETY: for HC_ACTION, lparam points at an MSLLHOOKSTRUCT.
         let info = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
-        WATCH.with(|w| classify(&w.get(), wparam.0 as u32, info.pt, info.mouseData))
+        let msg = wparam.0 as u32;
+        WATCH.with(|w| {
+            let watch = w.get();
+            (classify(&watch, msg, info.pt, info.mouseData), outside_shelf(&watch, msg, info.pt))
+        })
     } else {
-        None
+        (None, false)
     };
     let tray = TRAY.load(Ordering::Acquire);
     if let Some(hit) = hit
@@ -230,6 +254,10 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
         };
         // SAFETY: posting never waits on the UI thread.
         let _ = unsafe { PostMessageW(Some(HWND(tray as *mut _)), msg, WPARAM(arg), LPARAM(0)) };
+    }
+    if shelf && tray != 0 {
+        // SAFETY: posting never waits on the UI thread.
+        let _ = unsafe { PostMessageW(Some(HWND(tray as *mut _)), WM_SHELF_DISMISS, WPARAM(0), LPARAM(0)) };
     }
     // SAFETY: passes every event on along the hook chain.
     let next = unsafe { CallNextHookEx(None, code, wparam, lparam) };
@@ -292,6 +320,28 @@ mod tests {
         // The wheel there isn't the main icon's.
         let wheel = Watch { wheel: true, ..with };
         assert_eq!(classify(&wheel, WM_MOUSEWHEEL, on_media, wheel_data(120)), None);
+    }
+
+    #[test]
+    fn clicks_outside_an_unfocused_shelf_close_it() {
+        let shelf = RECT { left: 1400, top: 200, right: 1840, bottom: 820 };
+        let watch = Watch { shelf_outside: true, shelf, icon: ICON, ..Watch::NONE };
+        let away = POINT { x: 500, y: 500 };
+        for msg in [WM_LBUTTONDOWN, WM_RBUTTONDOWN, WM_MBUTTONDOWN] {
+            assert!(outside_shelf(&watch, msg, away));
+        }
+        // Inside the Shelf, and on the icon (which toggles it), it stays.
+        assert!(!outside_shelf(&watch, WM_LBUTTONDOWN, POINT { x: 1500, y: 400 }));
+        assert!(!outside_shelf(&watch, WM_LBUTTONDOWN, POINT { x: 110, y: 110 }));
+        // The wheel never closes it, and nothing does unless watched.
+        assert!(!outside_shelf(&watch, WM_MOUSEWHEEL, away));
+        let off = Watch { shelf_outside: false, ..watch };
+        assert!(!outside_shelf(&off, WM_LBUTTONDOWN, away));
+        // The flyout's watch and the Shelf's are separate.
+        assert_eq!(classify(&watch, WM_LBUTTONDOWN, away, 0), None);
+        let flyout_only = Watch { outside: true, flyout: FLYOUT, icon: ICON, ..Watch::NONE };
+        assert!(!outside_shelf(&flyout_only, WM_LBUTTONDOWN, away));
+        assert!(watch.any() && flyout_only.any() && !Watch::NONE.any());
     }
 
     #[test]

@@ -178,6 +178,9 @@ pub mod qobject {
         /// Slide-out edge Shelf state and JSON items (`""` while closed so nothing runs while hidden).
         #[qproperty(bool, shelf_open)]
         #[qproperty(QString, shelf_items)]
+        /// The Shelf opened over a full-screen app, so it doesn't take focus
+        /// (that can minimise a game) until search or an edit needs the keyboard.
+        #[qproperty(bool, shelf_no_activate, cxx_name = "shelfNoActivate")]
         /// Compact tray media flyout state.
         #[qproperty(bool, media_flyout_open, cxx_name = "mediaFlyoutOpen")]
         #[qproperty(bool, media_flyout_hover, cxx_name = "mediaFlyoutHover")]
@@ -287,9 +290,14 @@ pub mod qobject {
         /// Recomputes the Shelf items while the Shelf is open.
         #[qinvokable]
         fn refresh_shelf(self: Pin<&mut AppController>);
-        /// Applies Win32 `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST` to the Shelf window.
+        /// Styles the Shelf window as an overlay: a layer-shell surface on Linux, a
+        /// floating panel on macOS.
         #[qinvokable]
         fn style_shelf_window(self: &AppController);
+        /// Closes the Shelf on a click outside it while it's open without focus
+        /// (over a full-screen app, or Windows refused it focus). Windows only.
+        #[qinvokable]
+        fn set_shelf_watching_outside(self: &AppController, watching: bool);
         /// Sends what's dropped on the Shelf to this paired device from now on,
         /// remembered on this PC (#1167).
         #[qinvokable]
@@ -824,6 +832,7 @@ pub struct AppControllerRust {
     localsend_peers_json: QString,
     shelf_open: bool,
     shelf_items: QString,
+    shelf_no_activate: bool,
     /// When the Shelf last closed, so the tray click that took its focus away
     /// (and closed it) doesn't open it again on the way up.
     shelf_closed_at: Option<std::time::Instant>,
@@ -1802,6 +1811,13 @@ fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tray::TrayEven
         tray::TrayEvent::CommandPalette => open_command_palette(qt),
         tray::TrayEvent::Shelf => {
             let _ = qt.queue(|object| object.toggle_shelf());
+        }
+        tray::TrayEvent::ShelfDismiss => {
+            let _ = qt.queue(|object| {
+                if object.shelf_open {
+                    object.close_shelf();
+                }
+            });
         }
         #[cfg(windows)]
         tray::TrayEvent::TypeOtp => crate::otp::type_latest(),
@@ -3418,6 +3434,9 @@ impl qobject::AppController {
             let idx = self.current_device;
             let json = compute_shelf_items_json(idx);
             self.as_mut().set_shelf_items(QString::from(&json));
+            // Over a full-screen game or video, taking focus can minimise it.
+            let no_activate = platform::tray::is_fullscreen_app_active();
+            self.as_mut().set_shelf_no_activate(no_activate);
             self.as_mut().set_shelf_open(true);
         }
     }
@@ -3427,7 +3446,9 @@ impl qobject::AppController {
             self.as_mut().rust_mut().shelf_closed_at = Some(std::time::Instant::now());
         }
         SHELF_OPEN.store(false, Ordering::Relaxed);
+        platform::tray::set_shelf_watching(&shelf_title(), false);
         self.as_mut().set_shelf_open(false);
+        self.as_mut().set_shelf_no_activate(false);
         self.as_mut().set_shelf_items(QString::default());
     }
 
@@ -3467,15 +3488,18 @@ impl qobject::AppController {
         if *self.layer_shell_supported() {
             super::native::ffi::linux_attach_layer_shell_overlays();
         }
+        // The Shelf stays an activating panel on macOS: there's no full-screen
+        // check there, and click-away needs it to take focus.
         #[cfg(target_os = "macos")]
-        platform::tray::apply_activating_overlay_style_by_title(&crate::i18n::translate(
-            "ShelfWindow",
-            "NectarLink Shelf",
-        ));
+        platform::tray::apply_activating_overlay_style_by_title(&shelf_title());
         platform::tray::apply_no_activate_style_by_title(&crate::i18n::translate(
             "IslandWindow",
             "Nectar Island",
         ));
+    }
+
+    pub fn set_shelf_watching_outside(&self, watching: bool) {
+        platform::tray::set_shelf_watching(&shelf_title(), watching && self.shelf_open);
     }
 
     fn toggle_media_flyout(self: Pin<&mut Self>) {
@@ -5258,6 +5282,12 @@ fn refresh_home_if_needed(device: DeviceId, force_sms: bool, force_calls: bool, 
     if do_photo {
         spawn_home_photo_fetch(device);
     }
+}
+
+/// The Shelf window's title as its QML shows it: windows are found by title,
+/// so in another language the English one isn't there.
+fn shelf_title() -> String {
+    crate::i18n::translate("ShelfWindow", "NectarLink Shelf")
 }
 
 /// Space between the tray media flyout and the taskbar, in logical pixels.
