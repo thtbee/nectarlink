@@ -183,6 +183,8 @@ Item {
             verify(!findChild(page, "appActions").opened)
             verify(shown("windowsNote"))
             verify(button("windowsNoteText").text.indexOf("Opening apps in windows needs Elevated running on the phone.") === 0)
+            // #1250: a cable starts Elevated only with adb on the PC, and the note says where to get it.
+            verify(button("windowsNoteText").text.indexOf("needs adb on this PC") > 0)
             // Enter in the search box is a tap on the first match.
             page.activate(page.shown[0])
             verify(!findChild(page, "appActions").opened)

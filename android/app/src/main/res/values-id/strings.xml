@@ -1457,6 +1457,7 @@
     <string name="elevated_root_hint">Ponsel ini di-root, sehingga Elevated dapat dimulai lewat root: tanpa pemasangan, dan aktif kembali otomatis setelah mulai ulang atau jauh dari Wi-Fi. Izinnya sama seperti lewat Wireless debugging.</string>
     <string name="elevated_running_root">Aktif lewat root: mouse dan keyboard PC berfungsi layaknya layar sentuh dan keyboard asli.</string>
     <string name="elevated_root_failed">Root tidak diizinkan, atau pengelola root Anda tidak dapat menjalankan helper NectarLink sebagai pengguna shell. Di KernelSU atau APatch, tambahkan NectarLink ke daftar Superuser terlebih dahulu, lalu coba lagi. Atau siapkan lewat Wireless debugging saja.</string>
+    <string name="elevated_root_no_groups">Pengelola root Anda menjalankan helper NectarLink sebagai pengguna shell, tetapi tanpa grup pengguna shell, sehingga helper tidak dapat membuka koneksinya. Magisk 26 atau yang lebih baru memberikannya: perbarui Magisk lalu coba lagi. Atau siapkan lewat Wireless debugging saja.</string>
     <string name="elevated_shizuku_hint">Shizuku terpasang, sehingga Elevated dapat dimulai melaluinya: tanpa pemasangan terpisah, dan tetap berjalan di luar Wi-Fi selama Shizuku aktif. Izinnya sama seperti lewat Wireless debugging.</string>
     <string name="elevated_running_shizuku">Aktif lewat Shizuku: mouse dan keyboard PC berfungsi layaknya layar sentuh dan keyboard asli.</string>
     <string name="elevated_shizuku_waiting">Menunggu Shizuku. Jalankan di aplikasi Shizuku, lalu buka NectarLink.</string>
