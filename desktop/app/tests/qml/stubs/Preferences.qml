@@ -437,6 +437,7 @@ QtObject {
     property bool syncWifiOnly: false
     function testObs() {}
     property int timelineRetentionDays: 30
+    property int chatRetentionDays: 0
     property bool trayOneColour: false
     property string typeOtpHotkey: ""
     property bool typeOtpHotkeyOn: false
