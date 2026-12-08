@@ -670,8 +670,8 @@ change things that need a step from you, and its notes say so.
 ### Changed
 
 - **Smaller downloads.** The PC downloads are packed tighter, with the same files inside: the
-  Windows installers, the Mac disk image and the .rpm are about a third smaller, and the .deb,
-  AppImage and tarball a little smaller. Windows setup takes a few seconds longer to unpack. The
+  Windows installers, the Mac disk image and the .rpm are about a third smaller, and the .deb and
+  tarball a little smaller. Windows setup takes a few seconds longer to unpack. The
   Linux ARM64 CLI is now `Nectarlink-<version>-linux-aarch64-cli.tar.xz`: unpack it with
   `tar -xf`.
 
