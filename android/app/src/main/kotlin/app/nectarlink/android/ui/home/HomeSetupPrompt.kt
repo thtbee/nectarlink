@@ -8,7 +8,7 @@ import app.nectarlink.services.client.NectarlinkServiceContract
 /**
  * Home's "Permissions & setup" card: what it lists, and whether it shows after the user
  * hid it. Hiding remembers everything the card listed at that moment; the card comes back
- * only when something it hasn't listed before needs setting up. Settings > Permissions
+ * only when something it hasn't listed before needs setting up. Settings › Power and permissions
  * always lists everything.
  */
 internal object HomeSetupPrompt {

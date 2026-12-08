@@ -10,7 +10,7 @@ The **Calls** page on your PC lets you see incoming phone calls with caller ID, 
 
 | Requirement | Details |
 | :--- | :--- |
-| **Android Permissions** | **Calls on your PC** (`READ_PHONE_STATE`, `READ_CALL_LOG`, `ANSWER_PHONE_CALLS`, `CALL_PHONE`) and **Contacts on your PC** (`READ_CONTACTS`) in **Settings › Permissions › Calls, contacts and messages**. |
+| **Android Permissions** | **Calls on your PC** (`READ_PHONE_STATE`, `READ_CALL_LOG`, `ANSWER_PHONE_CALLS`, `CALL_PHONE`) and **Contacts on your PC** (`READ_CONTACTS`) in **Settings › Calls and messages**. |
 | **Android Power Level** | `Standard` for incoming call alerts, caller ID, answer, decline, hang up, call log, dialer, and volume control. `Elevated` (on Android 12+) enables in-call **Mute**, **Speakerphone**, **Hold**, and **Keypad (DTMF)** controls from the PC, and (on Android 13+, Windows) talking through your PC. |
 | **Per-Device Toggles** | **Calls** and **Contacts** (both enabled by default in **Settings › Calls** on the PC). |
 | **Network** | Local network, USB cable, or **Connect over mobile data**. |

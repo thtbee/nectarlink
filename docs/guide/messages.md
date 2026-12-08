@@ -116,7 +116,7 @@ When an SMS or chat message contains a verification code, NectarLink displays a 
 - **Show chat apps in Messages** (`Settings › Messages` on PC, **On** by default): Includes Unified Conversations from third-party messaging apps alongside SMS in **Messages**. When turned off, SMS and RCS conversations from your phone's SMS app stay in **Messages**, and notifications from chat apps keep arriving as usual.
 - **Copy one-time codes** (`Settings › Clipboard` on PC, **Off** by default): Copies verification codes from incoming SMS messages to the PC clipboard automatically.
 - **Archive, delete, and mark read or unread** (right-click a conversation, or **Select**, see [Archiving, Deleting, Marking Read or Unread, and Selecting](#archiving-deleting-marking-read-or-unread-and-selecting)): Delete and mark unread are on this PC, and on the phone too when it offers it (`Elevated`) and you choose it (for delete, each time; for mark unread, with **Sync read state with the phone** on). Mark as read reaches the phone with **Sync read state with the phone** on, as **Mark all as read** does. Archive is only on this PC: Android has no way for another app to archive a conversation.
-- **Cached messages** (`Settings › Storage and privacy` on PC and `Settings › Features & Data › Data & storage` on Android): Shows how many chat threads, messages, and MMS attachment bytes are cached locally, with a **Clear** button to wipe the local cache at any time.
+- **Cached messages** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android): Shows how many chat threads, messages, and MMS attachment bytes are cached locally, with a **Clear** button to wipe the local cache at any time.
 
 ## Data and Privacy
 

@@ -46,6 +46,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 val LocalReducedMotion = compositionLocalOf { false }
 val LocalGlassTheme = compositionLocalOf { false }
 val LocalAmoledTheme = compositionLocalOf { false }
+
+/** Graphite: cards share the page's colour, so they draw a 1 px outlineVariant border instead. */
+val LocalGraphiteTheme = compositionLocalOf { false }
 internal val LocalHomeCardColors = compositionLocalOf<HomeCardColors?> { null }
 
 /** True when Android's "Remove animations" (animator duration scale 0) is enabled. */
@@ -499,6 +502,7 @@ fun NectarlinkTheme(
         LocalReducedMotion provides reducedMotion,
         LocalGlassTheme provides glass,
         LocalAmoledTheme provides amoledActive,
+        LocalGraphiteTheme provides graphite,
         LocalHomeCardColors provides cardPalette,
         LocalHiveTheme provides hive,
     ) {
