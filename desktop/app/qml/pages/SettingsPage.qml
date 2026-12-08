@@ -1380,18 +1380,23 @@ Item {
                             }
                         }
                         Divider { width: parent.width }
+                        // #1090: what media here does while a phone notification sounds.
                         ListRow {
                             id: notificationMediaRow
+                            // settings:notifications:notification-media
+                            objectName: "notification-media"
                             width: parent.width
                             iconPath: StrokeIcons.pause
+                            newKey: "notification-media"
                             title: qsTr("Media during notification sounds")
-                            description: qsTr("When a notification makes a sound on your phone, media here can pause or play at a quarter of its volume for a moment.")
+                            description: qsTr("When a notification makes a sound on your phone, media here pauses or gets quieter for a moment. Needs Android 10 or later.")
+                            property string searchKeywords: qsTr("Pause media for notifications")
                             Segmented {
                                 maxWidth: Math.max(180, notificationMediaRow.width - 32)
                                 options: [
-                                    { value: "nothing", label: qsTr("Nothing") },
+                                    { value: "pause", label: qsTr("Pause") },
                                     { value: "lower", label: qsTr("Lower the volume") },
-                                    { value: "pause", label: qsTr("Pause") }
+                                    { value: "nothing", label: qsTr("Nothing") }
                                 ]
                                 value: Preferences.notificationMedia
                                 onPicked: (val) => Preferences.notificationMedia = val

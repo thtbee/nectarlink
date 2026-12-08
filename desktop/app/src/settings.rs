@@ -3760,6 +3760,22 @@ mod tests {
     }
 
     #[test]
+    fn notification_media_defaults_to_nothing_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().notification_media, "nothing", "left alone unless chosen (#1090)");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "nothing", "files from before the setting");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "notificationMedia": "bogus" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "nothing", "a value from a newer build");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "notificationMedia": "LOWER" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "lower");
+
+        let pause = Settings { notification_media: "pause".into(), ..Settings::default() };
+        pause.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "pause");
+    }
+
+    #[test]
     fn call_media_comes_from_the_old_switch_and_round_trips() {
         let dir = tempfile::tempdir().unwrap();
         let def = Settings::default();
