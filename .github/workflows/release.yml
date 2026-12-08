@@ -82,7 +82,7 @@ jobs:
       - name: Sum the files
         run: |
           cd files
-          sha256sum *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk install.sh > SHA256SUMS.txt
+          sha256sum *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.tar.xz *.apk install.sh > SHA256SUMS.txt
           cat SHA256SUMS.txt
       # Proof that these sums came from this workflow, for the tag: Channels
       # checks it before signing the stable feed, so files swapped into the
@@ -104,7 +104,7 @@ jobs:
           python3 ../source/.github/scripts/release-notes.py changelog "${GITHUB_REF_NAME#v}" \
             ../source/CHANGELOG.md > notes.md || true
           if [ -s notes.md ]; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk install.sh SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.tar.xz *.apk install.sh SHA256SUMS.txt \
             --repo "${{ github.repository }}" --draft "${notes[@]}" --title "$title"
           # The debug symbols and the R8 mapping, which read crash reports from this
           # release (#532), stay off the release: they're in this run's windows,

@@ -389,9 +389,12 @@ pub struct Notification {
     #[uniffi(default = None)]
     pub conversation: Option<NotificationConversation>,
     /// Can't be dismissed (ongoing or no-clear), so a PC's Clear all leaves
-    /// it. Last, with a default, so positional callers keep working.
+    /// it. Defaults to false for existing positional callers.
     #[uniffi(default = false)]
     pub ongoing: bool,
+    /// This post was accompanied by a notification sound on the sender.
+    #[uniffi(default = false)]
+    pub sounded: bool,
 }
 
 /// Something playing (or paused) on a device (docs/protocol/media.md).
@@ -2826,6 +2829,7 @@ impl From<core::Notification> for Notification {
                 .collect(),
             silent: n.silent,
             ongoing: n.ongoing,
+            sounded: n.sounded,
             icon: n.icon,
             image: n.image,
             live: n.live.map(Into::into),
@@ -2851,6 +2855,7 @@ impl From<Notification> for core::Notification {
                 .collect(),
             silent: n.silent,
             ongoing: n.ongoing,
+            sounded: n.sounded,
             icon: n.icon,
             image: n.image,
             live: n.live.map(Into::into),

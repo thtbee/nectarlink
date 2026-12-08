@@ -17,6 +17,7 @@ import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.android.files.OutgoingFiles
 import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.TransferNotifications
+import app.nectarlink.android.files.TransferPower
 import app.nectarlink.android.R
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.notifications.PcNotificationPoster
@@ -859,6 +860,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 lastReportedBattery = null
                 pairingMulticast?.runCatching { if (isHeld) release() }
                 localsendMulticast?.runCatching { if (isHeld) release() }
+                TransferPower.releaseAll(context)
                 wakeTimers.values.forEach { it.cancel() }
                 wakeTimers.clear()
 
@@ -1341,6 +1343,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private fun onTransfer(transfer: Transfer) {
         val pc = _state.value.nameOf(transfer.deviceId).orEmpty()
         val pcOnline = _state.value.device(transfer.deviceId)?.online == true
+        TransferPower.update(context, transfer, _state.value.device(transfer.deviceId)?.link)
         recordings.onTransferEvent(transfer, pcOnline)
         TransferNotifications.update(context, transfer, pc)
         val done = transfer.status as? TransferStatus.Done ?: return

@@ -1008,6 +1008,8 @@ Window {
             anchors.fill: parent
             stream: win.mirrorKey
             frosted: true
+            // Hidden, it takes no frames (VideoView skips them); shown, it
+            // takes the newest one and keeps it.
             frozen: frost.visible
             watchChanges: win.zooming
             layer.enabled: win.dark && frost.visible
@@ -1335,7 +1337,7 @@ Window {
                 }
                 IconButton {
                     id: stayAwakeBtn
-                    readonly property bool shown: win.info.powerButtons !== false
+                    readonly property bool shown: win.info.canStayAwake !== false
                     readonly property bool on: win.info.stayAwake === true
                     visible: shown && !win.compactToolbar
                     iconPath: Icons.coffee
@@ -1347,7 +1349,7 @@ Window {
                 }
                 IconButton {
                     id: screenOffBtn
-                    readonly property bool shown: win.info.canScreenOff === true && win.info.powerButtons !== false
+                    readonly property bool shown: win.info.canScreenOff === true
                     readonly property bool on: win.info.screenOff === true
                     visible: shown && !win.compactToolbar
                     iconPath: Icons.screenOff

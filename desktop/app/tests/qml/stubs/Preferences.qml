@@ -73,6 +73,7 @@ QtObject {
     property string mediaTrayMiddleDoubleClick: "previous"
     property string callMedia: "pause"
     property bool callMediaSkipQuiet: true
+    property string notificationMedia: "nothing"
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }
@@ -422,8 +423,16 @@ QtObject {
     function ringSoundPatterns() { return "" }
     function saveObs(port, password, replacePassword) {}
     property bool sendToMenu: false
-    function setAutomationRuleEnabled(ruleId, enabled) {}
-    function setFolderSyncRuleEnabled(ruleId, enabled) {}
+    function setAutomationRuleEnabled(ruleId, enabled) {
+        automationRulesJson = JSON.stringify(JSON.parse(automationRulesJson || "[]")
+            .map((r) => r.id === ruleId ? Object.assign({}, r, { enabled: enabled }) : r))
+    }
+    function setFolderSyncRuleEnabled(ruleId, enabled) {
+        folderSyncRulesJson = JSON.stringify(JSON.parse(folderSyncRulesJson || "[]")
+            .map((r) => r.id === ruleId ? Object.assign({}, r, { enabled: enabled }) : r))
+    }
+    // The system refused a switch's change (`startWithWindows`).
+    signal switchFailed(string key, string reason)
     function setNickname(deviceId, nickname) {}
     property bool sharePcStorage: false
     property string shelfHotkey: ""

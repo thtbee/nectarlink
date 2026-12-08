@@ -19,18 +19,19 @@ pub fn effective(choice: Option<bool>) -> bool {
 /// Brings the `Run` entry in line with the setting, from now on.
 pub fn start(choice: Option<bool>) {
     MANAGED.store(true, Ordering::Relaxed);
-    apply(effective(choice));
-}
-
-/// Starts this copy with Windows, or stops doing so.
-pub fn apply(on: bool) {
-    if !MANAGED.load(Ordering::Relaxed) {
-        return;
-    }
-    let Ok(exe) = std::env::current_exe() else { return };
-    if let Err(e) = autostart::set(on, &exe) {
+    if let Err(e) = apply(effective(choice)) {
         tracing::warn!(error = %e, "can't change starting with Windows");
     }
+}
+
+/// Starts this copy with Windows, or stops doing so. A registry or file
+/// write: keep it off the GUI thread. An error says why it couldn't.
+pub fn apply(on: bool) -> Result<(), String> {
+    if !MANAGED.load(Ordering::Relaxed) {
+        return Ok(());
+    }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    autostart::set(on, &exe).map_err(|e| e.to_string())
 }
 
 /// Removes the entry (when uninstalling).

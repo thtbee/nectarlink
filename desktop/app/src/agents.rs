@@ -123,6 +123,19 @@ pub fn sync_from_settings() {
     apply(&Settings::load(&core_host::host().data_dir));
 }
 
+/// Holds agents to `settings`' switches at once, in memory: a call that comes
+/// in after access goes off, or read-only on, is refused. Saving them, and
+/// starting or stopping the server, follow off the GUI thread
+/// ([`sync_from_settings`] once saved).
+pub fn set_switches_now(settings: &Settings) {
+    if let Some(a) = agents() {
+        a.gateway.set_switches(Switches {
+            enabled: settings.agent_access_enabled,
+            read_only: settings.agent_read_only,
+        });
+    }
+}
+
 pub fn stop() {
     if let Some(a) = agents() {
         *lock(&a.server) = None;
@@ -768,6 +781,7 @@ mod tests {
             actions: Vec::new(),
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: None,
             image: None,
             live: None,

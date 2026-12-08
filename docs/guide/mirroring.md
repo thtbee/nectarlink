@@ -64,8 +64,8 @@ The `mirror` window header includes quick controls and keyboard shortcuts:
 | **Copy screenshot** | `Ctrl+Shift+C` | Captures the current mirrored frame directly onto the Windows clipboard as a PNG image. |
 | **Save screenshot** | `Ctrl+S` | Saves a PNG screenshot of the mirrored screen to `Downloads\Nectarlink`. |
 | **Record video (MP4)** | `Ctrl+R` | Records the live mirror stream and phone audio to an `.mp4` file in `Downloads\Nectarlink` using lossless H.264 stream passthrough (zero video re-encoding overhead on your PC). Press `Ctrl+R` again to stop and save. |
-| **Keep phone awake** | Toolbar icon | Prevents your phone's screen timeout from locking the device while mirroring is active. |
-| **Turn phone screen off** | Toolbar icon (`Elevated`) | Blanks your phone's physical OLED/LCD display while the `mirror` window continues running on your PC, and turns the physical display back on automatically when mirroring stops. |
+| **Keep phone awake** | Toolbar icon | Prevents your phone's screen timeout from locking the device while mirroring is active. App windows on Android 14 and later don't have it: their apps keep running while the phone sleeps. |
+| **Turn phone screen off** | Toolbar icon (`Elevated`) | Blanks your phone's physical OLED/LCD display while the `mirror` window or `app window` continues running on your PC, and turns the physical display back on automatically when the last of them closes. |
 | **Lock phone** | Toolbar icon | Locks the phone, as its power button would. Shows when you can control the phone. |
 | **Drag files to your PC** | Toolbar icon | Opens the tray of the phone's files to drag onto the PC. See [Dragging Files from the Mirror onto Your PC](#dragging-files-from-the-mirror-onto-your-pc). |
 | **Play the sound on the phone / here** | Toolbar icon | Stops sending the phone's sound to the PC so the phone plays it again, or brings it back to the PC. While it's on the phone, new mirroring leaves it there. |

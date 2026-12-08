@@ -1526,6 +1526,7 @@ mod tests {
             actions: Vec::new(),
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: Some(vec![1, 2, 3]),
             image: None,
             live: None,

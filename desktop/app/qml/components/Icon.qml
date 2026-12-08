@@ -93,6 +93,9 @@ Item {
             height: 24
             scale: icon.pixelSize / 24
             preferredRendererType: Shape.CurveRenderer
+            // The path is worked out off the GUI thread: a page full of
+            // icons (Settings has hundreds) doesn't hold up its first frame.
+            asynchronous: true
             transform: Scale {
                 xScale: icon.mirrorRtl && icon.LayoutMirroring.enabled ? -1 : 1
                 origin.x: 12

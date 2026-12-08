@@ -22,6 +22,9 @@ Item {
         height: 24
         scale: Math.min(icon.width, icon.height) / 24
         preferredRendererType: Shape.CurveRenderer
+        // The path is worked out off the GUI thread: a page full of icons
+        // (Settings has hundreds) doesn't hold up its first frame.
+        asynchronous: true
         ShapePath {
             strokeColor: icon.filled ? "transparent" : icon.color
             strokeWidth: icon.filled ? 0 : icon.stroke

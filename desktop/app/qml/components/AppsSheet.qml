@@ -268,6 +268,8 @@ Sheet {
             boundsBehavior: Flickable.StopAtBounds
             reuseItems: true
             cacheBuffer: 320
+            // On the grid: the Column would place a sibling as a row of its own.
+            ScrollRail { flick: grid; parent: grid }
             delegate: Item {
                 id: cell
                 required property var modelData

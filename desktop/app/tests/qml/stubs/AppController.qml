@@ -48,9 +48,13 @@ QtObject {
     property bool pointerInsideForTest: false
     property var lastIslandCoverArea: null
     function islandAware() { return islandAwareForTest }
-    function islandCover(x, y, width, height) {
+    property int lookUnderIslandCalls: 0
+    // Answers a moment later, as the app's worker thread does.
+    signal islandCoverFound(int cover)
+    function lookUnderIsland(x, y, width, height) {
+        lookUnderIslandCalls++
         lastIslandCoverArea = Qt.rect(x, y, width, height)
-        return islandCoverForTest
+        Qt.callLater(() => islandCoverFound(islandCoverForTest))
     }
     function pointerInside(x, y, width, height) { return pointerInsideForTest }
     // One surface per notification (macOS): what the Island last said.
@@ -158,13 +162,87 @@ QtObject {
     // "<device>|<what>" for each Ask on phone.
     property var asks: []
     function deviceToggles(device) { return deviceTogglesFor[device] || [] }
+    // As the app's: the write happens later, off the GUI thread. Held, the
+    // calls wait in `heldDeviceToggles` until `finishDeviceToggles()` or
+    // `failDeviceToggle()`.
+    property bool holdDeviceToggles: false
+    property var heldDeviceToggles: []
+    property int deviceToggleCalls: 0
+    signal deviceToggleFailed(string device, string name, string reason)
     function setDeviceToggle(device, name, on) {
+        deviceToggleCalls++
+        if (holdDeviceToggles) {
+            heldDeviceToggles = heldDeviceToggles.concat([{ device: device, name: name, on: on }])
+            return
+        }
+        writeDeviceToggle(device, name, on)
+    }
+    function writeDeviceToggle(device, name, on) {
         const next = Object.assign({}, deviceTogglesFor)
         next[device] = (next[device] || []).map((t) => t.name === name ? { name: name, on: on } : t)
         deviceTogglesFor = next
         togglesRevision++
     }
+    function finishDeviceToggles() {
+        const held = heldDeviceToggles
+        heldDeviceToggles = []
+        for (const t of held)
+            writeDeviceToggle(t.device, t.name, t.on)
+    }
+    function failDeviceToggle(reason) {
+        const held = heldDeviceToggles
+        heldDeviceToggles = []
+        for (const t of held)
+            deviceToggleFailed(t.device, t.name, reason)
+        togglesRevision++
+    }
     function peerPermissions(device) { return JSON.stringify(peerPermissionsFor[device] || {}) }
+    // The section chips as section_status.rs works them out, from the
+    // feature states, switches and permissions above.
+    function sectionStatuses(devicesJson, rowsJson) {
+        const devices = JSON.parse(devicesJson || "[]")
+        const sections = JSON.parse(rowsJson || "{}")
+        // "ask", "other" or "limit"; "" for nothing in the way.
+        const blockOf = (device, feature) => {
+            const f = featureState(device, feature)
+            if (f.state === "partial") return "limit"
+            if (f.state === "unsupported") return "other"
+            if (f.state !== "locked") return ""
+            if (f.action === "grantPermission" || f.action === "allowOnPhone") return "ask"
+            if (f.action === "raisePower" || f.action === "updateApp" || f.action === "enablePath") return "other"
+            return ""
+        }
+        const out = {}
+        for (const section in sections) {
+            let need = false
+            let limited = false
+            for (const dev of devices) {
+                for (const row of sections[section]) {
+                    if (!row.toggle || (row.kinds || []).indexOf(dev.role) < 0) continue
+                    let block = ""
+                    for (const feature of (dev.role === "pc" ? row.pcFeature : row.feature) || []) {
+                        const b = blockOf(dev.id, feature)
+                        if (b === "ask" || b === "other") { block = b; break }
+                        if (b === "limit" && block === "") block = b
+                    }
+                    if (block === "" || !deviceToggles(dev.id).some((t) => t.name === row.toggle && t.on)) continue
+                    if (block === "ask") need = true
+                    else if (block === "limit") limited = true
+                }
+            }
+            out[section] = need ? "need" : limited ? "limited" : ""
+        }
+        return out
+    }
+    function missingPermissions(devicesJson) {
+        let n = 0
+        for (const dev of JSON.parse(devicesJson || "[]")) {
+            if (dev.role === "pc") continue
+            const perms = (peerPermissionsFor[dev.id] || {}).permissions || []
+            n += perms.filter((p) => !p.allowed).length
+        }
+        return n
+    }
     function askPeer(device, what) { asks = asks.concat([device + "|" + what]) }
     function openPhoneStorage(device) {}
     function unlockNeedsProgramFiles() { return false }
@@ -178,6 +256,7 @@ QtObject {
         unlockSetUpCalls = unlockSetUpCalls.concat([{ device: device, password: password }])
     }
     signal unlockResult(string device, string result)
+    signal phoneToggleFailed(string device, string id)
 
     // Open a link on another PC (#731): what's copied, and "<device>|<link>"
     // for each link sent. Web and geo: links count as links here.

@@ -235,6 +235,8 @@ jobs:
       - name: Installer
         shell: pwsh
         run: ./scripts/package.ps1 -SkipBuild
+      - name: Check the packaged QML modules have what they import
+        run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - name: Open the main window, with no QML warnings
         shell: pwsh
         run: ./scripts/ui-check.ps1
@@ -276,6 +278,8 @@ jobs:
       - name: Build and Package
         shell: pwsh
         run: ./scripts/package.ps1 -Arch arm64
+      - name: Check the packaged QML modules have what they import
+        run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nectarlink-windows-arm64
@@ -344,6 +348,10 @@ jobs:
           hdiutil attach dist/*.dmg -mountpoint "$MNT" -nobrowse -quiet
           "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop" --version
           ls "$MNT/NectarLink.app/Contents/Resources/"nectarlink_*.qm
+          test -s "$MNT/NectarLink.app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+          test -s "$MNT/NectarLink.app/Contents/Resources/LICENSE"
+          ls -l dist/*.dmg
+          du -sk "$MNT/NectarLink.app"
           codesign --verify --deep --strict "$MNT/NectarLink.app"
           test -x "$MNT/NectarLink.app/Contents/MacOS/nectarlink-agent"
           # The phone-as-webcam camera extension, for this runner's chip like the app.
@@ -436,6 +444,11 @@ jobs:
           sudo python3 "$smoke_dir/pam_session.py" "$smoke_dir/libpam_nectarlink_phone_unlock.so"
       - name: Video adapter fallback
         run: bash desktop/app/tests/linux_video_dispatch_test.sh
+      - name: Frame log numbers
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I desktop/app/cpp desktop/app/tests/frame_stats_test.cpp \
+            -o "$RUNNER_TEMP/frame_stats_test"
+          "$RUNNER_TEMP/frame_stats_test"
       # A check of which code builds, not of the architecture: x64 is enough.
       - name: Check without the optional Linux video backends
         if: matrix.arch == 'x64'
@@ -521,6 +534,28 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu
+      # The packages bundle only the Qt the app loads (qt-bundle.sh, which
+      # also checks the QML modules): each library and plugin they ship must
+      # find what it links in a clean system. Releases check the same (build.yml).
+      - name: Package the .deb and tarball
+        run: |
+          ./desktop/packaging/linux/build-deb.sh
+          ./desktop/packaging/linux/build-tarball.sh
+          ls -l dist
+          # Docker's Ubuntu leaves /usr/share/doc out, so the notices are checked here.
+          dpkg-deb -c dist/*.deb | grep -F ./usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
+          tar -tzf dist/*.tar.gz | grep -E '^Nectarlink-[^/]+/THIRD-PARTY-NOTICES.txt$'
+      - name: Check every library and plugin in them finds what it links
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/desktop/packaging/linux:/scripts:ro" ubuntu:24.04 bash -euc '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
+            nectarlink-desktop --version
+            du -sk /usr/lib/nectarlink /usr/share/nectarlink
+            bash /scripts/check-libraries.sh /usr/lib/nectarlink
+            mkdir /tarball && tar -xzf /dist/*.tar.gz -C /tarball
+            bash /scripts/check-libraries.sh /tarball/Nectarlink-*
+            test -s /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt'
 
   linux-install:
     name: Linux packages and install.sh
@@ -539,7 +574,8 @@ jobs:
       - name: Check the scripts
         run: |
           shellcheck -s sh desktop/packaging/linux/install.sh
-          shellcheck desktop/packaging/linux/build-rpm.sh desktop/packaging/linux/build-translations.sh desktop/packaging/linux/test-install.sh desktop/packaging/linux/build-cli-tarball.sh
+          shellcheck desktop/packaging/linux/build-rpm.sh desktop/packaging/linux/build-translations.sh desktop/packaging/linux/test-install.sh desktop/packaging/linux/build-cli-tarball.sh \
+            desktop/packaging/linux/qt-bundle.sh desktop/packaging/linux/write-notices.sh desktop/packaging/linux/check-libraries.sh
       - name: Install and remove each package with install.sh
         run: desktop/packaging/linux/test-install.sh
 

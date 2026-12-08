@@ -139,6 +139,7 @@ pub mod qobject {
         /// An update armed the one-time offer to try the one-page Settings.
         #[qproperty(bool, settings_layout_offer, cxx_name = "settingsLayoutOffer")]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
+        #[qproperty(QString, notification_media, cxx_name = "notificationMedia")]
         #[qproperty(bool, sync_dnd)]
         /// Wherever this PC types on the phone, Enter sends and Shift+Enter or
         /// Ctrl+Enter makes a new line.
@@ -602,6 +603,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "undoResetAllHomeLayouts"]
         fn undo_reset_all_home_layouts(self: Pin<&mut Preferences>) -> bool;
+        /// A switch's change didn't happen (the system refused it) and the
+        /// setting is back as it was: `key` names it (`startWithWindows`),
+        /// `reason` says why, for the switch to show as it goes back.
+        #[qsignal]
+        #[cxx_name = "switchFailed"]
+        fn switch_failed(self: Pin<&mut Preferences>, key: QString, reason: QString);
 
         #[qobject]
         #[qml_element]
@@ -726,6 +733,7 @@ pub struct PreferencesRust {
     settings_layout_offer: bool,
     settings_layout_offer_done: bool,
     sync_dnd: bool,
+    notification_media: QString,
     enter_sends: bool,
     right_click_long_press: bool,
     hide_mirror_toolbar: bool,
@@ -848,6 +856,9 @@ pub struct PreferencesRust {
     clear_photo_thumbnails_on_disconnect: bool,
     /// What the user chose (`start_with_windows` shows the default until then).
     start_choice: Option<bool>,
+    /// A value `start_with_windows` is put back to after the system refused
+    /// the change: shown and saved, not applied again.
+    start_put_back: Option<bool>,
     /// Custom recordings folder if chosen (`None` means default).
     custom_recordings_folder: Option<PathBuf>,
     /// The picked ring sound (`None` means the default sound).
@@ -933,6 +944,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::pc_mute::set_wanted(settings.mute_while_watched);
         crate::calls::set_call_media(&settings.call_media, settings.call_media_skip_quiet);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
+        self.as_mut().set_notification_media(QString::from(&settings.notification_media));
+        crate::media_interruptions::set_notification_media(&settings.notification_media);
         crate::notifications::set_sync_dnd(settings.sync_dnd);
         self.as_mut().set_enter_sends(settings.enter_sends);
         self.as_mut().set_right_click_long_press(settings.right_click_long_press);
@@ -1327,6 +1340,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().on_mirror_toolbar_outside_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_layout_changed(|p| p.save()).release();
         self.as_mut()
+            .on_notification_media_changed(|p| {
+                crate::media_interruptions::set_notification_media(&String::from(&p.notification_media));
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_sync_dnd_changed(|p| {
                 crate::notifications::set_sync_dnd(p.sync_dnd);
                 p.save();
@@ -1341,7 +1360,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_auto_update_changed(|p| {
                 crate::updater::set_auto(p.auto_update);
-                crate::updater::set_machine_auto(p.auto_update && p.install_updates, true);
+                set_machine_auto_in_background(p.auto_update && p.install_updates);
                 p.save();
             })
             .release();
@@ -1354,7 +1373,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_install_updates_changed(|p| {
                 crate::updater::set_auto_install(p.install_updates);
-                crate::updater::set_machine_auto(p.auto_update && p.install_updates, true);
+                set_machine_auto_in_background(p.auto_update && p.install_updates);
                 p.save();
             })
             .release();
@@ -1415,7 +1434,32 @@ impl cxx_qt::Initialize for qobject::Preferences {
             .on_start_with_windows_changed(|mut p| {
                 let on = p.start_with_windows;
                 p.as_mut().rust_mut().start_choice = Some(on);
-                crate::startup::apply(on);
+                if p.start_put_back == Some(on) {
+                    p.as_mut().rust_mut().start_put_back = None;
+                } else {
+                    // The sign-in entry is a registry or file write: off the
+                    // GUI thread, in order with the other switches.
+                    let qt = p.qt_thread();
+                    crate::switch_worker::run(move || {
+                        let Err(e) = crate::startup::apply(on) else { return };
+                        tracing::warn!(error = %e, "can't change starting at sign-in");
+                        let _ = qt.queue(move |mut p| {
+                            // Changed again since: that change decides.
+                            if p.start_with_windows != on {
+                                return;
+                            }
+                            p.as_mut().rust_mut().start_put_back = Some(!on);
+                            p.as_mut().set_start_with_windows(!on);
+                            p.as_mut().switch_failed(
+                                QString::from("startWithWindows"),
+                                QString::from(&tr!(
+                                    "Prefs",
+                                    "Couldn't change this. Your system didn't allow it."
+                                )),
+                            );
+                        });
+                    });
+                }
                 p.save();
             })
             .release();
@@ -1495,16 +1539,16 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut()
             .on_agent_access_enabled_changed(|p| {
                 let settings = p.current_settings();
-                let _ = settings.save(&core_host::host().data_dir);
-                crate::agents::sync_from_settings();
+                // Agents are held to it now; saving, and starting or stopping
+                // the server, follow off the GUI thread.
+                crate::agents::set_switches_now(&settings);
                 save_in_background(settings);
             })
             .release();
         self.as_mut()
             .on_agent_read_only_changed(|p| {
                 let settings = p.current_settings();
-                let _ = settings.save(&core_host::host().data_dir);
-                crate::agents::sync_from_settings();
+                crate::agents::set_switches_now(&settings);
                 save_in_background(settings);
             })
             .release();
@@ -1514,16 +1558,16 @@ impl cxx_qt::Initialize for qobject::Preferences {
                 p.as_mut()
                     .set_local_api_token_path(QString::from(&token_path.to_string_lossy().into_owned()));
                 let settings = p.current_settings();
-                let _ = settings.save(&core_host::host().data_dir);
-                crate::local_api::sync_from_settings();
+                // Off, or private data off, holds now; saving, the token file
+                // and starting the server follow off the GUI thread.
+                crate::local_api::set_switches_now(&settings);
                 save_in_background(settings);
             })
             .release();
         self.as_mut()
             .on_local_api_private_changed(|p| {
                 let settings = p.current_settings();
-                let _ = settings.save(&core_host::host().data_dir);
-                crate::local_api::sync_from_settings();
+                crate::local_api::set_switches_now(&settings);
                 save_in_background(settings);
             })
             .release();
@@ -1532,10 +1576,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
                 let token_path = crate::local_api::token_file_path();
                 p.as_mut()
                     .set_local_api_token_path(QString::from(&token_path.to_string_lossy().into_owned()));
-                let settings = p.current_settings();
-                let _ = settings.save(&core_host::host().data_dir);
-                crate::local_api::sync_from_settings();
-                save_in_background(settings);
+                save_in_background(p.current_settings());
             })
             .release();
         self.as_mut()
@@ -2517,6 +2558,9 @@ impl qobject::Preferences {
             settings_layout_offer: p.settings_layout_offer && !p.settings_layout_offer_done,
             settings_layout_offer_done: p.settings_layout_offer_done,
             sync_dnd: p.sync_dnd,
+            notification_media: crate::settings::normalize_notification_media(&String::from(
+                &p.notification_media,
+            )),
             enter_sends: p.enter_sends,
             right_click_long_press: p.right_click_long_press,
             hide_mirror_toolbar: p.hide_mirror_toolbar,
@@ -2664,6 +2708,14 @@ fn paired_rail_devices() -> Vec<String> {
     let paired: Vec<String> =
         core_host::host().hub.read(|s| s.devices.iter().map(|d| d.id.to_string()).collect());
     crate::settings::rail_devices_among(crate::settings::rail_devices(), &paired)
+}
+
+/// Tells the update task whether updates install by themselves: files under
+/// a shared folder, so off the GUI thread, in order with the other switches.
+/// A failure only means the task keeps its last answer (it's logged); the
+/// switch itself has taken effect in the app.
+fn set_machine_auto_in_background(on: bool) {
+    crate::switch_worker::run(move || crate::updater::set_machine_auto(on, true));
 }
 
 /// Saves off the UI thread (the write is flushed to disk, which can take a

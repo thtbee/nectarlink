@@ -17,6 +17,14 @@ Item {
         GlassRim { id: rim }
     }
 
+    // A rim its control hides (a text button, an unselected nav item).
+    Item {
+        y: 40
+        width: 80
+        height: 32
+        GlassRim { id: hiddenRim; visible: false }
+    }
+
     TestCase {
         name: "ThemeBackdrop"
 
@@ -79,6 +87,19 @@ Item {
             compare(rim.item.width, 80)
             Preferences.theme = "bloom"
             tryVerify(() => rim.item === null, 1000, "and drops it on leaving Glass")
+        }
+
+        // In Glass a rim builds the first time it shows, and is kept.
+        function test_a_hidden_glass_rim_builds_nothing_until_it_shows() {
+            Preferences.theme = "glass"
+            tryVerify(() => rim.item !== null, 1000)
+            compare(hiddenRim.item, null, "a hidden rim builds no shader")
+            hiddenRim.visible = true
+            tryVerify(() => hiddenRim.item !== null, 1000, "built once it shows")
+            hiddenRim.visible = false
+            verify(hiddenRim.item !== null, "and kept while hidden again")
+            Preferences.theme = "bloom"
+            tryVerify(() => hiddenRim.item === null, 1000, "dropped on leaving Glass")
         }
 
         // The switch's label ("Mica backdrop") only shows where it's true.

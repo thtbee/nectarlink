@@ -3,7 +3,9 @@ import QtQuick
 import app.nectarlink
 
 // A thin scrollbar along the right edge of `flick`, a sibling Flickable,
-// ListView or GridView in the same parent. It shows while the view moves or
+// ListView or GridView in the same parent. A view in a Column or a Layout,
+// which would place the rail as one of its rows, takes it inside instead:
+// `ScrollRail { flick: list; parent: list }`. It shows while the view moves or
 // the pointer is over its edge, and can be dragged, or clicked to jump there;
 // the wheel still scrolls the view underneath.
 Item {
@@ -20,11 +22,16 @@ Item {
 
     readonly property real ratio: flick ? Math.min(1, flick.visibleArea.heightRatio) : 1
     readonly property bool hot: area.containsMouse || area.pressed
-    readonly property bool shown: hot || (flick && flick.moving) || recently.running
+    readonly property bool shown: hot || (flick && flick.moving) || lingering
+    // On the view itself rather than beside it.
+    readonly property bool onView: flick !== null && parent === flick
+    // Shown for a moment after the view last moved, however it was moved.
+    property bool lingering: false
+    property real lastMove: 0
 
     z: 2
-    x: flick ? flick.x + flick.width - width - inset : 0
-    y: flick ? flick.y : 0
+    x: flick ? (onView ? 0 : flick.x) + flick.width - width - inset : 0
+    y: flick && !onView ? flick.y : 0
     width: 12
     height: flick ? flick.height : 0
     visible: flick !== null && flick.visible && ratio < 0.999
@@ -35,14 +42,33 @@ Item {
         enabled: rail.wheel
     }
 
+    // Started when the view starts moving and checked when it fires, rather
+    // than restarted on every frame of the motion.
     Timer {
-        id: recently
-        interval: 900
+        id: linger
+        readonly property int hold: 900
+        interval: hold
+        onTriggered: {
+            const left = hold - (Date.now() - rail.lastMove)
+            if (left > 16) {
+                interval = left
+                restart()
+            } else {
+                rail.lingering = false
+            }
+        }
     }
 
     Connections {
         target: rail.flick
-        function onContentYChanged() { recently.restart() }
+        function onContentYChanged() {
+            rail.lastMove = Date.now()
+            if (!rail.lingering) {
+                rail.lingering = true
+                linger.interval = linger.hold
+                linger.restart()
+            }
+        }
     }
 
     Rectangle {

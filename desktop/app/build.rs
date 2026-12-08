@@ -48,6 +48,7 @@ const QML: &[&str] = &[
     "qml/components/DeckBadge.qml",
     "qml/components/Divider.qml",
     "qml/components/GlassRim.qml",
+    "qml/components/PageHost.qml",
     "qml/components/DoctorSheet.qml",
     "qml/components/WhatsNewPanel.qml",
     "qml/components/HistoryItem.qml",
@@ -123,6 +124,7 @@ const QML: &[&str] = &[
     "qml/components/StatusDot.qml",
     "qml/components/Toast.qml",
     "qml/components/Toggle.qml",
+    "qml/components/MotionSpring.qml",
     "qml/components/TransferItem.qml",
     "qml/components/ValueSlider.qml",
     "qml/components/WheelScroll.qml",
@@ -137,6 +139,8 @@ const QML: &[&str] = &[
     "qml/components/SettingsLogic.qml",
     "qml/components/SettingsNav.qml",
     "qml/components/SettingsSection.qml",
+    "qml/components/SettingsBody.qml",
+    "qml/components/OnDemand.qml",
     "qml/components/StatusChip.qml",
     "qml/components/UnlockExtra.qml",
     "qml/pages/AppsPage.qml",
@@ -203,6 +207,25 @@ fn fonts_qrc() -> PathBuf {
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR")).join("fonts.qrc");
     write_if_changed(&out, qrc);
     out
+}
+
+/// Windows only: the Qt Quick Controls style, as `:/qtquickcontrols2.conf`.
+/// The app draws no Controls itself; only QtQuick.Dialogs' own dialog does,
+/// when Windows' file picker can't be used. Qt would pick FluentWinUI3 on
+/// Windows 11 and Windows on 10, which the package leaves out
+/// (scripts/package.ps1), so the dialog uses Basic, which it keeps.
+fn controls_conf_qrc() -> PathBuf {
+    let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
+    let conf = out.join("qtquickcontrols2.conf");
+    write_if_changed(&conf, "[Controls]\nStyle=Basic\n");
+    let path = conf.display().to_string().replace('\\', "/");
+    let qrc = format!(
+        "<RCC>\n  <qresource prefix=\"/\">\n    \
+         <file alias=\"qtquickcontrols2.conf\">{path}</file>\n  </qresource>\n</RCC>\n"
+    );
+    let qrc_path = out.join("controls.qrc");
+    write_if_changed(&qrc_path, qrc);
+    qrc_path
 }
 
 /// Icon sizes in the .exe: every size Explorer, the taskbar, Start and
@@ -639,6 +662,9 @@ fn main() {
     if matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("linux" | "macos")) {
         builder = builder.qt_module("Widgets");
     }
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        builder = builder.qrc(controls_conf_qrc());
+    }
     builder = builder.include_dir("cpp").include_dir(&out_dir);
     if let Some((ref inc_dir, _)) = layer_shell
         && inc_dir != Path::new("/usr/include")
@@ -753,6 +779,7 @@ fn main() {
     }
     println!("cargo:rerun-if-changed=cpp/app_helpers.h");
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
+    println!("cargo:rerun-if-changed=cpp/frame_stats.h");
     println!("cargo:rerun-if-changed=cpp/input_region.h");
     println!("cargo:rerun-if-changed=cpp/input_region.cpp");
     println!("cargo:rerun-if-changed=cpp/native_window.h");

@@ -4,7 +4,7 @@ set -euo pipefail
 
 version="${1:?Usage: build-cli-tarball.sh VERSION}"
 binary="target/release/nectarlink"
-archive="dist/Nectarlink-${version}-linux-aarch64-cli.tar.gz"
+archive="dist/Nectarlink-${version}-linux-aarch64-cli.tar.xz"
 
 if [[ "$(uname -m)" != aarch64 ]]; then
     echo "The Linux ARM64 CLI archive must be built on aarch64." >&2
@@ -27,8 +27,8 @@ install -Dm755 "$binary" "$stage/nectarlink"
 install -Dm644 LICENSES/GPL-3.0-or-later.txt "$stage/LICENSE-GPL-3.0-or-later.txt"
 
 mkdir -p dist
-tar -C "$stage" -czf "$archive" .
-tar -xzf "$archive" -C "$check"
+tar -C "$stage" -cf - . | xz -9 > "$archive"
+tar -xJf "$archive" -C "$check"
 test -x "$check/nectarlink"
 "$check/nectarlink" --version
 

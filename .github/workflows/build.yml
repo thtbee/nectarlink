@@ -92,6 +92,8 @@ jobs:
           CARGO_PROFILE_RELEASE_DEBUG: limited
           CARGO_PROFILE_RELEASE_STRIP: none
         run: ./scripts/package.ps1
+      - name: Check the packaged QML modules have what they import
+        run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - name: Keep the debug symbols
         shell: pwsh
         run: |
@@ -153,6 +155,8 @@ jobs:
           CARGO_PROFILE_RELEASE_DEBUG: limited
           CARGO_PROFILE_RELEASE_STRIP: none
         run: ./scripts/package.ps1 -Arch arm64
+      - name: Check the packaged QML modules have what they import
+        run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - name: Keep the debug symbols
         shell: pwsh
         run: |
@@ -256,26 +260,36 @@ jobs:
             grep -F "$adapter" /tmp/nectarlink-tar-files
             test -f "/tmp/squashfs-root/usr/bin/$adapter"
           done
+      - name: Check the license and notices in each package
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          for doc in LICENSE THIRD-PARTY-NOTICES.txt; do
+            grep -F "./usr/share/doc/nectarlink/$doc" /tmp/nectarlink-deb-files
+            grep -Fx "/usr/share/doc/nectarlink/$doc" /tmp/nectarlink-rpm-files
+            grep -E "^Nectarlink-[^/]+/$doc\$" /tmp/nectarlink-tar-files
+            (cd /tmp && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract "usr/share/doc/nectarlink/$doc" >/dev/null)
+            test -s "/tmp/squashfs-root/usr/share/doc/nectarlink/$doc"
+          done
+          ls -l dist
       - name: Check that each package starts
         # A package that doesn't start must not ship. The .deb goes into a
         # clean Ubuntu 24.04, the oldest system the build supports.
         run: |
-          docker run --rm -v "$PWD/dist:/dist:ro" ubuntu:24.04 bash -euc '
+          mkdir -p /tmp/appimage
+          (cd /tmp/appimage && APPIMAGE_EXTRACT_AND_RUN=1 "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract >/dev/null)
+          docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/desktop/packaging/linux:/scripts:ro" \
+            -v /tmp/appimage/squashfs-root:/appimage:ro ubuntu:24.04 bash -euc '
             apt-get update -qq
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
             nectarlink-desktop --version
-            # --version loads no platform plugin or QML module: check the
-            # bundled libraries, plugins and the QML modules the app imports
-            # (file dialogs need Qt.labs.folderlistmodel) find what they link.
-            cd /usr/lib/nectarlink
-            missing=$(for f in nectarlink-desktop lib/*.so.* plugins/*/*.so \
-                $(find qml/QtQml qml/QtQuick/Window qml/QtQuick/Shapes qml/QtQuick/Dialogs \
-                  qml/QtQuick/Effects qml/QtQuick/Layouts qml/QtQuick/Controls \
-                  qml/QtQuick/Templates qml/Qt/labs/folderlistmodel -name "*.so"); do
-              case "$f" in */platformthemes/*|*/libqeglfs*) continue ;; esac
-              LD_LIBRARY_PATH=/usr/lib/nectarlink/lib ldd "$f" | grep "not found" | sed "s|^|$f:|"
-            done | sort -u)
-            if [ -n "$missing" ]; then echo "$missing"; exit 1; fi'
+            # --version loads no platform plugin or QML module: check every
+            # library, plugin and QML plugin the packages ship (only what the
+            # app loads, qt-bundle.sh) finds what it links.
+            bash /scripts/check-libraries.sh /usr/lib/nectarlink
+            mkdir /tarball && tar -xzf /dist/*.tar.gz -C /tarball
+            bash /scripts/check-libraries.sh /tarball/Nectarlink-*
+            bash /scripts/check-libraries.sh /appimage/usr'
           docker run --rm -v "$PWD/dist:/dist:ro" fedora:40 bash -euc '
             dnf install -y -q --nogpgcheck /dist/*.rpm >/dev/null
             nectarlink-desktop --version'
@@ -336,6 +350,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
       - name: Set the version
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain
@@ -351,7 +367,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux-arm64-cli
-          path: dist/*-linux-aarch64-cli.tar.gz
+          path: dist/*-linux-aarch64-cli.tar.xz
 
   android:
     name: Android app (signed)
@@ -523,6 +539,8 @@ jobs:
           lipo -archs "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop"
           "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop" --version
           ls "$MNT/NectarLink.app/Contents/Resources/"nectarlink_*.qm
+          test -s "$MNT/NectarLink.app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+          test -s "$MNT/NectarLink.app/Contents/Resources/LICENSE"
           test -x "$MNT/NectarLink.app/Contents/MacOS/nectarlink-agent"
           # The camera extension, both architectures, signed.
           EXT="$MNT/NectarLink.app/Contents/Library/SystemExtensions/app.nectarlink.desktop.camera-extension.systemextension"

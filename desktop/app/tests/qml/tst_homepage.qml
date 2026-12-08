@@ -140,5 +140,32 @@ Item {
             verify(texts.indexOf("No phone paired yet") >= 0)
             compare(page.currentDeviceId, "")
         }
+
+        // The Try Hive card's sample comb keeps its own time and holds still
+        // a while after the card shows, so an idle Home stops redrawing.
+        function test_the_try_hive_sample_rests_on_an_idle_home() {
+            Preferences.hiveInviteDismissed = false
+            AppController.reduceMotion = false
+            try {
+                const page = make()
+                const comb = findChild(page, "hiveSampleComb")
+                const awake = findChild(page, "hiveSampleAwake")
+                verify(comb !== null && awake !== null)
+                tryVerify(() => comb.visible, 2000, "the invitation shows")
+                verify(comb.ownClock, "its own clock, not the app's")
+                verify(comb.animate)
+                verify(awake.running, "it plays when the card shows")
+                awake.interval = 50
+                awake.restart()
+                tryCompare(awake, "running", false)
+                verify(comb.paused, "then holds its frame")
+                const held = comb.time
+                wait(150)
+                compare(comb.time, held, "and nothing redraws it")
+            } finally {
+                AppController.reduceMotion = true
+                Preferences.hiveInviteDismissed = true
+            }
+        }
     }
 }

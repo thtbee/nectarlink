@@ -550,9 +550,16 @@ impl CallMedia {
 
     /// The saved value, or Pause (what calls did before #1090) for anything else.
     pub fn parse(value: &str) -> Self {
-        let value = value.trim();
-        Self::ALL.iter().copied().find(|m| m.key().eq_ignore_ascii_case(value)).unwrap_or(Self::Pause)
+        Self::parse_or(value, Self::Pause)
     }
+
+    pub fn parse_or(value: &str, fallback: Self) -> Self {
+        Self::ALL.iter().copied().find(|m| m.key().eq_ignore_ascii_case(value.trim())).unwrap_or(fallback)
+    }
+}
+
+pub fn normalize_notification_media(value: &str) -> String {
+    CallMedia::parse_or(value, CallMedia::Nothing).key().to_owned()
 }
 
 pub fn normalize_call_media(value: &str) -> String {
@@ -1595,6 +1602,8 @@ pub struct Settings {
     /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
     #[serde(alias = "sync_dnd")]
     pub sync_dnd: bool,
+    /// What PC media does briefly when a phone notification sounds (#1090).
+    pub notification_media: String,
     /// Wherever this PC types on the phone (mirroring and app windows, Type on
     /// phone, the phone beside it), Enter sends and Shift+Enter or Ctrl+Enter
     /// makes a new line.
@@ -2080,6 +2089,7 @@ impl Default for Settings {
             media_player_order: "auto".into(),
             media_player_custom_order: Vec::new(),
             sync_dnd: false,
+            notification_media: CallMedia::Nothing.key().to_owned(),
             enter_sends: false,
             right_click_long_press: false,
             hide_mirror_toolbar: false,
@@ -2249,6 +2259,7 @@ impl Settings {
             self.call_media = legacy.key().to_owned();
         }
         self.call_media = normalize_call_media(&self.call_media);
+        self.notification_media = normalize_notification_media(&self.notification_media);
         self.pause_media_on_call = CallMedia::parse(&self.call_media) == CallMedia::Pause;
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
@@ -2708,6 +2719,7 @@ mod tests {
             media_player_order: "custom".into(),
             media_player_custom_order: vec!["Spotify.exe".into(), "AIMP".into()],
             sync_dnd: true,
+            notification_media: "pause".into(),
             enter_sends: true,
             right_click_long_press: true,
             hide_mirror_toolbar: true,
@@ -3749,6 +3761,22 @@ mod tests {
         assert_eq!(reloaded.media_tray_double_click, "flyout");
         assert_eq!(reloaded.media_tray_middle_click, "next");
         assert_eq!(reloaded.media_tray_middle_double_click, "none");
+    }
+
+    #[test]
+    fn notification_media_defaults_to_nothing_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().notification_media, "nothing", "left alone unless chosen (#1090)");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "nothing", "files from before the setting");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "notificationMedia": "bogus" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "nothing", "a value from a newer build");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "notificationMedia": "LOWER" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "lower");
+
+        let pause = Settings { notification_media: "pause".into(), ..Settings::default() };
+        pause.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "pause");
     }
 
     #[test]
