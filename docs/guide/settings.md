@@ -98,6 +98,7 @@ Per paired device:
 | **Quiet while this PC is locked** | **On** | No pop-ups while the PC is locked; notifications still collect on Home. |
 | **Don't receive while this PC is locked** | **Off** | The phone sends nothing until you unlock, then Home shows what's still on the phone. |
 | **Notification sound** | **On** | Notifications play the system's notification sound when they pop up. Off, they pop up without one. Calls still ring. |
+| **Media during notification sounds** | **Nothing** | What media playing on this PC does while a notification makes a sound on your phone: **Pause** it, or **Lower the volume** to a quarter, and put it back a moment after the last sound. Silent notifications, ones Do Not Disturb holds back, a phone on vibrate or silent, and calls leave it alone. Needs Android 10 or later on the phone. |
 | **Don't receive while your phone is away** | Set on each phone | Read-only: what the phone is set to (**Set on <phone>: On** or **Off**). **Ask on phone** opens the setting on the phone. See [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc). |
 | **Keep pop-ups paused after a restart** | **Off** | **Pause pop-ups** on Home stays on until you resume them, even after a restart. |
 | **Badge counts** | **New since you looked** | What the badge on **Notifications** in the left rail counts: what came since you last opened **Notifications** or a notification, or **Everything on the phone** you can clear. |

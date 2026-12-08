@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// The main window's pages are kept alive while it's open: going back to a
+// page finds the same page, only the shown one is active, the switch
+// crossfades (opacity and a small rise, no scale), a page not built yet is
+// built a frame after the click while the old one stays on screen, and
+// Settings and Home can be built ahead in idle time.
+Item {
+    id: root
+    width: 640
+    height: 480
+
+    PageHost {
+        id: host
+        anchors.fill: parent
+        live: false
+        current: "home"
+        preloadDelay: 60000
+        sourceFor: key => Qt.resolvedUrl("pagehost/StubPage.qml")
+        property var loadedKeys: []
+        onPageLoaded: (key, item) => loadedKeys = loadedKeys.concat([key])
+    }
+
+    TestCase {
+        name: "PageHost"
+        when: windowShown
+
+        function init() {
+            AppController.reduceMotion = false
+            host.preload = []
+            host.preloadDelay = 60000
+            host.enterDuration = 200
+            host.exitDuration = 100
+            host.current = "home"
+            host.loadedKeys = []
+            host.live = true
+            tryVerify(() => host.currentItem !== null, 2000, "the first page is built")
+        }
+        function cleanup() {
+            host.live = false
+            AppController.reduceMotion = true
+        }
+
+        function slotOf(item) { return item.parent }
+        function settle(item) {
+            tryCompare(slotOf(item), "opacity", 1, 2000)
+            tryCompare(slotOf(item), "shift", 0, 2000)
+        }
+        function go(key) {
+            host.current = key
+            tryVerify(() => host.currentItem !== null && host.itemFor(key) === host.currentItem, 2000,
+                      key + " is shown")
+            return host.currentItem
+        }
+
+        function test_the_first_page_appears_as_it_is() {
+            const home = host.currentItem
+            verify(home.active)
+            verify(home.visible)
+            compare(slotOf(home).opacity, 1, "no fade on the window's first page")
+            compare(slotOf(home).shift, 0)
+            compare(host.loadedKeys, ["home"])
+        }
+
+        function test_going_back_finds_the_same_page() {
+            const home = host.currentItem
+            const settings = go("settings")
+            verify(settings !== home)
+            verify(!home.active, "the page left is no longer active")
+            verify(settings.active)
+            settle(settings)
+            const again = go("home")
+            verify(again === home, "the same page, not a new one")
+            verify(home.active)
+            verify(!settings.active)
+            compare(host.loadedKeys, ["home", "settings"], "each page is built once")
+            compare(home.activations, 1, "active again once")
+            compare(home.deactivations, 1)
+        }
+
+        function test_only_the_current_page_shows_once_settled() {
+            const home = host.currentItem
+            const settings = go("settings")
+            settle(settings)
+            tryVerify(() => !home.visible, 2000, "the old page hides once it has faded out")
+            verify(settings.visible)
+            go("home")
+            settle(home)
+            tryVerify(() => !settings.visible, 2000)
+            verify(home.visible)
+        }
+
+        function test_a_new_page_waits_a_frame_with_the_old_one_on_screen() {
+            const home = host.currentItem
+            host.current = "messages"
+            compare(host.itemFor("messages"), null, "not built in the click itself")
+            compare(host.currentItem, null)
+            verify(home.visible, "the old page stays on screen meanwhile")
+            verify(!home.active, "but it's no longer active")
+            tryVerify(() => host.itemFor("messages") !== null, 2000, "built after a frame")
+            verify(host.currentItem === host.itemFor("messages"))
+        }
+
+        function test_the_new_page_fades_in_and_rises_without_scaling() {
+            const home = host.currentItem
+            // Slowed down, so a busy test machine still sees it mid-way.
+            host.enterDuration = 1500
+            host.exitDuration = 750
+            host.current = "photos"
+            tryVerify(() => host.itemFor("photos") !== null, 2000)
+            const slot = slotOf(host.itemFor("photos"))
+            verify(slot.opacity < 1, "starts faded")
+            verify(slot.shift > 0 && slot.shift <= 8, "and a few pixels low")
+            compare(slot.scale, 1, "never scaled: text stays sharp")
+            verify(home.visible, "the old page crossfades out under it")
+            tryCompare(slot, "opacity", 1, 5000)
+            tryCompare(slot, "shift", 0, 5000)
+            tryVerify(() => !home.visible, 5000)
+        }
+
+        function test_reduced_motion_fades_without_moving() {
+            AppController.reduceMotion = true
+            host.current = "calls"
+            tryVerify(() => host.itemFor("calls") !== null, 2000)
+            const slot = slotOf(host.itemFor("calls"))
+            compare(slot.shift, 0, "no movement")
+            tryCompare(slot, "opacity", 1, 2000)
+        }
+
+        function test_switching_back_mid_fade_ends_on_the_right_page() {
+            const home = host.currentItem
+            const deck = go("deck")
+            settle(deck)
+            host.current = "home"
+            host.current = "deck"
+            host.current = "home"
+            settle(home)
+            verify(home.active && home.visible)
+            tryVerify(() => !deck.visible, 2000)
+            verify(!deck.active)
+            verify(host.currentItem === home)
+        }
+
+        function test_leaving_live_drops_every_page() {
+            go("settings")
+            compare(host.keptKeys().length, 2)
+            host.live = false
+            compare(host.keptKeys().length, 0)
+            compare(host.currentItem, null)
+            host.live = true
+            verify(host.currentItem !== null, "built at once: nothing to fade from")
+            compare(slotOf(host.currentItem).opacity, 1)
+        }
+
+        function test_preloads_build_inactive_and_hidden() {
+            host.preloadDelay = 20
+            host.preload = ["settings", "home"]
+            go("guide")
+            tryVerify(() => host.itemFor("settings") !== null, 3000, "Settings is built ahead")
+            const settings = host.itemFor("settings")
+            verify(!settings.builtActive, "built inactive, so it starts nothing")
+            verify(!settings.active)
+            verify(!settings.visible)
+            const shown = go("settings")
+            verify(shown === settings, "the visit uses the page built ahead")
+            verify(settings.active)
+            compare(host.loadedKeys.filter(k => k === "settings").length, 1)
+        }
+    }
+}

@@ -36,7 +36,10 @@
 
 Unicode true
 ManifestDPIAware true
-SetCompressor /SOLID zlib
+; LZMA makes setup about a third smaller than zlib. Unpacking takes a few
+; seconds longer and needs the 32 MB dictionary in memory.
+SetCompressor /SOLID lzma
+SetCompressorDictSize 32
 
 !include "x64.nsh"
 !include "LogicLib.nsh"
@@ -391,6 +394,9 @@ Section "Install"
     ; A clean copy: nothing left over from an older version.
     RMDir /r "$INSTDIR\qml"
     RMDir /r "$INSTDIR\platforms"
+    ; Qt plugins 0.1.6 and older shipped and newer versions don't.
+    RMDir /r "$INSTDIR\tls"
+    RMDir /r "$INSTDIR\networkinformation"
     !insertmacro MoveAsideCameraFiles
     StrCpy $AppDir "$INSTDIR"
   ${EndIf}

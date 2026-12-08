@@ -85,7 +85,8 @@ class AppWindows(
     private val windows = ConcurrentHashMap<Pair<String, UInt>, Window>()
 
     /** What each PC asks of the phone while its windows are open: (stay awake, screen off). */
-    private val power = ConcurrentHashMap<String, Pair<Boolean, Boolean>>()
+    private val power = HashMap<String, Pair<Boolean, Boolean>>()
+    private val powerLock = Any()
 
     init {
         instance = this
@@ -111,18 +112,20 @@ class AppWindows(
         // The phone stays as it is: the helper gives the window a display
         // that runs while the phone sleeps, or wakes the phone when it
         // can't (see AppDisplay.createDisplay).
-        // Straight off when it's meant to stay off, so it barely lights up.
-        if (options.screenOff) Elevated.setScreenOff(true)
-        val socket = Elevated.openApp(pkg, width, height, dpi, options.bitrate.toInt(), options.fps.toInt(), userId = userId) ?: run {
-            if (options.screenOff && windows.isEmpty()) Elevated.setScreenOff(false)
-            return false
-        }
+        val socket = Elevated.openApp(pkg, width, height, dpi, options.bitrate.toInt(), options.fps.toInt(), userId = userId)
+            ?: return false
         val window = Window(pc, options.session, socket, width, height, dpi, maxSize, pkg, userId)
         // Opened from a notification on the PC: its screen opens once the app is there.
         options.notificationKey?.let { window.notifications.trySend(it) }
-        power[pc] = options.stayAwake to options.screenOff
-        windows.put(pc to options.session, window)?.let(::close)
-        changed()
+        val previous = synchronized(powerLock) {
+            // Additional windows inherit the PC's live power setting.
+            power.putIfAbsent(pc, options.stayAwake to options.screenOff)
+            val replaced = windows.put(pc to options.session, window)
+            applyPower()
+            replaced
+        }
+        previous?.let(::close)
+        updateNotification()
         if (locked()) watchLockedStart(window)
         scope.launch(Dispatchers.IO) {
             val stream = runCatching { open(pc) }.getOrElse {
@@ -237,7 +240,12 @@ class AppWindows(
     private fun close(window: Window) {
         window.notifications.cancel()
         runCatching { window.socket.close() }
-        if (windows.remove(window.pc to window.session, window)) changed()
+        val removed = synchronized(powerLock) {
+            if (!windows.remove(window.pc to window.session, window)) return@synchronized false
+            applyPower()
+            true
+        }
+        if (removed) updateNotification()
     }
 
     fun closeAll() {
@@ -303,20 +311,27 @@ class AppWindows(
 
     /** The PC turned keeping the phone awake, or its screen off, on or off. */
     fun setPower(pc: String, stayAwake: Boolean, screenOff: Boolean) {
-        if (windows.values.none { it.pc == pc }) return
-        power[pc] = stayAwake to screenOff
-        applyPower()
+        synchronized(powerLock) {
+            if (pc !in power) return
+            power[pc] = stayAwake to screenOff
+            applyPower()
+        }
     }
 
     private fun applyPower() {
         val open = windows.values.map { it.pc }.toSet()
         power.keys.retainAll(open)
         val wants = power.values
-        StreamPower.set(context, StreamPower.APPS, open.isNotEmpty(), wants.any { it.first }, wants.any { it.second })
+        StreamPower.set(
+            context,
+            StreamPower.APPS,
+            streaming = open.isNotEmpty(),
+            stayAwake = wants.any { (awake, off) -> appWindowNeedsScreenWakeLock(Build.VERSION.SDK_INT, awake, off) },
+            screenOff = wants.any { it.second },
+        )
     }
 
-    private fun changed() {
-        applyPower()
+    private fun updateNotification() {
         val manager = NotificationManagerCompat.from(context)
         if (windows.isEmpty()) {
             manager.cancel(NOTIFICATION_ID)
@@ -450,28 +465,30 @@ class AppWindows(
 
                 // Owned unlocked Work / Clone profiles exposed via LauncherApps.
                 val coveredUsers = HashSet<Int>()
+                val unavailableUsers = HashSet<Int>()
+                val workProfiles = HashMap<Int, android.os.UserHandle>()
                 val launcherApps = context.getSystemService(android.content.pm.LauncherApps::class.java)
                 val userManager = context.getSystemService(android.os.UserManager::class.java)
-                for (profile in launcherApps?.profiles.orEmpty()) {
+                for (profile in runCatching { launcherApps?.profiles }.getOrNull().orEmpty()) {
                     if (profile == myUser) continue
                     val userId = userIdOf(profile)
                     val profileKind = allowedKinds[userId] ?: continue
                     if (InputServer.isExcludedProfileId(userId)) continue
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                        runCatching { userManager?.isQuietModeEnabled(profile) == true }.getOrDefault(false)
-                    ) {
-                        continue
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+                    val unavailable = runCatching {
+                        userManager != null &&
+                            (userManager.isQuietModeEnabled(profile) || !userManager.isUserUnlocked(profile))
+                    }.getOrDefault(false)
+                    val excludedType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
                         runCatching {
-                            val userType = launcherApps.getLauncherUserInfo(profile)?.userType.orEmpty()
+                            val userType = launcherApps?.getLauncherUserInfo(profile)?.userType.orEmpty()
                             InputServer.isExcludedProfileType(userType)
                         }.getOrDefault(false)
-                    ) {
+                    if (unavailable || excludedType) {
+                        unavailableUsers += userId
                         continue
                     }
-                    coveredUsers += userId
-                    val activities = runCatching { launcherApps.getActivityList(null, profile) }.getOrDefault(emptyList())
+                    if (profileKind == "work") workProfiles[userId] = profile else coveredUsers += userId
+                    val activities = runCatching { launcherApps?.getActivityList(null, profile) }.getOrNull().orEmpty()
                     for (info in activities) {
                         val pkg = info.applicationInfo?.packageName ?: continue
                         if (pkg == context.packageName || (userId to pkg) !in allowedKeys || !seen.add(pkg to userId)) continue
@@ -487,16 +504,22 @@ class AppWindows(
                     }
                 }
 
-                // OEM App Twin / Dual Apps (Xiaomi/HyperOS 999, Honor/Huawei 128+, Samsung 95, ColorOS 999)
-                // hidden from LauncherApps.profiles.
+                // LauncherApps can omit work entries as well as entire OEM clone profiles.
+                // Use the helper's list for those entries, unless Android reported the profile unavailable.
                 for (entry in secondaryEntries) {
                     val userId = entry.userId
-                    if (userId !in 1..MAX_APP_USER || userId in coveredUsers) continue
+                    if (userId !in 1..MAX_APP_USER || userId in coveredUsers || userId in unavailableUsers ||
+                        InputServer.isExcludedProfileId(userId)
+                    ) continue
                     val pkg = entry.pkg
                     if (pkg == context.packageName || !seen.add(pkg to userId)) continue
                     val base = mainByPkg[pkg]
                     val label = entry.label.ifEmpty { base?.first ?: loadFallbackLabel(manager, pkg) }
-                    val source = base?.second ?: IconSource(listOf(appIcon(manager, pkg, installed(manager, pkg)), generic))
+                    val fallback = base?.second?.candidates ?: listOf(appIcon(manager, pkg, installed(manager, pkg)), generic)
+                    val profile = workProfiles[userId]
+                    val source = IconSource(if (profile == null) fallback else fallback.map { (key, load) ->
+                        "${key}@${userId}|work" to { load()?.let { manager.getUserBadgedIcon(it, profile) } }
+                    })
                     add(Listed(pkg, label, source, userId = userId.toUInt(), profileKind = entry.profileKind))
                 }
             }

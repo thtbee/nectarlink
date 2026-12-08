@@ -5,6 +5,7 @@
 
 use crate::i18n::tr;
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
@@ -170,6 +171,16 @@ pub mod qobject {
         #[cxx_name = "pollCallAudioTest"]
         fn poll_call_audio_test(self: Pin<&mut PhoneCall>);
     }
+}
+
+/// Bumped by each microphone listing, so a slower, older one never lands
+/// over a newer one.
+static MIC_LISTING: AtomicU64 = AtomicU64::new(0);
+
+/// The microphones as QML reads them: `[{ id, name }]`.
+fn mics_json(devices: &[nectarlink_core::AudioOutputDevice]) -> String {
+    let list: Vec<_> = devices.iter().map(|d| serde_json::json!({ "id": d.id, "name": d.name })).collect();
+    serde_json::Value::from(list).to_string()
 }
 
 #[derive(Default)]
@@ -410,16 +421,31 @@ impl qobject::PhoneCall {
         self.send(CallCommand::Volume(up));
     }
 
-    pub fn refresh_call_mics(mut self: Pin<&mut Self>) {
-        let (devices, current) = crate::call_audio::mics();
-        let list: Vec<_> =
-            devices.iter().map(|d| serde_json::json!({ "id": d.id, "name": d.name })).collect();
-        self.as_mut().set_call_mics(QString::from(&serde_json::Value::from(list).to_string()));
-        self.as_mut().set_call_mic(QString::from(&current.unwrap_or_default()));
+    /// Lists the microphones on a worker: asking Windows (WASAPI) or macOS
+    /// for its endpoints can take tens of milliseconds, too long for the GUI
+    /// thread while Settings opens. The newest listing wins.
+    pub fn refresh_call_mics(self: Pin<&mut Self>) {
+        let generation = MIC_LISTING.fetch_add(1, Ordering::SeqCst) + 1;
+        let qt = self.qt_thread();
+        let spawned = std::thread::Builder::new().name("call-mics".into()).spawn(move || {
+            let (devices, current) = crate::call_audio::mics();
+            let list = mics_json(&devices);
+            let _ = qt.queue(move |mut object| {
+                if MIC_LISTING.load(Ordering::SeqCst) == generation {
+                    object.as_mut().set_call_mics(QString::from(&list));
+                    object.as_mut().set_call_mic(QString::from(&current.unwrap_or_default()));
+                }
+            });
+        });
+        if let Err(e) = spawned {
+            tracing::warn!(error = %e, "can't start listing the call microphones");
+        }
     }
 
-    pub fn choose_call_mic(self: Pin<&mut Self>, id: &QString) {
+    pub fn choose_call_mic(mut self: Pin<&mut Self>, id: &QString) {
         crate::call_audio::set_mic(String::from(id));
+        // Marked at once; the listing that follows confirms it.
+        self.as_mut().set_call_mic(id.clone());
         self.refresh_call_mics();
     }
 

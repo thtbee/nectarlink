@@ -191,6 +191,17 @@ pub fn sync_from_settings() {
     apply_settings(&data_dir, &settings);
 }
 
+/// Holds the API to `settings` at once: off, it stops answering; private
+/// data off, a phone's notifications, messages, calls and photos stop
+/// answering. Saving, the token file and starting the server follow off the
+/// GUI thread ([`sync_from_settings`] once saved).
+pub fn set_switches_now(settings: &Settings) {
+    set_private(settings.local_api_enabled && settings.local_api_private);
+    if !settings.local_api_enabled {
+        stop();
+    }
+}
+
 /// Initializes the localhost API server from `settings` on startup.
 pub fn init(settings: &Settings) {
     let data_dir = crate::core_host::host().data_dir.clone();

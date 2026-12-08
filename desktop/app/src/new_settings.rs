@@ -40,6 +40,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("ring-sound", "sound"),
     ("keep-popups-paused", "notifications"),
     ("badge-counts", "notifications"),
+    ("notification-media", "notifications"),
     ("received-folder", "files"),
     ("daily-count", "storage"),
     ("notification-history", "storage"),

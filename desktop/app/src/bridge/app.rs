@@ -237,10 +237,11 @@ pub mod qobject {
         /// (empty when unknown). QML divides by `Screen.devicePixelRatio`.
         #[qinvokable]
         fn work_area(self: &AppController) -> QMap_QString_QVariant;
-        /// What's under Nectar Island's pill at `(x, y, width, height)` in
-        /// physical pixels (#949): 0 nothing, 1 an app window, 2 a full-screen app.
+        /// Asks what's under Nectar Island's pill at `(x, y, width, height)` in
+        /// physical pixels (#949). The answer comes in `islandCoverFound`, worked
+        /// out off the UI thread.
         #[qinvokable]
-        fn island_cover(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> i32;
+        fn look_under_island(self: &AppController, x: i32, y: i32, width: i32, height: i32);
         /// Whether the pointer is inside `(x, y, width, height)`, in physical pixels.
         #[qinvokable]
         fn pointer_inside(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> bool;
@@ -425,6 +426,18 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "peerPermissions"]
         fn peer_permissions(self: &AppController, device: &QString) -> QString;
+        /// Settings' section chips (#293), all at once: for each section of
+        /// `rows`, JSON `{ section: [{ toggle, kinds, feature, pcFeature }] }`,
+        /// "need" when a switch that's on can't work on one of `devices`
+        /// (JSON `[{ id, role }]`) until it grants a permission or allows it,
+        /// "limited" when one works with a limit, or "" (section_status.rs).
+        #[qinvokable]
+        fn section_statuses(self: &AppController, devices: &QString, rows: &QString)
+        -> QMap_QString_QVariant;
+        /// How many Android permissions the phones and tablets among
+        /// `devices` (JSON `[{ id, role }]`) haven't allowed this PC.
+        #[qinvokable]
+        fn missing_permissions(self: &AppController, devices: &QString) -> i32;
         /// Asks a connected device to show where its user allows `what`
         /// (`"power"`, `"permission:<id>"` or `"allow:<toggle>"`).
         #[qinvokable]
@@ -661,9 +674,23 @@ pub mod qobject {
         #[qsignal]
         #[cxx_name = "phoneToggleFailed"]
         fn phone_toggle_failed(self: Pin<&mut AppController>, device: QString, id: QString);
+        /// One of this PC's switches for a device didn't change; `reason`
+        /// says why, for the switch to show as it goes back.
+        #[qsignal]
+        #[cxx_name = "deviceToggleFailed"]
+        fn device_toggle_failed(
+            self: Pin<&mut AppController>,
+            device: QString,
+            name: QString,
+            reason: QString,
+        );
         /// A short message with a context action chip (e.g. a received clip).
         #[qsignal]
         fn toast_with_action(self: Pin<&mut AppController>, message: QString, action_label: QString);
+        /// What's under Nectar Island's pill, answering `lookUnderIsland`: 0
+        /// nothing, 1 an app window, 2 a full-screen app.
+        #[qsignal]
+        fn island_cover_found(self: Pin<&mut AppController>, cover: i32);
         /// Show the main window (tray click, second launch).
         #[qsignal]
         fn activate_requested(self: Pin<&mut AppController>);
@@ -2810,9 +2837,9 @@ impl qobject::AppController {
 
     /// Unlock with phone turned on or off for `id`: the credential provider is
     /// registered with the first phone (one administrator prompt) and removed
-    /// with the last.
+    /// with the last. Reads the database: runs on the switches' thread.
     #[cfg(windows)]
-    fn unlock_toggled(self: Pin<&mut Self>, id: DeviceId, on: bool) {
+    fn unlock_toggled(qt: CxxQtThread<qobject::AppController>, id: DeviceId, on: bool) {
         use crate::platform::unlock;
         let Some(node) = core_host::node() else { return };
         let others_on = node.paired_devices().unwrap_or_default().iter().any(|d| {
@@ -2821,7 +2848,6 @@ impl qobject::AppController {
                     .device_toggles(d.id)
                     .is_ok_and(|t| t.iter().any(|(n, v)| *n == nectarlink_core::unlock::TOGGLE && *v))
         });
-        let qt = self.qt_thread();
         let device = QString::from(&id.to_string());
         let arg = match (on, unlock::is_registered()) {
             (true, false) => unlock::REGISTER_ARG,
@@ -2880,6 +2906,55 @@ impl qobject::AppController {
         QString::from(&peer_permissions_json(&p).to_string())
     }
 
+    pub fn section_statuses(&self, devices: &QString, rows: &QString) -> QMap<QMapPair_QString_QVariant> {
+        use crate::section_status;
+        use std::collections::HashMap;
+        let devices = section_status::parse_devices(&String::from(devices));
+        let rows = section_status::parse_rows(&String::from(rows));
+        let ids: HashMap<String, DeviceId> =
+            devices.iter().filter_map(|d| Some((d.id.clone(), d.id.parse::<DeviceId>().ok()?))).collect();
+        // The matrices copied out once, so the switches are read without the hub held.
+        let matrices: HashMap<DeviceId, _> = core_host::host()
+            .hub
+            .read(|s| ids.values().filter_map(|id| Some((*id, s.matrices.get(id)?.clone()))).collect());
+        let node = core_host::node();
+        let mut switches: HashMap<DeviceId, Vec<(&'static str, bool)>> = HashMap::new();
+        let mut map = QMap::<QMapPair_QString_QVariant>::default();
+        for (section, rows) in &rows {
+            let status = section_status::section_status(
+                rows,
+                &devices,
+                |device, feature| matrices.get(ids.get(device)?)?.state(feature),
+                |device, toggle| {
+                    let (Some(id), Some(node)) = (ids.get(device), node.as_ref()) else { return false };
+                    // As device_toggles lists them: unlock only where it can work.
+                    if toggle == nectarlink_core::unlock::TOGGLE && why_no_unlock(node, *id).is_some() {
+                        return false;
+                    }
+                    let list =
+                        switches.entry(*id).or_insert_with(|| node.device_toggles(*id).unwrap_or_default());
+                    list.iter().any(|(name, on)| *name == toggle && *on)
+                },
+            );
+            map.insert(QString::from(section.as_str()), QVariant::from(&QString::from(status.as_str())));
+        }
+        map
+    }
+
+    pub fn missing_permissions(&self, devices: &QString) -> i32 {
+        let Some(node) = core_host::node() else { return 0 };
+        let devices = crate::section_status::parse_devices(&String::from(devices));
+        let missing = crate::section_status::missing_permissions(&devices, |device| {
+            device
+                .parse::<DeviceId>()
+                .ok()
+                .and_then(|id| node.peer_permissions(id).ok())
+                .map(|p| p.permissions.iter().map(|(_, allowed)| *allowed).collect())
+                .unwrap_or_default()
+        });
+        i32::try_from(missing).unwrap_or(i32::MAX)
+    }
+
     pub fn ask_peer(&self, device: &QString, what: &QString) {
         let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
         let what = String::from(what);
@@ -2890,22 +2965,52 @@ impl qobject::AppController {
         });
     }
 
-    pub fn set_device_toggle(mut self: Pin<&mut Self>, device: &QString, name: &QString, on: bool) {
+    /// Returns at once: the switch has already moved. The database write and
+    /// what follows it run on the switches' thread, in order; the revision
+    /// moves when it's written, or `deviceToggleFailed` says why it wasn't.
+    pub fn set_device_toggle(self: Pin<&mut Self>, device: &QString, name: &QString, on: bool) {
         let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
         let name_str = String::from(name);
-        if let Err(e) = node.set_device_toggle(id, &name_str, on) {
-            show_message(describe(&e));
+        // Turned off, control and screen sharing stop now, not after the write.
+        if name_str == "remote_input" && !on {
+            #[cfg(target_os = "linux")]
+            crate::pc_mirror::release_screencast_pointer(&id);
+            crate::remote::stop_all();
         }
-        #[cfg(windows)]
-        if name_str == nectarlink_core::unlock::TOGGLE {
-            self.as_mut().unlock_toggled(id, on);
+        if name_str == "pc_mirror" && !on {
+            crate::pc_mirror::stop_for(&id);
         }
-        if name_str == "remote_input" {
-            if !on {
-                #[cfg(target_os = "linux")]
-                crate::pc_mirror::release_screencast_pointer(&id);
-                crate::remote::stop_all();
+        let qt = self.qt_thread();
+        crate::switch_worker::run(move || {
+            if let Err(e) = node.set_device_toggle(id, &name_str, on) {
+                let reason = describe(&e);
+                let _ = qt.queue(move |mut object| {
+                    object.as_mut().device_toggle_failed(
+                        QString::from(&id.to_string()),
+                        QString::from(&name_str),
+                        QString::from(&reason),
+                    );
+                    let revision = object.toggles_revision.wrapping_add(1);
+                    object.as_mut().set_toggles_revision(revision);
+                });
+                return;
             }
+            #[cfg(windows)]
+            if name_str == nectarlink_core::unlock::TOGGLE {
+                Self::unlock_toggled(qt.clone(), id, on);
+            }
+            if name_str == "storage" {
+                crate::storage::sync();
+            }
+            let _ = qt.queue(move |mut object| {
+                object.as_mut().device_toggle_written(id, &name_str, on);
+            });
+        });
+    }
+
+    /// The rest of a device's switch once it's written, on the GUI thread.
+    fn device_toggle_written(mut self: Pin<&mut Self>, id: DeviceId, name: &str, on: bool) {
+        if name == "remote_input" {
             core_host::host().hub.update(|s| {
                 if s.remote_prompt == Some(id) {
                     s.remote_prompt = None;
@@ -2916,10 +3021,7 @@ impl qobject::AppController {
             });
             core_host::refresh_capabilities();
         }
-        if name_str == "pc_mirror" {
-            if !on {
-                crate::pc_mirror::stop_for(&id);
-            }
+        if name == "pc_mirror" {
             core_host::host().hub.update(|s| {
                 if s.pc_mirror_prompt.as_ref().is_some_and(|(d, _)| *d == id) {
                     s.pc_mirror_prompt = None;
@@ -2930,14 +3032,11 @@ impl qobject::AppController {
             });
             core_host::refresh_capabilities();
         }
-        if name_str == "media" && !on && crate::pc_audio_stream::is_enabled() {
+        if name == "media" && !on && crate::pc_audio_stream::is_enabled() {
             let streaming_to = crate::pc_audio_stream::target();
             if streaming_to.is_none_or(|phone| phone == id) {
                 crate::deck::play_on_phone(None);
             }
-        }
-        if name_str == "storage" {
-            crate::storage::sync();
         }
         let revision = self.toggles_revision.wrapping_add(1);
         self.as_mut().set_toggles_revision(revision);
@@ -3711,8 +3810,11 @@ impl qobject::AppController {
         self.as_mut().set_guide_doc_open(false);
     }
 
-    pub fn island_cover(&self, x: i32, y: i32, width: i32, height: i32) -> i32 {
-        crate::platform::island_aware::cover((x, y, width, height))
+    pub fn look_under_island(&self, x: i32, y: i32, width: i32, height: i32) {
+        let qt = self.qt_thread();
+        crate::platform::island_aware::cover_in_background((x, y, width, height), move |cover| {
+            let _ = qt.queue(move |object| object.island_cover_found(cover));
+        });
     }
 
     pub fn pointer_inside(&self, x: i32, y: i32, width: i32, height: i32) -> bool {

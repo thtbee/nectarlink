@@ -22,8 +22,9 @@ Item {
         return out
     }
 
-    ScrollRail { flick: view }
+    ScrollRail { flick: view; wheel: false }
     WheelScroll { id: wheel; flick: view }
+    SignalSpy { id: wheelMoved; target: wheel; signalName: "moved" }
     ListView {
         id: view
         anchors.fill: parent
@@ -113,6 +114,26 @@ Item {
             view.contentY = wheel.clamp(-1e6)
             wait(30)
             verify(view.visibleArea.yPosition < 0.05, "at the oldest end of the list")
+        }
+
+        // The newest rows sit above the list's origin; the wheel still
+        // glides them rather than falling through to Qt's stepped scrolling.
+        function test_a_real_wheel_turn_glides_the_conversation() {
+            const savedReduceMotion = AppController.reduceMotion
+            AppController.reduceMotion = false
+            wheel.stop()
+            wheelMoved.clear()
+            const start = view.contentY
+            mouseWheel(view, view.width / 2, view.height / 2, 0, 120)
+            compare(wheelMoved.count, 1, "the wheel reached the smooth scroller")
+            verify(wheel.active, "and glides")
+            tryVerify(() => !wheel.active, 1500)
+            fuzzyCompare(view.contentY, start - wheel.notch, 1, "a notch toward older messages")
+            mouseWheel(view, view.width / 2, view.height / 2, 0, -120)
+            compare(wheelMoved.count, 2)
+            tryVerify(() => !wheel.active, 1500)
+            verify(view.atYEnd, "back at the newest")
+            AppController.reduceMotion = savedReduceMotion
         }
 
         function test_a_bubble_growing_at_the_newest_end_stays_at_the_bottom() {

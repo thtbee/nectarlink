@@ -641,7 +641,7 @@ impl Shared {
 /// pictures and conversation avatars included. A repost that alerts on the
 /// phone still goes, so the PC can alert too.
 fn unchanged_repost(before: &Notification, now: &Notification) -> bool {
-    now.silent && *before == Notification { silent: before.silent, ..now.clone() }
+    now.silent && *before == Notification { silent: before.silent, sounded: before.sounded, ..now.clone() }
 }
 
 /// Runs a conversation write on a blocking thread and gives back the thread it
@@ -859,6 +859,7 @@ mod tests {
             actions: Vec::new(),
             silent,
             ongoing: false,
+            sounded: false,
             icon: Some(vec![0x89, b'P', b'N', b'G']),
             image: None,
             live: None,

@@ -5,7 +5,13 @@ import app.nectarlink
 // One section of Settings (#813, #293). In the sidebar layout only the
 // picked section shows, under the page's own heading; on one page (and in
 // narrow windows) every section has a fold header and opens in place.
-// Folded sections keep their rows, so search still finds them.
+//
+// The section's rows are its one child (a SettingsBody when there are
+// several), built the first time they're wanted rather than with the page,
+// so opening Settings builds only the section on screen. A shown section is
+// built at once; with `prefetch` the others are built in the background, a
+// little each frame. load() builds them now, for search and links. Once
+// built they stay, folded or not, so search still finds them.
 Column {
     id: section
     // Read by the page's search and deep links.
@@ -24,9 +30,37 @@ Column {
     property string badgeText
     property string chipKind
     property string chipText
+    // Build the rows in the background, if they aren't yet.
+    property bool prefetch: false
     signal toggled()
-    default property alias content: body.data
+    default property Component body
     readonly property alias header: fold
+    // The rows, once built.
+    readonly property alias bodyItem: bodyLoader.item
+    readonly property bool loaded: bodyLoader.status === Loader.Ready
+
+    // Builds the rows now, if they aren't yet: a background build still
+    // under way finishes at once.
+    function load() {
+        build(true)
+    }
+
+    // Started from handlers, not bindings: a build in this frame runs
+    // inside the write, and a binding mustn't. Once started it's kept.
+    function build(now) {
+        if (now && bodyLoader.asynchronous)
+            bodyLoader.asynchronous = false
+        if (!bodyLoader.active)
+            bodyLoader.active = true
+    }
+    onShownChanged: if (shown) build(true)
+    onPrefetchChanged: if (prefetch) build(false)
+    Component.onCompleted: {
+        if (shown)
+            build(true)
+        else if (prefetch)
+            build(false)
+    }
 
     width: parent ? parent.width : 0
     visible: onePage || shown
@@ -69,11 +103,21 @@ Column {
         height: 10
     }
 
-    Column {
-        id: body
+    // Shown, or asked for through load(), it builds in this frame; in the
+    // background it builds between frames. Turning synchronous part way
+    // through a background build finishes that build at once.
+    Loader {
+        id: bodyLoader
         visible: section.shown
         width: parent.width
-        spacing: Theme.gutter
-        bottomPadding: section.onePage ? 18 : 0
+        active: false
+        asynchronous: true
+        sourceComponent: section.body
+    }
+
+    Item {
+        visible: section.onePage && section.shown
+        width: 1
+        height: 18
     }
 }

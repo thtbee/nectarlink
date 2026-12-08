@@ -63,6 +63,8 @@ Item {
 
         function init() {
             DeviceList.clear()
+            AppController.holdDeviceToggles = false
+            AppController.heldDeviceToggles = []
             AppController.asks = []
             logic.asked = ({})
             AppController.deviceTogglesFor = { p1: [{ name: "storage", on: false }, { name: "files", on: true }] }
@@ -151,6 +153,78 @@ Item {
             tryCompare(storageToggle(), "enabled", true)
             mouseClick(storageToggle())
             compare(AppController.deviceToggles("p1")[0].on, false)
+        }
+
+        // Allowed, so its switch works: storage, off.
+        function allowStorage() {
+            AppController.featureStates = {
+                "p1:files.storage": { state: "available" },
+                "p1:files.send": { state: "available" }
+            }
+            AppController.capsRevision++
+            tryCompare(storageToggle(), "enabled", true)
+        }
+
+        function test_flipping_a_switch_keeps_every_row_and_the_focus() {
+            allowStorage()
+            const toggle = storageToggle()
+            const row = storageRow()
+            const files = findChild(cards, "toggle:files")
+            toggle.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            compare(AppController.deviceToggles("p1")[0].on, true)
+            // The write bumps the revision, then the capability matrix moves.
+            AppController.capsRevision++
+            waitForRendering(cards)
+            compare(storageToggle(), toggle, "the same switch, not a new one in its place")
+            compare(storageRow(), row)
+            compare(findChild(cards, "toggle:files"), files, "and its neighbours")
+            verify(toggle.checked)
+            verify(toggle.activeFocus, "the keyboard focus stays on it")
+        }
+
+        function test_a_phone_coming_near_or_going_keeps_the_switches() {
+            allowStorage()
+            const toggle = storageToggle()
+            DeviceList.setProperty(0, "proximity", "near")
+            DeviceList.setProperty(0, "online", false)
+            tryVerify(() => logic.devices.length === 1 && !logic.devices[0].online)
+            waitForRendering(cards)
+            compare(storageToggle(), toggle, "the card wasn't made again")
+            DeviceList.setProperty(0, "name", "Pixel 10")
+            tryVerify(() => logic.devices[0].name === "Pixel 10")
+            waitForRendering(cards)
+            compare(storageToggle(), toggle)
+            compare(storageToggle().label, "Show the phone in File Explorer")
+        }
+
+        function test_a_slow_write_holds_the_switch_until_it_lands() {
+            allowStorage()
+            AppController.holdDeviceToggles = true
+            const toggle = storageToggle()
+            mouseClick(toggle)
+            compare(AppController.heldDeviceToggles.length, 1)
+            verify(toggle.shownOn, "it moved on the click")
+            verify(!toggle.checked)
+            verify(toggle.pending)
+            AppController.finishDeviceToggles()
+            tryVerify(() => toggle.checked && !toggle.pending)
+            verify(toggle.shownOn)
+            compare(storageToggle(), toggle)
+        }
+
+        function test_a_failed_write_eases_back_and_says_why() {
+            allowStorage()
+            AppController.holdDeviceToggles = true
+            const toggle = storageToggle()
+            mouseClick(toggle)
+            verify(toggle.shownOn)
+            AppController.failDeviceToggle("Couldn't save the change")
+            verify(!toggle.shownOn)
+            verify(!toggle.pending)
+            compare(toggle.failure, "Couldn't save the change")
+            // Only this switch: its neighbour on the card says nothing.
+            compare(findChild(cards, "toggle:files").failure, "")
         }
 
         function test_a_missing_permission_names_it_and_asks_for_it() {

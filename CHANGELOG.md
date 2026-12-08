@@ -286,6 +286,15 @@ change things that need a step from you, and its notes say so.
   rings that Do Not Disturb or a ringer on vibrate or silent keeps quiet on the phone, until you
   answer it. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1090](https://github.com/thtbee/nectarlink/issues/1090)).
+- **Pause or quiet PC media while a phone notification sounds.** **Media during notification
+  sounds** in **Settings › Notifications** pauses the media playing on this PC, or turns its volume
+  down to a quarter, while a notification makes a sound on your phone, and puts it back a moment
+  after the last one. It's **Nothing** by default. Notifications that arrive silently, that Do Not
+  Disturb holds back or that come while the phone is on vibrate or silent leave the media alone,
+  and so do they during a call. The phone needs Android 10 or later and this version of NectarLink.
+  Thanks to [@aihehye](https://github.com/aihehye), and to [@jed84](https://github.com/jed84) for
+  asking ([#1234](https://github.com/thtbee/nectarlink/pull/1234),
+  [#1090](https://github.com/thtbee/nectarlink/issues/1090)).
 - **Previous track from the media tray icon, and your own clicks on it.** A middle double-click
   on the media tray icon goes back a track, so a middle-click waits a moment before it skips
   ahead. In **Settings › General**, each click on the media icon can do something else, from the
@@ -668,8 +677,80 @@ change things that need a step from you, and its notes say so.
   [@yiriyangguang](https://github.com/yiriyangguang) for asking
   ([#1104](https://github.com/thtbee/nectarlink/issues/1104)).
 
+### Changed
+
+- **Smaller downloads.** The PC downloads are packed tighter, with the same files inside: the
+  Windows installers, the Mac disk image and the .rpm are about a third smaller, and the .deb and
+  tarball a little smaller. Windows setup takes a few seconds longer to unpack. The
+  Linux ARM64 CLI is now `Nectarlink-<version>-linux-aarch64-cli.tar.xz`: unpack it with
+  `tar -xf`.
+
 ### Fixed
 
+- **The phone app no longer crashes drawing the air mouse pad when it's very small.** In split screen or on the first layout, its aim dot was kept in an empty range, which threw. Thanks to whoever sent the report ([#1244](https://github.com/thtbee/nectarlink/issues/1244)).
+- **Elevated through Shizuku keeps running when Android closes the phone app in the background.**
+  Shizuku ended the helper along with NectarLink, and the app Android started again couldn't start
+  it until it was opened, since Shizuku only reaches an app that comes to the front. Shizuku now
+  keeps the helper running and the app picks it back up by itself. Turning Elevated off still
+  stops it, and an update replaces it. Thanks to whoever sent the report
+  ([#1246](https://github.com/thtbee/nectarlink/issues/1246)).
+- **Work profile apps show and open more reliably.** The PC's Apps list includes the work
+  profile's apps on older Android releases too, and the ones Android's own list leaves out, while
+  the profile is on and unlocked. A work profile paused or locked since the list loaded no longer
+  opens its apps, and a work app opens by its own profile's launcher. Thanks to
+  [@sirok1](https://github.com/sirok1) for asking, and to [@aihehye](https://github.com/aihehye)
+  for the fix ([#1096](https://github.com/thtbee/nectarlink/issues/1096)).
+- **The Linux and Mac downloads carry their licenses.** The .deb, .rpm, AppImage, tarball and Mac
+  app now include NectarLink's license and the notices for everything they bundle (Qt, ICU, the
+  Rust libraries, fonts and icons), as the Windows app always has.
+- **Qt's own file picker opens on Windows 11.** When Windows' file picker can't be used, the app
+  draws Qt's instead, and on Windows 11 that one couldn't load: its look needed files the
+  installer leaves out. It now uses one the app ships.
+- **Smaller desktop installs.** The Windows, Linux and Mac apps leave out the parts of Qt they
+  never load: unused looks for Qt's controls, Qt's developer tools and their type files, and the
+  plugins for Qt's own networking, which the app doesn't use. The Windows app also leaves out the
+  Microsoft runtime libraries nothing loads, and the notices print a license text several
+  libraries share once, instead of once for each.
+
+- **Keep phone screen off works for app windows on Android 14 and later.** Opening an app from
+  the PC's Apps list turns the phone's screen off when the setting is on, and the app window's
+  toolbar can turn it off or back on. Keep phone awake isn't in those windows, since their apps
+  keep running while the phone sleeps. Thanks to whoever sent the report, and to
+  [@aihehye](https://github.com/aihehye) for the fix
+  ([#1161](https://github.com/thtbee/nectarlink/issues/1161)).
+
+- **The phone keeps its Wi-Fi awake while files move.** A file sent to the phone over Wi-Fi could
+  crawl at 1 to 4 MB/s, with round trips of 100 to 300 ms, the sign of a phone's Wi-Fi in power
+  save. The phone now keeps Wi-Fi out of power save, and itself awake,
+  for as long as a file moves to or from a PC or a LocalSend device, and lets go when the last one
+  ends. A transfer over a USB cable, Bluetooth or mobile data doesn't change anything. Android 14
+  and later allow this only while NectarLink is open on the phone's screen, so a big file goes
+  fastest with the app open.
+- **Switching pages on the PC is quicker and smoother.** A page you've opened stays ready while
+  the window is open, so going back to it is instant and it keeps your place. The switch fades
+  from one page to the next instead of popping in, and Settings and Home get ready in the
+  background once the window is open. Closing the window to the tray still lets them go, so
+  NectarLink uses no more memory in the tray.
+- **Settings opens without a pause.** Opening it built all 22 sections, and every sheet in them,
+  before it showed anything. It now builds the section you open and fills in the others in the
+  background, a little each frame. Search and links to a setting still find everything, and each
+  sheet is built the first time it opens.
+- **Smoother wheel and touchpad scrolling on the PC.** A notch of the mouse wheel now scrolls as
+  far as Windows' **Lines to scroll at a time** setting says (three lines by default, about what a
+  browser scrolls), settles sooner, and glides on whole pixels so text stays sharp as it moves. A
+  fast spin no longer races far past where you stopped, and a glide that reaches the end of a list
+  finishes smoothly instead of snapping there. A precision touchpad moves the view once a frame, so
+  it no longer stutters. The wheel now glides all of a Messages conversation and a Chat, where parts
+  of them scrolled in steps. Contacts in Calls, archived conversations, the clipboard history, the
+  features guide, the setup walkthrough, the apps sheet and the Wi-Fi network and log sheets in
+  Settings get a scrollbar and the same scrolling.
+- **Switches on the PC move the moment you click them.** A switch now slides over on the click,
+  a key or a drag, and stays there while the change is saved or the phone answers, instead of
+  waiting and then jumping. A device's switches in Settings no longer flash or lose the keyboard
+  focus as they change, and neither do the folder sync, automation and relay switches. If a change
+  doesn't go through, the switch slides back and says why. With reduced motion on, it moves at once
+  and only its color fades. Home's phone toggles fade between on and off too, and a click anywhere
+  on an Island trigger chip turns it on or off once.
 - **The app shows only replies from the NectarLink team and from people who sent reports.** A
   report's conversation in the app, and its notification, also showed comments anyone on GitHub left
   on the issue. Someone used that to post a harmful command on reports. Other people's comments now
@@ -1636,6 +1717,12 @@ change things that need a step from you, and its notes say so.
   virtual camera no longer redraws its card 30 times a second, the device and transfer lists
   update only what changed, and sending many files or receiving a phone's conversations takes
   fewer steps.
+- **The PC app draws less while music plays or nothing moves.** The Nectar Island's equalizer
+  moves 30 times a second instead of at the screen's rate, the Island no longer repaints on its own
+  while the main window is drawing, and its check for what's under it no longer holds up the
+  window. The Try Hive card's comb holds still after 10 seconds without the pointer moving, a webcam
+  preview scrolled out of sight stops taking pictures, and a phone app window no longer blurs every
+  frame for a resize that isn't happening.
 
 ## 0.1.6 (2026-12-02)
 

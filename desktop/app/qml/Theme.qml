@@ -50,16 +50,12 @@ QtObject {
     // twice as often. The main window runs it while it's in front.
     property real combTime: 0
     property bool combClockRunning: false
-    // A comb is on screen outside Hive (the invitation to try it).
-    property bool combPreviewShown: false
     property double _combSince: 0
     property real _combBase: 0
     readonly property Timer _combClock: Timer {
         interval: theme.comb.frameMs
         repeat: true
-        running: theme.combClockRunning
-                 && (theme.combMotion || (theme.combPreviewShown && !theme.reduceMotion && !AppController.powerSaver
-                     && !theme.softwareRendering))
+        running: theme.combClockRunning && theme.combMotion
         onRunningChanged: {
             if (running)
                 theme._combSince = Date.now()
@@ -326,10 +322,12 @@ QtObject {
         ? firstFont(["Segoe UI Variable Text", "Segoe UI"], Preferences.systemFont || "")
         : (Preferences.systemFont || "")
     // The picked family, or "" for the theme's: also when the picked one
-    // isn't installed any more.
+    // isn't installed any more. The list read at start answers almost
+    // always; a font added since is looked up again.
     readonly property string pickedFont: fontChoice === "" ? ""
         : (fontChoice === "system" ? systemFont
-            : (Qt.fontFamilies().indexOf(fontChoice) >= 0 ? fontChoice : ""))
+            : (_fontFamilies.indexOf(fontChoice) >= 0 || Qt.fontFamilies().indexOf(fontChoice) >= 0
+                ? fontChoice : ""))
     // A picked font replaces the theme's everywhere, Graphite's serif
     // headings and mono labels included; only codes keep the mono.
     readonly property bool fontPicked: pickedFont !== ""
