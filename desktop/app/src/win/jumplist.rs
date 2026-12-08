@@ -2,6 +2,8 @@
 //! Windows Taskbar Jump List: quick user tasks when right-clicking the
 //! NectarLink icon on the taskbar or Start menu (`ICustomDestinationList`).
 
+#![allow(unsafe_code)]
+
 use std::path::Path;
 
 use windows::{
@@ -78,7 +80,7 @@ fn try_register(exe: &Path, custom_data_dir: Option<&Path>) -> windows::core::Re
         unsafe {
             let dest_list: ICustomDestinationList =
                 CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER)?;
-            dest_list.SetAppID(&HSTRING::from(crate::win::toast::AUMID))?;
+            dest_list.SetAppID(&HSTRING::from(crate::platform::toast::AUMID))?;
             let mut min_slots = 0u32;
             let _removed: IObjectArray = dest_list.BeginList(&mut min_slots)?;
 
@@ -116,7 +118,7 @@ pub fn unregister() {
             if let Ok(dest_list) =
                 CoCreateInstance::<_, ICustomDestinationList>(&DestinationList, None, CLSCTX_INPROC_SERVER)
             {
-                let _ = dest_list.DeleteList(&HSTRING::from(crate::win::toast::AUMID));
+                let _ = dest_list.DeleteList(&HSTRING::from(crate::platform::toast::AUMID));
             }
         }
     });

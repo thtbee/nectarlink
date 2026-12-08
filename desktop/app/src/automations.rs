@@ -10,7 +10,7 @@ use std::{
 use nectarlink_core::{DeviceId, NodeEvent};
 use serde::{Deserialize, Serialize};
 
-use crate::{deck, link_change::LinkChange, settings, win};
+use crate::{deck, link_change::LinkChange, platform, settings};
 
 /// Supported automation trigger identifiers.
 pub const TRIGGER_PHONE_CONNECTED: &str = "phone_connected";
@@ -104,7 +104,7 @@ pub fn sync_watch() {
     let calibrating = *CALIBRATING.lock().unwrap_or_else(|e| e.into_inner());
     crate::core_host::spawn(async move {
         node.set_proximity_watch(walk_away, calibrating).await;
-        crate::win::ble_beacon::wake();
+        crate::platform::ble_beacon::wake();
     });
 }
 
@@ -118,7 +118,9 @@ fn on_phone_walked(away: bool) {
     for rule in matching_rules(&rules, trigger) {
         let active = rule.action_kind == ACTION_LOCK_PC
             && *user_active.get_or_insert_with(|| {
-                win::input::is_user_active_within_ms(nectarlink_core::proximity::tuning::LOCK_INPUT_GUARD_MS)
+                platform::input::is_user_active_within_ms(
+                    nectarlink_core::proximity::tuning::LOCK_INPUT_GUARD_MS,
+                )
             });
         if may_run_on_move(rule, active) {
             execute_rule(rule);
@@ -130,14 +132,14 @@ fn on_phone_walked(away: bool) {
 
 fn execute_rule(rule: &AutomationRule) {
     let res = match rule.action_kind.as_str() {
-        ACTION_MUTE_PC => win::audio::set_speaker_mute(true),
-        ACTION_UNMUTE_PC => win::audio::set_speaker_mute(false),
+        ACTION_MUTE_PC => platform::audio::set_speaker_mute(true),
+        ACTION_UNMUTE_PC => platform::audio::set_speaker_mute(false),
         ACTION_PAUSE_PC_MEDIA => {
-            win::media_sessions::pause_for_call();
+            crate::media_interruptions::pause_for_automation();
             Ok(())
         }
-        ACTION_LOCK_PC => win::shell::lock(),
-        ACTION_RUN_COMMAND => win::shell::run_command(&rule.action_arg),
+        ACTION_LOCK_PC => platform::shell::lock(),
+        ACTION_RUN_COMMAND => platform::shell::run_command(&rule.action_arg),
         ACTION_DECK_TILE => deck::execute_tile(&rule.action_arg),
         other => Err(format!("unknown automation action_kind: {other}")),
     };

@@ -24,11 +24,11 @@ use crate::{
     bridge::app::{describe, request_activation},
     core_host,
     launch::Request,
-    state::{Changes, CoreStatus},
-    win::{
+    platform::{
         shortcut::{self, Shortcut},
         toast::{self, Progress, Toast},
     },
+    state::{Changes, CoreStatus},
 };
 
 /// The command-line option the shortcuts pass.
@@ -109,7 +109,7 @@ fn sync() {
                 return;
             }
             #[cfg(windows)]
-            if let Err(e) = crate::win::send_menu::write(&desired) {
+            if let Err(e) = crate::platform::send_menu::write(&desired) {
                 tracing::warn!(error = %e, "can't update Explorer's Send with NectarLink entry");
             }
             match reconcile(&dir, &desired, &exe) {
@@ -130,7 +130,7 @@ fn sync() {
 /// Removes this app's shortcuts (when uninstalling).
 pub fn remove_all() -> io::Result<()> {
     #[cfg(windows)]
-    if let Err(e) = crate::win::send_menu::clear() {
+    if let Err(e) = crate::platform::send_menu::clear() {
         tracing::warn!(error = %e, "can't remove Explorer's Send with NectarLink entry");
     }
     let res = match (shortcut::send_to_dir(), std::env::current_exe()) {

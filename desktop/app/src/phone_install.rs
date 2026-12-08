@@ -32,7 +32,7 @@ use std::{
 
 use sha2::{Digest, Sha256};
 
-use crate::{core_host, state::Changes, version, win::http};
+use crate::{core_host, platform::http, state::Changes, version};
 
 /// The phone app's package.
 pub const PACKAGE: &str = "app.nectarlink";
@@ -848,7 +848,7 @@ pub fn is_outdated(installed: &str, latest: &str) -> bool {
 
 #[cfg(windows)]
 fn driver_missing() -> bool {
-    crate::win::usb_driver::android_without_driver()
+    crate::platform::usb_driver::android_without_driver()
 }
 
 #[cfg(not(windows))]

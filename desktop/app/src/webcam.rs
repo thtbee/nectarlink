@@ -26,12 +26,12 @@ use nectarlink_vcam::{LOCAL_MAPPING_NAME, SharedFrameMapping, render_placeholder
 use crate::{
     bridge::{app::describe, native::ffi},
     core_host,
-    settings::Settings,
-    state::Changes,
-    win::{
+    platform::{
         h264::{Decoder, to_bgrx},
         vcam::{self, VirtualCameraHandle},
     },
+    settings::Settings,
+    state::Changes,
 };
 
 /// Stream key used by `VideoView` in `SettingsPage.qml`.
@@ -199,6 +199,8 @@ pub fn init(settings: &Settings) {
     let h = normalize_height(settings.webcam_height);
     HEIGHT.store(h, Ordering::Relaxed);
     let preferred = settings.webcam_phone.as_deref().and_then(|s| s.parse().ok());
+    #[cfg(target_os = "macos")]
+    vcam::set_status_hook(|| core_host::host().hub.changed(Changes::WEBCAM));
     let registered = vcam::is_registered();
     let vcam_handle = if registered {
         match VirtualCameraHandle::start() {
@@ -233,10 +235,7 @@ pub fn shutdown() {
 }
 
 fn save_settings(update: impl FnOnce(&mut Settings)) {
-    let dir = &core_host::host().data_dir;
-    let mut s = Settings::load(dir);
-    update(&mut s);
-    if let Err(e) = s.save(dir) {
+    if let Err(e) = Settings::update(&core_host::host().data_dir, update) {
         tracing::warn!(error = %e, "can't save webcam settings");
     }
 }
@@ -390,11 +389,60 @@ pub fn addon_needs_program_files() -> bool {
     }
 }
 
+/// Whether the add-on can't be set up because macOS only installs the camera
+/// extension from an app signed with an Apple Developer ID, and this copy isn't.
+pub fn addon_needs_signed_app() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        !vcam::can_install()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
+/// Whether macOS is waiting for the user to allow the virtual camera in System Settings.
+pub fn addon_needs_approval() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        vcam::awaiting_approval()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
+/// Opens the System Settings page where macOS asks to allow the virtual camera.
+pub fn open_approval_settings() {
+    #[cfg(target_os = "macos")]
+    vcam::open_approval_settings();
+}
+
+/// What the virtual camera set-up is waiting for or why it failed (macOS: the
+/// approval prompt, a missing entitlement); empty when there is nothing to say.
+pub fn addon_status() -> String {
+    #[cfg(target_os = "macos")]
+    {
+        vcam::setup_status()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        String::new()
+    }
+}
+
 /// Launches the elevated helper (`--register-vcam`) when the user clicks "Set up".
 pub fn setup_addon() {
     if addon_needs_program_files() {
         // The helper would refuse it: don't ask for administrator rights for nothing.
         tracing::warn!("virtual camera: NectarLink isn't installed in Program Files; not asking");
+        return;
+    }
+    if addon_needs_signed_app() {
+        // macOS would refuse the request: Settings already says what it needs.
+        tracing::warn!("virtual camera: this build isn't signed to install the camera extension; not asking");
         return;
     }
     let already_busy = state(|s| {
@@ -408,8 +456,8 @@ pub fn setup_addon() {
         return;
     }
     core_host::host().hub.changed(Changes::WEBCAM);
-    vcam::run_elevated(vcam::REGISTER_ARG, |_ok| {
-        let registered = vcam::is_registered();
+    vcam::run_elevated(vcam::REGISTER_ARG, |ok| {
+        let registered = settle_registration(ok, true);
         let handle = if registered {
             VirtualCameraHandle::start()
                 .inspect_err(|e| tracing::warn!(error = %e, "can't start virtual camera session"))
@@ -425,6 +473,8 @@ pub fn setup_addon() {
             }
         });
         core_host::host().hub.changed(Changes::WEBCAM);
+        // `addon.vcam` is in the capabilities only while it's registered: tell the phones.
+        core_host::refresh_capabilities();
     });
 }
 
@@ -442,14 +492,29 @@ pub fn remove_addon() {
         return;
     }
     core_host::host().hub.changed(Changes::WEBCAM);
-    vcam::run_elevated(vcam::UNREGISTER_ARG, |_ok| {
-        let registered = vcam::is_registered();
+    vcam::run_elevated(vcam::UNREGISTER_ARG, |ok| {
+        let registered = settle_registration(ok, false);
         state(|s| {
             s.addon_busy = false;
             s.addon_registered = registered;
         });
         core_host::host().hub.changed(Changes::WEBCAM);
+        core_host::refresh_capabilities();
     });
+}
+
+/// Whether the virtual camera is registered once a set-up (`want` true) or
+/// removal finished. On macOS the system's list can trail the request by a
+/// moment, so when `done` it looks again for up to 5 seconds before it gives up.
+fn settle_registration(done: bool, want: bool) -> bool {
+    for _ in 0..10 {
+        let registered = vcam::is_registered();
+        if !done || registered == want {
+            return registered;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    vcam::is_registered()
 }
 
 fn phone_name_for(device: Option<DeviceId>) -> String {
@@ -607,6 +672,9 @@ pub fn start(device: Option<DeviceId>) {
         if let Err(e) = node.webcam_start(device, options).await {
             let reason = match e {
                 Error::Denied => "Webcam is turned off for this phone.".to_owned(),
+                Error::Unsupported if crate::bridge::app::on_bluetooth(device) => {
+                    crate::bridge::app::needs_network()
+                }
                 Error::Unsupported => {
                     "This phone's app doesn't support Webcam yet. Update NectarLink on the phone.".into()
                 }
@@ -800,7 +868,7 @@ pub fn supports_hevc() -> bool {
 #[cfg(windows)]
 pub fn probe_hevc() -> bool {
     *HEVC_SUPPORTED.get_or_init(|| {
-        let supported = crate::win::h264::Decoder::supports_hardware("h265");
+        let supported = crate::platform::h264::Decoder::supports_hardware("h265");
         tracing::info!(supported, "HEVC decoder probe");
         supported
     })

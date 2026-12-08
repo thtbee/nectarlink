@@ -12,6 +12,7 @@ import android.media.MediaFormat
 import android.os.Build
 import android.os.Looper
 import android.view.Surface
+import app.nectarlink.android.mirror.EncoderSize
 import java.io.DataOutputStream
 import java.io.OutputStream
 
@@ -42,10 +43,13 @@ class AppDisplay(
     /** Counts as use of the phone's own screen while it's woken for windows, every few seconds. */
     private val keepPhoneActive: () -> Unit = {},
 ) {
+    /** An encoder at [width] x [height]: the size asked for, or less if that's all it takes (#1225). */
     private data class EncodedSurface(
         val codecName: String,
         val codec: MediaCodec,
         val surface: Surface,
+        val width: Int,
+        val height: Int,
     )
 
     @Volatile private var running = true
@@ -68,8 +72,11 @@ class AppDisplay(
         private set
 
     /** Streams until [stop] or until [out] fails; starts [pkg] on the display first (or mirrors the main screen when `pkg == "-"`). */
-    fun run(pkg: String, out: OutputStream, userId: Int = 0) {
+    fun run(pkg: String, out: OutputStream, userId: Int = 0, cloned: Boolean = false) {
         val fullScreen = pkg == "-"
+        // The size last asked for, and the one the encoder took for it.
+        var askedW = width
+        var askedH = height
         var curW = width
         var curH = height
         var curDpi = dpi
@@ -80,6 +87,9 @@ class AppDisplay(
             val first = createEncoder(curW, curH)
             codec = first.codec
             surface = first.surface
+            curW = first.width
+            curH = first.height
+            size = Triple(curW, curH, curDpi)
             val made = if (fullScreen) {
                 createMirrorDisplay(curW, curH, curDpi, first.surface)
             } else {
@@ -93,10 +103,17 @@ class AppDisplay(
             codecForKeyframes = first.codec
             writeConfig(data, curW, curH, displayId, first.codecName)
             if (!fullScreen) {
-                launch(pkg, displayId, userId)
+                stayInteractive(displayId)
+                // An app doesn't come up on a display that's asleep: wake the
+                // phone (its own screen kept dark) before starting it (#1221).
+                // A plain display's window woke it when the display was made.
+                val phone = if (sleepsWithPhone) phoneInteractive?.invoke() else null
+                if (WindowWake.wakeToStart(displayInteractive?.invoke(), phone, sleepsWithPhone, plainDisplay = device == null)) {
+                    wakePhone()
+                }
+                launch(pkg, displayId, userId, cloned)
                 watchActivities(displayId)
                 keepActive(displayId)
-                stayInteractive(displayId)
             }
             while (running) {
                 val activeCodec = codec ?: break
@@ -104,8 +121,8 @@ class AppDisplay(
                 if (!running) break
                 val (newW, newH, newDpi) = nextSize ?: continue
                 nextSize = null
-                if (newW == curW && newH == curH && newDpi == curDpi) continue
-                if (newW == curW && newH == curH) {
+                if (newW == askedW && newH == askedH && newDpi == curDpi) continue
+                if (newW == askedW && newH == askedH) {
                     // Only the density (the PC's zoom): the picture's size
                     // stays, so the encoder does too, and nothing restarts.
                     made.resize(curW, curH, newDpi)
@@ -124,10 +141,12 @@ class AppDisplay(
                 codec = next.codec
                 surface = next.surface
                 codecForKeyframes = next.codec
-                made.resize(newW, newH, newDpi)
+                made.resize(next.width, next.height, newDpi)
                 made.surface = next.surface
-                curW = newW
-                curH = newH
+                askedW = newW
+                askedH = newH
+                curW = next.width
+                curH = next.height
                 curDpi = newDpi
                 size = Triple(curW, curH, curDpi)
                 writeConfig(data, curW, curH, displayId, next.codecName)
@@ -201,8 +220,13 @@ class AppDisplay(
         else -> MediaFormat.MIMETYPE_VIDEO_AVC
     }
 
-    private fun createEncoderForCodec(name: String, w: Int, h: Int): EncodedSurface {
+    private fun createEncoderForCodec(name: String, askedW: Int, askedH: Int): EncodedSurface {
         val mime = mimeForCodec(name)
+        val codec = MediaCodec.createEncoderByType(mime)
+        val (w, h) = EncoderSize.fit(askedW, askedH, EncoderSize.limits(codec, mime))
+        if (w != askedW || h != askedH) {
+            android.util.Log.i("AppDisplay", "${codec.name} can't take ${askedW}x$askedH; encoding at ${w}x$h")
+        }
         val format = MediaFormat.createVideoFormat(mime, w, h).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
@@ -224,13 +248,12 @@ class AppDisplay(
                 setInteger(MediaFormat.KEY_LATENCY, 1)
             }
         }
-        val codec = MediaCodec.createEncoderByType(mime)
         var surface: Surface? = null
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             surface = codec.createInputSurface()
             codec.start()
-            return EncodedSurface(name, codec, surface)
+            return EncodedSurface(name, codec, surface, w, h)
         } catch (error: Exception) {
             runCatching { surface?.release() }
             runCatching { codec.release() }
@@ -432,16 +455,8 @@ class AppDisplay(
         }
     }
 
-    private fun launch(pkg: String, display: Int, userId: Int = 0) {
-        // By its launcher activity's name: a package-only launcher intent isn't resolved on some
-        // phones (Samsung's One UI answers "intent not resolved"), and nothing would open.
-        val target = launcherActivity(pkg, userId)?.let { arrayOf("-n", it) }
-            ?: userId.takeIf { it > 0 }?.let { launcherActivity(pkg, 0)?.let { act -> arrayOf("-n", act) } }
-            ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
-        val userArgs = if (userId > 0) arrayOf("--user", userId.toString()) else emptyArray()
-        val command = arrayOf("am", "start") + userArgs +
-            arrayOf("--display", display.toString(), "--windowingMode", "1") + target +
-            arrayOf("-f", (FLAG_NEW_TASK or FLAG_MULTIPLE_TASK).toString())
+    private fun launch(pkg: String, display: Int, userId: Int, cloned: Boolean) {
+        val command = launchCommand(pkg, display, userId, cloned, ::launcherActivity)
         val process = Runtime.getRuntime().exec(command)
         val said = process.inputStream.bufferedReader().readText() + process.errorStream.bufferedReader().readText()
         process.waitFor()
@@ -452,7 +467,7 @@ class AppDisplay(
     }
 
     /** `pkg/.Activity` for the package's launcher activity in [userId], or null. */
-    private fun launcherActivity(pkg: String, userId: Int = 0): String? = runCatching {
+    private fun launcherActivity(pkg: String, userId: Int): String? = runCatching {
         val process = Runtime.getRuntime().exec(
             arrayOf(
                 "cmd", "package", "resolve-activity", "--brief", "--user", userId.toString(),
@@ -589,6 +604,32 @@ class AppDisplay(
     }.getOrDefault(true)
 
     companion object {
+        /**
+         * `am start` for [pkg] on [display] in [userId]'s profile. By its launcher
+         * activity's name ([resolveActivity] asks for it in a user): a package-only
+         * launcher intent isn't resolved on some phones (Samsung's One UI answers
+         * "intent not resolved"), and nothing would open.
+         */
+        internal fun launchCommand(
+            pkg: String,
+            display: Int,
+            userId: Int,
+            cloned: Boolean = false,
+            resolveActivity: (String, Int) -> String?,
+        ): Array<String> {
+            // A work app by its own profile's activity: the same app in the
+            // personal profile can be another version. Some OEM clone profiles
+            // only resolve their launcher in the owner.
+            val activity = resolveActivity(pkg, userId)
+                ?: if (cloned) resolveActivity(pkg, 0) else null
+            val target = activity?.let { arrayOf("-n", it) }
+                ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
+            val userArgs = if (userId > 0) arrayOf("--user", userId.toString()) else emptyArray()
+            return arrayOf("am", "start") + userArgs +
+                arrayOf("--display", display.toString(), "--windowingMode", "1") + target +
+                arrayOf("-f", (FLAG_NEW_TASK or FLAG_MULTIPLE_TASK).toString())
+        }
+
         const val KIND_CONFIG = 0
         const val KIND_FRAME = 1
         const val KIND_KEYFRAME = 2

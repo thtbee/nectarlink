@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -113,7 +114,6 @@ import app.nectarlink.android.ui.remote.PcMirrorFrameRateChoices
 import app.nectarlink.android.ui.remote.PcMirrorResolutionChoices
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.Tokens
-import app.nectarlink.android.ui.theme.glassModalBlur
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.liquidGlassCard
 import app.nectarlink.android.ui.theme.customHomeCardColors
@@ -195,7 +195,6 @@ fun SettingsScreen(
     var settingsQuery by rememberSaveable { mutableStateOf("") }
     var searchJump by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val isGlass = LocalGlassTheme.current
-    val anyDialogOpen = confirmUnpair != null || confirmClearEverything || confirmQuit
 
     val categories = remember {
         listOf(
@@ -279,7 +278,7 @@ fun SettingsScreen(
 
     LazyColumn(
         state = listState,
-        modifier = modifier.glassModalBlur(isGlass && anyDialogOpen),
+        modifier = modifier,
         contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -1040,6 +1039,11 @@ fun SettingsScreen(
                     highlighted = pulsingSectionKey == "control",
                 ) {
                     ControlAccess(state.inputAccess, state.assistBlocked)
+                    // Builds that hide Assist while it's off (not Play, which always lists it).
+                    if (!BuildConfig.PLAY) {
+                        SettingRowDivider()
+                        AssistAlwaysListedSetting()
+                    }
                     SettingRowDivider()
                     HidePhoneKeyboardSetting()
                     if (!state.hideElevated) {
@@ -1113,6 +1117,8 @@ fun SettingsScreen(
                     SettingRowDivider()
                     BackgroundBatteryAccess(state.backgroundUnrestricted)
                     SettingRowDivider()
+                    BatteryLimitsSetting()
+                    SettingRowDivider()
                     CompanionWakeAccess(
                         associated = state.companionAssociated,
                         devices = state.devices,
@@ -1174,6 +1180,8 @@ fun SettingsScreen(
                     )
                     SettingRowDivider()
                     OpenSharedFilesSetting()
+                    SettingRowDivider()
+                    ReceivedFolderSetting()
                 }
             }
         }
@@ -1985,6 +1993,33 @@ private fun HidePhoneKeyboardSetting() {
 }
 
 /**
+ * Keep Assist listed in Android's Accessibility settings while it's off
+ * (#892). Off by default: NectarLink hides it then, for banking apps.
+ */
+@Composable
+private fun AssistAlwaysListedSetting() {
+    val context = LocalContext.current
+    val on by app.nectarlink.android.mirror.AssistListing.alwaysListed.collectAsStateWithLifecycle()
+    val title = stringResource(R.string.settings_assist_always_listed)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_assist_always_listed_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = { app.nectarlink.android.mirror.AssistListing.setAlwaysListed(context, it) },
+            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = title },
+        )
+    }
+}
+
+/**
  * Assist only while a PC uses the phone (#400): offered with Elevated, which
  * does everything else Assist would. Its own divider, since it may not show.
  */
@@ -2427,7 +2462,6 @@ private fun Section(
                     cornerRadius = if (isGlass) 24.dp else 16.dp,
                     isGlass = isGlass,
                     baseColor = if (highlighted) scheme.secondaryContainer else scheme.surfaceContainer,
-                    tintColor = scheme.primary,
                     outlineColor = when {
                         highlighted -> scheme.primary
                         isGlass -> scheme.outlineVariant
@@ -2730,14 +2764,10 @@ private fun ReconnectSettings() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        val labels = listOf(
-            stringResource(R.string.reconnect_give_up_never),
-            stringResource(R.string.reconnect_give_up_15_min),
-            stringResource(R.string.reconnect_give_up_1_hour),
-            stringResource(R.string.reconnect_give_up_4_hours),
-        )
         Choice(
-            options = app.nectarlink.android.core.ReconnectPolicy.GIVE_UP_CHOICES.map { it.toString() }.zip(labels),
+            options = app.nectarlink.android.core.ReconnectPolicy.GIVE_UP_CHOICES.map { minutes ->
+                minutes.toString() to stringResource(giveUpLabel(minutes))
+            },
             selected = giveUp.toString(),
             onSelect = { value ->
                 val minutes = value.toIntOrNull() ?: 0
@@ -2746,6 +2776,15 @@ private fun ReconnectSettings() {
             },
         )
     }
+}
+
+/** The label for a Stop looking after choice ([app.nectarlink.android.core.ReconnectPolicy.GIVE_UP_CHOICES]). */
+@StringRes
+internal fun giveUpLabel(minutes: Int): Int = when (minutes) {
+    15 -> R.string.reconnect_give_up_15_min
+    60 -> R.string.reconnect_give_up_1_hour
+    240 -> R.string.reconnect_give_up_4_hours
+    else -> R.string.reconnect_give_up_never_stop
 }
 
 /** A row of choices, one picked. */

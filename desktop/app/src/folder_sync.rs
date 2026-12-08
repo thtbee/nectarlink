@@ -7,12 +7,16 @@
 use crate::i18n::tr;
 use std::{
     collections::{HashMap, HashSet},
+    hash::{DefaultHasher, Hash, Hasher},
     path::{Path, PathBuf},
-    sync::{Mutex, OnceLock},
+    sync::{
+        Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{ConnectionPath, DeviceId, LinkState, Node};
+use nectarlink_core::{ConnectionPath, DeviceId, LinkState, Node, NodeEvent};
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
@@ -63,13 +67,13 @@ pub fn pc_folder_keeping_name(base: &str, phone_folder: &str) -> Option<String> 
 fn show_progress(rule: &FolderSyncRule, phone: &str, done: usize, total: usize, first: bool) {
     let status = tr!("FolderSync", "Syncing with %1", phone);
     let label = tr!("FolderSync", "%1 of %2 files", done, total);
-    let progress = crate::win::toast::Progress {
+    let progress = crate::platform::toast::Progress {
         status,
         value: Some(if total == 0 { 1.0 } else { done as f64 / total as f64 }),
         label,
     };
     if first {
-        crate::win::toast::show(crate::win::toast::Toast {
+        crate::platform::toast::show(crate::platform::toast::Toast {
             device: TOAST_GROUP.into(),
             key: rule.id.clone(),
             title: rule.phone_folder.clone(),
@@ -84,7 +88,7 @@ fn show_progress(rule: &FolderSyncRule, phone: &str, done: usize, total: usize, 
             call: false,
         });
     } else {
-        crate::win::toast::update_progress(TOAST_GROUP, &rule.id, progress);
+        crate::platform::toast::update_progress(TOAST_GROUP, &rule.id, progress);
     }
 }
 pub const MODE_PC_TO_PHONE: &str = "one_way_pc_to_phone";
@@ -1430,7 +1434,8 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
 
         for rel_path in removals {
             let path = pc_dir.join(&rel_path);
-            let recycled = tokio::task::spawn_blocking(move || crate::win::shell::recycle_file(&path)).await;
+            let recycled =
+                tokio::task::spawn_blocking(move || crate::platform::shell::recycle_file(&path)).await;
             match recycled {
                 Ok(Ok(())) => {
                     updated_baseline.remove(&sync_key(&rel_path));
@@ -1495,20 +1500,110 @@ pub fn trigger_sync_now() {
 }
 
 static POLLER_WAKE: tokio::sync::Notify = tokio::sync::Notify::const_new();
+/// The poller should run a pass now.
+static RUN_NOW: AtomicBool = AtomicBool::new(false);
+/// The poller should go back to its fast pace.
+static HURRY: AtomicBool = AtomicBool::new(false);
 
-/// Wakes the background folder-sync poller (e.g. after rules change).
+/// The background pass runs this often while passes find files to copy or
+/// remove...
+const POLL_FAST: Duration = Duration::from_secs(60);
+/// ...and after each pass that finds nothing, waits twice as long, up to
+/// this. Each pass lists the whole of every synced folder on the phone,
+/// which kept a phone with nothing to sync busy every minute, all day.
+const POLL_SLOWEST: Duration = Duration::from_secs(10 * 60);
+
+/// Wakes the background folder-sync poller to run a pass now (e.g. after rules change).
 pub fn wake_poller() {
+    RUN_NOW.store(true, Ordering::SeqCst);
     POLLER_WAKE.notify_one();
 }
 
-/// Starts a periodic background task that runs enabled folder sync rules.
+/// Puts the poller back to its fast pace: something may have changed, so the
+/// next pass is at most [`POLL_FAST`] after the last one.
+pub fn hurry_poller() {
+    HURRY.store(true, Ordering::SeqCst);
+    POLLER_WAKE.notify_one();
+}
+
+/// How long the poller waits after `quiet` passes in a row that found nothing to do.
+fn poll_wait(quiet: u32) -> Duration {
+    POLL_FAST.saturating_mul(1 << quiet.min(4)).min(POLL_SLOWEST)
+}
+
+/// Whether a pass found files to copy or remove (copies that failed included).
+fn found_work(report: &SyncReport) -> bool {
+    report.copied + report.removed + report.failed > 0
+}
+
+/// A fingerprint of what's in every enabled rule's folder on this PC (names,
+/// sizes and dates): a file changed here between passes shows in it without
+/// asking the phone anything.
+fn local_fingerprint() -> u64 {
+    fingerprint_of(&settings::folder_sync_rules())
+}
+
+fn fingerprint_of(rules: &[FolderSyncRule]) -> u64 {
+    let mut h = DefaultHasher::new();
+    for rule in rules.iter().filter(|r| r.enabled) {
+        rule.id.hash(&mut h);
+        for entry in read_pc_entries(Path::new(&rule.pc_folder)) {
+            (entry.rel_path, entry.size, entry.modified_ms).hash(&mut h);
+        }
+    }
+    h.finish()
+}
+
+async fn local_fingerprint_now() -> u64 {
+    tokio::task::spawn_blocking(local_fingerprint).await.unwrap_or_default()
+}
+
+/// Whether `rule` syncs `path` (a folder that changed) on `device`'s storage.
+fn rule_covers(rule: &FolderSyncRule, device: &DeviceId, path: &str) -> bool {
+    if !rule.enabled || rule.phone_id.parse::<DeviceId>().ok() != Some(*device) {
+        return false;
+    }
+    let folder = rule.phone_folder.trim_matches('/');
+    let path = path.trim_matches('/');
+    folder.is_empty() || path == folder || path.strip_prefix(folder).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// Follows the core: a change in a synced folder on the phone, or a phone
+/// connecting anew, brings the next pass forward.
+pub fn on_event(event: &NodeEvent) {
+    match event {
+        NodeEvent::StorageChanged { device, path } => {
+            if settings::folder_sync_rules().iter().any(|r| rule_covers(r, device, path)) {
+                hurry_poller();
+            }
+        }
+        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }
+            if core_host::link_is_news(device) =>
+        {
+            let synced = settings::folder_sync_rules()
+                .iter()
+                .any(|r| r.enabled && r.phone_id.parse::<DeviceId>().ok() == Some(*device));
+            if synced {
+                hurry_poller();
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Starts a background task that runs enabled folder sync rules: every
+/// minute while passes find something to do, less often while they don't.
+/// A change in a synced folder on either side, a phone connecting, Settings'
+/// synced folders being opened or the rules changing bring it back.
 pub fn start_poller() {
     core_host::spawn(async {
+        let mut quiet: u32 = 0;
         loop {
             let wake = POLLER_WAKE.notified();
             let has_enabled = settings::folder_sync_rules().iter().any(|r| r.enabled);
             if !has_enabled {
                 wake.await;
+                quiet = 0;
                 continue;
             }
             if !core_host::has_online_device() {
@@ -1516,14 +1611,47 @@ pub fn start_poller() {
                     () = core_host::wait_for_online_device() => {}
                     () = wake => {}
                 }
+                quiet = 0;
                 continue;
             }
+            RUN_NOW.store(false, Ordering::SeqCst);
+            HURRY.store(false, Ordering::SeqCst);
             if let Some(node) = core_host::node() {
-                let _ = sync_now(&node, false).await;
+                let report = sync_now(&node, false).await;
+                quiet = if found_work(&report) { 0 } else { quiet.saturating_add(1) };
             }
-            tokio::select! {
-                () = tokio::time::sleep(Duration::from_secs(60)) => {}
-                () = POLLER_WAKE.notified() => {}
+            let ran = tokio::time::Instant::now();
+            let mut wait = poll_wait(quiet);
+            // While slower than the fast pace, look at this PC's folders every
+            // minute: a file changed here goes across within a minute.
+            let mut local = if wait > POLL_FAST { Some(local_fingerprint_now().await) } else { None };
+            loop {
+                let left = (ran + wait).saturating_duration_since(tokio::time::Instant::now());
+                if left.is_zero() {
+                    break;
+                }
+                tokio::select! {
+                    () = tokio::time::sleep(left.min(POLL_FAST)) => {
+                        if let Some(before) = local
+                            && tokio::time::Instant::now() < ran + wait
+                            && local_fingerprint_now().await != before
+                        {
+                            quiet = 0;
+                            break;
+                        }
+                    }
+                    () = POLLER_WAKE.notified() => {
+                        if RUN_NOW.swap(false, Ordering::SeqCst) {
+                            quiet = 0;
+                            break;
+                        }
+                        if HURRY.swap(false, Ordering::SeqCst) {
+                            quiet = 0;
+                            wait = wait.min(POLL_FAST);
+                            local = None;
+                        }
+                    }
+                }
             }
         }
     });
@@ -1734,6 +1862,71 @@ mod tests {
 
         let actions = plan_two_way_sync_with_date(&phone, &pc, &baseline, "two_way", "OFFICEPC", "20260420");
         assert_eq!(actions, vec![conflict("shared.txt", "shared (conflict-20260420-OFFICEPC).txt")]);
+    }
+
+    #[test]
+    fn quiet_passes_slow_the_poller_down_to_ten_minutes() {
+        assert_eq!(poll_wait(0), Duration::from_secs(60));
+        assert_eq!(poll_wait(1), Duration::from_secs(120));
+        assert_eq!(poll_wait(2), Duration::from_secs(240));
+        assert_eq!(poll_wait(3), Duration::from_secs(480));
+        assert_eq!(poll_wait(4), POLL_SLOWEST);
+        assert_eq!(poll_wait(u32::MAX), POLL_SLOWEST);
+
+        assert!(!found_work(&SyncReport::default()));
+        assert!(!found_work(&SyncReport { held_back: 1, unreadable: 1, refused: 1, ..Default::default() }));
+        assert!(found_work(&SyncReport { copied: 1, ..Default::default() }));
+        assert!(found_work(&SyncReport { removed: 1, ..Default::default() }));
+        assert!(found_work(&SyncReport { failed: 1, ..Default::default() }), "it tries again soon");
+    }
+
+    #[test]
+    fn a_change_on_the_phone_counts_only_inside_a_synced_folder() {
+        let phone = DeviceId([6; 32]);
+        let rule = FolderSyncRule {
+            id: "r".into(),
+            phone_id: phone.to_string(),
+            phone_folder: "DCIM/Camera".into(),
+            pc_folder: "C:\\Phone".into(),
+            mode: MODE_PHONE_TO_PC.into(),
+            enabled: true,
+            remove_deleted: false,
+        };
+        assert!(rule_covers(&rule, &phone, "DCIM/Camera"));
+        assert!(rule_covers(&rule, &phone, "/DCIM/Camera/2026/"));
+        assert!(!rule_covers(&rule, &phone, "DCIM/Camera2"), "another folder with a longer name");
+        assert!(!rule_covers(&rule, &phone, "DCIM"));
+        assert!(!rule_covers(&rule, &phone, "Download"));
+        assert!(!rule_covers(&rule, &DeviceId([7; 32]), "DCIM/Camera"), "another phone");
+        assert!(!rule_covers(&FolderSyncRule { enabled: false, ..rule.clone() }, &phone, "DCIM/Camera"));
+        let everything = FolderSyncRule { phone_folder: "/".into(), ..rule };
+        assert!(rule_covers(&everything, &phone, "Download"));
+    }
+
+    #[test]
+    fn a_file_changed_on_this_pc_changes_the_fingerprint() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("sub")).unwrap();
+        std::fs::write(dir.path().join("sub").join("a.txt"), b"one").unwrap();
+        let rule = FolderSyncRule {
+            id: "r".into(),
+            phone_id: DeviceId([6; 32]).to_string(),
+            phone_folder: "Documents".into(),
+            pc_folder: dir.path().to_string_lossy().into_owned(),
+            mode: MODE_TWO_WAY.into(),
+            enabled: true,
+            remove_deleted: false,
+        };
+        let rules = [rule.clone()];
+        let before = fingerprint_of(&rules);
+        assert_eq!(fingerprint_of(&rules), before, "nothing changed");
+        std::fs::write(dir.path().join("sub").join("a.txt"), b"three").unwrap();
+        let edited = fingerprint_of(&rules);
+        assert_ne!(edited, before, "a file edited");
+        std::fs::write(dir.path().join("b.txt"), b"new").unwrap();
+        assert_ne!(fingerprint_of(&rules), edited, "a file added");
+        let off = [FolderSyncRule { enabled: false, ..rule }];
+        assert_eq!(fingerprint_of(&off), fingerprint_of(&[]), "a rule that's off isn't looked at");
     }
 
     #[test]

@@ -21,8 +21,6 @@
 //!   while their own switch is on (`localApiPrivate`), and apps hidden on this
 //!   PC stay out.
 
-#![allow(dead_code)]
-
 mod controls;
 mod pages;
 mod privacy;
@@ -82,17 +80,11 @@ pub struct ApiTokenFile {
 /// Handle to a running loopback API server instance.
 #[derive(Debug)]
 pub struct ServerHandle {
-    addr: SocketAddr,
     port: u16,
     shutdown: Option<oneshot::Sender<()>>,
 }
 
 impl ServerHandle {
-    /// Returns the bound loopback socket address (`127.0.0.1:<port>`).
-    pub fn local_addr(&self) -> SocketAddr {
-        self.addr
-    }
-
     /// Stops the server loop.
     pub fn stop(&mut self) {
         if let Some(tx) = self.shutdown.take() {
@@ -129,7 +121,7 @@ pub fn token_file_path() -> PathBuf {
 /// guessable token.
 pub fn generate_token() -> Option<String> {
     let mut bytes = [0u8; 32];
-    crate::win::secure_random(&mut bytes).then(|| HEXLOWER.encode(&bytes))
+    crate::platform::secure_random(&mut bytes).then(|| HEXLOWER.encode(&bytes))
 }
 
 fn is_valid_token_hex(s: &str) -> bool {
@@ -197,6 +189,17 @@ pub fn sync_from_settings() {
     let data_dir = crate::core_host::host().data_dir.clone();
     let settings = Settings::load(&data_dir);
     apply_settings(&data_dir, &settings);
+}
+
+/// Holds the API to `settings` at once: off, it stops answering; private
+/// data off, a phone's notifications, messages, calls and photos stop
+/// answering. Saving, the token file and starting the server follow off the
+/// GUI thread ([`sync_from_settings`] once saved).
+pub fn set_switches_now(settings: &Settings) {
+    set_private(settings.local_api_enabled && settings.local_api_private);
+    if !settings.local_api_enabled {
+        stop();
+    }
 }
 
 /// Initializes the localhost API server from `settings` on startup.
@@ -292,7 +295,7 @@ pub async fn start_on_port(port: u16, token: String) -> std::io::Result<(SocketA
         }
     });
 
-    Ok((addr, ServerHandle { addr, port: actual_port, shutdown: Some(tx) }))
+    Ok((addr, ServerHandle { port: actual_port, shutdown: Some(tx) }))
 }
 
 #[derive(Debug)]
@@ -490,8 +493,8 @@ pub(crate) fn read_pc_clipboard() -> String {
     }
     #[cfg(not(test))]
     {
-        match crate::win::clipboard::read() {
-            crate::win::clipboard::Clip::Text { text, .. } => text,
+        match crate::platform::clipboard::read() {
+            crate::platform::clipboard::Clip::Text { text, .. } => text,
             _ => String::new(),
         }
     }
@@ -505,7 +508,7 @@ pub(crate) fn write_pc_clipboard(text: &str) -> Result<(), String> {
     }
     #[cfg(not(test))]
     {
-        crate::win::clipboard::write(text)
+        crate::platform::clipboard::write(text)
     }
 }
 
@@ -1439,6 +1442,8 @@ mod tests {
             cell_bars: None,
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         };
         assert_eq!(battery_json(&battery), json!({ "level": 42, "charging": true, "fullInMinutes": 75 }));
         for (charging, full_in) in [(false, Some(75)), (true, None), (true, Some(0))] {

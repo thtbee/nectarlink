@@ -18,7 +18,7 @@ use std::{
 use nectarlink_core::PenSample;
 use nectarlink_protocol::pen::{LOST_AFTER, PenPlayout};
 
-use crate::win::pen::{PlatformAlarm, PlatformTablet};
+use crate::platform::pen::{PlatformAlarm, PlatformTablet};
 
 /// A pen tablet that shows the phone's pen on this PC.
 pub(crate) trait Tablet: Sized + Send {
@@ -305,14 +305,14 @@ fn pen() -> MutexGuard<'static, Pen<PlatformTablet>> {
 
 /// Whether this PC can show the phone's pen (`mirror.pen`).
 pub fn is_available() -> bool {
-    crate::win::pen::is_available()
+    crate::platform::pen::is_available()
 }
 
 /// Readies the pen for a phone that starts viewing the screen: notes the
 /// screen's size, and lets a tablet that failed before be tried again. It
 /// waits on the UI thread on Linux: not for the pen's lock.
 pub fn prepare() {
-    crate::win::pen::note_screen();
+    crate::platform::pen::note_screen();
     pen().failed_at = None;
 }
 
@@ -345,7 +345,7 @@ pub fn release() {
 
 /// Shows each sample when it's due, until the pen is away and nothing waits.
 fn play() {
-    crate::win::pen::prime_thread();
+    crate::platform::pen::prime_thread();
     loop {
         let wake_at = {
             let mut pen = pen();
@@ -358,7 +358,7 @@ fn play() {
         let Some(wake_at) = wake_at else {
             // The screen as it is now, for the next stroke's tablet: read
             // here, as the pen goes, rather than holding up the next stroke.
-            crate::win::pen::note_screen();
+            crate::platform::pen::note_screen();
             return;
         };
         ALARM.sleep_until(wake_at);

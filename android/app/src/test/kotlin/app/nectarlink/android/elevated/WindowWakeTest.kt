@@ -36,6 +36,18 @@ class WindowWakeTest {
     }
 
     @Test
+    fun anAppStartsOnlyOnceItsDisplayIsAwake() {
+        // #1221: a window opened with the phone locked and its screen off stayed empty.
+        assertTrue(WindowWake.wakeToStart(displayInteractive = false, phoneInteractive = null, sleepsWithPhone = false, plainDisplay = false))
+        assertTrue(WindowWake.wakeToStart(displayInteractive = true, phoneInteractive = false, sleepsWithPhone = true, plainDisplay = false))
+        // A stock phone's window display runs while the phone sleeps.
+        assertFalse(WindowWake.wakeToStart(displayInteractive = true, phoneInteractive = false, sleepsWithPhone = false, plainDisplay = false))
+        assertFalse(WindowWake.wakeToStart(displayInteractive = null, phoneInteractive = false, sleepsWithPhone = false, plainDisplay = false))
+        // A plain display's window woke the phone already.
+        assertFalse(WindowWake.wakeToStart(displayInteractive = false, phoneInteractive = false, sleepsWithPhone = true, plainDisplay = true))
+    }
+
+    @Test
     fun aWindowOnlyWatchedNeverWakesAHyperOsPhone() {
         assertFalse(
             WindowWake.wakeWhileIdle(

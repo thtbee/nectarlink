@@ -103,6 +103,10 @@ class PhoneWallpaper(
     fun start() {
         if (started) return
         started = true
+        // The core reads the wallpaper when it starts watching: a colours report
+        // with this same wallpaper right after isn't a change.
+        seenId = wallpaperId()
+        followedAt = SystemClock.elapsedRealtime()
         @Suppress("DEPRECATION")
         val filter = IntentFilter(Intent.ACTION_WALLPAPER_CHANGED)
         runCatching {

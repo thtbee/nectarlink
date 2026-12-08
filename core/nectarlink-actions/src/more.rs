@@ -655,6 +655,7 @@ handler!(timeline_list, TimelineArgs, |ctx, a| {
     };
     let node = ctx.node()?;
     let see_clips = ctx.holds(Grant::new(Scope::Clipboard, Access::Read));
+    let see_messages = ctx.holds(Grant::new(Scope::Messages, Access::Read));
     let query = search_query(a.query.as_deref());
     let wanted = limit(a.limit);
     let mut entries = Vec::new();
@@ -674,8 +675,15 @@ handler!(timeline_list, TimelineArgs, |ctx, a| {
             if !ctx.may_see(e.device_id, Scope::Files) || entries.len() >= wanted as usize {
                 continue;
             }
-            let hidden_clip = e.kind == TimelineKind::Clip && !see_clips;
-            if query.as_deref().is_some_and(|q| !timeline_matches(e, q, hidden_clip, ctx.show_codes)) {
+            let hidden_clip =
+                e.kind == TimelineKind::Clip && !(see_clips && ctx.may_see(e.device_id, Scope::Clipboard));
+            let hidden_detail = hidden_clip
+                || (e.kind == TimelineKind::Message
+                    && !(see_messages && ctx.may_see(e.device_id, Scope::Messages)));
+            if query
+                .as_deref()
+                .is_some_and(|q| !timeline_matches(e, q, hidden_clip, hidden_detail, ctx.show_codes))
+            {
                 continue;
             }
             let title = if hidden_clip {
@@ -709,14 +717,25 @@ const TIMELINE_TITLE_MAX: usize = 300;
 /// agent sees it. The database matched the raw text, so without this a search
 /// would reveal a hidden clip or one-time code from which entries come back.
 /// A hidden clip matches only by its device's name.
-fn timeline_matches(e: &TimelineEntry, query: &str, hidden_clip: bool, show_codes: bool) -> bool {
+fn timeline_matches(
+    e: &TimelineEntry,
+    query: &str,
+    hidden_clip: bool,
+    hidden_detail: bool,
+    show_codes: bool,
+) -> bool {
     clean(&e.device_name, 80).to_lowercase().contains(query)
-        || (!hidden_clip
-            && (shown_contains(&e.title, TIMELINE_TITLE_MAX, show_codes, query)
-                || shown_contains(&e.detail, FIELD_MAX, show_codes, query)))
+        || (!hidden_clip && shown_contains(&e.title, TIMELINE_TITLE_MAX, show_codes, query))
+        || (!hidden_detail && shown_contains(&e.detail, FIELD_MAX, show_codes, query))
 }
 
 handler!(transfer_accept, TransferIdArgs, |ctx, a| {
+    if ctx.devices.is_some() {
+        return Err(ActionError::new(
+            Code::DeviceNotAllowed,
+            "This agent is limited to specific paired devices.",
+        ));
+    }
     ctx.node()?.accept_transfer(&a.id);
     Ok(ok())
 });
@@ -844,15 +863,16 @@ mod tests {
         };
         let q = |s: &str| search_query(Some(s)).unwrap();
         let clip = entry(TimelineKind::Clip, "my password hunter2", "text");
-        assert!(timeline_matches(&clip, &q("hunter"), false, false), "with clipboard:read");
-        assert!(!timeline_matches(&clip, &q("hunter"), true, false), "a hidden clip's text");
-        assert!(!timeline_matches(&clip, &q("text"), true, false), "nor its detail");
-        assert!(timeline_matches(&clip, &q("pixel"), true, false), "its device's name is shown");
-        // A chat note keeps its text in `detail`.
+        assert!(timeline_matches(&clip, &q("hunter"), false, false, false), "with clipboard:read");
+        assert!(!timeline_matches(&clip, &q("hunter"), true, true, false), "a hidden clip's text");
+        assert!(!timeline_matches(&clip, &q("text"), true, true, false), "nor its detail");
+        assert!(timeline_matches(&clip, &q("pixel"), true, true, false), "its device's name is shown");
+        // A chat note keeps its text in `detail`, searchable only when messages:read is allowed.
         let note = entry(TimelineKind::Message, "", "Your login code is 482913");
-        assert!(!timeline_matches(&note, &q("4829"), false, false), "a hidden code");
-        assert!(timeline_matches(&note, &q("4829"), false, true), "codes allowed");
-        assert!(timeline_matches(&note, &q("LOGIN"), false, false));
+        assert!(!timeline_matches(&note, &q("4829"), false, false, false), "a hidden code");
+        assert!(timeline_matches(&note, &q("4829"), false, false, true), "codes allowed");
+        assert!(timeline_matches(&note, &q("LOGIN"), false, false, false));
+        assert!(!timeline_matches(&note, &q("LOGIN"), false, true, false), "messages hidden");
     }
 
     #[test]

@@ -1,0 +1,6 @@
+# The generated Kotlin bindings of nectarlink-ffi, reduced by check-bindings.py
+# and hashed (SHA-256). CI fails when they change. When you change the ffi
+# surface on purpose (or update UniFFI), run
+#   python core/nectarlink-ffi/check-bindings.py --update
+# and commit this file with the change.
+f692f340dd0c0175b000c233a1b9f68c89c6be576aa20e8e1a0e36b06060c4d5

@@ -161,7 +161,7 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session) -> Result<Mirr
     if !shared.toggle_on(&session.peer, TOGGLE) {
         return Err(Error::Denied);
     }
-    let (mut send, recv) = session.conn.open_bi().await.map_err(crate::error::net)?;
+    let (mut send, recv) = session.open_bi().await?;
     let header = StreamHeader { svc: mic::SERVICE.into(), op: mic::OP_PCM.into(), v: mic::VERSION };
     write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
     let on_end = shared

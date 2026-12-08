@@ -5,6 +5,8 @@
 //! phones on its own (Google's, from Windows Update); others need their
 //! maker's.
 
+#![allow(unsafe_code)]
+
 use windows::{
     Win32::Devices::DeviceAndDriverInstallation::{
         CM_DEVNODE_STATUS_FLAGS, CM_Get_DevNode_Status, CM_PROB, CR_SUCCESS, DIGCF_ALLCLASSES, DIGCF_PRESENT,

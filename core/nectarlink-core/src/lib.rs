@@ -53,6 +53,7 @@ mod session;
 mod sms;
 pub mod storage;
 mod store;
+pub mod threads;
 pub mod timeline;
 mod tls;
 pub mod toggles;
@@ -156,10 +157,11 @@ pub use nectarlink_protocol::{
             NOTICE_PC_CAPTURE_FAILED as MIRROR_NOTICE_PC_CAPTURE_FAILED,
             NOTICE_PC_DESKTOP_BACK as MIRROR_NOTICE_PC_DESKTOP_BACK,
             NOTICE_PC_LOCKED as MIRROR_NOTICE_PC_LOCKED,
-            NOTICE_PC_SECURE_SCREEN as MIRROR_NOTICE_PC_SECURE_SCREEN, PCM as MIRROR_PCM, PEN as MIRROR_PEN,
-            POINTER as MIRROR_POINTER, SCREEN as MIRROR_SCREEN, SOUND as MIRROR_SOUND,
-            TOUCH_MULTI as MIRROR_TOUCH_MULTI, VIEW as MIRROR_VIEW,
-            VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
+            NOTICE_PC_SECURE_SCREEN as MIRROR_NOTICE_PC_SECURE_SCREEN,
+            NOTIFICATION_LINK as MIRROR_NOTIFICATION_LINK, PCM as MIRROR_PCM, PEN as MIRROR_PEN, POINTER as MIRROR_POINTER,
+            SCREEN as MIRROR_SCREEN, SOUND as MIRROR_SOUND, TOUCH_MULTI as MIRROR_TOUCH_MULTI,
+            VIEW as MIRROR_VIEW, VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME,
+            WINDOWS as MIRROR_WINDOWS,
         },
         mirror_keys, notify_limits, parse_app_key, parse_mac,
         photos::{
@@ -193,7 +195,7 @@ pub use nectarlink_protocol::{
     pairing::PairingUri,
 };
 pub use node::{DataRetentionCounts, Node, PeerDiagnostics, PeerPermissions};
-pub use notifications::{NotificationError, SHOW as NOTIFY_SHOW};
+pub use notifications::{NotificationError, SAME_PICTURES as NOTIFY_SAME_PICTURES, SHOW as NOTIFY_SHOW};
 pub use palette::{
     ACHROMATIC_SEED_RGB, MAX_SAMPLE_SIDE, Palette as ThemePaletteMap, RolePalette, ThemeScheme,
     achromatic_scheme, downsample_rgb, downsample_rgba, extract_artwork_scheme_rgb,

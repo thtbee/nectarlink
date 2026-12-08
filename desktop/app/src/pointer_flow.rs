@@ -4,9 +4,10 @@
 //! phone's own pointer is while the mouse moves it.
 //!
 //! The phone shows a pointer of its own, moved by a virtual mouse (Elevated),
-//! with pointer acceleration off where Android lets it be turned off (15 and
-//! later), so each count moves it the same distance (`PointerScreen::scale`,
-//! measured by the phone). The PC follows the pointer from that and asks the
+//! with pointer acceleration off where Android lets it be turned off (16 and
+//! later; on 15 the phone sends fewer counts as Android speeds them up, #1225),
+//! so each count moves it the same distance (`PointerScreen::scale`, measured
+//! by the phone). The PC follows the pointer from that and asks the
 //! phone where it really is on the way towards the PC and at the edge facing
 //! it, so moving it costs few round trips. Android 13 and older can't say
 //! where the pointer is and speed it up as it moves faster, so there the PC
@@ -79,6 +80,11 @@ impl EdgeWatch {
     /// edge before it can go over again.
     pub fn disarm(&mut self) {
         self.armed = false;
+        self.clear_push();
+    }
+
+    /// A drag or touch gesture interrupts a push against the edge.
+    pub fn clear_push(&mut self) {
         self.pushes = 0;
         self.last = None;
     }
@@ -147,7 +153,7 @@ const CHECK_COUNTS: i32 = 40;
 const STUCK_COUNTS: i32 = 20;
 
 /// Android up to 14 speeds a mouse up as it moves faster, and only Android 15
-/// lets that be turned off: below this speed (the phone's pixels a second) a
+/// and later even that out: below this speed (the phone's pixels a second) a
 /// count moves the pointer `scale` pixels...
 const ANDROID_SLOW: f32 = 500.0;
 /// ...from this speed [`ANDROID_FASTEST`] times that, and in between on a
@@ -233,6 +239,11 @@ pub struct OnPhone {
     reach: f32,
     /// The PC's mouse speed, for how much Android sped its moves up.
     speed: Speed,
+    /// The phone has said its pointer is away from the edge facing the PC
+    /// since it came in there.
+    left_entry: bool,
+    /// An answer that it's at that edge before then was already let pass.
+    stray_passed: bool,
 }
 
 /// The phone's answer to "where is your pointer?".
@@ -283,6 +294,8 @@ impl OnPhone {
             count_only: false,
             reach: 0.0,
             speed: Speed::default(),
+            left_entry: false,
+            stray_passed: false,
         }
     }
 
@@ -367,8 +380,17 @@ impl OnPhone {
         let moved_towards = std::mem::take(&mut self.towards_exit);
         if self.at_exit(at) {
             self.resync(at);
+            // Just in, the pointer is still at that edge, and one move Android
+            // sped up can throw it back there (#1225): the first such answer
+            // before it was ever away is let pass, and the next brings the
+            // mouse back.
+            if !self.left_entry && !self.stray_passed {
+                self.stray_passed = true;
+                return Report::Elsewhere;
+            }
             return Report::AtExit;
         }
+        self.left_entry = true;
         let same =
             self.last_report.is_some_and(|last| (last.x - at.x).abs() < 1.0 && (last.y - at.y).abs() < 1.0);
         self.last_report = Some(at);
@@ -406,6 +428,9 @@ pub enum KeyAction {
     Text,
     /// Ctrl+V: types what's on the PC's clipboard.
     Paste,
+    /// A new line, typed as text: Shift+Enter or Ctrl+Enter with "Enter
+    /// sends messages" on.
+    NewLine,
     /// Ctrl+Alt+Esc: the mouse comes back to the PC, wherever it is.
     Leave,
     /// Nothing on the phone.
@@ -492,6 +517,20 @@ pub fn key_action(code: u16, ctrl: bool, alt: bool) -> KeyAction {
         (false, true) => KeyAction::Ignore,
         _ => KeyAction::Text,
     }
+}
+
+/// [`key_action`], with "Enter sends messages" (`enter_sends`) as in a
+/// mirroring window (#1191): Enter presses the app's Send, and Shift+Enter or
+/// Ctrl+Enter makes a new line. Alt+Enter stays the PC's.
+pub fn phone_key_action(code: u16, ctrl: bool, alt: bool, shift: bool, enter_sends: bool) -> KeyAction {
+    if enter_sends && code == vk::RETURN && !alt {
+        return if ctrl || shift {
+            KeyAction::NewLine
+        } else {
+            KeyAction::Key(nectarlink_core::mirror_keys::SEND)
+        };
+    }
+    key_action(code, ctrl, alt)
 }
 
 /// Modifiers held on this PC, for another PC's keys (D432).
@@ -674,6 +713,22 @@ mod tests {
         assert_eq!(key_action(vk::ESCAPE, true, true), KeyAction::Leave, "the way back, always");
     }
 
+    #[test]
+    fn enter_sends_presses_send_and_a_modifier_makes_a_new_line() {
+        use nectarlink_core::mirror_keys as keys;
+        let on = |code, ctrl, alt, shift| phone_key_action(code, ctrl, alt, shift, true);
+        assert_eq!(on(vk::RETURN, false, false, false), KeyAction::Key(keys::SEND));
+        assert_eq!(on(vk::RETURN, false, false, true), KeyAction::NewLine, "Shift+Enter");
+        assert_eq!(on(vk::RETURN, true, false, false), KeyAction::NewLine, "Ctrl+Enter");
+        assert_eq!(on(vk::RETURN, false, true, false), KeyAction::Ignore, "Alt+Enter is the PC's");
+        assert_eq!(on(0x51, false, false, false), KeyAction::Text, "other keys as before");
+        assert_eq!(on(vk::ESCAPE, true, true, false), KeyAction::Leave);
+        let off = |code, ctrl, alt, shift| phone_key_action(code, ctrl, alt, shift, false);
+        assert_eq!(off(vk::RETURN, false, false, false), KeyAction::Key(keys::ENTER));
+        assert_eq!(off(vk::RETURN, false, false, true), KeyAction::Key(keys::ENTER), "off, Enter is Enter");
+        assert_eq!(off(vk::RETURN, true, false, false), KeyAction::Key(keys::ENTER));
+    }
+
     const SCREEN: Bounds = Bounds { left: -1920, top: 0, right: 2560, bottom: 1440 };
 
     #[test]
@@ -696,6 +751,17 @@ mod tests {
         assert!(!watch.moved(-1920, 300, SCREEN));
         assert!(!watch.moved(-1920, 300, SCREEN));
         assert!(watch.moved(-1920, 300, SCREEN));
+    }
+
+    #[test]
+    fn a_local_drag_interrupts_the_edge_push() {
+        let mut watch = EdgeWatch::new(Side::Right);
+        assert!(!watch.moved(2559, 700, SCREEN));
+        assert!(!watch.moved(2559, 700, SCREEN));
+        watch.clear_push();
+        assert!(!watch.moved(2559, 700, SCREEN));
+        assert!(!watch.moved(2559, 700, SCREEN));
+        assert!(watch.moved(2559, 700, SCREEN));
     }
 
     #[test]
@@ -739,6 +805,23 @@ mod tests {
         // Somewhere new is followed again, and the edge brings it back.
         assert_eq!(on.reported(at(500.0, 100.0)), Report::Elsewhere);
         assert_eq!(on.reported(at(0.0, 100.0)), Report::AtExit);
+    }
+
+    #[test]
+    fn one_stray_answer_at_the_edge_just_after_coming_in_keeps_the_mouse() {
+        let at = |x: f32, y: f32| PointerAt { x, y };
+        // Just in at the left edge, one move thrown back to it (#1225): it stays.
+        let mut on = OnPhone::new(phone(), PointerEdge::Left, 0.5);
+        on.moved(-4, 0, 0);
+        assert_eq!(on.reported(at(0.0, 1200.0)), Report::Elsewhere);
+        // Pushed on against the edge, the next answer brings it back.
+        on.moved(-4, 0, 0);
+        assert_eq!(on.reported(at(0.0, 1200.0)), Report::AtExit);
+
+        // Once the pointer has been away from the edge, the first answer counts.
+        let mut on = OnPhone::new(phone(), PointerEdge::Right, 0.5);
+        assert_eq!(on.reported(at(500.0, 1200.0)), Report::Elsewhere);
+        assert_eq!(on.reported(at(1079.0, 1200.0)), Report::AtExit);
     }
 
     #[test]

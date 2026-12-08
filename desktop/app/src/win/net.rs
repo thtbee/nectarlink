@@ -2,6 +2,8 @@
 //! Network change notifications (Wi-Fi switched, cable plugged, VPN up), so
 //! paired devices reconnect right away instead of after their backoff.
 
+#![allow(unsafe_code)]
+
 use std::{
     ffi::c_void,
     sync::{Mutex, OnceLock},

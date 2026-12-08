@@ -23,6 +23,7 @@ import app.nectarlink.core.ReportOutcome
 import app.nectarlink.core.ReportPair
 import app.nectarlink.core.crashCardFixedIn
 import app.nectarlink.core.dailyCountDue
+import app.nectarlink.core.dailyCountForget
 import app.nectarlink.core.knownCrashesUrl
 import app.nectarlink.core.dailyCountSent
 import app.nectarlink.core.reportAnswer
@@ -82,6 +83,19 @@ object Reports {
                 Build.MANUFACTURER.orEmpty(),
             )?.let { add(pair("harmonyos", it)) }
             add(pair("battery saver", onOff(power?.isPowerSaveMode == true)))
+            // Whether Android lists Assist while it's off (#931, #892); the Play build always does.
+            if (!BuildConfig.PLAY) {
+                add(
+                    pair(
+                        "assist listing",
+                        when {
+                            app.nectarlink.android.mirror.AssistListing.isAlwaysListed(context) -> "always"
+                            app.nectarlink.android.mirror.AssistListing.hidden(context) -> "hidden"
+                            else -> "listed"
+                        },
+                    ),
+                )
+            }
             if (Build.VERSION.SDK_INT >= 28) {
                 val bucket = context.getSystemService(UsageStatsManager::class.java)?.appStandbyBucket
                 add(pair("standby bucket", bucketName(bucket)))
@@ -176,6 +190,9 @@ object Reports {
                     reportThread(followed.rid, answers.first, answers.second)?.lastOrNull()?.who == "you"
                 if (ownReply) return@runCatching
                 val latest = answers?.let { (s, b) -> reportLatestAnswer(followed.rid, s, b) }
+                // A comment from someone outside the project isn't announced:
+                // its text never shows in the app.
+                if (notice is app.nectarlink.core.ReportNotice.Replied && answers?.first?.toInt() == 200 && latest == null) return@runCatching
                 ReportNotices.show(context, notice, followed.rid, latest, conversation?.canReply == true)
             }
         }
@@ -208,6 +225,8 @@ object Reports {
 
     fun setDailyCount(context: Context, on: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_DAILY_COUNT, on).apply()
+        // Off: the install's count ID goes, so turning it on again makes a new one.
+        if (!on) runCatching { dailyCountForget() }
     }
 
     /**
@@ -220,12 +239,17 @@ object Reports {
 
     /**
      * Sends today's count (`nectarlink_core::diag::usage`) once a day: version, Android version
-     * and phone model, and how features did yesterday. No ID. Blocking.
+     * and phone model, how features did yesterday, and the install's count ID: random, made
+     * the first time a count goes (only while it's on), and sent nowhere else. Blocking.
      */
     private fun dailyCount(context: Context) {
         // Debug builds and test runs aren't installs.
         if (BuildConfig.DEBUG) return
-        if (!dailyCountOn(context)) return
+        if (!dailyCountOn(context)) {
+            // Off (the F-Droid build's default): no count ID is kept.
+            runCatching { dailyCountForget() }
+            return
+        }
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (firstCountWaits(BuildConfig.PLAY, prefs.getBoolean(KEY_DAILY_COUNT_STARTED, false))) {
             // Noted as sent today, so it's due tomorrow.

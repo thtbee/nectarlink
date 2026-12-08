@@ -43,6 +43,28 @@ static HOST: OnceLock<CoreHost> = OnceLock::new();
 static ONLINE_WAKE: Notify = Notify::const_new();
 /// Wakes [`watch_received_folder`] when the chosen received folder changes.
 static RECEIVED_FOLDER_WAKE: Notify = Notify::const_new();
+/// Devices whose latest link change kept the connection the app already
+/// knew: another path or round-trip time on the same session (see
+/// [`link_is_news`]).
+static SAME_CONNECTION: Mutex<Vec<nectarlink_core::DeviceId>> = Mutex::new(Vec::new());
+
+/// While a device's `LinkChanged` is handed out: whether it's news, so pages
+/// should ask the phone again for what they show. Not when it only moved to
+/// another path (Wi-Fi, the relay, a cable) on the same session, which on a
+/// flapping link can be every few seconds: the phone still sends what
+/// changes. See [`LinkChange::asks_again`].
+pub fn link_is_news(device: &nectarlink_core::DeviceId) -> bool {
+    !SAME_CONNECTION.lock().unwrap_or_else(|e| e.into_inner()).contains(device)
+}
+
+/// Records whether `device`'s link change being handed out is news.
+fn set_link_news(device: nectarlink_core::DeviceId, news: bool) {
+    let mut same = SAME_CONNECTION.lock().unwrap_or_else(|e| e.into_inner());
+    same.retain(|d| *d != device);
+    if !news {
+        same.push(device);
+    }
+}
 
 /// Whether at least one paired device is online.
 pub fn has_online_device() -> bool {
@@ -219,14 +241,14 @@ pub fn compute_capabilities(
         caps.push(nectarlink_core::DECK_ACTIONS.into());
         caps.push(nectarlink_core::PC_AUDIO.into());
         // Wi-Fi and Bluetooth for phones, where there are any (#636).
-        if crate::win::radios::available() {
+        if crate::platform::radios::available() {
             caps.push(nectarlink_core::PC_RADIOS.into());
         }
         // Another PC's mouse, over the edge of its screen (D432).
         caps.push(nectarlink_core::MIRROR_POINTER.into());
         caps.push(nectarlink_core::PC_SHUTDOWN.into());
         // Only while hibernation is on: Windows can turn it off (#355).
-        if crate::win::shell::can_hibernate() {
+        if crate::platform::shell::can_hibernate() {
             caps.push(nectarlink_core::PC_HIBERNATE.into());
         }
         #[cfg(windows)]
@@ -243,20 +265,20 @@ pub fn compute_capabilities(
         {
             // As far as known without opening the GPU here (#1179):
             // `video_probe` adds it once a probe process has answered.
-            if crate::win::video_probe::hevc_decode() {
+            if crate::platform::video_probe::hevc_decode() {
                 caps.push(nectarlink_core::MIRROR_HEVC.into());
             }
-            if crate::win::vcam::dll_path().is_some() || crate::win::vcam::is_registered() {
+            if crate::platform::vcam::dll_path().is_some() || crate::platform::vcam::is_registered() {
                 caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
             }
-            if crate::win::window_capture::is_available() && crate::pc_mirror::is_capture_available() {
+            if crate::platform::window_capture::is_available() && crate::pc_mirror::is_capture_available() {
                 caps.push(nectarlink_core::MEDIA_STREAM.into());
             }
         }
     }
     #[cfg(target_os = "macos")]
     {
-        if crate::win::vcam::is_available() {
+        if crate::platform::vcam::is_available() {
             caps.push(nectarlink_core::WEBCAM_VIRTUAL.into());
         }
     }
@@ -292,11 +314,16 @@ pub fn compute_capabilities(
             caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
             caps.push(nectarlink_core::MIRROR_WINDOWS.into());
         }
+        // On Wayland, the monitors picked in the portal for this sharing (#885).
+        #[cfg(target_os = "linux")]
+        if crate::pc_mirror::wayland_session() {
+            caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
+        }
     }
     #[cfg(windows)]
     let input_available = true;
     #[cfg(target_os = "linux")]
-    let input_available = crate::win::input::is_available();
+    let input_available = crate::platform::input::is_available();
     #[cfg(any(windows, target_os = "linux"))]
     if remote_input_enabled && input_available {
         caps.push(nectarlink_core::MIRROR_INPUT.into());
@@ -310,18 +337,18 @@ pub fn compute_capabilities(
             caps.push(nectarlink_core::MIRROR_PEN.into());
         }
     }
-    if crate::win::vcam::is_registered() {
+    if crate::platform::vcam::is_registered() {
         caps.push(nectarlink_core::WEBCAM_ADDON_VCAM.into());
     }
     // Unlock with phone: only once the credential provider is in place.
     #[cfg(windows)]
-    if crate::win::unlock::is_registered() {
+    if crate::platform::unlock::is_registered() {
         caps.push(nectarlink_core::unlock::PC.into());
         caps.push(nectarlink_core::unlock::FROM_PHONE.into());
-        crate::win::unlock::serve();
+        crate::platform::unlock::serve();
     }
     #[cfg(target_os = "linux")]
-    if crate::win::phone_unlock::available() {
+    if crate::platform::phone_unlock::available() {
         caps.push(nectarlink_protocol::messages::linux_unlock::CAP_PC.into());
     }
     caps
@@ -347,8 +374,8 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     // What the video hardware can do, from disk, before the first capability
     // list; it never opens the GPU in this process (#1179).
     #[cfg(target_os = "linux")]
-    crate::win::video_probe::load_cached(&data_dir);
-    let wake = crate::win::wol::query_wake_status();
+    crate::platform::video_probe::load_cached(&data_dir);
+    let wake = crate::platform::wol::query_wake_status();
     let config = || {
         let settings = crate::settings::Settings::load(&data_dir);
         // The core can start before the settings are applied: its name is read here.
@@ -421,13 +448,14 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     let send_queue = node.send_queue(None).unwrap_or_default();
     let status = CoreStatus::Ready { device_id: node.device_id(), name: this_device().name };
     crate::clipboard::apply_history_setting(&node);
-    let mut saved_settings = crate::settings::Settings::load(&data_dir);
-    let walkthrough_reconciled = saved_settings.reconcile_walkthrough_for_paired_devices(devices.len());
-    if walkthrough_reconciled {
-        let _ = saved_settings.save(&data_dir);
-    }
+    let mut walkthrough_reconciled = false;
+    let mut timeline_retention_days = 0;
+    let _ = crate::settings::Settings::update(&data_dir, |s| {
+        walkthrough_reconciled = s.reconcile_walkthrough_for_paired_devices(devices.len());
+        timeline_retention_days = s.timeline_retention_days;
+    });
     let _ = node.set_timeline_retention(nectarlink_core::TimelineRetention {
-        max_days: saved_settings.timeline_retention_days,
+        max_days: timeline_retention_days,
         max_entries: nectarlink_core::DEFAULT_TIMELINE_MAX_ENTRIES,
     });
     let _ = host.node.set(node);
@@ -435,7 +463,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     crate::automations::sync_watch();
     // Existing phone enrollment can only be read after the node is published.
     #[cfg(windows)]
-    crate::win::unlock::serve();
+    crate::platform::unlock::serve();
     #[cfg(windows)]
     if !post_start_has_hevc {
         spawn(async move {
@@ -447,7 +475,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     // Nothing saved yet (or the drivers changed): a probe process finds it,
     // and phones get the new capabilities when it answers.
     #[cfg(target_os = "linux")]
-    crate::win::video_probe::probe_if_unknown(data_dir.clone(), refresh_capabilities);
+    crate::platform::video_probe::probe_if_unknown(data_dir.clone(), refresh_capabilities);
     host.hub.update(|s| {
         let mut changes = s.set_devices(devices);
         for m in matrices {
@@ -521,7 +549,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
             // Active quiets the phone's own notification sounds, since this PC
             // shows them: not while its pop-ups are paused (#384).
             let active =
-                crate::win::input::is_user_active_within_ms(30_000) && !crate::notifications::paused();
+                crate::platform::input::is_user_active_within_ms(30_000) && !crate::notifications::paused();
             let now = std::time::Instant::now();
             for (peer, opt_in, want) in peer_modes {
                 let Some(next) =
@@ -598,16 +626,25 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
 /// Hands one core event to everything in the app that follows it. A
 /// `LinkChanged` that only brings a new round-trip time goes to the hub and
 /// nowhere else: to every module, `LinkChanged` online means the phone came
-/// online or moved, and they ask it for what they show. `replayed` events
-/// are given again after the app fell behind.
+/// online or moved. Those that ask it for what they show (texts, calls,
+/// Home) check [`link_is_news`] first, so a move to another path on the same
+/// session asks nothing. `replayed` events are given again after the app
+/// fell behind.
 fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::NodeEvent, replayed: bool) {
     let change = match event {
         nectarlink_core::NodeEvent::LinkChanged { device, link } => {
             let session = host.node.get().and_then(|n| n.session_epoch(device));
-            Some(links.observe(*device, link, session, replayed))
+            let session_before = links.session(device);
+            let change = links.observe(*device, link, session, replayed);
+            let new_session = matches!((session_before, session), (Some(a), Some(b)) if a != b);
+            let same_connection = matches!(change, LinkChange::Moved | LinkChange::RoundTrip)
+                && !change.asks_again(new_session, replayed);
+            set_link_news(*device, !same_connection);
+            Some(change)
         }
         nectarlink_core::NodeEvent::DeviceRemoved(device) => {
             links.forget(device);
+            set_link_news(*device, true);
             // An unpaired device leaves the sidebar (#873). Preferences shows
             // and saves that on the UI thread: no file work on this one.
             if crate::settings::unpin_rail_device(&device.to_string()) {
@@ -652,13 +689,14 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
             | nectarlink_core::NodeEvent::PeerPowerChanged { .. }
             | nectarlink_core::NodeEvent::Proximity { .. }
     ) {
-        crate::win::ble_beacon::wake();
+        crate::platform::ble_beacon::wake();
     }
     crate::media::on_event(event);
     crate::notifications::update_toasts(event);
     crate::clipboard::on_event(event);
     crate::photos::on_event(event);
     crate::photo_backup::on_event(event);
+    crate::folder_sync::on_event(event);
     crate::continuity_camera::on_event(event);
     crate::calls::on_event(event);
     crate::messages::on_event(event);
@@ -686,8 +724,8 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     crate::agents::on_event(event);
     #[cfg(windows)]
     {
-        crate::win::pointer_hooks::on_event(event);
-        crate::win::edge_drop::on_event(event);
+        crate::platform::pointer_hooks::on_event(event);
+        crate::platform::edge_drop::on_event(event);
     }
     crate::bridge::app::on_home_event(event);
 }
@@ -861,20 +899,20 @@ fn this_device() -> DeviceInfo {
     let name = own_name();
     DeviceInfo {
         name,
-        kind: if crate::win::is_laptop() { DeviceKind::Laptop } else { DeviceKind::Desktop },
+        kind: if crate::platform::is_laptop() { DeviceKind::Laptop } else { DeviceKind::Desktop },
         os: std::env::consts::OS.into(),
-        os_ver: crate::win::os_version(),
+        os_ver: crate::platform::os_version(),
         model: None,
         accent: None,
         screen: None,
-        install_id: crate::win::machine_guid().as_deref().and_then(nectarlink_core::install_id_from),
+        install_id: crate::platform::machine_guid().as_deref().and_then(nectarlink_core::install_id_from),
     }
 }
 
 /// Re-reads physical network adapters and their Wake-on-LAN settings, updates
 /// the UI state, and sends updated `pc.wake_info` to connected phones if changed.
 pub async fn refresh_wake() {
-    let wake = crate::win::wol::query_wake_status();
+    let wake = crate::platform::wol::query_wake_status();
     let info = wake.info.clone();
     // With no adapter up (Wi-Fi dropping as the PC goes to sleep, a network
     // change in progress) there's nothing to read, not a PC that can't be
@@ -938,6 +976,23 @@ pub fn shutdown() {
         if done.is_err() {
             tracing::warn!("core shutdown timed out");
         }
+    }
+}
+
+#[cfg(test)]
+mod link_news_tests {
+    use super::*;
+
+    #[test]
+    fn a_move_on_the_same_connection_is_not_news_until_something_new_comes() {
+        // Its own device, so other tests sharing the list don't interfere.
+        let phone = nectarlink_core::DeviceId([0xB4; 32]);
+        assert!(link_is_news(&phone), "a phone never seen is news");
+        set_link_news(phone, false);
+        assert!(!link_is_news(&phone));
+        set_link_news(phone, false);
+        set_link_news(phone, true);
+        assert!(link_is_news(&phone), "listed once however often it moved");
     }
 }
 
@@ -1073,7 +1128,7 @@ mod tests {
         assert!(!caps.contains(&"media.control".into()), "macOS must not advertise media.control");
         assert_eq!(
             caps.contains(&nectarlink_core::WEBCAM_VIRTUAL.into()),
-            crate::win::vcam::is_available(),
+            crate::platform::vcam::is_available(),
             "macOS must advertise camera.virtual only when the virtual camera extension is available"
         );
         assert!(caps.contains(&nectarlink_core::RECORDER.into()), "macOS must advertise recorder");

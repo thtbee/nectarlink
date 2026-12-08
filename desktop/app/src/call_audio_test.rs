@@ -567,7 +567,9 @@ async fn run_test(id: u64) {
 async fn run_loopback(id: u64, node: nectarlink_core::Node, phone: DeviceId) {
     let result = async {
         let uplink = std::sync::Arc::new(
-            node.call_audio_test_open(phone).await.map_err(|e| crate::bridge::app::describe(&e))?,
+            node.call_audio_test_open(phone)
+                .await
+                .map_err(|e| crate::bridge::app::describe_for(phone, &e))?,
         );
         let sending = uplink.clone();
         // Sending a config packet and starting the recorder block: off the runtime's threads.
@@ -661,7 +663,7 @@ fn still_recording(bytes: usize, waited: Duration) -> bool {
 
 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 fn play_back(id: u64, pcm: &[u8]) {
-    let player = match crate::win::audio_out::Player::start(nectarlink_core::CALLS_AUDIO_RATE, 1) {
+    let player = match crate::platform::audio_out::Player::start(nectarlink_core::CALLS_AUDIO_RATE, 1) {
         Ok(player) => player,
         Err(e) => {
             tracing::warn!(error = %e, "can't play the call audio test");
@@ -695,7 +697,7 @@ fn play_back(id: u64, _pcm: &[u8]) {
 struct Sink {
     run: u64,
     #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-    player: Mutex<Option<crate::win::audio_out::Player>>,
+    player: Mutex<Option<crate::platform::audio_out::Player>>,
 }
 
 impl Sink {
@@ -711,7 +713,7 @@ impl Sink {
 impl nectarlink_core::MicSink for Sink {
     fn config(&self, config: nectarlink_core::MirrorAudioConfig) {
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-        match crate::win::audio_out::Player::start(config.rate, u16::from(config.channels)) {
+        match crate::platform::audio_out::Player::start(config.rate, u16::from(config.channels)) {
             Ok(player) => *self.player.lock().unwrap_or_else(|e| e.into_inner()) = Some(player),
             Err(e) => {
                 tracing::warn!(error = %e, "can't play the call audio test");
@@ -741,13 +743,13 @@ impl nectarlink_core::MicSink for Sink {
 
 #[cfg(target_os = "macos")]
 fn source_info(chosen: Option<String>) -> Source {
-    let format = crate::win::audio::input_format(chosen.as_deref());
+    let format = crate::platform::audio::input_format(chosen.as_deref());
     Source {
         name: format.as_ref().map(|f| f.name.clone()).unwrap_or_default(),
         native_rate: format.as_ref().map(|f| f.rate).filter(|r| *r > 0),
         native_channels: format.as_ref().map(|f| f.channels).filter(|c| *c > 0),
         bluetooth: format.as_ref().is_some_and(|f| f.bluetooth),
-        system_volume: crate::win::audio::input_volume(),
+        system_volume: crate::platform::audio::input_volume(),
     }
 }
 
@@ -755,7 +757,7 @@ fn source_info(chosen: Option<String>) -> Source {
 /// WASAPI, which converts it for the recorder.
 #[cfg(windows)]
 fn source_info(chosen: Option<String>) -> Source {
-    let devices = crate::win::audio::input_devices();
+    let devices = crate::platform::audio::input_devices();
     let device = devices
         .iter()
         .find(|d| chosen.as_deref() == Some(d.id.as_str()))
@@ -770,12 +772,16 @@ fn source_info(_chosen: Option<String>) -> Source {
 
 #[cfg(target_os = "macos")]
 fn output_name() -> String {
-    crate::win::audio::default_output_name().unwrap_or_default()
+    crate::platform::audio::default_output_name().unwrap_or_default()
 }
 
 #[cfg(windows)]
 fn output_name() -> String {
-    crate::win::audio::output_devices().into_iter().find(|d| d.is_default).map(|d| d.name).unwrap_or_default()
+    crate::platform::audio::output_devices()
+        .into_iter()
+        .find(|d| d.is_default)
+        .map(|d| d.name)
+        .unwrap_or_default()
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]

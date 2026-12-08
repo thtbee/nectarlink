@@ -3,6 +3,8 @@
 //! for Continuity Camera & File Shelf, and D-Bus sleep/resume + XDG Desktop
 //! Portal appearance change listeners.
 
+#![allow(unsafe_code)]
+
 use std::{
     collections::HashMap,
     env,
@@ -1372,28 +1374,6 @@ pub fn is_portal_appearance_setting(namespace: &str, key: &str) -> bool {
         && matches!(key.trim(), "color-scheme" | "contrast" | "accent-color")
 }
 
-/// Returns true when a line from `gdbus monitor` or `dbus-monitor` indicates
-/// `org.freedesktop.login1.Manager.PrepareForSleep(false)` (system waking up).
-pub fn is_prepare_for_sleep_resume_line(line: &str) -> bool {
-    let trimmed = line.trim();
-    if !trimmed.contains("PrepareForSleep") {
-        return false;
-    }
-    trimmed.contains("(false") || trimmed.contains("boolean false") || trimmed.ends_with(" false")
-}
-
-/// Returns true when a line from `gdbus monitor` or `dbus-monitor` indicates
-/// an `org.freedesktop.portal.Settings.SettingChanged` signal for
-/// `"org.freedesktop.appearance"` (`"color-scheme"`, `"contrast"`, or `"accent-color"`).
-pub fn is_portal_appearance_changed_line(line: &str) -> bool {
-    let trimmed = line.trim();
-    trimmed.contains("SettingChanged")
-        && trimmed.contains("org.freedesktop.appearance")
-        && (trimmed.contains("color-scheme")
-            || trimmed.contains("contrast")
-            || trimmed.contains("accent-color"))
-}
-
 type TrayEventHandler = Box<dyn Fn(TrayEvent) + Send + Sync>;
 
 struct SharedHandler {
@@ -1872,26 +1852,6 @@ mod tests {
         assert!(parse_hotkey("Ctrl+Alt+C+D").is_none());
         assert!(parse_hotkey("Ctrl+F13").is_none());
         assert!(parse_hotkey("Ctrl+UnknownKey").is_none());
-    }
-
-    #[test]
-    fn sleep_and_portal_appearance_parsers_match_signals() {
-        assert!(is_prepare_for_sleep_resume_line(
-            "/org/freedesktop/login1: org.freedesktop.login1.Manager.PrepareForSleep (false,)"
-        ));
-        assert!(!is_prepare_for_sleep_resume_line(
-            "/org/freedesktop/login1: org.freedesktop.login1.Manager.PrepareForSleep (true,)"
-        ));
-
-        assert!(is_portal_appearance_changed_line(
-            "/org/freedesktop/portal/desktop: org.freedesktop.portal.Settings.SettingChanged ('org.freedesktop.appearance', 'color-scheme', <uint32 1>)"
-        ));
-        assert!(is_portal_appearance_changed_line(
-            "/org/freedesktop/portal/desktop: org.freedesktop.portal.Settings.SettingChanged ('org.freedesktop.appearance', 'contrast', <uint32 0>)"
-        ));
-        assert!(!is_portal_appearance_changed_line(
-            "/org/freedesktop/portal/desktop: org.freedesktop.portal.Settings.SettingChanged ('org.gnome.desktop.interface', 'font-name', <'Sans 11'>)"
-        ));
     }
 
     #[test]

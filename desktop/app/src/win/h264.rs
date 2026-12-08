@@ -4,6 +4,8 @@
 //! installed), in low-latency mode: each access unit in, its picture out
 //! right away, as NV12.
 
+#![allow(unsafe_code)]
+
 use std::{mem::ManuallyDrop, sync::Mutex, time::Duration};
 
 use windows::{

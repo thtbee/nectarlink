@@ -383,7 +383,7 @@ impl qobject::Messages {
     }
 
     pub fn copy(&self, text: &QString) {
-        match crate::win::clipboard::write(&String::from(text)) {
+        match crate::platform::clipboard::write(&String::from(text)) {
             Ok(()) => crate::bridge::app::show_message(tr!("App", "Copied to clipboard.")),
             Err(reason) => {
                 tracing::warn!(reason, "can't copy");

@@ -2,6 +2,8 @@
 //! Opens the Windows Share sheet for files. The sheet belongs to a window, so
 //! [`show`] has to run on Qt's thread.
 
+#![allow(unsafe_code)]
+
 use std::{cell::RefCell, path::PathBuf};
 
 use windows::{

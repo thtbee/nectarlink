@@ -414,9 +414,19 @@ pub fn read_thread(rid: &str, status: u16, body: &[u8]) -> Option<Vec<ThreadEntr
     Some(out)
 }
 
-/// The newest answer from anyone but the person, for a notification.
+/// The newest answer from anyone but the person, for a notification: `None`
+/// when that's someone outside the project, since what anyone on GitHub
+/// writes never shows in the app (malware comments were posted on reports
+/// in 2026-12, telling people to paste a command).
 pub fn latest_answer(entries: &[ThreadEntry]) -> Option<&ThreadEntry> {
-    entries.iter().rev().find(|e| e.who != Who::You)
+    entries.iter().rev().find(|e| e.who != Who::You).filter(|e| !matches!(e.who, Who::Someone(_)))
+}
+
+/// The answers the app shows: the team's, the person's own and other
+/// reporters' replies from their apps. A comment from anyone else on GitHub
+/// stays on GitHub, where the issue's link leads.
+pub fn visible(entries: Vec<ThreadEntry>) -> Vec<ThreadEntry> {
+    entries.into_iter().filter(|e| !matches!(e.who, Who::Someone(_))).collect()
 }
 
 /// A reply comment's text: the quoted lines, without the service's line,
@@ -579,7 +589,12 @@ mod tests {
         assert_eq!(thread[0].text, "Thanks. What were you doing?");
         assert_eq!(thread[1].text, "Mirroring, @thtbee see #12\n\n<b>");
         assert_eq!(thread[1].at, "2026-11-25T12:00:00Z");
-        assert_eq!(latest_answer(&thread).map(|e| e.text.as_str()), Some("Try Nightly 13."));
+        // Someone outside the project is never shown or announced in the app.
+        assert_eq!(latest_answer(&thread), None);
+        let shown = visible(thread.clone());
+        let who: Vec<&Who> = shown.iter().map(|e| &e.who).collect();
+        assert_eq!(who, [&Who::Team, &Who::You, &Who::OtherReporter]);
+        assert_eq!(latest_answer(&shown).map(|e| e.text.as_str()), Some("Same here"));
         assert_eq!(read_thread("abc123", 403, b"[]"), None);
         assert_eq!(read_thread("abc123", 200, b"not json"), None);
     }

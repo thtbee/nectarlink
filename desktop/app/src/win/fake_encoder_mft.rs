@@ -20,6 +20,8 @@
 //! None of it needs a GPU, so the encoder driver in `pc_mirror` can be
 //! tested against the behaviour of hardware this PC doesn't have.
 
+#![allow(unsafe_code)]
+
 use std::{
     collections::VecDeque,
     mem::ManuallyDrop,

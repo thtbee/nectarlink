@@ -4,6 +4,8 @@
 //! Sparse Package `AppxManifest.xml`) or passed on the command line with
 //! `--share <target…>`.
 
+#![allow(unsafe_code)]
+
 use std::{
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},

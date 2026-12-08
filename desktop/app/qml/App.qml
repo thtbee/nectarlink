@@ -32,7 +32,8 @@ QtObject {
     }
     property var islandWindow: null
     readonly property Component islandWindowComponent: Component {
-        IslandWindow {}
+        // The main window's frames move the Island's clock while it's open.
+        IslandWindow { mainWindow: app.mainWindow }
     }
 
     // The floating pill, or on a Mac the Island in the menu bar, whose card
@@ -280,6 +281,11 @@ QtObject {
 
     Component.onCompleted: {
         Mirror.windowsChanged.connect(app.syncMirrorWindows)
+        Mirror.focusRequested.connect(key => {
+            const window = app.openMirrors[key]
+            if (window)
+                window.bringToFront()
+        })
         AppController.shelfOpenChanged.connect(app.syncShelfWindow)
         Preferences.nectarIslandChanged.connect(app.syncIslandWindow)
         Preferences.menuBarStatusChanged.connect(app.syncIslandWindow)

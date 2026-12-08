@@ -22,6 +22,7 @@ a `notify.removed` must never overtake the `notify.posted` it removes.
 | `notify.sensitive` | phone | Includes notifications Android hides from apps as sensitive (one-time codes) |
 | `notify.show` | phone, tablet | Shows a paired phone's or tablet's notifications; a phone sends them to it as to a PC (PCs needn't offer it) |
 | `notify.hide` | any device of this version | Takes `notify.hide` and keeps the notifications of the apps a PC hides |
+| `notify.posted.same_pictures` | any device of this version | Takes `notify.posted.same_pictures` (§3): keeps a notification's picture and avatars across its updates |
 
 A PC that doesn't offer anything still receives these events; a peer that
 doesn't know them ignores them (v0 §3.1).
@@ -39,6 +40,7 @@ Notification = {
   when:     int,         // When it happened, Unix milliseconds: the app's own time unless that's in the future, else when it was posted (a timer's start or end as is)
   actions:  [Action],    // In display order, at most 5
   silent:   bool,        // Arrived without sound or pop-up on the phone; don't alert either
+  sounded:  bool,        // The sender detected sound for this post; absent means false
   ongoing:  bool,        // The phone won't dismiss it (ongoing or no-clear); absent means false
   icon:     bytes?,      // The app's icon, PNG, at most 64 KiB (see §2.1)
   image:        bytes?,          // The picture it shows (a photo in a message, a big picture), JPEG, at most 160 KiB
@@ -59,9 +61,10 @@ enforce the same limits. A notification with neither `title` nor `text` is
 not sent.
 
 `image` is sent with every post of a notification that shows a picture,
-scaled so its longest side is at most 512 pixels. Receivers drop an image
-over the limit. A snapshot carries pictures only while they fit its size
-budget; the rest arrive without one.
+scaled so its longest side is at most 512 pixels, except in a
+`notify.posted.same_pictures` (§3) to a receiver that keeps it. Receivers
+drop an image over the limit. A snapshot carries pictures only while they
+fit its size budget; the rest arrive without one.
 
 ### 2.1 App icons
 
@@ -101,7 +104,9 @@ Point = {
 
 Senders coalesce rapid `notify.posted` updates for the same `key` to at most
 one update per second while always delivering the final update (`progress >= max`
-or `notify.removed`). Receivers pin live notifications above regular
+or `notify.removed`). Silent updates to other notifications are coalesced
+the same way to at most one every 2 seconds, always delivering the latest;
+an update that alerts goes at once. Receivers pin live notifications above regular
 notifications in the feed and update both the feed card and the native toast in
 place without re-alerting.
 
@@ -140,6 +145,7 @@ Replies from the unified inbox use `notify.action` (§4) with the notification's
 ```
 t = "notify.snapshot"   b = { items: [Notification] }
 t = "notify.posted"     b = Notification
+t = "notify.posted.same_pictures"   b = Notification
 t = "notify.removed"    b = { key: text }
 ```
 
@@ -151,6 +157,15 @@ t = "notify.removed"    b = { key: text }
 - **`notify.posted`** adds a notification, or replaces the one with the same
   `key` (an update, such as a new message in the same conversation). The PC
   alerts unless `silent` is set.
+- **`notify.posted.same_pictures`** is a `notify.posted` whose `image`,
+  conversation `avatar` and message `avatar`s are left out because they're
+  the same, message for message, as in the last `notify.posted` or
+  `notify.snapshot` item with this `key` on this session. The receiver puts
+  back the ones it kept for the key (each message's avatar at its place) and
+  handles it as a `notify.posted`; with none kept, it shows the notification
+  without. A phone sends it only to a peer offering
+  `notify.posted.same_pictures`: one from before (0.1.6 and earlier) gets
+  every post in full.
 - **`notify.removed`** removes it: the user or the app dismissed it on the
   phone. The PC removes its toast too.
 
@@ -188,7 +203,10 @@ t = "ok"               re = n
   one that's already gone succeeds. A PC **SHOULD NOT** send it for an `ongoing`
   notification, nor remove one from its list on a "clear all": Android
   doesn't let the phone dismiss those, so they'd stay on the phone and only
-  come back to the PC when the app next updated them.
+  come back to the PC when the app next updated them. A device runs only a
+  few dozen requests like this at once for each peer and answers the rest
+  `BUSY`, so a sender clearing many **SHOULD** keep at most 8 in flight to
+  one device and send the next as each is answered.
 - **`notify.action`** runs an action. For a reply action, `reply` holds the
   text (at most 4,096 characters). The phone answers `ok` once the action ran,
   without waiting for its effect (the message being delivered, for example).
@@ -204,8 +222,10 @@ notifications to a phone takes it too, so one cleared on the phone leaves the PC
 - Notifications are sent only to PCs the user allows (the `notifications`
   device toggle on the phone) and shown only from phones the user allows (the
   same toggle on the PC).
-- Apps that mark a notification as local-only (Android `FLAG_LOCAL_ONLY`) are
-  respected: such notifications are never sent.
+- A notification marked local-only (Android `FLAG_LOCAL_ONLY`) is sent like
+  any other. Android means it as "don't bridge this to a watch", not as
+  private, and some chat apps (WeChat) mark every message with it. Hiding the
+  app on the PC keeps its notifications on the phone.
 - An app the user hides on a PC stays on the phone: its notifications aren't
   sent to that PC at all (`notify.hide`).
 - Implementations **MUST NOT** log notification content (v0 §11).

@@ -133,24 +133,38 @@ internal object WhatsNew {
     }
 }
 
-/** Home's What's new button: a sparkle, with a dot while something is new. */
+/**
+ * Opens What's new: returns what to call, and shows the sheet once it's
+ * called. Home's button and its More options menu (#1173) both use it.
+ */
 @Composable
-internal fun WhatsNewButton() {
+internal fun rememberWhatsNewOpener(): () -> Unit {
     val context = LocalContext.current
-    val pending by WhatsNew.pending.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var summary by remember { mutableStateOf<WhatsNew.Summary?>(null) }
     var open by remember { mutableStateOf(false) }
-    val label = stringResource(R.string.update_whats_new)
-    val dotLabel = stringResource(R.string.whats_new_dot)
-    IconButton(
-        onClick = {
+    if (open) {
+        WhatsNewSheet(summary, onDismiss = { open = false })
+    }
+    return remember(context, scope) {
+        {
             scope.launch {
                 summary = WhatsNew.open(context)
                 open = true
             }
-        },
-        modifier = Modifier.semantics { contentDescription = if (pending) "$label, $dotLabel" else label },
+        }
+    }
+}
+
+/** Home's What's new button: a sparkle, with a dot while something is new. */
+@Composable
+internal fun WhatsNewButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val pending by WhatsNew.pending.collectAsStateWithLifecycle()
+    val label = stringResource(R.string.update_whats_new)
+    val dotLabel = stringResource(R.string.whats_new_dot)
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.semantics { contentDescription = if (pending) "$label, $dotLabel" else label },
     ) {
         Box {
             Icon(
@@ -159,18 +173,20 @@ internal fun WhatsNewButton() {
                 modifier = Modifier.size(NectarIconSize.Lg),
             )
             if (pending) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .size(7.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                )
+                WhatsNewDot(Modifier.align(Alignment.TopEnd))
             }
         }
     }
-    if (open) {
-        WhatsNewSheet(summary, onDismiss = { open = false })
-    }
+}
+
+/** The dot that says an update brought something new. */
+@Composable
+internal fun WhatsNewDot(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(7.dp)
+            .background(MaterialTheme.colorScheme.primary, CircleShape),
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

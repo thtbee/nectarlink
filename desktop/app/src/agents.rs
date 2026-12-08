@@ -123,6 +123,19 @@ pub fn sync_from_settings() {
     apply(&Settings::load(&core_host::host().data_dir));
 }
 
+/// Holds agents to `settings`' switches at once, in memory: a call that comes
+/// in after access goes off, or read-only on, is refused. Saving them, and
+/// starting or stopping the server, follow off the GUI thread
+/// ([`sync_from_settings`] once saved).
+pub fn set_switches_now(settings: &Settings) {
+    if let Some(a) = agents() {
+        a.gateway.set_switches(Switches {
+            enabled: settings.agent_access_enabled,
+            read_only: settings.agent_read_only,
+        });
+    }
+}
+
 pub fn stop() {
     if let Some(a) = agents() {
         *lock(&a.server) = None;
@@ -390,9 +403,7 @@ impl ActionHost for DesktopHost {
     }
 
     fn notifications(&self) -> Vec<(DeviceId, Notification)> {
-        core_host::host()
-            .hub
-            .read(|s| s.notifications.iter().map(|n| (n.device, n.notification.clone())).collect())
+        core_host::host().hub.read(visible_notifications)
     }
 
     fn media_players(&self) -> Vec<(Option<DeviceId>, MediaPlayer)> {
@@ -408,7 +419,7 @@ impl ActionHost for DesktopHost {
     }
 
     fn pc_lock(&self) -> Result<(), String> {
-        crate::win::shell::lock()
+        crate::platform::shell::lock()
     }
 
     fn transfers(&self) -> Vec<Value> {
@@ -438,10 +449,10 @@ impl ActionHost for DesktopHost {
 
     fn pc_power(&self, action: PowerAction) -> Result<(), String> {
         match action {
-            PowerAction::Lock => crate::win::shell::lock(),
-            PowerAction::Sleep => crate::win::shell::sleep(),
-            PowerAction::Hibernate => crate::win::shell::hibernate(),
-            PowerAction::Shutdown => crate::win::shell::shutdown(),
+            PowerAction::Lock => crate::platform::shell::lock(),
+            PowerAction::Sleep => crate::platform::shell::sleep(),
+            PowerAction::Hibernate => crate::platform::shell::hibernate(),
+            PowerAction::Shutdown => crate::platform::shell::shutdown(),
             PowerAction::Restart => Err("PC restart is unavailable to agents".into()),
         }
     }
@@ -549,7 +560,7 @@ impl ActionHost for DesktopHost {
 
 /// A toast, so the user notices a request while the window is hidden.
 fn notify_user(client: &str, title: &str) {
-    crate::win::toast::show(crate::win::toast::Toast {
+    crate::platform::toast::show(crate::platform::toast::Toast {
         device: String::new(),
         key: "agent-confirm".into(),
         title: crate::i18n::tr!("Agents", "%1 is asking", client),
@@ -677,6 +688,16 @@ fn agent_may_run(action: &nectarlink_core::DeckAction) -> Result<(), String> {
     Ok(())
 }
 
+/// The phones' notifications an agent may see: none from apps set to Hidden.
+fn visible_notifications(state: &crate::state::AppState) -> Vec<(DeviceId, Notification)> {
+    state
+        .notifications
+        .iter()
+        .filter(|n| state.app_rule(&n.notification.app) != crate::state::AppRule::Hidden)
+        .map(|n| (n.device, n.notification.clone()))
+        .collect()
+}
+
 /// The confirmation window's lines for an agent pressing `tile`, in the
 /// app's language: [`nectarlink_actions::deck::details`], translated.
 fn tile_details(tile: &DeckTile) -> Vec<(String, String)> {
@@ -704,9 +725,11 @@ fn tile_details(tile: &DeckTile) -> Vec<(String, String)> {
 #[cfg(test)]
 mod tests {
     use nectarlink_actions::deck::DeckTile;
-    use nectarlink_core::{DeckAction, MacroStep};
+    use nectarlink_core::{DeckAction, DeviceId, MacroStep, NodeEvent, Notification};
 
-    use super::{agent_may_run, tile_details};
+    use crate::state::{AppRule, AppState};
+
+    use super::{agent_may_run, tile_details, visible_notifications};
 
     #[test]
     fn agents_cant_restart_the_pc_through_a_deck_tile() {
@@ -741,5 +764,46 @@ mod tests {
         ] {
             assert_eq!(tile_details(&tile), nectarlink_actions::deck::details(&tile), "{}", tile.label);
         }
+    }
+
+    #[test]
+    fn visible_notifications_skips_hidden_apps() {
+        let mut state = AppState::default();
+        let phone = DeviceId([1; 32]);
+        let note = |key: &str, app: &str, when: i64| Notification {
+            key: key.into(),
+            app: app.into(),
+            app_name: app.into(),
+            title: Some(key.to_owned()),
+            text: Some("body".into()),
+            sub: None,
+            when,
+            actions: Vec::new(),
+            silent: false,
+            ongoing: false,
+            sounded: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        };
+
+        state.set_app_rule("com.quiet", AppRule::Quiet);
+        state.set_app_rule("com.hidden", AppRule::Hidden);
+        state.apply(&NodeEvent::NotificationPosted {
+            device: phone,
+            notification: note("k-show", "com.show", 300),
+        });
+        state.apply(&NodeEvent::NotificationPosted {
+            device: phone,
+            notification: note("k-quiet", "com.quiet", 200),
+        });
+        state.apply(&NodeEvent::NotificationPosted {
+            device: phone,
+            notification: note("k-hidden", "com.hidden", 100),
+        });
+
+        let keys: Vec<String> = visible_notifications(&state).into_iter().map(|(_, n)| n.key).collect();
+        assert_eq!(keys, ["k-show", "k-quiet"]);
     }
 }

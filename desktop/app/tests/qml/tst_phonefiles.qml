@@ -347,6 +347,25 @@ Item {
             verify(pane.canChange)
         }
 
+        // A job with no size to go by sweeps, but only while it can be seen.
+        function test_the_sweep_rests_while_the_pane_is_out_of_sight() {
+            AppController.reduceMotion = false
+            try {
+                PhoneFiles.job = "save"
+                const sweep = find(pane, "filesJobSweep")
+                verify(sweep !== null)
+                tryVerify(() => sweep.moving, 2000, "sweeps while it shows")
+                pane.visible = false
+                verify(!sweep.moving, "rests while the pane is hidden")
+                pane.visible = true
+                verify(sweep.moving, "and sweeps again when it's back")
+            } finally {
+                pane.visible = true
+                PhoneFiles.job = ""
+                AppController.reduceMotion = true
+            }
+        }
+
         function test_job_filename_does_not_overlap_byte_progress() {
             root.width = 420
             PhoneFiles.job = "open"

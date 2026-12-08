@@ -1,24 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Screen-edge file drop trigger and `IDropTarget` on Windows.
 //!
-//! When enabled in Settings, a tiny invisible trigger strip at the chosen screen
-//! edge stays completely click-through (`WS_EX_TRANSPARENT`) until the user
-//! drags from inside a window toward that outer screen edge. Windows OLE
-//! `DoDragDrop` then enters our `IDropTarget` with `CF_HDROP`, sliding out
-//! `EdgeDropWindow.qml` so dropping sends the files straight to the active
-//! phone (or shows a toast if no phone is online) without stealing focus.
+//! One OLE drop target follows a system drag. At the edge facing the phone
+//! it accepts a share and pointer handoff. At the standalone settings edge it
+//! opens the send pill, which also supports Shift-drop to open the file.
+
+#![allow(unsafe_code)]
 
 use std::{
     cell::Cell,
     ffi::OsString,
     os::windows::ffi::OsStringExt,
     path::{Path, PathBuf},
+    rc::Rc,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicI32, AtomicIsize, AtomicU8, AtomicU32, Ordering},
     },
 };
 
+use nectarlink_core::DeviceId;
 use windows::{
     Win32::{
         Foundation::{
@@ -36,44 +37,48 @@ use windows::{
                 CF_HDROP, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl,
                 OleInitialize, OleUninitialize, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop,
             },
-            SystemServices::{MK_LBUTTON, MK_RBUTTON, MK_SHIFT, MODIFIERKEYS_FLAGS},
+            SystemServices::{MK_SHIFT, MODIFIERKEYS_FLAGS},
             Threading::{GetCurrentProcessId, GetCurrentThreadId},
         },
         UI::{
-            HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI},
-            Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON, VK_SHIFT},
+            Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
+            HiDpi::{
+                DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForMonitor, GetDpiForWindow,
+                MDT_EFFECTIVE_DPI, SetThreadDpiAwarenessContext,
+            },
+            Input::KeyboardAndMouse::{GetAsyncKeyState, VK_SHIFT},
             Shell::{
                 DragQueryFileW, HDROP, QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
             },
             WindowsAndMessaging::{
-                CW_USEDEFAULT, CallNextHookEx, CreateWindowExW, DefWindowProcW, DestroyWindow, GW_HWNDNEXT,
-                GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetDesktopWindow, GetForegroundWindow, GetMessageW,
-                GetShellWindow, GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
-                GetWindowThreadProcessId, HHOOK, HWND_TOPMOST, IsIconic, IsZoomed, KillTimer, LWA_ALPHA, MSG,
-                MSLLHOOKSTRUCT, PostMessageW, PostThreadMessageW, RegisterClassExW, SW_HIDE,
-                SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-                SetLayeredWindowAttributes, SetTimer, SetWindowLongW, SetWindowPos, SetWindowsHookExW,
-                ShowWindow, UnhookWindowsHookEx, WH_MOUSE_LL, WM_APP, WM_LBUTTONDOWN, WM_LBUTTONUP,
-                WM_MOUSEMOVE, WM_QUIT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_TIMER, WNDCLASSEXW, WS_CAPTION,
-                WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
-                WS_POPUP, WS_THICKFRAME,
+                CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
+                EVENT_SYSTEM_CAPTURESTART, GUITHREADINFO, GW_HWNDNEXT, GWL_EXSTYLE, GWL_STYLE, GetClassNameW,
+                GetDesktopWindow, GetForegroundWindow, GetGUIThreadInfo, GetMessageW, GetShellWindow,
+                GetTopWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
+                GetWindowThreadProcessId, HWND_TOPMOST, IsIconic, IsZoomed, KillTimer, LWA_ALPHA, MSG,
+                PostMessageW, PostThreadMessageW, RegisterClassExW, SW_HIDE, SW_SHOWNOACTIVATE,
+                SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetLayeredWindowAttributes,
+                SetTimer, SetWindowLongW, SetWindowPos, ShowWindow, TranslateMessage, WINEVENT_OUTOFCONTEXT,
+                WM_APP, WM_QUIT, WM_TIMER, WNDCLASSEXW, WS_CAPTION, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP, WS_THICKFRAME,
             },
         },
     },
     core::{Ref, w},
 };
 
-const WM_APP_BTN_DOWN: u32 = WM_APP + 1;
-const WM_APP_ARM: u32 = WM_APP + 2;
-const WM_APP_DISARM: u32 = WM_APP + 3;
-const WM_APP_SIDE_CHANGED: u32 = WM_APP + 4;
-const WM_APP_MONITOR_CHANGED: u32 = WM_APP + 5;
+use super::pointer_hooks;
+use crate::pointer_flow;
+
+const WM_APP_DRAG_STARTED: u32 = WM_APP + 1;
 const WM_APP_SYNC_CAPTURE: u32 = WM_APP + 6;
-const TIMER_WATCHDOG: usize = 1;
+const TIMER_DRAG: usize = 1;
+const POLL_MS: u32 = 32;
+const IDLE_ALPHA: u8 = 1;
+const HOVER_ALPHA: u8 = 110;
 
 const STRIP_WIDTH_PX: i32 = 4;
-const SCROLLBAR_GUARD_LOGICAL: i32 = 17;
-const DRAG_THRESHOLD_PX: i32 = 16;
+const PHONE_STRIP_DIP: i32 = 8;
 // Logical size of EdgeDropWindow.qml, before Qt processes a monitor DPI change.
 const PILL_WINDOW_W_LOGICAL: i32 = 296;
 const PILL_WINDOW_H_LOGICAL: i32 = 64;
@@ -109,6 +114,7 @@ struct WorkerHandle {
     cancelled: Arc<AtomicBool>,
 }
 
+static STOPPED: AtomicBool = AtomicBool::new(false);
 static ENABLED_IN_SETTINGS: AtomicBool = AtomicBool::new(false);
 static PHONE_CONNECTED: AtomicBool = AtomicBool::new(false);
 static SIDE_U8: AtomicU8 = AtomicU8::new(1);
@@ -116,24 +122,8 @@ static SIDE_U8: AtomicU8 = AtomicU8::new(1);
 static WORKER: Mutex<Option<WorkerHandle>> = Mutex::new(None);
 static TRIGGER_HWND: AtomicIsize = AtomicIsize::new(0);
 
-// Hook -> worker thread shared atomics (read with relaxed ordering in hook).
-static DRAG_BTN_DOWN: AtomicBool = AtomicBool::new(false);
-static DOWN_X: AtomicI32 = AtomicI32::new(0);
-static DOWN_Y: AtomicI32 = AtomicI32::new(0);
-static STARTED_AT_EDGE: AtomicBool = AtomicBool::new(false);
-static ARMED: AtomicBool = AtomicBool::new(false);
-static ARM_SUPPRESSED: AtomicBool = AtomicBool::new(false);
+// Only the standalone pill uses a drag session across the STA and Qt.
 static IN_DROP_SESSION: AtomicBool = AtomicBool::new(false);
-static NO_BTN_TICKS: AtomicU8 = AtomicU8::new(0);
-static OLE_HEARTBEAT: AtomicU8 = AtomicU8::new(0);
-static HAS_OUTER_EDGE: AtomicBool = AtomicBool::new(false);
-static EDGE_X: AtomicI32 = AtomicI32::new(0);
-static EDGE_MIN_Y: AtomicI32 = AtomicI32::new(0);
-static EDGE_MAX_Y: AtomicI32 = AtomicI32::new(0);
-static MON_LEFT: AtomicI32 = AtomicI32::new(0);
-static MON_RIGHT: AtomicI32 = AtomicI32::new(0);
-static MON_TOP: AtomicI32 = AtomicI32::new(0);
-static MON_BOTTOM: AtomicI32 = AtomicI32::new(0);
 
 static ACTIVE_WORK: Mutex<Option<(i32, i32, i32, i32)>> = Mutex::new(None);
 static ACTIVE_PILL_RECT: Mutex<Option<(i32, i32, i32, i32)>> = Mutex::new(None);
@@ -156,21 +146,16 @@ fn has_online_phone() -> bool {
     host.hub.read(|s| s.devices.iter().any(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. })))
 }
 
-/// Updates settings state (`enabled`, `"left"` or `"right"`) and starts or
-/// stops the background edge-drop hook accordingly.
+/// Updates the standalone settings and refreshes the shared worker gate.
 pub fn configure(enabled: bool, side: &str) {
-    let parsed_side = Side::parse(side);
-    SIDE_U8.store(parsed_side.as_u8(), Ordering::Relaxed);
+    SIDE_U8.store(Side::parse(side).as_u8(), Ordering::Relaxed);
     ENABLED_IN_SETTINGS.store(enabled, Ordering::Relaxed);
     PHONE_CONNECTED.store(has_online_phone(), Ordering::Relaxed);
     sync_running();
-    let hwnd_raw = TRIGGER_HWND.load(Ordering::Acquire);
-    if hwnd_raw != 0 {
-        // SAFETY: `hwnd_raw` is cleared before DestroyWindow on the worker thread.
-        let _ = unsafe {
-            PostMessageW(Some(HWND(hwnd_raw as *mut _)), WM_APP_SIDE_CHANGED, WPARAM(0), LPARAM(0))
-        };
-    }
+}
+
+pub(super) fn pointer_target_changed() {
+    sync_running();
 }
 
 /// Refreshes the edge-drop worker gate and pill online state when devices connect or disconnect.
@@ -188,26 +173,19 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
     }
 }
 
-/// Stops the edge-drop hook and destroys its trigger window on app shutdown.
+/// Stops the shared worker and destroys its trigger window on app shutdown.
 pub fn stop() {
-    ENABLED_IN_SETTINGS.store(false, Ordering::Relaxed);
+    STOPPED.store(true, Ordering::Release);
     sync_running();
 }
 
-fn should_run_worker(enabled_in_settings: bool, phone_connected: bool) -> bool {
-    enabled_in_settings && phone_connected
-}
-
-fn should_accept_drag_enter(enabled_in_settings: bool, phone_connected: bool, has_files: bool) -> bool {
-    enabled_in_settings && phone_connected && has_files
+fn standalone_enabled() -> bool {
+    ENABLED_IN_SETTINGS.load(Ordering::Relaxed) && PHONE_CONNECTED.load(Ordering::Relaxed)
 }
 
 fn sync_running() {
     let mut guard = lock(&WORKER);
-    let want = should_run_worker(
-        ENABLED_IN_SETTINGS.load(Ordering::Relaxed),
-        PHONE_CONNECTED.load(Ordering::Relaxed),
-    );
+    let want = !STOPPED.load(Ordering::Acquire) && (standalone_enabled() || pointer_hooks::is_configured());
     match (want, guard.as_ref()) {
         (true, None) => {
             *guard = start_worker();
@@ -224,16 +202,6 @@ fn stop_worker(worker: &WorkerHandle) {
         // SAFETY: this is the message queue of our worker thread.
         let _ = unsafe { PostThreadMessageW(worker.tid, WM_QUIT, WPARAM(0), LPARAM(0)) };
     }
-}
-
-fn reset_hook_atomics() {
-    DRAG_BTN_DOWN.store(false, Ordering::Relaxed);
-    STARTED_AT_EDGE.store(false, Ordering::Relaxed);
-    ARMED.store(false, Ordering::Relaxed);
-    ARM_SUPPRESSED.store(false, Ordering::Relaxed);
-    IN_DROP_SESSION.store(false, Ordering::Relaxed);
-    NO_BTN_TICKS.store(0, Ordering::Relaxed);
-    OLE_HEARTBEAT.store(0, Ordering::Relaxed);
 }
 
 fn start_worker() -> Option<WorkerHandle> {
@@ -262,6 +230,8 @@ fn start_worker() -> Option<WorkerHandle> {
 }
 
 fn worker_main(ready: std::sync::mpsc::SyncSender<Option<u32>>, cancelled: Arc<AtomicBool>) {
+    // SAFETY: this dedicated STA owns the strip and uses physical screen coordinates.
+    let _ = unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
     // SAFETY: STA COM initialization required for `RegisterDragDrop` on this thread.
     let ole_ok = unsafe { OleInitialize(None) }.is_ok();
     if !ole_ok {
@@ -277,23 +247,19 @@ fn worker_main(ready: std::sync::mpsc::SyncSender<Option<u32>>, cancelled: Arc<A
         return;
     }
 
-    let target: IDropTarget =
-        EdgeDropTarget { hwnd, has_files: Cell::new(false), cancelled: Arc::clone(&cancelled) }.into();
+    let strip = Rc::new(Cell::new(None));
+    let target: IDropTarget = EdgeDropTarget {
+        hwnd,
+        strip: Rc::clone(&strip),
+        entered: Cell::new(None),
+        cancelled: Arc::clone(&cancelled),
+    }
+    .into();
     // SAFETY: `hwnd` is a live window owned by this STA thread and `target` implements `IDropTarget`.
     if unsafe { RegisterDragDrop(hwnd, &target) }.is_err() {
         // SAFETY: `hwnd` is valid and owned by this thread.
         let _ = unsafe { DestroyWindow(hwnd) };
         // SAFETY: matches successful `OleInitialize` above.
-        unsafe { OleUninitialize() };
-        let _ = ready.send(None);
-        return;
-    }
-
-    // SAFETY: `mouse_hook` is a valid low-level hook proc for this thread's message loop.
-    let hook = unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), None, 0) }.ok();
-    if hook.is_none() {
-        let _ = unsafe { RevokeDragDrop(hwnd) };
-        let _ = unsafe { DestroyWindow(hwnd) };
         unsafe { OleUninitialize() };
         let _ = ready.send(None);
         return;
@@ -305,7 +271,7 @@ fn worker_main(ready: std::sync::mpsc::SyncSender<Option<u32>>, cancelled: Arc<A
         if !cancelled.load(Ordering::Acquire) {
             tracing::warn!("screen-edge drop didn't start: an earlier start is still shutting down");
         }
-        cleanup_worker(hwnd, hook);
+        cleanup_worker(hwnd);
         let _ = ready.send(None);
         return;
     }
@@ -314,47 +280,12 @@ fn worker_main(ready: std::sync::mpsc::SyncSender<Option<u32>>, cancelled: Arc<A
     let tid = unsafe { GetCurrentThreadId() };
     let published = ready.send(Some(tid)).is_ok();
     if published {
-        let mut msg = MSG::default();
-        // SAFETY: standard Win32 message loop for this thread's window and hook.
-        while !cancelled.load(Ordering::Acquire) && unsafe { GetMessageW(&mut msg, None, 0, 0) }.0 > 0 {
-            match msg.message {
-                WM_APP_BTN_DOWN => {
-                    let pt = POINT { x: msg.wParam.0 as i32, y: msg.lParam.0 as i32 };
-                    update_monitor_for_point(hwnd, pt, true);
-                }
-                WM_APP_MONITOR_CHANGED => {
-                    let pt = POINT { x: msg.wParam.0 as i32, y: msg.lParam.0 as i32 };
-                    update_monitor_for_point(hwnd, pt, false);
-                }
-                WM_APP_ARM => {
-                    let y = msg.lParam.0 as i32;
-                    arm_trigger(hwnd, y);
-                }
-                WM_APP_DISARM if !IN_DROP_SESSION.load(Ordering::Acquire) => {
-                    disarm_trigger(hwnd);
-                }
-                WM_APP_SIDE_CHANGED if !IN_DROP_SESSION.load(Ordering::Acquire) => {
-                    disarm_trigger(hwnd);
-                }
-                WM_APP_SYNC_CAPTURE if IN_DROP_SESSION.load(Ordering::Acquire) => {
-                    sync_capture_to_pill_rect(hwnd);
-                }
-                _ => {}
-            }
-            // SAFETY: `msg` came from `GetMessageW`.
-            unsafe {
-                let _ = windows::Win32::UI::WindowsAndMessaging::TranslateMessage(&msg);
-                windows::Win32::UI::WindowsAndMessaging::DispatchMessageW(&msg);
-            }
-        }
+        pump_drag_messages(hwnd, &strip, &cancelled);
     }
 
     TRIGGER_HWND.store(0, Ordering::Release);
-    if IN_DROP_SESSION.swap(false, Ordering::AcqRel) {
-        crate::bridge::app::on_edge_drop_leave();
-    }
-    reset_hook_atomics();
-    cleanup_worker(hwnd, hook);
+    leave_pill();
+    cleanup_worker(hwnd);
     if published {
         let mut guard = lock(&WORKER);
         if guard.as_ref().is_some_and(|worker| worker.tid == tid) {
@@ -367,11 +298,7 @@ fn worker_main(ready: std::sync::mpsc::SyncSender<Option<u32>>, cancelled: Arc<A
     }
 }
 
-fn cleanup_worker(hwnd: HWND, hook: Option<HHOOK>) {
-    if let Some(h) = hook {
-        // SAFETY: `h` was returned by `SetWindowsHookExW`.
-        let _ = unsafe { UnhookWindowsHookEx(h) };
-    }
+fn cleanup_worker(hwnd: HWND) {
     // SAFETY: balances `RegisterDragDrop` on the same thread/window.
     let _ = unsafe { RevokeDragDrop(hwnd) };
     // SAFETY: `hwnd` is owned by this thread.
@@ -416,207 +343,127 @@ fn create_trigger_window() -> HWND {
 
     if !hwnd.0.is_null() {
         // SAFETY: `hwnd` has `WS_EX_LAYERED`; alpha 1/255 keeps it invisible while hit-testable when armed.
-        let _ = unsafe { SetLayeredWindowAttributes(hwnd, COLORREF(0), 1, LWA_ALPHA) };
+        let _ = unsafe { SetLayeredWindowAttributes(hwnd, COLORREF(0), IDLE_ALPHA, LWA_ALPHA) };
     }
     hwnd
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum WatchdogAction {
-    None,
-    DisarmOnly,
-    AbortDropSession,
-}
-
-fn watchdog_step(
-    btn_down: bool,
-    in_drop_session: bool,
-    ole_heartbeat: &mut u8,
-    no_btn_ticks: &mut u8,
-) -> WatchdogAction {
-    let recent_ole_activity = in_drop_session && *ole_heartbeat > 0;
-    *ole_heartbeat = ole_heartbeat.saturating_sub(1);
-    if btn_down || recent_ole_activity {
-        *no_btn_ticks = 0;
-        return WatchdogAction::None;
-    }
-    if !in_drop_session {
-        *no_btn_ticks = 0;
-        return WatchdogAction::DisarmOnly;
-    }
-    *no_btn_ticks = no_btn_ticks.saturating_add(1);
-    if *no_btn_ticks >= 2 {
-        *no_btn_ticks = 0;
-        WatchdogAction::AbortDropSession
-    } else {
-        WatchdogAction::None
-    }
-}
-
-fn note_ole_activity(keys: MODIFIERKEYS_FLAGS) {
-    // Pen and touch may have neither async mouse state nor an OLE button
-    // flag. Any callback is a heartbeat. A button flag grants one extra tick,
-    // but stale flags cannot keep an abandoned drag alive indefinitely.
-    let ticks = if keys.0 & (MK_LBUTTON.0 | MK_RBUTTON.0) != 0 { 2 } else { 1 };
-    OLE_HEARTBEAT.store(ticks, Ordering::Relaxed);
-}
-
 unsafe extern "system" fn trigger_wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if msg == WM_TIMER && wparam.0 == TIMER_WATCHDOG {
-        // SAFETY: `GetAsyncKeyState` has no preconditions.
-        let ldown = (unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) }) < 0;
-        // SAFETY: `GetAsyncKeyState` has no preconditions.
-        let rdown = (unsafe { GetAsyncKeyState(i32::from(VK_RBUTTON.0)) }) < 0;
-        let mut ticks = NO_BTN_TICKS.load(Ordering::Relaxed);
-        let mut heartbeat = OLE_HEARTBEAT.load(Ordering::Relaxed);
-        let action = watchdog_step(
-            ldown || rdown,
-            IN_DROP_SESSION.load(Ordering::Acquire),
-            &mut heartbeat,
-            &mut ticks,
-        );
-        OLE_HEARTBEAT.store(heartbeat, Ordering::Relaxed);
-        NO_BTN_TICKS.store(ticks, Ordering::Relaxed);
-        match action {
-            WatchdogAction::None => {}
-            WatchdogAction::DisarmOnly => {
-                DRAG_BTN_DOWN.store(false, Ordering::Relaxed);
-                ARMED.store(false, Ordering::Relaxed);
-                STARTED_AT_EDGE.store(false, Ordering::Relaxed);
-                disarm_trigger(hwnd);
-            }
-            WatchdogAction::AbortDropSession => {
-                IN_DROP_SESSION.store(false, Ordering::Release);
-                DRAG_BTN_DOWN.store(false, Ordering::Relaxed);
-                ARMED.store(false, Ordering::Release);
-                STARTED_AT_EDGE.store(false, Ordering::Relaxed);
-                disarm_trigger(hwnd);
-                crate::bridge::app::on_edge_drop_leave();
-            }
-        }
-        return LRESULT(0);
-    }
-    // SAFETY: forwards unhandled messages to `DefWindowProcW`.
+    // SAFETY: forwards the unmodified message to the window manager.
     unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
 }
 
-unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code >= 0 {
-        let msg = wparam.0 as u32;
-        // SAFETY: `lparam` points to an `MSLLHOOKSTRUCT` when `code == HC_ACTION` (>= 0).
-        let ms = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
-        let pt = ms.pt;
-        match msg {
-            WM_LBUTTONDOWN | WM_RBUTTONDOWN => {
-                ARM_SUPPRESSED.store(false, Ordering::Relaxed);
-                DOWN_X.store(pt.x, Ordering::Relaxed);
-                DOWN_Y.store(pt.y, Ordering::Relaxed);
-                STARTED_AT_EDGE.store(false, Ordering::Relaxed);
-                DRAG_BTN_DOWN.store(true, Ordering::Relaxed);
-                let hwnd_raw = TRIGGER_HWND.load(Ordering::Acquire);
-                if hwnd_raw != 0 {
-                    // SAFETY: `hwnd_raw` is valid while worker runs.
-                    let _ = unsafe {
-                        PostMessageW(
-                            Some(HWND(hwnd_raw as *mut _)),
-                            WM_APP_BTN_DOWN,
-                            WPARAM(pt.x as usize),
-                            LPARAM(pt.y as isize),
-                        )
-                    };
-                }
-            }
-            WM_LBUTTONUP | WM_RBUTTONUP => {
-                DRAG_BTN_DOWN.store(false, Ordering::Relaxed);
-                STARTED_AT_EDGE.store(false, Ordering::Relaxed);
-                if ARMED.swap(false, Ordering::AcqRel) && !IN_DROP_SESSION.load(Ordering::Acquire) {
-                    let hwnd_raw = TRIGGER_HWND.load(Ordering::Acquire);
-                    if hwnd_raw != 0 {
-                        // SAFETY: `hwnd_raw` is valid while worker runs.
-                        let _ = unsafe {
-                            PostMessageW(Some(HWND(hwnd_raw as *mut _)), WM_APP_DISARM, WPARAM(0), LPARAM(0))
-                        };
-                    }
-                }
-            }
-            WM_MOUSEMOVE
-                if DRAG_BTN_DOWN.load(Ordering::Relaxed) && !STARTED_AT_EDGE.load(Ordering::Relaxed) =>
+fn pump_drag_messages(hwnd: HWND, strip: &Cell<Option<Strip>>, cancelled: &AtomicBool) {
+    // SAFETY: the out-of-context callback runs on this STA's message pump.
+    let hook = unsafe {
+        SetWinEventHook(
+            EVENT_SYSTEM_CAPTURESTART,
+            EVENT_SYSTEM_CAPTURESTART,
+            None,
+            Some(capture_started),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT,
+        )
+    };
+    let mut source_thread = 0;
+    let mut polling = false;
+    // The foreground app may already be dragging when the worker starts.
+    let mut msg = MSG { message: WM_APP_DRAG_STARTED, ..Default::default() };
+    while !cancelled.load(Ordering::Acquire) {
+        match msg.message {
+            WM_APP_DRAG_STARTED | WM_TIMER
+                if msg.message == WM_APP_DRAG_STARTED || (msg.hwnd == hwnd && msg.wParam.0 == TIMER_DRAG) =>
             {
-                let down_x = DOWN_X.load(Ordering::Relaxed);
-                let down_y = DOWN_Y.load(Ordering::Relaxed);
-                if is_drag_past_threshold(down_x, down_y, pt.x, pt.y) {
-                    let left = MON_LEFT.load(Ordering::Relaxed);
-                    let right = MON_RIGHT.load(Ordering::Relaxed);
-                    let top = MON_TOP.load(Ordering::Relaxed);
-                    let bottom = MON_BOTTOM.load(Ordering::Relaxed);
-                    let hwnd_raw = TRIGGER_HWND.load(Ordering::Acquire);
-                    if pt.x < left || pt.x >= right || pt.y < top || pt.y >= bottom {
-                        if hwnd_raw != 0 {
-                            // Crossed onto another monitor mid-drag; refresh cached monitor bounds.
-                            // SAFETY: `hwnd_raw` is valid while worker runs.
-                            let _ = unsafe {
-                                PostMessageW(
-                                    Some(HWND(hwnd_raw as *mut _)),
-                                    WM_APP_MONITOR_CHANGED,
-                                    WPARAM(pt.x as usize),
-                                    LPARAM(pt.y as isize),
-                                )
-                            };
-                        }
-                    } else if should_arm_on_drag_move(
-                        down_x,
-                        down_y,
-                        pt.x,
-                        pt.y,
-                        HAS_OUTER_EDGE.load(Ordering::Relaxed),
-                        false,
-                    ) && !ARMED.swap(true, Ordering::AcqRel)
-                        && hwnd_raw != 0
+                if msg.message == WM_APP_DRAG_STARTED {
+                    source_thread = msg.wParam.0 as u32;
+                }
+                let dragging = ole_drag_in_progress(source_thread);
+                if !dragging {
+                    leave_pill();
+                    update_strip(hwnd, strip, None);
+                } else {
+                    if IN_DROP_SESSION.load(Ordering::Acquire)
+                        && (!ENABLED_IN_SETTINGS.load(Ordering::Relaxed)
+                            || !strip.get().is_some_and(|s| s.mode == Mode::Standalone(current_side())))
                     {
-                        // Arm the strip as soon as the drag starts anywhere on the monitor so it is
-                        // already non-transparent before a fast drag hits the outer screen edge.
-                        // SAFETY: `hwnd_raw` is valid while worker runs.
-                        let _ = unsafe {
-                            PostMessageW(
-                                Some(HWND(hwnd_raw as *mut _)),
-                                WM_APP_ARM,
-                                WPARAM(pt.x as usize),
-                                LPARAM(pt.y as isize),
-                            )
-                        };
+                        leave_pill();
+                        // The HWND still covers the pill. Reset even if we pick the same rect.
+                        update_strip(hwnd, strip, None);
+                    }
+                    if !IN_DROP_SESSION.load(Ordering::Acquire) {
+                        update_strip(hwnd, strip, strip_for_drag());
                     }
                 }
+                // Poll only during an OLE drag, or as a fallback if the hook failed.
+                let want_poll = dragging || hook.is_invalid();
+                if want_poll && !polling {
+                    // SAFETY: hwnd belongs to this thread.
+                    polling = unsafe { SetTimer(Some(hwnd), TIMER_DRAG, POLL_MS, None) } != 0;
+                } else if !want_poll && polling {
+                    // SAFETY: hwnd belongs to this thread.
+                    let _ = unsafe { KillTimer(Some(hwnd), TIMER_DRAG) };
+                    polling = false;
+                }
             }
-            _ => {}
+            WM_APP_SYNC_CAPTURE if IN_DROP_SESSION.load(Ordering::Acquire) => {
+                sync_capture_to_pill_rect(hwnd);
+            }
+            _ => {
+                // SAFETY: msg was returned by GetMessageW.
+                unsafe {
+                    let _ = TranslateMessage(&msg);
+                    DispatchMessageW(&msg);
+                }
+            }
+        }
+        // SAFETY: this STA pumps the window and receives the WinEvent callbacks.
+        if unsafe { GetMessageW(&mut msg, None, 0, 0) }.0 <= 0 {
+            break;
         }
     }
-    // SAFETY: always pass mouse events to the next hook in the chain.
-    unsafe { CallNextHookEx(None::<HHOOK>, code, wparam, lparam) }
-}
-
-fn is_drag_past_threshold(down_x: i32, down_y: i32, cur_x: i32, cur_y: i32) -> bool {
-    let dx = (cur_x - down_x).abs();
-    let dy = (cur_y - down_y).abs();
-    dx >= DRAG_THRESHOLD_PX || dy >= DRAG_THRESHOLD_PX
-}
-
-fn should_arm_on_drag_move(
-    down_x: i32,
-    down_y: i32,
-    cur_x: i32,
-    cur_y: i32,
-    has_outer_edge: bool,
-    started_at_edge: bool,
-) -> bool {
-    has_outer_edge && !started_at_edge && is_drag_past_threshold(down_x, down_y, cur_x, cur_y)
-}
-
-fn is_near_edge_for_scrollbar(side: Side, x: i32, edge_x: i32, dpi: u32) -> bool {
-    let guard = scale_for_dpi(SCROLLBAR_GUARD_LOGICAL, dpi);
-    match side {
-        Side::Right => x >= edge_x - guard,
-        Side::Left => x <= edge_x + guard,
+    if !hook.is_invalid() {
+        // SAFETY: this thread installed the hook.
+        let _ = unsafe { UnhookWinEvent(hook) };
     }
+}
+
+unsafe extern "system" fn capture_started(
+    _: HWINEVENTHOOK,
+    _: u32,
+    hwnd: HWND,
+    _: i32,
+    _: i32,
+    source_thread: u32,
+    _: u32,
+) {
+    if is_ole_capture(hwnd) {
+        // SAFETY: the out-of-context callback runs on the worker's message queue.
+        let _ = unsafe {
+            PostThreadMessageW(
+                GetCurrentThreadId(),
+                WM_APP_DRAG_STARTED,
+                WPARAM(source_thread as usize),
+                LPARAM(0),
+            )
+        };
+    }
+}
+
+fn ole_drag_in_progress(source_thread: u32) -> bool {
+    let mut gui = GUITHREADINFO { cbSize: std::mem::size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+    // SAFETY: Win32 fills the sized record for the OLE source (or the foreground thread when zero).
+    unsafe { GetGUIThreadInfo(source_thread, &mut gui) }.is_ok() && is_ole_capture(gui.hwndCapture)
+}
+
+fn is_ole_capture(hwnd: HWND) -> bool {
+    if hwnd.is_invalid() {
+        return false;
+    }
+    let mut class = [0; 32];
+    // SAFETY: the buffer is writable. OLE's DoDragDrop takes capture on this system window.
+    let n = unsafe { GetClassNameW(hwnd, &mut class) };
+    n > 0 && "CLIPBRDWNDCLASS".encode_utf16().eq(class[..n as usize].iter().copied())
 }
 
 fn exposed_edge_span(side: Side, mon: RECT, work: RECT, y: i32, monitors: &[RECT]) -> Option<(i32, i32)> {
@@ -667,64 +514,86 @@ fn monitor_rects() -> Option<Vec<RECT>> {
         .then_some(monitors)
 }
 
-fn update_monitor_for_point(hwnd: HWND, pt: POINT, check_edge_start: bool) {
-    // SAFETY: `MonitorFromPoint` returns a valid HMONITOR or null.
-    let hmon = unsafe { MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST) };
-    if hmon.0.is_null() {
-        HAS_OUTER_EDGE.store(false, Ordering::Relaxed);
-        if !check_edge_start
-            && !IN_DROP_SESSION.load(Ordering::Acquire)
-            && ARMED.swap(false, Ordering::AcqRel)
-        {
-            disarm_trigger(hwnd);
-        }
-        return;
-    }
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    Standalone(Side),
+    Phone(DeviceId, pointer_flow::Side),
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct Strip {
+    mode: Mode,
+    rect: RECT,
+    work: RECT,
+    dpi: u32,
+}
+
+fn strip_for_drag() -> Option<Strip> {
+    let (x, y) = pointer_hooks::cursor()?;
+    let pt = POINT { x, y };
+    // SAFETY: queries the monitor with a plain screen point.
+    let monitor = unsafe { MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST) };
     let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
-    // SAFETY: `info.cbSize` is initialized.
-    if !unsafe { GetMonitorInfoW(hmon, &mut info) }.as_bool() {
-        HAS_OUTER_EDGE.store(false, Ordering::Relaxed);
-        if !check_edge_start
-            && !IN_DROP_SESSION.load(Ordering::Acquire)
-            && ARMED.swap(false, Ordering::AcqRel)
-        {
-            disarm_trigger(hwnd);
-        }
-        return;
+    // SAFETY: the monitor is live and the sized info is writable.
+    if monitor.is_invalid() || !unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {
+        return None;
     }
     let mon = info.rcMonitor;
     let work = info.rcWork;
-    let side = current_side();
-    let edge_x = match side {
-        Side::Right => work.right,
-        Side::Left => work.left,
-    };
-    let span = monitor_rects().and_then(|monitors| exposed_edge_span(side, mon, work, pt.y, &monitors));
-    let (top, bottom) = span.unwrap_or((work.top, work.top));
-
-    MON_LEFT.store(mon.left, Ordering::Relaxed);
-    MON_RIGHT.store(mon.right, Ordering::Relaxed);
-    MON_TOP.store(mon.top, Ordering::Relaxed);
-    MON_BOTTOM.store(mon.bottom, Ordering::Relaxed);
-    EDGE_X.store(edge_x, Ordering::Relaxed);
-    EDGE_MIN_Y.store(top, Ordering::Relaxed);
-    EDGE_MAX_Y.store(bottom, Ordering::Relaxed);
-    HAS_OUTER_EDGE.store(span.is_some(), Ordering::Relaxed);
-
-    if check_edge_start {
-        let started_near = is_near_edge_for_scrollbar(side, pt.x, edge_x, monitor_dpi(hmon));
-        STARTED_AT_EDGE.store(started_near, Ordering::Relaxed);
-        if started_near && !IN_DROP_SESSION.load(Ordering::Acquire) && ARMED.swap(false, Ordering::AcqRel) {
-            disarm_trigger(hwnd);
+    let dpi = monitor_dpi(monitor);
+    let phone = pointer_hooks::phone_drop_target().and_then(|(device, side)| {
+        let rect = phone_strip(pointer_hooks::desktop(), mon, work, side, dpi)?;
+        Some(Strip { mode: Mode::Phone(device, side), rect, work, dpi })
+    });
+    let standalone = if standalone_enabled() { standalone_strip(mon, work, pt.y, dpi) } else { None };
+    // Both modes can be available on opposite sides. Keep one window on the
+    // nearer edge, with the phone taking precedence when they share an edge.
+    match (phone, standalone) {
+        (Some(phone), Some(standalone)) => {
+            let distance = |r: RECT| pt.x.abs_diff(pt.x.clamp(r.left, r.right - 1));
+            if distance(phone.rect) <= distance(standalone.rect) { Some(phone) } else { Some(standalone) }
         }
-    } else if !IN_DROP_SESSION.load(Ordering::Acquire) && ARMED.load(Ordering::Acquire) {
-        if span.is_some() {
-            arm_trigger(hwnd, pt.y);
-        } else {
-            ARMED.store(false, Ordering::Release);
-            disarm_trigger(hwnd);
-        }
+        _ => phone.or(standalone),
     }
+}
+
+fn phone_strip(
+    desk: pointer_flow::Bounds,
+    mon: RECT,
+    work: RECT,
+    side: pointer_flow::Side,
+    dpi: u32,
+) -> Option<RECT> {
+    if mon.left >= mon.right || work.top >= work.bottom {
+        return None;
+    }
+    let width = scale_for_dpi(PHONE_STRIP_DIP, dpi).clamp(1, mon.right - mon.left);
+    let (left, right) = match side {
+        pointer_flow::Side::Left if mon.left == desk.left && work.left == mon.left => {
+            (mon.left, mon.left + width)
+        }
+        pointer_flow::Side::Right if mon.right == desk.right && work.right == mon.right => {
+            (mon.right - width, mon.right)
+        }
+        _ => return None,
+    };
+    Some(RECT { left, right, ..work })
+}
+
+fn standalone_strip(mon: RECT, work: RECT, y: i32, dpi: u32) -> Option<Strip> {
+    let side = current_side();
+    let (top, bottom) = exposed_edge_span(side, mon, work, y, &monitor_rects()?)?;
+    // SAFETY: SHQueryUserNotificationState has no preconditions.
+    if matches!(unsafe { SHQueryUserNotificationState() }, Ok(QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_BUSY))
+        || foreground_is_fullscreen(mon)
+    {
+        return None;
+    }
+    let (left, right) = match side {
+        Side::Left => (work.left, work.left + STRIP_WIDTH_PX),
+        Side::Right => (work.right - STRIP_WIDTH_PX, work.right),
+    };
+    Some(Strip { mode: Mode::Standalone(side), rect: RECT { left, right, top, bottom }, work, dpi })
 }
 
 fn set_transparent(hwnd: HWND, transparent: bool) {
@@ -780,62 +649,49 @@ fn foreground_is_fullscreen(monitor: RECT) -> bool {
     }
 }
 
-fn arm_trigger(hwnd: HWND, _cursor_y: i32) {
-    if IN_DROP_SESSION.load(Ordering::Acquire) || ARM_SUPPRESSED.load(Ordering::Acquire) {
+fn update_strip(hwnd: HWND, strip: &Cell<Option<Strip>>, next: Option<Strip>) {
+    if strip.get() == next {
         return;
     }
-    let top = EDGE_MIN_Y.load(Ordering::Relaxed);
-    let bottom = EDGE_MAX_Y.load(Ordering::Relaxed);
-    if top >= bottom {
-        return;
+    strip.set(None);
+    set_strip_alpha(hwnd, IDLE_ALPHA);
+    if let Some(next) = next {
+        let r = next.rect;
+        // SAFETY: this STA owns the window and positions it in physical pixels.
+        if unsafe {
+            SetWindowPos(
+                hwnd,
+                Some(HWND_TOPMOST),
+                r.left,
+                r.top,
+                r.right - r.left,
+                r.bottom - r.top,
+                SWP_NOACTIVATE | SWP_FRAMECHANGED,
+            )
+        }
+        .is_ok()
+        {
+            strip.set(Some(next));
+            set_transparent(hwnd, false);
+            // SAFETY: hwnd is the strip window on this thread.
+            let _ = unsafe { ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
+            return;
+        }
     }
-    NO_BTN_TICKS.store(0, Ordering::Relaxed);
-    // SAFETY: `hwnd` is owned by this thread; watchdog prevents stuck state and clears `ARMED` if button-up is missed.
-    let _ = unsafe { SetTimer(Some(hwnd), TIMER_WATCHDOG, 250, None) };
-    // SAFETY: `SHQueryUserNotificationState` has no preconditions.
-    let notification_state = unsafe { SHQueryUserNotificationState() };
-    let monitor = RECT {
-        left: MON_LEFT.load(Ordering::Relaxed),
-        top: MON_TOP.load(Ordering::Relaxed),
-        right: MON_RIGHT.load(Ordering::Relaxed),
-        bottom: MON_BOTTOM.load(Ordering::Relaxed),
-    };
-    if matches!(notification_state, Ok(QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_BUSY))
-        || foreground_is_fullscreen(monitor)
-    {
-        // Leave `ARMED` true until button-up or watchdog so holding a button in a fullscreen
-        // app does not re-check `SHQueryUserNotificationState` on every mouse move or monitor change.
-        ARM_SUPPRESSED.store(true, Ordering::Release);
-        hide_trigger(hwnd);
-        return;
-    }
-    let edge_x = EDGE_X.load(Ordering::Relaxed);
-    let h = bottom - top;
-    let x = match current_side() {
-        Side::Right => edge_x - STRIP_WIDTH_PX,
-        Side::Left => edge_x,
-    };
-    set_transparent(hwnd, false);
-    // SAFETY: `hwnd` is owned by this thread.
-    let _ = unsafe {
-        SetWindowPos(hwnd, Some(HWND_TOPMOST), x, top, STRIP_WIDTH_PX, h, SWP_NOACTIVATE | SWP_FRAMECHANGED)
-    };
-    // SAFETY: `hwnd` is owned by this thread; only visible while armed during a drag.
-    let _ = unsafe { ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
-}
-
-fn disarm_trigger(hwnd: HWND) {
-    // SAFETY: `hwnd` is owned by this thread.
-    let _ = unsafe { KillTimer(Some(hwnd), TIMER_WATCHDOG) };
-    NO_BTN_TICKS.store(0, Ordering::Relaxed);
-    OLE_HEARTBEAT.store(0, Ordering::Relaxed);
-    hide_trigger(hwnd);
-}
-
-fn hide_trigger(hwnd: HWND) {
     set_transparent(hwnd, true);
-    // SAFETY: `hwnd` is owned by this thread; keep completely hidden from fullscreen apps when disarmed.
+    // SAFETY: hwnd is the strip window on this thread.
     let _ = unsafe { ShowWindow(hwnd, SW_HIDE) };
+}
+
+fn set_strip_alpha(hwnd: HWND, alpha: u8) {
+    // SAFETY: hwnd belongs to this STA and has WS_EX_LAYERED.
+    let _ = unsafe { SetLayeredWindowAttributes(hwnd, COLORREF(0), alpha, LWA_ALPHA) };
+}
+
+fn leave_pill() {
+    if IN_DROP_SESSION.swap(false, Ordering::AcqRel) {
+        crate::bridge::app::on_edge_drop_leave();
+    }
 }
 
 fn monitor_dpi(hmon: HMONITOR) -> u32 {
@@ -858,34 +714,20 @@ fn scale_for_dpi(logical: i32, dpi: u32) -> i32 {
     i32::try_from(scaled.div_ceil(96)).unwrap_or(i32::MAX)
 }
 
-fn expand_trigger_for_pill(hwnd: HWND, cursor_y: i32) -> ((i32, i32, i32, i32), Side, u32) {
-    let pt = POINT {
-        x: EDGE_X.load(Ordering::Relaxed) + if current_side() == Side::Right { -1 } else { 1 },
-        y: cursor_y,
-    };
-    // SAFETY: `MonitorFromPoint` returns a valid HMONITOR or null.
-    let hmon = unsafe { MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST) };
-    let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
-    let (work_left, work_top, work_right, work_bottom) =
-        if !hmon.0.is_null() && unsafe { GetMonitorInfoW(hmon, &mut info) }.as_bool() {
-            (info.rcWork.left, info.rcWork.top, info.rcWork.right, info.rcWork.bottom)
-        } else {
-            (
-                MON_LEFT.load(Ordering::Relaxed),
-                MON_TOP.load(Ordering::Relaxed),
-                MON_RIGHT.load(Ordering::Relaxed),
-                MON_BOTTOM.load(Ordering::Relaxed),
-            )
-        };
-
-    let side = current_side();
-    let dpi = monitor_dpi(hmon);
-    let (x, y, w, h) = pill_capture_rect(side, (work_left, work_top, work_right, work_bottom), cursor_y, dpi);
-    // SAFETY: `hwnd` is owned by this thread.
-    let _ = unsafe { SetWindowPos(hwnd, Some(HWND_TOPMOST), x, y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED) };
-    // SAFETY: `hwnd` is owned by this thread.
-    let _ = unsafe { ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
-    ((work_left, work_top, work_right, work_bottom), side, dpi)
+fn enter_pill(hwnd: HWND, strip: Strip, side: Side, y: i32, keys: MODIFIERKEYS_FLAGS) {
+    let r = strip.work;
+    let work = (r.left, r.top, r.right, r.bottom);
+    let (x, top, w, h) = pill_capture_rect(side, work, y, strip.dpi);
+    // SAFETY: hwnd is the strip window on this thread.
+    let _ =
+        unsafe { SetWindowPos(hwnd, Some(HWND_TOPMOST), x, top, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED) };
+    *lock(&ACTIVE_PILL_RECT) = None;
+    ACTIVE_CURSOR_Y.store(y, Ordering::Relaxed);
+    ACTIVE_SIDE.store(side.as_u8(), Ordering::Relaxed);
+    ACTIVE_DPI.store(strip.dpi, Ordering::Relaxed);
+    *lock(&ACTIVE_WORK) = Some(work);
+    IN_DROP_SESSION.store(true, Ordering::Release);
+    crate::bridge::app::on_edge_drop_enter(shift_held(keys));
 }
 
 fn sync_capture_to_pill_rect(hwnd: HWND) {
@@ -1022,9 +864,11 @@ fn keep_sendable(paths: Vec<PathBuf>, staged: impl Fn(&Path) -> bool) -> Vec<Pat
     paths.into_iter().filter(|p| !staged(p)).collect()
 }
 
-/// Whether the drag carries files the pill would send.
-fn has_sendable_files(pdataobj: &Ref<'_, IDataObject>) -> bool {
-    has_cf_hdrop(pdataobj) && !sendable(extract_dropped_paths(pdataobj)).is_empty()
+fn accepts_paths(mode: Mode, paths: &[PathBuf]) -> bool {
+    !paths.is_empty()
+        && (matches!(mode, Mode::Standalone(_))
+            || (paths.len() <= nectarlink_protocol::messages::files::MAX_FILES
+                && paths.iter().all(|path| path.is_absolute())))
 }
 
 fn shift_held(grfkeystate: MODIFIERKEYS_FLAGS) -> bool {
@@ -1038,74 +882,111 @@ fn shift_held(grfkeystate: MODIFIERKEYS_FLAGS) -> bool {
 #[windows::core::implement(IDropTarget)]
 struct EdgeDropTarget {
     hwnd: HWND,
-    has_files: Cell<bool>,
+    strip: Rc<Cell<Option<Strip>>>,
+    entered: Cell<Option<Strip>>,
     cancelled: Arc<AtomicBool>,
+}
+
+impl EdgeDropTarget {
+    fn entered_at(&self, point: &POINTL) -> Option<Strip> {
+        let strip = self.entered.get()?;
+        if self.cancelled.load(Ordering::Acquire) || self.strip.get() != Some(strip) {
+            return None;
+        }
+        let active = match strip.mode {
+            Mode::Standalone(side) => {
+                IN_DROP_SESSION.load(Ordering::Acquire)
+                    && ENABLED_IN_SETTINGS.load(Ordering::Relaxed)
+                    && side == current_side()
+            }
+            Mode::Phone(..) => strip_contains(strip, point),
+        };
+        active.then_some(strip)
+    }
+}
+
+fn strip_contains(strip: Strip, pt: &POINTL) -> bool {
+    let r = strip.rect;
+    pt.x >= r.left && pt.x < r.right && pt.y >= r.top && pt.y < r.bottom
+}
+
+/// Reads the source's allowed effects and defaults to rejecting the drop.
+fn offer_copy(effect: &mut DROPEFFECT) -> bool {
+    let can_copy = effect.0 & DROPEFFECT_COPY.0 != 0;
+    *effect = DROPEFFECT_NONE;
+    can_copy
 }
 
 impl IDropTarget_Impl for EdgeDropTarget_Impl {
     fn DragEnter(
         &self,
         pdataobj: Ref<'_, IDataObject>,
-        grfkeystate: MODIFIERKEYS_FLAGS,
+        keys: MODIFIERKEYS_FLAGS,
         pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
-        if pdweffect.is_null() {
+        self.entered.set(None);
+        // SAFETY: OLE supplies a writable output pointer.
+        let Some(effect) = (unsafe { pdweffect.as_mut() }) else {
             return Err(DRAGDROP_E_INVALIDHWND.into());
+        };
+        if !offer_copy(effect) || self.cancelled.load(Ordering::Acquire) {
+            return Ok(());
         }
-        NO_BTN_TICKS.store(0, Ordering::Relaxed);
-        let ok = !self.cancelled.load(Ordering::Acquire)
-            && should_accept_drag_enter(
-                ENABLED_IN_SETTINGS.load(Ordering::Relaxed),
-                has_online_phone(),
-                has_sendable_files(&pdataobj),
-            );
-        self.has_files.set(ok);
-        if ok {
-            note_ole_activity(grfkeystate);
-            IN_DROP_SESSION.store(true, Ordering::Release);
-            // SAFETY: caller (`ole32!DoDragDrop`) passes a valid writable `pdweffect`.
-            unsafe { *pdweffect = DROPEFFECT_COPY };
-            let (work, side, dpi) = expand_trigger_for_pill(self.hwnd, pt.y);
-            *lock(&ACTIVE_PILL_RECT) = None;
-            ACTIVE_CURSOR_Y.store(pt.y, Ordering::Relaxed);
-            ACTIVE_SIDE.store(side.as_u8(), Ordering::Relaxed);
-            ACTIVE_DPI.store(dpi, Ordering::Relaxed);
-            *lock(&ACTIVE_WORK) = Some(work);
-            crate::bridge::app::on_edge_drop_enter(shift_held(grfkeystate));
-        } else {
-            // SAFETY: caller passes a valid writable `pdweffect`.
-            unsafe { *pdweffect = DROPEFFECT_NONE };
+        let Some(strip) = self.strip.get().filter(|strip| strip_contains(*strip, pt)) else {
+            return Ok(());
+        };
+        let enabled = match strip.mode {
+            Mode::Standalone(side) => side == current_side() && standalone_enabled() && has_online_phone(),
+            Mode::Phone(device, side) => pointer_hooks::phone_drop_target() == Some((device, side)),
+        };
+        if !enabled
+            || !has_cf_hdrop(&pdataobj)
+            || !accepts_paths(strip.mode, &sendable(extract_dropped_paths(&pdataobj)))
+        {
+            return Ok(());
+        }
+        if self.strip.get() != Some(strip) || self.cancelled.load(Ordering::Acquire) {
+            return Ok(());
+        }
+        self.entered.set(Some(strip));
+        *effect = DROPEFFECT_COPY;
+        match strip.mode {
+            Mode::Standalone(side) => enter_pill(self.hwnd, strip, side, pt.y, keys),
+            Mode::Phone(..) => set_strip_alpha(self.hwnd, HOVER_ALPHA),
         }
         Ok(())
     }
 
     fn DragOver(
         &self,
-        grfkeystate: MODIFIERKEYS_FLAGS,
-        _pt: &POINTL,
+        keys: MODIFIERKEYS_FLAGS,
+        pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
-        let active = self.has_files.get()
-            && IN_DROP_SESSION.load(Ordering::Acquire)
-            && !self.cancelled.load(Ordering::Acquire);
-        if !pdweffect.is_null() {
-            let eff = if active { DROPEFFECT_COPY } else { DROPEFFECT_NONE };
-            // SAFETY: caller passes a valid writable `pdweffect`.
-            unsafe { *pdweffect = eff };
-        }
-        if active {
-            note_ole_activity(grfkeystate);
-            crate::bridge::app::on_edge_drop_shift(shift_held(grfkeystate));
+        // SAFETY: OLE supplies a writable output pointer.
+        let Some(effect) = (unsafe { pdweffect.as_mut() }) else { return Ok(()) };
+        if offer_copy(effect)
+            && let Some(strip) = self.entered_at(pt)
+        {
+            *effect = DROPEFFECT_COPY;
+            if matches!(strip.mode, Mode::Standalone(_)) {
+                crate::bridge::app::on_edge_drop_shift(shift_held(keys));
+            }
         }
         Ok(())
     }
 
     fn DragLeave(&self) -> windows::core::Result<()> {
-        if self.has_files.replace(false) && IN_DROP_SESSION.swap(false, Ordering::AcqRel) {
-            ARMED.store(false, Ordering::Release);
-            disarm_trigger(self.hwnd);
-            crate::bridge::app::on_edge_drop_leave();
+        if let Some(strip) = self.entered.take() {
+            match strip.mode {
+                Mode::Standalone(_) if self.strip.get() == Some(strip) => {
+                    leave_pill();
+                    update_strip(self.hwnd, &self.strip, None);
+                }
+                Mode::Phone(..) => set_strip_alpha(self.hwnd, IDLE_ALPHA),
+                _ => {}
+            }
         }
         Ok(())
     }
@@ -1113,38 +994,46 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
     fn Drop(
         &self,
         pdataobj: Ref<'_, IDataObject>,
-        grfkeystate: MODIFIERKEYS_FLAGS,
-        _pt: &POINTL,
+        keys: MODIFIERKEYS_FLAGS,
+        pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
-        let had_session = IN_DROP_SESSION.swap(false, Ordering::AcqRel);
-        ARMED.store(false, Ordering::Release);
-        DRAG_BTN_DOWN.store(false, Ordering::Release);
-        STARTED_AT_EDGE.store(false, Ordering::Release);
-        disarm_trigger(self.hwnd);
-
-        let had_files = self.has_files.replace(false);
-        if !had_files || !had_session || self.cancelled.load(Ordering::Acquire) {
-            if !pdweffect.is_null() {
-                // SAFETY: caller passes a valid writable `pdweffect`.
-                unsafe { *pdweffect = DROPEFFECT_NONE };
+        let strip = self.entered_at(pt);
+        self.entered.set(None);
+        let had_pill = IN_DROP_SESSION.swap(false, Ordering::AcqRel);
+        update_strip(self.hwnd, &self.strip, None);
+        // SAFETY: OLE supplies a writable output pointer.
+        let accepted = if let Some(effect) = unsafe { pdweffect.as_mut() }
+            && offer_copy(effect)
+            && let Some(strip) = strip
+        {
+            let paths = sendable(extract_dropped_paths(&pdataobj));
+            let accepted = if self.cancelled.load(Ordering::Acquire) || !accepts_paths(strip.mode, &paths) {
+                false
+            } else {
+                match strip.mode {
+                    Mode::Standalone(_) => {
+                        crate::bridge::app::on_edge_drop_files(paths, shift_held(keys));
+                        true
+                    }
+                    Mode::Phone(device, side) => {
+                        let x = match side {
+                            pointer_flow::Side::Left => strip.rect.left,
+                            pointer_flow::Side::Right => strip.rect.right - 1,
+                        };
+                        pointer_hooks::queue_file_drop((device, side), x, pt.y, paths)
+                    }
+                }
+            };
+            if accepted {
+                *effect = DROPEFFECT_COPY;
             }
-            if had_session {
-                crate::bridge::app::on_edge_drop_leave();
-            }
-            return Ok(());
-        }
-
-        let paths = sendable(extract_dropped_paths(&pdataobj));
-        if !pdweffect.is_null() {
-            let eff = if paths.is_empty() { DROPEFFECT_NONE } else { DROPEFFECT_COPY };
-            // SAFETY: caller passes a valid writable `pdweffect`.
-            unsafe { *pdweffect = eff };
-        }
-        if paths.is_empty() {
-            crate::bridge::app::on_edge_drop_leave();
+            accepted
         } else {
-            crate::bridge::app::on_edge_drop_files(paths, shift_held(grfkeystate));
+            false
+        };
+        if had_pill && !accepted {
+            crate::bridge::app::on_edge_drop_leave();
         }
         Ok(())
     }
@@ -1155,7 +1044,7 @@ impl IDropTarget_Impl for EdgeDropTarget_Impl {
 /// drag Y position.
 pub fn position_pill_window(title: &str) {
     let Some(work) = *lock(&ACTIVE_WORK) else {
-        crate::win::tray::apply_no_activate_style_by_title(title);
+        crate::platform::tray::apply_no_activate_style_by_title(title);
         return;
     };
     let cursor_y = ACTIVE_CURSOR_Y.load(Ordering::Relaxed);
@@ -1293,27 +1182,6 @@ mod tests {
         assert_eq!(Side::parse("top"), Side::Right);
     }
 
-    #[test]
-    fn arm_on_drag_start_triggers_anywhere_on_monitor_after_threshold() {
-        assert_eq!(STRIP_WIDTH_PX, 4);
-        assert!(!should_arm_on_drag_move(500, 500, 515, 515, true, false));
-        assert!(should_arm_on_drag_move(500, 500, 516, 500, true, false));
-        assert!(should_arm_on_drag_move(500, 500, 500, 484, true, false));
-        assert!(should_arm_on_drag_move(100, 900, 84, 900, true, false));
-        assert!(!should_arm_on_drag_move(500, 500, 600, 500, false, false));
-        assert!(!should_arm_on_drag_move(1910, 500, 1800, 500, true, true));
-    }
-
-    #[test]
-    fn scrollbar_guard_checks_initial_press_margin() {
-        for (dpi, guard) in [(96, 17), (144, 26), (192, 34)] {
-            assert!(is_near_edge_for_scrollbar(Side::Right, 1920 - guard, 1920, dpi));
-            assert!(!is_near_edge_for_scrollbar(Side::Right, 1919 - guard, 1920, dpi));
-            assert!(is_near_edge_for_scrollbar(Side::Left, guard, 0, dpi));
-            assert!(!is_near_edge_for_scrollbar(Side::Left, guard + 1, 0, dpi));
-        }
-    }
-
     fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT {
         RECT { left, top, right, bottom }
     }
@@ -1386,18 +1254,6 @@ mod tests {
     }
 
     #[test]
-    fn worker_and_drag_enter_require_setting_online_phone_and_files() {
-        assert!(!should_run_worker(false, false));
-        assert!(!should_run_worker(true, false));
-        assert!(!should_run_worker(false, true));
-        assert!(should_run_worker(true, true));
-        assert!(!should_accept_drag_enter(false, true, true));
-        assert!(!should_accept_drag_enter(true, false, true));
-        assert!(!should_accept_drag_enter(true, true, false));
-        assert!(should_accept_drag_enter(true, true, true));
-    }
-
-    #[test]
     fn files_dragged_out_of_a_mirror_window_are_not_sent_back() {
         let staged = |p: &Path| p.starts_with(r"C:\data\cache\mirror-drag");
         let mixed = vec![
@@ -1436,43 +1292,28 @@ mod tests {
     }
 
     #[test]
-    fn watchdog_aborts_stuck_drop_session_after_two_unpressed_ticks() {
-        let mut ticks = 0u8;
-        let mut heartbeat = 0;
-        assert_eq!(watchdog_step(true, true, &mut heartbeat, &mut ticks), WatchdogAction::None);
-        assert_eq!(ticks, 0);
-
-        // First tick with no button down increments counter without aborting yet.
-        assert_eq!(watchdog_step(false, true, &mut heartbeat, &mut ticks), WatchdogAction::None);
-        assert_eq!(ticks, 1);
-
-        // If a button is pressed again, counter resets.
-        assert_eq!(watchdog_step(true, true, &mut heartbeat, &mut ticks), WatchdogAction::None);
-        assert_eq!(ticks, 0);
-
-        // Two consecutive ticks with no button down (>= 500ms) force-abort the stuck session.
-        assert_eq!(watchdog_step(false, true, &mut heartbeat, &mut ticks), WatchdogAction::None);
-        assert_eq!(ticks, 1);
-        assert_eq!(watchdog_step(false, true, &mut heartbeat, &mut ticks), WatchdogAction::AbortDropSession);
-        assert_eq!(ticks, 0);
-
-        // Outside a drop session, releasing disarms immediately.
-        assert_eq!(watchdog_step(false, false, &mut heartbeat, &mut ticks), WatchdogAction::DisarmOnly);
-        assert_eq!(ticks, 0);
+    fn phone_strip_stays_on_the_outer_work_area_at_each_monitors_scale() {
+        use pointer_flow::{Bounds, Side};
+        let desk = Bounds { left: -1280, top: -300, right: 1920, bottom: 1080 };
+        let left = rect(-1280, -300, 0, 724);
+        let left_work = rect(-1280, -300, 0, 684);
+        let right = rect(0, 0, 1920, 1080);
+        assert_eq!(phone_strip(desk, left, left_work, Side::Left, 144), Some(rect(-1280, -300, -1268, 684)));
+        assert_eq!(phone_strip(desk, right, right, Side::Right, 96), Some(rect(1912, 0, 1920, 1080)));
+        assert_eq!(phone_strip(desk, left, left_work, Side::Right, 144), None);
+        assert_eq!(phone_strip(desk, right, right, Side::Left, 96), None);
+        assert_eq!(phone_strip(desk, right, rect(0, 0, 1880, 1080), Side::Right, 96), None);
     }
 
     #[test]
-    fn watchdog_keeps_pen_drags_alive_and_expires_stale_ole_buttons() {
-        let mut ticks = 1;
-        for _ in 0..4 {
-            let mut heartbeat = 1;
-            assert_eq!(watchdog_step(false, true, &mut heartbeat, &mut ticks), WatchdogAction::None);
-            assert_eq!(ticks, 0);
-        }
-        let mut heartbeat = 2;
-        for _ in 0..3 {
-            assert_eq!(watchdog_step(false, true, &mut heartbeat, &mut ticks), WatchdogAction::None);
-        }
-        assert_eq!(watchdog_step(false, true, &mut heartbeat, &mut ticks), WatchdogAction::AbortDropSession);
+    fn file_drop_never_reports_a_move() {
+        use windows::Win32::System::Ole::DROPEFFECT_MOVE;
+        let mut move_only = DROPEFFECT_MOVE;
+        assert!(!offer_copy(&mut move_only));
+        assert_eq!(move_only, DROPEFFECT_NONE);
+
+        let mut both = DROPEFFECT_MOVE | DROPEFFECT_COPY;
+        assert!(offer_copy(&mut both));
+        assert_eq!(both, DROPEFFECT_NONE);
     }
 }

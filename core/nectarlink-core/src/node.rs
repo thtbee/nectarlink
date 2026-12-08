@@ -108,6 +108,7 @@ const BASE_CAPABILITIES: &[&str] = &[
     nectarlink_protocol::messages::diag::REPORT,
     nectarlink_protocol::messages::diag::LINK_TEST,
     crate::notifications::HIDE,
+    crate::notifications::SAME_PICTURES,
     nectarlink_protocol::messages::chat::CAP,
 ];
 
@@ -124,7 +125,11 @@ const PHONE_PROXIMITY: &[&str] = &[
 #[derive(Debug, Clone)]
 pub(crate) struct LocalState {
     pub app_version: String,
+    /// Never with an install ID: the app's is the install's secret, kept in
+    /// `install_key` ([`crate::identity::split_install_secret`]).
     pub device: DeviceInfo,
+    /// Makes the install ID each peer sees once a pairing is confirmed.
+    pub install_key: Option<crate::identity::InstallKey>,
     pub power: PowerLevel,
     pub extra_capabilities: Vec<String>,
     pub battery: Option<Battery>,
@@ -133,6 +138,11 @@ pub(crate) struct LocalState {
 }
 
 impl LocalState {
+    /// This install's ID as `peer` sees it, if the app gave a secret.
+    pub fn install_id_for(&self, peer: &DeviceId) -> Option<String> {
+        self.install_key.as_ref().map(|key| key.id_for(peer))
+    }
+
     pub fn capabilities(&self) -> Vec<String> {
         let mut caps: Vec<String> = BASE_CAPABILITIES.iter().map(|c| (*c).to_owned()).collect();
         if matches!(self.device.kind, DeviceKind::Phone | DeviceKind::Tablet) {
@@ -859,6 +869,7 @@ impl Shared {
                         recording,
                         markers,
                         open_on_arrival,
+                        share_on_arrival: payload.share_on_arrival(),
                     }));
                 }
             }
@@ -2713,6 +2724,7 @@ impl Node {
         lookups.add(memory.clone());
 
         let (events, _) = broadcast::channel(EVENT_CAPACITY);
+        let (device, install_key) = crate::identity::split_install_secret(config.device.clone());
         let shared = Arc::new(Shared {
             id,
             secret,
@@ -2721,7 +2733,8 @@ impl Node {
             platform,
             local: RwLock::new(LocalState {
                 app_version: config.app_version.clone(),
-                device: config.device.clone(),
+                device,
+                install_key,
                 power: config.power,
                 extra_capabilities: config.capabilities.clone(),
                 battery: None,
@@ -3747,6 +3760,16 @@ impl Node {
         transfer::send_handoff(&self.shared, peer, files).await
     }
 
+    /// Sends files to a paired device and asks it to show its share chooser
+    /// once they arrive. Receivers without a chooser still save the files.
+    pub async fn send_share_files(
+        &self,
+        peer: DeviceId,
+        files: Vec<transfer::OutgoingFile>,
+    ) -> Result<String> {
+        transfer::send_share(&self.shared, peer, files).await
+    }
+
     /// Sends a voice recording and its markers to a paired PC; returns the
     /// transfer's ID. Progress and the outcome arrive as
     /// [`NodeEvent::Transfer`]; the transfer waits for the PC to connect and
@@ -4106,7 +4129,8 @@ impl Node {
             return crate::clipboard::send_image(&self.shared, &session, mime, bytes).await;
         }
         let has_queue = self.shared.store.has_active_messages_for_peer(&peer).unwrap_or(false);
-        if !has_queue && let Some(session) = self.shared.session(&peer) {
+        // Over Bluetooth it waits in the queue for a network path (#1220).
+        if !has_queue && let Some(session) = self.shared.session(&peer).filter(|s| !s.on_bluetooth()) {
             match crate::clipboard::send_image(&self.shared, &session, mime.clone(), bytes.clone()).await {
                 Ok(()) => return Ok(()),
                 Err(e) if !crate::actions::is_transient_send_error(&e) => return Err(e),
@@ -4374,6 +4398,12 @@ impl Node {
         if let Ok(session) = self.connected(&peer) {
             crate::mirror::request_keyframe(&session, mirroring).await;
         }
+    }
+
+    /// Opens a notification in an existing mirrored app window.
+    pub async fn mirror_open_notification(&self, peer: DeviceId, mirroring: u32, key: String) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::mirror::open_notification(&self.shared, &session, mirroring, key).await
     }
 
     /// Resizes an app window's display (`mirroring` != 0) on a phone; the app
@@ -4808,17 +4838,6 @@ impl Node {
     /// Sends a text through a paired phone.
     pub async fn sms_send(&self, peer: DeviceId, to: Vec<String>, body: String) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::sms::send(&self.shared, &session, to, body, Vec::new(), None, false).await
-    }
-
-    /// Sends a text (no attachments) through a paired phone.
-    pub async fn send_sms(
-        &self,
-        peer: impl std::borrow::Borrow<DeviceId>,
-        to: Vec<String>,
-        body: String,
-    ) -> Result<()> {
-        let session = self.connected(peer.borrow())?;
         crate::sms::send(&self.shared, &session, to, body, Vec::new(), None, false).await
     }
 
@@ -5622,8 +5641,10 @@ impl Node {
             .collect()
     }
 
-    /// Dismisses a phone's notification there.
+    /// Dismisses a phone's notification there. Many at once take turns, so
+    /// the phone takes every one of them (#1209).
     pub async fn dismiss_notification(&self, peer: DeviceId, key: String) -> Result<()> {
+        let _turn = self.shared.notifications.dismiss_turn(peer).await;
         let env = Envelope::new(types::NOTIFY_DISMISS, &NotifyKey { key })?;
         self.request(peer, env).await?.expect(types::OK)?;
         Ok(())
@@ -5949,10 +5970,17 @@ impl Node {
         }
     }
 
-    /// Updates this device's description (e.g. after a rename).
+    /// Updates this device's description (e.g. after a rename). Its install
+    /// ID, the install's secret, is kept apart and never sent.
     pub async fn update_device_info(&self, device: DeviceInfo) {
-        let device = device.sanitized();
-        self.shared.local.write().unwrap_or_else(|e| e.into_inner()).device = device.clone();
+        let (device, install_key) = crate::identity::split_install_secret(device.sanitized());
+        {
+            let mut local = self.shared.local.write().unwrap_or_else(|e| e.into_inner());
+            local.device = device.clone();
+            if install_key.is_some() {
+                local.install_key = install_key;
+            }
+        }
         self.shared.announce_name_on_lan();
         let update = HelloUpdate { device: Some(device), ..Default::default() };
         if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update) {
@@ -7033,6 +7061,25 @@ async fn run_peer_queue(
             }
         }
 
+        // A picture and the camera need more than a Bluetooth link carries:
+        // they wait for a network path instead of failing (#1220). Files wait
+        // in their own loop ([`transfer::deliver_queued_files`]).
+        if matches!(
+            payload,
+            crate::QueuePayload::ClipboardImage { .. } | crate::QueuePayload::CameraRequest { .. }
+        ) && session.on_bluetooth()
+        {
+            let session_cancel = session.cancel.clone();
+            drop(session);
+            drop(shared);
+            tokio::select! {
+                _ = cancel.cancelled() => return,
+                _ = session_cancel.cancelled() => continue,
+                _ = &mut notified => continue,
+                _ = tokio::time::sleep(crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY) => continue,
+            }
+        }
+
         match payload {
             crate::QueuePayload::Files { .. }
             | crate::QueuePayload::Folder { .. }
@@ -8065,6 +8112,7 @@ mod stuck_incoming_tests {
             recording: false,
             markers: Vec::new(),
             open_on_arrival: false,
+            share_on_arrival: false,
         }
     }
 

@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Icon
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -42,17 +43,25 @@ internal class NotificationReader(private val context: Context) {
     private val packages: PackageManager = context.packageManager
     private val icons = LruCache<String, ByteArray>(48)
     private val names = LruCache<String, String>(128)
-    /** Pictures already made, by notification and picture (updates repeat them). */
+    /** Pictures already made, by their pixels or by notification and picture (updates repeat them). */
     private val images = LruCache<String, ByteArray>(16)
+    /** Avatars already made, by their pixels: chats and calls show the same faces again and again. */
+    private val avatars = LruCache<String, ByteArray>(64)
 
     /** `null` when this notification isn't mirrored. */
-    fun read(sbn: StatusBarNotification, ranking: RankingMap?, update: Boolean): Mirrored? {
+    fun read(
+        sbn: StatusBarNotification,
+        ranking: RankingMap?,
+        update: Boolean,
+        livePost: Boolean = false,
+    ): Mirrored? {
         val n = sbn.notification
         val live = extractLive(n)
         if (!shouldMirror(sbn, live)) return null
         val messaging = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val content = content(n, messaging) ?: return null
-        val silent = isSilent(sbn, ranking) ||
+        val rank = Ranking().takeIf { ranking?.getRanking(sbn.key, it) == true }
+        val silent = (rank != null && rank.importance < NotificationManager.IMPORTANCE_DEFAULT) ||
             (update && (n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0 || live != null))
         val whenMs = notificationWhenMs(n.`when`, sbn.postTime, chronometer = live?.chronometer == true)
         val conversation = extractConversation(sbn, n, content.title, messaging)
@@ -66,6 +75,7 @@ internal class NotificationReader(private val context: Context) {
             `when` = whenMs,
             actions = actions(n),
             silent = silent,
+            sounded = livePost && !silent && sounded(sbn, rank),
             // Android won't let a listener dismiss these, so a PC's Clear all leaves them.
             ongoing = !sbn.isClearable,
             icon = icon(sbn.packageName),
@@ -77,20 +87,14 @@ internal class NotificationReader(private val context: Context) {
 
     private fun shouldMirror(sbn: StatusBarNotification, live: NotificationLive?): Boolean {
         val n = sbn.notification
-        if (sbn.packageName == context.packageName) return false
-        val alwaysSkipped = Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_LOCAL_ONLY
-        if (n.flags and alwaysSkipped != 0) return false
-        // Media players get their own feature.
-        if (n.category == Notification.CATEGORY_TRANSPORT ||
-            n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION)
-        ) {
-            return false
-        }
-        if (live != null) return true
-        val ongoingSkipped = Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE
-        return sbn.isClearable &&
-            n.flags and ongoingSkipped == 0 &&
-            n.category != Notification.CATEGORY_PROGRESS
+        return mirrors(
+            own = sbn.packageName == context.packageName,
+            flags = n.flags,
+            category = n.category,
+            mediaSession = n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION),
+            live = live != null,
+            clearable = sbn.isClearable,
+        )
     }
 
     private fun extractLive(n: Notification): NotificationLive? {
@@ -154,10 +158,21 @@ internal class NotificationReader(private val context: Context) {
         )
     }
 
-    private fun isSilent(sbn: StatusBarNotification, ranking: RankingMap?): Boolean {
-        val r = Ranking()
-        if (ranking == null || !ranking.getRanking(sbn.key, r)) return false
-        return r.importance < NotificationManager.IMPORTANCE_DEFAULT
+    private fun sounded(sbn: StatusBarNotification, rank: Ranking?): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || rank == null ||
+            !rank.matchesInterruptionFilter()
+        ) return false
+        val sound = rank.channel?.sound ?: return false
+        if (sound == Uri.EMPTY) return false
+
+        // The timestamp also counts vibration. Require a sound on the channel,
+        // an audible ringer, and a fresh alert (not the last post's alert).
+        val alertedAt = rank.lastAudiblyAlertedMillis
+        if (alertedAt < sbn.postTime || System.currentTimeMillis() - alertedAt !in 0L..2_000L) return false
+        val audio = context.getSystemService(AudioManager::class.java) ?: return false
+        return audio.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
+            !audio.isStreamMute(AudioManager.STREAM_NOTIFICATION) &&
+            audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0
     }
 
     private data class Content(val title: String?, val text: String?, val sub: String?)
@@ -209,10 +224,17 @@ internal class NotificationReader(private val context: Context) {
         messaging: NotificationCompat.MessagingStyle?,
     ): ByteArray? = runCatching {
         val source = pictureSource(n, postingUid, messaging) ?: return null
-        // Apps reuse a key for new posts (X does), and a bitmap's size and
-        // generation ID can repeat, so the post's text is part of the key too:
-        // an update to the same post reuses its picture, a new post never does.
-        val cacheKey = "$key\u0001${source.id}\u0001${title.orEmpty()}\u0001${text.orEmpty()}"
+        val cacheKey = if (source.byPixels) {
+            // The same pixels make the same JPEG, whichever post or bitmap they
+            // came in: an app that rebuilds its notification for each update
+            // hands over a new bitmap every time, with new text.
+            "pixels\u0001${source.id}"
+        } else {
+            // Apps reuse a key for new posts (X does), and a bitmap's size and
+            // generation ID can repeat, so the post's text is part of the key too:
+            // an update to the same post reuses its picture, a new post never does.
+            "$key\u0001${source.id}\u0001${title.orEmpty()}\u0001${text.orEmpty()}"
+        }
         images.get(cacheKey)?.let { return it }
         val bitmap = source.load() ?: return null
         jpeg(bitmap).also { bytes ->
@@ -221,8 +243,30 @@ internal class NotificationReader(private val context: Context) {
         }
     }.getOrNull()
 
-    /** Where a picture comes from: an ID for caching, and how to load it. */
-    private class Picture(val id: String, val owned: Bitmap?, val load: () -> Bitmap?)
+    /**
+     * Where a picture comes from: an ID for caching (made from its pixels when
+     * [byPixels]), and how to load it.
+     */
+    private class Picture(
+        val id: String,
+        val owned: Bitmap?,
+        val byPixels: Boolean = false,
+        val load: () -> Bitmap?,
+    )
+
+    /**
+     * An ID for a bitmap's pixels, when reading them costs little next to
+     * scaling and encoding them; `null` for a hardware bitmap (its pixels
+     * can't be read here), one too large to read cheaply, or a failed read.
+     */
+    private fun pixelKey(bitmap: Bitmap): String? = runCatching {
+        if (bitmap.isRecycled || bitmap.config == Bitmap.Config.HARDWARE) return null
+        val size = bitmap.byteCount
+        if (size <= 0 || size > MAX_HASHED_PIXEL_BYTES) return null
+        val pixels = java.nio.ByteBuffer.allocate(size)
+        bitmap.copyPixelsToBuffer(pixels)
+        "${bitmap.width}x${bitmap.height}:${bitmap.config}:${pixelsHash(pixels.array())}"
+    }.getOrNull()
 
     private fun canPostingAppReadUri(uri: Uri, postingUid: Int): Boolean {
         val scheme = uri.scheme
@@ -285,6 +329,8 @@ internal class NotificationReader(private val context: Context) {
             extras.getParcelable(Notification.EXTRA_PICTURE) as? Bitmap
         }
         if (bitmap != null) {
+            val pixels = pixelKey(bitmap)
+            if (pixels != null) return Picture(pixels, bitmap, byPixels = true) { bitmap }
             return Picture("${bitmap.width}x${bitmap.height}:${bitmap.generationId}", bitmap) { bitmap }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -473,12 +519,19 @@ internal class NotificationReader(private val context: Context) {
         val targetH = (h * scale).toInt().coerceAtLeast(1)
         val bitmap = drawable.toBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
         try {
+            // The same face again (each update of a chat or call brings its
+            // avatars anew): the JPEG made last time.
+            val pixels = pixelKey(bitmap)
+            pixels?.let { avatars.get(it) }?.let { return it }
             for (quality in intArrayOf(80, 65, 50)) {
                 val bytes = ByteArrayOutputStream().use { out ->
                     bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
                     out.toByteArray()
                 }
-                if (bytes.isNotEmpty() && bytes.size <= MAX_AVATAR_BYTES) return bytes
+                if (bytes.isNotEmpty() && bytes.size <= MAX_AVATAR_BYTES) {
+                    if (pixels != null) avatars.put(pixels, bytes)
+                    return bytes
+                }
             }
             null
         } finally {
@@ -498,9 +551,47 @@ internal class NotificationReader(private val context: Context) {
         const val IMAGE_PX = 512
         const val SMALL_IMAGE_PX = 360
         const val MAX_IMAGE_BYTES = 160 * 1024
+        /** Most pixel bytes read to tell pictures apart (1024 x 1024 at 4 bytes a pixel). */
+        const val MAX_HASHED_PIXEL_BYTES = 4 * 1024 * 1024
+
+        /**
+         * A 64-bit fingerprint of a picture's pixels: CRC-32 and Adler-32 side
+         * by side, both run natively, so it costs far less than encoding the
+         * picture.
+         */
+        internal fun pixelsHash(pixels: ByteArray): String {
+            val crc = java.util.zip.CRC32().apply { update(pixels) }.value
+            val adler = java.util.zip.Adler32().apply { update(pixels) }.value
+            return "%08x%08x".format(crc, adler)
+        }
         const val MAX_CHIP_CHARS = 16
         const val MAX_SEGMENTS = 16
         const val MAX_POINTS = 16
+
+        /**
+         * Whether a notification goes to PCs. Group summaries repeat their
+         * children, media players have their own feature, and ongoing ones
+         * (a download, a running service) only while they're live updates.
+         *
+         * `FLAG_LOCAL_ONLY` doesn't keep one back (#1216): it asks not to be
+         * bridged to a watch, and WeChat marks its messages with it, so none
+         * of them reached the PC.
+         */
+        internal fun mirrors(
+            own: Boolean,
+            flags: Int,
+            category: String?,
+            mediaSession: Boolean,
+            live: Boolean,
+            clearable: Boolean,
+        ): Boolean {
+            if (own) return false
+            if (flags and Notification.FLAG_GROUP_SUMMARY != 0) return false
+            if (category == Notification.CATEGORY_TRANSPORT || mediaSession) return false
+            if (live) return true
+            val ongoingSkipped = Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE
+            return clearable && flags and ongoingSkipped == 0 && category != Notification.CATEGORY_PROGRESS
+        }
 
         internal fun canSenderReadUri(
             scheme: String?,

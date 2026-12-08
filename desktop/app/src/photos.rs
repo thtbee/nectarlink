@@ -25,8 +25,8 @@ use crate::{
     bridge::app::{describe, show_message},
     core_host,
     messages::Status,
+    platform::toast::{self, Toast},
     state::Changes,
-    win::toast::{self, Toast},
 };
 
 /// The toast "device" for photos; their key is `<device ID> <photo ID>`.
@@ -274,7 +274,7 @@ pub fn on_toast(key: &str, action: Option<&str>) {
             Err(Error::Denied) => {
                 show_message(tr!("Photos", "The phone doesn't share photos or files with this PC."))
             }
-            Err(e) => show_message(describe(&e)),
+            Err(e) => show_message(crate::bridge::app::describe_for(device, &e)),
         }
     });
 }
@@ -662,7 +662,7 @@ fn copy_file_to_clipboard(path: &Path, remove_after: bool, notify_ui: bool) {
     };
     let copied = std::fs::read(path)
         .map_err(|e| e.to_string())
-        .and_then(|bytes| crate::win::clipboard::write_image(mime, &bytes));
+        .and_then(|bytes| crate::platform::clipboard::write_image(mime, &bytes));
     match copied {
         Ok(()) => {
             if remove_after {
@@ -1249,7 +1249,7 @@ fn cells(s: &GalleryState) -> Vec<Cell<'_>> {
             let off = match offset {
                 Some((h, off)) if h == hour => off,
                 _ => {
-                    let off = crate::win::local_offset_ms(item.date);
+                    let off = crate::platform::local_offset_ms(item.date);
                     offset = Some((hour, off));
                     off
                 }
@@ -2142,7 +2142,7 @@ fn stage_clipboard_files(files: &[PathBuf]) -> Option<(tempfile::TempDir, Vec<Pa
         for source in files {
             let target = free_path(directory.path(), &file_name_of(source));
             if std::fs::hard_link(source, &target).is_err() {
-                if crate::win::free_space(directory.path()).is_some_and(|available| {
+                if crate::platform::free_space(directory.path()).is_some_and(|available| {
                     std::fs::metadata(source).is_ok_and(|file| file.len() > available)
                 }) {
                     return Err(std::io::ErrorKind::StorageFull.into());
@@ -2154,7 +2154,9 @@ fn stage_clipboard_files(files: &[PathBuf]) -> Option<(tempfile::TempDir, Vec<Pa
         let image = match paths.as_slice() {
             [single] if std::fs::metadata(single)?.len() <= 32 * 1024 * 1024 => {
                 std::fs::read(single).ok().and_then(|bytes| {
-                    crate::win::image::decode(&bytes).ok().map(|bitmap| crate::win::image::dibv5(&bitmap))
+                    crate::platform::image::decode(&bytes)
+                        .ok()
+                        .map(|bitmap| crate::platform::image::dibv5(&bitmap))
                 })
             }
             _ => None,
@@ -2178,7 +2180,7 @@ pub fn publish_clipboard() {
     else {
         return;
     };
-    match crate::win::clipboard::photos::publish(directory, &paths, image) {
+    match crate::platform::clipboard::photos::publish(directory, &paths, image) {
         Ok(()) => {
             for path in downloaded {
                 let _ = std::fs::remove_file(path);
@@ -2496,7 +2498,12 @@ pub fn share_items(ids: Vec<String>) {
     });
     gallery_changed();
     if let Some(files) = cached {
-        std::thread::spawn(move || share_ready(stage_for_share(&share_dir(), files, true)));
+        let spawned = nectarlink_core::threads::spawn("photos-share", move || {
+            share_ready(stage_for_share(&share_dir(), files, true));
+        });
+        if spawned.is_none() {
+            share_ready(Vec::new());
+        }
         return;
     }
     let (Some(device), Some(node)) = (device, core_host::node()) else {
@@ -2817,7 +2824,7 @@ mod tests {
     /// A photo at `minute` past local noon on `day` days before a fixed day.
     fn photo_on(i: usize, day: i64, minute: i64) -> PhotoItem {
         let noon_utc = (20_000 - day) * DAY_MS + 12 * 3_600_000;
-        let date = noon_utc - crate::win::local_offset_ms(noon_utc) + minute * 60_000;
+        let date = noon_utc - crate::platform::local_offset_ms(noon_utc) + minute * 60_000;
         PhotoItem { date, ..photo(i) }
     }
 

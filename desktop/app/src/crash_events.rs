@@ -22,7 +22,7 @@ const MAX_FRAMES: usize = 16;
 /// start (Windows; elsewhere nothing).
 pub fn install(diag_dir: &Path) {
     #[cfg(windows)]
-    crate::win::crash_note::install(&diag_dir.join(NOTE_FILE));
+    crate::platform::crash_note::install(&diag_dir.join(NOTE_FILE));
     #[cfg(not(windows))]
     let _ = diag_dir;
 }

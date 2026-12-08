@@ -675,40 +675,10 @@ object HomeLayoutRules {
         autoHiddenIds: Set<String> = emptySet(),
     ): Boolean = moveStep(layout, cardId, delta, visibleLanes, autoHiddenIds) != layout
 
-    fun moveToLane(layout: HomeLayout, cardId: String, targetLane: Int): HomeLayout {
-        val idx = layout.cards.indexOfFirst { it.id == cardId }
-        if (idx < 0) return layout
-        val card = layout.cards[idx]
-        if (card.wide) return layout
-        val clamped = targetLane.coerceIn(0, HomeLayout.MAX_COLUMNS - 1)
-        if (card.lane == clamped) return layout
-        return layout.copy(cards = layout.cards.map { if (it.id == cardId) it.copy(lane = clamped) else it })
-    }
-
     fun applySize(layout: HomeLayout, cardId: String, size: CardSize, kind: HomeDeviceKind = HomeDeviceKind.PC): HomeLayout {
         val spec = specFor(kind, cardId) ?: return layout
         val clamped = clampSize(size, spec)
         return layout.copy(cards = layout.cards.map { if (it.id == cardId) it.copy(size = clamped) else it })
-    }
-
-    fun stepSize(layout: HomeLayout, cardId: String, delta: Int, kind: HomeDeviceKind = HomeDeviceKind.PC): HomeLayout {
-        val spec = specFor(kind, cardId) ?: return layout
-        val card = layout.cards.firstOrNull { it.id == cardId } ?: return layout
-        val idx = spec.sizes.indexOf(card.size)
-        if (idx < 0) return layout
-        val nextIdx = (idx + if (delta < 0) -1 else 1).coerceIn(0, spec.sizes.lastIndex)
-        if (nextIdx == idx) return layout
-        return applySize(layout, cardId, spec.sizes[nextIdx], kind)
-    }
-
-    fun canStepSize(layout: HomeLayout, cardId: String, delta: Int, kind: HomeDeviceKind = HomeDeviceKind.PC): Boolean =
-        stepSize(layout, cardId, delta, kind) != layout
-
-    fun toggleWide(layout: HomeLayout, cardId: String, kind: HomeDeviceKind = HomeDeviceKind.PC): HomeLayout {
-        val spec = specFor(kind, cardId) ?: return layout
-        if (!spec.allowWide) return layout
-        val updated = layout.cards.map { if (it.id == cardId) it.copy(wide = !it.wide) else it }
-        return layout.copy(cards = normalize(updated))
     }
 
     /** Hides [cardId] in place, keeping its position, size, items and autoHide for Undo and re-adding. */

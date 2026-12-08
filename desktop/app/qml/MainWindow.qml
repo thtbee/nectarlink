@@ -8,6 +8,9 @@ import app.nectarlink
 // is paired it shows the welcome (pairing) screen instead.
 NativeWindow {
     id: window
+    // Right-to-left languages (Arabic) mirror the whole window.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
 
     // Closing goes through handleClose(): ask the first time, quit, or keep
     // running in the tray (#814). NativeWindow lets every close through once
@@ -19,6 +22,66 @@ NativeWindow {
     readonly property bool welcome: AppController.status !== "ready" || showWalkthrough
     property string page: AppController.currentPage.length > 0 ? AppController.currentPage : "home"
     property string pendingSettingsSection: ""
+    // "Customize Home" asked for before Home was built.
+    property bool pendingHomeCustomize: false
+    // The top-level pages; anything else shows Home.
+    readonly property var pageKeys: ["home", "notifications", "timeline", "chat", "messages", "calls",
+        "photos", "apps", "deck", "guide", "settings"]
+    readonly property string pageKey: pageKeys.indexOf(page) >= 0 ? page : "home"
+    // The page on screen, once it's built (null before).
+    readonly property Item currentPage: pageHost.currentItem
+    function pageSource(key) {
+        const base = "qrc:/qt/qml/app/nectarlink/qml/pages/"
+        switch (key) {
+        case "notifications": return base + "NotificationsPage.qml"
+        case "timeline": return base + "TimelinePage.qml"
+        case "chat": return base + "ChatPage.qml"
+        case "messages": return base + "MessagesPage.qml"
+        case "calls": return base + "CallsPage.qml"
+        case "photos": return base + "PhotosPage.qml"
+        case "apps": return base + "AppsPage.qml"
+        case "deck": return base + "DeckPage.qml"
+        case "guide": return base + "FeaturesGuidePage.qml"
+        case "settings": return base + "SettingsPage.qml"
+        default: return base + "HomePage.qml"
+        }
+    }
+    // A page was built (on a visit or ahead of one): connect it to the window.
+    function wirePage(key, item) {
+        if ("deviceId" in item)
+            item.deviceId = Qt.binding(() => window.currentDeviceId)
+        if ("deviceName" in item)
+            item.deviceName = Qt.binding(() => window.currentDeviceName)
+        if ("externalDeviceBar" in item)
+            item.externalDeviceBar = true
+        if (key === "notifications" && "deviceFilter" in item) {
+            item.deviceFilter = window.notificationsDeviceFilter
+            item.deviceFilterChanged.connect(() => {
+                if (window.page === "notifications")
+                    window.notificationsDeviceFilter = item.deviceFilter
+            })
+        }
+        if (key === "settings" && window.pendingSettingsSection.length > 0 && "openTarget" in item) {
+            item.openTarget(window.pendingSettingsSection)
+            window.pendingSettingsSection = ""
+        }
+        if (key === "home" && window.pendingHomeCustomize && typeof item.startCustomize === "function") {
+            window.pendingHomeCustomize = false
+            Qt.callLater(() => item.startCustomize())
+        }
+        if (item.pairRequested)
+            item.pairRequested.connect(window.openPairing)
+        if (item.showMeRequested)
+            item.showMeRequested.connect(window.navigateAndHighlight)
+        if (item.restartWalkthroughRequested)
+            item.restartWalkthroughRequested.connect(() => Preferences.restartWalkthrough())
+        if (item.textRequested) {
+            item.textRequested.connect((number, name) => {
+                Messages.startChat(window.currentDeviceId, number, name)
+                window.page = "messages"
+            })
+        }
+    }
     onPageChanged: {
         if (AppController.currentPage !== page) AppController.currentPage = page
         whatsNewLoader.hide()
@@ -72,8 +135,9 @@ NativeWindow {
             // (settings:quit focuses Quit NectarLink).
             window.pendingSettingsSection = targetId
             window.page = "settings"
-            if (pageLoader.item && "openTarget" in pageLoader.item) {
-                pageLoader.item.openTarget(targetId)
+            const settings = pageHost.itemFor("settings")
+            if (settings && "openTarget" in settings) {
+                settings.openTarget(targetId)
                 window.pendingSettingsSection = ""
             }
             return
@@ -127,8 +191,9 @@ NativeWindow {
             if (DeviceList.count <= 1 || (window.notificationsDeviceFilter.length > 0
                     && DeviceList.rowOf(window.notificationsDeviceFilter) < 0)) {
                 window.notificationsDeviceFilter = ""
-                if (pageLoader.item && "deviceFilter" in pageLoader.item)
-                    pageLoader.item.deviceFilter = ""
+                const notifications = pageHost.itemFor("notifications")
+                if (notifications && "deviceFilter" in notifications)
+                    notifications.deviceFilter = ""
             }
         }
     }
@@ -155,8 +220,8 @@ NativeWindow {
         if (window.page === "notifications") {
             const pickedId = DeviceList.deviceIdAt(index)
             window.notificationsDeviceFilter = pickedId
-            if (pageLoader.item && "deviceFilter" in pageLoader.item)
-                pageLoader.item.deviceFilter = pickedId
+            if (window.currentPage && "deviceFilter" in window.currentPage)
+                window.currentPage.deviceFilter = pickedId
         }
     }
 
@@ -421,7 +486,7 @@ NativeWindow {
     micaAlt: Theme.fluent && Preferences.fluentBackdrop === "mica_alt"
     Timer {
         id: micaSettle
-        interval: 220
+        interval: 120
         onTriggered: window.micaVisible = window.wantBackdrop
     }
     Timer {
@@ -551,7 +616,6 @@ NativeWindow {
     Item {
         id: artworkAmbient
         anchors.fill: parent
-        clip: true
         opacity: Theme.ambientBlurActive ? 1.0 : 0.0
         visible: opacity > 0
         Behavior on opacity {
@@ -1091,6 +1155,7 @@ NativeWindow {
 
         Item {
             id: topBar
+            anchors.left: parent.left
             width: parent.width - captionButtons.width
             height: Theme.topBarHeight
             IconButton {
@@ -1116,7 +1181,7 @@ NativeWindow {
                     : window.page === "messages" ? qsTr("Messages")
                     : window.page === "calls" ? qsTr("Calls")
                     : window.page === "photos"
-                        ? (pageLoader.item && pageLoader.item.showingFiles === true ? qsTr("Files") : qsTr("Photos"))
+                        ? (window.currentPage && window.currentPage.showingFiles === true ? qsTr("Files") : qsTr("Photos"))
                     : window.page === "apps" ? qsTr("Apps")
                     : window.page === "deck" ? qsTr("Deck")
                     : window.page === "guide" ? qsTr("Features guide")
@@ -1131,7 +1196,12 @@ NativeWindow {
             Rectangle {
                 id: sharingPill
                 readonly property bool shown: AppController.pcMirrorActive
-                readonly property real room: topBarActions.x - (pageTitle.x + pageTitle.width) - 32
+                readonly property bool rtl: LayoutMirroring.enabled
+                readonly property real titleEnd: rtl ? parent.width - pageTitle.x : pageTitle.x + pageTitle.width
+                readonly property real actionsStart: rtl ? parent.width - topBarActions.x - topBarActions.width : topBarActions.x
+                readonly property real room: actionsStart - titleEnd - 32
+                readonly property real offset: Math.max(titleEnd + 16,
+                    Math.min((parent.width - width) / 2, actionsStart - width - 16))
                 readonly property string fullText: AppController.pcMirrorDeviceName.length > 0
                     ? qsTr("Sharing screen with %1").arg(AppController.pcMirrorDeviceName)
                     : qsTr("Sharing screen")
@@ -1139,8 +1209,7 @@ NativeWindow {
                 height: 34
                 width: Math.max(0, Math.min(14 + 10 + 8 + sharingLabel.implicitWidth + 12 + stopSharing.width + 4, room))
                 radius: height / 2
-                x: Math.max(pageTitle.x + pageTitle.width + 16,
-                            Math.min((parent.width - width) / 2, topBarActions.x - width - 16))
+                x: rtl ? parent.width - width - offset : offset
                 anchors.verticalCenter: parent.verticalCenter
                 visible: (shown || opacity > 0) && room > 120
                 opacity: shown ? 1 : 0
@@ -1154,7 +1223,9 @@ NativeWindow {
                 Accessible.role: Accessible.StatusBar
                 Accessible.name: fullText
 
-                // Live dot with a slow halo, like a recording light.
+                // Live dot with a slow halo, like a recording light. It steps
+                // at 30 frames a second: a soft glow needs no more, and an
+                // animation would redraw the whole window at the display's rate.
                 Item {
                     id: liveDot
                     width: 10; height: 10
@@ -1163,27 +1234,25 @@ NativeWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     Rectangle {
                         id: halo
+                        objectName: "sharingHalo"
                         anchors.centerIn: parent
                         width: 10; height: 10; radius: 5
                         color: Theme.error
-                        opacity: 0
-                        SequentialAnimation on opacity {
+                        // 0 to 1 over each 1.4 s pulse, eased out (cubic).
+                        property real phase: 0
+                        readonly property real eased: 1 - Math.pow(1 - phase, 3)
+                        opacity: haloClock.running ? 0.45 * (1 - eased) : 0
+                        scale: 1 + 1.4 * eased
+                        Timer {
+                            id: haloClock
+                            interval: 33
+                            repeat: true
                             running: sharingPill.shown && sharingPill.visible
                                 && window.visible
                                 && window.visibility !== Window.Minimized
                                 && window.visibility !== Window.Hidden
                                 && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 0.45; to: 0; duration: 1400; easing.type: Easing.OutCubic }
-                        }
-                        SequentialAnimation on scale {
-                            running: sharingPill.shown && sharingPill.visible
-                                && window.visible
-                                && window.visibility !== Window.Minimized
-                                && window.visibility !== Window.Hidden
-                                && !Theme.reduceMotion && Qt.application.state === Qt.ApplicationActive
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 1; to: 2.4; duration: 1400; easing.type: Easing.OutCubic }
+                            onTriggered: halo.phase = (Date.now() % 1400) / 1400
                         }
                     }
                     Rectangle {
@@ -1252,13 +1321,13 @@ NativeWindow {
                     id: customizeTopBtn
                     objectName: "customizeHome"
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: window.page === "home" && AppController.hasDevices && pageLoader.item !== null
-                             && pageLoader.item.canCustomize === true && pageLoader.item.editing !== true
+                    visible: window.page === "home" && AppController.hasDevices && window.currentPage !== null
+                             && window.currentPage.canCustomize === true && window.currentPage.editing !== true
                     iconPath: Icons.edit
                     iconSize: 16
                     text: qsTr("Customize")
                     label: qsTr("Customize Home (Ctrl+E)")
-                    onClicked: pageLoader.item.startCustomize()
+                    onClicked: window.currentPage.startCustomize()
                     Component.onCompleted: window.addCaptionHole(customizeTopBtn)
                 }
                 // Reconnects and syncs with the phones (the title bar lets
@@ -1350,125 +1419,34 @@ NativeWindow {
                 selectedDeviceId: window.notificationsDeviceFilter
                 onAllClicked: {
                     window.notificationsDeviceFilter = ""
-                    if (pageLoader.item && "deviceFilter" in pageLoader.item)
-                        pageLoader.item.deviceFilter = ""
+                    if (window.currentPage && "deviceFilter" in window.currentPage)
+                        window.currentPage.deviceFilter = ""
                 }
                 onPicked: (index, deviceId) => {
                     AppController.currentDevice = index
                     if (window.page === "notifications") {
                         window.notificationsDeviceFilter = deviceId
-                        if (pageLoader.item && "deviceFilter" in pageLoader.item)
-                            pageLoader.item.deviceFilter = deviceId
+                        if (window.currentPage && "deviceFilter" in window.currentPage)
+                            window.currentPage.deviceFilter = deviceId
                     }
                 }
             }
 
-            Loader {
-                id: pageLoader
+            // Each page is kept once visited, while the window is open (see
+            // PageHost): coming back to one is instant. Settings and Home are
+            // built in idle time after the first page shows.
+            PageHost {
+                id: pageHost
+                objectName: "pageHost"
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: devicePillBar.visible ? devicePillBar.bottom : parent.top
                 anchors.bottom: parent.bottom
-                active: !window.welcome && AppController.status === "ready"
-                property bool firstLoadDone: false
-                transform: [
-                    Translate { id: pageSlide; y: 0 },
-                    Scale {
-                        id: pageScale
-                        origin.x: pageLoader.width / 2
-                        origin.y: pageLoader.height / 3
-                        xScale: 1.0
-                        yScale: 1.0
-                    }
-                ]
-                ParallelAnimation {
-                    id: pageEnterAnim
-                    NumberAnimation {
-                        target: pageLoader
-                        property: "opacity"
-                        from: 0.35
-                        to: 1.0
-                        duration: 180
-                        easing.type: Easing.OutCubic
-                    }
-                    NumberAnimation {
-                        target: pageSlide
-                        property: "y"
-                        from: 10
-                        to: 0
-                        duration: 210
-                        easing.type: Easing.OutCubic
-                    }
-                    NumberAnimation {
-                        target: pageScale
-                        properties: "xScale,yScale"
-                        from: 0.985
-                        to: 1.0
-                        duration: 210
-                        easing.type: Easing.OutCubic
-                    }
-                }
-                source: {
-                    if (!active) return ""
-                    switch (window.page) {
-                    case "notifications": return "qrc:/qt/qml/app/nectarlink/qml/pages/NotificationsPage.qml"
-                    case "timeline": return "qrc:/qt/qml/app/nectarlink/qml/pages/TimelinePage.qml"
-                    case "chat": return "qrc:/qt/qml/app/nectarlink/qml/pages/ChatPage.qml"
-                    case "messages": return "qrc:/qt/qml/app/nectarlink/qml/pages/MessagesPage.qml"
-                    case "calls": return "qrc:/qt/qml/app/nectarlink/qml/pages/CallsPage.qml"
-                    case "photos": return "qrc:/qt/qml/app/nectarlink/qml/pages/PhotosPage.qml"
-                    case "apps": return "qrc:/qt/qml/app/nectarlink/qml/pages/AppsPage.qml"
-                    case "deck": return "qrc:/qt/qml/app/nectarlink/qml/pages/DeckPage.qml"
-                    case "guide": return "qrc:/qt/qml/app/nectarlink/qml/pages/FeaturesGuidePage.qml"
-                    case "settings": return "qrc:/qt/qml/app/nectarlink/qml/pages/SettingsPage.qml"
-                    default: return "qrc:/qt/qml/app/nectarlink/qml/pages/HomePage.qml"
-                    }
-                }
-                onLoaded: {
-                    if ("deviceId" in item)
-                        item.deviceId = Qt.binding(() => window.currentDeviceId)
-                    if ("deviceName" in item)
-                        item.deviceName = Qt.binding(() => window.currentDeviceName)
-                    if ("externalDeviceBar" in item)
-                        item.externalDeviceBar = true
-                    if (window.page === "notifications" && "deviceFilter" in item) {
-                        item.deviceFilter = window.notificationsDeviceFilter
-                        item.deviceFilterChanged.connect(() => {
-                            if (window.page === "notifications" && pageLoader.item === item)
-                                window.notificationsDeviceFilter = item.deviceFilter
-                        })
-                    }
-                    item.active = true
-                    if (window.pendingSettingsSection.length > 0 && "openTarget" in item) {
-                        item.openTarget(window.pendingSettingsSection)
-                        window.pendingSettingsSection = ""
-                    }
-                    if (item.pairRequested)
-                        item.pairRequested.connect(window.openPairing)
-                    if (item.showMeRequested)
-                        item.showMeRequested.connect(window.navigateAndHighlight)
-                    if (item.restartWalkthroughRequested)
-                        item.restartWalkthroughRequested.connect(() => Preferences.restartWalkthrough())
-                    if (item.textRequested) {
-                        item.textRequested.connect((number, name) => {
-                            Messages.startChat(window.currentDeviceId, number, name)
-                            window.page = "messages"
-                        })
-                    }
-                    if (!pageLoader.firstLoadDone || Theme.reduceMotion) {
-                        pageLoader.firstLoadDone = true
-                        pageLoader.opacity = 1.0
-                        pageSlide.y = 0
-                        pageScale.xScale = 1.0
-                        pageScale.yScale = 1.0
-                    } else {
-                        pageLoader.opacity = 0.35
-                        pageSlide.y = 10
-                        pageScale.xScale = 0.985
-                        pageScale.yScale = 0.985
-                        Qt.callLater(() => pageEnterAnim.restart())
-                    }
-                }
+                live: !window.welcome && AppController.status === "ready"
+                current: window.pageKey
+                preload: ["settings", "home"]
+                sourceFor: key => window.pageSource(key)
+                onPageLoaded: (key, item) => window.wirePage(key, item)
             }
         }
     }
@@ -1958,13 +1936,19 @@ NativeWindow {
         target: AppController
         function onToast(message) { toast.show(message) }
         function onToastWithAction(message, actionLabel) { toast.showWithAction(message, actionLabel) }
-        // "Customize Home" in the command palette: Home has loaded by the time this runs.
+        // "Customize Home" in the command palette; a Home not built yet
+        // starts arranging once it is.
         function onCustomizeHomeRequested() {
             window.page = "home"
-            Qt.callLater(() => {
-                if (pageLoader.item && typeof pageLoader.item.startCustomize === "function")
-                    pageLoader.item.startCustomize()
-            })
+            const home = pageHost.itemFor("home")
+            if (home) {
+                Qt.callLater(() => {
+                    if (typeof home.startCustomize === "function")
+                        home.startCustomize()
+                })
+            } else {
+                window.pendingHomeCustomize = true
+            }
         }
         function onPendingDialChanged() {
             if (AppController.pendingDial.length > 0 && window.page !== "calls")

@@ -1,6 +1,6 @@
 # Desktop Surfaces and Automation
 
-Beyond the main window, NectarLink integrates into Windows 11 with fast, low-overhead desktop surfaces and automation tools: the slide-out **`Shelf`** edge panel, **`Nectar Island`** at the top or bottom of your screen, the searchable cross-device **`Timeline`**, the global **`Command Palette`** (`Ctrl+Alt+Space`), rich **`Handoff`** for links, maps, videos, and documents, **`notify-when`** process completion alerts, a trigger-action **Rules Engine**, a local authenticated **HTTP API**, a **PowerToys Command Palette** extension, and the `nectarlink` command-line client.
+Beyond the main window, NectarLink integrates into your desktop on Windows, Linux and macOS with fast, low-overhead desktop surfaces and automation tools: the slide-out **`Shelf`** edge panel, **`Nectar Island`** at the top or bottom of your screen, the searchable cross-device **`Timeline`**, the global **`Command Palette`** (`Ctrl+Alt+Space`), rich **`Handoff`** for links, maps, videos, and documents, **`notify-when`** process completion alerts, a trigger-action **Rules Engine**, a local authenticated **HTTP API**, a **PowerToys Command Palette** extension, and the `nectarlink` command-line client.
 
 <p align="center">
   <img src="images/command-palette.png" alt="Global Command Palette open over the NectarLink window on Windows 11" width="760">
@@ -10,13 +10,13 @@ Beyond the main window, NectarLink integrates into Windows 11 with fast, low-ove
 
 | Feature | Requirements |
 | :--- | :--- |
-| **`Shelf` edge panel (`Ctrl+Alt+S`)** | Windows 11 app running (window open or in the system tray). |
+| **`Shelf` edge panel (`Ctrl+Alt+S`)** | The PC app running (window open or in the system tray). |
 | **`Nectar Island`** | Turn on **Nectar Island** in PC **Settings › General** (off by default; on a Mac it's on, in the menu bar). |
 | **Now playing from the tray icon** | Right-click the tray icon and pick **Now playing** (on a Mac, click the menu bar icon). Left-click, double-click, middle-click, hover and the mouse wheel can be set up in PC **Settings › General**. |
 | **`Timeline`** | Enabled by default on both Windows and Android (retains up to 5,000 items or 90 days by default). |
-| **`Command Palette` (`Ctrl+Alt+Space`)** | Windows 11 app running (window open or in the system tray). |
+| **`Command Palette` (`Ctrl+Alt+Space`)** | The PC app running (window open or in the system tray). |
 | **Rich `Handoff` (links, maps, video timestamps, documents)** | `Standard` power level. **Files** toggle enabled in PC **Settings › Files**. |
-| **`notify-when` task alerts & CLI (`nectarlink`)** | Windows 11 app running in the same user session. |
+| **`notify-when` task alerts & CLI (`nectarlink`)** | The PC app running in the same user session. |
 | **Trigger-action automations** | Configured in PC **Settings › Shortcuts and rules › Trigger-action rules**. |
 | **Local automation API (`127.0.0.1:53320`)** | Turn on **Local automation API** in PC **Settings › Connection** (off by default). |
 
@@ -38,7 +38,8 @@ The `Shelf` is a lightweight edge panel on your PC that gives you instant drag-a
    - **Recent received files**
 3. **Drag out to any app**: Drag any item out of the `Shelf` directly into an email, document, browser upload box, chat window, or File Explorer folder.
 4. **Drop or Flick in to send**: Drag any file, folder, image, or text selection from your PC into the `Shelf` (or flick a file toward the `Shelf` screen edge) to send it straight to your phone, with a 3-second **Undo** option.
-5. Press **Escape** or click outside the `Shelf` to hide it. When hidden, the `Shelf` unloads its QML surface completely so it uses zero background GPU or memory overhead.
+5. **Pick where it sends**: The name under **Shelf** is the device it sends to. With more than one device paired, click it, or press `Enter` or `Down` with it focused, for a list of your devices, and pick another. The `Shelf` remembers your pick on this PC, and sends there even while that device is offline: what you drop waits for it. Until you pick one, it sends to the device the window shows when it's connected, or else to one that is.
+6. Press **Escape** or click outside the `Shelf` to hide it. When hidden, the `Shelf` unloads its QML surface completely so it uses zero background GPU or memory overhead.
 
 ### 2. `Nectar Island`
 
@@ -161,7 +162,7 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
    - `POST /v1/play-on-phone`: Play what this PC plays on the phone.
    - `POST /v1/camera`: Trigger Continuity Camera (`"photo"` or `"scan"`).
    - `GET /v1/timeline`: Query recent cross-device `Timeline` entries.
-5. A companion **PowerToys Command Palette** extension in `tools/powertoys-cmdpal/` connects to this API so you can invoke NectarLink actions directly from PowerToys.
+5. A companion **PowerToys Command Palette** extension in `tools/powertoys-extension/` connects to this API so you can invoke NectarLink actions directly from PowerToys.
 
 ### 9. Now Playing from the Tray Icon
 

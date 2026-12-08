@@ -15,12 +15,14 @@ on:
 permissions:
   contents: read
 
-# A newer run on the same branch or pull request cancels the older one. On main
-# that skips commits a later push already covers; Canary and Nightly only need
-# the latest passing run.
+# A newer run on the same branch or pull request cancels the older one. Main
+# never cancels its own runs, so every commit on it gets a full result: each
+# commit is its own group there (with one shared group, a newer run still
+# replaces one waiting behind the run going). Canary and Nightly take the newest passing run, so a slower run finishing
+# after a newer one changes nothing.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -39,6 +41,7 @@ jobs:
   changes:
     name: What changed
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       code: ${{ steps.diff.outputs.code }}
       core: ${{ steps.diff.outputs.core }}
@@ -46,6 +49,7 @@ jobs:
       android: ${{ steps.diff.outputs.android }}
       linux_pkg: ${{ steps.diff.outputs.linux_pkg }}
       worker: ${{ steps.diff.outputs.worker }}
+      powertoys: ${{ steps.diff.outputs.powertoys }}
       macos_release: ${{ steps.diff.outputs.macos_release }}
       linux_release: ${{ steps.diff.outputs.linux_release }}
       fast_profile: ${{ steps.diff.outputs.fast_profile }}
@@ -103,6 +107,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.core_os != '[]'
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -123,6 +128,11 @@ jobs:
         run: |
           python3 -m unittest discover -s .github/scripts -p 'test_*.py'
           python3 .github/scripts/check_log_privacy.py
+      - name: The move check works, and build.rs lists every QML file
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python3 scripts/move-check.py --self-test
+          python3 scripts/check-qml-files.py
       - name: Clippy
         if: needs.changes.outputs.core == 'true'
         shell: bash
@@ -131,6 +141,11 @@ jobs:
         if: needs.changes.outputs.core == 'true'
         shell: bash
         run: cargo test --locked $CORE_CRATES
+      # The Android app's Kotlin bindings change only when the ffi surface
+      # does, on purpose (core/nectarlink-ffi/kotlin-bindings.sha256).
+      - name: The ffi's Kotlin bindings are the recorded ones
+        if: matrix.os == 'ubuntu-latest' && needs.changes.outputs.core == 'true'
+        run: python3 core/nectarlink-ffi/check-bindings.py
       - name: Build and package the Linux ARM64 CLI
         if: matrix.os == 'ubuntu-24.04-arm'
         run: |
@@ -153,6 +168,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.core_stub_os != '[]'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     strategy:
       matrix:
         os: ${{ fromJSON(needs.changes.outputs.core_stub_os) }}
@@ -166,6 +182,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
     runs-on: windows-latest
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the pinned Rust toolchain
@@ -194,6 +211,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
     runs-on: windows-latest
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the pinned Rust toolchain
@@ -217,6 +235,8 @@ jobs:
       - name: Installer
         shell: pwsh
         run: ./scripts/package.ps1 -SkipBuild
+      - name: Check the packaged QML modules have what they import
+        run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - name: Open the main window, with no QML warnings
         shell: pwsh
         run: ./scripts/ui-check.ps1
@@ -234,6 +254,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
     runs-on: windows-latest
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the pinned Rust toolchain and the ARM64 target
@@ -257,6 +278,8 @@ jobs:
       - name: Build and Package
         shell: pwsh
         run: ./scripts/package.ps1 -Arch arm64
+      - name: Check the packaged QML modules have what they import
+        run: python scripts/check-qml-modules.py --qml target/package/Nectarlink/qml --os windows --app-qml desktop/app/qml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: nectarlink-windows-arm64
@@ -268,6 +291,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
     runs-on: macos-latest
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the pinned Rust toolchain
@@ -295,6 +319,7 @@ jobs:
     # or packaging. main always builds it.
     if: needs.changes.outputs.macos_release == 'true'
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the pinned Rust toolchain
@@ -312,17 +337,28 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp
-      # The same packaging Nightlies and releases use, so a broken DMG shows
-      # up here first.
+      # The same packaging Nightlies and releases use, for this runner's
+      # architecture only (they join Apple silicon and Intel into one
+      # universal app), so a broken DMG shows up here first.
       - name: Package the DMG
-        run: BIN_PATH="$PWD/target/release/nectarlink-desktop" bash desktop/packaging/macos/build-dmg.sh
-      - name: Check the DMG starts and carries its translations
+        run: ARCH=arm64 BIN_PATH="$PWD/target/release/nectarlink-desktop" bash desktop/packaging/macos/build-dmg.sh
+      - name: Check the DMG starts and carries its translations and camera extension
         run: |
           MNT=$(mktemp -d)
           hdiutil attach dist/*.dmg -mountpoint "$MNT" -nobrowse -quiet
           "$MNT/NectarLink.app/Contents/MacOS/nectarlink-desktop" --version
           ls "$MNT/NectarLink.app/Contents/Resources/"nectarlink_*.qm
+          test -s "$MNT/NectarLink.app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
+          test -s "$MNT/NectarLink.app/Contents/Resources/LICENSE"
+          ls -l dist/*.dmg
+          du -sk "$MNT/NectarLink.app"
           codesign --verify --deep --strict "$MNT/NectarLink.app"
+          test -x "$MNT/NectarLink.app/Contents/MacOS/nectarlink-agent"
+          # The phone-as-webcam camera extension, for this runner's chip like the app.
+          EXT="$MNT/NectarLink.app/Contents/Library/SystemExtensions/app.nectarlink.desktop.camera-extension.systemextension"
+          test -d "$EXT"
+          codesign --verify --strict "$EXT"
+          [ "$(lipo -archs "$EXT/Contents/MacOS/app.nectarlink.desktop.camera-extension")" = "arm64" ]
           hdiutil detach "$MNT" -quiet
           rmdir "$MNT"
 
@@ -334,6 +370,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.linux_arch != '[]'
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -407,6 +444,11 @@ jobs:
           sudo python3 "$smoke_dir/pam_session.py" "$smoke_dir/libpam_nectarlink_phone_unlock.so"
       - name: Video adapter fallback
         run: bash desktop/app/tests/linux_video_dispatch_test.sh
+      - name: Frame log numbers
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I desktop/app/cpp desktop/app/tests/frame_stats_test.cpp \
+            -o "$RUNNER_TEMP/frame_stats_test"
+          "$RUNNER_TEMP/frame_stats_test"
       # A check of which code builds, not of the architecture: x64 is enough.
       - name: Check without the optional Linux video backends
         if: matrix.arch == 'x64'
@@ -421,6 +463,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.linux_stub_arch != '[]'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     strategy:
       matrix:
         arch: ${{ fromJSON(needs.changes.outputs.linux_stub_arch) }}
@@ -433,6 +476,7 @@ jobs:
     # Not required: on a pull request, only for Linux code. main always builds it.
     if: needs.changes.outputs.linux_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the pinned Rust toolchain
@@ -490,12 +534,35 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu
+      # The packages bundle only the Qt the app loads (qt-bundle.sh, which
+      # also checks the QML modules): each library and plugin they ship must
+      # find what it links in a clean system. Releases check the same (build.yml).
+      - name: Package the .deb and tarball
+        run: |
+          ./desktop/packaging/linux/build-deb.sh
+          ./desktop/packaging/linux/build-tarball.sh
+          ls -l dist
+          # Docker's Ubuntu leaves /usr/share/doc out, so the notices are checked here.
+          dpkg-deb -c dist/*.deb | grep -F ./usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
+          tar -tzf dist/*.tar.gz | grep -E '^Nectarlink-[^/]+/THIRD-PARTY-NOTICES.txt$'
+      - name: Check every library and plugin in them finds what it links
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/desktop/packaging/linux:/scripts:ro" ubuntu:24.04 bash -euc '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
+            nectarlink-desktop --version
+            du -sk /usr/lib/nectarlink /usr/share/nectarlink
+            bash /scripts/check-libraries.sh /usr/lib/nectarlink
+            mkdir /tarball && tar -xzf /dist/*.tar.gz -C /tarball
+            bash /scripts/check-libraries.sh /tarball/Nectarlink-*
+            test -s /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt'
 
   linux-install:
     name: Linux packages and install.sh
     needs: changes
     if: needs.changes.outputs.linux_pkg == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the packaging tools
@@ -507,7 +574,8 @@ jobs:
       - name: Check the scripts
         run: |
           shellcheck -s sh desktop/packaging/linux/install.sh
-          shellcheck desktop/packaging/linux/build-rpm.sh desktop/packaging/linux/build-translations.sh desktop/packaging/linux/test-install.sh desktop/packaging/linux/build-cli-tarball.sh
+          shellcheck desktop/packaging/linux/build-rpm.sh desktop/packaging/linux/build-translations.sh desktop/packaging/linux/test-install.sh desktop/packaging/linux/build-cli-tarball.sh \
+            desktop/packaging/linux/qt-bundle.sh desktop/packaging/linux/write-notices.sh desktop/packaging/linux/check-libraries.sh
       - name: Install and remove each package with install.sh
         run: desktop/packaging/linux/test-install.sh
 
@@ -516,6 +584,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the pinned Rust toolchain and the Android targets
@@ -572,6 +641,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 85
     env:
       ABIS: arm64-v8a,armeabi-v7a,x86_64
     steps:
@@ -653,6 +723,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.worker == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: tools/report-worker
@@ -669,9 +740,32 @@ jobs:
       - name: Tests (in the Workers runtime)
         run: npx vitest run
 
+  # The PowerToys helper is its own crate with its own lock file, outside the
+  # workspace, so the jobs above don't see it. Checked here, not released.
+  powertoys:
+    name: PowerToys helper
+    needs: changes
+    if: needs.changes.outputs.powertoys == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/powertoys-extension
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --locked
+
   policy:
     name: Licenses and dependencies
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: License headers

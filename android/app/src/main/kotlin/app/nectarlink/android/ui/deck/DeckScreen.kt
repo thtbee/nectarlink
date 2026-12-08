@@ -604,10 +604,7 @@ private data class TilePalette(
 )
 
 @Composable
-private fun tilePalette(
-    @Suppress("UNUSED_PARAMETER") colorName: String,
-    highlighted: Boolean,
-): TilePalette {
+private fun tilePalette(highlighted: Boolean): TilePalette {
     val scheme = MaterialTheme.colorScheme
     return if (highlighted) {
         TilePalette(
@@ -699,7 +696,7 @@ private fun DeckTileButton(
     val reducedMotion = LocalReducedMotion.current
     val badge = liveBadgeText(tile, liveState)
     val highlighted = isLiveHighlighted(tile, liveState)
-    val palette = tilePalette(tile.color, highlighted)
+    val palette = tilePalette(highlighted)
     val currentOnPress by rememberUpdatedState(onPress)
 
     var pressed by remember { mutableStateOf(false) }

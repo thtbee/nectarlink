@@ -47,9 +47,10 @@ Item {
     z: 70
     visible: opened
 
+    // Not while its page is hidden (pages are kept alive).
     Shortcut {
         sequence: "Esc"
-        enabled: menu.opened
+        enabled: menu.opened && menu.visible
         onActivated: {
             menu.close()
             if (menu.returnFocus)

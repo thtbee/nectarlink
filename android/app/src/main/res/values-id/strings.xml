@@ -271,6 +271,8 @@
     <string name="settings_hide_from_recents_hint">NectarLink tidak muncul di layar aplikasi terbaru, sehingga membersihkan layar itu tidak menutupnya secara tidak sengaja.</string>
     <string name="settings_assist_on_demand">Assist hanya saat PC memakai ponsel</string>
     <string name="settings_assist_on_demand_hint">Dengan Elevated, Assist menyala saat PC menampilkan ponsel ini atau mengetik di dalamnya, lalu mati beberapa saat setelahnya. Untuk aplikasi yang tidak mau terbuka saat layanan aksesibilitas aktif.</string>
+    <string name="settings_assist_always_listed">Selalu tampilkan Assist di Aksesibilitas Android</string>
+    <string name="settings_assist_always_listed_hint">Saat Assist mati, NectarLink menyembunyikannya dari Android agar aplikasi perbankan tidak melihatnya. Aktifkan ini jika NectarLink tidak muncul di pengaturan Aksesibilitas Android. Aplikasi perbankan juga akan dapat melihatnya.</string>
     <string name="settings_hide_phone_keyboard">Sembunyikan keyboard ponsel saat mengetik dari PC</string>
     <string name="settings_hide_phone_keyboard_hint">Menyembunyikan keyboard di layar saat PC mengetik di ponsel ini, lalu menampilkannya lagi begitu Anda berhenti. Memerlukan Assist.</string>
     <string name="settings_touchpad_sensitivity">Kecepatan touchpad</string>
@@ -404,7 +406,7 @@
     <string name="report_reply_title">Ada balasan untuk laporan Anda</string>
     <string name="report_closed_title">Laporan Anda ditutup</string>
     <string name="settings_daily_count_title">Kirim hitungan harian anonim</string>
-    <string name="settings_daily_count_body">Sekali sehari: versi aplikasi, platform dan model, serta seberapa sering tiap fitur berhasil atau gagal. Tanpa ID dan tanpa data pribadi.</string>
+    <string name="settings_daily_count_body">Sekali sehari: versi aplikasi, platform dan model, seberapa sering tiap fitur berhasil atau gagal, serta ID acak yang dibuat hanya untuk menghitung instalasi. Tanpa data pribadi.</string>
     <string name="report_answer_line">%1$s: %2$s</string>
     <string name="report_notice_open_text">Laporan #%1$d. Ketuk untuk membacanya.</string>
     <string name="report_reply_action">Balas</string>
@@ -420,6 +422,10 @@
     <string name="settings_own_name_hint">Cara ponsel ini tampil di PC Anda. Kosongkan untuk memakai %1$s.</string>
     <string name="settings_open_shared_files">Buka berkas yang dibagikan dari PC</string>
     <string name="settings_open_shared_files_hint">Foto atau dokumen yang dikirim PC terbuka begitu tiba. Jika nonaktif, ketuk notifikasinya untuk membukanya.</string>
+    <string name="settings_received_folder">Tampilkan berkas yang diterima di</string>
+    <string name="settings_received_folder_downloads">Unduhan Android</string>
+    <string name="settings_received_folder_hint">Aplikasi yang dibuka oleh Tampilkan di folder, dari notifikasi berkas yang diterima atau dari Timeline.</string>
+    <string name="settings_received_folder_none">Tidak ada aplikasi lain di ponsel ini yang dapat menampilkan folder.</string>
 
     <!-- Features guide: photos to storage -->
     <string name="guide_photos_title">Foto</string>
@@ -668,6 +674,22 @@
     <string name="pc_battery_low_text">Tersisa %1$d%%. Segera isi daya.</string>
     <string name="device_battery_full_title">%1$s terisi penuh</string>
     <string name="device_battery_full_text">Anda dapat mencabut pengisi dayanya.</string>
+    <string name="battery_limits_title">Peringatan batas baterai</string>
+    <string name="battery_limits_hint">Mengingatkan Anda untuk mencabut atau mencolokkan. Android tidak mengizinkan aplikasi menghentikan pengisian.</string>
+    <string name="battery_limits_upper">Peringatan cabut</string>
+    <string name="battery_limits_lower">Peringatan colokkan</string>
+    <string name="battery_limits_level">%1$d%%</string>
+    <string name="battery_limits_silent">Senyap di malam hari</string>
+    <string name="battery_limits_silent_hint">Tanpa suara dari 22.00 hingga 07.00, atau saat Jam meja diredupkan.</string>
+    <string name="battery_limits_pc">Juga beri tahu di PC</string>
+    <string name="battery_limits_pc_hint">PC Anda juga memberi tahu di level ini, bukan level mereka sendiri.</string>
+    <string name="battery_limits_notifications_off">Notifikasi NectarLink nonaktif, jadi peringatan ini tidak bisa muncul.</string>
+    <string name="channel_battery_limits">Batas baterai</string>
+    <string name="battery_limit_unplug_title">Cabut ponsel Anda</string>
+    <string name="battery_limit_unplug_text">Sudah %1$d%%.</string>
+    <string name="battery_limit_plug_in_title">Colokkan ponsel Anda</string>
+    <string name="battery_limit_plug_in_text">Baterai tersisa %1$d%%.</string>
+    <string name="battery_limit_snooze">Tunda 15 mnt</string>
     <string name="channel_device_control">Kendali dari ponsel lain</string>
     <string name="channel_chat">Obrolan</string>
 
@@ -895,7 +917,6 @@
     <string name="timeline_latest_summary">%1$s · %2$s</string>
 
     <!-- Desk mode -->
-    <string name="desk_exit">Keluar dari mode meja</string>
     <string name="desk_customize">Sesuaikan</string>
     <string name="desk_background">Latar belakang</string>
     <string name="desk_background_black">Hitam</string>
@@ -910,11 +931,37 @@
     <string name="desk_show_date">Tanggal</string>
     <string name="desk_show_media">Media dan volume PC</string>
     <string name="desk_show_battery">Baterai</string>
-    <string name="desk_battery_phone">Ponsel %1$d%%</string>
-    <string name="desk_battery_pc">%1$s %2$d%%</string>
-    <string name="desk_media_playing">Media PC · Memutar</string>
-    <string name="desk_media_audio">Media &amp; Audio PC</string>
-    <string name="desk_pc_screen">Layar PC</string>
+    <string name="desk_leave">Keluar</string>
+    <string name="desk_remote">Remote</string>
+    <string name="desk_night">Malam</string>
+    <string name="desk_hold_to_lock">Tahan untuk mengunci</string>
+    <string name="desk_locked">Terkunci</string>
+    <string name="desk_wake">Bangunkan %1$s</string>
+    <string name="desk_nothing_playing">Tidak ada yang diputar</string>
+    <string name="desk_volume">Volume PC</string>
+    <string name="desk_level">%1$d%%</string>
+    <string name="desk_to_limit">hingga %1$d%%</string>
+    <string name="desk_full_in_minutes">penuh dalam %1$d mnt</string>
+    <string name="desk_full_in_hours">penuh dalam %1$d jam</string>
+    <string name="desk_full_in_hours_minutes">penuh dalam %1$d jam %2$d mnt</string>
+    <string name="desk_alert_unplug">Cabut</string>
+    <string name="desk_alert_plug_in">Colokkan</string>
+    <string name="desk_alert_description">%1$s, %2$d%%</string>
+    <string name="desk_show_controls">Tampilkan kontrol</string>
+    <string name="desk_hide_controls">Sembunyikan kontrol</string>
+    <string name="desk_close_customize">Tutup Sesuaikan</string>
+    <string name="desk_font_theme">Tema</string>
+    <string name="desk_layout_wide">Lebar</string>
+    <string name="desk_layout_stacked">Bertumpuk</string>
+    <string name="desk_layout_note">Bertumpuk menaruh jam di atas menit dalam mode potret.</string>
+    <string name="desk_night_auto">Redup saat gelap</string>
+    <string name="desk_night_auto_hint">Memakai sensor cahaya. Layar dibuat seredup mungkin.</string>
+    <string name="desk_section_battery">Baterai</string>
+    <string name="desk_charging_limits">Batas pengisian</string>
+    <string name="desk_limits_off">Nonaktif</string>
+    <string name="desk_limits_both">Cabut di %1$d%%, colokkan di %2$d%%</string>
+    <string name="desk_limits_upper">Cabut di %1$d%%</string>
+    <string name="desk_limits_lower">Colokkan di %1$d%%</string>
     <!-- Data and storage -->
     <string name="data_action_clear">Hapus</string>
     <string name="data_notifications_title">Riwayat notifikasi</string>
@@ -1433,6 +1480,7 @@
         <item quantity="other">%1$d aplikasi terbuka di jendela pada PC</item>
     </plurals>
     <string name="app_windows_text">Ditampilkan di %1$s. Aplikasi tetap berjalan di sini di samping tampilan layar Anda.</string>
+    <string name="app_window_locked">Ponsel terkunci. Buka kuncinya, lalu buka aplikasinya lagi.</string>
     <string name="action_close_all">Tutup semua</string>
     <string name="settings_calls_and_contacts">Panggilan, kontak, dan pesan</string>
     <string name="sms_title">SMS dari PC Anda</string>
@@ -1601,8 +1649,8 @@
     </plurals>
     <string name="reconnect_forget">Lupakan semuanya</string>
     <string name="reconnect_give_up_title">Berhenti mencari setelah</string>
-    <string name="reconnect_give_up_body">Jika tidak ada PC yang terjangkau selama itu, ponsel berhenti mencari sampai jaringan berubah atau Anda membuka NectarLink.</string>
-    <string name="reconnect_give_up_never">Jangan pernah</string>
+    <string name="reconnect_give_up_body">Jika tidak ada PC yang terjangkau selama itu, ponsel berhenti mencari sampai jaringan berubah atau Anda membuka NectarLink. Dengan Terus mencari, ponsel tidak pernah berhenti mencari.</string>
+    <string name="reconnect_give_up_never_stop">Terus mencari</string>
     <string name="reconnect_give_up_15_min">15 menit</string>
     <string name="reconnect_give_up_1_hour">1 jam</string>
     <string name="reconnect_give_up_4_hours">4 jam</string>

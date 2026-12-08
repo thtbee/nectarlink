@@ -550,9 +550,16 @@ impl CallMedia {
 
     /// The saved value, or Pause (what calls did before #1090) for anything else.
     pub fn parse(value: &str) -> Self {
-        let value = value.trim();
-        Self::ALL.iter().copied().find(|m| m.key().eq_ignore_ascii_case(value)).unwrap_or(Self::Pause)
+        Self::parse_or(value, Self::Pause)
     }
+
+    pub fn parse_or(value: &str, fallback: Self) -> Self {
+        Self::ALL.iter().copied().find(|m| m.key().eq_ignore_ascii_case(value.trim())).unwrap_or(fallback)
+    }
+}
+
+pub fn normalize_notification_media(value: &str) -> String {
+    CallMedia::parse_or(value, CallMedia::Nothing).key().to_owned()
 }
 
 pub fn normalize_call_media(value: &str) -> String {
@@ -581,12 +588,12 @@ tray_action!(
 
 pub fn set_tray_wheel(action: &str) {
     let on = store_tray_wheel(action) == TrayWheelAction::Volume;
-    crate::win::tray::set_wheel_enabled(on);
+    crate::platform::tray::set_wheel_enabled(on);
 }
 
 pub fn set_tray_hover(action: &str) {
     let on = store_tray_hover(action) == TrayHoverAction::Flyout;
-    crate::win::tray::set_hover_flyout(on);
+    crate::platform::tray::set_hover_flyout(on);
 }
 
 /// The media tray icon (#911) is on, and it stays when nothing plays.
@@ -691,6 +698,7 @@ static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static USB_DEBUGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 static SYNC_WIFI_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static OPEN_SHARED_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static ENTER_SENDS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static RING_SOUND: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 /// The folder the user chose for received files (`None` = `Downloads\Nectarlink`).
 static RECEIVED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
@@ -810,6 +818,18 @@ pub fn set_open_shared_files(on: bool) {
     OPEN_SHARED_FILES.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// "Enter sends messages": Enter presses the app's Send wherever this PC
+/// types on the phone, the phone beside it too (#1191). Only Windows has
+/// the phone beside it so far.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn enter_sends() -> bool {
+    ENTER_SENDS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_enter_sends(on: bool) {
+    ENTER_SENDS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// The sound file chosen for ringing this PC, if any (`None` is the default sound).
 pub fn ring_sound() -> Option<PathBuf> {
     RING_SOUND.lock().unwrap_or_else(|e| e.into_inner()).clone()
@@ -865,7 +885,7 @@ pub fn pick_received_folder(chosen: Option<&Path>, default: PathBuf) -> (PathBuf
 /// Enables or disables the Windows screen-edge file drop trigger on `side` (`"left"` or `"right"`).
 pub fn set_screen_edge_drop(on: bool, side: &str) {
     #[cfg(windows)]
-    crate::win::edge_drop::configure(on, side);
+    crate::platform::edge_drop::configure(on, side);
     #[cfg(not(windows))]
     let _ = (on, side);
 }
@@ -945,7 +965,7 @@ pub fn set_flow_follow_clipboard(on: bool) {
 pub fn set_phone_beside(device: &str, side: &str) {
     let target = device.parse::<nectarlink_core::DeviceId>().ok().zip(crate::pointer_flow::Side::parse(side));
     #[cfg(windows)]
-    crate::win::pointer_hooks::configure(target);
+    crate::platform::pointer_hooks::configure(target);
     #[cfg(not(windows))]
     let _ = target;
 }
@@ -1180,6 +1200,23 @@ pub fn rail_devices() -> Vec<String> {
 
 pub fn set_rail_devices(devices: Vec<String>) {
     *RAIL_DEVICES.lock().unwrap_or_else(|e| e.into_inner()) = normalize_rail_devices(devices);
+}
+
+static SHELF_DEVICE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// The device the Shelf sends to (#1167), by device ID: `None` until one is
+/// picked in the Shelf, and then the device the window shows is used.
+pub fn shelf_device() -> Option<String> {
+    SHELF_DEVICE.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn set_shelf_device(device: Option<String>) {
+    *SHELF_DEVICE.lock().unwrap_or_else(|e| e.into_inner()) = normalize_shelf_device(device);
+}
+
+/// A device ID, or nothing for anything that can't be one.
+pub fn normalize_shelf_device(device: Option<String>) -> Option<String> {
+    device.map(|d| d.trim().to_owned()).filter(|d| is_device_id(d))
 }
 
 /// Whether `id` can be a device ID as `DeviceId` writes it (z-base-32).
@@ -1565,7 +1602,11 @@ pub struct Settings {
     /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
     #[serde(alias = "sync_dnd")]
     pub sync_dnd: bool,
-    /// In mirroring and app windows, Enter sends and Ctrl+Enter makes a new line.
+    /// What PC media does briefly when a phone notification sounds (#1090).
+    pub notification_media: String,
+    /// Wherever this PC types on the phone (mirroring and app windows, Type on
+    /// phone, the phone beside it), Enter sends and Shift+Enter or Ctrl+Enter
+    /// makes a new line.
     #[serde(default, alias = "enter_sends")]
     pub enter_sends: bool,
     /// In mirroring and app windows, right-click is a long press instead of Back.
@@ -1673,6 +1714,10 @@ pub struct Settings {
     /// Devices pinned to the sidebar (#873), by device ID, in the user's order.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "rail_devices")]
     pub rail_devices: Vec<String>,
+    /// The device the Shelf sends to (#1167), by device ID; unset, the device
+    /// the window shows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shelf_device: Option<String>,
     /// Start when the user signs in. Unset until the user chooses: then an
     /// installed copy starts with Windows and a build run from its folder
     /// doesn't.
@@ -2042,6 +2087,7 @@ impl Default for Settings {
             media_player_order: "auto".into(),
             media_player_custom_order: Vec::new(),
             sync_dnd: false,
+            notification_media: CallMedia::Nothing.key().to_owned(),
             enter_sends: false,
             right_click_long_press: false,
             hide_mirror_toolbar: false,
@@ -2075,6 +2121,7 @@ impl Default for Settings {
             pinned_apps: std::collections::HashMap::new(),
             home_layouts: crate::home_layout::HomeLayouts::default(),
             rail_devices: Vec::new(),
+            shelf_device: None,
             start_with_windows: None,
             recordings_folder: None,
             recordings_format: RecordingFormat::default(),
@@ -2209,6 +2256,7 @@ impl Settings {
             self.call_media = legacy.key().to_owned();
         }
         self.call_media = normalize_call_media(&self.call_media);
+        self.notification_media = normalize_notification_media(&self.notification_media);
         self.pause_media_on_call = CallMedia::parse(&self.call_media) == CallMedia::Pause;
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
@@ -2221,6 +2269,7 @@ impl Settings {
         self.screen_edge_drop_side = normalize_edge_drop_side(&self.screen_edge_drop_side);
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.rail_devices = normalize_rail_devices(std::mem::take(&mut self.rail_devices));
+        self.shelf_device = normalize_shelf_device(self.shelf_device.take());
         self.window_screen = self.window_screen.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         self.window_width = self.window_width.clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH);
         self.window_height = self.window_height.clamp(MIN_WINDOW_HEIGHT, MAX_WINDOW_HEIGHT);
@@ -2246,7 +2295,7 @@ impl Settings {
     pub fn apply_runtime(&self) {
         crate::local_contacts::configure(self.local_contacts_system);
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-        crate::win::tray::set_one_colour(self.tray_one_colour);
+        crate::platform::tray::set_one_colour(self.tray_one_colour);
         set_tray_left_click(&self.tray_left_click);
         set_tray_double_click(&self.tray_double_click);
         set_tray_middle_click(&self.tray_middle_click);
@@ -2260,14 +2309,15 @@ impl Settings {
         set_media_tray(self.media_tray, self.media_tray_keep);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
+        set_enter_sends(self.enter_sends);
         set_received_folder(self.received_folder.clone());
-        crate::win::toast::set_sound(self.notification_sound);
+        crate::platform::toast::set_sound(self.notification_sound);
         set_screen_edge_drop(self.screen_edge_drop, &self.screen_edge_drop_side);
         set_sync_wifi_only(self.sync_wifi_only);
         set_sync_passwords(self.sync_passwords);
         set_keep_popups_paused(self.keep_popups_paused);
         set_usb_debugging(self.usb_debugging);
-        crate::win::bluetooth_link::set_enabled(self.bluetooth_link);
+        crate::platform::bluetooth_link::set_enabled(self.bluetooth_link);
         crate::state::set_history_days(self.notification_history_days);
         set_notification_badge_all(self.notification_badge_all);
         set_mirror_quality(&self.mirror_quality);
@@ -2299,6 +2349,7 @@ impl Settings {
         set_pinned_apps_all(self.pinned_apps.clone());
         set_home_layouts_all(self.home_layouts.clone());
         set_rail_devices(self.rail_devices.clone());
+        set_shelf_device(self.shelf_device.clone());
         set_window_geometry(
             self.window_screen.clone(),
             self.window_x,
@@ -2370,11 +2421,17 @@ impl Settings {
         self.save_locked(dir)
     }
 
-    /// Changes what's saved on disk, read and written under the save lock.
+    /// Changes what's saved on disk, read and written under the save lock, so
+    /// two changes at once can't undo each other. Every load, change and save
+    /// of the file goes through here. Nothing is written when nothing changed.
     pub fn update(dir: &Path, change: impl FnOnce(&mut Settings)) -> std::io::Result<()> {
         let _guard = SAVE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut settings = Settings::load(dir);
+        let before = settings.clone();
         change(&mut settings);
+        if settings == before {
+            return Ok(());
+        }
         settings.save_locked(dir)
     }
 
@@ -2414,6 +2471,36 @@ pub(crate) fn create_private_file(path: &Path) -> std::io::Result<fs::File> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn changes_at_once_to_different_settings_both_stay() {
+        let dir = tempfile::tempdir().unwrap();
+        const ROUNDS: u32 = 50;
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                for _ in 0..ROUNDS {
+                    Settings::update(dir.path(), |s| s.star_prompt_minutes += 1).unwrap();
+                }
+            });
+            scope.spawn(|| {
+                for _ in 0..ROUNDS {
+                    Settings::update(dir.path(), |s| s.community_prompt_at += 1).unwrap();
+                }
+            });
+        });
+        let saved = Settings::load(dir.path());
+        assert_eq!(saved.star_prompt_minutes, ROUNDS);
+        assert_eq!(saved.community_prompt_at, u64::from(ROUNDS));
+    }
+
+    #[test]
+    fn an_update_that_changes_nothing_writes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        Settings::update(dir.path(), |_| {}).unwrap();
+        assert!(!Settings::path(dir.path()).exists());
+        Settings::update(dir.path(), |s| s.walkthrough_completed = true).unwrap();
+        assert!(Settings::load(dir.path()).walkthrough_completed);
+    }
 
     #[test]
     fn pins_keep_their_order_and_unpin_cleanly() {
@@ -2629,6 +2716,7 @@ mod tests {
             media_player_order: "custom".into(),
             media_player_custom_order: vec!["Spotify.exe".into(), "AIMP".into()],
             sync_dnd: true,
+            notification_media: "pause".into(),
             enter_sends: true,
             right_click_long_press: true,
             hide_mirror_toolbar: true,
@@ -2673,6 +2761,7 @@ mod tests {
                 layouts
             },
             rail_devices: vec!["def".to_owned(), "abc".to_owned()],
+            shelf_device: Some("ybndrfg8".to_owned()),
             start_with_windows: Some(true),
             recordings_folder: Some(PathBuf::from(r"C:\Recordings")),
             recordings_format: RecordingFormat::Flac,
@@ -3331,6 +3420,27 @@ mod tests {
     }
 
     #[test]
+    fn the_shelf_device_is_kept_only_when_it_can_be_a_device_id() {
+        assert_eq!(normalize_shelf_device(Some(" abc ".into())), Some("abc".into()));
+        assert_eq!(normalize_shelf_device(Some(String::new())), None);
+        assert_eq!(normalize_shelf_device(Some("../x".into())), None);
+        assert_eq!(normalize_shelf_device(Some("x".repeat(65))), None);
+        assert_eq!(normalize_shelf_device(None), None);
+
+        let dir = tempfile::tempdir().unwrap();
+        Settings::default().save(dir.path()).unwrap();
+        let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(!text.contains("shelfDevice"), "none picked leaves it out of the file");
+        assert_eq!(Settings::load(dir.path()).shelf_device, None, "a file from before #1167 picks none");
+
+        fs::write(dir.path().join(FILE_NAME), r#"{ "shelfDevice": "no spaces" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).shelf_device, None);
+        let picked = Settings { shelf_device: Some("abc".into()), ..Settings::default() };
+        picked.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).shelf_device, Some("abc".into()));
+    }
+
+    #[test]
     fn only_offered_app_sizes_are_kept() {
         let dir = tempfile::tempdir().unwrap();
         for (saved, loaded) in [(125, 125), (150, 150), (333, 100), (0, 100)] {
@@ -3647,6 +3757,22 @@ mod tests {
         assert_eq!(reloaded.media_tray_double_click, "flyout");
         assert_eq!(reloaded.media_tray_middle_click, "next");
         assert_eq!(reloaded.media_tray_middle_double_click, "none");
+    }
+
+    #[test]
+    fn notification_media_defaults_to_nothing_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Settings::default().notification_media, "nothing", "left alone unless chosen (#1090)");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "nothing", "files from before the setting");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "notificationMedia": "bogus" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "nothing", "a value from a newer build");
+        fs::write(dir.path().join(FILE_NAME), r#"{ "notificationMedia": "LOWER" }"#).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "lower");
+
+        let pause = Settings { notification_media: "pause".into(), ..Settings::default() };
+        pause.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).notification_media, "pause");
     }
 
     #[test]

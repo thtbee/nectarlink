@@ -9,7 +9,7 @@ use std::{
 
 use nectarlink_core::{DeviceId, LinkState, NodeEvent, RemoteInput};
 
-use crate::{core_host, state::Changes, win};
+use crate::{core_host, platform, state::Changes};
 
 /// When the laser pointer last heard from its phone (ms since the Unix
 /// epoch; 0 when it's off). The phone repeats it every second while held,
@@ -31,18 +31,18 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) {
     // lock screen, #1110): input waits, and carries on once it's gone.
     #[cfg(windows)]
     if !matches!(input, RemoteInput::Laser { on: false, .. } | RemoteInput::Pad { .. } | RemoteInput::PadOff)
-        && !win::input::desktop_ready()
+        && !platform::input::desktop_ready()
     {
         return;
     }
     let _ = crate::input_share::enter_remote(*peer);
     match input {
-        RemoteInput::Move { dx, dy } => win::input::move_relative(dx, dy),
-        RemoteInput::Button { button, action } => win::input::mouse_button(button, action),
-        RemoteInput::Scroll { dx, dy } => win::input::scroll(dx, dy),
-        RemoteInput::Text { text } => win::input::type_text(&text),
-        RemoteInput::Key { key, mods } => win::input::press_key(&key, &mods),
-        RemoteInput::Slide { action } => win::input::slide(action),
+        RemoteInput::Move { dx, dy } => platform::input::move_relative(dx, dy),
+        RemoteInput::Button { button, action } => platform::input::mouse_button(button, action),
+        RemoteInput::Scroll { dx, dy } => platform::input::scroll(dx, dy),
+        RemoteInput::Text { text } => platform::input::type_text(&text),
+        RemoteInput::Key { key, mods } => platform::input::press_key(&key, &mods),
+        RemoteInput::Slide { action } => platform::input::slide(action),
         RemoteInput::Laser { on: true, x, y } => {
             let x = x.clamp(0.0, 1.0);
             let y = y.clamp(0.0, 1.0);
@@ -73,7 +73,7 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) {
             }
         }
         RemoteInput::Laser { on: false, .. } => hide_laser(),
-        RemoteInput::Gesture { gesture } => win::input::gesture(gesture),
+        RemoteInput::Gesture { gesture } => platform::input::gesture(gesture),
         // These go to `gamepad` through the platform's `remote_pad`.
         RemoteInput::Pad { .. } | RemoteInput::PadOff => {}
     }
@@ -83,8 +83,8 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) {
 /// `remote_input` is turned off).
 pub fn stop_all() {
     let _ = crate::input_share::leave_remote();
-    win::input::release_held_buttons();
-    win::input::close_switcher();
+    platform::input::release_held_buttons();
+    platform::input::close_switcher();
     crate::gamepad::stop_all();
     hide_laser();
 }
@@ -93,12 +93,12 @@ pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::LinkChanged { link: LinkState::Offline { .. }, device, .. } => {
             let _ = crate::input_share::leave_remote();
-            win::input::release_held_buttons();
+            platform::input::release_held_buttons();
             crate::gamepad::off(*device);
         }
         NodeEvent::DeviceRemoved(device) => {
             let _ = crate::input_share::leave_remote();
-            win::input::release_held_buttons();
+            platform::input::release_held_buttons();
             crate::gamepad::off(*device);
         }
         NodeEvent::RemoteInputRequested { .. } => {

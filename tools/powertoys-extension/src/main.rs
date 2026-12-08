@@ -40,10 +40,7 @@ pub enum Command {
 }
 
 pub fn default_data_dir() -> PathBuf {
-    env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(env::temp_dir)
-        .join("Nectarlink")
+    env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(env::temp_dir).join("Nectarlink")
 }
 
 pub fn parse_args<I, S>(iter: I) -> Result<Command, String>
@@ -85,10 +82,7 @@ where
 pub fn read_token_file(data_dir: &Path) -> Result<ApiTokenFile, String> {
     let path = data_dir.join("api-token.json");
     let raw = fs::read_to_string(&path).map_err(|e| {
-        format!(
-            "can't read {} ({e}); enable the Local automation API in NectarLink Settings",
-            path.display()
-        )
+        format!("can't read {} ({e}); enable the Local automation API in NectarLink Settings", path.display())
     })?;
     serde_json::from_str(&raw).map_err(|e| format!("invalid api-token.json: {e}"))
 }
@@ -167,10 +161,7 @@ pub fn build_query_items(search: &str, timeline_items: &[Value]) -> Vec<PaletteI
         let payload = entry.get("payload").and_then(Value::as_str).unwrap_or(title);
         if !title.is_empty() {
             filtered.push(PaletteItem {
-                id: format!(
-                    "timeline-{}",
-                    entry.get("id").and_then(Value::as_str).unwrap_or("item")
-                ),
+                id: format!("timeline-{}", entry.get("id").and_then(Value::as_str).unwrap_or("item")),
                 title: title.to_owned(),
                 subtitle: format!("Recent from {peer}"),
                 action: "send-text".into(),
@@ -182,12 +173,7 @@ pub fn build_query_items(search: &str, timeline_items: &[Value]) -> Vec<PaletteI
     filtered
 }
 
-fn api_request(
-    cfg: &ApiTokenFile,
-    method: &str,
-    path: &str,
-    body: Option<&Value>,
-) -> Result<Value, String> {
+fn api_request(cfg: &ApiTokenFile, method: &str, path: &str, body: Option<&Value>) -> Result<Value, String> {
     let addr = SocketAddr::from(([127, 0, 0, 1], cfg.port));
     let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(2))
         .map_err(|e| format!("can't connect to NectarLink Local API at {addr}: {e}"))?;
@@ -295,10 +281,7 @@ mod tests {
     #[test]
     fn parses_query_and_invoke_cli_arguments() {
         let q = parse_args(["--data-dir", r"C:\TestDir", "query", "ring"]).unwrap();
-        assert_eq!(
-            q,
-            Command::Query { data_dir: PathBuf::from(r"C:\TestDir"), search: "ring".into() }
-        );
+        assert_eq!(q, Command::Query { data_dir: PathBuf::from(r"C:\TestDir"), search: "ring".into() });
 
         let inv = parse_args(["--data-dir", r"C:\TestDir", "invoke", "camera", "scan"]).unwrap();
         assert_eq!(

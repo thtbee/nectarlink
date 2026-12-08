@@ -12,6 +12,9 @@ import app.nectarlink
 //   3. Active media playback on Phone or PC (album art + scrolling song title + Play/Pause & Next)
 Window {
     id: islandWin
+    // Right-to-left languages (Arabic) mirror the whole window.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
     // The Island's right-click menu opens against this window (app_helpers.cpp).
     objectName: "nectarIsland"
     property bool layerShellActive: false
@@ -182,12 +185,24 @@ Window {
     // QSG_RENDER_LOOP=basic advances QML's animation clock only while a window
     // renders; with the main window closed (App.qml) the Island is alone, so
     // its clock freezes. A wall-clock timer repaints each frame to re-advance
-    // it, but only while something is really moving: the looping equalizer or
-    // scrolling title, or a transition. A still pill is left alone.
+    // it, but only while something is really moving: the scrolling title or a
+    // transition. A still pill is left alone, and so is the equalizer, which
+    // runs on its own clock (eqClock).
     readonly property bool animating:
-        (mode === "media" && mediaPlaying && !expanded && !Theme.reduceMotion)
-        || compactTitleClip.shouldMarquee
+        compactTitleClip.shouldMarquee
         || transitionSettle.running
+
+    // The main window, while it's open (App.qml). Its frames move the same clock,
+    // so while it draws, the Island has no need to repaint on its own: two windows
+    // presenting on one thread at different rates would beat against each other.
+    property var mainWindow: null
+    property int mainFrames: 0
+    property int mainFramesSeen: -1
+    Connections {
+        target: islandWin.mainWindow
+        enabled: islandWin.visible && islandWin.animating
+        function onFrameSwapped() { islandWin.mainFrames = (islandWin.mainFrames + 1) % 1000000 }
+    }
 
     // Holds `animating` true through the drop-in and expand/collapse Behaviors,
     // which would otherwise snap while the clock is frozen.
@@ -213,7 +228,47 @@ Window {
         running: islandWin.visible && islandWin.animating
         interval: 16
         repeat: true
-        onTriggered: islandWin.update()
+        onTriggered: if (islandWin.repaintDue()) islandWin.update()
+    }
+    // Whether the main window drew nothing since the last time this was asked.
+    function repaintDue() {
+        const due = mainFrames === mainFramesSeen
+        mainFramesSeen = mainFrames
+        return due
+    }
+
+    // The media equalizer's bars, stepped at 30 fps like Hive's comb: plain
+    // bindings on this clock, so music playing doesn't keep the Island presenting
+    // at the display's rate. It stops while the pill is hidden (behind a
+    // full-screen app, say) or open.
+    readonly property bool eqRunning: visible && mode === "media" && !expanded && mediaPlaying
+        && !Theme.reduceMotion
+    // Milliseconds since the bars started rising.
+    property real eqTime: 0
+    Timer {
+        id: eqClock
+        interval: 33
+        repeat: true
+        running: islandWin.eqRunning
+        property double since: 0
+        onRunningChanged: {
+            if (running) {
+                since = Date.now()
+                islandWin.eqTime = 0
+            }
+        }
+        onTriggered: islandWin.eqTime = Date.now() - since
+    }
+    // Bar `index`'s height `t` ms in: up from 3 px to its peak, then back down,
+    // each way on a sine ease, round and round.
+    function eqHeight(index, t) {
+        const peak = index === 1 ? 12 : (index === 0 ? 9 : 10)
+        const up = 240 + index * 80
+        const down = 220 + index * 70
+        const p = t % (up + down)
+        const ease = f => (1 - Math.cos(Math.PI * f)) / 2
+        return p < up ? 3 + (peak - 3) * ease(p / up)
+                      : peak - (peak - 3) * ease((p - up) / down)
     }
 
     function clearTransferDone() {
@@ -737,6 +792,15 @@ Window {
         onTriggered: islandWin.lookAround()
     }
 
+    Connections {
+        target: AppController
+        // An answer that comes after the looking stopped is left out.
+        function onIslandCoverFound(found) {
+            if (lookAroundTimer.running)
+                islandWin.cover = found
+        }
+    }
+
     // A rect in this window, in logical pixels, on the screen in physical ones.
     function onScreen(r) {
         return Qt.rect(Math.round((x + r.x) * dpr), Math.round((y + r.y) * dpr),
@@ -753,7 +817,8 @@ Window {
         // Asked about the closed pill's place whatever size it is now, so the
         // answer doesn't change as it shrinks.
         const area = onScreen(toWindow(pillInputRect(position, baseSize.width, baseSize.height, false, atBottom)))
-        cover = AppController.islandCover(area.x, area.y, area.width, area.height)
+        // Answered off the UI thread, in onIslandCoverFound below.
+        AppController.lookUnderIsland(area.x, area.y, area.width, area.height)
         const step = lookAroundTimer.interval
         if (yielding) {
             awayMs = 0
@@ -1377,23 +1442,10 @@ Window {
                                 radius: 1.1
                                 anchors.bottom: parent.bottom
                                 color: islandWin.accent
-                                height: islandWin.mediaPlaying ? 8 : 3
-                                SequentialAnimation on height {
-                                    running: islandWin.visible && islandWin.mode === "media"
-                                        && !islandWin.expanded && islandWin.mediaPlaying && !Theme.reduceMotion
-                                    loops: Animation.Infinite
-                                    NumberAnimation {
-                                        from: 3
-                                        to: cEqBar.index === 1 ? 12 : (cEqBar.index === 0 ? 9 : 10)
-                                        duration: 240 + cEqBar.index * 80
-                                        easing.type: Easing.InOutSine
-                                    }
-                                    NumberAnimation {
-                                        to: 3
-                                        duration: 220 + cEqBar.index * 70
-                                        easing.type: Easing.InOutSine
-                                    }
-                                }
+                                // Held where it was while the clock rests (the pill opening).
+                                height: islandWin.mediaPlaying && !Theme.reduceMotion
+                                    ? islandWin.eqHeight(cEqBar.index, islandWin.eqTime)
+                                    : (islandWin.mediaPlaying ? 8 : 3)
                             }
                         }
                     }

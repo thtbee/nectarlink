@@ -7,6 +7,8 @@
 //! so zero video re-encoding occurs on the PC. When phone audio (16-bit PCM) is present, it is encoded to AAC-LC
 //! (`MFAudioFormat_AAC`) into the same `.mp4` container.
 
+#![allow(unsafe_code)]
+
 use crate::i18n::tr;
 use std::{
     path::{Path, PathBuf},

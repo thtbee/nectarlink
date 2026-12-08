@@ -18,6 +18,9 @@ import app.nectarlink.android.banking.AccessibilityServices
 import app.nectarlink.android.core.HarmonyOs
 import app.nectarlink.android.mirror.AssistListingDecider.Listing
 import app.nectarlink.android.mirror.AssistListingDecider.Wait
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Keeps Assist's accessibility service hidden from other apps while it's off
@@ -44,12 +47,19 @@ import app.nectarlink.android.mirror.AssistListingDecider.Wait
  * Store, and Android's settings must always show it. It only puts back the
  * manifest's state if a build from GitHub hid it before the Play one was
  * installed over it, and follows nothing.
+ *
+ * In the other builds the user can turn the hiding off ([setAlwaysListed]),
+ * for phones where it gets in the way of turning Assist on (#892).
  */
 object AssistListing {
     private const val TAG = "AssistListing"
     private const val PREFS = "assist_listing"
     /** When the user last set off to turn Assist on in Android's settings (wall clock, ms). */
     private const val SETUP_AT = "setup_at"
+    /** When the user last came back to NectarLink, or left it again, with Assist still off during that trip (wall clock, ms). */
+    private const val BACK_AT = "back_at"
+    /** The user's switch: keep Assist in Android's list even while it's off (#892). */
+    private const val ALWAYS_LISTED = "always_listed"
 
     /** Coming back to NectarLink sooner than this after setting off isn't coming back from the settings. */
     private const val RESUME_GRACE_MS = 2_000L
@@ -70,7 +80,27 @@ object AssistListing {
     /** Opens Android's accessibility settings once Android lists Assist (or [setupWaitUntil] elapses). */
     private var pendingOpen: (() -> Unit)? = null
 
+    private val _alwaysListed = MutableStateFlow(false)
+    /** Whether the user keeps Assist in Android's list while it's off; never in the Play build, which always lists it. */
+    val alwaysListed: StateFlow<Boolean> = _alwaysListed.asStateFlow()
+
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun isAlwaysListed(context: Context): Boolean = prefs(context).getBoolean(ALWAYS_LISTED, false)
+
+    /**
+     * The switch in Settings › Permissions › Control from your PC: on, Assist
+     * stays in Android's Accessibility list while it's off, so it can be
+     * turned on from there at any time, and banking apps see it installed.
+     */
+    fun setAlwaysListed(context: Context, on: Boolean) {
+        val app = context.applicationContext
+        appContext = app
+        prefs(app).edit(commit = true) { putBoolean(ALWAYS_LISTED, on) }
+        _alwaysListed.value = on
+        Log.i(TAG, if (on) "Assist kept listed while it's off" else "Assist hidden again while it's off")
+        reconcile(app)
+    }
 
     private fun component(context: Context) = ComponentName(context, InputService::class.java)
 
@@ -87,6 +117,7 @@ object AssistListing {
             reconcile(app)
             return
         }
+        _alwaysListed.value = isAlwaysListed(app)
         runCatching {
             app.contentResolver.registerContentObserver(
                 Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
@@ -111,7 +142,7 @@ object AssistListing {
             reconcile(app)
             return
         }
-        prefs(app).edit(commit = true) { putLong(SETUP_AT, System.currentTimeMillis()) }
+        startTrip(app)
         synchronized(this) { setListed(app, true) }
         scheduleRecheck(app)
     }
@@ -139,17 +170,42 @@ object AssistListing {
         Log.i(TAG, "waiting for Android to list Assist before opening settings")
     }
 
-    /** NectarLink is in front again: back from Android's settings, whether Assist was turned on or not. */
+    /**
+     * NectarLink is in front again: back from Android's settings, whether
+     * Assist was turned on or not. If it's still off it stays listed a short
+     * while ([AssistListingDecider.RETURN_WINDOW_MS]) rather than hidden at
+     * once: on Samsung the way to allow restricted settings passes through
+     * App info and back, and the user may come here on the way and then go
+     * straight back to Android's Accessibility list (#892).
+     */
     fun onAppResumed(context: Context) {
         if (BuildConfig.PLAY) {
             reconcile(context)
             return
         }
+        val now = System.currentTimeMillis()
         val setupAt = prefs(context).getLong(SETUP_AT, 0L)
-        if (setupAt != 0L && System.currentTimeMillis() - setupAt >= RESUME_GRACE_MS) {
-            prefs(context).edit(commit = true) { remove(SETUP_AT) }
+        if (setupAt != 0L && now - setupAt >= RESUME_GRACE_MS) {
+            prefs(context).edit(commit = true) { putLong(BACK_AT, now) }
         }
         reconcile(context)
+        scheduleRecheck(context)
+    }
+
+    /**
+     * NectarLink left the front. After coming back during a trip to the
+     * settings, leaving again may be going back to them, so the short while
+     * starts over from here.
+     */
+    fun onAppPaused(context: Context) {
+        if (BuildConfig.PLAY) return
+        val now = System.currentTimeMillis()
+        val prefs = prefs(context)
+        val setupAt = prefs.getLong(SETUP_AT, 0L)
+        val backAt = prefs.getLong(BACK_AT, 0L)
+        if (backAt == 0L || !AssistListingDecider.settingUp(setupAt, now, backAt)) return
+        prefs.edit(commit = true) { putLong(BACK_AT, now) }
+        scheduleRecheck(context)
     }
 
     /**
@@ -209,14 +265,16 @@ object AssistListing {
             )
         }.getOrNull()
         val setupAt = prefs(context).getLong(SETUP_AT, 0L)
-        // On now: the trip to the settings is over.
-        if (turnedOn == true && setupAt != 0L) prefs(context).edit(commit = true) { remove(SETUP_AT) }
+        val settingUp = AssistListingDecider.settingUp(setupAt, System.currentTimeMillis(), prefs(context).getLong(BACK_AT, 0L))
+        // On now, or its time is up: the trip to the settings is over.
+        if (setupAt != 0L && (turnedOn == true || !settingUp)) endTrip(context)
         val listing = AssistListingDecider.decide(
             turnedOn = turnedOn,
-            settingUp = AssistListingDecider.settingUp(setupAt, System.currentTimeMillis()),
+            settingUp = settingUp,
             waiting = waitUntil != 0L || setupWaitUntil != 0L,
             neverRuns = HarmonyOs.isNext,
             play = BuildConfig.PLAY,
+            alwaysListed = isAlwaysListed(context),
         )
         when (listing) {
             Listing.SHOW -> setListed(context, true)
@@ -276,16 +334,33 @@ object AssistListing {
             pendingOpen = null
             callback
         }
-        prefs(context).edit(commit = true) { putLong(SETUP_AT, System.currentTimeMillis()) }
+        startTrip(context)
         scheduleRecheck(context)
         main.post(open)
     }
 
+    /** The user sets off (again) to turn Assist on in Android's settings. */
+    private fun startTrip(context: Context) {
+        prefs(context).edit(commit = true) {
+            putLong(SETUP_AT, System.currentTimeMillis())
+            remove(BACK_AT)
+        }
+    }
+
+    private fun endTrip(context: Context) {
+        prefs(context).edit(commit = true) {
+            remove(SETUP_AT)
+            remove(BACK_AT)
+        }
+    }
+
+    /** Looks again once the trip to the settings ends, to hide it then if Assist is still off. */
     private fun scheduleRecheck(context: Context) {
         val setupAt = prefs(context).getLong(SETUP_AT, 0L)
         main.removeCallbacks(recheck)
         if (setupAt == 0L) return
-        val left = setupAt + AssistListingDecider.SETUP_WINDOW_MS - System.currentTimeMillis()
+        val end = AssistListingDecider.tripEnd(setupAt, prefs(context).getLong(BACK_AT, 0L))
+        val left = end - System.currentTimeMillis()
         main.postDelayed(recheck, left.coerceIn(0L, AssistListingDecider.SETUP_WINDOW_MS) + 1_000L)
     }
 

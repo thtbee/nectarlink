@@ -32,4 +32,25 @@ QtObject {
     function answer() {}
     function end() {}
     function setMute(on) {}
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    property bool callAudioTestAvailable: false
+    property string callMic: ""
+    property string callMics: "[]"
+    property string callerPhoto: ""
+    property bool canHold: false
+    function chooseCallMic(id) {}
+    function connectPcAudio() {}
+    property string device: ""
+    property bool hfpAvailable: false
+    property bool hfpConnected: false
+    property string hfpDetail: ""
+    function moveCallAudio(here) {}
+    function openBluetoothSettings() {}
+    function press(key) {}
+    function refreshCallMics() {}
+    function setHold(on) {}
+    function setSpeakerOn(on) {}
+    property bool speaker: false
+    function volume(up) {}
 }

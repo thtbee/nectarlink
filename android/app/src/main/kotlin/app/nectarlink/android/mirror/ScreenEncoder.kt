@@ -55,7 +55,8 @@ internal class ScreenEncoder(
 
     private data class Size(val width: Int, val height: Int, val dpi: Int)
 
-    private data class Encoder(val name: String, val codec: MediaCodec, val surface: Surface)
+    /** An encoder at [width] x [height], the screen's size or less if that's all it takes (#1225). */
+    private data class Encoder(val name: String, val codec: MediaCodec, val surface: Surface, val width: Int, val height: Int)
 
     private val rotation = object : DisplayManager.DisplayListener {
         override fun onDisplayChanged(displayId: Int) {
@@ -95,17 +96,17 @@ internal class ScreenEncoder(
                     val current = display
                     if (current == null) {
                         display = projection.createVirtualDisplay(
-                            "Nectarlink", size.width, size.height, size.dpi,
+                            "Nectarlink", active.width, active.height, size.dpi,
                             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, active.surface, null, null,
                         )
                     } else {
-                        current.resize(size.width, size.height, size.dpi)
+                        current.resize(active.width, active.height, size.dpi)
                         current.surface = active.surface
                     }
                     val closed = stream.send(
                         VideoPacketKind.CONFIG,
                         0u,
-                        mirrorConfigCodec(active.name, size.width.toUInt(), size.height.toUInt(), 0u),
+                        mirrorConfigCodec(active.name, active.width.toUInt(), active.height.toUInt(), 0u),
                     ) == MirrorSendResult.CLOSED || drain(active.codec)
                     if (closed) break
                 } finally {
@@ -171,7 +172,12 @@ internal class ScreenEncoder(
 
     private fun createEncoder(name: String, size: Size): Encoder {
         val mime = mimeForCodec(name)
-        val format = MediaFormat.createVideoFormat(mime, size.width, size.height).apply {
+        val codec = MediaCodec.createEncoderByType(mime)
+        val (width, height) = EncoderSize.fit(size.width, size.height, EncoderSize.limits(codec, mime))
+        if (width != size.width || height != size.height) {
+            Log.i(TAG, "${codec.name} can't take ${size.width}x${size.height}; sharing the screen at ${width}x$height")
+        }
+        val format = MediaFormat.createVideoFormat(mime, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
@@ -188,13 +194,12 @@ internal class ScreenEncoder(
             setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
             setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
         }
-        val codec = MediaCodec.createEncoderByType(mime)
         var surface: Surface? = null
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             surface = codec.createInputSurface()
             codec.start()
-            return Encoder(name, codec, surface)
+            return Encoder(name, codec, surface, width, height)
         } catch (error: Exception) {
             runCatching { surface?.release() }
             runCatching { codec.release() }

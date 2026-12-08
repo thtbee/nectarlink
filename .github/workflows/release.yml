@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# A tag like v0.1.0 builds the Windows installers, the Linux packages and the
-# signed Android app (build.yml), and puts them on a draft GitHub release
+# A tag like v0.1.0 builds the Windows installers, the Linux packages, the
+# universal macOS DMG (signed and notarized once the Apple secrets are set)
+# and the signed Android app (build.yml), and puts them on a draft GitHub release
 # with their SHA-256 sums, which the apps' updaters check, for a maintainer
 # to review and publish. Publishing it updates the stable channel's feed
 # (channels.yml).
@@ -24,6 +25,7 @@ jobs:
     permissions:
       contents: read
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.check.outputs.version }}
     steps:
@@ -48,6 +50,13 @@ jobs:
     secrets:
       ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+      APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+      APPLE_HOST_PROFILE: ${{ secrets.APPLE_HOST_PROFILE }}
+      APPLE_VCAM_PROFILE: ${{ secrets.APPLE_VCAM_PROFILE }}
 
   publish:
     name: Draft the release
@@ -57,6 +66,7 @@ jobs:
       attestations: write
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -72,7 +82,7 @@ jobs:
       - name: Sum the files
         run: |
           cd files
-          sha256sum *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk install.sh > SHA256SUMS.txt
+          sha256sum *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.tar.xz *.apk install.sh > SHA256SUMS.txt
           cat SHA256SUMS.txt
       # Proof that these sums came from this workflow, for the tag: Channels
       # checks it before signing the stable feed, so files swapped into the
@@ -94,7 +104,7 @@ jobs:
           python3 ../source/.github/scripts/release-notes.py changelog "${GITHUB_REF_NAME#v}" \
             ../source/CHANGELOG.md > notes.md || true
           if [ -s notes.md ]; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.apk install.sh SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" *.exe *.dmg *.deb *.rpm *.AppImage *.AppImage.zsync *.tar.gz *.tar.xz *.apk install.sh SHA256SUMS.txt \
             --repo "${{ github.repository }}" --draft "${notes[@]}" --title "$title"
           # The debug symbols and the R8 mapping, which read crash reports from this
           # release (#532), stay off the release: they're in this run's windows,

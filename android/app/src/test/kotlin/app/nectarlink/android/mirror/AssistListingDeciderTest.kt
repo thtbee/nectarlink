@@ -3,6 +3,7 @@ package app.nectarlink.android.mirror
 
 import app.nectarlink.android.mirror.AssistListingDecider.LIST_WAIT_MS
 import app.nectarlink.android.mirror.AssistListingDecider.Listing
+import app.nectarlink.android.mirror.AssistListingDecider.RETURN_WINDOW_MS
 import app.nectarlink.android.mirror.AssistListingDecider.SETUP_WINDOW_MS
 import app.nectarlink.android.mirror.AssistListingDecider.Wait
 import org.junit.Assert.assertEquals
@@ -17,7 +18,8 @@ class AssistListingDeciderTest {
         waiting: Boolean = false,
         neverRuns: Boolean = false,
         play: Boolean = false,
-    ) = AssistListingDecider.decide(turnedOn, settingUp, waiting, neverRuns, play)
+        alwaysListed: Boolean = false,
+    ) = AssistListingDecider.decide(turnedOn, settingUp, waiting, neverRuns, play, alwaysListed)
 
     @Test
     fun hiddenWhileAssistIsOff() {
@@ -131,5 +133,52 @@ class AssistListingDeciderTest {
         assertEquals(Wait.KEEP_WAITING, AssistListingDecider.waitStep(ready = false, nowMs = start, deadlineMs = deadline))
         assertEquals(Wait.WRITE, AssistListingDecider.waitStep(ready = true, nowMs = start + 150, deadlineMs = deadline))
         assertEquals(Wait.GIVE_UP, AssistListingDecider.waitStep(ready = false, nowMs = deadline, deadlineMs = deadline))
+    }
+
+    @Test
+    fun alwaysListedWhenTheUserTurnsHidingOff() {
+        // #892: the switch keeps it in Android's list whatever else holds.
+        for (turnedOn in listOf(true, false, null)) {
+            for (settingUp in listOf(true, false)) {
+                for (waiting in listOf(true, false)) {
+                    assertEquals(Listing.SHOW, decide(turnedOn, settingUp, waiting, alwaysListed = true))
+                }
+            }
+        }
+        // Off, as by default: hidden again while Assist is off.
+        assertEquals(Listing.HIDE, decide(turnedOn = false, alwaysListed = false))
+    }
+
+    @Test
+    fun comingBackWithAssistOffKeepsItListedAShortWhile() {
+        // #892: Samsung's restricted settings send the user through App info,
+        // and they may pass through NectarLink before going back to the list.
+        val start = 1_000_000L
+        val back = start + 30_000L
+        assertTrue(AssistListingDecider.settingUp(start, back, backAtMs = back))
+        assertTrue(AssistListingDecider.settingUp(start, back + RETURN_WINDOW_MS - 1, backAtMs = back))
+        assertFalse(AssistListingDecider.settingUp(start, back + RETURN_WINDOW_MS, backAtMs = back))
+        assertEquals(back + RETURN_WINDOW_MS, AssistListingDecider.tripEnd(start, back))
+    }
+
+    @Test
+    fun leavingAgainAfterComingBackStartsTheShortWhileOver() {
+        val start = 1_000_000L
+        val back = start + 30_000L
+        val leftAgain = back + RETURN_WINDOW_MS - 1_000L
+        val inSettings = leftAgain + RETURN_WINDOW_MS - 1
+        assertFalse(AssistListingDecider.settingUp(start, inSettings, backAtMs = back))
+        assertTrue(AssistListingDecider.settingUp(start, inSettings, backAtMs = leftAgain))
+    }
+
+    @Test
+    fun comingBackNeverOutlastsTheTrip() {
+        val start = 1_000_000L
+        val lateBack = start + SETUP_WINDOW_MS - 10_000L
+        assertEquals(start + SETUP_WINDOW_MS, AssistListingDecider.tripEnd(start, lateBack))
+        assertFalse(AssistListingDecider.settingUp(start, start + SETUP_WINDOW_MS, backAtMs = lateBack))
+        // A return from before this trip (an earlier one) doesn't shorten it.
+        assertEquals(start + SETUP_WINDOW_MS, AssistListingDecider.tripEnd(start, start - 1))
+        assertEquals(start + SETUP_WINDOW_MS, AssistListingDecider.tripEnd(start, 0L))
     }
 }

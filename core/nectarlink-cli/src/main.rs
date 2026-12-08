@@ -1268,6 +1268,7 @@ fn sample_chat_notifications() -> Vec<Notification> {
             actions: reply_actions(),
             silent: true,
             ongoing: false,
+            sounded: false,
             icon: Some(sample_icon(2)),
             image: None,
             live: None,
@@ -1305,6 +1306,7 @@ fn sample_chat_notifications() -> Vec<Notification> {
             actions: reply_actions(),
             silent: true,
             ongoing: false,
+            sounded: false,
             icon: Some(sample_icon(1)),
             image: None,
             live: None,
@@ -2825,6 +2827,8 @@ async fn start_node(cli: &Cli) -> Result<Node> {
             cell_bars: None,
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         })
         .await;
     }
@@ -3420,6 +3424,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 app_user: None,
                 window: None,
                 no_prompt: false,
+                notification_key: None,
             };
             node.mirror_start(id, options).await.context("the phone didn't ask its user")?;
             println!(
@@ -3633,6 +3638,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 app_user: None,
                 window: None,
                 no_prompt: false,
+                notification_key: None,
             };
             node.mirror_start(id, options).await.context("the PC didn't stream it")?;
             println!("Watching {player}; recording for {seconds} s after the first frame.");
@@ -3736,6 +3742,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     }],
                     silent: true,
                     ongoing: false,
+                    sounded: false,
                     icon: Some(sample_icon(2)),
                     image: None,
                     live: None,
@@ -3993,6 +4000,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     actions,
                     silent: true,
                     ongoing: false,
+                    sounded: false,
                     icon: None,
                     image: None,
                     live: None,
@@ -4406,6 +4414,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                 actions,
                 silent: *silent,
                 ongoing: *ongoing,
+                sounded: false,
                 icon: None,
                 image,
                 live: live.clone(),
@@ -4428,6 +4437,7 @@ async fn run(cli: &Cli, node: &Node) -> Result<()> {
                     actions: Vec::new(),
                     silent: true,
                     ongoing: false,
+                    sounded: false,
                     icon: None,
                     image: None,
                     live: None,

@@ -51,7 +51,7 @@ The **Calls** page groups your phone's recent incoming, outgoing, and missed cal
 
 ### Talking Through Your PC (Windows and Mac)
 
-With `Elevated` on Android 13 or newer, the call in progress can move to your PC: click **On PC** on the call card or in Nectar Island. You hear the other person from your PC's speakers or headphones and talk into its microphone, over NectarLink's own encrypted connection, without Bluetooth. Your phone shows a notification that the call's sound is on your PC; tap **Back to phone** there, or click **On PC** again on the PC, to move it back. A call you answer or dial from the PC moves there on its own. When the call ends, everything goes back on its own.
+With `Elevated` on Android 13 or newer, the call in progress can move to your PC: click **On PC** on the call card or in Nectar Island. You hear the other person from your PC's speakers or headphones and talk into its microphone, over NectarLink's own encrypted connection, without Bluetooth. Your phone shows a notification that the call's sound is on your PC; tap **Back to phone** there, or click **On PC** again on the PC, to move it back. A call you answer or dial from the PC moves there on its own. When the call ends, everything goes back on its own. So does a lost connection: the phone takes the call back as soon as it sees the PC is gone, or after 3 seconds without the PC's microphone, instead of leaving the call silent for the 15 seconds the connection takes to time out.
 
 Use headphones if you can: on speakers, your PC's microphone also picks up the other person.
 

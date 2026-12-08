@@ -4,6 +4,8 @@
 //! while one of its windows has focus. Compositors that offer it include KDE
 //! Plasma and those built on wlroots; GNOME doesn't.
 
+#![allow(unsafe_code)]
+
 use std::io::Read;
 use std::os::fd::AsFd;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};

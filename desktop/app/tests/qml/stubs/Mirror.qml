@@ -39,7 +39,7 @@ QtObject {
     }
 
     function startApp(device, app, label) {
-        startedApps = startedApps.concat([{ device: device, app: app, label: label }])
+        startedApps = startedApps.concat([{ device: device, app: app, label: label, notificationKey: "" }])
     }
     function loadApps(device) { loadedApps = loadedApps.concat([device]) }
     function manageApp(device, pkg, label, action) {
@@ -55,6 +55,9 @@ QtObject {
     function hasAppShortcut(device, key) { return false }
     function addAppShortcut(device, key, label) {}
     function removeAppShortcut(device, key, label) {}
+    function startAppFromNotification(device, app, label, notificationKey) {
+        startedApps = startedApps.concat([{ device: device, app: app, label: label, notificationKey: notificationKey }])
+    }
     function resize(key, w, h) { lastResize = { width: w, height: h } }
     function press(key, what) { presses = presses.concat([what]) }
     function saveGeometry(key, x, y, w, h) {}
@@ -81,4 +84,15 @@ QtObject {
     function setScreenOff(key, on) {}
     function rotate(key, landscape) {}
     function toggleSound() {}
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    property string keepScreenOffPhones: "[]"
+    property string keyboardDevice: ""
+    function keyboardPaste(device) {}
+    function keyboardPress(device, name) {}
+    function keyboardText(device, text) {}
+    function setKeepScreenOff(device, on) {}
+    function start(device) {}
+    function stopKeyboard() {}
+    function toggleKeyboard(device) {}
 }

@@ -70,7 +70,6 @@ import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.bentoWell
-import app.nectarlink.android.ui.theme.glassModalBlur
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.liquidGlassCard
 import kotlinx.coroutines.launch
@@ -240,8 +239,7 @@ fun FeaturesGuideScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .glassModalBlur(isGlass && activeLearnMoreEntry != null),
+                .windowInsetsPadding(WindowInsets.safeDrawing),
             contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -367,7 +365,6 @@ fun FeaturesGuideScreen(
                                 cornerRadius = 24.dp,
                                 isGlass = isGlass,
                                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                                tintColor = MaterialTheme.colorScheme.primary,
                                 outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
                             )
                             .padding(20.dp),
@@ -449,7 +446,6 @@ private fun FeatureGuideCard(
                 cornerRadius = 26.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                tintColor = MaterialTheme.colorScheme.primary,
                 outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
             )
             .padding(18.dp),

@@ -183,6 +183,11 @@ android {
             signingConfig = if (keystore != null) signingConfigs.getByName("release") else null
         }
     }
+    // Play and F-Droid update the app themselves, so both builds share the
+    // update card that shows nothing (src/storeUpdates).
+    for (store in listOf("play", "fdroid")) {
+        sourceSets.getByName(store).kotlin.srcDir("src/storeUpdates/kotlin")
+    }
     // The Play build without Assist on demand and Pause for banking apps
     // (-Pnectarlink.play.bankingPause=false), ready in case Play's review objects
     // to them: its manifest also drops what only they use.
@@ -372,12 +377,11 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
-    implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.service)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.kotlinx.coroutines.android)

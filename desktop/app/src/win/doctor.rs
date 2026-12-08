@@ -3,6 +3,8 @@
 //! this app, the network's profile (Public networks hide the PC), whether
 //! there's a network at all, and VPNs, which often keep phones out.
 
+#![allow(unsafe_code)]
+
 use std::{collections::HashSet, path::Path};
 
 use windows::{
@@ -328,8 +330,8 @@ pub fn open_firewall_settings() -> bool {
     if unsafe { ShellExecuteExW(&mut info) }.is_ok() {
         return true;
     }
-    crate::win::shell::open_url("firewall.cpl")
-        .or_else(|_| crate::win::shell::open_url("ms-settings:windowsdefender"))
+    crate::platform::shell::open_url("firewall.cpl")
+        .or_else(|_| crate::platform::shell::open_url("ms-settings:windowsdefender"))
         .is_ok()
 }
 

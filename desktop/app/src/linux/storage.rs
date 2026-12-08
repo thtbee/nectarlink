@@ -4,6 +4,8 @@
 //! (`~/.config/gtk-3.0/bookmarks`) and KDE/freedesktop (`~/.local/share/user-places.xbel`)
 //! file manager sidebar bookmarks.
 
+#![allow(unsafe_code)]
+
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -11,7 +13,7 @@ use std::{
         fd::{AsRawFd, FromRawFd, OwnedFd},
         unix::fs::{FileExt, OpenOptionsExt},
     },
-    path::{Component, Path, PathBuf},
+    path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
         Arc, Mutex, MutexGuard, OnceLock,
@@ -24,7 +26,7 @@ use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry};
 
 use crate::core_host;
 use crate::state::{Changes, CoreStatus};
-use crate::storage::{base_sync_dir, folder_names, relative_path_under_root, sanitize_folder_name};
+use crate::storage::{base_sync_dir, folder_names, sanitize_folder_name};
 
 const FUSE_KERNEL_VERSION: u32 = 7;
 const FUSE_KERNEL_MINOR_VERSION: u32 = 27;
@@ -553,29 +555,6 @@ fn remove_xbel_blocks_matching(existing: &str, predicate: impl Fn(&str) -> bool)
     out
 }
 
-/// Converts a local path inside `mount_root` into a normalized forward-slash relative remote path
-/// (`""` for `mount_root` itself). Returns `None` if `local_path` is outside `mount_root` or
-/// contains parent/current directory traversal components.
-pub fn to_remote_rel_path(mount_root: &Path, local_path: &Path) -> Option<String> {
-    if let Ok(stripped) = local_path.strip_prefix(mount_root) {
-        let mut parts: Vec<String> = Vec::new();
-        for comp in stripped.components() {
-            match comp {
-                Component::Normal(os) => {
-                    let s = os.to_string_lossy();
-                    if !s.is_empty() {
-                        parts.push(s.into_owned());
-                    }
-                }
-                Component::CurDir => {}
-                Component::ParentDir | Component::RootDir | Component::Prefix(_) => return None,
-            }
-        }
-        return Some(parts.join("/"));
-    }
-    relative_path_under_root(mount_root, local_path)
-}
-
 #[derive(Debug, Clone)]
 struct InodeMeta {
     is_dir: bool,
@@ -802,7 +781,6 @@ fn parent_and_name(rel_path: &str) -> (&str, &str) {
 }
 
 struct MountedDevice {
-    device: DeviceId,
     device_name: String,
     mount_path: PathBuf,
     stop: Arc<AtomicBool>,
@@ -866,17 +844,6 @@ fn get_mounted_device(device: &DeviceId) -> Option<Arc<MountedDevice>> {
 
 pub fn mounted_path_for(device: &DeviceId) -> Option<PathBuf> {
     get_mounted_device(device).filter(|m| !m.is_dead()).map(|m| m.mount_path.clone())
-}
-
-pub fn sync_root_path_for(device: &DeviceId) -> Option<PathBuf> {
-    mounted_path_for(device)
-}
-
-pub fn open_in_explorer(device: &DeviceId) -> bool {
-    let Some(path) = mounted_path_for(device) else {
-        return false;
-    };
-    super::shell::open_folder(&path).is_ok()
 }
 
 fn gtk_bookmarks_path() -> Option<PathBuf> {
@@ -2140,7 +2107,6 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
         let stop = Arc::new(AtomicBool::new(false));
         let fuse_state = Arc::new(Mutex::new(FuseState::new(*device)));
         let mounted = Arc::new(MountedDevice {
-            device: *device,
             device_name: name.clone(),
             mount_path,
             stop,
@@ -2324,17 +2290,6 @@ mod tests {
     }
 
     #[test]
-    fn to_remote_rel_path_converts_linux_mount_paths_to_slash_relative_paths() {
-        let root = Path::new("/home/alice/Nectarlink/Pixel 9");
-        assert_eq!(to_remote_rel_path(root, root), Some(String::new()));
-        assert_eq!(
-            to_remote_rel_path(root, Path::new("/home/alice/Nectarlink/Pixel 9/DCIM/Camera/IMG_001.jpg")),
-            Some("DCIM/Camera/IMG_001.jpg".to_owned())
-        );
-        assert_eq!(to_remote_rel_path(root, Path::new("/home/alice/Nectarlink/OtherPhone/DCIM")), None);
-    }
-
-    #[test]
     fn finds_a_mount_left_by_an_earlier_run() {
         let mounts = "sysfs /sys sysfs rw 0 0\n\
                       nectarlink /home/bee/Nectarlink/Pixel\\0409 fuse.nectarlink rw,nosuid,nodev 0 0\n\
@@ -2457,9 +2412,7 @@ mod tests {
     }
 
     #[test]
-    fn normalize_rel_path_rejects_parent_traversal() {
-        let root = Path::new("/home/alice/Nectarlink/Pixel 9");
-        assert_eq!(to_remote_rel_path(root, Path::new("/home/alice/Nectarlink/Pixel 9/../secret")), None);
+    fn parse_cstr_rejects_dot_names_and_paths() {
         assert_eq!(parse_cstr(b"..\0"), None);
         assert_eq!(parse_cstr(b".\0"), None);
         assert_eq!(parse_cstr(b"sub/dir\0"), None);

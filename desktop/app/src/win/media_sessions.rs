@@ -6,6 +6,8 @@
 //! NectarLink's own session (a phone's media in the flyout) is left out, so
 //! a phone never gets its own music back.
 
+#![allow(unsafe_code)]
+
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
@@ -1002,8 +1004,8 @@ fn open_app_by(aumid: &str, title: &str) -> (Opened, bool) {
         return (Opened::Activated, false);
     }
     if found.process.is_none()
-        && let Some(win) = crate::win::browser::focus_window_for(aumid, title)
-        && crate::win::tray::focus_window(win.hwnd.0 as isize)
+        && let Some(win) = crate::platform::browser::focus_window_for(aumid, title)
+        && crate::platform::tray::focus_window(win.hwnd.0 as isize)
     {
         return (Opened::ByTitle, false);
     }
@@ -1011,7 +1013,7 @@ fn open_app_by(aumid: &str, title: &str) -> (Opened, bool) {
     let running = found.process.as_ref().map(|(pid, _)| *pid);
     if let Some(path) = path.or_else(|| found.process.map(|(_, path)| path)) {
         player_window::allow_front(running);
-        if crate::win::shell::launch_app(Path::new(&path)).is_ok() {
+        if crate::platform::shell::launch_app(Path::new(&path)).is_ok() {
             return (Opened::Launched, false);
         }
     }
@@ -1227,24 +1229,22 @@ fn paused_for_call<T>(f: impl FnOnce(&mut PausedForCall) -> T) -> T {
     f(PAUSED_FOR_CALL.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
 }
 
-/// Pauses any PC media sessions that are currently playing (excluding
-/// NectarLink's own SMTC session) and remembers them so [`resume_after_call`]
-/// can resume only what NectarLink paused.
-pub fn pause_for_call() {
-    if MANAGER.get().is_none() {
-        return;
-    }
-    std::thread::spawn(pause_for_call_now);
+/// Pauses playing media and remembers the sessions for temporary interruptions.
+pub fn pause_for_call_now() {
+    pause_playing(true, false);
 }
 
-/// [`pause_for_call`] on this thread, returning once the sessions are paused.
-pub fn pause_for_call_now() {
+pub fn pause_for_automation_now(discard_notification_pause: bool) {
+    pause_playing(false, discard_notification_pause);
+}
+
+fn pause_playing(remember: bool, discard_previous: bool) {
     let Some(manager) = MANAGER.get().cloned() else { return };
-    // SAFETY: initialize COM for this thread.
-    unsafe {
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-    }
+    let _com = super::audio::ComGuard::new();
     let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
+    if discard_previous {
+        paused_for_call(PausedForCall::take_to_resume);
+    }
     let Ok(sessions) = manager.GetSessions() else { return };
     let now = Instant::now();
     for session in sessions {
@@ -1261,46 +1261,39 @@ pub fn pause_for_call_now() {
             continue;
         }
         let id = with_sessions(|ids| ids.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
-        if session.TryPauseAsync().and_then(|op| op.join()).unwrap_or(false) {
-            tracing::debug!(session = %id, "paused PC media for phone call");
+        if session.TryPauseAsync().and_then(|op| op.join()).unwrap_or(false) && remember {
+            tracing::debug!(session = %id, "temporarily paused PC media");
             paused_for_call(|p| p.record_paused(id, now));
         }
     }
 }
 
-/// Resumes only the PC media sessions that [`pause_for_call`] paused and that
-/// are still paused.
-pub fn resume_after_call() {
+/// Resumes only the PC media sessions still paused by a temporary interruption.
+pub fn resume_after_call_now() {
     let Some(manager) = MANAGER.get().cloned() else { return };
-    std::thread::spawn(move || {
-        // SAFETY: initialize COM for this worker thread.
-        unsafe {
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    let _com = super::audio::ComGuard::new();
+    let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
+    let ids = paused_for_call(PausedForCall::take_to_resume);
+    if ids.is_empty() {
+        return;
+    }
+    let Ok(sessions) = manager.GetSessions() else { return };
+    for session in sessions {
+        let Ok(id_h) = session.SourceAppUserModelId() else { continue };
+        let raw_aumid = id_h.to_string();
+        let id = with_sessions(|tracked| tracked.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
+        if !ids.contains(&id) {
+            continue;
         }
-        let _serial = CALL_MEDIA.lock().unwrap_or_else(|e| e.into_inner());
-        let ids = paused_for_call(PausedForCall::take_to_resume);
-        if ids.is_empty() {
-            return;
+        let is_paused = session
+            .GetPlaybackInfo()
+            .and_then(|info| info.PlaybackStatus())
+            .is_ok_and(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Paused);
+        if is_paused {
+            let _ = session.TryPlayAsync().and_then(|op| op.join());
+            tracing::debug!(session = %id, "resumed PC media after interruption");
         }
-        let Ok(sessions) = manager.GetSessions() else { return };
-        for session in sessions {
-            let Ok(id_h) = session.SourceAppUserModelId() else { continue };
-            let raw_aumid = id_h.to_string();
-            let id =
-                with_sessions(|tracked| tracked.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
-            if !ids.contains(&id) {
-                continue;
-            }
-            let is_paused = session
-                .GetPlaybackInfo()
-                .and_then(|info| info.PlaybackStatus())
-                .is_ok_and(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Paused);
-            if is_paused {
-                let _ = session.TryPlayAsync().and_then(|op| op.join());
-                tracing::debug!(session = %id, "resumed PC media after phone call");
-            }
-        }
-    });
+    }
 }
 
 #[cfg(test)]

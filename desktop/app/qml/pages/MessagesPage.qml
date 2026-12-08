@@ -1080,6 +1080,7 @@ Item {
                     thread: JSON.parse(json)
                 }
             }
+            ScrollRail { flick: archivedList }
 
             Rectangle {
                 id: archivedDivider
@@ -2581,7 +2582,7 @@ Item {
 
         Shortcut {
             sequence: "Esc"
-            enabled: page.attachMenuOpen
+            enabled: page.active && page.attachMenuOpen
             onActivated: page.attachMenuOpen = false
         }
         MouseArea {

@@ -7,6 +7,7 @@ import android.view.InputEvent
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
+import java.io.File
 import java.lang.reflect.Method
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -67,7 +68,13 @@ object InputServer {
     internal const val MAX_TOKEN_CHARS = 128
     internal const val MAX_LINE_CHARS = 256 * 1024
     internal const val MAX_APP_USER = 100_000
+    /** The helper's second argument when it outlives the app's connection ([staysForApp]). */
+    internal const val STAY = "stay"
+    /** The line on the app's connection that ends the helper, also one that [STAY]s. */
+    internal const val QUIT = "QUIT"
     private const val MAX_CLIENTS = 16
+    /** How often a helper that [STAY]s checks its APK is still installed. */
+    private const val APK_CHECK_MS = 30_000L
     /** How long one `MANAGE` command may take before the helper gives up on it. */
     private const val MANAGE_TIMEOUT_MS = 15_000L
     /** What the helper reads of a `MANAGE` command's output, at most. */
@@ -90,6 +97,12 @@ object InputServer {
 
     private val windows = java.util.Collections.synchronizedSet(LinkedHashSet<AppDisplay>())
     @Volatile private var serverSocket: ServerSocket? = null
+    /**
+     * Started with [STAY] (through Shizuku, #1246): the helper keeps running
+     * when the app's connection ends, so an app Android ended and started again
+     * finds it where it was. It ends on [QUIT], or when Shizuku ends its service.
+     */
+    @Volatile private var staysForApp = false
     @Volatile private var controlOut: java.io.Writer? = null
     @Volatile private var displayTurnedOff = false
     /** The screen went off through requestDisplayPower, so it comes back on through it too. */
@@ -455,7 +468,9 @@ object InputServer {
         // The app that starts the helper (over adb, USB or Shizuku) passes the
         // token it will present; nothing else may connect.
         val token = args.getOrNull(0)?.takeIf { it.length in 32..64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
-            ?: return fail("usage: InputServer <token>")
+            ?: return fail("usage: InputServer <token> [$STAY]")
+        staysForApp = args.getOrNull(1) == STAY
+        if (staysForApp) stopWithOwnApk()
         grantAppOps()
         // A helper that stopped while the PC's mouse was here left the
         // pointer's acceleration off.
@@ -837,6 +852,35 @@ object InputServer {
         System.err.println(why)
     }
 
+    /**
+     * The app's connection ended but the helper stays ([staysForApp]): it puts
+     * back what only made sense with the app there (the PC's mouse, a gamepad,
+     * watching the clipboard) and waits for the app to connect again.
+     */
+    private fun letGoOfApp() {
+        runCatching { PointerFlow.stop() }
+        runCatching { UhidBridge.closeAll() }
+        watchClipboard(false)
+    }
+
+    /**
+     * A helper that [STAY]s ends once the APK it runs from is gone: NectarLink
+     * was uninstalled or updated, and nothing will connect to it again.
+     */
+    private fun stopWithOwnApk() {
+        val apk = System.getenv("CLASSPATH")?.takeIf { it.isNotEmpty() }?.let(::File) ?: return
+        thread(isDaemon = true, name = "own-apk") {
+            while (true) {
+                Thread.sleep(APK_CHECK_MS)
+                if (!apk.exists()) {
+                    System.err.println("NectarLink's APK is gone: stopping")
+                    if (displayTurnedOff) runCatching { setDisplayPower(true) }
+                    shutdown()
+                }
+            }
+        }
+    }
+
     private fun shutdown() {
         runCatching { serverSocket?.close() }
         runCatching { PointerFlow.stop() }
@@ -897,10 +941,15 @@ object InputServer {
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
             controlOut = writer
             blockedReported = false
+            var quit = false
             try {
                 var line: String? = if (first == "H") runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull() else first
                 while (line != null) {
                     val input = line
+                    if (input == QUIT) {
+                        quit = true
+                        break
+                    }
                     if (input != "H") {
                         runCatching { injector.handle(input) }.onFailure { System.err.println("input failed: $it") }
                     }
@@ -912,7 +961,7 @@ object InputServer {
                 if (controlOut === writer) {
                     controlOut = null
                     if (displayTurnedOff) runCatching { setDisplayPower(true) }
-                    shutdown()
+                    if (staysForApp && !quit) letGoOfApp() else shutdown()
                 }
             }
         }
@@ -1269,7 +1318,9 @@ object InputServer {
 
     internal data class OwnedProfile(val userId: Int, val kind: String)
 
-    @Volatile private var allowedSecondaryApps: Set<Pair<Int, String>> = emptySet()
+    private data class SecondaryAppList(val ownerUserId: Int, val apps: Set<Pair<Int, String>>)
+
+    @Volatile private var lastSecondaryAppList: SecondaryAppList? = null
 
     private const val FLAG_GUEST = 0x00000004
     private const val FLAG_MANAGED_PROFILE = 0x00000020
@@ -1359,7 +1410,11 @@ object InputServer {
         return shouldExcludeSamsungProfile(userId, kind, isSamsung, reflected)
     }
 
-    internal fun parseOwnedSecondaryProfiles(dumpsysUserOutput: String, ownerUserId: Int = 0): List<OwnedProfile> {
+    internal fun parseOwnedSecondaryProfiles(
+        dumpsysUserOutput: String,
+        ownerUserId: Int = 0,
+        profileParentId: (Int) -> Int? = { null },
+    ): List<OwnedProfile> {
         val header = Regex("""UserInfo\{(\d+):([^:]*):([0-9a-fA-F]+)\}""")
         val parentRegex = Regex("""\bparentId=(-?\d+)\b""")
         val typeRegex = Regex("""(?:^|\s)Type:\s*([^\s,]+)""")
@@ -1394,7 +1449,7 @@ object InputServer {
             }
             if (userId == null || userId == ownerUserId || userId !in 1..MAX_APP_USER || userId in seen) continue
             if (isExcludedProfileId(userId) || isExcludedProfileName(profileName)) continue
-            if (headerUnusable || parentId != ownerUserId) continue
+            if (headerUnusable || (parentId != null && parentId != ownerUserId)) continue
             if ((headerFlags and (FLAG_GUEST or FLAG_DISABLED or FLAG_QUIET_MODE)) != 0) continue
 
             val text = block.joinToString("\n")
@@ -1404,7 +1459,10 @@ object InputServer {
 
             val isClonedProfile = (headerFlags and FLAG_CLONED_PROFILE) != 0 ||
                 Regex("""\bCLONED_PROFILE\b""").containsMatchIn(flagsNames)
-            if ((headerFlags and FLAG_PROFILE) == 0 && !isClonedProfile) continue
+            val isManagedProfile = userType == "android.os.usertype.profile.MANAGED" ||
+                (headerFlags and FLAG_MANAGED_PROFILE) != 0 ||
+                Regex("""\bMANAGED_PROFILE\b""").containsMatchIn(flagsNames)
+            if ((headerFlags and FLAG_PROFILE) == 0 && !isClonedProfile && !isManagedProfile) continue
             if (isExcludedProfileType(userType) &&
                 !(isClonedProfile && userType == "android.os.usertype.full.SECONDARY")
             ) continue
@@ -1412,14 +1470,10 @@ object InputServer {
             val state = stateRegex.find(text)?.groupValues?.get(1)
             if (state != "RUNNING_UNLOCKED") continue
 
-            val kind = if (userType == "android.os.usertype.profile.MANAGED" ||
-                (headerFlags and FLAG_MANAGED_PROFILE) != 0 ||
-                Regex("""\bMANAGED_PROFILE\b""").containsMatchIn(flagsNames)
-            ) {
-                "work"
-            } else {
-                "clone"
-            }
+            // Older Android releases omit parentId and predate FLAG_PROFILE. For a
+            // managed profile, ask UserManager directly when the dump omits its parent.
+            if (parentId == null && (!isManagedProfile || profileParentId(userId) != ownerUserId)) continue
+            val kind = if (isManagedProfile) "work" else "clone"
             seen += userId
             profiles += OwnedProfile(userId, kind)
         }
@@ -1433,19 +1487,36 @@ object InputServer {
             .distinct()
             .toList()
 
-    /** Lists `<userId>\t<kind>\t<pkg>\t<label>` lines for launchable apps in owned unlocked secondary profiles. */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
-    private fun listSecondaryApps(out: java.io.OutputStream, ownerUserId: Int) {
+    private fun managedProfileParentId(userId: Int): Int? = runCatching {
+        val binder = Class.forName("android.os.ServiceManager")
+            .getMethod("getService", String::class.java)
+            .invoke(null, "user") as? android.os.IBinder ?: return@runCatching null
+        val manager = Class.forName("android.os.IUserManager\$Stub")
+            .getMethod("asInterface", android.os.IBinder::class.java)
+            .invoke(null, binder) ?: return@runCatching null
+        val parent = Class.forName("android.os.IUserManager")
+            .getMethod("getProfileParent", Int::class.javaPrimitiveType)
+            .invoke(manager, userId) ?: return@runCatching null
+        parent.javaClass.getField("id").getInt(parent)
+    }.getOrNull()
+
+    private fun activeSecondaryProfiles(ownerUserId: Int): List<OwnedProfile> {
         val usersText = runCatching {
             val proc = Runtime.getRuntime().exec(arrayOf("dumpsys", "user"))
             val text = proc.inputStream.bufferedReader().readText()
             proc.waitFor()
             text
         }.getOrDefault("")
+        return parseOwnedSecondaryProfiles(usersText, ownerUserId, ::managedProfileParentId)
+            .filterNot { isSamsungSecureFolder(it.userId, it.kind) }
+    }
+
+    /** Lists `<userId>\t<kind>\t<pkg>\t<label>` lines for launchable apps in owned unlocked secondary profiles. */
+    private fun listSecondaryApps(out: java.io.OutputStream, ownerUserId: Int) {
         val allow = HashSet<Pair<Int, String>>()
         val writer = java.io.OutputStreamWriter(out, Charsets.UTF_8)
-        for (profile in parseOwnedSecondaryProfiles(usersText, ownerUserId)) {
-            if (isSamsungSecureFolder(profile.userId, profile.kind)) continue
+        for (profile in activeSecondaryProfiles(ownerUserId)) {
             val apps = querySecondaryUserAppsViaBinder(profile.userId) ?: querySecondaryUserAppsViaCmd(profile.userId)
             val seen = HashSet<String>()
             for ((pkg, label) in apps) {
@@ -1454,7 +1525,7 @@ object InputServer {
                 writer.write("${profile.userId}\t${profile.kind}\t$pkg\t$label\n")
             }
         }
-        allowedSecondaryApps = allow
+        lastSecondaryAppList = SecondaryAppList(ownerUserId, allow)
         writer.flush()
     }
 
@@ -1513,8 +1584,13 @@ object InputServer {
         val userArg = parts.getOrNull(8)?.takeIf { it.isNotEmpty() }
         val userId = if (userArg != null) parseAppWindowUser(userArg) ?: return else 0
         if (pkg == "-" && userId != 0) return
-        if (userId > 0 && (userId to pkg) !in allowedSecondaryApps) return
         if (width !in 16..4096 || height !in 16..4096 || dpi !in 72..1000) return
+        val profile = if (userId > 0) {
+            val listed = lastSecondaryAppList ?: return
+            if ((userId to pkg) !in listed.apps) return
+            // The profile can be paused or locked after the PC fetched its list.
+            activeSecondaryProfiles(listed.ownerUserId).firstOrNull { it.userId == userId } ?: return
+        } else null
         val window = AppDisplay(
             width,
             height,
@@ -1553,7 +1629,7 @@ object InputServer {
             window.stop()
         }.start()
         try {
-            runCatching { window.run(pkg, client.getOutputStream(), userId) }.onFailure { e ->
+            runCatching { window.run(pkg, client.getOutputStream(), userId, cloned = profile?.kind == "clone") }.onFailure { e ->
                 // Reflection wraps the real failure; report the innermost one, with where it happened.
                 var cause: Throwable = e
                 while (cause.cause != null && cause.cause !== cause) cause = cause.cause!!
@@ -2273,10 +2349,11 @@ object InputServer {
      * The PC's mouse on the phone (#107): a virtual USB mouse, so Android
      * draws its own pointer. Android speeds a mouse up with how fast it moves,
      * so the PC couldn't tell where the pointer is; while the PC's mouse is
-     * here, pointer acceleration is off (Android 15+'s
+     * here, pointer acceleration is off (Android 16+'s
      * `mouse_pointer_acceleration_enabled`, given back after, also after the
      * helper stopped), and a count then moves the pointer a fixed distance,
-     * measured once at the start.
+     * measured once at the start. Android 15 has no such switch: there
+     * [MouseBallistics] sends fewer counts as Android speeds them up (#1225).
      *
      * Lines: `FS <left|right> <y 0..1>` starts, answered `FI <width> <height>
      * <pixels per count>` (zeros if it couldn't); `FM <dx> <dy> <buttons>
@@ -2290,8 +2367,24 @@ object InputServer {
         // empty frames first.
         private val FRAME = Regex("""displayId=0,[^\n]*?logicalFrame=\[0, 0, (\d+), (\d+)\]""")
 
+        /** Android 15's speeding up, undone while the PC's mouse is here; null elsewhere. */
+        private var ballistics: MouseBallistics? = null
+        /** Counts at rest the pointer still owes the PC, short of a whole count. */
+        private var owedX = 0f
+        private var owedY = 0f
+        private var buttonsSent = 0
+
+        /** Reports one move may send at most; past that, the rest is dropped rather than lag. */
+        private const val MAX_REPORTS = 64
+        /** Longer still than this, Android takes the pointer to have stopped: its next count moves at rest. */
+        private const val AT_REST_MS = 45L
+
         @Synchronized
         fun start(edge: String, y: Float): String {
+            ballistics = null
+            owedX = 0f
+            owedY = 0f
+            buttonsSent = 0
             saveAcceleration()
             settings("put", ACCELERATION, "0")
             if (!UhidBridge.openMouse()) {
@@ -2316,15 +2409,54 @@ object InputServer {
             // (#107): there the scale is what the pointer speed setting gives,
             // and `FW` answers unknown, so the PC trusts its own count.
             val scale = if (at != null) (at.first + at.second) / 200f else speedScale()
+            // Android 15 speeds the pointer up with no way to turn it off
+            // (#1225): moves are evened out here instead, when its pointer
+            // moved as one of its own curves says a count at rest does.
+            val android15 = android.os.Build.VERSION.SDK_INT == android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM
+            val evened = if (at != null && android15) MouseBallistics.detect(scale, pointerSpeed())?.let(::MouseBallistics) else null
             // Then to where the PC's mouse came in.
             UhidBridge.mouse(if (edge == "left") -127 * 30 else 127 * 30, -127 * 60, 0, 0)
-            UhidBridge.mouse(0, (y.coerceIn(0f, 1f) * (height - 1) / scale).toInt(), 0, 0)
+            val down = (y.coerceIn(0f, 1f) * (height - 1) / scale).toInt()
+            if (evened == null) {
+                UhidBridge.mouse(0, down, 0, 0)
+            } else {
+                // A report at a time, each at rest, so it goes exactly as far as counted.
+                var left = down
+                while (left > 0) {
+                    Thread.sleep(AT_REST_MS)
+                    val step = minOf(left, MouseBallistics.MAX_COUNTS)
+                    UhidBridge.mouse(0, step, 0, 0)
+                    evened.sent(System.nanoTime(), 0, step)
+                    left -= step
+                }
+            }
+            ballistics = evened
             return "FI $width $height $scale"
         }
 
         @Synchronized
         fun move(dx: Int, dy: Int, buttons: Int, wheel: Int) {
-            UhidBridge.mouse(dx, dy, buttons, wheel)
+            val evened = ballistics
+            if (evened == null) {
+                UhidBridge.mouse(dx, dy, buttons, wheel)
+                return
+            }
+            owedX += dx
+            owedY += dy
+            var reports = 0
+            while (reports < MAX_REPORTS) {
+                val report = evened.next(System.nanoTime(), owedX, owedY) ?: break
+                if (!UhidBridge.mouse(report.dx, report.dy, buttons, 0)) break
+                owedX -= report.movedX
+                owedY -= report.movedY
+                reports++
+            }
+            if (reports == MAX_REPORTS) {
+                owedX = 0f
+                owedY = 0f
+            }
+            if (wheel != 0 || (reports == 0 && buttons != buttonsSent)) UhidBridge.mouse(0, 0, buttons, wheel)
+            buttonsSent = buttons
         }
 
         fun where(): String = position()?.let { (x, y) -> "FP $x $y" } ?: "FP -1 -1"
@@ -2333,16 +2465,17 @@ object InputServer {
          * Pixels per count from `pointer_speed` (-7 to 7), as Android's input
          * reader scales a mouse: 2^(speed / 4).
          */
-        private fun speedScale(): Float {
-            val speed = runCatching {
-                val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "pointer_speed"))
-                proc.inputStream.bufferedReader().use { it.readText().trim() }.also { proc.waitFor() }.toInt()
-            }.getOrDefault(0).coerceIn(-7, 7)
-            return Math.pow(2.0, speed / 4.0).toFloat()
-        }
+        private fun speedScale(): Float = Math.pow(2.0, pointerSpeed() / 4.0).toFloat()
+
+        /** The pointer speed setting, -7 to 7. */
+        private fun pointerSpeed(): Int = runCatching {
+            val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "system", "pointer_speed"))
+            proc.inputStream.bufferedReader().use { it.readText().trim() }.also { proc.waitFor() }.toInt()
+        }.getOrDefault(0).coerceIn(-7, 7)
 
         @Synchronized
         fun stop() {
+            ballistics = null
             UhidBridge.closeMouse()
             restoreAcceleration()
         }

@@ -5,6 +5,8 @@
 //! events (such as `RTM_NEWADDR` arriving shortly after `RTM_NEWLINK`) without
 //! dropping them.
 
+#![allow(unsafe_code)]
+
 use std::{
     fs,
     os::fd::{AsRawFd, FromRawFd, OwnedFd},
@@ -184,11 +186,6 @@ pub fn watch(callback: impl Fn() + Send + Sync + 'static) {
             }
         }
     });
-}
-
-/// Alias for [`watch`].
-pub fn watch_address_changes(on_change: impl Fn() + Send + Sync + 'static) {
-    watch(on_change);
 }
 
 /// Stops watching for network address changes.

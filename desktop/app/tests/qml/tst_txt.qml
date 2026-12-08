@@ -4,7 +4,7 @@ import QtQuick.Window
 import QtTest
 import app.nectarlink
 
-// Text in Chinese, Japanese or Korean has no tracking (#857), and follows a
+// Text in Chinese, Japanese, Korean or Arabic has no tracking (#857), and follows a
 // language switch without a restart. Text size, the font and how text is
 // drawn follow Settings live (#733, #785), except in windows of a fixed size.
 TestCase {
@@ -58,6 +58,18 @@ TestCase {
             compare(heading.font.letterSpacing, 0, language)
             compare(body.font.letterSpacing, 0, language)
         }
+    }
+
+    function test_arabic_has_no_tracking() {
+        Preferences.uiLanguage = "ar"
+        verify(Theme.arabic)
+        verify(!Theme.cjk)
+        compare(heading.font.letterSpacing, 0)
+        compare(body.font.letterSpacing, 0)
+        compare(label.font.letterSpacing, 0)
+        Preferences.uiLanguage = "en"
+        verify(!Theme.arabic)
+        verify(heading.font.letterSpacing < 0)
     }
 
     function test_a_live_switch_back_brings_the_tracking_back() {

@@ -19,8 +19,8 @@ use nectarlink_core::{DeviceId, Error, MediaAction, NodeEvent};
 use crate::{
     bridge::app::{describe, show_message},
     core_host,
+    platform::smtc,
     state::PlayerView,
-    win::smtc,
 };
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -52,7 +52,7 @@ pub fn scheme_for_path(path: &std::path::Path) -> String {
     if let Some(existing) = lock(&ART_SCHEMES).as_ref().and_then(|m| m.get(path)).cloned() {
         return existing;
     }
-    let json = crate::win::wallpaper::artwork_scheme_from_path(path).unwrap_or_default();
+    let json = crate::platform::wallpaper::artwork_scheme_from_path(path).unwrap_or_default();
     let mut cache = lock(&ART_SCHEMES);
     let map = cache.get_or_insert_default();
     if map.len() > 64 {
@@ -73,13 +73,19 @@ fn cached_or_async_scheme(path: &std::path::Path) -> String {
         return String::new();
     }
     let path_owned = path.to_path_buf();
-    std::thread::spawn(move || {
+    let spawned = nectarlink_core::threads::spawn("media-art-scheme", move || {
         let _ = scheme_for_path(&path_owned);
         if let Some(pending) = lock(&PENDING).as_mut() {
             pending.remove(&path_owned);
         }
         core_host::host().hub.changed(crate::state::Changes::MEDIA);
     });
+    if spawned.is_none()
+        && let Some(pending) = lock(&PENDING).as_mut()
+    {
+        // The next refresh asks again.
+        pending.remove(path);
+    }
     String::new()
 }
 
@@ -308,7 +314,7 @@ pub fn command(device: DeviceId, player: String, action: MediaAction, position: 
     }
     if device == LOCAL_DEVICE {
         // This PC's sessions block for a moment, so they're driven off this thread.
-        std::thread::spawn(move || Live.run_local(&player, action, position));
+        nectarlink_core::threads::spawn("media-command", move || Live.run_local(&player, action, position));
         return;
     }
     send(device, player, action, position, true);
@@ -345,13 +351,13 @@ struct Live;
 
 impl MediaTargets for Live {
     fn run_local(&self, player: &str, action: MediaAction, position: Option<u64>) {
-        if let Err(e) = crate::win::media_sessions::command(player, action, position) {
+        if let Err(e) = crate::platform::media_sessions::command(player, action, position) {
             tracing::debug!(error = ?e, "media command on this PC failed");
         }
     }
 
     fn playing_here(&self) -> Vec<String> {
-        playing_locals(&local_views(), crate::win::media_sessions::playing_now().as_deref())
+        playing_locals(&local_views(), crate::platform::media_sessions::playing_now().as_deref())
     }
 
     fn run_phone(
@@ -415,7 +421,7 @@ async fn play_after_pauses<T: MediaTargets>(
 
 /// Whether opening/focusing a local PC player's source application is supported on this OS (#868).
 pub fn can_open_app() -> bool {
-    crate::win::media_sessions::CAN_OPEN_APP
+    crate::platform::media_sessions::CAN_OPEN_APP
 }
 
 /// Opens or brings to the foreground the application owning a local PC media session (#868).
@@ -423,8 +429,8 @@ pub fn open_app(device: DeviceId, player: String, title: String) {
     if device != LOCAL_DEVICE || player.trim().is_empty() {
         return;
     }
-    std::thread::spawn(move || {
-        let _ = crate::win::media_sessions::open_app(&player, &title);
+    nectarlink_core::threads::spawn("media-open-app", move || {
+        let _ = crate::platform::media_sessions::open_app(&player, &title);
     });
 }
 
@@ -486,7 +492,7 @@ pub fn toggle_play_pause(player: PlayerView) {
         return;
     }
     let spawned = std::thread::Builder::new().name("media-play-pause".into()).spawn(move || {
-        let now = crate::win::media_sessions::is_playing(&player.player.id);
+        let now = crate::platform::media_sessions::is_playing(&player.player.id);
         let playing = now.unwrap_or(player.player.playing);
         tracing::debug!(
             asked_again = now.is_some(),
@@ -505,7 +511,7 @@ pub fn toggle_play_pause(player: PlayerView) {
 pub fn set_volume(device: DeviceId, level: u8) {
     let level = level.min(100);
     if device == LOCAL_DEVICE {
-        let _ = crate::win::audio::set_speaker_volume(level);
+        let _ = crate::platform::audio::set_speaker_volume(level);
         crate::deck::broadcast_live_state();
         return;
     }
@@ -541,20 +547,22 @@ pub fn adjust_volume_current(steps: i32) {
     // The audio endpoint calls can block for a moment, so they stay off the tray
     // thread. One worker at a time applies the notches in order: two reading the
     // same level at once would drop a notch, or set an older level last.
-    if PC_WHEEL.push(steps) {
-        std::thread::spawn(|| PC_WHEEL.drain(step_speaker_volume));
+    if PC_WHEEL.push(steps)
+        && nectarlink_core::threads::spawn("speaker-volume", || PC_WHEEL.drain(step_speaker_volume)).is_none()
+    {
+        PC_WHEEL.no_worker();
     }
 }
 
 /// Moves this PC's speaker volume by `steps` notches of 5%, unmuting on the way up.
 fn step_speaker_volume(steps: i32) {
-    let Some((current, muted)) = crate::win::audio::speaker_state() else { return };
+    let Some((current, muted)) = crate::platform::audio::speaker_state() else { return };
     let next = step_volume(current, steps, 5);
     if next != current {
         set_volume(LOCAL_DEVICE, next);
     }
     if steps > 0 && muted {
-        let _ = crate::win::audio::set_speaker_mute(false);
+        let _ = crate::platform::audio::set_speaker_mute(false);
         crate::deck::broadcast_live_state();
     }
 }
@@ -583,6 +591,14 @@ impl WheelQueue {
         let mut state = lock(&self.state);
         state.steps = state.steps.saturating_add(steps);
         !std::mem::replace(&mut state.working, true)
+    }
+
+    /// The worker [`push`](Self::push) asked for couldn't start: its notches
+    /// are dropped, and the next notch starts one again.
+    fn no_worker(&self) {
+        let mut state = lock(&self.state);
+        state.steps = 0;
+        state.working = false;
     }
 
     /// The worker's loop: applies everything added since the last batch until
@@ -746,7 +762,7 @@ pub fn local_changed(players: Vec<nectarlink_core::MediaPlayer>) {
     if CHANGES.fetch_add(1, std::sync::atomic::Ordering::Relaxed).is_multiple_of(LOCAL_ART_TIDY_EVERY) {
         let in_use: Vec<PathBuf> = per_player_art.values().cloned().collect();
         let dir = art_dir();
-        std::thread::spawn(move || {
+        nectarlink_core::threads::spawn("media-art-prune", move || {
             let removed = prune_local_art(&dir, KEPT_LOCAL_ART, &in_use);
             if removed > 0 {
                 tracing::debug!(removed, "old artwork of this PC's players removed");
@@ -791,6 +807,18 @@ mod tests {
         });
         assert_eq!(applied, [3, -1]);
         assert!(queue.push(1), "once drained, the next notch starts a worker again");
+    }
+
+    #[test]
+    fn a_wheel_worker_that_never_started_doesnt_hold_up_the_next_notch() {
+        let queue = WheelQueue::new();
+        assert!(queue.push(2));
+        // The system couldn't start the thread (#1222).
+        queue.no_worker();
+        assert!(queue.push(1), "the next notch starts a worker again");
+        let mut applied = Vec::new();
+        queue.drain(|steps| applied.push(steps));
+        assert_eq!(applied, [1], "the lost notches aren't applied late");
     }
 
     #[test]

@@ -159,6 +159,19 @@ Item {
 
     visible: active
     readonly property bool resizing: Window.window && Window.window.resizing ? true : false
+    // The pointer moving over Home wakes the Try Hive sample comb (hiveInvite).
+    // Only a real move: a frame redrawn under a still pointer doesn't count.
+    HoverHandler {
+        enabled: hiveInvite.visible
+        property point last
+        onPointChanged: {
+            const at = point.scenePosition
+            if (Math.abs(at.x - last.x) + Math.abs(at.y - last.y) >= 1) {
+                last = at
+                hiveSampleAwake.restart()
+            }
+        }
+    }
 
     onCurrentChanged: {
         if (current >= DeviceList.count) current = 0
@@ -275,10 +288,17 @@ Item {
                 visible: Preferences.walkthroughCompleted && Preferences.whatsNewDismissed
                          && !Preferences.hiveInviteDismissed && !Theme.hive && !page.editing
                 padding: 14
-                Binding {
-                    target: Theme
-                    property: "combPreviewShown"
-                    value: hiveInvite.visible
+                // The sample comb plays for a while after the card shows, the
+                // window comes to the front or the pointer moves over Home, then
+                // holds its frame: an idle Home doesn't redraw 30 times a second.
+                readonly property bool windowActive: page.Window.window !== null && page.Window.window.active
+                onVisibleChanged: if (visible) hiveSampleAwake.restart()
+                Component.onCompleted: if (visible) hiveSampleAwake.restart()
+                onWindowActiveChanged: if (windowActive) hiveSampleAwake.restart()
+                Timer {
+                    id: hiveSampleAwake
+                    objectName: "hiveSampleAwake"
+                    interval: 10000
                 }
                 Item {
                     width: parent.width
@@ -294,12 +314,12 @@ Item {
                         border.width: 1
                         border.color: Theme.dark ? Qt.rgba(1.0, 0.73, 0.37, 0.24) : Qt.rgba(0.54, 0.32, 0.0, 0.20)
                         HiveBackdrop {
+                            objectName: "hiveSampleComb"
                             anchors.fill: parent
                             corner: parent.radius
-                            ownClock: false
                             growIn: false
-                            time: Theme.combTime
                             animate: !Theme.reduceMotion && !AppController.powerSaver
+                            paused: !hiveSampleAwake.running || !hiveInvite.windowActive || Theme.softwareRendering
                             cell: 9
                             lineColor: Theme.dark ? Qt.rgba(1.0, 0.73, 0.37, 0.28) : Qt.rgba(0.54, 0.32, 0.0, 0.16)
                             glowColor: Theme.dark ? Qt.rgba(1.0, 0.62, 0.18, 0.70) : Qt.rgba(1.0, 0.72, 0.37, 0.75)
@@ -575,6 +595,8 @@ Item {
         required property bool charging
         required property string batteryPlugged
         required property int batteryFullIn
+        required property int batteryUnplugAt
+        required property int batteryPlugInAt
         required property int cellBars
         required property string cellType
         required property int wifiBars
@@ -750,7 +772,12 @@ Item {
                 readonly property bool isThisPhone: (Webcam.phase === "streaming" || Webcam.phase === "asking")
                                                     && Webcam.activeDevice === home.deviceId
                 visible: isThisPhone
-                readonly property bool previewWanted: isThisPhone && visible && home.visible
+                // Scrolled out of sight, it asks for no pictures.
+                readonly property bool inView: {
+                    const top = column.y + home.y + statusStack.y + webcamHomeCard.y - homeFlick.contentY
+                    return top + webcamHomeCard.height > 0 && top < homeFlick.height
+                }
+                readonly property bool previewWanted: isThisPhone && visible && home.visible && inView
                     && webcamHomeCard.Window.window !== null && webcamHomeCard.Window.window.visible
                     && webcamHomeCard.Window.window.visibility !== Window.Minimized
                 onPreviewWantedChanged: Webcam.setPreviewVisible("home", previewWanted)
@@ -1181,15 +1208,18 @@ Item {
                                 wifiBars: home.wifiBars
                                 battery: home.battery
                                 charging: home.charging
-                                // Only when charging or low: never the battery text again.
-                                statusText: {
-                                    if (home.charging) {
-                                        const eta = page.formatChargeEta(home.batteryFullIn)
-                                        return eta.length > 0 ? eta : qsTr("Charging")
-                                    }
-                                    if (home.battery <= 20)
-                                        return qsTr("Low")
-                                    return ""
+                                // Only when charging, at the phone's own limit or low:
+                                // never the battery text again.
+                                statusText: batteryPill.text
+
+                                BatteryPillText {
+                                    id: batteryPill
+                                    battery: home.battery
+                                    charging: home.charging
+                                    plugged: home.batteryPlugged.length > 0
+                                    chargeEta: page.formatChargeEta(home.batteryFullIn)
+                                    unplugAt: home.batteryUnplugAt
+                                    plugInAt: home.batteryPlugInAt
                                 }
                             }
 
@@ -1499,7 +1529,11 @@ Item {
                         visible: toggles.length > 0
                         model: toggles
                         delegate: QuickToggleButton {
+                            id: quickToggle
                             required property string modelData
+                            // The id the phone's answer comes back with.
+                            readonly property string phoneId: modelData === "torch" ? "flashlight"
+                                : modelData === "bt" ? "bluetooth" : modelData === "loc" ? "location" : modelData
                             width: toggleRow.tileWidth
                             height: toggleRow.tileHeight
                             iconPath: phoneControls.toggleIcon(modelData)
@@ -1509,8 +1543,18 @@ Item {
                             feature: phoneControls.toggleFeature(modelData)
                             reason: mediaHandoff.reason(modelData)
                             detail: mediaHandoff.detail(modelData)
+                            // Turning Wi-Fi off asks first: it lights only once confirmed.
+                            optimistic: modelData !== "wifi" || !active
                             onLockedClicked: phoneControls.hoveredLockedFeature = (phoneControls.hoveredLockedFeature === feature ? ({}) : feature)
-                            onClicked: phoneControls.runToggle(modelData, active)
+                            onClicked: phoneControls.runToggle(modelData, shownActive)
+                            // The phone said no: the toast says why, the toggle goes back.
+                            Connections {
+                                target: AppController
+                                function onPhoneToggleFailed(device, id) {
+                                    if (device === home.deviceId && id === quickToggle.phoneId)
+                                        quickToggle.reject("")
+                                }
+                            }
                         }
                     }
 
@@ -2053,6 +2097,20 @@ Item {
                                 event.accepted = true
                                 return
                             }
+                            // Enter sends messages (#1191): as in a mirroring window, a plain
+                            // Enter presses the app's Send; with Shift or Ctrl, a new line.
+                            if (Preferences.enterSends && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                                    && !(event.modifiers & Qt.AltModifier)) {
+                                if (event.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) {
+                                    Mirror.keyboardText(home.deviceId, "\n")
+                                    typeOnPhoneCard.sentKey("enter")
+                                } else {
+                                    Mirror.keyboardPress(home.deviceId, "send")
+                                    typeOnPhoneCard.sentKey("send")
+                                }
+                                event.accepted = true
+                                return
+                            }
                             let keyName = ""
                             switch (event.key) {
                             case Qt.Key_Return:
@@ -2274,7 +2332,7 @@ Item {
                                 visible: homeRank >= 0 && homeRank < feed.limit
                                 height: visible ? implicitHeight : 0
                                 canOpenApp: home.feature("mirroring.app_windows").state === "available" && app.length > 0
-                                onOpenAppRequested: Mirror.startApp(deviceId, app, appName.length > 0 ? appName : app)
+                                onOpenAppRequested: Mirror.startAppFromNotification(deviceId, app, appName.length > 0 ? appName : app, key)
                                 onOptionsRequested: appSheet.openFor(app, appName, title, text)
                                 onImageClicked: (url) => imagePreviewSheet.openFor(url, title.length > 0 ? title : appName)
                             }
@@ -2930,11 +2988,14 @@ Item {
                 }
             }
             Flickable {
+                id: clipboardFlick
                 width: parent.width
                 height: Math.min(clipboardColumn.height, page.height - 260)
                 contentHeight: clipboardColumn.height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                // On the view: the Column would place a sibling as a row of its own.
+                ScrollRail { flick: clipboardFlick; parent: clipboardFlick }
                 Column {
                     id: clipboardColumn
                     width: parent.width
@@ -3793,19 +3854,19 @@ Item {
     }
     Shortcut {
         sequences: [StandardKey.Undo]
-        enabled: page.editing && !page.arrange.holding && !page.homeOverlayOpen
+        enabled: page.active && page.editing && !page.arrange.holding && !page.homeOverlayOpen
         onActivated: page.arrange.undo()
     }
     Shortcut {
         sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]
-        enabled: page.editing && !page.arrange.holding && !page.homeOverlayOpen
+        enabled: page.active && page.editing && !page.arrange.holding && !page.homeOverlayOpen
         onActivated: page.arrange.redo()
     }
     // Esc leaves edit mode when nothing is picked up, dragged or resized
     // (a card in hand takes Esc itself, to go back).
     Shortcut {
         sequence: "Esc"
-        enabled: page.editing && page.arrange.picked.length === 0 && !page.arrange.holding && !page.homeOverlayOpen
+        enabled: page.active && page.editing && page.arrange.picked.length === 0 && !page.arrange.holding && !page.homeOverlayOpen
         onActivated: page.arrange.finishEditing()
     }
 

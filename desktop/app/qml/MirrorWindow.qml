@@ -8,6 +8,9 @@ import app.nectarlink
 // the phone. One per mirroring (`mirrorKey`); closing it ends that one.
 Window {
     id: win
+    // Right-to-left languages (Arabic) mirror the whole window.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
     required property string mirrorKey
     // The toolbar and its menus have fixed sizes: their text keeps the design
     // size whatever Text size says (#733).
@@ -125,6 +128,17 @@ Window {
         // Out of sight, no key of the game stays held (#739).
         if (win.visibility === Window.Minimized || win.visibility === Window.Hidden)
             Keymap.lift(win.mirrorKey)
+    }
+
+    function bringToFront() {
+        if (visibility === Window.Minimized) {
+            if (lastWindowedVisibility === Window.Maximized)
+                showMaximized()
+            else
+                showNormal()
+        }
+        raise()
+        requestActivate()
     }
 
     function toggleFullscreen() {
@@ -994,6 +1008,8 @@ Window {
             anchors.fill: parent
             stream: win.mirrorKey
             frosted: true
+            // Hidden, it takes no frames (VideoView skips them); shown, it
+            // takes the newest one and keeps it.
             frozen: frost.visible
             watchChanges: win.zooming
             layer.enabled: win.dark && frost.visible
@@ -1321,7 +1337,7 @@ Window {
                 }
                 IconButton {
                     id: stayAwakeBtn
-                    readonly property bool shown: win.info.powerButtons !== false
+                    readonly property bool shown: win.info.canStayAwake !== false
                     readonly property bool on: win.info.stayAwake === true
                     visible: shown && !win.compactToolbar
                     iconPath: Icons.coffee
@@ -1333,7 +1349,7 @@ Window {
                 }
                 IconButton {
                     id: screenOffBtn
-                    readonly property bool shown: win.info.canScreenOff === true && win.info.powerButtons !== false
+                    readonly property bool shown: win.info.canScreenOff === true
                     readonly property bool on: win.info.screenOff === true
                     visible: shown && !win.compactToolbar
                     iconPath: Icons.screenOff

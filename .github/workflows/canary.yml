@@ -42,6 +42,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       due: ${{ steps.plan.outputs.due }}
       version: ${{ steps.plan.outputs.version }}
@@ -148,6 +149,7 @@ jobs:
       contents: write  # the release and the feed
     needs: [plan, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.plan.outputs.version }}

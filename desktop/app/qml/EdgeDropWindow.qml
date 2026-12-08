@@ -9,6 +9,9 @@ import app.nectarlink
 // IDropTarget beneath handles the drag-and-drop session.
 Window {
     id: edgeDropWin
+    // Right-to-left languages (Arabic) mirror the whole window.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
 
     title: qsTr("NectarLink Drop")
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint

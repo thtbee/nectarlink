@@ -9,6 +9,9 @@ import app.nectarlink
 // unactivated until clicked, so it never takes focus by itself.
 Window {
     id: flyoutWin
+    // Right-to-left languages (Arabic) mirror the whole window.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
     // Its size is fixed: its text keeps the design size whatever Text size says (#733).
     readonly property bool fixedText: true
 

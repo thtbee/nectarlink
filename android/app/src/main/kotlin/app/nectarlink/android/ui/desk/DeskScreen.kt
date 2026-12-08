@@ -2,64 +2,103 @@
 package app.nectarlink.android.ui.desk
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.text.format.DateFormat
-import androidx.compose.foundation.BorderStroke
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -70,449 +109,573 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
-import app.nectarlink.android.ui.icons.NectarIconSize
+import app.nectarlink.android.core.batteryFrom
+import app.nectarlink.android.notifications.BatteryLimits
+import app.nectarlink.android.notifications.PhoneBatteryAlerts
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.remote.RemoteMode
-import app.nectarlink.core.Link
-import app.nectarlink.core.MediaAction
+import app.nectarlink.android.ui.theme.AppFonts
+import app.nectarlink.android.ui.theme.Appearance
+import app.nectarlink.android.ui.theme.LocalAppFonts
+import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.NectarlinkTheme
+import app.nectarlink.android.ui.theme.Tokens
+import app.nectarlink.core.Battery
 import java.text.SimpleDateFormat
 import java.util.Date
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sin
+import java.util.Locale
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
- * Full-screen ambient Desk Mode dock (`docs/PLAN.md` §3.13 / §8.6 3.4):
- * keeps the display awake with subtle 1-minute OLED burn-in pixel shift,
- * large tabular clock & date, live PC song title/artist/artwork & audio controls,
- * and a balanced 2×2 quick-action dock.
+ * Desk clock (#1219): a phone on a stand as a bedside or desk clock. At rest
+ * it shows only the time, the date, one status line and what the PC plays,
+ * with nothing to press. A tap raises one tray from the bottom with every
+ * control; it slips away 6 seconds after the last touch. Night takes the
+ * screen as dim as it goes, by hand or by the light sensor. Everything lit
+ * drifts together once a minute against burn-in. It opens with the PC asleep
+ * too, and offers Wake then.
  */
 @Composable
 fun DeskScreen(
     device: Device,
     core: Core,
+    appearance: Appearance,
     onOpenRemote: (RemoteMode) -> Unit,
     onOpenDeck: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    // On a charger it stays up as a dashboard; on battery, only while it's being used.
-    // Both are called every time (see DeckScreen).
-    val charging = app.nectarlink.android.ui.rememberCharging()
-    val touched = app.nectarlink.android.ui.rememberTouchedRecently()
-    app.nectarlink.android.ui.KeepScreenOn(charging || touched)
-    DisposableEffect(Unit) {
+    DisposableEffect(context) {
         val window = (context as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        // Desk clock is always dark; the app's own bar colors come back with the bars.
+        val lightStatus = controller?.isAppearanceLightStatusBars
+        val lightNavigation = controller?.isAppearanceLightNavigationBars
         controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose {
             controller?.show(WindowInsetsCompat.Type.systemBars())
+            lightStatus?.let { controller.isAppearanceLightStatusBars = it }
+            lightNavigation?.let { controller.isAppearanceLightNavigationBars = it }
         }
     }
+    // The app's theme, dark. Glass's see-through surfaces would show the clock through the tray.
+    val deskAppearance = remember(appearance) {
+        appearance.copy(mode = "dark", theme = if (appearance.theme == "glass") "bloom" else appearance.theme)
+    }
+    NectarlinkTheme(appearance = deskAppearance) {
+        val look = DeskLook(
+            graphite = appearance.theme == "graphite",
+            fonts = LocalAppFonts.current,
+            warning = if (appearance.theme == "graphite") GRAPHITE_SLATE_WARNING else Tokens.warningDark,
+        )
+        CompositionLocalProvider(LocalDeskLook provides look) {
+            DeskContent(device, core, onOpenRemote, onOpenDeck, onBack, modifier)
+        }
+    }
+}
 
+/** Graphite Slate's warning (docs/design/tokens.json, themes.graphite.slate.warning). */
+private val GRAPHITE_SLATE_WARNING = Color(0xFFE2C47A)
+
+/** What the Desk clock's pieces share of the theme: Graphite draws labels in Space Mono capitals. */
+@Immutable
+internal class DeskLook(val graphite: Boolean, val fonts: AppFonts, val warning: Color) {
+    /** A label in the theme's voice: [size] in Figtree, or a smaller spaced mono in Graphite. */
+    fun label(size: TextUnit, weight: FontWeight = FontWeight.SemiBold): TextStyle =
+        if (graphite) {
+            TextStyle(fontFamily = fonts.mono, fontSize = size * 0.8f, letterSpacing = 0.1.em)
+        } else {
+            TextStyle(fontFamily = fonts.sans, fontSize = size, fontWeight = weight)
+        }
+
+    fun caps(text: String, locale: Locale): String = if (graphite) text.uppercase(locale) else text
+}
+
+internal val LocalDeskLook = staticCompositionLocalOf<DeskLook> { error("DeskScreen provides the look") }
+
+@Composable
+private fun DeskContent(
+    device: Device,
+    core: Core,
+    onOpenRemote: (RemoteMode) -> Unit,
+    onOpenDeck: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier,
+) {
+    val context = LocalContext.current
+    val look = LocalDeskLook.current
+    val reduced = LocalReducedMotion.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var minuteBucket by remember { mutableLongStateOf(System.currentTimeMillis() / 60_000L) }
+
+    var style by remember { mutableStateOf(DeskStyle.load(context)) }
+    val limits by BatteryLimits.flow(context).collectAsStateWithLifecycle()
+    val battery = rememberPhoneBattery()
+    val powered = battery != null && (battery.charging || battery.plugged != null)
+    val reached = battery?.let { limits.reached(it.level.toInt(), powered) }
+
+    var awake by remember { mutableStateOf(false) }
+    var customizing by remember { mutableStateOf(false) }
+    var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var holding by remember { mutableStateOf(false) }
+    val touch = { lastTouch = System.currentTimeMillis() }
+    // The tray slips away 6 s after the last touch, never while the volume or Lock PC is held.
+    LaunchedEffect(awake, lastTouch, holding, customizing) {
+        if (!awake || customizing) return@LaunchedEffect
+        val wait = DeskTray.remaining(System.currentTimeMillis(), lastTouch, holding) ?: return@LaunchedEffect
+        delay(wait)
+        awake = false
+    }
+
+    // Night: by hand from the tray, or by the light sensor when "Dim in the dark" is on.
+    // A change in the room hands it back to the sensor.
+    val roomDark = rememberDarkRoom(style.autoNight)
+    var nightByHand by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(roomDark, style.autoNight) { nightByHand = null }
+    val night = nightByHand ?: (style.autoNight && roomDark)
+    WindowBrightness(
+        when {
+            !night -> null
+            awake || customizing -> DeskNight.BRIGHTNESS_AWAKE
+            else -> DeskNight.BRIGHTNESS
+        },
+    )
+    DisposableEffect(Unit) {
+        PhoneBatteryAlerts.deskShowing = true
+        onDispose {
+            PhoneBatteryAlerts.deskShowing = false
+            PhoneBatteryAlerts.deskNight = false
+        }
+    }
+    LaunchedEffect(night) { PhoneBatteryAlerts.deskNight = night }
+
+    // On a charger it stays up all night; on battery only while used, and not once it's at the lower limit.
+    val touched = app.nectarlink.android.ui.rememberTouchedRecently()
+    val low = reached == BatteryLimits.Reached.PlugIn || reached == BatteryLimits.Reached.Critical
+    app.nectarlink.android.ui.KeepScreenOn(powered || (touched && !low))
+
+    // A minute clock for the time, the date and the drift.
+    var minute by remember { mutableLongStateOf(System.currentTimeMillis() / 60_000L) }
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 val now = System.currentTimeMillis()
-                minuteBucket = now / 60_000L
+                minute = now / 60_000L
                 delay((60_000L - (now % 60_000L)).coerceIn(1_000L, 60_000L))
             }
         }
     }
+    val (driftX, driftY) = DeskDrift.offset(minute)
+    val driftSpec = tween<Float>(if (reduced) 0 else 1_600, easing = FastOutSlowInEasing)
+    val dx by animateFloatAsState(driftX.toFloat(), driftSpec, label = "driftX")
+    val dy by animateFloatAsState(driftY.toFloat(), driftSpec, label = "driftY")
 
-    // Subtle 1-minute OLED burn-in protection pixel shift (±8 px X, ±6 px Y) for the ambient clock/card.
-    val minutePhase = (minuteBucket % 12L).toDouble() * (Math.PI / 6.0)
-    val shiftX = (sin(minutePhase) * 8.0).roundToInt()
-    val shiftY = (cos(minutePhase) * 6.0).roundToInt()
-
-    val deckState = device.deckState
+    // What the PC plays.
     val summaries by core.pcMedia.summaries.collectAsStateWithLifecycle()
-    val activeSummary = summaries[device.id]
-    val artBitmap = remember(activeSummary?.artwork) { activeSummary?.artwork?.asImageBitmap() }
+    val summary = summaries[device.id]?.takeIf { device.online && style.media }
+    val deckState = device.deckState?.takeIf { device.online && style.media }
+    val hasMedia = summary != null && summary.title.isNotBlank()
 
-    // How it looks, as chosen under Customize (D380).
-    var style by remember { mutableStateOf(DeskStyle.load(context)) }
-    var customizing by remember { mutableStateOf(false) }
-    // The phone's own battery, looked at once a minute while it's shown.
-    val phoneBattery = remember(minuteBucket, style.battery) {
-        if (!style.battery) {
-            null
-        } else {
-            context.getSystemService(android.os.BatteryManager::class.java)
-                ?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                ?.takeIf { it in 0..100 }
+    BackHandler(enabled = customizing) { customizing = false }
+    BackHandler(enabled = awake && !customizing) { awake = false }
+
+    var dismissedAlert by remember { mutableStateOf<BatteryLimits.Reached?>(null) }
+    LaunchedEffect(reached) { if (reached == null) dismissedAlert = null }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(style.brush(MaterialTheme.colorScheme.primary))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClickLabel = stringResource(if (awake) R.string.desk_hide_controls else R.string.desk_show_controls),
+            ) {
+                touch()
+                awake = !awake
+            },
+    ) {
+        val landscape = maxWidth > maxHeight
+        val small = (if (landscape) maxHeight else maxWidth) < 400.dp
+        val insets = rememberDeskInsets()
+        val density = LocalDensity.current
+        val face = style.face(look.graphite)
+        val stacked = !landscape && style.layout == DeskStyle.Layout.Stacked
+        val h12 = !DateFormat.is24HourFormat(context)
+        val seconds = style.seconds && !night
+        val clockDp = DeskClockSize.dp(
+            widthDp = maxWidth.value,
+            heightDp = maxHeight.value,
+            insetX = (insets.left + insets.right).value,
+            insetY = (insets.top + insets.bottom).value,
+            face = face,
+            h12 = h12,
+            seconds = seconds,
+            landscape = landscape,
+            media = hasMedia,
+            stacked = stacked,
+        ).dp
+
+        // With the tray up, the time, date and status lift and shrink to sit above it.
+        var trayHeight by remember { mutableFloatStateOf(0f) }
+        var topBlock by remember { mutableStateOf(IntSize.Zero) }
+        var topY by remember { mutableFloatStateOf(0f) }
+        val (fitScale, fitLift) = with(density) {
+            if (!awake || trayHeight <= 0f || topBlock.height <= 0) {
+                1f to 0f
+            } else {
+                val room = maxHeight.toPx() - trayHeight - 10.dp.toPx() - insets.top.toPx() - 14.dp.toPx()
+                val k = (room / topBlock.height).coerceIn(0.3f, 1f)
+                k to minOf(0f, (room - topBlock.height * k) / 2f - topY)
+            }
         }
-    }
+        val fitSpec = if (reduced) tween<Float>(120) else spring(dampingRatio = 0.77f, stiffness = 380f)
+        val scale by animateFloatAsState(fitScale, fitSpec, label = "faceScale")
+        val lift by animateFloatAsState(fitLift, fitSpec, label = "faceLift")
+        // In landscape, the time has the left 58% beside the song; with the tray up it centers.
+        val topFraction by animateFloatAsState(
+            if (landscape && hasMedia && !awake) 0.58f else 1f,
+            if (reduced) tween(120) else spring(dampingRatio = 0.77f, stiffness = 380f),
+            label = "topFraction",
+        )
+        val stripAlpha by animateFloatAsState(
+            when {
+                awake -> 0f
+                night -> 0.4f
+                else -> 1f
+            },
+            tween(if (awake) 250 else 1_400),
+            label = "stripAlpha",
+        )
 
-    var draggingVolume by remember { mutableStateOf<Float?>(null) }
-    var lastSentVolInt by remember { mutableIntStateOf(-1) }
-    val scope = rememberCoroutineScope()
+        // Room above the time in portrait, from the screen's width as in the design.
+        val topGap = when {
+            stacked -> maxWidth * 0.04f
+            small -> maxWidth * 0.12f
+            else -> maxWidth * 0.15f
+        }
 
-    if (customizing) {
-        DeskStyleSheet(
+        // The stage: everything lit at rest, drifting together.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .absolutePadding(insets.left, insets.top, insets.right, insets.bottom)
+                .graphicsLayer {
+                    translationX = dx.dp.toPx()
+                    translationY = dy.dp.toPx()
+                },
+        ) {
+            val top: @Composable (Modifier) -> Unit = { m ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (landscape) 12.dp else 14.dp),
+                    modifier = m
+                        .onPlaced { topY = it.positionInParent().y }
+                        .onSizeChanged { topBlock = it }
+                        .graphicsLayer {
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                            scaleX = scale
+                            scaleY = scale
+                            translationY = lift
+                        },
+                ) {
+                    DeskTime(
+                        minute = minute,
+                        size = clockDp,
+                        face = face,
+                        h12 = h12,
+                        seconds = seconds,
+                        stacked = stacked,
+                        night = night,
+                    )
+                    if (style.date) DeskDate(minute, night, Modifier.padding(top = 6.dp))
+                    DeskStatus(
+                        device = device,
+                        battery = battery?.takeIf { style.battery },
+                        limits = limits,
+                        reached = reached,
+                        night = night,
+                    )
+                    if (reached != null && reached != dismissedAlert) {
+                        LimitPill(
+                            reached = reached,
+                            level = battery?.level?.toInt() ?: 0,
+                            night = night,
+                            onDismiss = { dismissedAlert = reached },
+                        )
+                    }
+                }
+            }
+            if (landscape) {
+                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                    top(Modifier.fillMaxWidth(topFraction))
+                    if (hasMedia && summary != null) {
+                        NowPlayingStrip(
+                            title = summary.title,
+                            subtitle = summary.subtitle,
+                            artwork = summary.artwork,
+                            playing = summary.playing,
+                            landscape = true,
+                            night = night,
+                            onClick = {
+                                touch()
+                                awake = true
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 8.dp)
+                                .alpha(stripAlpha),
+                            enabled = !awake,
+                        )
+                    }
+                }
+            } else {
+                top(Modifier.fillMaxWidth().padding(top = topGap))
+                if (hasMedia && summary != null) {
+                    NowPlayingStrip(
+                        title = summary.title,
+                        subtitle = summary.subtitle,
+                        artwork = summary.artwork,
+                        playing = summary.playing,
+                        landscape = false,
+                        night = night,
+                        onClick = {
+                            touch()
+                            awake = true
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(start = 8.dp, end = 8.dp, bottom = 10.dp)
+                            .alpha(stripAlpha),
+                        enabled = !awake,
+                    )
+                }
+            }
+        }
+
+        DeskTrayHost(
+            visible = awake && !customizing,
+            device = device,
+            core = core,
+            summary = summary,
+            deckState = deckState,
+            showPlayer = style.media,
+            night = night,
+            landscape = landscape,
+            small = small,
+            insets = insets,
+            onTouch = touch,
+            onHolding = { holding = it },
+            onHeight = { trayHeight = it.toFloat() },
+            onNight = {
+                nightByHand = !night
+                touch()
+            },
+            onCustomize = {
+                customizing = true
+                awake = false
+            },
+            onExit = onBack,
+            onRemote = { onOpenRemote(RemoteMode.Touchpad) },
+            onDeck = onOpenDeck,
+            onLocked = { awake = false },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+
+        DeskCustomize(
+            visible = customizing,
             style = style,
-            onChange = { next ->
+            onStyle = { next ->
                 style = next
                 next.save(context)
             },
+            limits = limits,
+            onLimits = { BatteryLimits.save(context, it) },
+            landscape = landscape,
             onDismiss = { customizing = false },
         )
     }
+}
 
-    Surface(
-        color = Color.Black,
-        contentColor = Color(0xFFEAECEF),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(style.brush(MaterialTheme.colorScheme.primary))
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-        ) {
-            // Top bar: PC connection status + Exit button
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopCenter),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = if (device.online) Color(0xFF0E2217) else Color(0xFF16181E),
-                    border = BorderStroke(
-                        1.dp,
-                        if (device.online) Color(0xFF2EA05E) else Color(0xFF2B2F3A),
-                    ),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val dotColor = if (device.online) Color(0xFF4ADE80) else Color(0xFF9CA3AF)
-                        Spacer(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .drawBehind { drawCircle(dotColor) },
-                        )
-                        val linkDetail = when (val l = device.link) {
-                            is Link.Online -> "${device.name} · ${l.rttMs} ms"
-                            else -> "${device.name} · Offline"
-                        }
-                        Text(
-                            text = linkDetail,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (device.online) Color(0xFFB8F5CD) else Color(0xFFD1D5DB),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+/** The safe insets, with room for the drift: clear of the camera hole and the rounded corners at full drift. */
+@Composable
+private fun rememberDeskInsets(): DeskInsets {
+    val cutout = WindowInsets.displayCutout.asPaddingValues()
+    val direction = LocalLayoutDirection.current
+    fun edge(cutoutSide: Dp): Dp = max(EDGE, if (cutoutSide > 0.dp) cutoutSide + DeskDrift.X_DP.dp + 4.dp else 0.dp)
+    return DeskInsets(
+        left = edge(cutout.calculateLeftPadding(direction)),
+        top = edge(cutout.calculateTopPadding()),
+        right = edge(cutout.calculateRightPadding(direction)),
+        bottom = edge(cutout.calculateBottomPadding()),
+    )
+}
+
+private val EDGE = 24.dp
+
+@Immutable
+internal data class DeskInsets(val left: Dp, val top: Dp, val right: Dp, val bottom: Dp)
+
+/** The phone's own battery, kept up to date while Desk clock is shown (also with NectarLink's service off). */
+@Composable
+private fun rememberPhoneBattery(): Battery? {
+    val context = LocalContext.current
+    var battery by remember { mutableStateOf<Battery?>(null) }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                battery = batteryFrom(context, intent)
+            }
+        }
+        // Sticky: registering also delivers the current state.
+        val current = ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        if (current != null) battery = batteryFrom(context, current)
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+    return battery
+}
+
+/** Whether the room is dark, from the light sensor, while [enabled] and the screen is started; false without a sensor. */
+@Composable
+private fun rememberDarkRoom(enabled: Boolean): Boolean {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var reading by remember { mutableStateOf(false) }
+    var dark by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled, lifecycle) {
+        val manager = context.getSystemService(SensorManager::class.java)
+        val sensor = manager?.getDefaultSensor(Sensor.TYPE_LIGHT)
+        if (!enabled || manager == null || sensor == null) {
+            reading = false
+            return@LaunchedEffect
+        }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val listener = object : SensorEventListener {
+                override fun onSensorChanged(event: SensorEvent) {
+                    event.values.firstOrNull()?.let { reading = DeskNight.dark(reading, it) }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { customizing = true },
-                        border = BorderStroke(1.dp, Color(0xFF282C37)),
-                    ) {
-                        Text(stringResource(R.string.desk_customize), color = Color(0xFFD1D5DB))
-                    }
-                    OutlinedButton(
-                        onClick = onBack,
-                        border = BorderStroke(1.dp, Color(0xFF282C37)),
-                    ) {
-                        Text(stringResource(R.string.desk_exit), color = Color(0xFFD1D5DB))
-                    }
+                override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
+            }
+            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+            try {
+                awaitCancellation()
+            } finally {
+                manager.unregisterListener(listener)
+            }
+        }
+    }
+    // A change has to hold a moment, so a passing hand doesn't flip it.
+    LaunchedEffect(reading) {
+        if (reading != dark) {
+            delay(DeskNight.SETTLE_MS)
+            dark = reading
+        }
+    }
+    return dark
+}
+
+/** Sets the window's brightness while shown: [value] from 0 to 1, or null for the system's own. */
+@Composable
+private fun WindowBrightness(value: Float?) {
+    val window = LocalActivity.current?.window
+    DisposableEffect(window, value) {
+        if (window == null) return@DisposableEffect onDispose {}
+        val before = window.attributes.screenBrightness
+        window.attributes = window.attributes.apply {
+            screenBrightness = value ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+        onDispose {
+            window.attributes = window.attributes.apply { screenBrightness = before }
+        }
+    }
+}
+
+/** The time, as wide as the screen allows: tabular digits, a soft colon, a quiet AM/PM. Changed digits ease in. */
+@Composable
+private fun DeskTime(
+    minute: Long,
+    size: Dp,
+    face: DeskStyle.Face,
+    h12: Boolean,
+    seconds: Boolean,
+    stacked: Boolean,
+    night: Boolean,
+) {
+    val look = LocalDeskLook.current
+    val reduced = LocalReducedMotion.current
+    val locale = LocalLocale.current.platformLocale
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var second by remember { mutableLongStateOf(System.currentTimeMillis() / 1_000L) }
+    if (seconds) {
+        LaunchedEffect(lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    val now = System.currentTimeMillis()
+                    second = now / 1_000L
+                    delay((1_000L - now % 1_000L).coerceIn(100L, 1_000L))
                 }
             }
-
-            // Center: Ambient Clock + Date + PC Media / Volume Card (with OLED burn-in drift)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.Center)
-                    .offset { IntOffset(shiftX, shiftY) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                DeskClockDisplay(style)
-
-                if (style.battery) {
-                    val parts = listOfNotNull(
-                        phoneBattery?.let { stringResource(R.string.desk_battery_phone, it) },
-                        device.battery?.takeIf { device.online }
-                            ?.let { stringResource(R.string.desk_battery_pc, device.name, it.level.toInt()) },
-                    )
-                    if (parts.isNotEmpty()) {
-                        Text(
-                            text = parts.joinToString("   "),
-                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                            color = Color(0xFF9CA3AF),
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(2.dp))
-
-                // PC Media & Audio Dock Card
-                if (style.media && device.online && (deckState != null || activeSummary != null)) {
-                    val isPlaying = activeSummary?.playing ?: (deckState?.playing == true)
-                    val outName = deckState?.outputDevices?.firstOrNull { it.isDefault }?.name
-                        ?: deckState?.outputDevices?.firstOrNull()?.name
-                        ?: device.name
-                    val songTitle = activeSummary?.title?.takeIf { it.isNotBlank() }
-                        ?: if (isPlaying) stringResource(R.string.desk_media_playing) else stringResource(R.string.desk_media_audio)
-                    val subtitleText = buildString {
-                        val sub = activeSummary?.subtitle?.trim().orEmpty()
-                        if (sub.isNotEmpty()) {
-                            append(sub)
-                            if (outName.isNotBlank() && !sub.contains(outName, ignoreCase = true)) {
-                                append(" · ")
-                                append(outName)
-                            }
-                        } else {
-                            append(outName)
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(26.dp),
-                        color = Color(0xFF0E1015),
-                        border = BorderStroke(1.dp, Color(0xFF222631)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                // Album art or music badge
-                                if (artBitmap != null) {
-                                    Image(
-                                        bitmap = artBitmap,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(RoundedCornerShape(12.dp)),
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(NectarIcons.Music),
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(NectarIconSize.Md),
-                                        )
-                                    }
-                                }
-
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Text(
-                                        text = songTitle,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = if (activeSummary != null) Color(0xFFF3F4F6) else MaterialTheme.colorScheme.primary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = subtitleText,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFF9CA3AF),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    FilledTonalIconButton(
-                                        onClick = {
-                                            if (activeSummary != null) {
-                                                core.pcMedia.command(device.id, activeSummary.playerId, MediaAction.PREVIOUS)
-                                            } else {
-                                                scope.launch { core.deckPress(device.id, "media_previous") }
-                                            }
-                                        },
-                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                            containerColor = Color(0xFF1B1F2A),
-                                            contentColor = Color(0xFFE5E7EB),
-                                        ),
-                                        modifier = Modifier.size(38.dp),
-                                    ) {
-                                        Icon(
-                                            painterResource(NectarIcons.SkipPrevious),
-                                            contentDescription = stringResource(R.string.media_previous),
-                                            modifier = Modifier.size(NectarIconSize.Sm),
-                                        )
-                                    }
-                                    FilledTonalIconButton(
-                                        onClick = {
-                                            if (activeSummary != null) {
-                                                core.pcMedia.command(
-                                                    device.id,
-                                                    activeSummary.playerId,
-                                                    if (isPlaying) MediaAction.PAUSE else MediaAction.PLAY,
-                                                )
-                                            } else {
-                                                scope.launch { core.deckPress(device.id, "media_play_pause") }
-                                            }
-                                        },
-                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        ),
-                                        modifier = Modifier.size(42.dp),
-                                    ) {
-                                        Icon(
-                                            painterResource(NectarIcons.forPlayback(isPlaying)),
-                                            contentDescription = stringResource(R.string.deck_default_play_pause),
-                                            modifier = Modifier.size(NectarIconSize.Md),
-                                        )
-                                    }
-                                    FilledTonalIconButton(
-                                        onClick = {
-                                            if (activeSummary != null) {
-                                                core.pcMedia.command(device.id, activeSummary.playerId, MediaAction.NEXT)
-                                            } else {
-                                                scope.launch { core.deckPress(device.id, "media_next") }
-                                            }
-                                        },
-                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                            containerColor = Color(0xFF1B1F2A),
-                                            contentColor = Color(0xFFE5E7EB),
-                                        ),
-                                        modifier = Modifier.size(38.dp),
-                                    ) {
-                                        Icon(
-                                            painterResource(NectarIcons.SkipNext),
-                                            contentDescription = stringResource(R.string.media_next),
-                                            modifier = Modifier.size(NectarIconSize.Sm),
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Volume slider row
-                            if (deckState != null) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    IconButton(
-                                        onClick = { core.setPcAudio(device.id, null, !deckState.muted) },
-                                        modifier = Modifier.size(32.dp),
-                                    ) {
-                                        Icon(
-                                            painterResource(NectarIcons.forMute(deckState.muted)),
-                                            contentDescription = null,
-                                            tint = Color(0xFFD1D5DB),
-                                            modifier = Modifier.size(NectarIconSize.Sm),
-                                        )
-                                    }
-                                    val shownVol = (draggingVolume ?: deckState.volume.toFloat()).coerceIn(0f, 100f)
-                                    Slider(
-                                        value = shownVol,
-                                        onValueChange = { v ->
-                                            draggingVolume = v
-                                            val rounded = v.roundToInt()
-                                            if (rounded != lastSentVolInt) {
-                                                lastSentVolInt = rounded
-                                                core.setPcAudio(device.id, rounded, null)
-                                            }
-                                        },
-                                        onValueChangeFinished = {
-                                            draggingVolume = null
-                                            lastSentVolInt = -1
-                                        },
-                                        valueRange = 0f..100f,
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = MaterialTheme.colorScheme.primary,
-                                            activeTrackColor = MaterialTheme.colorScheme.primary,
-                                            inactiveTrackColor = Color(0xFF252A36),
-                                        ),
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        text = if (deckState.muted) "Muted" else "${shownVol.roundToInt()}%",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                                        color = Color(0xFFD1D5DB),
-                                        modifier = Modifier.width(44.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else if (style.media && !device.online && device.canWake) {
-                    FilledTonalButton(onClick = { core.wake(device.id) }) {
-                        Text(stringResource(R.string.action_wake_pc))
-                    }
-                }
+        }
+    }
+    val formats = remember(locale, h12) { TimeFormats(locale, h12) }
+    val at = Date(minute * 60_000L)
+    val ink by animateFloatAsState(if (night) 0.42f else 1f, tween(1_400), label = "clockInk")
+    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = ink).compositeOver(Color.Black)
+    val fontSize = with(LocalDensity.current) { size.toSp() }
+    val digits = TextStyle(
+        fontFamily = look.fonts.of(face),
+        fontWeight = if (face == DeskStyle.Face.Sans) FontWeight.Light else FontWeight.Normal,
+        fontSize = fontSize,
+        lineHeight = fontSize * if (face == DeskStyle.Face.Serif) 0.86f else 0.92f,
+        letterSpacing = when (face) {
+            DeskStyle.Face.Sans -> (-0.035).em
+            DeskStyle.Face.Mono -> (-0.06).em
+            DeskStyle.Face.Serif -> (-0.02).em
+        },
+        fontFeatureSettings = "tnum",
+        color = color,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+    )
+    val small = TextStyle(
+        fontFamily = look.fonts.sans,
+        fontWeight = FontWeight.Medium,
+        fontSize = fontSize * 0.22f,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (night) 0.35f else 0.7f),
+        letterSpacing = 0.02.em,
+    )
+    val amPm = if (h12) formats.amPm.format(at) else ""
+    val spoken = formats.spoken.format(at)
+    Box(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+        if (stacked) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Digits(formats.hours.format(at), digits, reduced)
+                Digits(formats.minutes.format(at), digits, reduced)
+                if (amPm.isNotEmpty()) Text(amPm, style = small, modifier = Modifier.padding(top = 6.dp))
             }
-
-            // Bottom Dock Bar: Symmetric 2×2 Grid of Equal-Width Quick Action Pills
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    DeskActionButton(
-                        label = stringResource(R.string.desk_pc_screen),
-                        enabled = device.online,
-                        onClick = { onOpenRemote(RemoteMode.Screen) },
-                        modifier = Modifier.weight(1f),
-                    )
-                    DeskActionButton(
-                        label = stringResource(R.string.action_remote_pc),
-                        enabled = device.online,
-                        onClick = { onOpenRemote(RemoteMode.Touchpad) },
-                        modifier = Modifier.weight(1f),
-                    )
+        } else {
+            Row(verticalAlignment = Alignment.Bottom) {
+                if (amPm.isNotEmpty() && formats.amPmFirst) {
+                    Text(amPm, style = small, modifier = Modifier.padding(end = 8.dp, bottom = size * 0.12f))
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    DeskActionButton(
-                        label = stringResource(R.string.action_deck_pc),
-                        enabled = device.online,
-                        onClick = onOpenDeck,
-                        modifier = Modifier.weight(1f),
-                    )
-                    DeskActionButton(
-                        label = stringResource(R.string.action_lock_pc),
-                        enabled = device.online,
-                        isSecondary = true,
-                        onClick = { core.pcPower(device.id, sleep = false) },
-                        modifier = Modifier.weight(1f),
+                Digits(formats.time.format(at), digits, reduced)
+                if (amPm.isNotEmpty() && !formats.amPmFirst) {
+                    Text(amPm, style = small, modifier = Modifier.padding(start = 8.dp, bottom = size * 0.12f))
+                }
+                if (seconds) {
+                    Text(
+                        formats.seconds.format(Date(second * 1_000L)),
+                        style = small.copy(fontFeatureSettings = "tnum"),
+                        modifier = Modifier.padding(start = 8.dp, bottom = size * 0.12f),
                     )
                 }
             }
@@ -520,101 +683,333 @@ fun DeskScreen(
     }
 }
 
+/** Each character on its own, so only a digit that changes eases in. */
 @Composable
-private fun DeskActionButton(
-    label: String,
-    enabled: Boolean,
-    isSecondary: Boolean = false,
+private fun Digits(text: String, style: TextStyle, reduced: Boolean) {
+    Row {
+        text.forEachIndexed { index, char ->
+            key(index) {
+                AnimatedContent(
+                    targetState = char,
+                    transitionSpec = {
+                        if (reduced) {
+                            fadeIn(tween(120)) togetherWith fadeOut(tween(120))
+                        } else {
+                            (fadeIn(tween(500)) + slideInVertically(tween(500)) { it / 16 }) togetherWith fadeOut(tween(200))
+                        }
+                    },
+                    label = "digit",
+                ) { c ->
+                    val colon = !c.isLetterOrDigit()
+                    Text(
+                        c.toString(),
+                        style = style,
+                        modifier = if (colon) Modifier.alpha(0.62f) else Modifier,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The patterns for the time in [locale]: the system's 12 or 24 hours, AM/PM apart so it can be small. */
+private class TimeFormats(locale: Locale, h12: Boolean) {
+    private val best = DateFormat.getBestDateTimePattern(locale, if (h12) "hmm" else "Hmm")
+    val amPmFirst = h12 && best.trimStart().startsWith("a")
+    val time = SimpleDateFormat(best.replace(Regex("\\s*a\\s*"), " ").trim(), locale)
+    val hours = SimpleDateFormat(if (h12) "h" else "HH", locale)
+    val minutes = SimpleDateFormat("mm", locale)
+    val seconds = SimpleDateFormat("ss", locale)
+    val amPm = SimpleDateFormat("a", locale)
+    val spoken = SimpleDateFormat(best, locale)
+}
+
+@Composable
+private fun DeskDate(minute: Long, night: Boolean, modifier: Modifier = Modifier) {
+    val look = LocalDeskLook.current
+    val locale = LocalLocale.current.platformLocale
+    val format = remember(locale) { SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale) }
+    val text = remember(minute, format) { format.format(Date(minute * 60_000L)) }
+    val alpha by animateFloatAsState(if (night) 0.45f else 0.8f, tween(1_400), label = "dateAlpha")
+    Text(
+        look.caps(text, locale),
+        style = if (look.graphite) {
+            TextStyle(fontFamily = look.fonts.mono, fontSize = 12.sp, letterSpacing = 0.14.em)
+        } else {
+            TextStyle(fontFamily = look.fonts.sans, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+        },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = modifier.alpha(alpha),
+    )
+}
+
+/** One quiet line: the phone's battery (to its limit, or Android's time to full) and the PC. Never a ping time. */
+@Composable
+private fun DeskStatus(
+    device: Device,
+    battery: Battery?,
+    limits: BatteryLimits,
+    reached: BatteryLimits.Reached?,
+    night: Boolean,
+) {
+    val look = LocalDeskLook.current
+    val locale = LocalLocale.current.platformLocale
+    val colors = MaterialTheme.colorScheme
+    val alpha by animateFloatAsState(if (night) 0.45f else 1f, tween(1_400), label = "statusAlpha")
+    val text = look.label(15.sp, FontWeight.Medium).copy(fontFeatureSettings = "tnum")
+    val strong = text.copy(fontWeight = if (look.graphite) FontWeight.Bold else FontWeight.SemiBold, color = colors.onSurface)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.alpha(alpha),
+    ) {
+        if (battery != null) {
+            val level = battery.level.toInt()
+            val charging = battery.charging || battery.plugged != null
+            val tone = when (reached) {
+                BatteryLimits.Reached.Unplug -> colors.primary
+                BatteryLimits.Reached.PlugIn -> look.warning
+                BatteryLimits.Reached.Critical -> colors.error
+                null -> null
+            }
+            val soft = when {
+                !battery.charging || reached != null -> null
+                else -> limits.unplugAt?.let { stringResource(R.string.desk_to_limit, it) }
+                    ?: battery.fullIn?.toInt()?.let { fullIn(it) }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    painterResource(if (charging) NectarIcons.Bolt else NectarIcons.BatteryFull),
+                    contentDescription = null,
+                    tint = tone ?: if (charging) colors.primary else colors.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(stringResource(R.string.desk_level, level), style = strong.copy(color = tone ?: colors.onSurface))
+                if (soft != null) {
+                    Text(look.caps(soft, locale), style = text, color = colors.onSurfaceVariant.copy(alpha = 0.75f), maxLines = 1)
+                }
+            }
+            Box(Modifier.size(3.dp).clip(CircleShape).background(colors.onSurfaceVariant.copy(alpha = 0.5f)))
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f, fill = false),
+        ) {
+            Box(
+                Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(if (device.online) colors.primary else colors.outline.copy(alpha = 0.55f)),
+            )
+            Text(
+                look.caps(device.name, locale),
+                style = text,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            val after = if (device.online) {
+                device.battery?.let { stringResource(R.string.desk_level, it.level.toInt()) }
+            } else {
+                stringResource(R.string.home_device_status_offline)
+            }
+            if (after != null) {
+                Text(look.caps(after, locale), style = text, color = colors.onSurfaceVariant.copy(alpha = 0.75f), maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun fullIn(minutes: Int): String = when {
+    minutes < 60 -> stringResource(R.string.desk_full_in_minutes, minutes)
+    minutes % 60 == 0 -> stringResource(R.string.desk_full_in_hours, minutes / 60)
+    else -> stringResource(R.string.desk_full_in_hours_minutes, minutes / 60, minutes % 60)
+}
+
+/**
+ * The limit alert: one calm pill, never a dialog, toned by meaning. At the upper limit
+ * it's done (the theme's own container color); the lower limit is a warning, and 10%
+ * and under an error. Never green. A tap puts it away until the battery moves on.
+ */
+@Composable
+private fun LimitPill(reached: BatteryLimits.Reached, level: Int, night: Boolean, onDismiss: () -> Unit) {
+    val look = LocalDeskLook.current
+    val locale = LocalLocale.current.platformLocale
+    val colors = MaterialTheme.colorScheme
+    val (ink, fill) = when (reached) {
+        BatteryLimits.Reached.Unplug ->
+            if (look.graphite) colors.onSurface to Color.Transparent else colors.onPrimaryContainer to colors.primaryContainer
+        BatteryLimits.Reached.PlugIn -> look.warning to look.warning.copy(alpha = 0.18f).compositeOver(Color.Black)
+        BatteryLimits.Reached.Critical -> colors.error to colors.error.copy(alpha = 0.16f).compositeOver(Color.Black)
+    }
+    val label = stringResource(if (reached == BatteryLimits.Reached.Unplug) R.string.desk_alert_unplug else R.string.desk_alert_plug_in)
+    val dismiss = stringResource(R.string.action_dismiss)
+    val described = stringResource(R.string.desk_alert_description, label, level)
+    val shape = if (look.graphite) RoundedCornerShape(3.dp) else RoundedCornerShape(24.dp)
+    val alpha by animateFloatAsState(if (night) 0.5f else 1f, tween(1_400), label = "pillAlpha")
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .alpha(alpha)
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (look.graphite) Color.Transparent else fill)
+            .then(if (look.graphite) Modifier.border(1.dp, ink, shape) else Modifier)
+            .clickable(onClickLabel = dismiss, role = Role.Button, onClick = onDismiss)
+            .clearAndSetSemantics {
+                contentDescription = described
+                role = Role.Button
+                onClick(label = dismiss) {
+                    onDismiss()
+                    true
+                }
+            }
+            .padding(horizontal = 14.dp),
+    ) {
+        Icon(
+            painterResource(if (reached == BatteryLimits.Reached.Unplug) NectarIcons.Power else NectarIcons.Bolt),
+            contentDescription = null,
+            tint = ink,
+            modifier = Modifier.size(20.dp),
+        )
+        val style = look.label(15.sp).copy(color = ink)
+        Text(look.caps(label, locale), style = style, maxLines = 1)
+        Box(Modifier.size(3.dp).clip(CircleShape).background(ink.copy(alpha = 0.5f)))
+        Text(
+            stringResource(R.string.desk_level, level),
+            style = style.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+            maxLines = 1,
+        )
+        Icon(
+            painterResource(NectarIcons.Close),
+            contentDescription = null,
+            tint = ink.copy(alpha = 0.65f),
+            modifier = Modifier.padding(start = 4.dp).size(16.dp),
+        )
+    }
+}
+
+/** What the PC plays, at rest: art, title, artist. No buttons; a tap brings up the tray. */
+@Composable
+private fun NowPlayingStrip(
+    title: String,
+    subtitle: String,
+    artwork: android.graphics.Bitmap?,
+    playing: Boolean,
+    landscape: Boolean,
+    night: Boolean,
     onClick: () -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    FilledTonalButton(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(18.dp),
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = if (isSecondary) Color(0xFF12141B) else Color(0xFF171B24),
-            contentColor = if (isSecondary) Color(0xFFD1D5DB) else Color(0xFFF3F4F6),
-            disabledContainerColor = Color(0xFF0C0E12),
-            disabledContentColor = Color(0xFF4B5563),
-        ),
-        border = BorderStroke(
-            1.dp,
-            if (isSecondary) Color(0xFF262A36) else Color(0xFF2B3140),
-        ),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp),
-        modifier = modifier,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun DeskClockDisplay(style: DeskStyle) {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    // Without seconds shown, waking once a minute is enough.
-    val step = if (style.seconds) 1_000L else 60_000L
-    LaunchedEffect(step, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                val current = System.currentTimeMillis()
-                nowMs = current
-                delay((step - (current % step)).coerceIn(100L, step))
+    val look = LocalDeskLook.current
+    val colors = MaterialTheme.colorScheme
+    val artSize = if (landscape) 96.dp else 44.dp
+    val content: @Composable RowScope.() -> Unit = {
+        if (!night) DeskArt(artwork, artSize)
+        Column(Modifier.weight(1f, fill = false)) {
+            Text(
+                title,
+                style = if (look.graphite) {
+                    TextStyle(fontFamily = look.fonts.serif, fontSize = if (landscape) 21.sp else 18.sp)
+                } else {
+                    TextStyle(fontFamily = look.fonts.sans, fontWeight = FontWeight.SemiBold, fontSize = if (landscape) 18.sp else 15.sp)
+                },
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    subtitle,
+                    style = TextStyle(fontFamily = look.fonts.sans, fontSize = 13.5.sp),
+                    color = colors.onSurfaceVariant.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-    }
-
-    val locale = LocalLocale.current.platformLocale
-    val timeFormat = remember(locale) { SimpleDateFormat("HH:mm", locale) }
-    val secFormat = remember(locale) { SimpleDateFormat(":ss", locale) }
-    val dateFormat = remember(locale) {
-        val pattern = DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")
-        SimpleDateFormat(pattern, locale)
-    }
-
-    val minuteKey = nowMs / 60_000L
-    val secondKey = nowMs / 1_000L
-    val timeText = remember(minuteKey, locale) { timeFormat.format(Date(minuteKey * 60_000L)) }
-    val dateText = remember(minuteKey, locale) { dateFormat.format(Date(minuteKey * 60_000L)) }
-    val secText = remember(secondKey, locale) { secFormat.format(Date(secondKey * 1_000L)) }
-
-    Row(
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = timeText,
-            fontSize = 84.sp,
-            lineHeight = 88.sp,
-            fontWeight = FontWeight.Light,
-            fontFamily = style.fontFamily,
-            color = Color(0xFFF3F4F6),
-        )
-        if (style.seconds) {
-            Text(
-                text = secText,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Normal,
-                fontFamily = style.fontFamily,
-                color = Color(0xFF9CA3AF),
-                modifier = Modifier.padding(bottom = 12.dp, start = 4.dp),
+        if (!playing) {
+            Icon(
+                painterResource(NectarIcons.Pause),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(18.dp),
             )
         }
     }
-
-    if (style.date) {
-        Text(
-            text = dateText,
-            style = MaterialTheme.typography.titleMedium,
-            color = Color(0xFF9CA3AF),
+    val tap = Modifier.clickable(
+        enabled = enabled,
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null,
+        onClickLabel = stringResource(R.string.desk_show_controls),
+        onClick = onClick,
+    )
+    if (landscape) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = modifier.then(tap)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                content = content,
+            )
+        }
+    } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = modifier.heightIn(min = 48.dp).then(tap),
+            content = content,
         )
     }
 }
 
-
+/** The song's art, or a soft tile with a note when there's none. */
+@Composable
+internal fun DeskArt(artwork: android.graphics.Bitmap?, size: Dp) {
+    val look = LocalDeskLook.current
+    val colors = MaterialTheme.colorScheme
+    val shape = if (look.graphite) RoundedCornerShape(3.dp) else RoundedCornerShape(size * 0.22f)
+    val bitmap = remember(artwork) { artwork?.asImageBitmap() }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(size).clip(shape),
+        )
+    } else {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(size)
+                .clip(shape)
+                .background(
+                    if (look.graphite) {
+                        Brush.verticalGradient(listOf(colors.surfaceContainerHighest, colors.surfaceContainerHighest))
+                    } else {
+                        Brush.radialGradient(
+                            listOf(
+                                colors.primary.copy(alpha = 0.55f).compositeOver(Color(0xFF2A2A2A)),
+                                colors.primary.copy(alpha = 0.10f).compositeOver(Color(0xFF0B0B0B)),
+                            ),
+                        )
+                    },
+                ),
+        ) {
+            Icon(
+                painterResource(NectarIcons.Music),
+                contentDescription = null,
+                tint = if (look.graphite) colors.onSurfaceVariant else colors.onPrimaryContainer.copy(alpha = 0.8f),
+                modifier = Modifier.size(if (size > 60.dp) 32.dp else 22.dp),
+            )
+        }
+    }
+}

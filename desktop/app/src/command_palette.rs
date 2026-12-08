@@ -224,11 +224,10 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
         return Some(PaletteUiAction::OpenPairing);
     }
     if id == "action:setup_walkthrough" {
-        let data_dir = &core_host::host().data_dir;
-        let mut settings = Settings::load(data_dir);
-        settings.walkthrough_completed = false;
-        settings.walkthrough_step = 0;
-        let _ = settings.save(data_dir);
+        let _ = Settings::update(&core_host::host().data_dir, |s| {
+            s.walkthrough_completed = false;
+            s.walkthrough_step = 0;
+        });
         core_host::host().hub.changed(Changes::PREFS);
         return Some(PaletteUiAction::OpenWalkthrough);
     }
@@ -1278,8 +1277,8 @@ fn build_candidates() -> Vec<PaletteCandidate> {
         }
     }
 
-    let clip = match crate::win::clipboard::read() {
-        crate::win::clipboard::Clip::Text { text, .. } => text,
+    let clip = match crate::platform::clipboard::read() {
+        crate::platform::clipboard::Clip::Text { text, .. } => text,
         _ => String::new(),
     };
     let from_clipboard = clipboard_number_candidates(&out, &clip);

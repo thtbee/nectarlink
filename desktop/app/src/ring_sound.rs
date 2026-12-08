@@ -43,12 +43,12 @@ pub fn display_name(path: &Path) -> String {
 
 /// Plays the ring sound briefly, the way a ring would.
 pub fn preview() {
-    crate::win::sound::ring_for(PREVIEW);
+    crate::platform::sound::ring_for(PREVIEW);
 }
 
 /// Stops a preview (or a ring) early.
 pub fn stop_preview() {
-    crate::win::sound::stop_ringing();
+    crate::platform::sound::stop_ringing();
 }
 
 #[cfg(test)]

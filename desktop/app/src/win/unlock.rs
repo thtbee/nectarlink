@@ -168,7 +168,8 @@ fn dll_path() -> Option<PathBuf> {
 /// camera's DLL, which Windows' camera service loads, is held to the same.
 pub(crate) fn protected(path: &Path) -> bool {
     // From Windows, not the environment, which the user can set to anything.
-    let Some(base) = crate::win::shortcut::known_folder(&windows::Win32::UI::Shell::FOLDERID_ProgramFiles)
+    let Some(base) =
+        crate::platform::shortcut::known_folder(&windows::Win32::UI::Shell::FOLDERID_ProgramFiles)
     else {
         return false;
     };
@@ -554,19 +555,19 @@ pub fn register_hklm() -> Result<(), SetupError> {
     let public = to_hex(&machine_key_public().map_err(|e| SetupError::new(SetupFailure::MachineKey, e))?);
     let class = format!(r"{CLASSES}\{CLSID_TEXT}");
     let registry = |e: String| SetupError::new(SetupFailure::Registry, e);
-    crate::win::vcam::create_and_set(
+    crate::platform::vcam::create_and_set(
         HKEY_LOCAL_MACHINE,
         &class,
         &[(None, "NectarLink unlock with phone"), (Some(PUBLIC_KEY_VALUE), &public)],
     )
     .map_err(registry)?;
-    crate::win::vcam::create_and_set(
+    crate::platform::vcam::create_and_set(
         HKEY_LOCAL_MACHINE,
         &format!(r"{class}\InprocServer32"),
         &[(None, dll.as_ref()), (Some("ThreadingModel"), "Apartment")],
     )
     .map_err(registry)?;
-    crate::win::vcam::create_and_set(
+    crate::platform::vcam::create_and_set(
         HKEY_LOCAL_MACHINE,
         &format!(r"{PROVIDERS}\{CLSID_TEXT}"),
         &[(None, "NectarLink")],
@@ -952,9 +953,24 @@ fn watch_first_unlock(session: u32, user: &str) {
     if state == SessionState::Locked && same_logon_as_before(session, logon, user) {
         return;
     }
+    // One watcher is enough: the pipe starting over while the session stays
+    // locked mustn't add another each time (#1222).
+    static WATCHING: AtomicBool = AtomicBool::new(false);
+    if WATCHING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    struct Watching;
+    impl Drop for Watching {
+        fn drop(&mut self) {
+            WATCHING.store(false, Ordering::SeqCst);
+        }
+    }
     let user = user.to_owned();
     let mut looked = state == SessionState::Locked;
+    let watching = Watching;
     let _ = std::thread::Builder::new().name("unlock-first".into()).spawn(move || {
+        // Ends the watch however the thread ends, or with the closure if it never starts.
+        let _watching = watching;
         loop {
             std::thread::sleep(std::time::Duration::from_secs(2));
             let (state, logon) = session_info(session);
@@ -1023,7 +1039,7 @@ fn marker_accepted(marker: &str, session: u32, logon: i64, user: &str) -> bool {
 
 fn read_marker() -> Option<String> {
     let (parent, child, value) = LOGON_MARKER;
-    crate::win::reg_string(HKEY_CURRENT_USER, &format!(r"{parent}\{child}"), value)
+    crate::platform::reg_string(HKEY_CURRENT_USER, &format!(r"{parent}\{child}"), value)
 }
 
 /// Sets `value` to `data` in `root\parent\child`, where `child` is a volatile
@@ -1268,7 +1284,7 @@ fn forget_rejected(user: &str) {
                 continue;
             }
             tracing::info!("Windows refused the unlock password; it was forgotten");
-            crate::win::toast::show(crate::win::toast::Toast {
+            crate::platform::toast::show(crate::platform::toast::Toast {
                 device: phone.to_string(),
                 key: "unlock-rejected".into(),
                 title: crate::i18n::tr!("Unlock", "Set up unlocking with %1 again", name),
@@ -1551,7 +1567,7 @@ mod tests {
     fn the_logon_marker_is_written_to_a_volatile_key() {
         let base = format!(r"Software\NectarlinkTest_Unlock_{}", std::process::id());
         let volatile = format!(r"{base}\Volatile");
-        let read = || crate::win::reg_string(HKEY_CURRENT_USER, &volatile, "UnlockedLogon");
+        let read = || crate::platform::reg_string(HKEY_CURRENT_USER, &volatile, "UnlockedLogon");
 
         write_volatile(HKEY_CURRENT_USER, &base, "Volatile", "UnlockedLogon", "first").unwrap();
         assert_eq!(read().as_deref(), Some("first"));
@@ -1563,8 +1579,12 @@ mod tests {
         // A normal key in its place, with a stale value, is replaced by a volatile one.
         // SAFETY: a valid wide string.
         let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(volatile.as_str())) };
-        crate::win::vcam::create_and_set(HKEY_CURRENT_USER, &volatile, &[(Some("UnlockedLogon"), "stale")])
-            .unwrap();
+        crate::platform::vcam::create_and_set(
+            HKEY_CURRENT_USER,
+            &volatile,
+            &[(Some("UnlockedLogon"), "stale")],
+        )
+        .unwrap();
         assert!(!is_volatile(&volatile));
         write_volatile(HKEY_CURRENT_USER, &base, "Volatile", "UnlockedLogon", "third").unwrap();
         assert_eq!(read().as_deref(), Some("third"));

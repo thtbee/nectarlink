@@ -18,7 +18,7 @@ use nectarlink_core::{
     deck_colors, deck_icons, deck_kinds,
 };
 
-use crate::{core_host, deck_images, links, state::Changes, win};
+use crate::{core_host, deck_images, links, platform, state::Changes};
 
 const FILE_NAME: &str = "deck.json";
 /// How often Wi-Fi and Bluetooth are looked at for a change made on the PC.
@@ -47,11 +47,11 @@ fn file_mtime(path: &Path) -> Option<SystemTime> {
 }
 
 fn sample_live_state() -> DeckState {
-    let (volume, muted) = win::audio::speaker_state().unwrap_or((50, false));
-    let mic_muted = win::audio::mic_muted();
+    let (volume, muted) = platform::audio::speaker_state().unwrap_or((50, false));
+    let mic_muted = platform::audio::mic_muted();
     let playing = MEDIA_PLAYING.load(Ordering::Relaxed);
-    let (wifi, bluetooth) = win::radios::read();
-    let mut output_devices = win::audio::output_devices();
+    let (wifi, bluetooth) = platform::radios::read();
+    let mut output_devices = platform::audio::output_devices();
     if crate::pc_audio_stream::is_enabled() {
         output_devices.push(nectarlink_core::AudioOutputDevice {
             id: "nectarlink:phone_speaker".to_owned(),
@@ -139,7 +139,7 @@ pub fn init(data_dir: &Path) {
         }
         // Windows reports audio changes as they happen; the poll only
         // picks up edits to deck.json while the Deck page is open.
-        win::audio::watch(|| core_host::spawn(refresh_live_state()));
+        platform::audio::watch(|| core_host::spawn(refresh_live_state()));
         // Wi-Fi and Bluetooth switched on the PC itself, now and then (#636):
         // only while someone can see them (the Deck page, or a phone's Deck).
         // macOS doesn't report the radios yet, so nothing to look at there.
@@ -158,7 +158,7 @@ pub fn init(data_dir: &Path) {
                     continue;
                 }
                 // At once on the first pass, then every few seconds.
-                if let Ok(now) = tokio::task::spawn_blocking(win::radios::read).await {
+                if let Ok(now) = tokio::task::spawn_blocking(platform::radios::read).await {
                     let known = lock(&DECK).as_ref().map(|rt| (rt.state.wifi, rt.state.bluetooth));
                     if known.is_some_and(|known| known != now) {
                         refresh_live_state().await;
@@ -404,10 +404,10 @@ pub fn handle_set_audio(peer: &DeviceId, volume: Option<u8>, muted: Option<bool>
         // from where an earlier run of presses was heading.
         #[cfg(windows)]
         crate::volume_keys::forget_burst();
-        win::audio::set_speaker_volume(level)?;
+        platform::audio::set_speaker_volume(level)?;
     }
     if let Some(m) = muted {
-        win::audio::set_speaker_mute(m)?;
+        platform::audio::set_speaker_mute(m)?;
     }
     core_host::spawn(async {
         refresh_live_state().await;
@@ -436,10 +436,8 @@ pub fn play_on_phone(phone: Option<DeviceId>) {
     let on = phone.is_some();
     crate::pc_audio_stream::set_target(phone);
     crate::pc_audio_stream::set_enabled(on);
-    let dir = &core_host::host().data_dir;
-    let mut s = crate::settings::Settings::load(dir);
-    s.stream_pc_audio_to_phone = on;
-    let _ = s.save(dir);
+    let _ =
+        crate::settings::Settings::update(&core_host::host().data_dir, |s| s.stream_pc_audio_to_phone = on);
     crate::settings::set_stream_pc_audio_to_phone(on);
     core_host::host().hub.changed(Changes::PREFS);
 }
@@ -453,16 +451,13 @@ pub fn allow_pc_audio_phone(phone: DeviceId) {
     }
     phones.push(id);
     crate::settings::set_pc_audio_phones(phones.clone());
-    let dir = &core_host::host().data_dir;
-    let mut s = crate::settings::Settings::load(dir);
-    s.pc_audio_phones = phones;
-    let _ = s.save(dir);
+    let _ = crate::settings::Settings::update(&core_host::host().data_dir, |s| s.pc_audio_phones = phones);
 }
 
 /// Turns this PC's Wi-Fi and/or Bluetooth on or off for a phone
 /// (`pc.radio.set`, #636), then sends phones the state it's in.
 pub fn handle_set_radio(wifi: Option<bool>, bluetooth: Option<bool>) -> Result<(), String> {
-    win::radios::set(wifi, bluetooth)?;
+    platform::radios::set(wifi, bluetooth)?;
     core_host::spawn(async {
         refresh_live_state().await;
     });
@@ -472,10 +467,10 @@ pub fn handle_set_radio(wifi: Option<bool>, bluetooth: Option<bool>) -> Result<(
 /// Makes `id`, one of this PC's real output devices, the default output, for a
 /// phone (`pc.audio.set { output }`). The phone speaker isn't a device to switch to.
 pub fn handle_set_output(id: &str) -> Result<(), String> {
-    if !win::audio::output_devices().iter().any(|d| d.id == id) {
+    if !platform::audio::output_devices().iter().any(|d| d.id == id) {
         return Err("no such output device".into());
     }
-    win::audio::set_default_output_device(id)?;
+    platform::audio::set_default_output_device(id)?;
     core_host::spawn(async {
         refresh_live_state().await;
     });
@@ -537,7 +532,7 @@ fn set_toggle(tile_id: &str, on: bool) {
 fn execute_action(action: &DeckAction) -> Result<(), String> {
     match action {
         DeckAction::MediaPlayPause => {
-            win::input::press_key("play_pause", &[]);
+            platform::input::press_key("play_pause", &[]);
             if !HAS_MEDIA_SESSION.load(Ordering::Relaxed) {
                 let prev = MEDIA_PLAYING.load(Ordering::Relaxed);
                 MEDIA_PLAYING.store(!prev, Ordering::Relaxed);
@@ -545,44 +540,44 @@ fn execute_action(action: &DeckAction) -> Result<(), String> {
             Ok(())
         }
         DeckAction::MediaNext => {
-            win::input::press_key("next_track", &[]);
+            platform::input::press_key("next_track", &[]);
             Ok(())
         }
         DeckAction::MediaPrevious => {
-            win::input::press_key("prev_track", &[]);
+            platform::input::press_key("prev_track", &[]);
             Ok(())
         }
-        DeckAction::VolumeUp => win::audio::speaker_volume_up().map(|_| ()),
-        DeckAction::VolumeDown => win::audio::speaker_volume_down().map(|_| ()),
-        DeckAction::VolumeMute => win::audio::toggle_speaker_mute().map(|_| ()),
-        DeckAction::MicMute => win::audio::toggle_mic_mute().map(|_| ()),
-        DeckAction::LockPc => win::shell::lock(),
+        DeckAction::VolumeUp => platform::audio::speaker_volume_up().map(|_| ()),
+        DeckAction::VolumeDown => platform::audio::speaker_volume_down().map(|_| ()),
+        DeckAction::VolumeMute => platform::audio::toggle_speaker_mute().map(|_| ()),
+        DeckAction::MicMute => platform::audio::toggle_mic_mute().map(|_| ()),
+        DeckAction::LockPc => platform::shell::lock(),
         DeckAction::ShowDesktop => {
-            win::input::press_key("d", &[KeyMod::Win]);
+            platform::input::press_key("d", &[KeyMod::Win]);
             Ok(())
         }
         DeckAction::SwitchWindow => {
-            win::input::press_key("tab", &[KeyMod::Alt]);
+            platform::input::press_key("tab", &[KeyMod::Alt]);
             Ok(())
         }
         DeckAction::Screenshot => {
             #[cfg(target_os = "linux")]
             {
-                let _ = win::shell::take_screenshot();
+                let _ = platform::shell::take_screenshot();
             }
             #[cfg(not(target_os = "linux"))]
             {
-                win::input::press_key("s", &[KeyMod::Win, KeyMod::Shift]);
+                platform::input::press_key("s", &[KeyMod::Win, KeyMod::Shift]);
             }
             Ok(())
         }
         DeckAction::Shortcut { key, mods } => {
-            win::input::press_key(key, mods);
+            platform::input::press_key(key, mods);
             Ok(())
         }
         DeckAction::OpenUrl { url } => links::open_here(url),
         DeckAction::TypeText { text } => {
-            win::input::type_text(text);
+            platform::input::type_text(text);
             Ok(())
         }
         DeckAction::LaunchApp { path } => {
@@ -591,17 +586,17 @@ fn execute_action(action: &DeckAction) -> Result<(), String> {
                 .strip_prefix("~/")
                 .and_then(|rest| dirs::home_dir().map(|home| home.join(rest)))
                 .unwrap_or_else(|| PathBuf::from(path.trim()));
-            win::shell::launch_app(&expanded)
+            platform::shell::launch_app(&expanded)
         }
         DeckAction::RunCommand { command } => {
             if let Some(obs_cmd) = command.trim().strip_prefix("obs:") {
                 send_obs_command(obs_cmd.trim())
             } else {
-                win::shell::run_command(command)
+                platform::shell::run_command(command)
             }
         }
-        DeckAction::RestartPc => win::shell::restart(),
-        DeckAction::ShutDownPc => win::shell::shutdown(),
+        DeckAction::RestartPc => platform::shell::restart(),
+        DeckAction::ShutDownPc => platform::shell::shutdown(),
         // Runs through its tile, which knows whether it's on (execute_tile).
         DeckAction::Toggle { .. } => Err("a toggle runs from its tile".into()),
         DeckAction::Macro { steps } => {

@@ -61,7 +61,8 @@ pub struct CrashRecord {
     /// The version code (the phone's): builds with one version name told apart.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build: Option<u64>,
-    /// How the phone's memory looked when it ran out (an `OutOfMemoryError`):
+    /// How the phone's memory looked when it ran out (an `OutOfMemoryError`),
+    /// or what the PC's process held when the system refused it a thread:
     /// sizes in MB and counts, never contents. Not part of the signature.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory: Option<String>,
@@ -90,6 +91,24 @@ struct Config {
 }
 
 static CONFIG: OnceLock<Config> = OnceLock::new();
+
+/// How the app describes its threads and memory, for a panic from the
+/// system refusing a thread ([`set_resource_probe`]).
+static RESOURCES: OnceLock<fn() -> Option<String>> = OnceLock::new();
+
+/// Sets how a panic from the system refusing a new thread notes what the
+/// process held then (threads, handles, memory: counts and sizes only), so
+/// a report tells a leak from a PC short of memory (#1222). Only the first
+/// call counts.
+pub fn set_resource_probe(probe: fn() -> Option<String>) {
+    let _ = RESOURCES.set(probe);
+}
+
+/// Whether a panic's message, as raised, says the system wouldn't start a
+/// thread: std's `thread::spawn` or tokio's blocking pool.
+fn out_of_threads(message: &str) -> bool {
+    message.starts_with("failed to spawn thread") || message.starts_with("OS can't spawn worker thread")
+}
 
 /// Marks this run as started (in `dir`, by this `version`) and returns how
 /// the one before ended, if there was one. Also where [`record`] and the
@@ -158,7 +177,10 @@ fn install_panic_hook_now() {
         let formatted = info.payload().downcast_ref::<String>().map(String::as_str);
         let thread = std::thread::current().name().map(str::to_owned);
         let version = CONFIG.get().map_or("", |c| c.version.as_str());
-        let record = panic_record(location.as_deref(), fixed, formatted, thread, version, now());
+        let mut record = panic_record(location.as_deref(), fixed, formatted, thread, version, now());
+        if out_of_threads(formatted.or(fixed).unwrap_or_default()) {
+            record.memory = RESOURCES.get().and_then(|probe| probe());
+        }
         // log-ok: the message is the record's, already cut to its fixed part.
         tracing::error!(sig = %record.sig, location = %record.location, "panic: {}", record.message);
         if let Some(config) = CONFIG.get() {
@@ -520,6 +542,16 @@ mod tests {
         assert_eq!(other.sig, r.sig);
         assert_eq!(os_error("no error here"), None);
         assert_eq!(os_error("Os { code: 12345678901234567890, kind: X }"), None, "too long to be a code");
+    }
+
+    #[test]
+    fn a_thread_the_system_refused_is_told_apart() {
+        assert!(out_of_threads(
+            r#"failed to spawn thread: Os { code: 8, kind: OutOfMemory, message: "Not enough memory resources are available to process this command." }"#
+        ));
+        assert!(out_of_threads("OS can't spawn worker thread: Not enough memory resources (os error 8)"));
+        assert!(!out_of_threads("bind failed: Access is denied. (os error 5)"));
+        assert!(!out_of_threads(""));
     }
 
     #[test]

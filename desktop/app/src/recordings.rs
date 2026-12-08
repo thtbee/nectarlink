@@ -33,12 +33,12 @@ use windows::{
 };
 
 #[cfg(windows)]
-use crate::win::h264::ensure_mf_started;
+use crate::platform::h264::ensure_mf_started;
 use crate::{
     core_host,
+    platform::toast::{self, Toast},
     settings::{RecordingFormat, Settings},
     transfers::{ACTION_OPEN, ACTION_SHOW, TOAST_GROUP},
-    win::toast::{self, Toast},
 };
 
 #[derive(Debug, Default)]

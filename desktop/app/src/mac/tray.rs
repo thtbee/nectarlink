@@ -85,8 +85,8 @@ fn write_tray_icon_png() -> Option<PathBuf> {
     for px in bgra.as_chunks_mut::<4>().0 {
         px.swap(0, 2);
     }
-    let bitmap = crate::win::image::Bitmap { width: 64, height: 64, bgra };
-    let png = crate::win::image::encode_png(&bitmap).ok()?;
+    let bitmap = crate::platform::image::Bitmap { width: 64, height: 64, bgra };
+    let png = crate::platform::image::encode_png(&bitmap).ok()?;
     let path = std::env::temp_dir().join(format!("nectarlink-tray-{}.png", std::process::id()));
     std::fs::write(&path, png).ok()?;
     Some(path)
@@ -113,8 +113,9 @@ fn write_glyph_png() -> Option<PathBuf> {
     for px in bgra.as_chunks_mut::<4>().0 {
         px.swap(0, 2);
     }
-    let bitmap = crate::win::image::Bitmap { width: GLYPH_PIXELS as u32, height: GLYPH_PIXELS as u32, bgra };
-    let png = crate::win::image::encode_png(&bitmap).ok()?;
+    let bitmap =
+        crate::platform::image::Bitmap { width: GLYPH_PIXELS as u32, height: GLYPH_PIXELS as u32, bgra };
+    let png = crate::platform::image::encode_png(&bitmap).ok()?;
     let path = std::env::temp_dir().join(format!("nectarlink-tray-glyph-{}.png", std::process::id()));
     std::fs::write(&path, png).ok()?;
     Some(path)

@@ -3,6 +3,8 @@
 //! texture for Qt's scene graph (`cpp/video_view.cpp`), avoiding per-frame
 //! CPU readback and color conversion on the decoder thread.
 
+#![allow(unsafe_code)]
+
 use std::{
     mem::ManuallyDrop,
     sync::atomic::{AtomicU64, Ordering},
@@ -589,7 +591,7 @@ fn read_texture_bgra(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::win::h264::{Decoder, video_adapters};
+    use crate::platform::h264::{Decoder, video_adapters};
     use windows::Win32::Graphics::{
         Direct3D::D3D_DRIVER_TYPE_UNKNOWN,
         Direct3D11::{D3D11_CREATE_DEVICE_VIDEO_SUPPORT, D3D11_SDK_VERSION, D3D11CreateDevice},

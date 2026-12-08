@@ -49,8 +49,6 @@ pub mod qobject {
         #[qproperty(QString, send_queue, cxx_name = "sendQueue")]
         /// Number of active (`waiting` or `sending`) items in the send queue.
         #[qproperty(i32, waiting_count, cxx_name = "waitingCount")]
-        /// Total number of items in the send queue (including `failed` and `expired`).
-        #[qproperty(i32, queue_count, cxx_name = "queueCount")]
         /// Whether any item in the send queue is `failed` or `expired`.
         #[qproperty(bool, has_failed_or_expired_queue, cxx_name = "hasFailedOrExpiredQueue")]
         type TransferList = super::TransferListRust;
@@ -162,7 +160,6 @@ pub struct TransferListRust {
     active: i32,
     send_queue: QString,
     waiting_count: i32,
-    queue_count: i32,
     has_failed_or_expired_queue: bool,
     rows: Vec<Row>,
 }
@@ -352,13 +349,11 @@ impl qobject::TransferList {
         }
         let count = self.rows.len() as i32;
         let active = self.rows.iter().filter(|r| !r.view.transfer.state.is_finished()).count() as i32;
-        let (queue_json, waiting_count, queue_count, has_failed_or_expired) =
-            transfers::send_queue_snapshot();
+        let (queue_json, waiting_count, has_failed_or_expired) = transfers::send_queue_snapshot();
         self.as_mut().set_count(count);
         self.as_mut().set_active(active);
         self.as_mut().set_send_queue(QString::from(&queue_json));
         self.as_mut().set_waiting_count(waiting_count);
-        self.as_mut().set_queue_count(queue_count);
         self.set_has_failed_or_expired_queue(has_failed_or_expired);
     }
 
@@ -483,6 +478,7 @@ mod tests {
                     recording: false,
                     markers: Vec::new(),
                     open_on_arrival: false,
+                    share_on_arrival: false,
                 },
                 rate: 0.0,
                 sampled: Instant::now(),
@@ -522,6 +518,7 @@ mod tests {
                     recording: false,
                     markers: Vec::new(),
                     open_on_arrival: false,
+                    share_on_arrival: false,
                 },
                 rate: 1000.0,
                 sampled: Instant::now(),

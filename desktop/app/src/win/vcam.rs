@@ -2,6 +2,8 @@
 //! Windows 11 Virtual Camera (`MFCreateVirtualCamera`) registration and
 //! session management for `"NectarLink Webcam"`.
 
+#![allow(unsafe_code)]
+
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -58,7 +60,7 @@ pub fn dll_path() -> Option<PathBuf> {
 /// user can write to would run that user's code as the service. Not when
 /// NectarLink was installed to a folder of its own choosing (#783).
 pub fn installed_in_program_files() -> bool {
-    dll_path().is_some_and(|dll| crate::win::unlock::protected(&dll))
+    dll_path().is_some_and(|dll| crate::platform::unlock::protected(&dll))
 }
 
 /// Checks whether the virtual camera COM media source is registered under `root\classes_prefix`
@@ -177,7 +179,7 @@ pub fn unregister_under(root: HKEY, classes_prefix: &str, frameserver_prefix: &s
 /// privileges), only from Program Files ([`installed_in_program_files`]).
 pub fn register_hklm() -> Result<(), String> {
     let dll = dll_path().ok_or_else(|| "cannot resolve nectarlink_vcam.dll path".to_owned())?;
-    if !crate::win::unlock::protected(&dll) {
+    if !crate::platform::unlock::protected(&dll) {
         return Err(format!("{} isn't in Program Files; not registering it", dll.display()));
     }
     register_under(HKEY_LOCAL_MACHINE, HKLM_CLSID_PREFIX, HKLM_FRAMESERVER_PREFIX, &dll)
@@ -197,37 +199,52 @@ pub fn run_elevated(arg: &'static str, on_done: impl FnOnce(bool) + Send + 'stat
 /// [`run_elevated`], telling `on_done` the exit code: `None` when it didn't
 /// start (the prompt was declined) or was still running after a minute.
 pub fn run_elevated_for_code(arg: &'static str, on_done: impl FnOnce(Option<u32>) + Send + 'static) {
-    std::thread::spawn(move || {
-        let Ok(exe) = std::env::current_exe() else {
-            on_done(None);
-            return;
-        };
-        let exe_h = HSTRING::from(exe.as_os_str());
-        let params_h = HSTRING::from(arg);
-        let mut info = SHELLEXECUTEINFOW {
-            cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
-            fMask: SEE_MASK_NOCLOSEPROCESS,
-            lpVerb: w!("runas"),
-            lpFile: PCWSTR(exe_h.as_ptr()),
-            lpParameters: PCWSTR(params_h.as_ptr()),
-            nShow: SW_HIDE.0,
-            ..Default::default()
-        };
-        let ok = unsafe { ShellExecuteExW(&mut info) }.is_ok();
-        if !ok || info.hProcess.is_invalid() {
-            on_done(None);
-            return;
+    fn take<T>(slot: &std::sync::Mutex<Option<T>>) -> Option<T> {
+        slot.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+    // Shared with the thread, so a thread that never starts still answers.
+    let on_done = std::sync::Arc::new(std::sync::Mutex::new(Some(on_done)));
+    let worker = on_done.clone();
+    let started = nectarlink_core::threads::spawn("run-elevated", move || {
+        let code = elevated_exit_code(arg);
+        if let Some(done) = take(&*worker) {
+            done(code);
         }
-        // SAFETY: a valid process handle from ShellExecuteExW, closed once here.
-        let code = unsafe {
-            let exited = WaitForSingleObject(info.hProcess, 60_000) == WAIT_OBJECT_0;
-            let mut code = 1u32;
-            let read = GetExitCodeProcess(info.hProcess, &mut code).is_ok();
-            let _ = CloseHandle(info.hProcess);
-            (exited && read).then_some(code)
-        };
-        on_done(code);
     });
+    if started.is_none()
+        && let Some(done) = take(&*on_done)
+    {
+        done(None);
+    }
+}
+
+/// Runs `nectarlink-desktop.exe <arg>` elevated and waits up to a minute for
+/// its exit code: `None` when it didn't start or didn't end in time.
+fn elevated_exit_code(arg: &str) -> Option<u32> {
+    let exe = std::env::current_exe().ok()?;
+    let exe_h = HSTRING::from(exe.as_os_str());
+    let params_h = HSTRING::from(arg);
+    let mut info = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOCLOSEPROCESS,
+        lpVerb: w!("runas"),
+        lpFile: PCWSTR(exe_h.as_ptr()),
+        lpParameters: PCWSTR(params_h.as_ptr()),
+        nShow: SW_HIDE.0,
+        ..Default::default()
+    };
+    let ok = unsafe { ShellExecuteExW(&mut info) }.is_ok();
+    if !ok || info.hProcess.is_invalid() {
+        return None;
+    }
+    // SAFETY: a valid process handle from ShellExecuteExW, closed once here.
+    unsafe {
+        let exited = WaitForSingleObject(info.hProcess, 60_000) == WAIT_OBJECT_0;
+        let mut code = 1u32;
+        let read = GetExitCodeProcess(info.hProcess, &mut code).is_ok();
+        let _ = CloseHandle(info.hProcess);
+        (exited && read).then_some(code)
+    }
 }
 
 /// `MFCreateVirtualCamera`, from `mfsensorgroup.dll`.
@@ -382,7 +399,7 @@ mod tests {
     fn only_a_dll_in_program_files_is_registered_for_the_camera_service() {
         // A DLL a user can write to, like one in the temporary folder, isn't protected.
         let tmp = tempfile::NamedTempFile::new().unwrap();
-        assert!(!crate::win::unlock::protected(tmp.path()));
+        assert!(!crate::platform::unlock::protected(tmp.path()));
         // The test runs from the build folder: nothing is written, the step refuses first.
         assert!(!installed_in_program_files());
         let refused = register_hklm().unwrap_err();

@@ -61,6 +61,12 @@ pub mod qobject {
     impl cxx_qt::Initialize for Mirror {}
 
     unsafe extern "RustQt" {
+        /// A notification was clicked for an app whose window (`key`) is
+        /// open: bring it to the front (#879).
+        #[qsignal]
+        #[cxx_name = "focusRequested"]
+        fn focus_requested(self: Pin<&mut Mirror>, key: QString);
+
         /// Asks a phone for its screen (a window opens).
         #[qinvokable]
         fn start(self: &Mirror, device: &QString);
@@ -68,6 +74,18 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "startApp"]
         fn start_app(self: &Mirror, device: &QString, pkg: &QString, label: &QString);
+        /// Opens one of a phone's apps in a window of its own from one of its
+        /// notifications (`notification_key`), on that notification's screen
+        /// where the phone can (#879).
+        #[qinvokable]
+        #[cxx_name = "startAppFromNotification"]
+        fn start_app_from_notification(
+            self: &Mirror,
+            device: &QString,
+            pkg: &QString,
+            label: &QString,
+            notification_key: &QString,
+        );
         /// Puts a shortcut to a phone app on the desktop (Windows) or in the
         /// app menu (Linux), #370. Says how it went.
         #[qinvokable]
@@ -295,7 +313,7 @@ impl qobject::Mirror {
                         online,
                     )
                 });
-                let power_buttons = mirror::power_matters(&window);
+                let can_stay_awake = mirror::can_stay_awake(&window);
                 let (phase, reason) = match shown.phase {
                     Phase::Asking => ("asking", String::new()),
                     Phase::Showing => ("showing", String::new()),
@@ -346,12 +364,10 @@ impl qobject::Mirror {
                     },
                     "recording": mirror::is_recording(&window),
                     "recordingStartedMs": mirror::recording_started_ms(&window),
-                    // Off where the window has no say in them (and no buttons).
-                    "stayAwake": power_buttons && mirror::stay_awake(&window.device),
-                    "screenOff": power_buttons && mirror::screen_off(&window.device),
+                    "stayAwake": can_stay_awake && mirror::stay_awake(&window.device),
+                    "screenOff": can_screen_off && mirror::screen_off(&window.device),
+                    "canStayAwake": can_stay_awake,
                     "canScreenOff": can_screen_off,
-                    // Stay awake and screen off: only where the phone's power matters to this window.
-                    "powerButtons": power_buttons,
                     "flexible": mirror::flexible(&window),
                     "dark": mirror::dark(&window),
                     "zoom": mirror::zoom(&window),
@@ -366,6 +382,9 @@ impl qobject::Mirror {
         let json = serde_json::Value::Array(windows).to_string();
         if self.windows.to_string() != json {
             self.as_mut().set_windows(QString::from(&json));
+        }
+        if let Some(window) = mirror::take_focus_request() {
+            self.as_mut().focus_requested(QString::from(&window.key()));
         }
         self.as_mut().set_muted(mirror::muted());
         let keep = serde_json::Value::from(crate::settings::keep_screen_off_phones()).to_string();
@@ -582,6 +601,24 @@ impl qobject::Mirror {
         }
     }
 
+    pub fn start_app_from_notification(
+        &self,
+        device: &QString,
+        pkg: &QString,
+        label: &QString,
+        notification_key: &QString,
+    ) {
+        let pkg = String::from(pkg);
+        if let (Some(device), true) = (super::parse_device(device), nectarlink_core::is_app_key(&pkg)) {
+            mirror::start_app_from_notification(
+                device,
+                pkg,
+                String::from(label),
+                String::from(notification_key),
+            );
+        }
+    }
+
     pub fn reopen(&self, key: &QString) {
         if let Some(window) = Window::parse(&String::from(key)) {
             mirror::reopen(window);
@@ -665,7 +702,9 @@ impl qobject::Mirror {
     }
 
     pub fn paste(&self, key: &QString) {
-        if let crate::win::clipboard::Clip::Text { text, .. } = crate::win::clipboard::read_for_paste() {
+        if let crate::platform::clipboard::Clip::Text { text, .. } =
+            crate::platform::clipboard::read_for_paste()
+        {
             // Long text goes in pieces, each a whole number of characters.
             let mut piece = String::new();
             for c in text.chars() {

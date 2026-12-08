@@ -91,6 +91,8 @@ When your phone is sitting on a stand next to your monitor and you just want to 
 2. While the **Type on phone** card is active on your PC, every keystroke you type (including letters, numbers, Unicode text, **Arrow keys**, **Backspace**, **Enter**, and `Ctrl+V` clipboard paste) goes straight into the focused text field on your phone.
 3. Your phone displays a top banner (**Typing from `<PC>`**) with a one-tap **Stop typing** button, and pressing **Escape** on your PC ends keyboard capture immediately.
 
+To send a message with Enter, turn on **Enter sends messages** in PC **Settings › Screen**. Enter then presses the app's Send button, even in apps whose own Enter makes a new line, and **Shift+Enter** or **Ctrl+Enter** makes a new line. It works the same in mirroring and app windows and with the mouse over the screen edge, and needs `Assist` on the phone. Without `Assist`, Enter stays Enter.
+
 With `Assist` running on the phone (including with **Assist only while a PC uses the phone**), NectarLink hides the phone's on-screen keyboard while you type from the PC (through **Type on phone**, screen mirroring, or the mouse over the screen edge) so more of the screen stays visible. The keyboard comes back as soon as you stop typing, close mirroring, leave the phone's screen, disconnect, or after 30 seconds without keys from the PC. Turn off **Hide the phone's keyboard while typing from your PC** in Android **Settings › Permissions › Control from your PC** if you prefer to keep it showing.
 
 #### Your PC's mouse on the phone, over the screen edge (Windows)
@@ -102,7 +104,11 @@ With the phone on a stand beside your monitor, the PC's mouse can go over the ed
 3. Push the mouse past that edge of the screen. The phone shows a pointer where it came in, and the mouse and keyboard work there: click, scroll, type, Ctrl+C, Ctrl+X, Ctrl+A, and Ctrl+V types what's on the PC's clipboard. Esc is Back, the Windows key is Home, and a mouse's back button is Back.
 4. Move the pointer back past the phone's edge facing the PC to return. **Ctrl+Alt+Esc** brings the mouse back from anywhere, and it comes back by itself if the phone disconnects.
 
-While it's on the phone, Android's pointer acceleration is off on Android 15 and newer (it's given back after), so the PC can follow the pointer. Older Android speeds the pointer up with fast moves, and Android 13 and older can't tell the PC where it is, so there the mouse comes back only once the pointer can't be anywhere but the edge facing the PC: if it doesn't come back at once, push a little more. The PC's cursor waits in the middle of the screen it left.
+While it's on the phone, Android's pointer acceleration is off on Android 16 and newer (it's given back after), and on Android 15 the phone evens it out itself, so the PC can follow the pointer. Android 14 and older speed the pointer up with fast moves, and Android 13 and older can't tell the PC where it is, so there the mouse comes back only once the pointer can't be anywhere but the edge facing the PC: if it doesn't come back at once, push a little more. The PC's cursor waits in the middle of the screen it left.
+
+While a mouse button is held, or the move comes from a pen or touch screen, the mouse stays on the PC, so dragging a window or a selection to that edge doesn't take it over.
+
+**Share files on the way over.** Drag files or folders from any window to the edge facing the phone and drop them there. They go to the phone, the mouse goes over onto it where you dropped, and once they arrive the phone opens its Share sheet, so you can pick the chat or app to send them to. They're saved in Downloads as well. If Android doesn't let the Share sheet open by itself, tap **Share** on the notification for the files. It works while the phone is connected, and not over a fullscreen app. A phone on 0.1.6 or older saves the files without opening the Share sheet.
 
 #### One mouse and keyboard for two PCs, over the screen edge
 
@@ -176,7 +182,27 @@ The **Phone controls** section on your PC's Home screen lets you check and toggl
 
 ### 5. Desk Mode (`Desk clock`) on Android
 
-When your phone is resting on a charger or desk stand, tap **Desk clock** on the Android Home screen to switch into **Desk Mode**: a calm, high-contrast landscape or portrait stand display showing the time, connection status, live PC media artwork and transport controls, and quick actions designed for OLED screens.
+Put your phone on a stand or charger and tap **Desk clock** on your PC's card on Home. It opens with the PC asleep or off too, as a bedside clock.
+
+- **At rest** it shows only the time, as big as the screen allows, the date, one line with the phone's battery and the PC, and what the PC plays. Nothing to press. The time follows your phone's 12 or 24 hour setting.
+- **Tap anywhere** to bring up one tray from the bottom: the song with its controls and the PC's volume, then **Remote**, **Deck** and **Lock PC**, then **Night**, **Customize** and **Exit**. It slips away 6 seconds after your last touch. In landscape the song and its controls are on the left and the actions on the right. With the PC asleep, the tray offers **Wake** instead of the player.
+- **Lock PC** locks only when you hold it until it fills, so a stray tap on a bedside clock can't lock your PC. A tap just says **Hold to lock**. With TalkBack, its action locks at once.
+- **Night** takes the screen as dim as it goes, dims the time and hides seconds and album art. Turn it on from the tray, or leave **Dim in the dark** on (the default) to follow the light sensor.
+- **Burn-in:** everything lit on the screen moves together a little once a minute, so no pixel shows the same thing all night.
+- **Customize** sets the background (Black, Graphite or Accent), the clock's font (Theme follows your theme: Figtree in Bloom, Instrument Serif in Graphite), **Wide** or **Stacked** digits (hours above minutes, in portrait), what to show (date, battery, PC media, seconds) and **Charging limits**.
+- On a charger the screen stays on; on battery it stays on for 10 minutes after your last touch, and not at all once the battery is at its lower limit.
+
+#### Charging limits
+
+Older phones can't stop charging at 80% by themselves, and Android doesn't let an app stop charging (that takes root or the phone maker's own tools). NectarLink reminds you instead. Turn on **Battery limit alerts** in **Settings › Background & battery** or in Desk clock's **Customize**. They're off until you do.
+
+- **Unplug alert** (70 to 95%, 80% by default): once the phone reaches it on a charger, **Unplug your phone** with **Snooze 15 min** and **Dismiss**. It comes once, not again while the phone holds there, and again only after you unplug or it drops 5% below. Snooze reminds you once more after 15 minutes if it's still plugged in.
+- **Plug in alert** (10 to 30%, 20% by default): once the phone gets down to it off the charger, **Plug in your phone**. It comes again after you charge or it climbs 10% past it.
+- **Silent at night** (on by default): no sound from 22:00 to 07:00, or while Desk clock is dimmed for the night. The alert still shows.
+- **Also alert on your PC** (on by default): the phone sends its limits, and your PCs alert at the same levels instead of their own, with a toast and a pill on the phone's card on Home.
+- With Desk clock open, the alert shows there as a pill under the time instead of a notification: **Unplug** in your theme's color, **Plug in** in amber, and 10% or less in red. Tap it to put it away.
+
+The alerts come while NectarLink runs on the phone. To turn off their sound only, use Android's notification settings for NectarLink (**Battery limits**).
 
 ### 6. Lock, Sleep, Find My Device, and Wake-on-LAN
 
@@ -224,6 +250,6 @@ How it's kept: the PC stores your password encrypted, and the key to it lives on
 
 - **Gamepad on macOS**: a Mac only lets an app add a game controller with permission Apple grants, so the Gamepad isn't there on a Mac yet. The triggers are on or off, not pressed partway, and the phone doesn't rumble when a game asks the controller to.
 
-- **The mouse over the screen edge** is on Windows only for now, and needs Elevated on the phone. On Android versions that can't turn pointer acceleration off, the phone's pointer still speeds up with fast moves, so it can take a little more push at the edge to come back.
+- **The mouse over the screen edge** is on Windows only for now, and needs Elevated on the phone. On Android 14 and older, the phone's pointer still speeds up with fast moves, so it can take a little more push at the edge to come back.
 - **Wake-on-LAN Hardware Requirements**: Waking a sleeping or powered-off PC over the network requires Wake-on-LAN to be enabled in your PC's BIOS/UEFI and in your network adapter's Windows Device Manager properties (**Power Management › Allow this device to wake the computer**). Most desktop Ethernet adapters support waking from both sleep (`S3`) and shutdown (`S5`), whereas many laptop Wi-Fi cards only support waking from low-power standby (`S0ix`) or sleep, not full shutdown.
 - **Wi-Fi and Bluetooth Toggles on Android 10+**: Starting in Android 10, regular apps cannot toggle Wi-Fi or Bluetooth directly. Those two toggles on PC Home require the `Elevated` power level on your phone.

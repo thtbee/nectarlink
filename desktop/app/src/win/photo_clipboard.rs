@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
+#![allow(unsafe_code)]
+
 use super::{CF_DIBV5, CF_HDROP, build_dropfiles_payload, format, global_block};
 use std::path::PathBuf;
 use windows::{

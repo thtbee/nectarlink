@@ -277,7 +277,7 @@ impl qobject::Photos {
         #[cfg(windows)]
         photos::publish_clipboard();
         if let Some(files) = photos::take_share_ready()
-            && let Err(reason) = crate::win::share::show(&files)
+            && let Err(reason) = crate::platform::share::show(&files)
         {
             tracing::warn!(reason, "can't open the share sheet");
             photos::show_share_failed();

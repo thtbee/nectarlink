@@ -258,11 +258,53 @@ void register_qml_app_engine(QQmlApplicationEngine &engine)
 
 #include <QtCore/QDateTime>
 #include <QtCore/QFile>
+#include <QtCore/QHash>
 #include <QtCore/QTextStream>
+#include <QtCore/QTimer>
+#include <QtGui/QScreen>
+#ifdef NECTARLINK_QML_DEBUG
+#include <QtQml/qqmldebug.h>
+#endif
 
+#include "frame_stats.h"
+
+#include <chrono>
 #include <cstdio>
+#include <mutex>
+#include <utility>
+#include <vector>
 
 namespace {
+// QSG_RENDER_TIMING, QSG_INFO or NECTARLINK_QT_DEBUG: Qt's debug messages about
+// rendering (qt.scenegraph.*) and windows (qt.qpa.*) are kept, so frame
+// timings can be read. Every other debug message is dropped, as before.
+// Set once in prepare_qt*, before any other thread starts.
+bool &keepQtDebug()
+{
+    static bool keep = false;
+    return keep;
+}
+
+bool envSwitchOn(const char *name)
+{
+    return qEnvironmentVariableIsSet(name) && qgetenv(name) != "0";
+}
+
+void readQtDebugSwitch()
+{
+    // Qt turns its categories for these on whenever QSG_RENDER_TIMING or
+    // QSG_INFO is set, whatever the value; QT_LOGGING_RULES picks others.
+    keepQtDebug() = qEnvironmentVariableIsSet("QSG_RENDER_TIMING") || qEnvironmentVariableIsSet("QSG_INFO")
+        || envSwitchOn("NECTARLINK_QT_DEBUG");
+}
+
+bool isKeptDebug(QtMsgType type, const QMessageLogContext &ctx)
+{
+    if (type != QtDebugMsg || !keepQtDebug() || !ctx.category)
+        return false;
+    return qstrncmp(ctx.category, "qt.scenegraph.", 14) == 0 || qstrncmp(ctx.category, "qt.qpa.", 7) == 0;
+}
+
 std::atomic<int> &qmlProblems()
 {
     static std::atomic<int> count { 0 };
@@ -283,11 +325,16 @@ bool isQmlProblem(QtMsgType type, const QMessageLogContext &ctx, const QString &
 // are counted.
 void uiCheckMessageHandler(QtMsgType type, const QMessageLogContext &ctx, const QString &msg)
 {
-    if (type == QtDebugMsg)
+    if (type == QtDebugMsg && !isKeptDebug(type, ctx))
         return;
     if (isQmlProblem(type, ctx, msg))
         qmlProblems().fetch_add(1);
-    std::fprintf(stderr, "[%d] %s (%s:%d)\n", int(type), qUtf8Printable(msg), ctx.file ? ctx.file : "", ctx.line);
+    if (type == QtDebugMsg) {
+        std::fprintf(stderr, "[%d] %s: %s\n", int(type), ctx.category, qUtf8Printable(msg));
+    } else {
+        std::fprintf(stderr, "[%d] %s (%s:%d)\n", int(type), qUtf8Printable(msg), ctx.file ? ctx.file : "",
+                     ctx.line);
+    }
     std::fflush(stderr);
 }
 
@@ -301,18 +348,354 @@ QString &qmlLogDir()
 
 void qtLogMessageHandler(QtMsgType type, const QMessageLogContext &ctx, const QString &msg)
 {
-    if (type == QtDebugMsg)
+    if (type == QtDebugMsg && !isKeptDebug(type, ctx))
         return;
     const QString &dirPath = qmlLogDir();
     if (dirPath.isEmpty())
         return;
-    QDir().mkpath(dirPath);
-    QFile file(dirPath + QStringLiteral("/qml.log"));
-    if (file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
-        QTextStream ts(&file);
-        ts << QDateTime::currentDateTimeUtc().toString(Qt::ISODate) << " [" << type << "] "
-           << msg << " (" << (ctx.file ? ctx.file : "") << ":" << ctx.line << ")\n";
+    QString line = QDateTime::currentDateTimeUtc().toString(Qt::ISODate) + QStringLiteral(" [")
+        + QString::number(int(type)) + QStringLiteral("] ");
+    if (type == QtDebugMsg)
+        line += QLatin1String(ctx.category) + QStringLiteral(": ") + msg + QLatin1Char('\n');
+    else
+        line += msg + QStringLiteral(" (") + QLatin1String(ctx.file ? ctx.file : "") + QLatin1Char(':')
+            + QString::number(ctx.line) + QStringLiteral(")\n");
+    const QString path = dirPath + QStringLiteral("/qml.log");
+    if (keepQtDebug()) {
+        // Frame timings come every frame, from the render thread too: keep
+        // the file open rather than open it hundreds of times a second,
+        // which would show in the very timings being measured.
+        static std::mutex lock;
+        static QFile *held = nullptr; // open until the process ends
+        const std::lock_guard<std::mutex> guard(lock);
+        if (!held) {
+            QDir().mkpath(dirPath);
+            held = new QFile(path);
+            if (!held->open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
+                delete held;
+                held = nullptr;
+                return;
+            }
+        }
+        held->write(line.toUtf8());
+        held->flush();
+        return;
     }
+    QDir().mkpath(dirPath);
+    QFile file(path);
+    if (file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text))
+        file.write(line.toUtf8());
+}
+
+// NECTARLINK_FRAME_LOG=1: how evenly each window gets new frames, written to
+// `<logs>/frames.log` (stderr under --ui-check) every few seconds and at
+// exit. Off, none of this is created. Times are from a monotonic clock:
+// the intervals between a window's presented frames (frameSwapped) and
+// between its animation steps on the GUI thread (afterAnimating). A gap
+// longer than the idle limit (250 ms, NECTARLINK_FRAME_LOG_IDLE_MS) is the
+// window having nothing to draw, so it's counted as a pause, not a frame.
+using FrameClock = std::chrono::steady_clock;
+constexpr int kFrameLogPeriodMs = 5000;
+
+qint64 frameClockNs()
+{
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(FrameClock::now().time_since_epoch()).count();
+}
+
+void writeFrameLog(const QString &text)
+{
+    const QString &dirPath = qmlLogDir();
+    if (dirPath.isEmpty()) {
+        std::fprintf(stderr, "%s", qUtf8Printable(text));
+        std::fflush(stderr);
+        return;
+    }
+    QDir().mkpath(dirPath);
+    QFile file(dirPath + QStringLiteral("/frames.log"));
+    if (file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text))
+        file.write(text.toUtf8());
+}
+
+// One stream of timestamps: a window's frames, or its animation steps.
+struct FrameSeries {
+    qint64 lastNs = 0;
+    nl::frames::Ring ring;
+    std::size_t pauses = 0;
+
+    void mark(qint64 ns, double idleMs)
+    {
+        if (lastNs > 0) {
+            const double ms = double(ns - lastNs) / 1e6;
+            if (ms > idleMs)
+                ++pauses;
+            else
+                ring.push(float(ms));
+        }
+        lastNs = ns;
+    }
+};
+
+// The same stream over the whole run, for the line written at exit.
+struct FrameTotals {
+    explicit FrameTotals(double idleMs)
+        : histogram(idleMs)
+    {
+    }
+    nl::frames::Histogram histogram;
+    std::size_t longFrames = 0;
+    std::size_t pauses = 0;
+    std::size_t dropped = 0;
+};
+
+QString frameNumber(double ms)
+{
+    return QString::number(ms, 'f', 1);
+}
+
+QString frameStats(std::size_t n, double p50, double p95, double p99, double longest, std::size_t longFrames,
+                   std::size_t pauses, std::size_t dropped)
+{
+    QString s = QStringLiteral("n=%1 p50=%2 p95=%3 p99=%4 max=%5 long=%6 pauses=%7")
+                    .arg(n)
+                    .arg(frameNumber(p50), frameNumber(p95), frameNumber(p99), frameNumber(longest))
+                    .arg(longFrames)
+                    .arg(pauses);
+    if (dropped > 0)
+        s += QStringLiteral(" dropped=%1").arg(dropped);
+    return s;
+}
+
+class WindowFrameLog final : public QObject
+{
+public:
+    WindowFrameLog(QQuickWindow *window, QString name, double idleMs)
+        : QObject(window)
+        , window_(window)
+        , name_(std::move(name))
+        , idleMs_(idleMs)
+        , frameTotals_(idleMs)
+        , tickTotals_(idleMs)
+    {
+        updateRefresh();
+        // Direct: with the threaded render loop, frameSwapped comes on the
+        // render thread, and a queued stamp would be late.
+        connect(window, &QQuickWindow::frameSwapped, this, [this] { mark(frames_); }, Qt::DirectConnection);
+        connect(window, &QQuickWindow::afterAnimating, this, [this] { mark(ticks_); }, Qt::DirectConnection);
+    }
+
+    ~WindowFrameLog() override { writeFinal(); }
+
+    QQuickWindow *window() const { return window_; }
+
+    // Hidden, the window draws nothing: the time until it shows again isn't a frame.
+    void restart()
+    {
+        const std::lock_guard<std::mutex> guard(lock_);
+        frames_.lastNs = 0;
+        ticks_.lastNs = 0;
+    }
+
+    // The lines since the last write, empty when the window drew nothing.
+    QString takePeriod(const QString &time)
+    {
+        if (finished_)
+            return {};
+        updateRefresh();
+        std::size_t framePauses = 0, tickPauses = 0, frameDropped = 0, tickDropped = 0;
+        {
+            const std::lock_guard<std::mutex> guard(lock_);
+            frameDropped = frames_.ring.drain(frameSamples_);
+            tickDropped = ticks_.ring.drain(tickSamples_);
+            framePauses = std::exchange(frames_.pauses, 0);
+            tickPauses = std::exchange(ticks_.pauses, 0);
+        }
+        if (frameSamples_.empty() && tickSamples_.empty() && framePauses == 0 && tickPauses == 0)
+            return {};
+        const QString frames = addPeriod(frameSamples_, framePauses, frameDropped, frameTotals_);
+        const QString ticks = addPeriod(tickSamples_, tickPauses, tickDropped, tickTotals_);
+        return QStringLiteral("%1 %2 %3Hz frames %4 | ticks %5\n")
+            .arg(time, name_, QString::number(refreshHz_, 'f', 0), frames, ticks);
+    }
+
+    // The last period and the whole run, once.
+    QString finish(const QString &time)
+    {
+        QString out = takePeriod(time);
+        if (finished_)
+            return out;
+        finished_ = true;
+        if (frameTotals_.histogram.count() == 0 && tickTotals_.histogram.count() == 0)
+            return out;
+        out += QStringLiteral("%1 %2 %3Hz session frames %4 | ticks %5\n")
+                   .arg(time, name_, QString::number(refreshHz_, 'f', 0), totals(frameTotals_), totals(tickTotals_));
+        return out;
+    }
+
+private:
+    void mark(FrameSeries &series)
+    {
+        const qint64 now = frameClockNs();
+        const std::lock_guard<std::mutex> guard(lock_);
+        series.mark(now, idleMs_);
+    }
+
+    void writeFinal()
+    {
+        const QString text = finish(QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+        if (!text.isEmpty())
+            writeFrameLog(text);
+    }
+
+    void updateRefresh()
+    {
+        if (window_ && window_->screen() && window_->screen()->refreshRate() >= 1.0)
+            refreshHz_ = window_->screen()->refreshRate();
+    }
+
+    QString addPeriod(std::vector<float> &samples, std::size_t pauses, std::size_t dropped, FrameTotals &totals)
+    {
+        const nl::frames::Summary s = nl::frames::summarize(samples, refreshHz_);
+        for (float ms : samples)
+            totals.histogram.add(ms);
+        totals.longFrames += s.longFrames;
+        totals.pauses += pauses;
+        totals.dropped += dropped;
+        return frameStats(s.frames, s.p50, s.p95, s.p99, s.longest, s.longFrames, pauses, dropped);
+    }
+
+    static QString totals(const FrameTotals &t)
+    {
+        const nl::frames::Histogram &h = t.histogram;
+        return frameStats(std::size_t(h.count()), h.percentile(0.50), h.percentile(0.95), h.percentile(0.99),
+                          h.longest(), t.longFrames, t.pauses, t.dropped);
+    }
+
+    QPointer<QQuickWindow> window_;
+    const QString name_;
+    const double idleMs_;
+    double refreshHz_ = 60.0;
+    bool finished_ = false;
+    std::mutex lock_;
+    FrameSeries frames_;
+    FrameSeries ticks_;
+    // GUI thread only.
+    FrameTotals frameTotals_;
+    FrameTotals tickTotals_;
+    std::vector<float> frameSamples_;
+    std::vector<float> tickSamples_;
+};
+
+// Finds every Qt Quick window as it first shows and gives it a WindowFrameLog.
+class FrameLogger final : public QObject
+{
+public:
+    explicit FrameLogger(QCoreApplication *app)
+        : QObject(app)
+    {
+        bool ok = false;
+        const int idle = qEnvironmentVariableIntValue("NECTARLINK_FRAME_LOG_IDLE_MS", &ok);
+        idleMs_ = ok ? std::clamp(idle, 50, 2000) : 250;
+        timer_.setInterval(kFrameLogPeriodMs);
+        connect(&timer_, &QTimer::timeout, this, &FrameLogger::writeAll);
+        connect(app, &QCoreApplication::aboutToQuit, this, &FrameLogger::finishAll);
+        app->installEventFilter(this);
+        const QByteArray loop = qgetenv("QSG_RENDER_LOOP");
+        writeFrameLog(QStringLiteral("# %1 frame log: Qt %2, render loop %3, long = over 1.5 refresh "
+                                     "intervals, pause = over %4 ms (ms, every %5 s)\n")
+                          .arg(QDateTime::currentDateTimeUtc().toString(Qt::ISODate),
+                               QString::fromLatin1(qVersion()),
+                               loop.isEmpty() ? QStringLiteral("default") : QString::fromLatin1(loop))
+                          .arg(int(idleMs_))
+                          .arg(kFrameLogPeriodMs / 1000));
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        const QEvent::Type type = event->type();
+        if (type == QEvent::Show || type == QEvent::Hide) {
+            if (auto *window = qobject_cast<QQuickWindow *>(watched)) {
+                if (type == QEvent::Show)
+                    attach(window);
+                else if (WindowFrameLog *log = find(window))
+                    log->restart();
+            }
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    WindowFrameLog *find(QQuickWindow *window)
+    {
+        logs_.removeIf([](const QPointer<WindowFrameLog> &log) { return log.isNull(); });
+        for (const QPointer<WindowFrameLog> &log : std::as_const(logs_)) {
+            if (log->window() == window)
+                return log;
+        }
+        return nullptr;
+    }
+
+    void attach(QQuickWindow *window)
+    {
+        if (WindowFrameLog *log = find(window)) {
+            log->restart();
+            return;
+        }
+        // The QML type ("MainWindow"), not the title, which can name a phone.
+        QString name = QString::fromLatin1(window->metaObject()->className());
+        if (const qsizetype cut = name.indexOf(QLatin1String("_QML")); cut > 0)
+            name.truncate(cut);
+        const int seen = ++seen_[name];
+        if (seen > 1)
+            name += QStringLiteral("#%1").arg(seen);
+        logs_.append(new WindowFrameLog(window, name, idleMs_));
+        if (!timer_.isActive())
+            timer_.start();
+    }
+
+    void writeAll()
+    {
+        const QString time = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+        QString text;
+        for (const QPointer<WindowFrameLog> &log : std::as_const(logs_)) {
+            if (log)
+                text += log->takePeriod(time);
+        }
+        if (!text.isEmpty())
+            writeFrameLog(text);
+    }
+
+    void finishAll()
+    {
+        timer_.stop();
+        const QString time = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+        QString text;
+        for (const QPointer<WindowFrameLog> &log : std::as_const(logs_)) {
+            if (log)
+                text += log->finish(time);
+        }
+        if (!text.isEmpty())
+            writeFrameLog(text);
+    }
+
+    double idleMs_ = 250.0;
+    QTimer timer_;
+    QList<QPointer<WindowFrameLog>> logs_;
+    QHash<QString, int> seen_;
+};
+
+// Runs from the QApplication constructor (qAddPreRoutine): Qt's documented
+// place for a tool that filters the application's events.
+void startFrameLogger()
+{
+    if (QCoreApplication *app = QCoreApplication::instance())
+        new FrameLogger(app);
+}
+
+void startFrameLoggerIfAsked()
+{
+    if (envSwitchOn("NECTARLINK_FRAME_LOG"))
+        qAddPreRoutine(startFrameLogger);
 }
 } // namespace
 
@@ -324,8 +707,10 @@ void register_qt_main_thread()
 void prepare_qt(rust::Str log_dir)
 {
     qmlLogDir() = QString::fromUtf8(log_dir.data(), static_cast<qsizetype>(log_dir.size()));
+    readQtDebugSwitch();
     qInstallMessageHandler(qtLogMessageHandler);
     prepare_qt_without_log();
+    startFrameLoggerIfAsked();
 }
 
 void set_ui_scale(int32_t percent)
@@ -342,8 +727,10 @@ void set_text_render_type(bool native)
 
 void prepare_qt_for_ui_check()
 {
+    readQtDebugSwitch();
     qInstallMessageHandler(uiCheckMessageHandler);
     prepare_qt_without_log();
+    startFrameLoggerIfAsked();
 }
 
 int32_t qml_problem_count()
@@ -355,14 +742,21 @@ void prepare_qt_without_log()
 {
     // Windows get an alpha channel so the Mica backdrop can show through, and
     // D3D swap chains are presented with DirectComposition, without which
-    // transparent pixels render white (see spikes/s1-qt-rust, lesson 7).
+    // transparent pixels render white (lesson 7 of the Qt + Rust spike:
+    // `git show 34985f5bc:spikes/s1-qt-rust/README.md`).
     QQuickWindow::setDefaultAlphaBuffer(true);
     qputenv("QT_QPA_DISABLE_REDIRECTION_SURFACE", "1");
-    qputenv("QSG_RENDER_LOOP", "basic");
+    // One thread renders every window, which keeps the tray's memory low.
+    // A value set by the user wins, so another loop can be measured
+    // without a build (docs/technical/measuring-smoothness.md).
+    if (!qEnvironmentVariableIsSet("QSG_RENDER_LOOP"))
+        qputenv("QSG_RENDER_LOOP", "basic");
     // With the basic loop, a frame after a resize often waited out the D3D
     // swap chain's latency object (1 s), so dragging a window's edge stalled
     // (a quarter of resize steps took ~1 s; none over 15 ms without it).
-    qputenv("QT_D3D_MAX_FRAME_LATENCY", "0");
+    // A value set by the user wins, as above.
+    if (!qEnvironmentVariableIsSet("QT_D3D_MAX_FRAME_LATENCY"))
+        qputenv("QT_D3D_MAX_FRAME_LATENCY", "0");
     // Before Qt 6.12.2, Qt's DXGI vblank threads could stop sending a window
     // update requests: closing a window after a screen lock left the others
     // frozen on their last frame (QTBUG-152049), and so did moving to another
@@ -375,6 +769,11 @@ void prepare_qt_without_log()
     // memory (8 MB by default). 512 KB per stack (1 MB total) is plenty for
     // UI bindings and saves 7 MB of private commit in the tray.
     qputenv("QV4_JS_MAX_STACK_SIZE", "524288");
+#ifdef NECTARLINK_QML_DEBUG
+    // A profiling build only (CXXFLAGS=-DNECTARLINK_QML_DEBUG): lets the QML
+    // profiler attach with -qmljsdebugger. Never in a release build.
+    QQmlDebuggingEnabler::enableDebugging(true);
+#endif
 }
 
 void add_app_icon_image(int32_t size, rust::Slice<const uint8_t> rgba)
@@ -492,7 +891,6 @@ void trim_memory_caches()
     QPixmapCache::clear();
     if (QQmlEngine *engine = qmlEngineRef().data()) {
         engine->collectGarbage();
-        engine->trimComponentCache();
         engine->collectGarbage();
     }
 #ifdef _WIN32
@@ -724,6 +1122,9 @@ bool install_translator(rust::Str dir, rust::Str language)
     } else {
         delete app;
     }
+
+    // Apply the selected language's direction after replacing Qt's translators.
+    QGuiApplication::setLayoutDirection(locale.textDirection());
 
     // Windows already open show the new language at once.
     for (const QPointer<QQmlEngine> &engine : allEngines()) {

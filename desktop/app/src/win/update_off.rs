@@ -18,6 +18,8 @@
 //! aren't written to it, and the task installs nothing (updates then ask for
 //! an administrator, as they do without the task).
 
+#![allow(unsafe_code)]
+
 use windows::{
     Win32::{
         Foundation::{ERROR_SUCCESS, HANDLE, HLOCAL, LocalFree},
@@ -469,7 +471,7 @@ mod tests {
     }
 
     fn me() -> String {
-        crate::win::unlock::current_user_sid().expect("an account")
+        crate::platform::unlock::current_user_sid().expect("an account")
     }
 
     /// A key under HKCU for one test, deleted afterwards.

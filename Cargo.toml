@@ -18,7 +18,7 @@ members = [
 ]
 # Patched crates, used through [patch.crates-io] below; the Qt spike builds on
 # its own (its qt_full features would otherwise unify into the app's cxx-qt-lib).
-exclude = ["third_party", "spikes"]
+exclude = ["third_party"]
 
 [workspace.package]
 version = "0.1.6"

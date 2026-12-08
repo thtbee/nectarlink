@@ -209,7 +209,7 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, uplink: bool) 
     if !allowed(shared, &session.peer) {
         return Err(Error::Denied);
     }
-    let (mut send, recv) = session.conn.open_bi().await.map_err(crate::error::net)?;
+    let (mut send, recv) = session.open_bi().await?;
     let op = if uplink { calls::OP_UPLINK } else { calls::OP_DOWNLINK };
     write_stream_header(&mut send, op).await?;
     Ok(MirrorStream::spawn_stream(send, recv, true, false, None, None))
@@ -294,7 +294,7 @@ pub(crate) async fn open_test(shared: &Arc<Shared>, session: &Session) -> Result
     if shared.call_audio_test_signal(&session.peer).is_none() {
         return Err(Error::NotFound);
     }
-    let (mut send, recv) = session.conn.open_bi().await.map_err(crate::error::net)?;
+    let (mut send, recv) = session.open_bi().await?;
     write_stream_header(&mut send, calls::OP_TEST_UPLINK).await?;
     Ok(MirrorStream::spawn_stream(send, recv, true, false, None, None))
 }
@@ -323,7 +323,7 @@ pub(crate) async fn receive_test_uplink(
         return refuse(send, recv);
     };
     let Some(session) = shared.session(&peer) else { return refuse(send, recv) };
-    let Ok((mut echo, echo_recv)) = session.conn.open_bi().await else { return refuse(send, recv) };
+    let Ok((mut echo, echo_recv)) = session.open_bi().await else { return refuse(send, recv) };
     let opened = async {
         write_stream_header(&mut echo, calls::OP_TEST_DOWNLINK).await?;
         write_packet(&mut echo, PacketKind::Config, 0, &config.to_cbor()).await

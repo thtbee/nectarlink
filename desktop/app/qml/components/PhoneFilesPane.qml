@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtQuick.Dialogs
+import QtQuick.Window
 import app.nectarlink
 
 // The phone's files: the Files view of the Photos page (#761, #734). Places
@@ -1631,8 +1632,16 @@ Item {
                 }
                 Item {
                     id: sweep
+                    objectName: "filesJobSweep"
+                    // Not while the pane, or its window (hidden to the tray), is out of sight.
+                    readonly property bool windowShown: Window.window !== null
+                        && Window.window.visible
+                        && Window.window.visibility !== Window.Hidden
+                        && Window.window.visibility !== Window.Minimized
+                    readonly property bool moving: pane.busy && jobBar.progress < 0 && !Theme.reduceMotion
+                        && track.visible && windowShown
                     NumberAnimation on x {
-                        running: pane.busy && jobBar.progress < 0 && !Theme.reduceMotion
+                        running: sweep.moving
                         loops: Animation.Infinite
                         from: 0
                         to: track.width * 0.75

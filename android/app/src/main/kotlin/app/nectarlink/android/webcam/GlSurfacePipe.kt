@@ -86,10 +86,6 @@ internal class GlSurfacePipe(
         this.displayRotationDegrees = ((displayRotationDegrees % 360) + 360) % 360
     }
 
-    fun setRotation(degrees: Int) {
-        setTransform(degrees, 0)
-    }
-
     fun updateTransform(rotationDeg: Int, mirror: Boolean) {
         sensorRotationDegrees = ((rotationDeg % 360) + 360) % 360
         mirrorHorizontally = mirror

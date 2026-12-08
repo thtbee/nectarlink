@@ -120,6 +120,8 @@ pub struct Transfer {
     /// True when the sender handed off a single document that should open with
     /// the default app once it arrives (`docs/protocol/files.md`).
     pub open_on_arrival: bool,
+    /// Whether the recipient was asked to show its share chooser.
+    pub share_on_arrival: bool,
 }
 
 /// Never prints file names (protocol v0 §11).
@@ -136,6 +138,7 @@ impl std::fmt::Debug for Transfer {
             .field("recording", &self.recording)
             .field("markers", &self.markers.len())
             .field("open_on_arrival", &self.open_on_arrival)
+            .field("share_on_arrival", &self.share_on_arrival)
             .finish()
     }
 }
@@ -460,7 +463,7 @@ fn transfer_timeline_detail(entries: &[FileEntry], recording: bool, markers: &[R
 /// Starts sending files; progress and the outcome arrive as
 /// [`NodeEvent::Transfer`]. Returns the transfer's ID.
 pub(crate) async fn send(shared: &Arc<Shared>, peer: DeviceId, files: Vec<OutgoingFile>) -> Result<String> {
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), false).await
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Save).await
 }
 
 /// Starts sending a handed-off document that should open with the default app
@@ -470,10 +473,24 @@ pub(crate) async fn send_handoff(
     peer: DeviceId,
     files: Vec<OutgoingFile>,
 ) -> Result<String> {
-    let open_on_arrival = files.len() == 1
+    let arrival = if files.len() == 1
         && files[0].folder.is_none()
-        && crate::handoff::is_safe_handoff_document(&files[0].name);
-    enqueue_outgoing(shared, peer, files, false, Vec::new(), open_on_arrival).await
+        && crate::handoff::is_safe_handoff_document(&files[0].name)
+    {
+        Arrival::Open
+    } else {
+        Arrival::Save
+    };
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), arrival).await
+}
+
+/// Starts sending files for the receiving device's share chooser.
+pub(crate) async fn send_share(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    files: Vec<OutgoingFile>,
+) -> Result<String> {
+    enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Share).await
 }
 
 /// Starts sending photos requested via `photos.get`.
@@ -495,7 +512,7 @@ pub(crate) async fn send_recording(
 ) -> Result<String> {
     file.folder = None;
     let clean_markers = sanitize_markers(markers);
-    enqueue_outgoing(shared, peer, vec![file], true, clean_markers, false).await
+    enqueue_outgoing(shared, peer, vec![file], true, clean_markers, Arrival::Save).await
 }
 
 fn sanitize_markers(markers: Vec<RecordingMarker>) -> Vec<RecordingMarker> {
@@ -609,19 +626,26 @@ fn prepare_outgoing(
     Ok((specs, entries))
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Arrival {
+    Save,
+    Open,
+    Share,
+}
+
 async fn enqueue_outgoing(
     shared: &Arc<Shared>,
     peer: DeviceId,
     files: Vec<OutgoingFile>,
     recording: bool,
     markers: Vec<RecordingMarker>,
-    open_on_arrival: bool,
+    arrival: Arrival,
 ) -> Result<String> {
     if files.is_empty() || files.len() > files::MAX_FILES || (recording && files.len() != 1) {
         return Err(Error::Protocol("send between 1 and 5000 files".into()));
     }
     if !shared.store.is_paired(&peer)? {
-        if !recording && shared.localsend.has_peer(&peer) {
+        if !recording && arrival != Arrival::Share && shared.localsend.has_peer(&peer) {
             return crate::localsend::send_files(shared, peer, files).await;
         }
         return Err(Error::NotPaired);
@@ -651,12 +675,13 @@ async fn enqueue_outgoing(
         }
     };
 
-    let open_on_arrival = open_on_arrival
+    let open_on_arrival = arrival == Arrival::Open
         && !recording
         && entries.len() == 1
         && entries[0].folder.is_none()
         && crate::handoff::is_safe_handoff_document(&entries[0].name);
 
+    let share_on_arrival = arrival == Arrival::Share;
     let offer = Envelope::new(
         files::OFFER,
         &FilesOffer {
@@ -665,6 +690,7 @@ async fn enqueue_outgoing(
             recording,
             markers: markers.clone(),
             open_on_arrival,
+            share_on_arrival,
         },
     )
     .map_err(|e| {
@@ -688,9 +714,9 @@ async fn enqueue_outgoing(
             .iter()
             .find_map(|s| s.folder.as_deref().map(|f| f.split('/').next().unwrap_or(f).to_owned()))
             .unwrap_or_else(|| "Folder".into());
-        crate::QueuePayload::Folder { root_name, files: specs }
+        crate::QueuePayload::Folder { root_name, files: specs, share_on_arrival }
     } else {
-        crate::QueuePayload::Files { files: specs }
+        crate::QueuePayload::Files { files: specs, share_on_arrival }
     };
 
     if let Err(e) = shared.store.enqueue_send_item(&id, &peer, &payload, None, crate::now_unix_ms()) {
@@ -713,6 +739,7 @@ async fn enqueue_outgoing(
         recording,
         markers,
         open_on_arrival,
+        share_on_arrival,
     };
     shared.emit(NodeEvent::QueueChanged);
     shared.emit(NodeEvent::Transfer(transfer));
@@ -737,14 +764,16 @@ pub(crate) async fn deliver_queued_files(
     payload: &crate::QueuePayload,
 ) {
     let (specs, recording, markers, open_on_arrival) = match payload {
-        crate::QueuePayload::Files { files } => (files.clone(), false, Vec::new(), false),
-        crate::QueuePayload::Folder { files, .. } => (files.clone(), false, Vec::new(), false),
+        crate::QueuePayload::Files { files, .. } | crate::QueuePayload::Folder { files, .. } => {
+            (files.clone(), false, Vec::new(), false)
+        }
         crate::QueuePayload::HandoffDocument { file, .. } => (vec![file.clone()], false, Vec::new(), true),
         crate::QueuePayload::Recording { file, markers } => {
             (vec![file.clone()], true, markers.clone(), false)
         }
         _ => return,
     };
+    let share_on_arrival = payload.share_on_arrival();
 
     let peer = item.peer;
     let prelim_entries: Vec<FileEntry> = specs
@@ -769,6 +798,7 @@ pub(crate) async fn deliver_queued_files(
         recording,
         markers: markers.clone(),
         open_on_arrival,
+        share_on_arrival,
     };
 
     let (cancel, mut pause_rx) = shared.ensure_transfer_control(&item.id, peer, Direction::Outgoing);
@@ -1126,6 +1156,7 @@ async fn send_inner(
             recording,
             markers: markers.clone(),
             open_on_arrival,
+            share_on_arrival: false,
         },
     )
     .map_err(|e| Error::Protocol(e.to_string()))?;
@@ -1144,6 +1175,7 @@ async fn send_inner(
         recording,
         markers,
         open_on_arrival,
+        share_on_arrival: false,
     };
     let id = transfer.id.clone();
     let tl_detail = if open_on_arrival {
@@ -1254,7 +1286,12 @@ async fn send_until_done(
         let session_changed = sessions.notified();
         tokio::pin!(session_changed);
         session_changed.as_mut().enable();
-        let Some(session) = reporter.shared.session(&peer) else {
+        // A Bluetooth link carries no streams: files wait for a network path
+        // as they do for a device that's offline (#1220). Moving off Bluetooth
+        // starts no new session, so that's looked at again now and then.
+        let session = reporter.shared.session(&peer);
+        let on_bluetooth = session.as_ref().is_some_and(|s| s.on_bluetooth());
+        let Some(session) = session.filter(|_| !on_bluetooth) else {
             if Instant::now() >= give_up_at {
                 return TransferState::Failed(TransferFailure::Unreachable);
             }
@@ -1266,6 +1303,7 @@ async fn send_until_done(
                 _ = shutdown.cancelled() => return TransferState::Failed(TransferFailure::Interrupted),
                 Ok(()) = pause_rx.changed() => continue,
                 () = &mut session_changed => continue,
+                () = tokio::time::sleep(crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY), if on_bluetooth => continue,
                 () = tokio::time::sleep_until(give_up_at.into()) => continue,
             }
         };
@@ -1319,7 +1357,7 @@ async fn attempt(
     cancel: &CancellationToken,
     pause_rx: &mut tokio::sync::watch::Receiver<bool>,
 ) -> Attempt {
-    let Ok((mut send, mut recv)) = session.conn.open_bi().await else { return Attempt::Retry };
+    let Ok((mut send, mut recv)) = session.open_bi().await else { return Attempt::Retry };
     let header = StreamHeader { svc: files::SERVICE.into(), op: files::OP_SEND.into(), v: files::VERSION };
     let offer = FilesOffer {
         id: reporter.transfer.id.clone(),
@@ -1327,6 +1365,7 @@ async fn attempt(
         recording: reporter.transfer.recording,
         markers: reporter.transfer.markers.clone(),
         open_on_arrival: reporter.transfer.open_on_arrival,
+        share_on_arrival: reporter.transfer.share_on_arrival,
     };
     let (Ok(header), Ok(offer)) =
         (Envelope::new(types::STREAM, &header), Envelope::new(files::OFFER, &offer))
@@ -1953,6 +1992,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         recording: offer.recording,
         markers: offer.markers.clone(),
         open_on_arrival,
+        share_on_arrival: offer.share_on_arrival && !offer.recording && !offer.open_on_arrival,
     };
     let mut reporter = Reporter::new(shared.clone(), transfer);
     reporter.set(TransferState::Running);

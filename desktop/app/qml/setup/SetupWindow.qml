@@ -9,6 +9,9 @@ import app.nectarlink
 // paper, or on charcoal), following the system's light or dark mode.
 NativeWindow {
     id: window
+    // Right-to-left languages (Arabic) mirror the whole window.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
 
     readonly property bool dark: Setup.dark
     readonly property bool removing: Setup.mode === "remove"

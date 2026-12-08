@@ -449,6 +449,7 @@ class CoreStateTest {
             recording = false,
             markers = emptyList(),
             openOnArrival = false,
+            shareOnArrival = false,
         )
 
         state = state.reduce(Event.Transfer(liveTransfer))

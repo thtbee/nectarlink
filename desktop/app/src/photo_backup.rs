@@ -11,6 +11,12 @@
 //! or transfer rows) and one item at a time, so a lost connection costs at
 //! most one file, and a transfer that resumes after a restart is still
 //! filed: what each download is for is saved with the backup's state.
+//!
+//! An item that can't be saved (the phone can't send it, or its file can't be
+//! put in the folder) waits before it's tried again, longer after each try,
+//! while the backup carries on with the others. The waits are saved too, so a
+//! restart doesn't start them over. After a few tries the user is told once,
+//! without naming the file.
 
 use crate::i18n::tr;
 use std::{
@@ -20,11 +26,20 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{DeviceId, Error, LinkState, NodeEvent, PhotoItem, Transfer, TransferState};
+use nectarlink_core::{
+    ConnectionPath, DeviceId, Error, LinkState, NodeEvent, PhotoItem, Transfer, TransferState,
+};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
 
-use crate::{core_host, state::Changes};
+use crate::{
+    core_host,
+    platform::toast::{self, Toast},
+    state::Changes,
+};
+
+/// The toast "device" for the backup's notice; its key is the phone's ID.
+pub const TOAST_GROUP: &str = "photo_backup";
 
 /// Items asked for per page while looking for new ones (the protocol's cap).
 const PAGE: u32 = 200;
@@ -46,6 +61,12 @@ const KEEP_RECENT: Duration = Duration::from_secs(120);
 /// A download with no progress for this long (or, after a restart, none
 /// since) is given up, and the next pass asks for the item again.
 const GIVE_UP_AFTER: Duration = Duration::from_secs(30 * 60);
+/// An item that couldn't be saved waits this long before it's tried again,
+/// twice as long after each further failure, up to [`RETRY_LONGEST`].
+const RETRY_FIRST: Duration = Duration::from_secs(60);
+const RETRY_LONGEST: Duration = Duration::from_secs(6 * 60 * 60);
+/// After this many failures in a row for one item, the user is told.
+const TELL_AFTER: u32 = 3;
 
 /// One phone's backup settings and progress, saved in
 /// `<data dir>/photo-backup/<device>.json`.
@@ -62,6 +83,20 @@ pub struct DeviceBackup {
     pub pending: HashMap<String, Pending>,
     /// When the whole library was last looked through (Unix ms).
     pub full_scan_ms: i64,
+    /// Items that couldn't be saved lately, by the phone's ID.
+    pub retries: HashMap<String, Retry>,
+}
+
+/// An item that couldn't be saved, and when to try it again.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Retry {
+    /// Failures in a row.
+    pub failures: u32,
+    /// Not tried again before this (Unix ms).
+    pub next_ms: i64,
+    /// The user was told the backup couldn't save some items.
+    pub told: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -118,6 +153,8 @@ struct State {
     wanted: HashSet<DeviceId>,
     /// Downloads that finished but couldn't be filed, and why.
     failures: HashMap<String, Failure>,
+    /// Phones whose user was told, this run, that some items couldn't be saved.
+    told: HashSet<DeviceId>,
 }
 
 /// Why a finished download wasn't filed.
@@ -127,8 +164,16 @@ enum Failure {
     Transfer,
     /// No room on the folder's drive.
     Space,
-    /// The folder can't be written, or the file came out wrong.
+    /// The folder can't be written.
     Write,
+}
+
+impl Failure {
+    /// Whether the item waits before it's tried again: not for a full drive,
+    /// which is no fault of the item's and is shown until it's fixed.
+    fn counts_against_item(self) -> bool {
+        !matches!(self, Failure::Space)
+    }
 }
 
 static STATE: OnceLock<Mutex<State>> = OnceLock::new();
@@ -302,9 +347,17 @@ fn save_to(dir: &Path, device: DeviceId, backup: &DeviceBackup) -> std::io::Resu
 
 pub fn on_event(event: &NodeEvent) {
     match event {
-        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }
-        | NodeEvent::PhotoAdded { device, .. }
-        | NodeEvent::PhotosChanged { device } => {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } => {
+            let resumes = {
+                let s = state();
+                s.devices.get(device).is_some_and(|b| b.enabled)
+                    && resumes_on(core_host::link_is_news(device), *path, s.activity.get(device))
+            };
+            if resumes {
+                back_up_now(*device);
+            }
+        }
+        NodeEvent::PhotoAdded { device, .. } | NodeEvent::PhotosChanged { device } => {
             if state().devices.get(device).is_some_and(|b| b.enabled) {
                 back_up_now(*device);
             }
@@ -312,6 +365,16 @@ pub fn on_event(event: &NodeEvent) {
         NodeEvent::Transfer(t) => on_transfer(t),
         _ => {}
     }
+}
+
+/// Whether a phone's link coming up or moving starts a pass: a new connection
+/// does; another path on the same one only when the backup was held back
+/// ("Sync on Wi-Fi only" while away, or a download cut short) and the phone
+/// is now near, on Wi-Fi or a cable. A link that flips between Wi-Fi and the
+/// relay doesn't look through the library each time.
+fn resumes_on(news: bool, path: ConnectionPath, activity: Option<&Activity>) -> bool {
+    let near = !matches!(path, ConnectionPath::Relay | ConnectionPath::Bluetooth);
+    news || (near && matches!(activity, Some(Activity::WaitingForWifi | Activity::Waiting)))
 }
 
 /// Whether this transfer is (or may be) one of the backup's own downloads,
@@ -358,7 +421,7 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
         .name("photo-backup-file".into())
         .spawn(move || {
             let filed = file_download(device, &transfer, &outcome);
-            let snapshot = {
+            let (snapshot, tell) = {
                 let mut s = state();
                 s.filing.remove(&transfer);
                 s.seen.remove(&transfer);
@@ -366,17 +429,80 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
                     s.failures.insert(transfer.clone(), *failure);
                 }
                 let backup = s.devices.entry(device).or_default();
-                let pending = backup.pending.remove(&transfer);
-                if let (Some(item), Ok(size)) = (pending, &filed) {
-                    backup.done.insert(item.id, *size);
+                let mut tell = false;
+                match (backup.pending.remove(&transfer), &filed) {
+                    (Some(item), Ok(size)) => {
+                        backup.retries.remove(&item.id);
+                        backup.done.insert(item.id, *size);
+                    }
+                    (Some(item), Err(failure)) if failure.counts_against_item() => {
+                        tell = record_failure(backup, &item.id, now_ms());
+                    }
+                    _ => {}
                 }
-                backup.clone()
+                let snapshot = backup.clone();
+                // Once per phone while the app runs, however many items it is.
+                let tell = tell && s.told.insert(device);
+                (snapshot, tell)
             };
             save(device, &snapshot);
             changed();
-            wake().notify_one();
+            if tell {
+                tell_some_not_saved(device);
+            }
+            // Only a saved item wakes the backup. One that failed waits its
+            // turn rather than being asked for again straight away, which
+            // went on for as long as it kept failing.
+            if filed.is_ok() {
+                wake().notify_one();
+            }
         })
         .ok();
+}
+
+/// How long an item waits after its `failures`th failure in a row.
+fn retry_wait(failures: u32) -> Duration {
+    let doublings = failures.saturating_sub(1).min(16);
+    RETRY_FIRST.saturating_mul(1 << doublings).min(RETRY_LONGEST)
+}
+
+/// Notes that `id` couldn't be saved, and when to try it again. Whether the
+/// user should be told now: after a few failures, once for each item.
+fn record_failure(backup: &mut DeviceBackup, id: &str, now_ms: i64) -> bool {
+    let retry = backup.retries.entry(id.to_owned()).or_default();
+    retry.failures = retry.failures.saturating_add(1);
+    let wait = i64::try_from(retry_wait(retry.failures).as_millis()).unwrap_or(i64::MAX);
+    retry.next_ms = now_ms.saturating_add(wait);
+    let tell = retry.failures >= TELL_AFTER && !retry.told;
+    retry.told |= tell;
+    tell
+}
+
+/// Whether `id` is still waiting to be tried again. A wait that ends further
+/// off than the longest one (the clock was set back since) is over.
+fn waiting_to_retry(retries: &HashMap<String, Retry>, id: &str, now_ms: i64) -> bool {
+    let longest = RETRY_LONGEST.as_millis() as i64;
+    retries.get(id).is_some_and(|r| now_ms < r.next_ms && r.next_ms - now_ms <= longest)
+}
+
+/// Tells the user, calmly and without naming a file, that some items
+/// couldn't be saved. The phone still has them.
+fn tell_some_not_saved(device: DeviceId) {
+    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
+    toast::show(Toast {
+        device: TOAST_GROUP.into(),
+        key: device.to_string(),
+        title: tr!("PhotoBackup", "Photo backup couldn't save some items"),
+        body: tr!("PhotoBackup", "They're still on %1. The backup tries them again later.", name),
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: true,
+        progress: None,
+        call: false,
+    });
 }
 
 /// Moves a finished download into the folder; its size on success. A
@@ -431,17 +557,22 @@ fn civil_from_days(days: i64) -> (i32, u32, u32) {
 
 /// How far this PC's time zone is from UTC at `at_ms` (daylight saving included).
 fn local_offset_ms(at_ms: i64) -> i64 {
-    crate::win::local_offset_ms(at_ms)
+    crate::platform::local_offset_ms(at_ms)
 }
 
 /// Moves `staged` into `folder\<year>\<month>`, under the item's name. A file
 /// already there with the same bytes is this item (backed up before the
 /// backup's list was lost); any other one keeps its name and the new file
 /// gets a numbered one. Returns the file's size.
+///
+/// The size in the phone's list can be out of date (a photo edited or
+/// re-encoded before its media index caught up), so a file of another size is
+/// kept: it only gets here from a finished transfer, which brought every byte
+/// the phone offered and checked them against the phone's digest.
 fn place(staged: &Path, folder: &Path, item: &Pending) -> std::io::Result<u64> {
     let size = std::fs::metadata(staged)?.len();
     if item.size > 0 && size != item.size {
-        return Err(std::io::Error::other(format!("got {size} bytes, expected {}", item.size)));
+        tracing::debug!(size, listed = item.size, "photo backup got another size than the phone listed");
     }
     let (year, month) = year_month(item.date);
     let dir = folder.join(format!("{year:04}")).join(format!("{month:02}"));
@@ -486,21 +617,28 @@ fn same_bytes(a: &Path, b: &Path) -> bool {
 /// Whether the drive holding `dir` has room for `size` more bytes and a margin
 /// (yes when it can't tell).
 fn has_room(dir: &Path, size: u64) -> bool {
-    crate::win::free_space(dir).is_none_or(|free| free >= size.saturating_add(SPACE_MARGIN))
+    crate::platform::free_space(dir).is_none_or(|free| free >= size.saturating_add(SPACE_MARGIN))
 }
 
 // ---- Looking for new items ----
 
 /// What one page of the library adds: the items to back up (newest first)
-/// and whether everything on it was backed up already.
-fn new_on_page(page: &[PhotoItem], done: &HashMap<String, u64>, videos: bool) -> (Vec<PhotoItem>, bool) {
+/// and whether everything on it was backed up already. Items in `later`
+/// (under way, or waiting to be tried again) are left for now and count as
+/// known: one that keeps failing mustn't make every pass read the whole library.
+fn new_on_page(
+    page: &[PhotoItem],
+    done: &HashMap<String, u64>,
+    later: &HashSet<String>,
+    videos: bool,
+) -> (Vec<PhotoItem>, bool) {
     let mut all_known = true;
     let mut new = Vec::new();
     for item in page {
         if item.duration.is_some() && !videos {
             continue;
         }
-        if done.contains_key(&item.id) {
+        if done.contains_key(&item.id) || later.contains(&item.id) {
             continue;
         }
         all_known = false;
@@ -566,17 +704,19 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
     }
     set_activity(device, Activity::Looking);
     give_up_stalled(device);
-    let (done, videos, full_scan_ms) = {
+    let now = now_ms();
+    let (done, videos, full_scan_ms, later) = {
         let s = state();
         let Some(b) = s.devices.get(&device) else { return };
-        (b.done.clone(), b.videos, b.full_scan_ms)
+        let later: HashSet<String> = b
+            .pending
+            .values()
+            .map(|p| p.id.clone())
+            .chain(b.retries.keys().filter(|id| waiting_to_retry(&b.retries, id, now)).cloned())
+            .collect();
+        (b.done.clone(), b.videos, b.full_scan_ms, later)
     };
-    let pending_ids: HashSet<String> = state()
-        .devices
-        .get(&device)
-        .map(|b| b.pending.values().map(|p| p.id.clone()).collect())
-        .unwrap_or_default();
-    let early = may_stop_early(full_scan_ms, now_ms());
+    let early = may_stop_early(full_scan_ms, now);
     let mut todo = Vec::new();
     let mut before: Option<(i64, String)> = None;
     let mut complete = false;
@@ -585,8 +725,8 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
             Ok(page) => page,
             Err(e) => return stopped(device, &e),
         };
-        let (new, all_known) = new_on_page(&page, &done, videos);
-        todo.extend(new.into_iter().filter(|i| !pending_ids.contains(&i.id)));
+        let (new, all_known) = new_on_page(&page, &done, &later, videos);
+        todo.extend(new);
         let Some(last) = page.last() else {
             complete = true;
             break;
@@ -616,9 +756,14 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
         }
         set_activity(device, Activity::Copying { left: total - copied });
         match copy_one(node, device, item).await {
-            Ok(()) => {}
+            Ok(Outcome::Saved) => {}
+            // It waits to be tried again; the others go on.
+            Ok(Outcome::NotSaved) => continue,
             // Deleted on the phone since the list came.
-            Err(Error::NotFound) => continue,
+            Err(Error::NotFound) => {
+                forget_retry(device, &item.id);
+                continue;
+            }
             Err(problem) => return stopped(device, &problem),
         }
         if (copied + 1) % SAVE_EVERY == 0 {
@@ -631,8 +776,33 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
     set_activity(device, Activity::Idle);
 }
 
+/// How one item went, when nothing stopped the backup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Outcome {
+    Saved,
+    /// The phone couldn't send it: it waits to be tried again.
+    NotSaved,
+}
+
+/// An item gone from the phone needs no more tries.
+fn forget_retry(device: DeviceId, id: &str) {
+    let snapshot = {
+        let mut s = state();
+        let Some(backup) = s.devices.get_mut(&device) else { return };
+        if backup.retries.remove(id).is_none() {
+            return;
+        }
+        backup.clone()
+    };
+    save(device, &snapshot);
+}
+
 /// Asks for one item and waits until it's filed, or stops making progress.
-async fn copy_one(node: &nectarlink_core::Node, device: DeviceId, item: &PhotoItem) -> Result<(), Error> {
+async fn copy_one(
+    node: &nectarlink_core::Node,
+    device: DeviceId,
+    item: &PhotoItem,
+) -> Result<Outcome, Error> {
     let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_default();
     let folder =
         state().devices.get(&device).map(|b| folder_of(b, &name)).unwrap_or_else(|| default_folder(&name));
@@ -669,8 +839,8 @@ async fn copy_one(node: &nectarlink_core::Node, device: DeviceId, item: &PhotoIt
         };
         if !pending {
             return match state().failures.remove(&transfer) {
-                None => Ok(()),
-                Some(Failure::Transfer) => Err(Error::Offline),
+                None => Ok(Outcome::Saved),
+                Some(Failure::Transfer) => Ok(Outcome::NotSaved),
                 Some(Failure::Space) => Err(Error::Io(std::io::Error::from(std::io::ErrorKind::StorageFull))),
                 Some(Failure::Write) => Err(Error::Io(std::io::Error::other("write"))),
             };
@@ -779,14 +949,84 @@ mod tests {
         let page = [item("a", 3, false), item("b", 2, true), item("c", 1, false)];
         let mut done = HashMap::new();
         done.insert("a".to_owned(), 10);
-        let (new, all_known) = new_on_page(&page, &done, false);
+        let none = HashSet::new();
+        let (new, all_known) = new_on_page(&page, &done, &none, false);
         assert_eq!(new.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["c"]);
         assert!(!all_known);
-        let (new, _) = new_on_page(&page, &done, true);
+        let (new, _) = new_on_page(&page, &done, &none, true);
         assert_eq!(new.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["b", "c"]);
+        let later: HashSet<String> = ["c".to_owned()].into();
+        let (new, all_known) = new_on_page(&page, &done, &later, false);
+        assert!(new.is_empty(), "an item under way or waiting to be tried again is left");
+        assert!(all_known, "and doesn't keep a pass reading on through the library");
         done.insert("c".into(), 10);
-        let (new, all_known) = new_on_page(&page, &done, false);
+        let (new, all_known) = new_on_page(&page, &done, &none, false);
         assert!(new.is_empty() && all_known, "a skipped video doesn't count as new");
+    }
+
+    #[test]
+    fn an_item_that_fails_waits_longer_each_time_up_to_six_hours() {
+        assert_eq!(retry_wait(1), Duration::from_secs(60));
+        assert_eq!(retry_wait(2), Duration::from_secs(120));
+        assert_eq!(retry_wait(3), Duration::from_secs(240));
+        assert!(retry_wait(9) < RETRY_LONGEST, "still doubling at 4 h 16 min");
+        assert_eq!(retry_wait(10), RETRY_LONGEST, "capped");
+        assert_eq!(retry_wait(u32::MAX), RETRY_LONGEST);
+
+        let mut backup = DeviceBackup::default();
+        let now = 1_000_000_000;
+        assert!(!record_failure(&mut backup, "media:1", now), "one failure isn't worth a word");
+        assert!(waiting_to_retry(&backup.retries, "media:1", now + 59_000));
+        assert!(!waiting_to_retry(&backup.retries, "media:1", now + 60_000), "its minute is up");
+        assert!(!waiting_to_retry(&backup.retries, "media:2", now), "another item never failed");
+        assert!(!record_failure(&mut backup, "media:1", now));
+        assert!(record_failure(&mut backup, "media:1", now), "the third failure tells the user");
+        assert!(!record_failure(&mut backup, "media:1", now), "only once for the item");
+        assert_eq!(backup.retries["media:1"].failures, 4);
+        assert_eq!(backup.retries["media:1"].next_ms, now + 480_000);
+
+        // The clock set back by a day: the wait isn't a day longer.
+        assert!(!waiting_to_retry(&backup.retries, "media:1", now - 24 * 3_600_000));
+    }
+
+    #[test]
+    fn only_a_new_connection_or_a_held_back_backup_coming_near_starts_a_pass() {
+        let waiting = Some(&Activity::WaitingForWifi);
+        let idle = Some(&Activity::Idle);
+        assert!(resumes_on(true, ConnectionPath::Relay, idle), "a new connection");
+        assert!(!resumes_on(false, ConnectionPath::Lan, idle), "another path, nothing held back");
+        assert!(!resumes_on(false, ConnectionPath::Relay, waiting), "still away");
+        assert!(!resumes_on(false, ConnectionPath::Bluetooth, waiting), "Bluetooth carries no photos");
+        assert!(resumes_on(false, ConnectionPath::Lan, waiting), "back on Wi-Fi");
+        assert!(resumes_on(false, ConnectionPath::Usb, Some(&Activity::Waiting)), "a cut-short download");
+        assert!(!resumes_on(false, ConnectionPath::Lan, None));
+    }
+
+    #[test]
+    fn a_full_drive_is_no_fault_of_the_item() {
+        assert!(Failure::Transfer.counts_against_item());
+        assert!(Failure::Write.counts_against_item());
+        assert!(!Failure::Space.counts_against_item());
+    }
+
+    #[test]
+    fn waits_survive_a_restart_and_older_saved_state_still_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        let device = DeviceId([9; 32]);
+        let mut backup = DeviceBackup { enabled: true, ..Default::default() };
+        record_failure(&mut backup, "media:5", 42);
+        save_to(dir.path(), device, &backup).unwrap();
+        assert_eq!(load_from(dir.path()).get(&device), Some(&backup));
+
+        // Saved by a version from before the waits: none waiting.
+        std::fs::write(
+            dir.path().join(format!("{device}.json")),
+            br#"{"enabled":true,"done":{"media:1":3}}"#,
+        )
+        .unwrap();
+        let loaded = load_from(dir.path()).remove(&device).unwrap();
+        assert!(loaded.enabled && loaded.retries.is_empty());
+        assert_eq!(loaded.done.get("media:1"), Some(&3));
     }
 
     #[test]
@@ -851,12 +1091,14 @@ mod tests {
         place(&staged, &folder, &other).unwrap();
         assert_eq!(std::fs::read(folder.join("2024").join("03").join("IMG_1 (2).jpg")).unwrap(), b"second");
 
-        // A download of the wrong size is refused and left where it was.
-        let short = Pending { id: "3".into(), name: "IMG_3.jpg".into(), size: 100, date };
-        let partial = staging.join("IMG_3.jpg");
-        std::fs::write(&partial, b"cut").unwrap();
-        assert!(place(&partial, &folder, &short).is_err());
-        assert!(partial.exists());
+        // The phone's list gave another size (edited since it was indexed):
+        // what the finished transfer brought is kept, at its own size.
+        let stale = Pending { id: "3".into(), name: "IMG_3.jpg".into(), size: 100, date };
+        let edited = staging.join("IMG_3.jpg");
+        std::fs::write(&edited, b"edited").unwrap();
+        assert_eq!(place(&edited, &folder, &stale).unwrap(), 6);
+        assert_eq!(std::fs::read(folder.join("2024").join("03").join("IMG_3.jpg")).unwrap(), b"edited");
+        assert!(!edited.exists());
     }
 
     #[test]

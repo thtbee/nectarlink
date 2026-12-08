@@ -114,7 +114,13 @@ void wakeViews(const QString &stream)
 // frame and each step of the drag only scales one small texture.
 QImage frost(const QImage &picture)
 {
-    QImage img = picture.scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+    // A quick cut to twice the size first: a smooth scale straight from a
+    // full phone screen reads every pixel, and the blur below hides the
+    // difference.
+    const QImage source = picture.width() > 192 || picture.height() > 192
+        ? picture.scaled(192, 192, Qt::KeepAspectRatio, Qt::FastTransformation)
+        : picture;
+    QImage img = source.scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation)
                      .convertToFormat(QImage::Format_RGB32);
     QImage tmp(img.size(), img.format());
     const int w = img.width(), h = img.height();
@@ -679,6 +685,9 @@ void clearTaskbarProperties(QWindow *win)
 void VideoView::itemChange(ItemChange change, const ItemChangeData &value)
 {
     QQuickItem::itemChange(change, value);
+    // Hidden, a frosted view skipped its frames (frameArrived): the newest now.
+    if (change == ItemVisibleHasChanged && value.boolValue && m_frosted)
+        update();
     if (change == ItemSceneChange) {
         if (m_keyWindow)
             m_keyWindow->removeEventFilter(this);
@@ -812,6 +821,11 @@ void VideoView::frameArrived()
     }
     ++m_frames;
     emit framesChanged();
+    // A frosted view that isn't showing (the mirror's frost between resizes)
+    // draws nothing: no readback and blur for every frame. It takes the
+    // newest picture when it shows (setFrozen, itemChange).
+    if (m_frosted && !m_frozen && !isVisible())
+        return;
     if (!m_frozen || !m_holding.load(std::memory_order_relaxed)) {
         update();
 #ifdef _WIN32

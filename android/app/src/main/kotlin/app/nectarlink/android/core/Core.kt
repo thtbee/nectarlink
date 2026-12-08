@@ -17,6 +17,7 @@ import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.android.files.OutgoingFiles
 import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.TransferNotifications
+import app.nectarlink.android.files.TransferPower
 import app.nectarlink.android.R
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.notifications.PcNotificationPoster
@@ -330,10 +331,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private fun pushBatteryAndSignal() {
         val base = lastBattery ?: return
         val sig = lastSignal
+        // The phone's own charging limits, so its PCs alert at the same levels (#1219).
+        val limits = app.nectarlink.android.notifications.BatteryLimits.current(context)
         val merged = base.copy(
             cellBars = sig.cellBars,
             cellType = sig.cellType,
             wifiBars = sig.wifiBars,
+            unplugAt = limits.unplugAtForPc?.toUByte(),
+            plugInAt = limits.plugInAtForPc?.toUByte(),
         )
         if (merged != lastReportedBattery) {
             lastReportedBattery = merged
@@ -343,6 +348,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     private val battery = BatteryMonitor(this.context) { battery ->
         lastBattery = battery
+        app.nectarlink.android.notifications.PhoneBatteryAlerts.onBattery(context, battery)
         pushBatteryAndSignal()
     }
     private val signal = SignalMonitor(this.context) { snapshot ->
@@ -747,6 +753,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // Allow first Compose frame to draw before registering BroadcastReceivers and ContentObservers on Main.
                 delay(48L)
                 battery.start()
+                // New charging limits: the PCs hear them, and what's posted is checked again (#1219).
+                launch {
+                    app.nectarlink.android.notifications.BatteryLimits.flow(context).collect {
+                        pushBatteryAndSignal()
+                        app.nectarlink.android.notifications.PhoneBatteryAlerts.onLimits(context)
+                    }
+                }
                 accent.start()
                 network.start()
                 if (NotificationListener.hasAccess(context)) phoneMedia.start()
@@ -847,6 +860,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 lastReportedBattery = null
                 pairingMulticast?.runCatching { if (isHeld) release() }
                 localsendMulticast?.runCatching { if (isHeld) release() }
+                TransferPower.releaseAll(context)
                 wakeTimers.values.forEach { it.cancel() }
                 wakeTimers.clear()
 
@@ -1179,6 +1193,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         app.nectarlink.android.notifications.TaskNotifications.cancelRunning(context, event.id)
                     }
                     pcSpeakerPlayer.stopForPc(event.id)
+                    // A call heard on that PC is back on the phone now, not after QUIC gives up.
+                    CallAudioService.linkLost(event.id)
                     if (_pcMirrorConfig.value?.pcId == event.id) {
                         _pcMirrorConfig.value = null
                     }
@@ -1263,11 +1279,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 scope.launch(discoveryPace) { if (pairingScreenOpen) acceptPairing(true) }
             }
             is Event.ClipboardReceived -> scope.launch(Dispatchers.IO) { onClipboardReceived(event.id) }
-            is Event.ClipboardHistoryChanged -> scope.launch(Dispatchers.IO) {
-                refreshClipboardHistory()
-                refreshTimeline()
-            }
-            is Event.TimelineChanged -> scope.launch(Dispatchers.IO) { refreshTimeline() }
+            is Event.ClipboardHistoryChanged -> clipboardHistoryReload.request()
+            is Event.TimelineChanged -> timelineReload.request()
             // Also on the timeline (TimelineChanged follows); a notification unless its chat is open.
             is Event.ChatReceived -> app.nectarlink.android.chat.ChatNotifications.show(
                 context,
@@ -1330,6 +1343,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private fun onTransfer(transfer: Transfer) {
         val pc = _state.value.nameOf(transfer.deviceId).orEmpty()
         val pcOnline = _state.value.device(transfer.deviceId)?.online == true
+        TransferPower.update(context, transfer, _state.value.device(transfer.deviceId)?.link)
         recordings.onTransferEvent(transfer, pcOnline)
         TransferNotifications.update(context, transfer, pc)
         val done = transfer.status as? TransferStatus.Done ?: return
@@ -1339,7 +1353,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         // Out of the app's cache, into Downloads, then tell the user.
         scope.launch(Dispatchers.IO) {
-            val published = done.saved.flatMap { ReceivedFiles.publish(context, java.io.File(it)) }
+            if (transfer.shareOnArrival) pruneOldTempCaches()
+            val published = done.saved.flatMap {
+                ReceivedFiles.publish(context, java.io.File(it), forSharing = transfer.shareOnArrival)
+            }
             if (published.isNotEmpty()) {
                 if (published.size == 1 && transfer.files <= 1u && !transfer.recording) {
                     val first = published.first()
@@ -2587,6 +2604,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         return if (sentTo.isNotEmpty()) context.getString(R.string.clip_sent_to, sentTo.joinToString()) else failure.orEmpty()
     }
 
+    /** Reloads for a burst of clips, one at a time (#1217). */
+    private val clipboardHistoryReload = Coalesced(scope, Dispatchers.IO) {
+        refreshClipboardHistory()
+        refreshTimeline()
+    }
+    private val timelineReload = Coalesced(scope, Dispatchers.IO) { refreshTimeline() }
+
     private fun refreshClipboardHistory() {
         val currentNode = node ?: return
         val enabled = runCatching { currentNode.clipboardHistoryEnabled() }.getOrDefault(true)
@@ -2814,6 +2838,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     private fun pruneOldTempCaches() {
         val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+        ReceivedFiles.pruneShareCache(context, cutoff)
         listOf("continuity_camera", "clipboard").forEach { dirName ->
             java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
                 if (file.isFile && file.lastModified() in 1 until cutoff) {
@@ -2871,8 +2896,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun clearReceivedFileHistory() {
         scope.launch(Dispatchers.IO) {
             startJob?.join()
-            java.io.File(context.cacheDir, "received").listFiles()?.forEach { file ->
-                runCatching { file.deleteRecursively() }
+            listOf("received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
+                java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
+                    runCatching { file.deleteRecursively() }
+                }
             }
             _state.update { s -> s.copy(transfers = s.transfers.filterNot { it.isFinished() }) }
             runCatching { node?.clearReceivedFileHistory() }.onFailure {
@@ -2890,7 +2917,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val failed = runCatching { node?.clearAllLocalData() }
                 .onFailure { Log.w(TAG, "couldn't clear local data", it) }
                 .isFailure
-            listOf("mms", "continuity_camera", "clipboard", "received").forEach { dirName ->
+            listOf("mms", "continuity_camera", "clipboard", "received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
                 java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
                     runCatching { file.deleteRecursively() }
                 }
@@ -3062,11 +3089,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY) &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                     context.packageManager.hasSystemFeature(PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS)) {
-                if (Elevated.supportsAppProfiles) {
-                    listOf("mirror.virtual_display", "mirror.app_profiles")
-                } else {
-                    listOf("mirror.virtual_display")
-                }
+                listOf("mirror.virtual_display") +
+                    (if (Elevated.supportsAppProfiles) listOf("mirror.app_profiles") else emptyList()) +
+                    // A clicked notification's own screen in its app's window (#879): from
+                    // Android 12, which says whether its intent starts an activity.
+                    (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf("mirror.notification_link") else emptyList())
             } else {
                 emptyList()
             }) +

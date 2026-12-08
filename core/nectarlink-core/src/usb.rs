@@ -86,6 +86,7 @@ const _: () = assert!(RELAY_BATCH_BYTES >= FRAME_ROOM);
 /// user can grant DUMP to an app: nothing that decides pairing relies on it.
 const PHONE_PACKAGE: &str = "app.nectarlink";
 const WAKE_ACTION: &str = "app.nectarlink.action.USB_WAKE";
+const WAKE_FOREGROUND_EXTRA: &str = "app.nectarlink.extra.FOREGROUND_START";
 const WAKE_RECEIVER: &str = "app.nectarlink.android.service.UsbWakeReceiver";
 const WAKE_SERVICE: &str = "app.nectarlink.android.service.ConnectionService";
 /// How often, at most, a phone nobody answers on is woken.
@@ -114,7 +115,9 @@ impl Wake {
                 format!("am broadcast -n {PHONE_PACKAGE}/{WAKE_RECEIVER} -a {WAKE_ACTION} -f 32")
             }
             Wake::Service => {
-                format!("am start-foreground-service -n {PHONE_PACKAGE}/{WAKE_SERVICE} -a {WAKE_ACTION}")
+                format!(
+                    "am start-foreground-service -n {PHONE_PACKAGE}/{WAKE_SERVICE} -a {WAKE_ACTION} --ez {WAKE_FOREGROUND_EXTRA} true"
+                )
             }
         }
     }
@@ -702,7 +705,7 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
             if started_adb.is_none_or(|at| at.elapsed() >= ADB_START_EVERY) {
                 started_adb = Some(Instant::now());
                 let poke_thread = Arc::clone(&poke);
-                std::thread::spawn(move || {
+                crate::threads::spawn("adb-start", move || {
                     if nectarlink_adb::start_server(adb_addr) && nectarlink_adb::server_answers(adb_addr) {
                         poke_thread.notify_one();
                     }
@@ -1494,6 +1497,7 @@ mod tests {
                 .starts_with("am broadcast -n app.nectarlink/app.nectarlink.android.service.UsbWakeReceiver")
         );
         assert!(Wake::Service.command().starts_with("am start-foreground-service -n app.nectarlink/"));
+        assert!(Wake::Service.command().contains("--ez app.nectarlink.extra.FOREGROUND_START true"));
         // Nothing but letters, digits and the punctuation a shell reads as one word.
         for command in [process, Wake::Service.command()] {
             assert!(command.chars().all(|c| c.is_ascii_alphanumeric() || " ._/=-:".contains(c)), "{command}");

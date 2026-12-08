@@ -9,6 +9,9 @@ import app.nectarlink
 // stream; closing it stops the camera only if this window started it.
 Window {
     id: win
+    // Right-to-left languages (Arabic) mirror the whole window.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
 
     readonly property bool running: Webcam.phase === "streaming" || Webcam.phase === "asking"
     readonly property bool streaming: Webcam.phase === "streaming"
@@ -310,11 +313,12 @@ Window {
             || switchBtn.activeFocus || turnBtn.activeFocus || pinBtn.activeFocus
             || minimizeBtn.activeFocus || closeBtn.activeFocus
 
-        // The phone's name, top left.
+        // The phone's name, opposite the controls.
         Rectangle {
-            x: 10
+            anchors.left: parent.left
+            anchors.leftMargin: 10
             y: 10
-            width: Math.min(nameText.implicitWidth + 24, Math.max(0, toolbar.x - 20))
+            width: Math.min(nameText.implicitWidth + 24, Math.max(0, parent.width - toolbar.width - 30))
             height: 30
             radius: 15
             color: Qt.rgba(0, 0, 0, 0.68)
@@ -334,10 +338,11 @@ Window {
             }
         }
 
-        // Controls, top right.
+        // Controls at the trailing edge.
         Rectangle {
             id: toolbar
-            x: Math.max(2, parent.width - width - 10)
+            anchors.right: parent.right
+            anchors.rightMargin: Math.min(10, parent.width - width - 2)
             y: 10
             width: buttons.implicitWidth + 8
             height: buttons.implicitHeight + 6

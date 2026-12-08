@@ -365,13 +365,13 @@ impl qobject::TimelineModel {
             }
             TimelineKind::Link => {
                 let url = if row.entry.target.is_empty() { &row.entry.title } else { &row.entry.target };
-                match crate::win::clipboard::write(url) {
+                match crate::platform::clipboard::write(url) {
                     Ok(()) => show_message(tr!("Timeline", "Copied link to clipboard.")),
                     Err(e) => show_message(e),
                 }
             }
             TimelineKind::Photo | TimelineKind::File => copy_image(Path::new(&row.primary_path)),
-            TimelineKind::Message => match crate::win::clipboard::write(&row.entry.detail) {
+            TimelineKind::Message => match crate::platform::clipboard::write(&row.entry.detail) {
                 Ok(()) => show_message(tr!("Timeline", "Copied to clipboard.")),
                 Err(e) => show_message(e),
             },
@@ -522,7 +522,7 @@ pub(super) fn copy_image(path: &Path) {
     };
     match std::fs::read(path)
         .map_err(|e| e.to_string())
-        .and_then(|bytes| crate::win::clipboard::write_image(mime, &bytes))
+        .and_then(|bytes| crate::platform::clipboard::write_image(mime, &bytes))
     {
         Ok(()) => show_message(tr!("Timeline", "Copied to clipboard.")),
         Err(_) => show_message(tr!("Timeline", "The photo couldn't be copied to the clipboard.")),
@@ -850,22 +850,22 @@ pub fn preview_json() -> String {
         return "[]".into();
     };
     let rows = build_rows(&page.entries, None);
-    let items: Vec<serde_json::Value> = rows
-        .into_iter()
-        .map(|r| {
-            json!({
-                "id": r.entry.id.to_string(),
-                "kind": r.entry.kind.as_str(),
-                "incoming": r.entry.incoming,
-                "deviceName": r.device_name,
-                "timestamp": r.entry.timestamp,
-                "title": r.title,
-                "subtitle": r.subtitle,
-                "thumbUrl": r.thumb_url,
-            })
-        })
-        .collect();
+    let items: Vec<serde_json::Value> = rows.into_iter().map(preview_item_json).collect();
     serde_json::Value::Array(items).to_string()
+}
+
+/// One row of Home's Timeline card, as QML reads it.
+fn preview_item_json(r: Row) -> serde_json::Value {
+    json!({
+        "id": r.entry.id.to_string(),
+        "kind": r.entry.kind.as_str(),
+        "incoming": r.entry.incoming,
+        "deviceName": r.device_name,
+        "timestamp": r.entry.timestamp,
+        "title": r.title,
+        "subtitle": r.subtitle,
+        "thumbUrl": r.thumb_url,
+    })
 }
 
 /// The most of a clip's text the Timeline shows when a row is opened up.
@@ -1027,5 +1027,55 @@ mod tests {
         );
         assert!(pdf_thumb.is_empty());
         assert!(!can_copy_pdf);
+    }
+
+    // What Home's Timeline card reads from AppController.timelinePreview:
+    // field names, types and kind names stay put.
+    #[test]
+    fn preview_rows_keep_the_shape_qml_reads() {
+        let row = Row {
+            entry: TimelineEntry { id: 42, ..sample_entry(TimelineKind::File, String::new()) },
+            prev_timestamp: 0,
+            device_name: "Pixel 9".into(),
+            title: "holiday.jpg".into(),
+            subtitle: "From Pixel 9".into(),
+            full_text: String::new(),
+            thumb_url: "file:///C:/holiday.jpg".into(),
+            primary_path: String::new(),
+            item_count: 1,
+            can_open: true,
+            can_show_in_folder: true,
+            can_copy: true,
+            can_send_again: true,
+        };
+        assert_eq!(
+            preview_item_json(row),
+            json!({
+                "id": "42",
+                "kind": "file",
+                "incoming": true,
+                "deviceName": "Pixel 9",
+                "timestamp": 1_700_000_000,
+                "title": "holiday.jpg",
+                "subtitle": "From Pixel 9",
+                "thumbUrl": "file:///C:/holiday.jpg",
+            })
+        );
+        let kinds = [
+            TimelineKind::File,
+            TimelineKind::Clip,
+            TimelineKind::Link,
+            TimelineKind::Photo,
+            TimelineKind::Recording,
+            TimelineKind::Session,
+            TimelineKind::Message,
+        ]
+        .map(TimelineKind::as_str);
+        assert_eq!(kinds, ["file", "clip", "link", "photo", "recording", "session", "message"]);
+    }
+
+    #[test]
+    fn preview_is_an_empty_list_without_a_node() {
+        assert_eq!(preview_json(), "[]");
     }
 }

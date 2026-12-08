@@ -3,6 +3,8 @@
 //! via Windows Core Audio (`IMMDeviceEnumerator` + `IAudioEndpointVolume`),
 //! and notifications when any of them change.
 
+#![allow(unsafe_code)]
+
 use windows::{
     Win32::{
         Foundation::PROPERTYKEY,
@@ -26,10 +28,10 @@ use windows::{
 const PKEY_DEVICE_FRIENDLY_NAME: PROPERTYKEY =
     PROPERTYKEY { fmtid: GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0), pid: 14 };
 
-struct ComGuard(bool);
+pub(super) struct ComGuard(bool);
 
 impl ComGuard {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         // SAFETY: Initializes COM on the current thread if not already initialized.
         let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
         Self(hr.is_ok())

@@ -7,6 +7,8 @@
 //! and Qt's event loop dispatches its messages. The one exception is the
 //! low-level mouse hook for the wheel and the flyout, in `tray_hook`.
 
+#![allow(unsafe_code)]
+
 use std::{
     cell::{Cell, RefCell},
     sync::{

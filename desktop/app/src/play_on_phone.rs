@@ -26,11 +26,11 @@ mod imp {
     };
 
     #[cfg(target_os = "linux")]
-    use crate::win::browser::{HWND, RECT};
+    use crate::platform::browser::{HWND, RECT};
     use crate::{
         bridge::app::{describe, show_message},
         core_host,
-        win::browser::{self, Automation, Window},
+        platform::browser::{self, Automation, Window},
     };
 
     /// The phone to play on: the first one online that can watch a PC's
@@ -85,7 +85,9 @@ mod imp {
         crate::media::local_views()
             .into_iter()
             .map(|v| v.player)
-            .find(|p| p.playing && plays_video(&p.id, &p.app, crate::win::media_sessions::says_video(&p.id)))
+            .find(|p| {
+                p.playing && plays_video(&p.id, &p.app, crate::platform::media_sessions::says_video(&p.id))
+            })
             .map(|p| p.id)
     }
 

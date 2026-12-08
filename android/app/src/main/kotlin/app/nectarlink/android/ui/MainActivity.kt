@@ -298,6 +298,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        // Back in NectarLink on the way to turning Assist on, and off again:
+        // maybe back to Android's settings, so it stays listed a while (#892).
+        AssistListing.onAppPaused(this)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_PENDING_PAIRING_LINK, pendingPairingLink)
@@ -926,6 +933,7 @@ private fun App(
                 app.nectarlink.android.ui.desk.DeskScreen(
                     device = dev,
                     core = core,
+                    appearance = appearance,
                     onBack = { deskPcId = null },
                     onOpenRemote = { mode ->
                         val id = dev.id
@@ -1079,7 +1087,6 @@ private fun App(
                             Tab.Home -> saveableStateHolder.SaveableStateProvider("tab_home") {
                                 HomeScreen(
                                     state = state,
-                                    showNowPlaying = showNowPlaying,
                                     crashCard = crashCard?.let { card ->
                                         {
                                             val context = LocalContext.current
@@ -1436,7 +1443,6 @@ private fun FloatingBottomPillDock(
                             cornerRadius = 30.dp,
                             isGlass = false,
                             baseColor = baseFill,
-                            tintColor = scheme.primary,
                             outlineColor = rimColor,
                         )
                     },

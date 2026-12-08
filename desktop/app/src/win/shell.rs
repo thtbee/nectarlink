@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Opening links, locking, sleeping and hibernating the PC.
 
+#![allow(unsafe_code)]
+
 use windows::{
     Win32::{
         Foundation::{LPARAM, WPARAM},

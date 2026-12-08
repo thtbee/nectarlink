@@ -43,7 +43,7 @@ pub fn set_type_shortcut(on: bool, keys: &str) {
         *LATEST.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
     #[cfg(windows)]
-    crate::win::tray::set_type_otp_hotkey(if on { keys } else { "" });
+    crate::platform::tray::set_type_otp_hotkey(if on { keys } else { "" });
     #[cfg(not(windows))]
     let _ = keys;
 }
@@ -92,7 +92,8 @@ pub fn copied(code: &str, automatically: bool, mark: Option<u64>) {
         if !still_ours(copy, COPIES.load(Ordering::Acquire), CLEAR_COPIED.load(Ordering::Relaxed)) {
             return;
         }
-        let _ = tokio::task::spawn_blocking(move || crate::win::clipboard::clear_secret(&code, mark)).await;
+        let _ =
+            tokio::task::spawn_blocking(move || crate::platform::clipboard::clear_secret(&code, mark)).await;
     });
 }
 
@@ -117,8 +118,8 @@ pub fn type_latest() {
     };
     let spawned = std::thread::Builder::new().name("type-otp".into()).spawn(move || {
         // Typed while Ctrl or Alt is still down, digits would be shortcuts of their own.
-        if crate::win::input::wait_for_modifiers_released(LET_GO_WITHIN) {
-            crate::win::input::type_text(&code);
+        if crate::platform::input::wait_for_modifiers_released(LET_GO_WITHIN) {
+            crate::platform::input::type_text(&code);
         } else {
             crate::bridge::app::show_message(tr!(
                 "Notifications",

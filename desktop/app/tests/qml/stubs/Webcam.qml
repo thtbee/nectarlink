@@ -8,8 +8,12 @@ QtObject {
     property bool addonRegistered: false
     property bool addonBusy: false
     property bool addonNeedsProgramFiles: false
+    property bool addonNeedsSignedApp: false
+    property bool addonNeedsApproval: false
+    property string addonStatus: ""
     property int setupCalls: 0
     function setupAddon() { setupCalls++ }
+    function openApprovalSettings() {}
     function removeAddon() { addonRegistered = false }
 
     property string phase: "streaming"
@@ -52,4 +56,19 @@ QtObject {
         closeCalls = 0
         lastPlace = null
     }
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    property string activeDevice: ""
+    property int height: 1080
+    property bool mirror: false
+    function selectPhone(device) {}
+    property string selectedPhone: ""
+    property string selectedPhoneName: ""
+    function setMirrorImage(on) {}
+    function setResolution(height) {}
+    function setTorchOnStart(on) {}
+    function start(device) {}
+    function stop() {}
+    property bool torch: false
+    property bool uhd: false
 }

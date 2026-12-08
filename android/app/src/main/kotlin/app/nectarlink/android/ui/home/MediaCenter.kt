@@ -28,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -39,22 +38,18 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -187,112 +182,6 @@ internal fun NowPlayingCardContent(
                                     MaterialTheme.colorScheme.outlineVariant
                                 },
                             ),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun MediaCenterCard(
-    entries: List<MediaEntry>,
-    pcs: List<PcSound>,
-    soundOnPcId: String?,
-    soundOnPcName: String?,
-    onPcCommand: (pc: String, player: String, action: MediaAction, position: ULong?) -> Unit,
-    onPhoneCommand: (player: String, action: MediaAction, position: ULong?) -> Unit,
-    onSetPcAudio: (pc: String, volume: Int?, muted: Boolean?) -> Unit,
-    onPickPcOutput: (pc: String, output: String) -> Unit,
-    onPhoneSoundOnPc: (pc: String) -> Unit,
-    onStopSound: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (entries.isEmpty()) return
-    var expanded by rememberSaveable { mutableStateOf(true) }
-    val title = stringResource(R.string.media_center_title)
-    val pager = rememberPagerState(pageCount = { entries.size })
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(bottom = if (expanded) 14.dp else 0.dp)) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                if (expanded && entries.size > 1) {
-                    val pageText = stringResource(R.string.media_center_page, pager.currentPage + 1, entries.size)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.semantics { contentDescription = pageText },
-                    ) {
-                        repeat(entries.size) { i ->
-                            Box(
-                                Modifier
-                                    .size(if (i == pager.currentPage) 8.dp else 6.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (i == pager.currentPage) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.outlineVariant
-                                        },
-                                    ),
-                            )
-                        }
-                    }
-                }
-                IconButton(
-                    onClick = { expanded = !expanded },
-                    modifier = Modifier.semantics {
-                        if (expanded) {
-                            collapse {
-                                expanded = false
-                                true
-                            }
-                        } else {
-                            expand {
-                                expanded = true
-                                true
-                            }
-                        }
-                    },
-                ) {
-                    Icon(
-                        painter = painterResource(NectarIcons.ExpandMore),
-                        contentDescription = title,
-                        modifier = Modifier.size(NectarIconSize.Xs).graphicsLayer {
-                            rotationZ = if (expanded) 0f else -90f
-                        },
-                    )
-                }
-            }
-            if (expanded) {
-                HorizontalPager(state = pager, key = { entries[it].key }, pageSpacing = 12.dp) { page ->
-                    val entry = entries[page]
-                    MediaPage(
-                        entry = entry,
-                        pcs = pcs,
-                        soundOnPcId = soundOnPcId,
-                        soundOnPcName = soundOnPcName,
-                        onCommand = { action, position ->
-                            when (entry) {
-                                is MediaEntry.OnPc -> onPcCommand(entry.pc.pc, entry.player.id, action, position)
-                                is MediaEntry.OnPhone -> onPhoneCommand(entry.player.id, action, position)
-                            }
-                        },
-                        onSetPcAudio = onSetPcAudio,
-                        onPickPcOutput = onPickPcOutput,
-                        onPhoneSoundOnPc = onPhoneSoundOnPc,
-                        onStopSound = onStopSound,
-                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
             }

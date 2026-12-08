@@ -353,6 +353,7 @@ async fn searching_notification_history_cannot_find_a_hidden_code() {
         actions: Vec::new(),
         silent: false,
         ongoing: false,
+        sounded: false,
         icon: None,
         image: None,
         live: None,
@@ -511,6 +512,69 @@ async fn devices_list_and_transfers_list_enforce_device_allowlist_and_files_togg
     assert!(devices_out["devices"].as_array().unwrap().is_empty());
     let transfers_out = gw.invoke(&caller, "transfers.list", json!({})).await.unwrap();
     assert!(transfers_out["transfers"].as_array().unwrap().is_empty());
+
+    pc.shutdown().await;
+    phone.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn transfer_control_and_transfer_accept_enforce_device_allowlist_and_files_toggle() {
+    let (phone_dir, pc_dir) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+    let phone = Node::start(
+        config(&phone_dir, "Test Phone", DeviceKind::Phone),
+        Arc::new(nectarlink_core::NoopPlatform),
+    )
+    .await
+    .unwrap();
+    let pc =
+        Node::start(config(&pc_dir, "Test PC", DeviceKind::Desktop), Arc::new(nectarlink_core::NoopPlatform))
+            .await
+            .unwrap();
+    let (mut phone_events, mut pc_events) = (phone.events(), pc.events());
+    let uri = pc.pairing_start_qr().await.unwrap();
+    phone.pairing_join(&uri.to_uri()).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(online(&mut phone_events, pc.device_id()), online(&mut pc_events, phone.device_id()));
+    })
+    .await
+    .expect("paired and connected");
+
+    let store = Arc::new(Store::in_memory().unwrap());
+    let grants: BTreeSet<Grant> = [Grant::new(Scope::Files, Access::Write)].into_iter().collect();
+    let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
+    let host = Arc::new(Host::new(pc_dir.path().to_path_buf()));
+    let unpaired_peer = DeviceId([9; 32]);
+    *host.transfers.lock().unwrap() = vec![
+        json!({ "id": "t-paired", "device": phone.device_id().to_string(), "names": ["photo.jpg"] }),
+        json!({ "id": "t-localsend", "device": unpaired_peer.to_string(), "names": ["drop.pdf"] }),
+    ];
+    let gw = Gateway::new(host, store.clone());
+    gw.set_switches(Switches { enabled: true, read_only: false });
+    gw.set_node(Some(Arc::new(pc.clone())));
+    let caller = Caller { token, channel: "cli".into() };
+
+    let missing =
+        gw.invoke(&caller, "transfer.control", json!({ "id": "t-missing", "action": "cancel" })).await;
+    assert_eq!(missing.unwrap_err().code, Code::NotFound);
+
+    pc.set_device_toggle(phone.device_id(), "files", false).unwrap();
+    let denied =
+        gw.invoke(&caller, "transfer.control", json!({ "id": "t-paired", "action": "cancel" })).await;
+    assert_eq!(denied.unwrap_err().code, Code::Denied);
+
+    pc.set_device_toggle(phone.device_id(), "files", true).unwrap();
+    gw.invoke(&caller, "transfer.control", json!({ "id": "t-paired", "action": "cancel" })).await.unwrap();
+
+    let mut limited = store.client(&client.id).unwrap().unwrap();
+    limited.devices = Some([phone.device_id().to_string()].into_iter().collect());
+    store.update_client(&limited).unwrap();
+
+    let other_ctrl =
+        gw.invoke(&caller, "transfer.control", json!({ "id": "t-localsend", "action": "cancel" })).await;
+    assert_eq!(other_ctrl.unwrap_err().code, Code::DeviceNotAllowed);
+
+    let accept = gw.invoke(&caller, "transfer.accept", json!({ "id": "t-localsend" })).await;
+    assert_eq!(accept.unwrap_err().code, Code::DeviceNotAllowed);
 
     pc.shutdown().await;
     phone.shutdown().await;

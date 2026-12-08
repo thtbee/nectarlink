@@ -441,7 +441,13 @@ pub fn on_event(event: &NodeEvent) {
             publish();
             recheck_if_waiting(*device);
         }
-        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } => refresh(*device),
+        // A new connection: what came while it was away. Not another path on
+        // the same one, which on a flapping link is every few seconds.
+        NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }
+            if core_host::link_is_news(device) =>
+        {
+            refresh(*device);
+        }
         NodeEvent::DeviceRemoved(device) => {
             state(|b| {
                 if b.remembered.remove(device).is_some() {
@@ -618,6 +624,7 @@ mod tests {
                 actions: Vec::new(),
                 silent: false,
                 ongoing,
+                sounded: false,
                 icon: None,
                 image: None,
                 live: None,
@@ -822,5 +829,33 @@ mod tests {
         assert_eq!(unseen_missed(&[100, 200, 300], 150), 2);
         assert_eq!(unseen_missed(&[100, 200, 300], 300), 0);
         assert_eq!(unseen_missed(&[], 0), 0);
+    }
+
+    // The rail reads AppController.deviceBadges: each device's texts and
+    // missed calls together, by device ID, listing only devices with some.
+    #[test]
+    fn device_badges_keep_the_shape_qml_reads() {
+        let busy = DeviceId([0xB1; 32]);
+        let quiet = DeviceId([0xB2; 32]);
+        state(|b| {
+            for (device, missed) in [(busy, vec![20, 30, 5]), (quiet, vec![5])] {
+                let remembered =
+                    Remembered { texts: Some(HashMap::new()), calls_seen: Some(10), ..Default::default() };
+                b.remembered.insert(device, remembered);
+                b.waiting.insert(device, Waiting { texts: Vec::new(), missed });
+            }
+        });
+        publish();
+        let shown = state(|b| {
+            for device in [busy, quiet] {
+                b.remembered.remove(&device);
+                b.waiting.remove(&device);
+            }
+            b.shown.3.clone()
+        });
+        let badges: serde_json::Value = serde_json::from_str(&shown).expect("valid JSON");
+        assert!(badges.is_object());
+        assert_eq!(badges[busy.to_string()], serde_json::json!(2), "two missed calls after the last look");
+        assert!(badges.get(quiet.to_string()).is_none(), "nothing waiting: not listed");
     }
 }

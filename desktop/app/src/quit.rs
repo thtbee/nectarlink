@@ -104,7 +104,7 @@ pub fn live_mirrors(
 pub fn has_tray() -> bool {
     #[cfg(target_os = "linux")]
     {
-        crate::win::tray::is_tray_available()
+        crate::platform::tray::is_tray_available()
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -178,6 +178,7 @@ mod tests {
             recording: false,
             markers: Vec::new(),
             open_on_arrival: false,
+            share_on_arrival: false,
         }
     }
 

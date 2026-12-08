@@ -488,7 +488,6 @@ private fun HoneycombCellStage(
                 cornerRadius = 24.dp,
                 isGlass = isGlass,
                 baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                tintColor = primary,
                 outlineColor = if (isGlass) outlineVariant else Color.Transparent,
             )
             .semantics { contentDescription = stageDesc }
@@ -970,7 +969,6 @@ private fun WelcomeStepContent(
                     cornerRadius = 24.dp,
                     isGlass = isGlass,
                     baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                    tintColor = MaterialTheme.colorScheme.primary,
                     outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
                 )
                 .padding(18.dp),
@@ -1210,7 +1208,6 @@ private fun PermissionsStepContent(
                     cornerRadius = 24.dp,
                     isGlass = isGlass,
                     baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                    tintColor = MaterialTheme.colorScheme.primary,
                     outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
                 )
                 .padding(18.dp),
@@ -1438,7 +1435,6 @@ private fun PairStepContent(
                     cornerRadius = 24.dp,
                     isGlass = isGlass,
                     baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                    tintColor = MaterialTheme.colorScheme.primary,
                     outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
                 )
                 .padding(18.dp),
@@ -1771,7 +1767,6 @@ private fun PowerLevelStepContent(
                     cornerRadius = 24.dp,
                     isGlass = isGlass,
                     baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                    tintColor = MaterialTheme.colorScheme.primary,
                     outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
                 )
                 .padding(18.dp),
@@ -2047,7 +2042,6 @@ private fun DoneStepContent(
                     cornerRadius = 24.dp,
                     isGlass = isGlass,
                     baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                    tintColor = MaterialTheme.colorScheme.primary,
                     outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
                 )
                 .padding(18.dp),

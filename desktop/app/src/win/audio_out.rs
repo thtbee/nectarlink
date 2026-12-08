@@ -9,6 +9,8 @@
 //! with the picture. When it keeps stalling, it gathers more before playing
 //! on (up to [`GROWN_MOST_MS`]), and less again once it's steady.
 
+#![allow(unsafe_code)]
+
 use std::{
     collections::VecDeque,
     sync::{

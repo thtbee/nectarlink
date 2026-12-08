@@ -122,6 +122,7 @@ object NectarIcons {
     @DrawableRes val ToggleOff: Int = R.drawable.ic_toggle_off
     @DrawableRes val ToggleOn: Int = R.drawable.ic_toggle_on
     @DrawableRes val Bolt: Int = R.drawable.ic_bolt
+    @DrawableRes val BatteryFull: Int = R.drawable.ic_battery_full
     @DrawableRes val Star: Int = R.drawable.ic_star
     @DrawableRes val Power: Int = R.drawable.ic_power
     @DrawableRes val TouchApp: Int = R.drawable.ic_touch_app
@@ -312,6 +313,7 @@ object NectarIcons {
         NectarIconSpec(ToggleOff, "ic_toggle_off", "toggle_off"),
         NectarIconSpec(ToggleOn, "ic_toggle_on", "toggle_on", filled = true),
         NectarIconSpec(Bolt, "ic_bolt", "bolt"),
+        NectarIconSpec(BatteryFull, "ic_battery_full", "battery_full"),
         NectarIconSpec(Star, "ic_star", "star"),
         NectarIconSpec(Power, "ic_power", "power_settings_new"),
         NectarIconSpec(TouchApp, "ic_touch_app", "touch_app"),

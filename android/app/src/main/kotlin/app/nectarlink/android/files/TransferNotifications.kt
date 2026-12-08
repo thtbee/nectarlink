@@ -2,14 +2,15 @@
 package app.nectarlink.android.files
 
 import android.Manifest
-import android.app.DownloadManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -199,10 +200,11 @@ internal object TransferNotifications {
     }
 
     /**
-     * Files from a PC are saved: tap to open the first one, or the
-     * Downloads list when a folder came. A single safe document the PC handed
-     * off (`openOnArrival`) opens by itself only with [openSharedFiles] on;
-     * otherwise its notification has an Open button.
+     * Files from a PC are saved: tap to open the first one, or their folder
+     * when a folder came. A single safe document the PC handed off
+     * (`openOnArrival`) opens by itself only with [openSharedFiles] on;
+     * otherwise its notification has an Open button. Show in folder opens
+     * where they are, in the file manager the user picked ([ReceivedFolder]).
      */
     fun received(context: Context, transfer: Transfer, files: List<ReceivedFiles.Published>, pcName: String) {
         if (files.isEmpty()) return
@@ -213,6 +215,10 @@ internal object TransferNotifications {
             sent = transfer.files.toInt(),
             safe = app.nectarlink.core.isSafeHandoffDocument(first.name),
         )
+        val shouldShare = transfer.shareOnArrival && !transfer.recording && !isHandoffDoc
+        if (shouldShare) {
+            runCatching { context.startActivity(shareChooser(files, useCachedUris = true)) }
+        }
         // The user's choice, made before anything opens or is shown.
         if (isHandoffDoc && openSharedFiles(context)) {
             val directView = Intent(Intent.ACTION_VIEW)
@@ -225,6 +231,7 @@ internal object TransferNotifications {
         // except in the Play build (tapFor).
         val tapTo = tapFor(BuildConfig.PLAY, files.size, first.mime, allNamed = transfer.files.toInt() == transfer.names.size)
         val isApp = tapTo == Tap.INSTALL
+        val showFolder = ReceivedFolder.intent(context, ReceivedFolder.commonFolder(files.map { it.folder }))
         val open = when (tapTo) {
             Tap.INSTALL ->
                 Intent(Intent.ACTION_VIEW).setDataAndType(first.uri, first.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -232,7 +239,7 @@ internal object TransferNotifications {
                 Intent(Intent.ACTION_VIEW).setDataAndType(first.uri, first.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
                 null,
             )
-            Tap.DOWNLOADS -> Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
+            Tap.DOWNLOADS -> Intent(showFolder)
         }
         val tap = PendingIntent.getActivity(
             context, idOf(transfer), open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -258,7 +265,56 @@ internal object TransferNotifications {
         if (isApp) {
             builder.addAction(0, context.getString(R.string.transfer_install), tap)
         }
+        if (shouldShare) {
+            // Android may silently block a background launch. The notification
+            // can open the same chooser with the permanent Downloads URIs.
+            runCatching {
+                PendingIntent.getActivity(
+                    context, idOf(transfer).inv(), shareChooser(files, useCachedUris = false),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            }.getOrNull()?.let { builder.addAction(0, context.getString(R.string.chat_action_share), it) }
+        }
+        // The tap already shows the folder when that's what it opens.
+        if (tapTo != Tap.DOWNLOADS) {
+            val folder = PendingIntent.getActivity(
+                context, idOf(transfer) + 1, showFolder.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            builder.addAction(0, context.getString(R.string.timeline_action_folder), folder)
+        }
         post(context, idOf(transfer), builder.build())
+    }
+
+    internal fun shareMimeType(types: List<String>): String {
+        val first = types.first()
+        val category = first.substringBefore('/')
+        return when {
+            types.all { it == first } -> first
+            category != "*" && types.all { it.substringBefore('/') == category } -> "$category/*"
+            else -> "*/*"
+        }
+    }
+
+    private fun shareChooser(files: List<ReceivedFiles.Published>, useCachedUris: Boolean): Intent {
+        val mime = shareMimeType(files.map { it.mime })
+        val uris = files.mapTo(ArrayList<Uri>(files.size)) { file ->
+            if (useCachedUris) file.shareUri ?: file.uri else file.uri
+        }
+        val send = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE)
+            .setType(mime)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (uris.size == 1) {
+            send.putExtra(Intent.EXTRA_STREAM, uris.first())
+        } else {
+            send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        }
+        // Android propagates URI grants from the chooser's clip data.
+        send.clipData = ClipData("", arrayOf(mime), ClipData.Item(uris.first())).apply {
+            uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+        }
+        return Intent.createChooser(send, null)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
     /** A send from the phone arrived: a quiet confirmation that clears itself. */

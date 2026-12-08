@@ -95,11 +95,7 @@ class MirrorService : Service() {
         if (pc == null || (!isElevated && consent == null) || projection != null || elevatedSocket != null || elevatedStarting) {
             if (projection == null && elevatedSocket == null && !elevatedStarting) {
                 createChannel(this)
-                val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    if (isElevated) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-                } else {
-                    0
-                }
+                val type = fallbackForegroundType(Build.VERSION.SDK_INT)
                 runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(""), type) }
                 stopSharing()
             }
@@ -158,6 +154,16 @@ class MirrorService : Service() {
             Log.w(TAG, "can't enter mirror foreground service", it)
         }.isSuccess
         if (!startedFg) {
+            // Promote with connectedDevice before stopSharing() so a refused or stale
+            // mediaProjection start does not become ForegroundServiceDidNotStartInTimeException.
+            runCatching {
+                ServiceCompat.startForeground(
+                    this,
+                    NOTIFICATION_ID,
+                    notification(""),
+                    fallbackForegroundType(Build.VERSION.SDK_INT),
+                )
+            }
             showStartFailed(this)
             stopSharing()
             return START_NOT_STICKY
@@ -245,7 +251,7 @@ class MirrorService : Service() {
             return@launch
         }
         if (socket == null) {
-            if (request.screenOff) app.nectarlink.android.elevated.Elevated.setScreenOff(false)
+            if (request.screenOff) StreamPower.restorePanel()
             main.post {
                 if (pcId == pc && current === this@MirrorService) {
                     stopSharing()
@@ -414,8 +420,9 @@ class MirrorService : Service() {
     }
 
     private fun applyPower() {
+        val capturingScreen = encoder != null && projection != null
         val active = streaming(
-            screen = encoder != null && projection != null,
+            screen = capturingScreen,
             elevatedScreen = elevatedSocket != null,
             sound = sound != null,
         )
@@ -423,7 +430,7 @@ class MirrorService : Service() {
         // screen-capture mirror would freeze on its last frame (#520), so the
         // panel stays on and the phone is only kept awake.
         val panelOff = screenOff && elevatedSocket != null
-        StreamPower.set(this, StreamPower.SCREEN, active, stayAwake || screenOff, panelOff)
+        StreamPower.set(this, StreamPower.SCREEN, active, stayAwake || screenOff, panelOff, needsPanelOn = capturingScreen)
     }
 
     private fun syncPhoneQuiet() {
@@ -610,6 +617,9 @@ class MirrorService : Service() {
         private const val EXTRA_SCREEN_OFF = "screenOff"
         private const val EXTRA_SOUND_ONLY = "soundOnly"
         private const val EXTRA_NO_PROMPT = "noPrompt"
+
+        internal fun fallbackForegroundType(sdkInt: Int): Int =
+            if (sdkInt >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
 
         /** The service sharing the screen now, if any. */
         @Volatile private var current: MirrorService? = null

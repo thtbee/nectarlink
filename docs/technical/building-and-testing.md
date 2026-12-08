@@ -104,8 +104,9 @@ cargo xtask tokens
 # Verify generated token files are up to date without modifying disk
 cargo xtask tokens --check
 
-# Generate THIRD-PARTY-NOTICES.txt from Cargo.lock and Android dependencies
-cargo xtask notices
+# Write the third-party notices a desktop package ships (Windows by default;
+# the packaging scripts pass --target for Linux and macOS)
+cargo xtask notices THIRD-PARTY-NOTICES.txt --target x86_64-unknown-linux-gnu
 ```
 
 ### 5. Android Native Library, Kotlin Bindings, and APK
@@ -178,12 +179,20 @@ cargo test -p nectarlink-core --test two_devices
 # Scale benchmarks, opt-in (4 GiB transfer, 10,000 notifications, 5,000 timeline entries, encrypted clipboard history)
 cargo test -p nectarlink-core --release --features perf-tests --test scale_tests -- --ignored
 
+# The weekly workflow (.github/workflows/weekly.yml) runs these, the transfer
+# benchmarks and the real relay tests on GitHub every Monday, or by hand
+
 # UniFFI binding round-trip tests
 cargo test -p nectarlink-ffi
 
 # Desktop notification store, localhost HTTP API auth/CORS guards, and vcam shared memory tests
 cargo test -p nectarlink-desktop -p nectarlink-vcam
 ```
+
+### Frame Times
+
+To measure how smoothly the desktop app draws before and after a change, see
+[Measuring Smoothness](measuring-smoothness.md).
 
 ### Android Lint and Unit Tests
 

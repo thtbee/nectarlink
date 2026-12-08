@@ -3,6 +3,8 @@
 //! (PNG, or a device-independent bitmap) to PNG for sending, and a PNG or
 //! JPEG from a phone to pixels for pasting.
 
+#![allow(unsafe_code)]
+
 use windows::{
     Win32::{
         Graphics::Imaging::{

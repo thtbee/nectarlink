@@ -73,9 +73,11 @@ QtObject {
     property string mediaTrayMiddleDoubleClick: "previous"
     property string callMedia: "pause"
     property bool callMediaSkipQuiet: true
+    property string notificationMedia: "nothing"
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }
+    function folderSyncShown() {}
     // Apps pinned to the top of the Apps page (#477), by device.
     property int pinsRevision: 0
     property var pins: ({})
@@ -344,4 +346,115 @@ QtObject {
         list.splice(Math.max(0, Math.min(to, list.length)), 0, deviceId)
         railDevices = JSON.stringify(list)
     }
+
+    // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
+    function addAutomationRule(json) {}
+    function addFolderSyncRule(phoneFolder, pcFolder, direction) {}
+    property bool agentAccessEnabled: false
+    property bool agentReadOnly: false
+    property bool autoClipboard: false
+    property bool autoCopyOtp: false
+    property bool autoUpdate: false
+    property string automationRulesJson: "[]"
+    property bool awayMode: false
+    property bool batteryAlerts: false
+    property int batteryFullThreshold: 90
+    property int batteryLowThreshold: 20
+    property bool bluetoothLink: false
+    function chooseReceivedFolder(url) {}
+    function chooseRecordingsFolder(url) {}
+    function chooseRingSound(url) {}
+    property bool clearCopiedOtp: false
+    property bool clipboardAutoCopyReceivedFiles: false
+    property bool clipboardHistory: false
+    property string continuityPhotoHotkey: ""
+    property string continuityScanHotkey: ""
+    property bool dailyCount: false
+    property bool detailedLog: false
+    property bool flowFollowClipboard: false
+    property string folderSyncRulesJson: "[]"
+    function folderUrl(path) { return "" }
+    property bool forwardPcNotificationsToPhone: false
+    property bool hiveInviteDismissed: true
+    property bool holdWhenLocked: false
+    function hostName() { return "" }
+    property bool installUpdates: false
+    property bool keepPopupsPaused: false
+    property string language: ""
+    function languages() { return "[]" }
+    property bool localApiEnabled: false
+    property int localApiPort: 7654
+    property bool localApiPrivate: false
+    property string localApiTokenPath: ""
+    property bool localContactsSystem: false
+    function localFolder(url) { return "" }
+    property int mirrorFps: 60
+    property string mirrorQuality: "auto"
+    property bool muteWhileWatched: false
+    property string networkInterface: ""
+    property int notificationHistoryDays: 7
+    property bool notificationSound: false
+    function obsHasPassword() { return false }
+    function obsPort() { return 4455 }
+    property bool openSharedFiles: false
+    property string ownName: ""
+    function pcFolderKeepingName(base, phoneFolder) { return "" }
+    property int pcScreenFps: 30
+    property int pcScreenResolution: 1080
+    property string phoneBeside: ""
+    property string phoneBesideSide: ""
+    property int phoneSoundBufferMs: 100
+    function previewRingSound() {}
+    property string receivedFolder: ""
+    property bool receivedFolderIsDefault: true
+    property bool receivedFolderUnavailable: false
+    property string recordingsFolder: ""
+    property bool recordingsFolderIsDefault: true
+    property string recordingsFormat: "m4a"
+    function removeAutomationRule(ruleId) {}
+    function removeFolderSyncRule(ruleId) {}
+    function resetAllHomeLayouts() { return false }
+    function resetReceivedFolder() {}
+    function resetRecordingsFolder() {}
+    function resetRingSound() {}
+    function restartWalkthrough() {}
+    property bool ringSoundMissing: false
+    property string ringSoundName: ""
+    function ringSoundPatterns() { return "" }
+    function saveObs(port, password, replacePassword) {}
+    property bool sendToMenu: false
+    function setAutomationRuleEnabled(ruleId, enabled) {
+        automationRulesJson = JSON.stringify(JSON.parse(automationRulesJson || "[]")
+            .map((r) => r.id === ruleId ? Object.assign({}, r, { enabled: enabled }) : r))
+    }
+    function setFolderSyncRuleEnabled(ruleId, enabled) {
+        folderSyncRulesJson = JSON.stringify(JSON.parse(folderSyncRulesJson || "[]")
+            .map((r) => r.id === ruleId ? Object.assign({}, r, { enabled: enabled }) : r))
+    }
+    // The system refused a switch's change (`startWithWindows`).
+    signal switchFailed(string key, string reason)
+    function setNickname(deviceId, nickname) {}
+    property bool sharePcStorage: false
+    property string shelfHotkey: ""
+    property bool startWithWindows: false
+    function stopRingSoundPreview() {}
+    property bool suggestClipboardActions: false
+    function suggestedSyncFolder(phoneFolder) { return "" }
+    property bool syncDnd: false
+    function syncFoldersNow() {}
+    property bool syncPasswords: false
+    property bool syncWifiOnly: false
+    function testObs() {}
+    property int timelineRetentionDays: 30
+    property bool trayOneColour: false
+    property string typeOtpHotkey: ""
+    property bool typeOtpHotkeyOn: false
+    function undoResetAllHomeLayouts() { return false }
+    property string updateChannel: "stable"
+    property bool updateChannelShared: false
+    function updateFolderSyncRule(ruleId, phoneFolder, pcFolder, direction) {}
+    property bool usbDebugging: false
+    function usbDebuggingAtStart() { return false }
+    property bool walkthroughCompleted: true
+    property bool whatsNewDismissed: true
 }

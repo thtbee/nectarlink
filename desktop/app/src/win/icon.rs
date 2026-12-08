@@ -2,6 +2,8 @@
 //! The app's mark as an image file, for places that want one (the
 //! notification sender icon).
 
+#![allow(unsafe_code)]
+
 use crate::mark::render;
 
 /// Writes the mark as a PNG file (for places that want an image file, such

@@ -17,6 +17,14 @@ internal object AssistListingDecider {
     /** How long a trip to Android's accessibility settings keeps it listed, if the user doesn't come back first. */
     const val SETUP_WINDOW_MS = 10 * 60_000L
 
+    /**
+     * How long it stays listed after the user comes back to NectarLink with
+     * Assist still off, or leaves it again after that: they may be on their
+     * way back to Android's settings, as Samsung's restricted settings send
+     * them through App info and back (#892). Never past [SETUP_WINDOW_MS].
+     */
+    const val RETURN_WINDOW_MS = 2 * 60_000L
+
     /** How long NectarLink waits for Android to list the service again before putting it back on gives up. */
     const val LIST_WAIT_MS = 10_000L
 
@@ -29,9 +37,19 @@ internal object AssistListingDecider {
     /** How often opening settings checks whether Android lists Assist yet. */
     const val SETUP_POLL_MS = 50L
 
-    /** Whether the user started turning Assist on at [setupAtMs] (0: they didn't) and may still be in Android's settings at [nowMs]. */
-    fun settingUp(setupAtMs: Long, nowMs: Long): Boolean =
-        setupAtMs > 0 && nowMs >= setupAtMs && nowMs - setupAtMs < SETUP_WINDOW_MS
+    /**
+     * Whether the user started turning Assist on at [setupAtMs] (0: they
+     * didn't) and may still be on the way at [nowMs]. [backAtMs]: when they
+     * last came back to NectarLink, or left it again, on the way (0: not yet).
+     */
+    fun settingUp(setupAtMs: Long, nowMs: Long, backAtMs: Long = 0L): Boolean =
+        setupAtMs > 0 && nowMs >= setupAtMs && nowMs < tripEnd(setupAtMs, backAtMs)
+
+    /** When a trip that started at [setupAtMs] stops keeping it listed; [backAtMs] as for [settingUp]. */
+    fun tripEnd(setupAtMs: Long, backAtMs: Long): Long {
+        val end = setupAtMs + SETUP_WINDOW_MS
+        return if (backAtMs >= setupAtMs && backAtMs > 0) minOf(end, backAtMs + RETURN_WINDOW_MS) else end
+    }
 
     /**
      * [turnedOn]: the service is in Android's enabled accessibility services,
@@ -46,10 +64,19 @@ internal object AssistListingDecider {
      * Play build, which never hides it. Hiding it is for banking apps that
      * refuse an app from outside the Play Store, which a Play install isn't,
      * and Play's own review must find it in Android's settings.
+     * [alwaysListed]: the user turned the hiding off (#892).
      */
-    fun decide(turnedOn: Boolean?, settingUp: Boolean, waiting: Boolean, neverRuns: Boolean, play: Boolean): Listing = when {
+    fun decide(
+        turnedOn: Boolean?,
+        settingUp: Boolean,
+        waiting: Boolean,
+        neverRuns: Boolean,
+        play: Boolean,
+        alwaysListed: Boolean = false,
+    ): Listing = when {
         play -> Listing.SHOW
         neverRuns -> Listing.SHOW
+        alwaysListed -> Listing.SHOW
         turnedOn == null -> Listing.LEAVE
         turnedOn || settingUp || waiting -> Listing.SHOW
         else -> Listing.HIDE

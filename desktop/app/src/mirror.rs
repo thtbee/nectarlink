@@ -30,15 +30,15 @@ use crate::{
         native::ffi,
     },
     core_host,
-    state::Changes,
-    transfers::{ACTION_OPEN, ACTION_SHOW, TOAST_GROUP},
-    win::{
+    platform::{
         audio_out::Player,
         h264::{Decoder, to_bgrx},
         image::{Bitmap, encode_png},
         mp4::{MirrorRecorder, VideoCodec, can_record, local_timestamp_filename, merge_sps_pps},
         toast::{self, Toast},
     },
+    state::Changes,
+    transfers::{ACTION_OPEN, ACTION_SHOW, TOAST_GROUP},
 };
 
 /// How sharp the screen and app windows are.
@@ -150,6 +150,7 @@ const OPTIONS: MirrorStart = MirrorStart {
     app_user: None,
     window: None,
     no_prompt: false,
+    notification_key: None,
 };
 /// A short burst, rather than seconds of old frames behind the user's input.
 const BACKLOG: usize = 8;
@@ -206,6 +207,9 @@ pub struct Shown {
     /// Stopped to start again (flexible display turned off): its stream's
     /// end starts it again instead of ending the window.
     pub restarting: bool,
+    /// The newest notification (its key) clicked while the app window was
+    /// starting, to open in it once it shows (#879).
+    pending_notification: Option<String>,
 }
 
 /// A phone's apps that open in windows.
@@ -295,6 +299,8 @@ impl SavedWindows {
 #[derive(Debug)]
 struct State {
     windows: HashMap<Window, Shown>,
+    /// See [`take_focus_request`].
+    focus_requested: Option<Window>,
     /// Most recently focused or interacted-with mirror window.
     active_window: Option<Window>,
     /// Last clipboard text synced on window focus so unchanged text isn't resent.
@@ -358,6 +364,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             windows: HashMap::new(),
+            focus_requested: None,
             active_window: None,
             last_focus_clip: None,
             sound: HashSet::new(),
@@ -387,7 +394,7 @@ enum LatestFrame {
         bgrx: Arc<Vec<u8>>,
     },
     #[cfg(windows)]
-    Gpu(crate::win::gpu_video::GpuScreenshotTarget),
+    Gpu(crate::platform::gpu_video::GpuScreenshotTarget),
 }
 
 impl LatestFrame {
@@ -559,10 +566,9 @@ pub fn remember_screen_off(device: DeviceId, on: bool) {
         on,
     );
     crate::settings::set_keep_screen_off_phones(phones.clone());
-    let dir = core_host::host().data_dir.clone();
-    let mut saved = crate::settings::Settings::load(&dir);
-    saved.keep_screen_off = phones;
-    if let Err(e) = saved.save(&dir) {
+    let saved =
+        crate::settings::Settings::update(&core_host::host().data_dir, |s| s.keep_screen_off = phones);
+    if let Err(e) = saved {
         tracing::warn!(error = %e, "can't save settings");
     }
     core_host::host().hub.changed(Changes::MIRROR);
@@ -614,7 +620,7 @@ fn save_latest_frame(window: Window, width: u32, height: u32, bgrx: Vec<u8>) {
 }
 
 #[cfg(windows)]
-fn save_latest_gpu_frame(window: Window, target: crate::win::gpu_video::GpuScreenshotTarget) {
+fn save_latest_gpu_frame(window: Window, target: crate::platform::gpu_video::GpuScreenshotTarget) {
     FRAMES
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -676,7 +682,7 @@ pub fn screenshot_clipboard(window: Window) {
     };
     let copied = encode_png(&bitmap)
         .map_err(|e| e.to_string())
-        .and_then(|png| crate::win::clipboard::write_image("image/png", &png));
+        .and_then(|png| crate::platform::clipboard::write_image("image/png", &png));
     match copied {
         Ok(()) => {
             set_notice(window, tr!("Mirror", "Screenshot copied to clipboard"));
@@ -954,7 +960,7 @@ fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
 
 fn set_phase(window: Window, phase: Phase) {
     let showing = matches!(phase, Phase::Showing);
-    state(|s| {
+    let pending_notification = state(|s| {
         if showing && s.active_window.is_none() {
             s.active_window = Some(window);
         } else if !showing && s.active_window == Some(window) {
@@ -964,11 +970,14 @@ fn set_phase(window: Window, phase: Phase) {
                 .find(|(w, shown)| **w != window && matches!(shown.phase, Phase::Showing))
                 .map(|(w, _)| *w);
         }
-        if let Some(shown) = s.windows.get_mut(&window) {
-            shown.phase = phase;
-        }
+        let shown = s.windows.get_mut(&window)?;
+        shown.phase = phase;
+        shown.pending_notification.take()
     });
     if showing {
+        if let Some(key) = pending_notification {
+            open_notification_in_window(window, key);
+        }
         ensure_gamepad_loop();
     }
     core_host::host().hub.changed(Changes::MIRROR);
@@ -977,6 +986,12 @@ fn set_phase(window: Window, phase: Phase) {
 /// Where a mirroring stands (`None`: not asked, or closed).
 pub fn phase(window: &Window) -> Option<Phase> {
     state(|s| s.windows.get(window).map(|w| w.phase.clone()))
+}
+
+/// The app window to bring to the front, once: a notification of its app
+/// was clicked while it was open (#879).
+pub fn take_focus_request() -> Option<Window> {
+    state(|s| s.focus_requested.take())
 }
 
 /// Every mirroring the PC asked for, oldest first.
@@ -1223,29 +1238,22 @@ fn android_release(os_ver: &str) -> Option<u32> {
     os_ver.split('.').next()?.trim().parse().ok()
 }
 
-/// An app window keeps running while the phone sleeps from Android 14 on
-/// (its display is in a power group of its own, the helper's `VirtualDevice`),
-/// so keeping the phone awake or its screen off does nothing for it. Unknown
-/// versions count as older.
-fn runs_asleep(android: Option<u32>) -> bool {
-    android.is_some_and(|v| v >= 14)
+/// Whether keeping the phone awake does anything for a window in `session`
+/// on a phone with Android `android`: always for its screen, and for an app
+/// window only before Android 14. From 14 an app window keeps running while
+/// the phone sleeps (its display is in a power group of its own, the helper's
+/// `VirtualDevice`). Unknown versions count as older. Turning the screen off
+/// applies to every window.
+fn shows_stay_awake(session: u32, android: Option<u32>) -> bool {
+    session == MIRROR_SCREEN || android.is_none_or(|v| v < 14)
 }
 
-/// Whether the phone's power matters to `window`: its screen always, an app
-/// window only where it sleeps with the phone. Where it doesn't, the window
-/// has no power buttons and asks nothing of the phone's power.
-pub fn power_matters(window: &Window) -> bool {
-    window.session == MIRROR_SCREEN
-        || !runs_asleep(
-            core_host::host()
-                .hub
-                .read(|s| s.device(&window.device).and_then(|d| android_release(&d.info.os_ver))),
-        )
-}
-
-/// [`power`] for an app window: nothing where the phone's power doesn't matter to it.
-fn app_power(window: &Window) -> (bool, bool) {
-    if power_matters(window) { state(|s| power(s, &window.device)) } else { (false, false) }
+/// [`shows_stay_awake`] for `window`: whether it has a stay awake button.
+pub fn can_stay_awake(window: &Window) -> bool {
+    let android = core_host::host()
+        .hub
+        .read(|s| s.device(&window.device).and_then(|d| android_release(&d.info.os_ver)));
+    shows_stay_awake(window.session, android)
 }
 
 /// Asks the phone for its screen.
@@ -1258,7 +1266,16 @@ pub fn start(device: DeviceId) {
     let (stay_awake, screen_off) = state(|s| {
         // The phone's screen starts as it's set to, unless app windows already turned it off.
         s.reset_screen_off(&device);
-        s.windows.insert(window, Shown { phase: Phase::Asking, app: None, pkg: None, restarting: false });
+        s.windows.insert(
+            window,
+            Shown {
+                phase: Phase::Asking,
+                app: None,
+                pkg: None,
+                restarting: false,
+                pending_notification: None,
+            },
+        );
         power(s, &device)
     });
     let relayed = on_relay(&device);
@@ -1332,7 +1349,8 @@ pub fn keyboard_paste(device: DeviceId) {
     if keyboard_device() != Some(device) {
         return;
     }
-    if let crate::win::clipboard::Clip::Text { text, .. } = crate::win::clipboard::read_for_paste() {
+    if let crate::platform::clipboard::Clip::Text { text, .. } = crate::platform::clipboard::read_for_paste()
+    {
         keyboard_text(device, text);
     }
 }
@@ -1340,16 +1358,40 @@ pub fn keyboard_paste(device: DeviceId) {
 /// Opens one of the phone's apps in a window of its own (or does nothing
 /// when it's already open; reuses an ended window for that app).
 pub fn start_app(device: DeviceId, app_key: String, label: String) {
+    start_app_with_notification(device, app_key, label, None);
+}
+
+/// Opens one of the phone's apps in a window of its own from one of its
+/// notifications (`notification_key`): on that notification's screen where
+/// the phone can, and in the app's window if it's open already, which comes
+/// to the front (#879).
+pub fn start_app_from_notification(
+    device: DeviceId,
+    app_key: String,
+    label: String,
+    notification_key: String,
+) {
+    let key = (!notification_key.is_empty()).then_some(notification_key);
+    start_app_with_notification(device, app_key, label, key);
+}
+
+fn start_app_with_notification(
+    device: DeviceId,
+    app_key: String,
+    label: String,
+    notification_key: Option<String>,
+) {
     let Some((raw_pkg, app_user)) = nectarlink_core::parse_app_key(&app_key) else { return };
     let pkg = raw_pkg.to_owned();
     let key = nectarlink_core::app_key(&pkg, app_user);
-    let window = state(|s| {
-        if s.windows.iter().any(|(w, shown)| {
-            w.device == device
-                && shown.pkg.as_deref() == Some(key.as_str())
-                && matches!(shown.phase, Phase::Asking | Phase::Showing)
-        }) {
-            return None;
+    let from_notification = notification_key.is_some();
+    let opened = state(|s| {
+        if let Some(open) = open_app_window(&mut s.windows, &device, &key, notification_key.clone()) {
+            // From a notification: the window comes to the front too.
+            if from_notification {
+                s.focus_requested = Some(open.0);
+            }
+            return Err(open);
         }
         record_recent(s, &device, &key);
         let ended = s
@@ -1362,12 +1404,28 @@ pub fn start_app(device: DeviceId, app_key: String, label: String) {
         s.reset_screen_off(&device);
         s.windows.insert(
             window,
-            Shown { phase: Phase::Asking, app: Some(label), pkg: Some(key.clone()), restarting: false },
+            Shown {
+                phase: Phase::Asking,
+                app: Some(label),
+                pkg: Some(key),
+                restarting: false,
+                pending_notification: None,
+            },
         );
-        Some(window)
+        Ok(window)
     });
-    let Some(window) = window else { return };
-    let (stay_awake, screen_off) = app_power(&window);
+    let window = match opened {
+        Ok(window) => window,
+        Err((window, now)) => {
+            if let Some(notification) = now {
+                open_notification_in_window(window, notification);
+            }
+            if from_notification {
+                core_host::host().hub.changed(Changes::MIRROR);
+            }
+            return;
+        }
+    };
     let relayed = on_relay(&device);
     let quality = crate::settings::mirror_quality().for_device(&device);
     let options = with_frame_rate(app_options(quality, relayed), relayed);
@@ -1379,11 +1437,42 @@ pub fn start_app(device: DeviceId, app_key: String, label: String) {
             session: window.session,
             app: Some(pkg),
             app_user,
-            stay_awake,
-            screen_off,
+            notification_key,
             ..options
         },
     );
+}
+
+/// The window of `key` on `device` that's open or opening, for a click that
+/// would open another. Clicked from a `notification` (#879), that opens in
+/// it: given back to send now when the window shows, or kept until it does
+/// while it's starting (the newest click wins).
+fn open_app_window(
+    windows: &mut HashMap<Window, Shown>,
+    device: &DeviceId,
+    key: &str,
+    notification: Option<String>,
+) -> Option<(Window, Option<String>)> {
+    let (&window, shown) = windows.iter_mut().find(|(w, shown)| {
+        w.device == *device
+            && shown.pkg.as_deref() == Some(key)
+            && matches!(shown.phase, Phase::Asking | Phase::Showing)
+    })?;
+    if shown.phase == Phase::Asking && notification.is_some() {
+        shown.pending_notification = notification;
+        return Some((window, None));
+    }
+    Some((window, notification))
+}
+
+/// Opens a clicked notification's screen (`key`) in its app's open window.
+fn open_notification_in_window(window: Window, key: String) {
+    let Some(node) = core_host::node() else { return };
+    core_host::spawn(async move {
+        if let Err(error) = node.mirror_open_notification(window.device, window.session, key).await {
+            tracing::debug!(%error, "couldn't open a notification in the app window");
+        }
+    });
 }
 
 /// Reopens a mirroring window that ended (the screen or an app window).
@@ -1402,7 +1491,6 @@ pub fn reopen(window: Window) {
     });
     let Some(app_key) = app_key else { return };
     let Some((raw_pkg, app_user)) = nectarlink_core::parse_app_key(&app_key) else { return };
-    let (stay_awake, screen_off) = app_power(&window);
     let relayed = on_relay(&window.device);
     let quality = crate::settings::mirror_quality().for_device(&window.device);
     let options = with_frame_rate(app_options(quality, relayed), relayed);
@@ -1414,8 +1502,6 @@ pub fn reopen(window: Window) {
             session: window.session,
             app: Some(raw_pkg.to_owned()),
             app_user,
-            stay_awake,
-            screen_off,
             ..options
         },
     );
@@ -1509,6 +1595,9 @@ fn request(window: Window, mut options: MirrorStart) {
                     "%1 is away from this PC. Bring it closer to mirror its screen.",
                     phone_name(window.device)
                 ),
+                Error::Unsupported if crate::bridge::app::on_bluetooth(window.device) => {
+                    crate::bridge::app::needs_network()
+                }
                 Error::Unsupported if app => tr!(
                     "Mirror",
                     "Set up Wireless debugging in NectarLink on the phone to open its apps here."
@@ -1551,11 +1640,12 @@ mod quality_tests {
     use super::*;
 
     #[test]
-    fn app_windows_from_android_14_run_while_the_phone_sleeps() {
-        assert!(runs_asleep(android_release("17.1")));
-        assert!(runs_asleep(android_release("14")));
-        assert!(!runs_asleep(android_release("13")));
-        assert!(!runs_asleep(android_release("")));
+    fn stay_awake_is_shown_for_full_screen_and_app_windows_that_need_it() {
+        assert!(shows_stay_awake(MIRROR_SCREEN, android_release("14")));
+        assert!(!shows_stay_awake(1, android_release("17.1")));
+        assert!(!shows_stay_awake(1, android_release("14")));
+        assert!(shows_stay_awake(1, android_release("13")));
+        assert!(shows_stay_awake(1, android_release("")));
     }
 
     #[test]
@@ -1741,8 +1831,16 @@ pub fn on_event(event: &NodeEvent) {
             set_phase(window, Phase::Showing);
             if *session != MIRROR_SCREEN {
                 follow_app_windows(*device);
-                // Keep awake / screen off, as set for this phone, apply to its app windows too.
-                let (stay_awake, screen_off) = app_power(&window);
+                // The phone-wide settings. Stay awake only where it does
+                // something: an older phone would keep its screen lit for it,
+                // which app windows from Android 14 don't need, unless the
+                // phone's screen is mirrored too. Screen off always.
+                let screen = Window { device: *device, session: MIRROR_SCREEN };
+                let (stay_awake, screen_off, mirroring_screen) = state(|s| {
+                    let (stay_awake, screen_off) = power(s, device);
+                    (stay_awake, screen_off, s.windows.contains_key(&screen))
+                });
+                let stay_awake = stay_awake && (mirroring_screen || can_stay_awake(&window));
                 if (stay_awake || screen_off)
                     && let Some(node) = core_host::node()
                 {
@@ -2251,7 +2349,7 @@ pub fn sync_clipboard_for_device(device: DeviceId) {
         return;
     }
 
-    if let crate::win::clipboard::Clip::Text { text, html, rtf } = crate::win::clipboard::read()
+    if let crate::platform::clipboard::Clip::Text { text, html, rtf } = crate::platform::clipboard::read()
         && !text.is_empty()
     {
         let normalized = text.replace("\r\n", "\n");
@@ -2941,7 +3039,7 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
             tracing::error!(error = %e, "no H.264 decoder");
             // Windows N editions have no decoder until the Media Feature Pack is added (#883).
             #[cfg(windows)]
-            let needs_media_pack = !crate::win::h264::media_foundation_available();
+            let needs_media_pack = !crate::platform::h264::media_foundation_available();
             #[cfg(not(windows))]
             let needs_media_pack = false;
             let message = if needs_media_pack {
@@ -2961,7 +3059,7 @@ fn decode(window: Window, items: &Receiver<Item>, waiting: &AtomicUsize) {
     let keyframe_please = || ask_keyframe(window);
     let mut size = (0, 0);
     #[cfg(windows)]
-    let mut gpu_publisher = crate::win::gpu_video::GpuVideoPublisher::new();
+    let mut gpu_publisher = crate::platform::gpu_video::GpuVideoPublisher::new();
     #[cfg(windows)]
     let mut gpu_disabled = false;
     #[cfg(windows)]
@@ -3499,6 +3597,45 @@ mod tests {
         )));
         // A phone app before 0.1.7 never says so, and a phone not heard from yet has no state.
         assert!(!input_blocked(None));
+    }
+
+    #[test]
+    fn a_notification_for_an_open_app_window_opens_in_it() {
+        use super::{Phase, Shown, Window, open_app_window};
+        use nectarlink_core::DeviceId;
+        let device = DeviceId([5; 32]);
+        let chat = Window { device, session: 4 };
+        let mut windows = std::collections::HashMap::from([(
+            chat,
+            Shown {
+                phase: Phase::Asking,
+                app: Some("Chat".into()),
+                pkg: Some("com.example.chat".into()),
+                restarting: false,
+                pending_notification: None,
+            },
+        )]);
+        let mut open = |key: &str, notification: Option<&str>| {
+            open_app_window(&mut windows, &device, key, notification.map(str::to_owned))
+        };
+        // Another app, or another phone's: a window of its own.
+        assert_eq!(open("com.example.mail", Some("m")), None);
+        // From its icon: only the window it has.
+        assert_eq!(open("com.example.chat", None), Some((chat, None)));
+        // Still starting: kept for when it shows, the newest click winning.
+        assert_eq!(open("com.example.chat", Some("a")), Some((chat, None)));
+        assert_eq!(open("com.example.chat", Some("b")), Some((chat, None)));
+        assert_eq!(windows[&chat].pending_notification.as_deref(), Some("b"));
+        // Showing: sent at once.
+        windows.get_mut(&chat).unwrap().phase = Phase::Showing;
+        let mut open = |key: &str, notification: Option<&str>| {
+            open_app_window(&mut windows, &device, key, notification.map(str::to_owned))
+        };
+        assert_eq!(open("com.example.chat", Some("c")), Some((chat, Some("c".into()))));
+        // Ended: it opens again, with the notification in its start.
+        windows.get_mut(&chat).unwrap().phase = Phase::Ended(None);
+        assert_eq!(open_app_window(&mut windows, &device, "com.example.chat", Some("d".into())), None);
+        assert_eq!(open_app_window(&mut windows, &DeviceId([6; 32]), "com.example.chat", None), None);
     }
 
     #[test]

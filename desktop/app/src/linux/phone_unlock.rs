@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Local transport for the dedicated Linux screen-lock PAM module.
 
+#![allow(unsafe_code)]
+
 use std::{
     ffi::CStr,
     fs::{self, OpenOptions},

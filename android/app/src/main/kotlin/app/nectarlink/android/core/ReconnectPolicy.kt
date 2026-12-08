@@ -145,8 +145,8 @@ internal class ReconnectPolicy(context: Context) {
         private const val KNOWN_ORDER = "known_order"
         private const val MAX_KNOWN = 30
 
-        /** The choices offered for [giveUpMinutes]. */
-        val GIVE_UP_CHOICES = listOf(0, 15, 60, 240)
+        /** The choices offered for [giveUpMinutes], shortest first; 0 (never stop, the default) last (#1176). */
+        val GIVE_UP_CHOICES = listOf(15, 60, 240, 0)
 
         /**
          * A network's ID: its IPv4 address range and router, and its DNS

@@ -49,9 +49,9 @@ use sha2::{Digest, Sha256};
 use crate::{
     core_host,
     feed::{self, RELEASE_DOWNLOADS},
+    platform::{autostart, http, toast},
     state::Changes,
     version::{self, Channel},
-    win::{autostart, http, toast},
 };
 
 const FIRST_CHECK: Duration = Duration::from_secs(30);
@@ -245,7 +245,7 @@ impl MachineAuto {
 
 #[cfg(windows)]
 fn machine_auto() -> MachineAuto {
-    let marked = crate::win::update_off::state();
+    let marked = crate::platform::update_off::state();
     MachineAuto {
         trusted: marked.trusted,
         someone_off: marked.anyone_off,
@@ -278,13 +278,13 @@ fn write_machine_auto(on: bool, chosen: bool) {
             tracing::warn!(error = %e, "couldn't clear the earlier shared update switch");
         }
     }
-    if !crate::win::update_off::is_set_up() {
+    if !crate::platform::update_off::is_set_up() {
         // Set up by the installer where the update task is; not there for
         // a copy run from its folder.
         tracing::debug!("no place for this account's update choice");
         return;
     }
-    if let Err(e) = crate::win::update_off::set_mine(!on) {
+    if let Err(e) = crate::platform::update_off::set_mine(!on) {
         tracing::warn!(error = %e, "the update task won't know whether updates install by themselves");
     }
 }
@@ -348,7 +348,7 @@ fn check_every() -> Duration {
         Channel::Nightly => NIGHTLY_EVERY,
         Channel::Stable => STABLE_EVERY,
     };
-    if crate::win::on_battery() { every * 2 } else { every }
+    if crate::platform::on_battery() { every * 2 } else { every }
 }
 
 pub fn set_auto(on: bool) {
@@ -832,7 +832,7 @@ pub(crate) use crate::version::is_newer;
 /// would cut off: mirroring, an app window, a transfer, a call, screen sharing
 /// or the webcam.
 fn quiet() -> bool {
-    if crate::win::input::is_user_active_within_ms(QUIET_FOR.as_millis() as u32) {
+    if crate::platform::input::is_user_active_within_ms(QUIET_FOR.as_millis() as u32) {
         return false;
     }
     let mirroring = crate::mirror::windows().iter().any(|(_, shown)| {
@@ -1387,7 +1387,7 @@ fn remove_old_service_dirs(parent: &Path) {
 /// Made by [`service_dir`]: only administrators can change it.
 #[cfg(windows)]
 fn made_by_service(dir: &Path) -> bool {
-    crate::win::admin_folder::is_admin_only(dir)
+    crate::platform::admin_folder::is_admin_only(dir)
 }
 
 /// Only root can make folders in `/var/cache`.
@@ -1399,7 +1399,7 @@ fn made_by_service(_dir: &Path) -> bool {
 /// A name for a new download folder nobody can guess.
 fn new_service_dir_name() -> std::io::Result<String> {
     let mut random = [0u8; 8];
-    if !crate::win::secure_random(&mut random) {
+    if !crate::platform::secure_random(&mut random) {
         return Err(std::io::Error::other("no secure random source"));
     }
     Ok(format!("{SERVICE_DIR_PREFIX}{}", random.iter().map(|b| format!("{b:02x}")).collect::<String>()))
@@ -1422,7 +1422,7 @@ fn service_parents(windows: &Path) -> [PathBuf; 2] {
 /// there are removed first.
 #[cfg(windows)]
 fn service_dir() -> std::io::Result<PathBuf> {
-    use crate::win::admin_folder;
+    use crate::platform::admin_folder;
     let windows =
         admin_folder::windows_dir().ok_or_else(|| std::io::Error::other("Windows didn't say where it is"))?;
     let name = new_service_dir_name()?;
@@ -1604,7 +1604,7 @@ fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<(), String> {
     };
     let exe = std::env::current_exe().map_err(|e| failed(e.to_string()))?;
     // The installer closes this copy itself, then opens the new version.
-    match crate::win::elevated::start(&exe, &format!("{ELEVATED_ARG} {}", channel().as_str())) {
+    match crate::platform::elevated::start(&exe, &format!("{ELEVATED_ARG} {}", channel().as_str())) {
         Ok(process) => match process.wait(ELEVATED_WAIT) {
             // Still going after all that time: it may yet install.
             Some(0) | None => Ok(()),
@@ -1613,10 +1613,10 @@ fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<(), String> {
                 Err(failed(format!("the elevated update didn't install (exit code {code}): {reason}")))
             }
         },
-        Err(crate::win::elevated::Error::Declined) => {
+        Err(crate::platform::elevated::Error::Declined) => {
             Err(failed("the administrator prompt was declined".into()))
         }
-        Err(crate::win::elevated::Error::Other(e)) => Err(failed(e)),
+        Err(crate::platform::elevated::Error::Other(e)) => Err(failed(e)),
     }
 }
 
@@ -1738,7 +1738,7 @@ fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), String> {
         // Before installing: once the package replaces the binary, Linux names
         // the running one "<path> (deleted)", which can't be started.
         let exe = installed_exe();
-        let code = crate::win::elevated::run_elevated(
+        let code = crate::platform::elevated::run_elevated(
             Path::new("sh"),
             &["-e", "-c", PRIVILEGED_DEB_INSTALL_SCRIPT, "sh", &staged_str, &expected],
         )
@@ -1758,7 +1758,7 @@ fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), String> {
         // Before installing: once the package replaces the binary, Linux names
         // the running one "<path> (deleted)", which can't be started.
         let exe = installed_exe();
-        let code = crate::win::elevated::run_elevated(
+        let code = crate::platform::elevated::run_elevated(
             Path::new("sh"),
             &["-e", "-c", PRIVILEGED_RPM_INSTALL_SCRIPT, "sh", &staged_str, &expected],
         )
@@ -1781,7 +1781,7 @@ fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), String> {
 
         if needs_root {
             let staged_str = staged.to_string_lossy();
-            let code = crate::win::elevated::run_elevated(
+            let code = crate::platform::elevated::run_elevated(
                 Path::new("sh"),
                 &["-e", "-c", PRIVILEGED_TAR_INSTALL_SCRIPT, "sh", &staged_str, &expected],
             )
@@ -1821,7 +1821,7 @@ fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), String> {
         return Ok(());
     }
 
-    if crate::win::shell::open_url(&update.notes_url).is_err() {
+    if crate::platform::shell::open_url(&update.notes_url).is_err() {
         return Err(tr!("Updater", "The update couldn't be started. Try again."));
     }
     Ok(())
@@ -2430,7 +2430,7 @@ mod tests {
     fn the_service_folder_is_under_the_windows_folder_and_never_the_users_temp() {
         let parents = service_parents(Path::new(r"C:\Windows"));
         assert_eq!(parents, [PathBuf::from(r"C:\Windows\SystemTemp"), PathBuf::from(r"C:\Windows\Temp")]);
-        let windows = crate::win::admin_folder::windows_dir().unwrap();
+        let windows = crate::platform::admin_folder::windows_dir().unwrap();
         let user_temp = std::env::temp_dir();
         for parent in service_parents(&windows) {
             assert!(parent.starts_with(&windows), "{}", parent.display());

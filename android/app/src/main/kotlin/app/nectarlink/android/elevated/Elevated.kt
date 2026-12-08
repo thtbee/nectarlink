@@ -96,6 +96,8 @@ object Elevated {
     private const val ROOT = "root"
     /** Set up through Shizuku (the user chose Use Shizuku), see [ShizukuElevated]. */
     private const val SHIZUKU = "shizuku"
+    /** The helper Shizuku keeps running, for a later process to reconnect to ([ShizukuShellRules.KeptHelper], #1246). */
+    private const val KEPT_HELPER = "shizuku_helper"
     /** The shell user, which the helper runs as however it's started. */
     private const val SHELL_UID = "2000"
     /**
@@ -259,6 +261,7 @@ object Elevated {
         setHeld(false)
         val started = lock.withLock {
             if (input != null) return@withLock true
+            dropKeptHelperLocked()
             _state.value = State.Starting
             tryStartWithRootLocked()
         }
@@ -326,6 +329,8 @@ object Elevated {
                 _state.value = State.Waiting
                 if (!held) start()
             }
+            // Stopped on purpose while the app wasn't running: a helper Shizuku kept goes too.
+            if (held) lock.withLock { dropKeptHelperLocked() }
         }
     }
 
@@ -488,7 +493,8 @@ object Elevated {
     /** Tries again later, while it can still work: set up, not running, on Wi-Fi (or through system service, root or Shizuku). */
     private fun scheduleRetry() {
         if (held || !consented() || !hasAnyBackendSetUp() || running || (!hasSystemService() && BankingPause.isPaused(context))) return
-        val withoutWifi = hasSystemService() || usesRoot() || (usesShizuku() && ShizukuElevated.allowed())
+        val withoutWifi = hasSystemService() || usesRoot() ||
+            (usesShizuku() && (ShizukuElevated.allowed() || keptHelper() != null))
         if (!withoutWifi && !onWifi()) return
         // Off, and not Elevated's to turn on here: retrying can't work. It starts
         // when the user turns it on, the network changes, or they tap Try again.
@@ -733,12 +739,17 @@ object Elevated {
         // Paused for a banking app: debugging stays off until it's over
         // (BankingPause starts Elevated again then).
         if (BankingPause.isPaused(context)) {
-            if (!running) _state.value = State.Waiting
+            if (!running) {
+                _state.value = State.Waiting
+                lock.withLock { dropKeptHelperLocked() }
+            }
             return@withContext false
         }
         val started = lock.withLock {
             if (app.nectarlink.android.ui.Preferences.isAppQuit(context)) return@withLock false
             if (input != null) return@withLock true
+            // Started another way now: a helper Shizuku kept from before goes.
+            if (!usesShizuku()) dropKeptHelperLocked()
             _state.value = State.Starting
             if (usesRoot() && tryStartWithRootLocked()) {
                 return@withLock true
@@ -855,6 +866,7 @@ object Elevated {
      * not allowed, or running as root.
      */
     private suspend fun tryStartWithShizukuLocked(): Boolean {
+        if (reconnectToKeptHelperLocked()) return true
         val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val port = ShizukuElevated.startHelper(context, grants(), token).getOrElse { e ->
             val problem = (e as? ShizukuElevated.ShizukuProblem)?.problem
@@ -869,15 +881,68 @@ object Elevated {
         return runCatching {
             shizukuActive = true
             connectSocketLocked(port, token)
+            keepHelper(ShizukuShellRules.KeptHelper(ShizukuShellRules.serviceVersion(context), port, token))
             Log.i(TAG, "started through Shizuku")
             true
         }.getOrElse {
             Log.w(TAG, "the helper started through Shizuku didn't answer", it)
             shizukuActive = false
-            ShizukuElevated.stop()
+            ShizukuElevated.stop(context)
             _state.value = State.Failed(Reason.Other)
             false
         }
+    }
+
+    /** The helper Shizuku keeps running, as saved when it started; null when there's none. */
+    private fun keptHelper(): ShizukuShellRules.KeptHelper? =
+        ShizukuShellRules.KeptHelper.decode(prefs().getString(KEPT_HELPER, null))
+
+    private fun keepHelper(kept: ShizukuShellRules.KeptHelper?) = prefs().edit {
+        if (kept == null) remove(KEPT_HELPER) else putString(KEPT_HELPER, kept.encode())
+    }
+
+    /**
+     * Reconnects to the helper Shizuku kept running while Android ended the
+     * app and started it again (#1246), when it's this install's and proves
+     * it's ours. Needs nothing from Shizuku, which only reaches the app once
+     * it comes to the front.
+     */
+    private fun reconnectToKeptHelperLocked(): Boolean {
+        val kept = keptHelper() ?: return false
+        if (!kept.isFrom(ShizukuShellRules.serviceVersion(context))) {
+            dropKeptHelperLocked()
+            return false
+        }
+        return runCatching {
+            shizukuActive = true
+            connectSocketLocked(kept.port, kept.token)
+            Log.i(TAG, "back on the helper Shizuku kept running")
+            true
+        }.getOrElse {
+            Log.i(TAG, "the helper Shizuku kept running is gone", it)
+            shizukuActive = false
+            keepHelper(null)
+            false
+        }
+    }
+
+    /**
+     * Stops a helper Shizuku kept that this process isn't connected to: one
+     * from an earlier install, or one Elevated no longer wants. It's told to
+     * stop itself, and Shizuku ends its process when it answers.
+     */
+    private fun dropKeptHelperLocked() {
+        val kept = keptHelper() ?: return
+        keepHelper(null)
+        runCatching {
+            HelperProof.open(kept.port, kept.token, "H", PROOF_MS).use { socket ->
+                socket.getOutputStream().apply {
+                    write("${InputServer.QUIT}\n".toByteArray(Charsets.UTF_8))
+                    flush()
+                }
+            }
+        }.onFailure { Log.i(TAG, "the helper Shizuku kept running had stopped", it) }
+        ShizukuElevated.stop(context)
     }
 
     private fun reasonFor(problem: ShizukuElevated.Problem) = when (problem) {
@@ -1267,6 +1332,15 @@ object Elevated {
                 }
             }
         }
+        // A helper Shizuku keeps stays when its connection closes (#1246): it's told to stop.
+        if (writer != null) {
+            runCatching {
+                synchronized(writer) {
+                    writer.write("${InputServer.QUIT}\n")
+                    writer.flush()
+                }
+            }
+        }
         runCatching { socket?.close() }
         socket = null
         if (wasScreenOff) {
@@ -1274,7 +1348,12 @@ object Elevated {
             runCatching { Thread.sleep(150) }
         }
         rootActive = false
-        if (shizukuActive) ShizukuElevated.stop()
+        if (shizukuActive) {
+            keepHelper(null)
+            ShizukuElevated.stop(context)
+        } else {
+            dropKeptHelperLocked()
+        }
         shizukuActive = false
         runCatching { shell?.close() }
         runCatching {
@@ -1731,6 +1810,8 @@ object Elevated {
                     HelperLiveness.Next.ASK_AGAIN -> missed++
                     HelperLiveness.Next.GONE -> {
                         Log.w(TAG, "the helper stopped answering: starting it again")
+                        // A new one through Shizuku, not this one again.
+                        keepHelper(null)
                         // Its reader ends on this, and does what ends the helper.
                         if (socket === local) runCatching { local.close() }
                         break

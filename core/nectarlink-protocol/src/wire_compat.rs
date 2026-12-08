@@ -690,11 +690,12 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         DeviceId, ErrorCode,
         DeviceKind, PowerLevel, ScreenRect, ScreenCorners, ScreenShape, DeviceInfo, Hello, HelloUpdate, Ping,
         Battery, Ring, RingStopped, PermAsk, ErrorBody, StreamHeader, Empty, PairRequest, PairAccept, PairCommit,
-        PairNonce, PairReveal, LiveSegment, LivePoint, NotificationLive, NotificationChatMessage,
+        PairNonce, PairReveal, PairConfirmed, LiveSegment, LivePoint, NotificationLive, NotificationChatMessage,
         NotificationConversation, NotificationAction, Notification, NotifySnapshot, ChatMessage, ChatEdit,
         ChatDelete, NotifyHide, NotifyHold, NotifyKey, NotifyAction, MediaPlayer, MediaState, MediaCommand,
         WatchFile, MediaFileRead, MediaFileMeta, MediaWatch, PcPower, PcWakeInfo, WakeRelay, AudioPcmFrame,
         MirrorStart, MirrorPower, MirrorRotate, MirrorSound, MirrorVolume, MirrorSession, MirrorStop,
+        MirrorOpenNotification,
         MirrorNotice, MirrorDisplay, MirrorDisplays, MirrorWindow, MirrorWindows, MirrorResize, PhoneApp,
         AppUninstall, AppManage, AppsQuery, PhoneApps,
         MirrorInput => mirror_inputs,
@@ -1584,6 +1585,33 @@ fn every_message_type_encodes_the_same_bytes_both_ways() {
     }
     assert!(failures.is_empty(), "{} mismatches:\n{}", failures.len(), failures.join("\n"));
     assert!(checked > 1500, "only {checked} samples were checked");
+}
+
+/// `notify.posted.same_pictures` is a `notify.posted` with its picture and
+/// avatars left out: a plain `Notification` body, written and read as every
+/// release does. Only a peer offering it gets one (older PCs get every
+/// picture in `notify.posted`), and a peer that doesn't know the type ignores it.
+#[test]
+fn a_post_without_its_pictures_is_a_plain_notification_both_ways() {
+    let mut rng = Rng::new(0x4E4C_5749_5245_0717);
+    let mut samples = generated::<Notification>(&mut rng).unwrap();
+    for n in &mut samples {
+        n.image = None;
+        if let Some(c) = n.conversation.as_mut() {
+            c.avatar = None;
+            for m in &mut c.messages {
+                m.avatar = None;
+            }
+        }
+    }
+    for (i, n) in samples.iter().enumerate() {
+        let new = Envelope::new(types::NOTIFY_POSTED_SAME_PICTURES, n).unwrap().to_cbor();
+        let old = legacy::Envelope::new(types::NOTIFY_POSTED_SAME_PICTURES, n).unwrap().to_cbor();
+        assert_eq!(new, old, "sample {i} encodes differently");
+        if let Err(e) = decoders_agree(&new, Some(typed_agree::<Notification> as Typed)) {
+            panic!("sample {i}: {e}");
+        }
+    }
 }
 
 #[test]

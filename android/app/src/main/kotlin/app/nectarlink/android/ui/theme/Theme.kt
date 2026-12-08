@@ -534,7 +534,6 @@ fun Modifier.liquidGlassCard(
     cornerRadius: Dp = 24.dp,
     isGlass: Boolean,
     baseColor: Color,
-    @Suppress("UNUSED_PARAMETER") tintColor: Color = Color.Transparent,
     outlineColor: Color = Color.Transparent,
 ): Modifier = this.drawWithCache {
     val radiusPx = cornerRadius.toPx()
@@ -570,12 +569,6 @@ fun Modifier.liquidGlassCard(
         }
     }
 }
-
-/**
- * No-op modifier kept for source compatibility; modal sheets use [glassModalScrimColor]
- * and [glassModalContainerColor] instead of blurring the entire root viewport into an FBO.
- */
-fun Modifier.glassModalBlur(@Suppress("UNUSED_PARAMETER") modalOpen: Boolean): Modifier = this
 
 /** High-legibility adaptive frosted container color for modal sheets and dialogs in Glass mode. */
 @Composable

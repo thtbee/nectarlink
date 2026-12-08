@@ -550,7 +550,7 @@ fn local_path(url: &QString) -> Option<PathBuf> {
 
 /// Saves a copy of the file at `from` as `to`, off the UI thread.
 fn save_copy(from: PathBuf, to: PathBuf) {
-    std::thread::spawn(move || {
+    nectarlink_core::threads::spawn("chat-save-copy", move || {
         if !from.exists() {
             return show_message(tr!("Chat", "That file was moved or deleted."));
         }

@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// Home as it is before its cards move to their own files: it loads with the
+// stubs, a paired phone gets its page with every card Home knows, the cards
+// its layout shows are on screen, and with no phone it asks to pair one.
+Item {
+    id: root
+    width: 1100
+    height: 900
+
+    Component {
+        id: pageComponent
+        HomePage {
+            width: root.width
+            height: root.height
+            active: true
+        }
+    }
+
+    TestCase {
+        name: "HomePage"
+        when: windowShown
+
+        // Every card a phone's Home has, by the ID its saved layout uses.
+        readonly property var cardIds: [
+            "chat", "device", "localSend", "notifications", "nowPlaying",
+            "phoneControls", "quickActions", "timeline", "typeOnPhone"
+        ]
+
+        function addPhone() {
+            DeviceList.append({
+                deviceId: "phone-1", name: "Pixel 9", rawName: "Pixel 9", hasNickname: false,
+                kind: "phone", os: "android", osVersion: "15", model: "Pixel 9", online: true,
+                path: "lan", rttMs: 12, battery: 80, charging: false, batteryPlugged: "",
+                batteryFullIn: -1, batteryUnplugAt: 0, batteryPlugInAt: 0, cellBars: -1, cellType: "", wifiBars: 3, power: "assist",
+                lastSeen: 0, pairedAt: 0, accent: "", screen: "", reconnect: true,
+                proximity: "", proximityReason: "", notifyHeldAway: false, awayNotify: true,
+                awayControl: true, proximityLevel: "room", proximityRssi: -999
+            })
+            DeviceList.revision += 1
+        }
+
+        function make() {
+            const page = createTemporaryObject(pageComponent, root)
+            verify(page, "HomePage loads with the stubs")
+            return page
+        }
+
+        // The card frames on the page, as { id: frame }.
+        function frames(item, into) {
+            if (!item)
+                return into
+            if (typeof item.cardId === "string" && item.controller !== undefined && typeof item.shown === "boolean")
+                into[item.cardId] = item
+            const kids = item.children
+            for (let i = 0; i < kids.length; i++)
+                frames(kids[i], into)
+            return into
+        }
+
+        function shownCards(page) {
+            const all = frames(page, {})
+            return Object.keys(all).filter((id) => all[id].visible).sort()
+        }
+
+        function shownTexts(item, into) {
+            if (!item || !item.visible)
+                return into
+            if (typeof item.text === "string" && item.text.length > 0)
+                into.push(item.text)
+            const kids = item.children
+            for (let i = 0; i < kids.length; i++)
+                shownTexts(kids[i], into)
+            return into
+        }
+
+        function init() {
+            DeviceList.clear()
+            DeviceList.revision += 1
+            TransferList.clear()
+            Preferences.resetHomeStub()
+            AppController.featureStates = ({})
+            AppController.capsRevision += 1
+            AppController.currentDevice = 0
+        }
+
+        function cleanup() {
+            DeviceList.clear()
+            DeviceList.revision += 1
+            Preferences.resetHomeStub()
+        }
+
+        function test_loads_without_script_errors() {
+            failOnWarning(/ReferenceError/)
+            failOnWarning(/TypeError/)
+            // Not NotificationItem's: the stub NotificationList isn't a list
+            // model, so Home's feed makes one delegate with no roles.
+            failOnWarning(/^(?!.*NotificationItem\.qml).*Required property/)
+            failOnWarning(/Unable to assign \[undefined\]/)
+            addPhone()
+            const page = make()
+            wait(200)
+            compare(page.currentDeviceId, "phone-1")
+        }
+
+        function test_a_phone_has_every_home_card() {
+            addPhone()
+            const page = make()
+            compare(Object.keys(frames(page, {})).sort(), cardIds)
+        }
+
+        function test_the_cards_its_layout_shows_are_on_screen() {
+            addPhone()
+            const page = make()
+            // The test layout: Now playing sits in the phone card, and the
+            // cards it leaves out stay hidden.
+            tryCompare(page, "currentDeviceId", "phone-1")
+            compare(shownCards(page), ["chat", "device", "notifications", "quickActions", "typeOnPhone"])
+            verify(page.arrange !== null)
+            compare(page.arrange.deviceId, "phone-1")
+            verify(page.arrange.playerInDevice)
+        }
+
+        function test_the_phone_card_shows_its_name() {
+            addPhone()
+            const page = make()
+            const device = frames(page, {})["device"]
+            tryVerify(() => device.visible)
+            verify(shownTexts(device, []).some((t) => t.indexOf("Pixel 9") >= 0), "the phone's name is on its card")
+            compare(page.currentDeviceName, "Pixel 9")
+        }
+
+        function test_without_a_phone_it_asks_to_pair_one() {
+            const page = make()
+            compare(shownCards(page), [])
+            const texts = shownTexts(page, [])
+            verify(texts.indexOf("No phone paired yet") >= 0)
+            compare(page.currentDeviceId, "")
+        }
+
+        // The Try Hive card's sample comb keeps its own time and holds still
+        // a while after the card shows, so an idle Home stops redrawing.
+        function test_the_try_hive_sample_rests_on_an_idle_home() {
+            Preferences.hiveInviteDismissed = false
+            AppController.reduceMotion = false
+            try {
+                const page = make()
+                const comb = findChild(page, "hiveSampleComb")
+                const awake = findChild(page, "hiveSampleAwake")
+                verify(comb !== null && awake !== null)
+                tryVerify(() => comb.visible, 2000, "the invitation shows")
+                verify(comb.ownClock, "its own clock, not the app's")
+                verify(comb.animate)
+                verify(awake.running, "it plays when the card shows")
+                awake.interval = 50
+                awake.restart()
+                tryCompare(awake, "running", false)
+                verify(comb.paused, "then holds its frame")
+                const held = comb.time
+                wait(150)
+                compare(comb.time, held, "and nothing redraws it")
+            } finally {
+                AppController.reduceMotion = true
+                Preferences.hiveInviteDismissed = true
+            }
+        }
+    }
+}

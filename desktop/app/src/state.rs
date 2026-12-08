@@ -373,7 +373,7 @@ pub struct AppState {
     /// Active laser pointer overlay (`(device, x, y)` in `0.0..=1.0`).
     pub laser: Option<(DeviceId, f32, f32)>,
     /// This PC's physical adapters and Wake-on-LAN readiness.
-    pub wake: crate::win::wol::WakeStatus,
+    pub wake: crate::platform::wol::WakeStatus,
     /// Whether LocalSend LAN interop is enabled and whether port 53317 is bound for receiving.
     pub localsend_enabled: bool,
     pub localsend_receiving: bool,
@@ -1247,7 +1247,7 @@ impl AppState {
         Changes::PAIRING
     }
 
-    pub fn set_wake(&mut self, next: crate::win::wol::WakeStatus) -> Changes {
+    pub fn set_wake(&mut self, next: crate::platform::wol::WakeStatus) -> Changes {
         if self.wake == next {
             return Changes::NONE;
         }
@@ -1436,6 +1436,8 @@ mod tests {
             cell_bars: None,
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         };
         assert_eq!(
             s.apply(&NodeEvent::Battery { device: id, battery: battery.clone() }),
@@ -1524,6 +1526,7 @@ mod tests {
             actions: Vec::new(),
             silent: false,
             ongoing: false,
+            sounded: false,
             icon: Some(vec![1, 2, 3]),
             image: None,
             live: None,
@@ -1681,6 +1684,7 @@ mod tests {
             recording: false,
             markers: Vec::new(),
             open_on_arrival: false,
+            share_on_arrival: false,
         }
     }
 

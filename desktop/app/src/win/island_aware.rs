@@ -2,6 +2,12 @@
 //! What's around Nectar Island, so it can keep out of the way (#949): whether
 //! an app window sits under it, whether a full-screen app is in front, and
 //! where the pointer is. The Island asks a few times a second while it shows.
+//! The window walk asks other processes (DWM) about their windows, so it runs
+//! on a worker thread ([`cover_in_background`]), never on the UI thread.
+
+#![allow(unsafe_code)]
+
+use std::sync::{Condvar, Mutex, OnceLock};
 
 use windows::{
     Win32::{
@@ -36,6 +42,72 @@ pub fn cover(area: (i32, i32, i32, i32)) -> i32 {
     // SAFETY: the callback only touches `search`, which outlives the call.
     let _ = unsafe { EnumWindows(Some(visit), LPARAM(&mut search as *mut Search as isize)) };
     if search.found { WINDOW } else { CLEAR }
+}
+
+/// A question for the worker: the area and who gets the answer.
+type Ask = ((i32, i32, i32, i32), Box<dyn FnOnce(i32) + Send>);
+
+/// The one question waiting for the worker. A newer one replaces it: the
+/// Island only cares about what's under it now.
+static WAITING: Latest<Ask> = Latest::new();
+/// Whether the worker thread started.
+static WORKER: OnceLock<bool> = OnceLock::new();
+
+/// Works out [`cover`] for `area` on a worker thread and hands the result to
+/// `answer` there. If the worker is still busy with an earlier question, only
+/// the newest one waiting is answered.
+pub fn cover_in_background(area: (i32, i32, i32, i32), answer: impl FnOnce(i32) + Send + 'static) {
+    let started = *WORKER.get_or_init(|| {
+        let spawned = std::thread::Builder::new().name("island-cover".into()).spawn(answer_questions).is_ok();
+        if !spawned {
+            tracing::warn!("couldn't start the Island's cover thread; asking on the UI thread");
+        }
+        spawned
+    });
+    if started {
+        WAITING.put((area, Box::new(answer)));
+    } else {
+        answer(cover(area));
+    }
+}
+
+/// The worker: answers each question as it comes, for as long as the app runs.
+fn answer_questions() {
+    loop {
+        let (area, answer) = WAITING.take();
+        answer(cover(area));
+    }
+}
+
+/// A single slot holding the newest value put in it, which one thread waits
+/// to take.
+struct Latest<T> {
+    slot: Mutex<Option<T>>,
+    filled: Condvar,
+}
+
+impl<T> Latest<T> {
+    const fn new() -> Self {
+        Self { slot: Mutex::new(None), filled: Condvar::new() }
+    }
+
+    /// Puts `value` in the slot, dropping any value still waiting there.
+    fn put(&self, value: T) {
+        let dropped = self.slot.lock().unwrap_or_else(|e| e.into_inner()).replace(value);
+        self.filled.notify_one();
+        drop(dropped);
+    }
+
+    /// Waits for a value and takes it out of the slot.
+    fn take(&self) -> T {
+        let mut slot = self.slot.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            if let Some(value) = slot.take() {
+                return value;
+            }
+            slot = self.filled.wait(slot).unwrap_or_else(|e| e.into_inner());
+        }
+    }
 }
 
 /// Where the pointer is, in physical pixels.
@@ -227,6 +299,36 @@ mod tests {
         for class in ["Chrome_WidgetWin_1", "Qt6110QWindowIcon", "CabinetWClass"] {
             assert!(!is_shell_class(class), "{class}");
         }
+    }
+
+    #[test]
+    fn only_the_newest_question_waits() {
+        let latest = Latest::new();
+        latest.put(1);
+        latest.put(2);
+        assert_eq!(latest.take(), 2, "the older question was dropped");
+        latest.put(3);
+        assert_eq!(latest.take(), 3);
+    }
+
+    #[test]
+    fn the_worker_waits_for_a_question() {
+        static LATEST: Latest<i32> = Latest::new();
+        let worker = std::thread::spawn(|| LATEST.take());
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        LATEST.put(7);
+        assert_eq!(worker.join().unwrap(), 7);
+    }
+
+    #[test]
+    fn an_answer_comes_back_from_the_worker_thread() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        cover_in_background((0, 0, 0, 0), move |cover| {
+            let _ = tx.send((cover, std::thread::current().name().map(str::to_owned)));
+        });
+        let (cover, thread) = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        assert!([CLEAR, WINDOW, FULLSCREEN].contains(&cover));
+        assert_eq!(thread.as_deref(), Some("island-cover"));
     }
 
     #[test]

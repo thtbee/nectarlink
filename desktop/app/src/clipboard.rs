@@ -24,8 +24,8 @@ use serde_json::json;
 use crate::{
     bridge::app::{describe, open_dialer, show_message, show_message_with_action},
     core_host,
+    platform::clipboard::{self, Clip},
     state::Changes,
-    win::clipboard::{self, Clip},
 };
 
 /// Toast group and action ID for smart clipboard context chips.
@@ -96,7 +96,7 @@ pub fn set_suggest_actions(on: bool) {
     SUGGEST_ACTIONS.store(on, Ordering::Relaxed);
     if !on {
         *LAST_SUGGESTION.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        crate::win::toast::remove_device(TOAST_GROUP);
+        crate::platform::toast::remove_device(TOAST_GROUP);
     }
 }
 
@@ -141,23 +141,32 @@ pub fn history_json() -> String {
     let items: Vec<serde_json::Value> = entries
         .into_iter()
         .map(|entry| {
-            let kind = match entry.kind {
-                ClipboardItemKind::Text => "text",
-                ClipboardItemKind::Image => "image",
-            };
-            json!({
-                "id": entry.id,
-                "kind": kind,
-                "text": entry.text,
-                "imageDataUrl": cached.get(&entry.id).cloned().unwrap_or_default(),
-                "deviceName": entry.device_name,
-                "incoming": entry.incoming,
-                "timestamp": entry.timestamp,
-                "pinned": entry.pinned,
-            })
+            let image_data_url = cached.get(&entry.id).cloned().unwrap_or_default();
+            history_item_json(entry, image_data_url)
         })
         .collect();
     serde_json::Value::Array(items).to_string()
+}
+
+/// One clip of the history, as QML reads it.
+fn history_item_json(
+    entry: nectarlink_core::ClipboardHistoryEntry,
+    image_data_url: String,
+) -> serde_json::Value {
+    let kind = match entry.kind {
+        ClipboardItemKind::Text => "text",
+        ClipboardItemKind::Image => "image",
+    };
+    json!({
+        "id": entry.id,
+        "kind": kind,
+        "text": entry.text,
+        "imageDataUrl": image_data_url,
+        "deviceName": entry.device_name,
+        "incoming": entry.incoming,
+        "timestamp": entry.timestamp,
+        "pinned": entry.pinned,
+    })
 }
 
 /// Decrypts and shrinks the given history images on a worker thread, then
@@ -169,14 +178,15 @@ fn make_thumbs(node: Node, ids: Vec<String>) {
         THUMBS_ASKED.store(true, Ordering::Release);
         return;
     }
-    std::thread::spawn(move || {
+    let spawned = nectarlink_core::threads::spawn("clipboard-thumbs", move || {
         let mut made = false;
         for id in ids {
             let url = node
                 .clipboard_history_image(&id)
-                .and_then(|(_, bytes)| crate::win::image::decode(&bytes).ok())
+                .and_then(|(_, bytes)| crate::platform::image::decode(&bytes).ok())
                 .and_then(|bitmap| {
-                    crate::win::image::encode_png(&crate::win::image::scale_to(&bitmap, THUMB_SIZE)).ok()
+                    crate::platform::image::encode_png(&crate::platform::image::scale_to(&bitmap, THUMB_SIZE))
+                        .ok()
                 })
                 .map(|png| format!("data:image/png;base64,{}", BASE64.encode(&png)))
                 .unwrap_or_default();
@@ -194,6 +204,10 @@ fn make_thumbs(node: Node, ids: Vec<String>) {
             core_host::host().hub.changed(Changes::CLIPBOARD | Changes::TIMELINE);
         }
     });
+    if spawned.is_none() {
+        // The next refresh asks again.
+        MAKING_THUMBS.store(false, Ordering::Release);
+    }
 }
 
 pub fn copy_history_item(id: &str) {
@@ -433,7 +447,7 @@ pub fn on_event(event: &NodeEvent) {
             let label = suggestion.action_label();
             *LAST_SUGGESTION.lock().unwrap_or_else(|e| e.into_inner()) = Some((*device, suggestion));
             show_message_with_action(tr!("Clipboard", "Copied from %1.", name), label);
-            crate::win::toast::show(crate::win::toast::Toast {
+            crate::platform::toast::show(crate::platform::toast::Toast {
                 device: TOAST_GROUP.into(),
                 key: "clip_suggestion".into(),
                 title: tr!("Clipboard", "Copied from %1", name),
@@ -460,20 +474,86 @@ pub fn run_last_suggestion() {
     let Some((device, suggestion)) = LAST_SUGGESTION.lock().unwrap_or_else(|e| e.into_inner()).clone() else {
         return;
     };
-    crate::win::toast::remove(TOAST_GROUP, "clip_suggestion");
+    crate::platform::toast::remove(TOAST_GROUP, "clip_suggestion");
     let result = match suggestion.kind {
-        ClipKind::WebLink => crate::win::shell::open_url(&suggestion.target),
-        ClipKind::StreetAddress => crate::win::shell::open_maps(&suggestion.target),
+        ClipKind::WebLink => crate::platform::shell::open_url(&suggestion.target),
+        ClipKind::StreetAddress => crate::platform::shell::open_maps(&suggestion.target),
         ClipKind::PhoneNumber => {
             open_dialer(Some(device), &suggestion.target);
             Ok(())
         }
         ClipKind::TrackingNumber => {
-            crate::win::shell::open_url(&nectarlink_core::tracking_search_url(&suggestion.target))
+            crate::platform::shell::open_url(&nectarlink_core::tracking_search_url(&suggestion.target))
         }
-        ClipKind::Email => crate::win::shell::open_mailto(&suggestion.target),
+        ClipKind::Email => crate::platform::shell::open_mailto(&suggestion.target),
     };
     if let Err(e) = result {
         tracing::debug!(kind = ?suggestion.kind, error = %e, "clipboard suggestion action failed");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use nectarlink_core::ClipboardHistoryEntry;
+
+    use super::*;
+
+    fn entry(
+        id: &str,
+        kind: ClipboardItemKind,
+        text: &str,
+        incoming: bool,
+        pinned: bool,
+    ) -> ClipboardHistoryEntry {
+        ClipboardHistoryEntry {
+            id: id.into(),
+            kind,
+            text: text.into(),
+            mime: (kind == ClipboardItemKind::Image).then(|| "image/png".into()),
+            device_name: "Pixel 9".into(),
+            incoming,
+            timestamp: 1_700_000_000,
+            pinned,
+        }
+    }
+
+    // What Home's clipboard card and the history sheet read from
+    // AppController.clipboardHistory: field names and types stay put.
+    #[test]
+    fn history_items_keep_the_shape_qml_reads() {
+        assert_eq!(
+            history_item_json(entry("c1", ClipboardItemKind::Text, "hello", true, true), String::new()),
+            json!({
+                "id": "c1",
+                "kind": "text",
+                "text": "hello",
+                "imageDataUrl": "",
+                "deviceName": "Pixel 9",
+                "incoming": true,
+                "timestamp": 1_700_000_000,
+                "pinned": true,
+            })
+        );
+        assert_eq!(
+            history_item_json(
+                entry("c2", ClipboardItemKind::Image, "", false, false),
+                "data:image/png;base64,AAAA".into()
+            ),
+            json!({
+                "id": "c2",
+                "kind": "image",
+                "text": "",
+                "imageDataUrl": "data:image/png;base64,AAAA",
+                "deviceName": "Pixel 9",
+                "incoming": false,
+                "timestamp": 1_700_000_000,
+                "pinned": false,
+            })
+        );
+    }
+
+    #[test]
+    fn history_is_an_empty_list_without_a_node() {
+        assert_eq!(history_json(), "[]");
     }
 }

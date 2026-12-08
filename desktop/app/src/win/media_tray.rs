@@ -16,6 +16,8 @@
 //! Everything runs on the Qt GUI thread, which creates the window, so Qt's
 //! event loop dispatches its messages.
 
+#![allow(unsafe_code)]
+
 use std::{
     cell::{Cell, RefCell},
     sync::atomic::{AtomicIsize, Ordering},

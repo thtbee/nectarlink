@@ -319,6 +319,9 @@ pub(crate) struct Session {
     local_nets: Arc<crate::usb_net::LocalNetworks>,
     /// Apps whose notification icon this peer already got.
     sent_icons: crate::notifications::SentIcons,
+    /// Phone side: a fingerprint of the picture and avatars this peer last
+    /// got with each notification, by key.
+    sent_pictures: crate::notifications::SentPictures,
     /// Serializes media snapshots and remembers the artwork queued for this device.
     pub(crate) sent_art: tokio::sync::Mutex<HashSet<String>>,
     /// This peer asked for no notifications for now. Ends with the session: a
@@ -407,6 +410,7 @@ impl Session {
             bt_bridge_ports: shared.bt_bridge_ports.clone(),
             local_nets: shared.local_nets.clone(),
             sent_icons: Default::default(),
+            sent_pictures: Default::default(),
             sent_art: Default::default(),
             notifications_held: Default::default(),
             proximity_held: Default::default(),
@@ -565,7 +569,23 @@ impl Session {
             return ConnectionPath::Usb;
         }
         let paths = self.conn.paths();
-        let selected = paths.iter().find(|p| p.is_selected()).or_else(|| paths.iter().next());
+        let chosen = paths.iter().find(|p| p.is_selected());
+        // While iroh picks a path (as the connection opens, and again after a
+        // network change) none is selected, and the first one listed is often
+        // the relay or an address still being tried. With a Bluetooth link
+        // among them, that link is what carries the session: reading it as
+        // the LAN let heavy messages and streams onto it (#1220).
+        if chosen.is_none()
+            && !paths
+                .iter()
+                .any(|p| matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_usb_addr(addr)))
+            && paths
+                .iter()
+                .any(|p| matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_bt_addr(addr)))
+        {
+            return ConnectionPath::Bluetooth;
+        }
+        let selected = chosen.or_else(|| paths.iter().next());
         match selected {
             Some(p) if p.is_relay() => ConnectionPath::Relay,
             Some(p) if matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_bt_addr(addr)) => {
@@ -579,12 +599,6 @@ impl Session {
                     |p| matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_usb_addr(addr)),
                 ) {
                     ConnectionPath::Usb
-                } else if selected.is_none()
-                    && paths.iter().any(
-                        |p| matches!(p.remote_addr(), iroh::TransportAddr::Ip(addr) if self.is_bt_addr(addr)),
-                    )
-                {
-                    ConnectionPath::Bluetooth
                 } else if usb_network && selected.is_some_and(|p| self.on_usb_network(p.remote_addr())) {
                     ConnectionPath::UsbNetwork
                 } else {
@@ -648,6 +662,10 @@ impl Session {
 
     pub(crate) fn sent_icons(&self) -> std::sync::MutexGuard<'_, std::collections::HashSet<String>> {
         self.sent_icons.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub(crate) fn sent_pictures(&self) -> std::sync::MutexGuard<'_, std::collections::HashMap<String, u64>> {
+        self.sent_pictures.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Whether notifications are held for this peer: by the PC's own word
@@ -904,7 +922,12 @@ async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>)
             }
             continue;
         }
-        if is_background_rpc(&env.t) || (asks_when_unsure(&env.t) && shared.proximity_may_ask(&session.peer))
+        // The opted-in platform schedules capture without waiting for permission.
+        let ordered_start = env.t == types::MIRROR_START
+            && shared.platform.ordered_pc_mirror_control()
+            && env.body::<MirrorSession>().is_ok_and(|command| command.session == mirror::SCREEN);
+        if (is_background_rpc(&env.t) && !ordered_start)
+            || (asks_when_unsure(&env.t) && shared.proximity_may_ask(&session.peer))
         {
             // Waiting for a slot would hold up heartbeats behind slow
             // requests, so past the limit a request is turned away instead.
@@ -1245,6 +1268,14 @@ pub(crate) async fn probe_after_network_change(shared: &Arc<Shared>, session: &A
             "closing non-LAN session after network change"
         );
         session.close(CLOSE_NORMAL, b"away mode disabled");
+        return;
+    }
+    // A network change doesn't touch a Bluetooth link, and its round trip
+    // often takes longer than this probe waits: an idle link wakes slowly,
+    // and the answer can be queued behind a larger message. The probe closed
+    // a working link each time either device saw a network event, so the
+    // heartbeat, which allows for a slow link, watches it instead (#1220).
+    if session.on_bluetooth() {
         return;
     }
     let probe_start = Instant::now();

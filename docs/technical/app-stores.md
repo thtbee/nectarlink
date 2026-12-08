@@ -55,8 +55,10 @@ Source sets:
   (as in `src/github`).
 - `proguard-services.pro`: keeps the add-on's contract and client, in the GitHub
   and F-Droid builds only; R8 drops the unreachable client from the Play build.
-- `update/AppUpdater.kt` and `UpdateCard.kt` in `src/play` and `src/fdroid`: the same
-  stand-in for the updater in both store builds, which only opens the store's page.
+- `update/AppUpdater.kt` in `src/play` and `src/fdroid`: the stand-in for the
+  updater in each store build, which only opens the store's page.
+- `src/storeUpdates`: what the Play and F-Droid builds share, since their store
+  updates the app: the update card, which shows nothing (`update/UpdateCard.kt`).
 
 Signing is per build, not per build type: `github` uses our key from
 `NECTARLINK_KEYSTORE` (or the debug key locally), `play` the upload key from

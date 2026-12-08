@@ -214,7 +214,6 @@ internal fun HomeCardFrame(
             cornerRadius = 28.dp,
             isGlass = isGlass,
             baseColor = baseColor,
-            tintColor = scheme.primary,
             outlineColor = if (isGlass) scheme.outlineVariant else Color.Transparent,
         )
         .then(

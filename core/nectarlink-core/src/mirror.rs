@@ -26,9 +26,10 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN, PacketKind,
     messages::{
         AppManage, AppsQuery, MirrorAudioConfig, MirrorConfig, MirrorDisplay, MirrorDisplays, MirrorInput,
-        MirrorNotice, MirrorPower, MirrorResize, MirrorRotate, MirrorSession, MirrorSound, MirrorStart,
-        MirrorStop, MirrorVolume, MirrorWindow, MirrorWindows, PhoneApp, PhoneApps, PointerAt, PointerEdge,
-        PointerEnter, PointerMove, PointerScreen, StreamHeader, app_manage, mirror, types,
+        MirrorNotice, MirrorOpenNotification, MirrorPower, MirrorResize, MirrorRotate, MirrorSession,
+        MirrorSound, MirrorStart, MirrorStop, MirrorVolume, MirrorWindow, MirrorWindows, PhoneApp, PhoneApps,
+        PointerAt, PointerEdge, PointerEnter, PointerMove, PointerScreen, StreamHeader, app_manage, mirror,
+        types,
     },
     read_video_packet, video_packet_header, write_frame,
 };
@@ -172,6 +173,13 @@ fn pc_sound_if_offered(mut options: MirrorStart, offered: bool) -> MirrorStart {
     options
 }
 
+/// The notification that opened an app window goes only to a phone that
+/// opens its screen there ([`mirror::NOTIFICATION_LINK`], #879); without it
+/// the app opens as it would from its icon.
+fn without_unoffered_notification(options: MirrorStart, offered: bool) -> MirrorStart {
+    if offered { options } else { MirrorStart { notification_key: None, ..options } }
+}
+
 pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorStart) -> Result<()> {
     let desktop = is_local_desktop(shared);
     // A phone asking a PC for its screen: with its sound only if the PC sends it.
@@ -180,6 +188,11 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
     } else {
         pc_sound_if_offered(options, peer_offers(shared, &session.peer, mirror::CAPTURE_SOUND))
     };
+    // The app opens all the same on a phone that can't open the notification's screen.
+    let options = without_unoffered_notification(
+        options,
+        peer_offers(shared, &session.peer, mirror::NOTIFICATION_LINK),
+    );
     let allowed = if desktop {
         shared.toggle_on(&session.peer, TOGGLE)
     } else {
@@ -281,6 +294,28 @@ pub(crate) async fn request_keyframe(session: &Session, mirroring: u32) {
     if let Ok(env) = Envelope::new(types::MIRROR_KEYFRAME, &MirrorSession { session: mirroring }) {
         let _ = session.send(env).await;
     }
+}
+
+/// Opens a notification's screen (`key`) in the phone's app window
+/// `mirroring`, which is already open (#879). Not answered.
+pub(crate) async fn open_notification(
+    shared: &Shared,
+    session: &Session,
+    mirroring: u32,
+    key: String,
+) -> Result<()> {
+    if !shared.toggle_on(&session.peer, TOGGLE) {
+        return Err(Error::Denied);
+    }
+    let msg = MirrorOpenNotification { session: mirroring, key };
+    if !msg.is_valid() {
+        return Err(Error::Protocol("invalid notification to open".into()));
+    }
+    // A phone from before it would only answer that it doesn't know it.
+    if !peer_offers(shared, &session.peer, mirror::NOTIFICATION_LINK) {
+        return Err(Error::Unsupported);
+    }
+    session.send(Envelope::new(types::MIRROR_OPEN_NOTIFICATION, &msg)?).await
 }
 
 /// Resize an app window's display (`mirroring` != 0) on a phone.
@@ -450,8 +485,9 @@ pub(crate) async fn apps(shared: &Shared, session: &Session, with_off: bool) -> 
     Ok(apps)
 }
 
-/// A PC's screens, for picking the one to view; none from a PC that
-/// doesn't offer `mirror.displays` (it shares its main screen).
+/// The screens a PC offers this viewer; none from a PC that doesn't offer
+/// `mirror.displays` (it shares its main screen). A portal may only list them
+/// after sharing starts.
 pub(crate) async fn displays(
     shared: &Shared,
     session: &Session,
@@ -691,10 +727,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::Denied, "this PC doesn't share its screen with this device")
             } else {
                 let request: MirrorDisplays = env.body()?;
-                let mut displays =
-                    tokio::task::spawn_blocking(move || platform.mirror_displays(request.want_previews))
-                        .await
-                        .unwrap_or_default();
+                let mut displays = tokio::task::spawn_blocking(move || {
+                    platform.mirror_displays(&peer, request.want_previews)
+                })
+                .await
+                .unwrap_or_default();
                 displays.truncate(mirror::MAX_DISPLAYS);
                 let body = MirrorDisplays { displays, ..Default::default() };
                 if body.is_valid() {
@@ -714,6 +751,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else {
                 options
             };
+            let options = without_unoffered_notification(options, shared.we_offer(mirror::NOTIFICATION_LINK));
             let needs = if desktop && options.window.is_some() {
                 mirror::WINDOWS
             } else if options.sound_only {
@@ -808,7 +846,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 crate::media::renew_watch(shared, &peer);
             }
             shared.emit(NodeEvent::Mirroring { device: peer, session: mirroring, on: false });
-            tokio::task::spawn_blocking(move || platform.mirror_stop_requested(&peer, mirroring));
+            let ordered = mirroring == mirror::SCREEN && platform.ordered_pc_mirror_control();
+            let stop = tokio::task::spawn_blocking(move || platform.mirror_stop_requested(&peer, mirroring));
+            if ordered {
+                // The next start must not be overtaken by this stop.
+                let _ = stop.await;
+            }
             session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
         }
         types::MIRROR_NOTICE => {
@@ -824,6 +867,18 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::MIRROR_KEYFRAME => {
             let MirrorSession { session: mirroring } = env.body()?;
             tokio::task::spawn_blocking(move || platform.mirror_keyframe_requested(&peer, mirroring));
+        }
+        types::MIRROR_OPEN_NOTIFICATION => {
+            let request: MirrorOpenNotification = env.body()?;
+            if request.is_valid()
+                && shared.toggle_on(&peer, TOGGLE)
+                && shared.we_offer(mirror::NOTIFICATION_LINK)
+            {
+                let MirrorOpenNotification { session: mirroring, key } = request;
+                tokio::task::spawn_blocking(move || {
+                    platform.mirror_open_notification(&peer, mirroring, &key)
+                });
+            }
         }
         types::MIRROR_RESIZE => {
             let resize: MirrorResize = env.body()?;
@@ -1464,7 +1519,7 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
     if !allowed {
         return Err(Error::Denied);
     }
-    let (mut send, recv) = session.conn.open_bi().await.map_err(crate::error::net)?;
+    let (mut send, recv) = session.open_bi().await?;
     let op = if audio { mirror::OP_AUDIO } else { mirror::OP_VIDEO };
     let header = StreamHeader { svc: mirror::SERVICE.into(), op: op.into(), v: mirror::VERSION };
     write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
@@ -1733,6 +1788,7 @@ mod tests {
             app_user: None,
             window: None,
             no_prompt: false,
+            notification_key: None,
         }
     }
 
@@ -1748,6 +1804,21 @@ mod tests {
         assert!(pc_sound_if_offered(sound_only, false).audio);
         let app = MirrorStart { app: Some("com.example".into()), session: 3, ..screen_view(true) };
         assert!(pc_sound_if_offered(app, false).audio);
+    }
+
+    #[test]
+    fn a_notification_goes_with_its_app_only_to_a_phone_that_opens_it() {
+        let app = MirrorStart {
+            app: Some("com.example.chat".into()),
+            session: 3,
+            notification_key: Some("0|com.example.chat|42|null|10123".into()),
+            ..screen_view(false)
+        };
+        assert_eq!(without_unoffered_notification(app.clone(), true), app);
+        // A phone from before it opens the app as from its icon.
+        let older = without_unoffered_notification(app.clone(), false);
+        assert_eq!(older.notification_key, None);
+        assert_eq!(MirrorStart { notification_key: app.notification_key.clone(), ..older }, app);
     }
 
     #[test]

@@ -163,11 +163,11 @@ struct Live;
 
 impl Speakers for Live {
     fn muted(&self) -> Option<bool> {
-        crate::win::audio::speaker_state().map(|(_, muted)| muted)
+        crate::platform::audio::speaker_state().map(|(_, muted)| muted)
     }
 
     fn set_muted(&self, muted: bool) -> bool {
-        match crate::win::audio::set_speaker_mute(muted) {
+        match crate::platform::audio::set_speaker_mute(muted) {
             Ok(()) => true,
             Err(e) => {
                 tracing::debug!(error = %e, muted, "can't set this PC's speakers");

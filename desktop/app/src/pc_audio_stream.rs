@@ -1443,7 +1443,7 @@ mod imp {
             return Ok(());
         };
 
-        let without_own = crate::win::audio_out::playing();
+        let without_own = crate::platform::audio_out::playing();
         // This PC goes quiet while the phone plays its sound (#1082), unless
         // NectarLink plays a phone's sound or a call here just then. Muting the
         // speakers can silence a capture of what they play: Windows taps it
@@ -1494,7 +1494,7 @@ mod imp {
             }
             // NectarLink started or stopped playing a phone's sound here: capture
             // the other way from now on.
-            if crate::win::audio_out::playing() != without_own {
+            if crate::platform::audio_out::playing() != without_own {
                 break 'capture;
             }
             // Mute this PC changed: capture for that from now on.
@@ -1607,7 +1607,7 @@ mod imp {
         /// device, so it runs by hand: `cargo test -- --ignored own_sound`.
         #[cfg(windows)]
         #[test]
-        #[ignore]
+        #[ignore = "plays sound and needs a sound device"]
         fn phone_as_speaker_leaves_out_nectarlinks_own_sound() {
             use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
             // SAFETY: COM for this test thread.
@@ -1660,7 +1660,7 @@ mod imp {
                 (client, capture, bits)
             };
 
-            let player = crate::win::audio_out::Player::start(48_000, 2).expect("a sound device");
+            let player = crate::platform::audio_out::Player::start(48_000, 2).expect("a sound device");
             // About -50 dB, in 100 ms pieces as the mirror plays them.
             let piece: Vec<u8> = (0..4_800)
                 .flat_map(|i| {

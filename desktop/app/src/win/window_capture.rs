@@ -3,6 +3,8 @@
 //! shows even with other windows in front of it, and never theirs. Play on
 //! phone streams a player's window this way, cropped to its video.
 
+#![allow(unsafe_code)]
+
 use std::sync::OnceLock;
 
 use windows::{
@@ -474,7 +476,7 @@ mod tests {
     #[test]
     #[ignore = "needs a browser tab titled NECTARLINK_TEST_TAB"]
     fn captures_a_window_behind_others() {
-        use crate::win::browser::{Automation, frame_of, use_physical_pixels, window_for};
+        use crate::platform::browser::{Automation, frame_of, use_physical_pixels, window_for};
         let wanted = std::env::var("NECTARLINK_TEST_TAB").expect("NECTARLINK_TEST_TAB");
         // SAFETY: COM for this test's thread.
         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
