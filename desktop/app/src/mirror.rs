@@ -1238,12 +1238,17 @@ fn android_release(os_ver: &str) -> Option<u32> {
     os_ver.split('.').next()?.trim().parse().ok()
 }
 
-/// App windows on Android 14+ can run while the phone sleeps. Unknown versions
-/// count as older. The separate screen-off control still applies to the panel.
+/// Whether keeping the phone awake does anything for a window in `session`
+/// on a phone with Android `android`: always for its screen, and for an app
+/// window only before Android 14. From 14 an app window keeps running while
+/// the phone sleeps (its display is in a power group of its own, the helper's
+/// `VirtualDevice`). Unknown versions count as older. Turning the screen off
+/// applies to every window.
 fn shows_stay_awake(session: u32, android: Option<u32>) -> bool {
     session == MIRROR_SCREEN || android.is_none_or(|v| v < 14)
 }
 
+/// [`shows_stay_awake`] for `window`: whether it has a stay awake button.
 pub fn can_stay_awake(window: &Window) -> bool {
     let android = core_host::host()
         .hub
@@ -1826,9 +1831,16 @@ pub fn on_event(event: &NodeEvent) {
             set_phase(window, Phase::Showing);
             if *session != MIRROR_SCREEN {
                 follow_app_windows(*device);
-                // Send the phone-wide settings intact. The phone decides which
-                // sessions need a screen wake lock.
-                let (stay_awake, screen_off) = state(|s| power(s, device));
+                // The phone-wide settings. Stay awake only where it does
+                // something: an older phone would keep its screen lit for it,
+                // which app windows from Android 14 don't need, unless the
+                // phone's screen is mirrored too. Screen off always.
+                let screen = Window { device: *device, session: MIRROR_SCREEN };
+                let (stay_awake, screen_off, mirroring_screen) = state(|s| {
+                    let (stay_awake, screen_off) = power(s, device);
+                    (stay_awake, screen_off, s.windows.contains_key(&screen))
+                });
+                let stay_awake = stay_awake && (mirroring_screen || can_stay_awake(&window));
                 if (stay_awake || screen_off)
                     && let Some(node) = core_host::node()
                 {
