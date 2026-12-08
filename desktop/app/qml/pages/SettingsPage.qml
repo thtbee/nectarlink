@@ -4874,6 +4874,27 @@ Item {
                             }
                         }
                         Divider { width: parent.width }
+                        ListRow {
+                            width: parent.width
+                            stackBelow: true
+                            iconPath: StrokeIcons.messages
+                            title: qsTr("Delete chat notes after")
+                            description: qsTr("Applies to chat notes on this PC. The timeline's limits still apply.")
+                            Segmented {
+                                options: [
+                                    { value: "0", label: qsTr("Off") },
+                                    { value: "1", label: qsTr("1 day") },
+                                    { value: "7", label: qsTr("1 week") },
+                                    { value: "30", label: qsTr("30 days") }
+                                ]
+                                value: String(Preferences.chatRetentionDays)
+                                onPicked: (days) => {
+                                    Preferences.chatRetentionDays = Number(days)
+                                    AppController.refreshDataRetention()
+                                }
+                            }
+                        }
+                        Divider { width: parent.width }
                         // 3. Cached messages & conversations
                         ListRow {
                             width: parent.width

@@ -446,15 +446,30 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     crate::clipboard::apply_history_setting(&node);
     let mut walkthrough_reconciled = false;
     let mut timeline_retention_days = 0;
+    let mut chat_retention_days = 0;
     let _ = crate::settings::Settings::update(&data_dir, |s| {
         walkthrough_reconciled = s.reconcile_walkthrough_for_paired_devices(devices.len());
         timeline_retention_days = s.timeline_retention_days;
+        chat_retention_days = s.chat_retention_days;
     });
+    if let Err(e) = node.set_chat_retention_days(chat_retention_days) {
+        tracing::warn!(error = %e, "can't apply chat retention");
+    }
     let _ = node.set_timeline_retention(nectarlink_core::TimelineRetention {
         max_days: timeline_retention_days,
         max_entries: nectarlink_core::DEFAULT_TIMELINE_MAX_ENTRIES,
     });
     let _ = host.node.set(node);
+    spawn(async {
+        loop {
+            tokio::time::sleep(Duration::from_secs(60 * 60)).await;
+            if let Some(node) = self::node()
+                && let Err(e) = node.purge_chat_notes()
+            {
+                tracing::warn!(error = %e, "can't expire chat notes");
+            }
+        }
+    });
     // Phones judge nearness for this PC's "moves away" rules (#862).
     crate::automations::sync_watch();
     // Existing phone enrollment can only be read after the node is published.

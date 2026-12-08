@@ -1756,6 +1756,44 @@ impl Store {
         })
     }
 
+    pub fn has_chat_notes(&self, device: &DeviceId) -> Result<bool> {
+        self.with(|c| {
+            c.query_row(
+                "SELECT EXISTS(SELECT 1 FROM timeline
+                 WHERE device_id = ?1 AND kind = 'message' AND ref_id GLOB 'chat:?*')",
+                [device.as_bytes().as_slice()],
+                |row| row.get(0),
+            )
+        })
+    }
+
+    pub fn clear_chat_notes(&self, device: &DeviceId) -> Result<usize> {
+        self.with(|c| {
+            c.execute(
+                "DELETE FROM timeline WHERE device_id = ?1 AND kind = 'message' AND ref_id GLOB 'chat:?*'",
+                [device.as_bytes().as_slice()],
+            )
+        })
+    }
+
+    pub fn set_chat_retention_days(&self, days: u32, now_unix: i64) -> Result<usize> {
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            tx.execute(
+                "INSERT INTO meta (key, value) VALUES ('chat_max_days', ?1)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                [days.to_string()],
+            )?;
+            let removed = purge_chat_notes_conn(&tx, now_unix)?;
+            tx.commit()?;
+            Ok(removed)
+        })
+    }
+
+    pub fn purge_chat_notes(&self, now_unix: i64) -> Result<usize> {
+        self.with(|c| purge_chat_notes_conn(c, now_unix))
+    }
+
     pub fn delete_timeline_by_ref(&self, ref_id: &str) -> Result<bool> {
         self.with(|c| c.execute("DELETE FROM timeline WHERE ref_id = ?1", [ref_id]).map(|n| n > 0))
     }
@@ -3354,6 +3392,7 @@ fn read_retention_conn(c: &Connection) -> rusqlite::Result<TimelineRetention> {
 }
 
 fn purge_timeline_conn(c: &Connection, now_unix: i64, retention: TimelineRetention) -> rusqlite::Result<()> {
+    purge_chat_notes_conn(c, now_unix)?;
     if retention.max_days > 0 && now_unix > 0 {
         let cutoff = now_unix.saturating_sub(i64::from(retention.max_days) * 86_400);
         c.execute("DELETE FROM timeline WHERE timestamp < ?1", [cutoff])?;
@@ -3374,6 +3413,18 @@ fn purge_timeline_conn(c: &Connection, now_unix: i64, retention: TimelineRetenti
         }
     }
     Ok(())
+}
+
+fn purge_chat_notes_conn(c: &Connection, now_unix: i64) -> rusqlite::Result<usize> {
+    if now_unix <= 0 {
+        return Ok(0);
+    }
+    c.execute(
+        "DELETE FROM timeline WHERE kind = 'message' AND ref_id GLOB 'chat:?*'
+         AND timestamp < (SELECT ?1 - CAST(value AS INTEGER) * 86400 FROM meta
+                          WHERE key = 'chat_max_days' AND CAST(value AS INTEGER) > 0)",
+        [now_unix],
+    )
 }
 
 fn escape_like(s: &str) -> String {
@@ -3858,6 +3909,81 @@ mod tests {
         assert!(store.edit_chat_note(&b, "chat:x", true, "changed").unwrap());
         assert!(store.delete_chat_note(&b, "chat:x").unwrap());
         assert_eq!(store.query_timeline(&TimelineQuery::default(), &[]).unwrap().entries.len(), 1);
+    }
+
+    fn chat_history_entry(device_id: DeviceId, timestamp: i64) -> NewTimelineEntry {
+        NewTimelineEntry {
+            kind: TimelineKind::Message,
+            device_id,
+            device_name: "Phone".into(),
+            incoming: true,
+            timestamp,
+            title: String::new(),
+            detail: "A note".into(),
+            target: String::new(),
+            size_bytes: 0,
+            duration_secs: 0,
+            ref_id: Some("chat:note".into()),
+        }
+    }
+
+    #[test]
+    fn chat_history_clear_is_local_to_one_chats_notes() {
+        let store = Store::in_memory().unwrap();
+        let (phone, other) = (DeviceId([6; 32]), DeviceId([7; 32]));
+        let note = chat_history_entry(phone, 100);
+        let incoming = store.insert_timeline(&note, 100).unwrap();
+        let outgoing =
+            store.insert_timeline(&NewTimelineEntry { incoming: false, ..note.clone() }, 100).unwrap();
+        let other_note = store.insert_timeline(&chat_history_entry(other, 100), 100).unwrap();
+        let file = store
+            .insert_timeline(&NewTimelineEntry { kind: TimelineKind::File, ..note.clone() }, 100)
+            .unwrap();
+        let other_message = store.insert_timeline(&NewTimelineEntry { ref_id: None, ..note }, 100).unwrap();
+
+        assert!(store.has_chat_notes(&phone).unwrap());
+        assert_eq!(store.clear_chat_notes(&phone).unwrap(), 2);
+        assert!(!store.has_chat_notes(&phone).unwrap());
+        assert_eq!(store.clear_chat_notes(&phone).unwrap(), 0);
+        for id in [incoming, outgoing] {
+            assert!(store.get_timeline(id).unwrap().is_none());
+        }
+        for id in [other_note, file, other_message] {
+            assert!(store.get_timeline(id).unwrap().is_some());
+        }
+    }
+
+    #[test]
+    fn chat_history_retention_keeps_the_cutoff_and_newer_notes() {
+        let store = Store::in_memory().unwrap();
+        let now = 10 * 86_400;
+        let cutoff = now - 86_400;
+        let note = chat_history_entry(DeviceId([6; 32]), cutoff - 1);
+        let expired = store.insert_timeline(&note, now).unwrap();
+        let boundary =
+            store.insert_timeline(&NewTimelineEntry { timestamp: cutoff, ..note.clone() }, now).unwrap();
+        let recent = store.insert_timeline(&chat_history_entry(DeviceId([7; 32]), now), now).unwrap();
+        let file = store
+            .insert_timeline(&NewTimelineEntry { kind: TimelineKind::File, ..note.clone() }, now)
+            .unwrap();
+        let other_message = store
+            .insert_timeline(&NewTimelineEntry { ref_id: Some("sms:note".into()), ..note.clone() }, now)
+            .unwrap();
+
+        assert_eq!(store.purge_chat_notes(now).unwrap(), 0, "off by default");
+        assert_eq!(store.set_chat_retention_days(1, now).unwrap(), 1);
+        assert!(store.get_timeline(expired).unwrap().is_none());
+        for id in [boundary, recent, file, other_message] {
+            assert!(store.get_timeline(id).unwrap().is_some());
+        }
+        let late = store.insert_timeline(&note, now).unwrap();
+        assert!(store.get_timeline(late).unwrap().is_none(), "normal timeline writes prune old notes");
+        // The boundary note is now older than a day, even without a timeline write.
+        assert_eq!(store.purge_chat_notes(now + 1).unwrap(), 1);
+        assert!(store.get_timeline(boundary).unwrap().is_none());
+        assert_eq!(store.set_chat_retention_days(0, now + 86_401).unwrap(), 0);
+        assert_eq!(store.purge_chat_notes(now + 86_401).unwrap(), 0);
+        assert!(store.get_timeline(recent).unwrap().is_some());
     }
 
     #[test]

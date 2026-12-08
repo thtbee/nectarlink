@@ -32,6 +32,7 @@ Item {
     readonly property bool inFront: active && Window.window !== null && Window.window.visible && Window.window.active
     onInFrontChanged: ChatModel.setInFront(inFront)
     onDeviceIdChanged: {
+        clearChatSheet.close()
         pictureViewer.close()
         stopEditing()
         input.text = ""
@@ -171,9 +172,23 @@ Item {
             onMoved: noteList.followLatest = false
             onSettled: noteList.noteEnd()
         }
+        Button {
+            id: clearChatButton
+            anchors.top: parent.top
+            anchors.topMargin: 8
+            anchors.right: parent.right
+            visible: ChatModel.hasNotes
+            variant: "text"
+            size: "sm"
+            text: qsTr("Clear chat")
+            onClicked: {
+                clearChatSheet.open()
+                cancelClearChat.forceActiveFocus()
+            }
+        }
         ListView {
             id: noteList
-            anchors.top: parent.top
+            anchors.top: clearChatButton.visible ? clearChatButton.bottom : parent.top
             anchors.bottom: transfersCard.visible ? transfersCard.top
                 : editBar.visible ? editBar.top : composer.top
             anchors.bottomMargin: 8
@@ -535,6 +550,57 @@ Item {
                 role: "headline"
                 color: Theme.primaryContainerContent
                 text: qsTr("Drop to send to %1").arg(page.name)
+            }
+        }
+    }
+
+    Sheet {
+        id: clearChatSheet
+        cardWidth: 400
+        onOpenedChanged: if (!opened) {
+            if (clearChatButton.visible)
+                clearChatButton.forceActiveFocus()
+            else
+                input.forceActiveFocus()
+        }
+        Column {
+            width: parent.width
+            spacing: 18
+            Txt {
+                width: parent.width
+                role: "headline"
+                wrapMode: Text.WordWrap
+                text: qsTr("Clear chat with %1?").arg(page.name)
+            }
+            Txt {
+                width: parent.width
+                role: "body"
+                muted: true
+                wrapMode: Text.WordWrap
+                text: qsTr("Deletes all notes in this chat from this PC. Shared files and the other device's history stay.")
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Button {
+                    id: cancelClearChat
+                    variant: "text"
+                    text: qsTr("Cancel")
+                    KeyNavigation.tab: confirmClearChat
+                    KeyNavigation.backtab: confirmClearChat
+                    onClicked: clearChatSheet.close()
+                }
+                Button {
+                    id: confirmClearChat
+                    variant: "danger"
+                    text: qsTr("Clear chat")
+                    onClicked: {
+                        if (ChatModel.clearNotes()) {
+                            page.stopEditing()
+                            clearChatSheet.close()
+                        }
+                    }
+                }
             }
         }
     }
