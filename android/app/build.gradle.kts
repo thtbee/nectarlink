@@ -247,6 +247,13 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // A failing test shows its whole stack trace in CI's log.
+            all { test ->
+                test.testLogging {
+                    events("failed")
+                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                }
+            }
         }
     }
 

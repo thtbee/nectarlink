@@ -26,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Settings on screen (Robolectric): the card for what needs you, the home list with
@@ -35,6 +36,8 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
+// Compose draws through real android.graphics (its path code is native).
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SettingsScreenUiTest {
 
     @get:Rule
