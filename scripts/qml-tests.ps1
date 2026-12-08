@@ -40,6 +40,7 @@ $components | Copy-Item -Destination $module
 Copy-Item (Join-Path $qml 'IslandWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\NotificationsPage.qml') $module
 Copy-Item (Join-Path $qml 'MediaFlyoutWindow.qml') $module
+Copy-Item (Join-Path $qml 'ShelfWindow.qml') $module
 Copy-Item (Join-Path $qml 'pages\MessagesPage.qml') $module
 Copy-Item (Join-Path $qml 'pages\PhotosPage.qml') $module
 Copy-Item (Join-Path $qml 'MirrorWindow.qml') $module
@@ -66,6 +67,7 @@ foreach ($item in $itemStubs) {
 $lines += 'IslandWindow 1.0 IslandWindow.qml'
 $lines += 'NotificationsPage 1.0 NotificationsPage.qml'
 $lines += 'MediaFlyoutWindow 1.0 MediaFlyoutWindow.qml'
+$lines += 'ShelfWindow 1.0 ShelfWindow.qml'
 $lines += 'MessagesPage 1.0 MessagesPage.qml'
 $lines += 'PhotosPage 1.0 PhotosPage.qml'
 $lines += 'MirrorWindow 1.0 MirrorWindow.qml'
