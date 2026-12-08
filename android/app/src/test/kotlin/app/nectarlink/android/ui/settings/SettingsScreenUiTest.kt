@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
@@ -84,7 +85,7 @@ class SettingsScreenUiTest {
         compose.onNodeWithTag("needs:BACKGROUND").assertExists()
         compose.onNodeWithTag("needs:SMS").assertExists()
         compose.onNodeWithTag("needs:PHOTOS").assertDoesNotExist()
-        compose.onNodeWithTag("settings-needs-more").assertTextContains("And 1 more").performClick()
+        compose.onNodeWithTag("settings-needs-more").assertTextContains("And 1 more").performScrollTo().performClick()
         assertEquals(listOf<SettingsPage>(SettingsPage.Section(SettingsSection.POWER)), opened)
     }
 
@@ -99,8 +100,8 @@ class SettingsScreenUiTest {
     fun theHomeListOpensSectionsAndDevices() {
         val opened = mutableListOf<SettingsPage>()
         compose.setContent { Home(model(), onOpen = { opened += it }) }
-        compose.onNodeWithText("Studio PC").performClick()
-        compose.onNodeWithText("Help and about").performClick()
+        compose.onNodeWithText("Studio PC").performScrollTo().performClick()
+        compose.onNodeWithText("Help and about").performScrollTo().performClick()
         assertEquals(listOf(SettingsPage.Device("studio"), SettingsPage.Section(SettingsSection.HELP)), opened)
     }
 
@@ -109,7 +110,7 @@ class SettingsScreenUiTest {
         var paired = 0
         compose.setContent { Home(model(devices = emptyList()), onPair = { paired++ }) }
         compose.onNodeWithText("No devices paired yet").assertExists()
-        compose.onNodeWithText("Pair a device").performClick()
+        compose.onNodeWithText("Pair a device").performScrollTo().performClick()
         assertEquals(1, paired)
     }
 
