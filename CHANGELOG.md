@@ -8,6 +8,19 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **The Shelf is now your clipboard history.** Pinned clips stay at the top, in the order you
+  drag them into, with recent clips under them. Search and the device the Shelf sends to share the
+  top row, and **All**, **Text**, **Links**, **Images** and **Files** show one kind at a time.
+  Each clip has **Copy**, and a menu to pin it, send it, edit its text on this PC, move it or
+  delete it. **Clear recent** removes the unpinned clips and keeps the pinned ones. The Shelf now
+  closes when you click outside it; the pin at its top keeps it open. A send you queue keeps
+  going to the device you picked for it, even if you pick another during the Undo. Thanks to
+  [@UmarAlMukhtar](https://github.com/UmarAlMukhtar)
+  ([#1254](https://github.com/thtbee/nectarlink/pull/1254)), and to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1169](https://github.com/thtbee/nectarlink/issues/1169),
+  [#1168](https://github.com/thtbee/nectarlink/issues/1168),
+  [#1239](https://github.com/thtbee/nectarlink/issues/1239)).
 - **Pause other apps' accessibility services for banking apps.** Under **Pause for banking apps**,
   **Choose services** lets you pick accessibility services from other apps that a banking app
   objects to. NectarLink turns them off while the banking app is open and back on, in the same
