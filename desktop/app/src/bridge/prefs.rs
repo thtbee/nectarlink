@@ -222,6 +222,8 @@ pub mod qobject {
         #[qproperty(bool, received_folder_unavailable)]
         /// Timeline retention in days (`0` means keep up to 5,000 entries regardless of age).
         #[qproperty(i32, timeline_retention_days)]
+        /// Chat notes on this PC are deleted after this many days (`0`: off,
+        /// only the timeline's limits apply).
         #[qproperty(i32, chat_retention_days)]
         /// Global hotkey for "Take photo with phone" (e.g. `"Ctrl+Alt+C"`).
         #[qproperty(QString, continuity_photo_hotkey)]
@@ -399,6 +401,10 @@ pub mod qobject {
             height: i32,
             maximized: bool,
         );
+        /// How many chat notes keeping them `days` days would delete now, to
+        /// ask first (`-1` when that can't be read).
+        #[qinvokable]
+        fn chat_notes_older_than(self: &Preferences, days: i32) -> i32;
         /// OBS Studio's WebSocket port, for `obs:` Deck commands.
         #[qinvokable]
         fn obs_port(self: &Preferences) -> i32;
@@ -1909,6 +1915,17 @@ impl qobject::Preferences {
         }
         let settings = self.current_settings();
         let _ = settings.save(&core_host::host().data_dir);
+    }
+
+    pub fn chat_notes_older_than(&self, days: i32) -> i32 {
+        let Some(node) = core_host::node() else { return -1 };
+        match node.chat_notes_older_than(days.max(0) as u32) {
+            Ok(n) => i32::try_from(n).unwrap_or(i32::MAX),
+            Err(e) => {
+                tracing::warn!(error = %e, "can't count old chat notes");
+                -1
+            }
+        }
     }
 
     pub fn obs_port(&self) -> i32 {

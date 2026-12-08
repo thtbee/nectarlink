@@ -6098,6 +6098,12 @@ impl Node {
         Ok(())
     }
 
+    /// How many chat notes keeping them `days` days would delete now, in
+    /// every chat on this device. Zero for `0` (no age limit).
+    pub fn chat_notes_older_than(&self, days: u32) -> Result<u64> {
+        self.shared.store.count_chat_notes_older_than(days, crate::now_unix())
+    }
+
     // ---- Timeline ----
 
     /// Returns the current retention policy for the local timeline.

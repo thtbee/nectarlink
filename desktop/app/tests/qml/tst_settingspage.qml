@@ -102,6 +102,8 @@ Item {
             DeviceList.clear()
             DeviceList.revision += 1
             Preferences.settingsLayout = "sidebar"
+            Preferences.chatRetentionDays = 0
+            Preferences.chatNotesToDelete = 0
         }
 
         function test_loads_without_script_errors() {
@@ -371,6 +373,88 @@ Item {
             compare(findChild(page, "automationRuleToggle:auto-1"), rule)
             verify(!rule.checked)
             Preferences.automationRulesJson = "[]"
+        }
+
+        // The first item under `item` that `match` picks, depth first.
+        function firstIn(item, match) {
+            if (!item)
+                return null
+            if (match(item))
+                return item
+            const kids = item.children || []
+            for (let i = 0; i < kids.length; i++) {
+                const found = firstIn(kids[i], match)
+                if (found)
+                    return found
+            }
+            return null
+        }
+
+        // The chat notes period picked on its row, and the sheet that asks
+        // first, if one opened.
+        function pickChatRetention(page, days) {
+            page.showSection("storage")
+            const row = findChild(page, "chatRetention")
+            verify(row, "the chat notes row is in Storage")
+            const choice = firstIn(row, (it) => it.options !== undefined && typeof it.picked === "function")
+            verify(choice)
+            choice.picked(days)
+            const asking = onDemandParts(page).filter((p) => p.item !== null && p.item.opened)
+            return asking.length > 0 ? asking[0].item : null
+        }
+
+        function test_a_shorter_chat_notes_period_asks_first_with_the_count() {
+            Preferences.chatRetentionDays = 30
+            Preferences.chatNotesToDelete = 3
+            const page = make()
+            const sheet = pickChatRetention(page, "7")
+            compare(Preferences.chatNotesAskedDays, 7)
+            verify(sheet, "it asks before deleting")
+            compare(sheet.title, "Delete 3 chat notes?")
+            verify(sheet.detail.indexOf("older than a week") >= 0)
+            compare(Preferences.chatRetentionDays, 30, "nothing changes while it asks")
+            // Cancel keeps the old period.
+            firstIn(sheet, (it) => it.text === "Cancel" && typeof it.clicked === "function").clicked()
+            verify(!sheet.opened)
+            compare(Preferences.chatRetentionDays, 30)
+            // Delete sets it.
+            compare(pickChatRetention(page, "7"), sheet)
+            firstIn(sheet, (it) => it.text === "Delete" && typeof it.clicked === "function").clicked()
+            verify(!sheet.opened)
+            compare(Preferences.chatRetentionDays, 7)
+        }
+
+        function test_turning_chat_notes_period_on_asks_with_one_note_or_an_unknown_count() {
+            Preferences.chatRetentionDays = 0
+            Preferences.chatNotesToDelete = 1
+            const page = make()
+            let sheet = pickChatRetention(page, "1")
+            verify(sheet)
+            compare(sheet.title, "Delete 1 chat note?")
+            verify(sheet.detail.indexOf("older than a day") >= 0)
+            sheet.close()
+            // The count can't be read: it still asks, without a number.
+            Preferences.chatNotesToDelete = -1
+            sheet = pickChatRetention(page, "30")
+            verify(sheet)
+            compare(sheet.title, "Delete older chat notes?")
+            verify(sheet.detail.indexOf("older than 30 days") >= 0)
+            sheet.close()
+            compare(Preferences.chatRetentionDays, 0)
+        }
+
+        function test_a_chat_notes_period_that_deletes_nothing_applies_at_once() {
+            Preferences.chatRetentionDays = 7
+            Preferences.chatNotesToDelete = 0
+            const page = make()
+            // Longer: nothing older is left, so no question.
+            compare(pickChatRetention(page, "30"), null)
+            compare(Preferences.chatRetentionDays, 30)
+            // Off deletes nothing and doesn't count.
+            Preferences.chatNotesAskedDays = -1
+            compare(pickChatRetention(page, "0"), null)
+            compare(Preferences.chatRetentionDays, 0)
+            compare(Preferences.chatNotesAskedDays, -1)
         }
 
         function test_links_open_their_section_and_row() {

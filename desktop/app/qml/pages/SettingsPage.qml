@@ -569,6 +569,33 @@ Item {
         }
     }
 
+    // Chat notes kept `days` days (0: off). A shorter period deletes the
+    // older notes at once, so it asks first, saying how many; Cancel keeps
+    // the setting as it was. Nothing to delete: no question.
+    function pickChatRetention(days) {
+        const n = Number(days)
+        if (n === Preferences.chatRetentionDays)
+            return
+        const doomed = n > 0 ? Preferences.chatNotesOlderThan(n) : 0
+        const apply = () => {
+            Preferences.chatRetentionDays = n
+            AppController.refreshDataRetention()
+        }
+        if (doomed === 0) {
+            apply()
+            return
+        }
+        const title = doomed === 1 ? qsTr("Delete 1 chat note?")
+            : doomed > 1 ? qsTr("Delete %1 chat notes?").arg(doomed)
+            : qsTr("Delete older chat notes?")
+        const detail = n === 1
+            ? qsTr("Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.")
+            : n === 7
+            ? qsTr("Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.")
+            : qsTr("Chat notes on this PC older than %1 days are deleted now. Files stay, and your other devices keep their copies.").arg(n)
+        clearOneSheet.load().ask(title, detail, apply, qsTr("Delete"))
+    }
+
     function formatRetentionBytes(bytes) {
         const b = Number(bytes || 0)
         const locale = Qt.locale()
@@ -5101,12 +5128,13 @@ Item {
                             }
                         }
                         Divider { width: parent.width }
+                        // Chat notes' own age limit (#1195).
                         ListRow {
                             width: parent.width
-                            stackBelow: true
+                            objectName: "chatRetention"
                             iconPath: StrokeIcons.messages
                             title: qsTr("Delete chat notes after")
-                            description: qsTr("Applies to chat notes on this PC. The timeline's limits still apply.")
+                            description: qsTr("Notes in chats on this PC. The Timeline's limit still applies, and your other devices keep their copies.")
                             Segmented {
                                 options: [
                                     { value: "0", label: qsTr("Off") },
@@ -5115,10 +5143,7 @@ Item {
                                     { value: "30", label: qsTr("30 days") }
                                 ]
                                 value: String(Preferences.chatRetentionDays)
-                                onPicked: (days) => {
-                                    Preferences.chatRetentionDays = Number(days)
-                                    AppController.refreshDataRetention()
-                                }
+                                onPicked: (days) => page.pickChatRetention(days)
                             }
                         }
                         Divider { width: parent.width }
@@ -6753,10 +6778,13 @@ Item {
         property string title: ""
         property string detail: ""
         property var action: null
-        function ask(title, detail, action) {
+        property string confirmText: ""
+        // `confirmText` names the button ("Clear" when left out).
+        function ask(title, detail, action, confirmText) {
                 sheet.title = title
                 sheet.detail = detail
                 sheet.action = action
+                sheet.confirmText = confirmText || ""
             open()
         }
         Column {
@@ -6781,7 +6809,7 @@ Item {
                     Button { variant: "text"; text: qsTr("Cancel"); onClicked: sheet.close() }
                 Button {
                     iconPath: Icons.trash
-                    text: qsTr("Clear")
+                    text: sheet.confirmText.length > 0 ? sheet.confirmText : qsTr("Clear")
                     onClicked: {
                             if (sheet.action)
                                 sheet.action()

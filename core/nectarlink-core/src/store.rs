@@ -1756,6 +1756,7 @@ impl Store {
         })
     }
 
+    /// Whether the chat with `device` has any notes on this device.
     pub fn has_chat_notes(&self, device: &DeviceId) -> Result<bool> {
         self.with(|c| {
             c.query_row(
@@ -1767,6 +1768,9 @@ impl Store {
         })
     }
 
+    /// Deletes every note of the chat with `device` here, and nothing else:
+    /// the files, photos and recordings sent between the two stay. Returns
+    /// how many went.
     pub fn clear_chat_notes(&self, device: &DeviceId) -> Result<usize> {
         self.with(|c| {
             c.execute(
@@ -1776,6 +1780,8 @@ impl Store {
         })
     }
 
+    /// Keeps chat notes `days` days (`0`: no age limit of their own) and
+    /// deletes the older ones at once. Returns how many went.
     pub fn set_chat_retention_days(&self, days: u32, now_unix: i64) -> Result<usize> {
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
@@ -1790,8 +1796,26 @@ impl Store {
         })
     }
 
+    /// Deletes the chat notes older than the kept days. Returns how many went.
     pub fn purge_chat_notes(&self, now_unix: i64) -> Result<usize> {
         self.with(|c| purge_chat_notes_conn(c, now_unix))
+    }
+
+    /// How many chat notes, in every chat, keeping them `days` days would
+    /// delete now: the ones older than that. `0` for `days == 0`.
+    pub fn count_chat_notes_older_than(&self, days: u32, now_unix: i64) -> Result<u64> {
+        if days == 0 || now_unix <= 0 {
+            return Ok(0);
+        }
+        self.with(|c| {
+            c.query_row(
+                "SELECT COUNT(*) FROM timeline WHERE kind = 'message' AND ref_id GLOB 'chat:?*'
+                 AND timestamp < ?1 - ?2 * 86400",
+                params![now_unix, i64::from(days)],
+                |row| row.get::<_, i64>(0),
+            )
+            .map(|n| u64::try_from(n).unwrap_or(0))
+        })
     }
 
     pub fn delete_timeline_by_ref(&self, ref_id: &str) -> Result<bool> {
@@ -3415,6 +3439,8 @@ fn purge_timeline_conn(c: &Connection, now_unix: i64, retention: TimelineRetenti
     Ok(())
 }
 
+/// Deletes the chat notes older than `chat_max_days` (none while it's `0` or
+/// unset). Its cutoff is `count_chat_notes_older_than`'s.
 fn purge_chat_notes_conn(c: &Connection, now_unix: i64) -> rusqlite::Result<usize> {
     if now_unix <= 0 {
         return Ok(0);
@@ -3984,6 +4010,35 @@ mod tests {
         assert_eq!(store.set_chat_retention_days(0, now + 86_401).unwrap(), 0);
         assert_eq!(store.purge_chat_notes(now + 86_401).unwrap(), 0);
         assert!(store.get_timeline(recent).unwrap().is_some());
+    }
+
+    #[test]
+    fn chat_history_count_is_what_the_retention_would_delete() {
+        let store = Store::in_memory().unwrap();
+        let now = 40 * 86_400;
+        let (phone, tablet) = (DeviceId([6; 32]), DeviceId([7; 32]));
+        let note = chat_history_entry(phone, now - 8 * 86_400);
+        store.insert_timeline(&note, now).unwrap();
+        store.insert_timeline(&chat_history_entry(tablet, now - 2 * 86_400), now).unwrap();
+        store.insert_timeline(&chat_history_entry(phone, now - 86_400), now).unwrap();
+        store.insert_timeline(&chat_history_entry(phone, now), now).unwrap();
+        // Not notes: they stay whatever the setting, so they're never counted.
+        store.insert_timeline(&NewTimelineEntry { kind: TimelineKind::File, ..note.clone() }, now).unwrap();
+        store.insert_timeline(&NewTimelineEntry { ref_id: Some("sms:x".into()), ..note }, now).unwrap();
+
+        assert_eq!(store.count_chat_notes_older_than(0, now).unwrap(), 0, "off deletes nothing");
+        assert_eq!(store.count_chat_notes_older_than(30, now).unwrap(), 0);
+        assert_eq!(store.count_chat_notes_older_than(7, now).unwrap(), 1);
+        // Exactly a day old is kept, as the purge keeps it.
+        assert_eq!(store.count_chat_notes_older_than(1, now).unwrap(), 2);
+        assert_eq!(store.count_chat_notes_older_than(1, 0).unwrap(), 0, "no clock, no count");
+
+        // The count is what the setting then deletes, in every chat.
+        let counted = store.count_chat_notes_older_than(1, now).unwrap();
+        assert_eq!(store.set_chat_retention_days(1, now).unwrap() as u64, counted);
+        assert_eq!(store.count_chat_notes_older_than(1, now).unwrap(), 0);
+        assert!(store.has_chat_notes(&phone).unwrap());
+        assert!(!store.has_chat_notes(&tablet).unwrap());
     }
 
     #[test]
