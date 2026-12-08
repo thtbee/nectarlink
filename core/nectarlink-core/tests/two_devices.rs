@@ -10163,6 +10163,7 @@ async fn pc_mirror_stop_with_concurrent_requests(ordered: bool) {
         app_user: None,
         window: None,
         no_prompt: false,
+        notification_key: None,
     };
     with_timeout("first screen start", phone.node.mirror_start(pc_id, options.clone())).await.unwrap();
     let (entered, waiting) = tokio::sync::oneshot::channel();
