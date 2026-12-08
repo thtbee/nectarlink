@@ -224,6 +224,9 @@ pub mod qobject {
         #[qproperty(bool, received_folder_unavailable)]
         /// Timeline retention in days (`0` means keep up to 5,000 entries regardless of age).
         #[qproperty(i32, timeline_retention_days)]
+        /// Chat notes on this PC are deleted after this many days (`0`: off,
+        /// only the timeline's limits apply).
+        #[qproperty(i32, chat_retention_days)]
         /// Global hotkey for "Take photo with phone" (e.g. `"Ctrl+Alt+C"`).
         #[qproperty(QString, continuity_photo_hotkey)]
         /// Global hotkey for "Scan document with phone" (e.g. `"Ctrl+Alt+D"`).
@@ -400,6 +403,10 @@ pub mod qobject {
             height: i32,
             maximized: bool,
         );
+        /// How many chat notes keeping them `days` days would delete now, to
+        /// ask first (`-1` when that can't be read).
+        #[qinvokable]
+        fn chat_notes_older_than(self: &Preferences, days: i32) -> i32;
         /// OBS Studio's WebSocket port, for `obs:` Deck commands.
         #[qinvokable]
         fn obs_port(self: &Preferences) -> i32;
@@ -783,6 +790,7 @@ pub struct PreferencesRust {
     received_folder_is_default: bool,
     received_folder_unavailable: bool,
     timeline_retention_days: i32,
+    chat_retention_days: i32,
     continuity_photo_hotkey: QString,
     continuity_scan_hotkey: QString,
     command_palette_hotkey: QString,
@@ -997,6 +1005,8 @@ impl cxx_qt::Initialize for qobject::Preferences {
         self.as_mut().show_received_folder();
         self.as_mut()
             .set_timeline_retention_days(i32::try_from(settings.timeline_retention_days).unwrap_or(i32::MAX));
+        self.as_mut()
+            .set_chat_retention_days(i32::try_from(settings.chat_retention_days).unwrap_or(i32::MAX));
         self.as_mut().set_continuity_photo_hotkey(QString::from(&settings.continuity_photo_hotkey));
         self.as_mut().set_continuity_scan_hotkey(QString::from(&settings.continuity_scan_hotkey));
         self.as_mut().set_command_palette_hotkey(QString::from(&settings.command_palette_hotkey));
@@ -1489,6 +1499,16 @@ impl cxx_qt::Initialize for qobject::Preferences {
             })
             .release();
         self.as_mut()
+            .on_chat_retention_days_changed(|p| {
+                if let Some(node) = core_host::node()
+                    && let Err(e) = node.set_chat_retention_days(p.chat_retention_days.max(0) as u32)
+                {
+                    tracing::warn!(error = %e, "can't apply chat retention");
+                }
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_continuity_photo_hotkey_changed(|p| {
                 crate::platform::tray::update_hotkeys(
                     &String::from(&p.continuity_photo_hotkey),
@@ -1905,6 +1925,17 @@ impl qobject::Preferences {
         }
         let settings = self.current_settings();
         let _ = settings.save(&core_host::host().data_dir);
+    }
+
+    pub fn chat_notes_older_than(&self, days: i32) -> i32 {
+        let Some(node) = core_host::node() else { return -1 };
+        match node.chat_notes_older_than(days.max(0) as u32) {
+            Ok(n) => i32::try_from(n).unwrap_or(i32::MAX),
+            Err(e) => {
+                tracing::warn!(error = %e, "can't count old chat notes");
+                -1
+            }
+        }
     }
 
     pub fn obs_port(&self) -> i32 {
@@ -2603,6 +2634,7 @@ impl qobject::Preferences {
             phone_mic_gain: crate::phone_mic::gain(),
             call_mic: crate::call_audio::chosen_mic(),
             timeline_retention_days: p.timeline_retention_days.max(0) as u32,
+            chat_retention_days: p.chat_retention_days.max(0) as u32,
             continuity_photo_hotkey: String::from(&p.continuity_photo_hotkey),
             continuity_scan_hotkey: String::from(&p.continuity_scan_hotkey),
             command_palette_hotkey: String::from(&p.command_palette_hotkey),

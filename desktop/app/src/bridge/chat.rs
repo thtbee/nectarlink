@@ -61,6 +61,8 @@ pub mod qobject {
         /// Its app takes chat notes (as last heard).
         #[qproperty(bool, supported)]
         #[qproperty(i32, count)]
+        /// The chat has notes on this PC, to clear (files alone stay).
+        #[qproperty(bool, has_notes)]
         /// Older items can be loaded.
         #[qproperty(bool, has_more)]
         /// A note is on its way.
@@ -121,6 +123,9 @@ pub mod qobject {
         /// Deletes a note, here and on the device.
         #[qinvokable]
         fn remove(self: &ChatModel, note_id: &QString);
+        /// Clears the notes in this chat on this PC.
+        #[qinvokable]
+        fn clear_notes(self: Pin<&mut ChatModel>) -> bool;
         /// Reads older items too, when `has_more`.
         #[qinvokable]
         fn load_more(self: Pin<&mut ChatModel>);
@@ -191,6 +196,7 @@ pub struct ChatModelRust {
     online: bool,
     supported: bool,
     count: i32,
+    has_notes: bool,
     has_more: bool,
     sending: bool,
     revision: i32,
@@ -207,6 +213,7 @@ impl Default for ChatModelRust {
             online: false,
             supported: false,
             count: 0,
+            has_notes: false,
             has_more: false,
             sending: false,
             revision: 0,
@@ -352,6 +359,11 @@ impl qobject::ChatModel {
         self.as_mut().set_device_name(QString::from(&name));
         self.as_mut().set_online(online);
         self.as_mut().set_supported(supported);
+        let has_notes = match (peer, &node) {
+            (Some(peer), Some(node)) => node.has_chat_notes(peer).unwrap_or(false),
+            _ => false,
+        };
+        self.as_mut().set_has_notes(has_notes);
 
         let (entries, has_more) = match (peer, &node) {
             (Some(id), Some(node)) => read_chat(node, id, self.limit),
@@ -419,6 +431,18 @@ impl qobject::ChatModel {
         if let Some(peer) = self.peer() {
             chat::delete(peer, String::from(note_id));
         }
+    }
+
+    pub fn clear_notes(mut self: Pin<&mut Self>) -> bool {
+        let (Some(peer), Some(node)) = (self.peer(), core_host::node()) else { return false };
+        if let Err(e) = node.clear_chat_notes(peer) {
+            tracing::warn!(error = %e, "can't clear chat notes");
+            show_message(tr!("Chat", "Couldn't clear chat."));
+            return false;
+        }
+        self.as_mut().rust_mut().limit = PAGE_SIZE;
+        self.refresh();
+        true
     }
 
     pub fn load_more(mut self: Pin<&mut Self>) {
