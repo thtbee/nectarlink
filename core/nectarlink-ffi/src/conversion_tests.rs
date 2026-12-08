@@ -554,6 +554,9 @@ fn every_core_error_maps_to_the_variant_the_app_acts_on() {
     use nectarlink_core::Error as E;
     let io = std::io::Error::other("disk full");
     let io_text = io.to_string();
+    let Err(not_a_link) = core::PairingUri::parse("https://example.com") else {
+        panic!("a web address isn't a pairing link");
+    };
     let cases = [
         (E::NotPaired, N::NotPaired),
         (E::Offline, N::Offline),
@@ -569,12 +572,7 @@ fn every_core_error_maps_to_the_variant_the_app_acts_on() {
         (E::TooLarge, N::TooLarge),
         (E::QueueFull("10 waiting".into()), N::QueueFull { reason: "10 waiting".into() }),
         (E::NotPairing, N::NotPairing),
-        (
-            E::InvalidPairingLink(
-                core::PairingUri::parse("https://example.com").err().expect("not a pairing link"),
-            ),
-            N::InvalidPairingLink,
-        ),
+        (E::InvalidPairingLink(not_a_link), N::InvalidPairingLink),
         (E::Network("reset".into()), N::Network { reason: "reset".into() }),
         (E::Storage("locked".into()), N::Storage { reason: "locked".into() }),
         (E::Io(io), N::Storage { reason: io_text }),

@@ -176,8 +176,9 @@ Item {
             verify(page.searchResults.some((r) => r.section === "general" && r.title === "Nectar Island"))
             page.searchQuery = "quit"
             verify(page.searchResults.some((r) => r.section === "general" && r.title === "Quit NectarLink"))
-            page.searchQuery = "camera"
-            verify(page.searchResults.some((r) => r.section === "camera" && r.item === null),
+            // Install on a phone has no rows, so its name finds the section itself.
+            page.searchQuery = page.sectionTitle("install_phone")
+            verify(page.searchResults.some((r) => r.section === "install_phone" && r.item === null),
                    "a section is found by its name")
             page.searchQuery = ""
             compare(page.searchResults.length, 0)
