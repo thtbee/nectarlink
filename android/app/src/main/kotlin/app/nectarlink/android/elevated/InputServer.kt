@@ -7,6 +7,7 @@ import android.view.InputEvent
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
+import java.io.File
 import java.lang.reflect.Method
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -67,7 +68,13 @@ object InputServer {
     internal const val MAX_TOKEN_CHARS = 128
     internal const val MAX_LINE_CHARS = 256 * 1024
     internal const val MAX_APP_USER = 100_000
+    /** The helper's second argument when it outlives the app's connection ([staysForApp]). */
+    internal const val STAY = "stay"
+    /** The line on the app's connection that ends the helper, also one that [STAY]s. */
+    internal const val QUIT = "QUIT"
     private const val MAX_CLIENTS = 16
+    /** How often a helper that [STAY]s checks its APK is still installed. */
+    private const val APK_CHECK_MS = 30_000L
     /** How long one `MANAGE` command may take before the helper gives up on it. */
     private const val MANAGE_TIMEOUT_MS = 15_000L
     /** What the helper reads of a `MANAGE` command's output, at most. */
@@ -90,6 +97,12 @@ object InputServer {
 
     private val windows = java.util.Collections.synchronizedSet(LinkedHashSet<AppDisplay>())
     @Volatile private var serverSocket: ServerSocket? = null
+    /**
+     * Started with [STAY] (through Shizuku, #1246): the helper keeps running
+     * when the app's connection ends, so an app Android ended and started again
+     * finds it where it was. It ends on [QUIT], or when Shizuku ends its service.
+     */
+    @Volatile private var staysForApp = false
     @Volatile private var controlOut: java.io.Writer? = null
     @Volatile private var displayTurnedOff = false
     /** The screen went off through requestDisplayPower, so it comes back on through it too. */
@@ -455,7 +468,9 @@ object InputServer {
         // The app that starts the helper (over adb, USB or Shizuku) passes the
         // token it will present; nothing else may connect.
         val token = args.getOrNull(0)?.takeIf { it.length in 32..64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
-            ?: return fail("usage: InputServer <token>")
+            ?: return fail("usage: InputServer <token> [$STAY]")
+        staysForApp = args.getOrNull(1) == STAY
+        if (staysForApp) stopWithOwnApk()
         grantAppOps()
         // A helper that stopped while the PC's mouse was here left the
         // pointer's acceleration off.
@@ -837,6 +852,35 @@ object InputServer {
         System.err.println(why)
     }
 
+    /**
+     * The app's connection ended but the helper stays ([staysForApp]): it puts
+     * back what only made sense with the app there (the PC's mouse, a gamepad,
+     * watching the clipboard) and waits for the app to connect again.
+     */
+    private fun letGoOfApp() {
+        runCatching { PointerFlow.stop() }
+        runCatching { UhidBridge.closeAll() }
+        watchClipboard(false)
+    }
+
+    /**
+     * A helper that [STAY]s ends once the APK it runs from is gone: NectarLink
+     * was uninstalled or updated, and nothing will connect to it again.
+     */
+    private fun stopWithOwnApk() {
+        val apk = System.getenv("CLASSPATH")?.takeIf { it.isNotEmpty() }?.let(::File) ?: return
+        thread(isDaemon = true, name = "own-apk") {
+            while (true) {
+                Thread.sleep(APK_CHECK_MS)
+                if (!apk.exists()) {
+                    System.err.println("NectarLink's APK is gone: stopping")
+                    if (displayTurnedOff) runCatching { setDisplayPower(true) }
+                    shutdown()
+                }
+            }
+        }
+    }
+
     private fun shutdown() {
         runCatching { serverSocket?.close() }
         runCatching { PointerFlow.stop() }
@@ -897,10 +941,15 @@ object InputServer {
             val writer = java.io.OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
             controlOut = writer
             blockedReported = false
+            var quit = false
             try {
                 var line: String? = if (first == "H") runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull() else first
                 while (line != null) {
                     val input = line
+                    if (input == QUIT) {
+                        quit = true
+                        break
+                    }
                     if (input != "H") {
                         runCatching { injector.handle(input) }.onFailure { System.err.println("input failed: $it") }
                     }
@@ -912,7 +961,7 @@ object InputServer {
                 if (controlOut === writer) {
                     controlOut = null
                     if (displayTurnedOff) runCatching { setDisplayPower(true) }
-                    shutdown()
+                    if (staysForApp && !quit) letGoOfApp() else shutdown()
                 }
             }
         }

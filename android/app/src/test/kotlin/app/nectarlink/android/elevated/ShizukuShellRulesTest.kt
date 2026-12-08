@@ -4,6 +4,7 @@ package app.nectarlink.android.elevated
 import app.nectarlink.android.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,6 +53,47 @@ class ShizukuShellRulesTest {
         assertNull(ShizukuShellRules.readyPort("ready 0"))
         assertNull(ShizukuShellRules.readyPort("ready 70000"))
         assertNull(ShizukuShellRules.readyPort(""))
+    }
+
+    @Test
+    fun theServiceVersionChangesWithEveryInstall() {
+        val apk = "/data/app/~~a1==/app.nectarlink.android-b2==/base.apk"
+        val same = ShizukuShellRules.serviceVersion(17, apk)
+        assertEquals(same, ShizukuShellRules.serviceVersion(17, apk))
+        // An update, and a reinstall of the same version, which lands somewhere new.
+        assertNotEquals(same, ShizukuShellRules.serviceVersion(18, apk))
+        assertNotEquals(same, ShizukuShellRules.serviceVersion(17, "/data/app/~~c3==/app.nectarlink.android-d4==/base.apk"))
+        listOf(0, 1, Int.MAX_VALUE).forEach { code ->
+            assertTrue(ShizukuShellRules.serviceVersion(code, apk) >= 0)
+            assertTrue(ShizukuShellRules.serviceVersion(code, "") >= 0)
+        }
+    }
+
+    @Test
+    fun aKeptHelperIsSavedAndReadBack() {
+        val token = "0123456789abcdef".repeat(3)
+        val kept = ShizukuShellRules.KeptHelper(123456, 40123, token)
+        assertEquals(kept, ShizukuShellRules.KeptHelper.decode(kept.encode()))
+        assertTrue(kept.isFrom(123456))
+        // A helper from the install before is stopped, not reconnected to.
+        assertFalse(kept.isFrom(654321))
+    }
+
+    @Test
+    fun aDamagedKeptHelperIsNone() {
+        val token = "0123456789abcdef".repeat(3)
+        listOf(
+            null,
+            "",
+            "123456 40123",
+            "123456 40123 $token extra",
+            "x 40123 $token",
+            "-1 40123 $token",
+            "123456 0 $token",
+            "123456 70000 $token",
+            "123456 40123 ${token.uppercase()}",
+            "123456 40123 abc",
+        ).forEach { assertNull(it, ShizukuShellRules.KeptHelper.decode(it)) }
     }
 
     @Test
