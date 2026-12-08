@@ -34,7 +34,7 @@ fn is_license_file(name: &str) -> bool {
 enum Os {
     Windows,
     Linux,
-    MacOs,
+    Mac,
 }
 
 impl Os {
@@ -44,7 +44,7 @@ impl Os {
         } else if target.contains("-linux-") {
             Ok(Os::Linux)
         } else if target.contains("-apple-darwin") {
-            Ok(Os::MacOs)
+            Ok(Os::Mac)
         } else {
             bail!("no notices for {target}: the desktop app ships for Windows, Linux and macOS")
         }
@@ -54,7 +54,7 @@ impl Os {
         match self {
             Os::Windows => "Windows",
             Os::Linux => "Linux",
-            Os::MacOs => "macOS",
+            Os::Mac => "macOS",
         }
     }
 
@@ -70,7 +70,7 @@ impl Os {
                 "nectarlink-credprov",
                 "nectarlink-shellmenu",
             ],
-            Os::Linux | Os::MacOs => &["nectarlink-desktop", "nectarlink-mcp"],
+            Os::Linux | Os::Mac => &["nectarlink-desktop", "nectarlink-mcp"],
         }
     }
 }
@@ -137,7 +137,7 @@ pub fn run(args: &[&str]) -> Result<()> {
          or later ({}). It includes the software below, under these terms.\n",
         match os {
             Os::Windows => "LICENSE.txt",
-            Os::Linux | Os::MacOs => "LICENSE",
+            Os::Linux | Os::Mac => "LICENSE",
         }
     )?;
     write_qt(&mut text, &root, os)?;
@@ -322,7 +322,7 @@ fn write_qt(text: &mut String, root: &Path, os: Os) -> Result<()> {
              and qml folders (or your distribution's Qt, for a package built against it);\n\
              you may replace them with your own builds of the same version."
         }
-        Os::MacOs => {
+        Os::Mac => {
             "Qt's libraries are the\n\
              separate Qt*.framework bundles and plugins inside NectarLink.app\n\
              (Contents/Frameworks, Contents/PlugIns); you may replace them with your own\n\
@@ -443,8 +443,7 @@ mod tests {
     #[test]
     fn qt_wording_follows_the_os() {
         let root = crate::repo_root();
-        for (os, files) in
-            [(Os::Windows, "Qt6*.dll"), (Os::Linux, "libQt6*.so"), (Os::MacOs, "Qt*.framework")]
+        for (os, files) in [(Os::Windows, "Qt6*.dll"), (Os::Linux, "libQt6*.so"), (Os::Mac, "Qt*.framework")]
         {
             let mut text = String::new();
             write_qt(&mut text, &root, os).unwrap();
@@ -475,7 +474,7 @@ mod tests {
         assert_eq!(Os::from_target("x86_64-pc-windows-msvc").unwrap(), Os::Windows);
         assert_eq!(Os::from_target("aarch64-pc-windows-msvc").unwrap(), Os::Windows);
         assert_eq!(Os::from_target("x86_64-unknown-linux-gnu").unwrap(), Os::Linux);
-        assert_eq!(Os::from_target("aarch64-apple-darwin").unwrap(), Os::MacOs);
+        assert_eq!(Os::from_target("aarch64-apple-darwin").unwrap(), Os::Mac);
         assert!(Os::from_target("aarch64-linux-android").is_err());
     }
 

@@ -537,6 +537,9 @@ jobs:
           ./desktop/packaging/linux/build-deb.sh
           ./desktop/packaging/linux/build-tarball.sh
           ls -l dist
+          # Docker's Ubuntu leaves /usr/share/doc out, so the notices are checked here.
+          dpkg-deb -c dist/*.deb | grep -F ./usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
+          tar -tzf dist/*.tar.gz | grep -E '^Nectarlink-[^/]+/THIRD-PARTY-NOTICES.txt$'
       - name: Check every library and plugin in them finds what it links
         run: |
           docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/desktop/packaging/linux:/scripts:ro" ubuntu:24.04 bash -euc '
@@ -545,7 +548,6 @@ jobs:
             nectarlink-desktop --version
             du -sk /usr/lib/nectarlink /usr/share/nectarlink
             bash /scripts/check-libraries.sh /usr/lib/nectarlink
-            test -s /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
             mkdir /tarball && tar -xzf /dist/*.tar.gz -C /tarball
             bash /scripts/check-libraries.sh /tarball/Nectarlink-*
             test -s /tarball/Nectarlink-*/THIRD-PARTY-NOTICES.txt'

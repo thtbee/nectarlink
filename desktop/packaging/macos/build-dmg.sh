@@ -341,7 +341,8 @@ echo "Bundling Qt frameworks via ${MACDEPLOYQT}..."
 # macdeployqt copies every Controls style, which QtQuick.Dialogs pulls in,
 # and modules its scan reaches but the app never loads. Only QtQuick.Dialogs'
 # own dialog draws Controls, in the macOS style, which builds on Fusion and
-# Basic: those stay. Gone: the other styles, Qt SQL and its drivers (with
+# Basic and imports the iOS style's impl module: those stay. Gone: the other
+# styles (the iOS style itself too), Qt SQL and its drivers (with
 # LocalStorage, their only user), Particles, VectorImage, XmlListModel and
 # Qt's design and tooling modules, the TLS and network information plugins
 # (for Qt's own networking, which the app doesn't use), Windows icons, and
@@ -349,12 +350,17 @@ echo "Bundling Qt frameworks via ${MACDEPLOYQT}..."
 FRAMEWORKS_DIR="${CONTENTS_DIR}/Frameworks"
 PLUGINS_DIR="${CONTENTS_DIR}/PlugIns"
 QML_DIR="${RESOURCES_DIR}/qml"
-for style in FluentWinUI3 Imagine IOS Material Universal; do
+for style in FluentWinUI3 Imagine Material Universal; do
     rm -rf "${FRAMEWORKS_DIR}/QtQuickControls2${style}.framework" "${FRAMEWORKS_DIR}/QtQuickControls2${style}StyleImpl.framework"
     lower="$(printf '%s' "${style}" | tr '[:upper:]' '[:lower:]')"
     rm -f "${PLUGINS_DIR}/quick/libqtquickcontrols2${lower}styleplugin.dylib" \
         "${PLUGINS_DIR}/quick/libqtquickcontrols2${lower}styleimplplugin.dylib"
 done
+rm -rf "${FRAMEWORKS_DIR}/QtQuickControls2IOS.framework"
+rm -f "${PLUGINS_DIR}/quick/libqtquickcontrols2iosstyleplugin.dylib"
+if [[ -d "${QML_DIR}/QtQuick/Controls/iOS" ]]; then
+    find "${QML_DIR}/QtQuick/Controls/iOS" -mindepth 1 -maxdepth 1 ! -name impl -exec rm -rf {} +
+fi
 for framework in QtSql QtQmlLocalStorage QtQuickParticles QtQuickVectorImage QtQuickVectorImageGenerator \
     QtQuickVectorImageHelpers QtQuickShapesDesignHelpers QtQmlDesignSupport QtQmlXmlListModel; do
     rm -rf "${FRAMEWORKS_DIR}/${framework}.framework"
@@ -365,7 +371,7 @@ for plugin in qmllocalstorageplugin particlesplugin qquickvectorimageplugin qqui
 done
 rm -rf "${PLUGINS_DIR}/sqldrivers" "${PLUGINS_DIR}/tls" "${PLUGINS_DIR}/networkinformation"
 rm -f "${PLUGINS_DIR}/imageformats/libqico.dylib"
-for module in QtQuick/Controls/FluentWinUI3 QtQuick/Controls/Imagine QtQuick/Controls/iOS QtQuick/Controls/Material \
+for module in QtQuick/Controls/FluentWinUI3 QtQuick/Controls/Imagine QtQuick/Controls/Material \
     QtQuick/Controls/Universal QtQuick/LocalStorage QtQuick/Particles QtQuick/VectorImage QtQuick/Shapes/DesignHelpers \
     QtQuick/tooling QtQml/DesignSupport QtQml/XmlListModel; do
     rm -rf "${QML_DIR:?}/${module}"
