@@ -562,7 +562,7 @@ mod tests {
         let off = view(Some(&playing), false, false);
         assert!(on.hover);
         assert!(!off.hover);
-        assert_eq!(off, View { hover: true, ..on });
+        assert_eq!(off, View { hover: false, ..on });
         let paused = NowPlaying { playing: false, ..playing };
         assert!(!view(Some(&paused), true, false).hover);
         assert!(!view(None, true, false).hover, "nothing playing never opens it");
