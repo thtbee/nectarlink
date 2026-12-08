@@ -119,6 +119,8 @@ Item {
         // The newest rows sit above the list's origin; the wheel still
         // glides them rather than falling through to Qt's stepped scrolling.
         function test_a_real_wheel_turn_glides_the_conversation() {
+            const savedReduceMotion = AppController.reduceMotion
+            AppController.reduceMotion = false
             wheel.stop()
             wheelMoved.clear()
             const start = view.contentY
@@ -131,6 +133,7 @@ Item {
             compare(wheelMoved.count, 2)
             tryVerify(() => !wheel.active, 1500)
             verify(view.atYEnd, "back at the newest")
+            AppController.reduceMotion = savedReduceMotion
         }
 
         function test_a_bubble_growing_at_the_newest_end_stays_at_the_bottom() {
