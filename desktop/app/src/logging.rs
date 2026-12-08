@@ -28,9 +28,9 @@ const DEFAULT_FILTER: &str = "info,iroh=warn,iroh_quinn=warn,iroh_quinn_proto=wa
 
 /// What "Detailed log" adds: the USB cable, the connection, the call's sound, the
 /// encoders sharing the PC's screen, clicks on the tray icons, and media commands and
-/// Open the player's app for this PC's players (#1157), at the level that says what
-/// each step did. Still within the private log's rules.
-const DETAILED_FILTER: &str = ",nectarlink_core::usb=debug,nectarlink_adb=debug,nectarlink_core::session=debug,nectarlink_core::node=debug,nectarlink_desktop::call_audio=debug,nectarlink_desktop::pc_mirror=debug,nectarlink_desktop::win::encoder_memory=debug,nectarlink_desktop::win::screen_capture=debug,nectarlink_desktop::tray_clicks=debug,nectarlink_desktop::media=debug,nectarlink_desktop::win::media_sessions=debug,nectarlink_desktop::win::player_window=debug";
+/// Open the player's app for this PC's players (#1157), and how each stroke of a phone's
+/// pen was played, at the level that says what each step did. Still within the private log's rules.
+const DETAILED_FILTER: &str = ",nectarlink_core::usb=debug,nectarlink_adb=debug,nectarlink_core::session=debug,nectarlink_core::node=debug,nectarlink_desktop::call_audio=debug,nectarlink_desktop::pc_mirror=debug,nectarlink_desktop::win::encoder_memory=debug,nectarlink_desktop::win::screen_capture=debug,nectarlink_desktop::tray_clicks=debug,nectarlink_desktop::media=debug,nectarlink_desktop::win::media_sessions=debug,nectarlink_desktop::win::player_window=debug,nectarlink_desktop::pen_player=debug,nectarlink_desktop::platform::pen=debug";
 
 /// Changes what's logged while the app runs.
 static FILTER: OnceLock<reload::Handle<EnvFilter, Registry>> = OnceLock::new();

@@ -71,6 +71,19 @@ pub fn set_absolute_area(area: Option<RECT>) {
     *AREA.lock().unwrap_or_else(|e| e.into_inner()) = area;
 }
 
+/// The screen a phone viewing this PC shows, in pixels of the virtual
+/// desktop: the one [`set_absolute_area`] set, or the main one. Physical
+/// pixels, as screen captures have them, on a thread that sees them
+/// (`browser::use_physical_pixels`).
+pub fn shown_screen() -> RECT {
+    if let Some(area) = *AREA.lock().unwrap_or_else(|e| e.into_inner()) {
+        return area;
+    }
+    // SAFETY: plain system metrics.
+    let (width, height) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
+    RECT { left: 0, top: 0, right: width, bottom: height }
+}
+
 /// `(x, y)` (`0.0..=1.0` of the shown screen) as `SendInput` absolute
 /// coordinates, and the flag that goes with them.
 fn absolute(x: f32, y: f32) -> (i32, i32, MOUSE_EVENT_FLAGS) {

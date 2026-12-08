@@ -15,6 +15,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
+import android.view.InputDevice
 import android.view.OrientationEventListener
 import android.view.Surface
 import android.view.TextureView
@@ -26,6 +27,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -130,6 +132,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -188,6 +191,9 @@ import app.nectarlink.core.DeckState
 import app.nectarlink.core.DeckTile
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.PcDisplay
+import app.nectarlink.core.PenContact
+import app.nectarlink.core.PenSample
+import app.nectarlink.core.PenTool
 import app.nectarlink.core.TouchPhase
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -233,7 +239,20 @@ data class PcZoom(val scale: Float = 1f, val x: Float = 0f, val y: Float = 0f) {
 }
 
 /** What a two-finger touch on the PC's screen turns out to be. */
-private enum class TwoFingerKind { Undecided, Scroll, Zoom }
+internal enum class TwoFingerKind { Undecided, Scroll, Zoom }
+
+/**
+ * What two fingers do once they spread by [spreadChange] or move by
+ * [centroidMove] past [slop]: zoom the phone's view when they spread, else
+ * scroll the PC. With [viewOnly] (drawing zoomed in with the pen), any move
+ * pans and zooms the phone's view, never the PC's canvas.
+ */
+internal fun decideTwoFingerKind(spreadChange: Float, centroidMove: Float, slop: Float, viewOnly: Boolean): TwoFingerKind =
+    when {
+        spreadChange > slop -> TwoFingerKind.Zoom
+        centroidMove > slop -> if (viewOnly) TwoFingerKind.Zoom else TwoFingerKind.Scroll
+        else -> TwoFingerKind.Undecided
+    }
 
 /** Which control layout full screen picks from the black space beside the picture. */
 enum class FullScreenControlsLayout { Overlay, IconRails, LabelRails }
@@ -815,6 +834,51 @@ internal fun PcMirrorView(
     }
     // Pinch zoom belongs to the selected source.
     var zoom by remember(pcId, window, sourceSelectionTick, inlineWindow) { mutableStateOf(PcZoom()) }
+    // The stylus as the PC's pen tablet, on a PC that takes it, unless this
+    // phone's Settings make it a finger; fingers stay gestures.
+    val stylusPrefs by remember(context) { PcPenPrefs.prefs(context) }.collectAsStateWithLifecycle()
+    val currentStylusPrefs by rememberUpdatedState(stylusPrefs)
+    val penTaken = pcInfo.takesPen && controlsEnabled && stylusPrefs.useAsPen
+    val currentPenTaken by rememberUpdatedState(penTaken)
+    val pen = remember(pcId) { PenTracker() }
+    var penNear by remember(pcId) { mutableStateOf(false) }
+    // The newest sample while the pen is near, kept once it goes, for the
+    // hover ring: read only while drawing, so a moving pen redraws the ring
+    // without recomposing the viewer.
+    var penMark by remember(pcId) { mutableStateOf<PenSample?>(null) }
+    var penHovering by remember(pcId) { mutableStateOf(false) }
+    // The one-time hint, the first time the pen comes near a PC that takes it.
+    var showPenHint by remember { mutableStateOf(false) }
+    LaunchedEffect(penNear, penTaken) {
+        if (penNear && penTaken && PcPenPrefs.takePenHint(context)) showPenHint = true
+    }
+    // Low latency from the moment the pen comes near until a while after it goes.
+    var penInUse by remember(pcId) { mutableStateOf(false) }
+    LaunchedEffect(penNear) {
+        if (!penNear) delay(PenMath.LOW_LATENCY_LINGER_MS)
+        penInUse = penNear
+    }
+    val penLowLatency = penTaken && penInUse
+    DisposableEffect(view, penLowLatency) {
+        // Every pen sample as it comes, rather than batched (and resampled) once a frame.
+        if (penLowLatency && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            view.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER)
+        }
+        val wifi = if (penLowLatency) holdLowLatencyWifi(context) else null
+        onDispose {
+            wifi?.let { if (it.isHeld) runCatching { it.release() } }
+            if (penLowLatency && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                view.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_NONE)
+            }
+        }
+    }
+    DisposableEffect(pcId, penTaken) {
+        onDispose {
+            pen.away(SystemClock.uptimeMillis())?.let { core.sendPcMirrorPen(pcId, listOf(it)) }
+            penNear = false
+            penHovering = false
+        }
+    }
     var appZoomEnabled by remember(pcId, window, sourceSelectionTick, isFullScreen) { mutableStateOf(false) }
 
     var viewingSession by remember(core, pcId, watch) { mutableStateOf<Any?>(null) }
@@ -1598,6 +1662,24 @@ internal fun PcMirrorView(
     val currentCanZoom by rememberUpdatedState(canUseVideo)
     val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame && secureScreen == null
     val currentCanSendInput by rememberUpdatedState(canSendInput)
+    // Input stopped (a secure screen on the PC, the picture lost, the app in
+    // the background): a pen near goes away now, not at its next event,
+    // which may never come, so fingers work again and the repeats stop.
+    LaunchedEffect(canSendInput) {
+        if (!canSendInput) {
+            pen.away(SystemClock.uptimeMillis())?.let { core.sendPcMirrorPen(pcId, listOf(it)) }
+            penNear = false
+            penHovering = false
+        }
+    }
+    // A phone with a stylus says so once the PC shows its screen, so the PC
+    // readies its pen tablet before the first stroke.
+    LaunchedEffect(attempt, penTaken, canSendInput) {
+        if (penTaken && canSendInput && !pen.near && hasStylus()) {
+            PcPenPrefs.markStylusSeen(context)
+            core.sendPcMirrorPen(pcId, listOf(PenMath.hello(SystemClock.uptimeMillis())))
+        }
+    }
 
     val qualityButton = ViewerButton(qualityShortLabel, qualityA11yLabel, onClick = onStreamQuality)
     val buttons = mutableMapOf<ScreenAction, ViewerButton>(
@@ -1711,7 +1793,7 @@ internal fun PcMirrorView(
     ) {
         Row(modifier = if (inlineWindow) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
             if (useRails && startActions.isNotEmpty()) {
-                FullScreenRail(width = railWidth, tiles = railTiles) { h ->
+                FullScreenRail(width = railWidth, tiles = railTiles, modifier = Modifier.palmGuard(pen) { currentPenTaken }) { h ->
                     for (id in startActions) key(id) {
                         RailButton(buttons.getValue(id), h, iconOnly = compactRail)
                     }
@@ -1744,6 +1826,23 @@ internal fun PcMirrorView(
                                 if (appFullScreen && !appHasSideControls) {
                                     detectTapGestures { bumpOverlay() }
                                 }
+                            }
+                            .then(if (penTaken) Modifier.pointerHoverIcon(HIDDEN_PEN_POINTER) else Modifier)
+                            .pointerInput(pcId, penTaken) {
+                                if (!penTaken) return@pointerInput
+                                penInput(
+                                    pen = pen,
+                                    aspect = { currentAspect },
+                                    zoom = { zoom },
+                                    canSend = { currentCanSendInput },
+                                    adjust = { PenMath.withPrefs(it, currentStylusPrefs) },
+                                    send = { core.sendPcMirrorPen(pcId, it) },
+                                    onNear = { penNear = it },
+                                    onSample = { sample ->
+                                        if (sample != null) penMark = sample
+                                        penHovering = sample?.contact == PenContact.HOVER
+                                    },
+                                )
                             }
                             .pointerInput(pcId, attempt, window, watch, mouseActive, mouseSensitivity, appZoomEnabled) {
                                 if (window != null) {
@@ -1791,6 +1890,9 @@ internal fun PcMirrorView(
                                         inputBlocked = { !currentCanSendInput },
                                         swipe = swipe,
                                         pressRef = pressRef,
+                                        pen = pen,
+                                        penTaken = { currentPenTaken },
+                                        penSession = { currentPenTaken && penInUse },
                                     )
                                     return@pointerInput
                                 }
@@ -1813,6 +1915,9 @@ internal fun PcMirrorView(
                                     }
 
                                     val first = awaitFirstDown(requireUnconsumed = false)
+                                    if (pen.ownsTouch(first, currentPenTaken, SystemClock.uptimeMillis())) {
+                                        return@awaitEachGesture
+                                    }
                                     val downTime = System.currentTimeMillis()
                                     val downPos = first.position
                                     // A touch on the black bars beside the picture doesn't click its edge.
@@ -1842,6 +1947,7 @@ internal fun PcMirrorView(
                                     var threeFinger: ThreeFingerKind? = null
                                     var thirdFingerLate = false
                                     var oneFingerDrag = false
+                                    var penTookOver = false
                                     var swipeMoved = Offset.Zero
                                     var swipeBegun = false
                                     val swipeVelocity = VelocityTracker()
@@ -1875,6 +1981,11 @@ internal fun PcMirrorView(
                                             if (event == null) {
                                                 sendDown()
                                                 continue
+                                            }
+                                            if (pen.blocksFingers(SystemClock.uptimeMillis())) {
+                                                // The pen came near: this touch was the palm under it.
+                                                penTookOver = true
+                                                break
                                             }
                                             val changes = event.changes
                                             var pressedCount = 0
@@ -1950,11 +2061,13 @@ internal fun PcMirrorView(
                                                 if (twoFingerKind == TwoFingerKind.Undecided) {
                                                     val spread = event.calculateCentroidSize()
                                                     val centroid = event.calculateCentroid()
-                                                    twoFingerKind = when {
-                                                        abs(spread - spreadAtStart) > tapSlop -> TwoFingerKind.Zoom
-                                                        (centroid - centroidAtStart).getDistance() > tapSlop -> TwoFingerKind.Scroll
-                                                        else -> TwoFingerKind.Undecided
-                                                    }
+                                                    // Drawing zoomed in, two fingers move the view, not the canvas.
+                                                    twoFingerKind = decideTwoFingerKind(
+                                                        spreadChange = abs(spread - spreadAtStart),
+                                                        centroidMove = (centroid - centroidAtStart).getDistance(),
+                                                        slop = tapSlop,
+                                                        viewOnly = zoom.zoomed && currentPenTaken && penInUse,
+                                                    )
                                                 }
                                                 when (twoFingerKind) {
                                                     TwoFingerKind.Zoom -> {
@@ -2033,6 +2146,7 @@ internal fun PcMirrorView(
                                         if (swipeBegun) swipe.abandon()
                                         if (pressRef.press === press) pressRef.press = null
                                     }
+                                    if (penTookOver) return@awaitEachGesture
 
                                     val upTime = System.currentTimeMillis()
                                     val elapsed = upTime - downTime
@@ -2258,6 +2372,24 @@ internal fun PcMirrorView(
                             }
                         }
 
+                        // The pen's hover ring: where the tip lands, before the PC's
+                        // cursor comes back in the video. Gone while it touches.
+                        if (penTaken) {
+                            val ringShown = penHovering && hasRenderedFrame && !swipe.awaitingFrame && !swipe.dragging
+                            val ringAlpha by animateFloatAsState(
+                                targetValue = if (ringShown) 1f else 0f,
+                                // It shows at once, and fades as the tip touches or the pen goes.
+                                animationSpec = tween(if (ringShown || reducedMotion) 0 else PenMath.RING_FADE_MS),
+                                label = "penRing",
+                            )
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val mark = penMark ?: return@Canvas
+                                val vp = PcMirrorMath.computeVideoViewport(size.width, size.height, aspect)
+                                val (cx, cy) = MouseModeMath.pointerInContainer(PointerPos(mark.x, mark.y), vp, zoom)
+                                drawPenRing(Offset(cx, cy), eraser = mark.tool == PenTool.ERASER, alpha = ringAlpha)
+                            }
+                        }
+
                         // Which screen shows, at the top of the picture.
                         val pillTopExtra = if (showOverlayControls && overlayVisible) 58.dp else 10.dp
                         ScreenPill(
@@ -2352,7 +2484,7 @@ internal fun PcMirrorView(
                             OverlayHandle(
                                 description = showControlsLabel,
                                 onClick = { bumpOverlay() },
-                                modifier = Modifier.align(Alignment.TopCenter),
+                                modifier = Modifier.align(Alignment.TopCenter).palmGuard(pen) { currentPenTaken },
                             )
                         }
                         // Leave room for the fixed corner buttons on a customized screen.
@@ -2619,7 +2751,7 @@ internal fun PcMirrorView(
             }
 
             if (useRails && (endActions.isNotEmpty() || !customFullscreen)) {
-                FullScreenRail(width = railWidth, tiles = railTiles) { h ->
+                FullScreenRail(width = railWidth, tiles = railTiles, modifier = Modifier.palmGuard(pen) { currentPenTaken }) { h ->
                     for (id in endActions) key(id) {
                         RailButton(buttons.getValue(id), h, iconOnly = compactRail)
                     }
@@ -2649,6 +2781,7 @@ internal fun PcMirrorView(
                 FullScreenRail(
                     width = if (floating) COMPACT_APP_RAIL_WIDTH else appRailWidth,
                     tiles = if (captureFailed) 1 else 3,
+                    modifier = Modifier.palmGuard(pen) { currentPenTaken },
                 ) { height ->
                     if (!captureFailed) {
                         RailTile(
@@ -2685,6 +2818,21 @@ internal fun PcMirrorView(
                     }
                 }
             }
+        }
+
+        // At the bottom of the screen like a snackbar, never over the small picture.
+        if (penTaken) {
+            val hintLines = remember(pcInfo.os) { PenMath.hintLines(pcInfo.os, hasAirCommand(context)) }
+            PenHint(
+                visible = showPenHint,
+                lines = hintLines,
+                reducedMotion = reducedMotion,
+                onDismiss = { showPenHint = false },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            )
         }
     }
 }
@@ -2923,6 +3071,9 @@ private suspend fun PointerInputScope.mouseGestures(
     inputBlocked: () -> Boolean,
     swipe: ScreenSwipeState,
     pressRef: PressRef,
+    pen: PenTracker,
+    penTaken: () -> Boolean,
+    penSession: () -> Boolean,
 ) {
     val tapSlop = viewConfiguration.touchSlop
     val scrollStepPx = 16.dp.toPx().coerceAtLeast(1f)
@@ -2934,8 +3085,10 @@ private suspend fun PointerInputScope.mouseGestures(
         val viewport = PcMirrorMath.computeVideoViewport(cw, ch, aspect())
 
         val first = awaitFirstDown(requireUnconsumed = false)
+        if (pen.ownsTouch(first, penTaken(), SystemClock.uptimeMillis())) return@awaitEachGesture
         val downTime = SystemClock.uptimeMillis()
         var maxPointers = 1
+        var penTookOver = false
         var totalMoved = 0f
         var movedPastSlop = false
         var holdDragging = false
@@ -3014,6 +3167,11 @@ private suspend fun PointerInputScope.mouseGestures(
                     continue
                 }
 
+                if (pen.blocksFingers(SystemClock.uptimeMillis())) {
+                    // The pen came near: this touch was the palm under it.
+                    penTookOver = true
+                    break
+                }
                 val changes = event.changes
                 var pressedCount = 0
                 var primaryChange: PointerInputChange? = null
@@ -3096,11 +3254,13 @@ private suspend fun PointerInputScope.mouseGestures(
                     if (twoFingerKind == TwoFingerKind.Undecided) {
                         val spread = event.calculateCentroidSize()
                         val centroid = event.calculateCentroid()
-                        twoFingerKind = when {
-                            abs(spread - spreadAtStart) > tapSlop -> TwoFingerKind.Zoom
-                            (centroid - centroidAtStart).getDistance() > tapSlop -> TwoFingerKind.Scroll
-                            else -> TwoFingerKind.Undecided
-                        }
+                        // Drawing zoomed in, two fingers move the view, not the canvas.
+                        twoFingerKind = decideTwoFingerKind(
+                            spreadChange = abs(spread - spreadAtStart),
+                            centroidMove = (centroid - centroidAtStart).getDistance(),
+                            slop = tapSlop,
+                            viewOnly = getZoom().zoomed && penSession(),
+                        )
                     }
                     when (twoFingerKind) {
                         TwoFingerKind.Zoom -> {
@@ -3204,6 +3364,7 @@ private suspend fun PointerInputScope.mouseGestures(
             if (swipeBegun) swipe.abandon()
             if (pressRef.press === press) pressRef.press = null
         }
+        if (penTookOver) return@awaitEachGesture
 
         val elapsed = SystemClock.uptimeMillis() - downTime
         if (twoFingerGesture && maxPointers == 2 && !didTwoFingerScroll && !didPinch && elapsed <= tapTimeoutMs) {
@@ -3250,6 +3411,9 @@ private data class PcViewInfo(
     val online: Boolean,
     val deckLayout: DeckLayout?,
     val deckState: DeckState?,
+    val takesPen: Boolean,
+    /** The PC's system ("windows", "linux", "macos"), for the pen hint. */
+    val os: String,
 ) {
     companion object {
         fun of(pc: Device?, showDeckControls: Boolean) = PcViewInfo(
@@ -3257,6 +3421,8 @@ private data class PcViewInfo(
             online = pc?.online == true,
             deckLayout = if (showDeckControls) pc?.deckLayout else null,
             deckState = if (showDeckControls) pc?.deckState else null,
+            takesPen = pc?.has(PenMath.FEATURE) == true,
+            os = pc?.os.orEmpty(),
         )
     }
 }

@@ -11,6 +11,7 @@ mod frame;
 mod id;
 pub mod messages;
 pub mod pairing;
+pub mod pen;
 mod video;
 #[cfg(test)]
 mod wire_compat;
