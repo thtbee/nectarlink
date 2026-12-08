@@ -10,6 +10,12 @@ pub fn cover(_area: (i32, i32, i32, i32)) -> i32 {
     CLEAR
 }
 
+/// Hands [`cover`] for `area` to `answer`. There's nothing to look up here,
+/// so it answers at once.
+pub fn cover_in_background(area: (i32, i32, i32, i32), answer: impl FnOnce(i32) + Send + 'static) {
+    answer(cover(area));
+}
+
 /// Where the pointer is: not known here.
 pub fn cursor() -> Option<(i32, i32)> {
     None

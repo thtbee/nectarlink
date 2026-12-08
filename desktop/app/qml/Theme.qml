@@ -50,16 +50,12 @@ QtObject {
     // twice as often. The main window runs it while it's in front.
     property real combTime: 0
     property bool combClockRunning: false
-    // A comb is on screen outside Hive (the invitation to try it).
-    property bool combPreviewShown: false
     property double _combSince: 0
     property real _combBase: 0
     readonly property Timer _combClock: Timer {
         interval: theme.comb.frameMs
         repeat: true
-        running: theme.combClockRunning
-                 && (theme.combMotion || (theme.combPreviewShown && !theme.reduceMotion && !AppController.powerSaver
-                     && !theme.softwareRendering))
+        running: theme.combClockRunning && theme.combMotion
         onRunningChanged: {
             if (running)
                 theme._combSince = Date.now()

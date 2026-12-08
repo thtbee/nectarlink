@@ -237,10 +237,11 @@ pub mod qobject {
         /// (empty when unknown). QML divides by `Screen.devicePixelRatio`.
         #[qinvokable]
         fn work_area(self: &AppController) -> QMap_QString_QVariant;
-        /// What's under Nectar Island's pill at `(x, y, width, height)` in
-        /// physical pixels (#949): 0 nothing, 1 an app window, 2 a full-screen app.
+        /// Asks what's under Nectar Island's pill at `(x, y, width, height)` in
+        /// physical pixels (#949). The answer comes in `islandCoverFound`, worked
+        /// out off the UI thread.
         #[qinvokable]
-        fn island_cover(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> i32;
+        fn look_under_island(self: &AppController, x: i32, y: i32, width: i32, height: i32);
         /// Whether the pointer is inside `(x, y, width, height)`, in physical pixels.
         #[qinvokable]
         fn pointer_inside(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> bool;
@@ -664,6 +665,10 @@ pub mod qobject {
         /// A short message with a context action chip (e.g. a received clip).
         #[qsignal]
         fn toast_with_action(self: Pin<&mut AppController>, message: QString, action_label: QString);
+        /// What's under Nectar Island's pill, answering `lookUnderIsland`: 0
+        /// nothing, 1 an app window, 2 a full-screen app.
+        #[qsignal]
+        fn island_cover_found(self: Pin<&mut AppController>, cover: i32);
         /// Show the main window (tray click, second launch).
         #[qsignal]
         fn activate_requested(self: Pin<&mut AppController>);
@@ -3711,8 +3716,11 @@ impl qobject::AppController {
         self.as_mut().set_guide_doc_open(false);
     }
 
-    pub fn island_cover(&self, x: i32, y: i32, width: i32, height: i32) -> i32 {
-        crate::platform::island_aware::cover((x, y, width, height))
+    pub fn look_under_island(&self, x: i32, y: i32, width: i32, height: i32) {
+        let qt = self.qt_thread();
+        crate::platform::island_aware::cover_in_background((x, y, width, height), move |cover| {
+            let _ = qt.queue(move |object| object.island_cover_found(cover));
+        });
     }
 
     pub fn pointer_inside(&self, x: i32, y: i32, width: i32, height: i32) -> bool {

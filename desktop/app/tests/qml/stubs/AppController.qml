@@ -48,9 +48,13 @@ QtObject {
     property bool pointerInsideForTest: false
     property var lastIslandCoverArea: null
     function islandAware() { return islandAwareForTest }
-    function islandCover(x, y, width, height) {
+    property int lookUnderIslandCalls: 0
+    // Answers a moment later, as the app's worker thread does.
+    signal islandCoverFound(int cover)
+    function lookUnderIsland(x, y, width, height) {
+        lookUnderIslandCalls++
         lastIslandCoverArea = Qt.rect(x, y, width, height)
-        return islandCoverForTest
+        Qt.callLater(() => islandCoverFound(islandCoverForTest))
     }
     function pointerInside(x, y, width, height) { return pointerInsideForTest }
     // One surface per notification (macOS): what the Island last said.

@@ -16,6 +16,12 @@ Item {
 
     SignalSpy { id: activateSpy; target: AppController; signalName: "activateRequested" }
 
+    // Stands in for the main window: only its frames matter to the Island.
+    QtObject {
+        id: fakeMain
+        signal frameSwapped()
+    }
+
     // Walk visual children from `contentItem`: QML children of `Window` are
     // QObject-parented to the Window rather than `contentItem` (#876).
     function findByObjectName(item, name) {
@@ -444,6 +450,76 @@ Item {
                 }
                 compare(pill.width, island.closedPill.width)
             } finally {
+                AppController.reduceMotion = true
+                Preferences.nectarIslandPosition = "center"
+            }
+        }
+
+        // Music playing: the bars step on their own 30 fps clock, and the
+        // Island has nothing else to repaint for.
+        function test_the_equalizer_runs_on_its_own_clock_while_music_plays() {
+            AppController.reduceMotion = false
+            try {
+                player("phone", "spotify", "Song")
+                island.recomputeMedia()
+                tryVerify(() => island.visible)
+                tryCompare(island, "eqRunning", true)
+                tryCompare(island, "animating", false, 2000, "no 16 ms repaints for the bars alone, once dropped in")
+                verify(island.eqRunning)
+                const t0 = island.eqTime
+                tryVerify(() => island.eqTime > t0 + 60, 2000, "the bars' clock moves")
+                MediaList.setProperty(0, "playing", false)
+                island.recomputeMedia()
+                tryCompare(island, "eqRunning", false)
+                const held = island.eqTime
+                wait(120)
+                compare(island.eqTime, held, "paused, the clock rests")
+            } finally {
+                AppController.reduceMotion = true
+            }
+        }
+
+        function test_the_bars_rise_and_fall_as_they_did() {
+            for (let i = 0; i < 3; i++) {
+                const peak = i === 1 ? 12 : (i === 0 ? 9 : 10)
+                const up = 240 + i * 80
+                const down = 220 + i * 70
+                compare(island.eqHeight(i, 0), 3, "bar " + i + " starts low")
+                fuzzyCompare(island.eqHeight(i, up), peak, 0.001, "bar " + i + " peaks")
+                fuzzyCompare(island.eqHeight(i, up / 2), (3 + peak) / 2, 0.001, "halfway up")
+                fuzzyCompare(island.eqHeight(i, up + down), 3, 0.001, "and back down, round again")
+                fuzzyCompare(island.eqHeight(i, 2 * (up + down) + up), peak, 0.001, "on the next round too")
+            }
+        }
+
+        function test_with_reduced_motion_the_bars_keep_still() {
+            player("phone", "spotify", "Song")
+            island.recomputeMedia()
+            tryVerify(() => island.visible)
+            compare(island.eqRunning, false)
+        }
+
+        // While the main window draws, its frames move the clock: the Island
+        // doesn't repaint on its own timer as well.
+        function test_the_island_leaves_repainting_to_the_main_window_while_it_draws() {
+            AppController.reduceMotion = false
+            island.mainWindow = fakeMain
+            try {
+                start("t1", "video.mp4")
+                tryVerify(() => island.visible)
+                if (island.onWayland)
+                    return
+                Preferences.nectarIslandPosition = "left"
+                verify(island.animating, "sliding over")
+                island.repaintDue()
+                compare(island.repaintDue(), true, "the main window drew nothing: the Island repaints")
+                fakeMain.frameSwapped()
+                compare(island.repaintDue(), false, "the main window drew: its frame moved the clock")
+                compare(island.repaintDue(), true, "and once it stops, the Island repaints again")
+                island.mainWindow = null
+                compare(island.repaintDue(), true, "with the main window closed, it repaints on its own")
+            } finally {
+                island.mainWindow = null
                 AppController.reduceMotion = true
                 Preferences.nectarIslandPosition = "center"
             }

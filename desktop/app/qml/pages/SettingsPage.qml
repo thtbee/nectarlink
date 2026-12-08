@@ -356,10 +356,15 @@ Item {
     readonly property var languages: { try { return JSON.parse(Preferences.languages()) } catch (e) { return [] } }
     readonly property var activeCategoryObj: category(page.currentSection) || categories[0]
 
-    function syncSectionSideEffects() {
+    function syncWebcamPreview() {
         Webcam.setPreviewVisible("settings", page.active && page.sectionShown("camera")
+                                 && settingsWebcamPreview.inView
                                  && page.Window.window !== null && page.Window.window.visible
                                  && page.Window.window.visibility !== Window.Minimized)
+    }
+
+    function syncSectionSideEffects() {
+        syncWebcamPreview()
         if (page.active && (page.sectionShown("storage") || page.sectionShown("appearance")))
             AppController.refreshDataRetention()
         // Synced folders on screen: folder sync looks every minute again.
@@ -2603,6 +2608,8 @@ Item {
                                 }
                             }
                             Rectangle {
+                                id: settingsWebcamPreview
+                                objectName: "settingsWebcamPreview"
                                 width: parent.width
                                 height: Math.round(width * 9 / 16)
                                 radius: Theme.radiusMd
@@ -2610,6 +2617,15 @@ Item {
                                 border.width: 1
                                 border.color: Theme.outlineVariant
                                 clip: true
+                                // Scrolled out of sight, it asks for no pictures. Measured
+                                // again as the page scrolls or its layout changes.
+                                readonly property bool inView: {
+                                    if (!visible || height <= 0 || contentFlickable.contentHeight <= 0)
+                                        return false
+                                    const top = mapToItem(contentFlickable.contentItem, 0, 0).y - contentFlickable.contentY
+                                    return top + height > 0 && top < contentFlickable.height
+                                }
+                                onInViewChanged: page.syncWebcamPreview()
                                 VideoView {
                                     anchors.fill: parent
                                     stream: "webcam"

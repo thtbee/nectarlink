@@ -1656,6 +1656,12 @@ change things that need a step from you, and its notes say so.
   virtual camera no longer redraws its card 30 times a second, the device and transfer lists
   update only what changed, and sending many files or receiving a phone's conversations takes
   fewer steps.
+- **The PC app draws less while music plays or nothing moves.** The Nectar Island's equalizer
+  moves 30 times a second instead of at the screen's rate, the Island no longer repaints on its own
+  while the main window is drawing, and its check for what's under it no longer holds up the
+  window. The Try Hive card's comb holds still after 10 seconds without the pointer moving, a webcam
+  preview scrolled out of sight stops taking pictures, and a phone app window no longer blurs every
+  frame for a resize that isn't happening.
 
 ## 0.1.6 (2026-12-02)
 

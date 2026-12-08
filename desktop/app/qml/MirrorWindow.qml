@@ -1008,6 +1008,8 @@ Window {
             anchors.fill: parent
             stream: win.mirrorKey
             frosted: true
+            // Hidden, it takes no frames (VideoView skips them); shown, it
+            // takes the newest one and keeps it.
             frozen: frost.visible
             watchChanges: win.zooming
             layer.enabled: win.dark && frost.visible
