@@ -276,6 +276,14 @@ change things that need a step from you, and its notes say so.
   rings that Do Not Disturb or a ringer on vibrate or silent keeps quiet on the phone, until you
   answer it. Thanks to [@jed84](https://github.com/jed84) for asking
   ([#1090](https://github.com/thtbee/nectarlink/issues/1090)).
+- **Clear a chat, or let old chat notes go.** **Clear chat** at the top of the Chat page on the PC
+  deletes that chat's notes from this PC after asking. Files you shared stay in the chat, and the
+  other device keeps its copy of the notes. **Delete chat notes after** in **Settings › Storage
+  and privacy** deletes notes older than 1 day, 1 week or 30 days from this PC. It's **Off** by
+  default, which leaves notes to the Timeline's own limit as before. Thanks to
+  [@aihehye](https://github.com/aihehye), and to [@jed84](https://github.com/jed84) for asking
+  ([#1235](https://github.com/thtbee/nectarlink/pull/1235),
+  [#1195](https://github.com/thtbee/nectarlink/issues/1195)).
 - **Previous track from the media tray icon, and your own clicks on it.** A middle double-click
   on the media tray icon goes back a track, so a middle-click waits a moment before it skips
   ahead. In **Settings › General**, each click on the media icon can do something else, from the

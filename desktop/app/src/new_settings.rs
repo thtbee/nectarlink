@@ -43,6 +43,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("received-folder", "files"),
     ("daily-count", "storage"),
     ("notification-history", "storage"),
+    ("chat-retention", "storage"),
     ("bluetooth-link", "connection"),
     ("usb-debugging", "connection"),
     ("api-notifications", "connection"),

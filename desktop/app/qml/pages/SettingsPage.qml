@@ -4874,12 +4874,16 @@ Item {
                             }
                         }
                         Divider { width: parent.width }
+                        // How long Chat's notes stay on this PC (#1195).
                         ListRow {
+                            // settings:storage:chat-retention
+                            objectName: "chat-retention"
                             width: parent.width
                             stackBelow: true
                             iconPath: StrokeIcons.messages
+                            newKey: "chat-retention"
                             title: qsTr("Delete chat notes after")
-                            description: qsTr("Applies to chat notes on this PC. The timeline's limits still apply.")
+                            description: qsTr("Notes in Chat older than this are deleted from this PC. The other device keeps its copy. Off leaves them to the Timeline's limit.")
                             Segmented {
                                 options: [
                                     { value: "0", label: qsTr("Off") },

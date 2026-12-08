@@ -554,6 +554,7 @@ Item {
         }
     }
 
+    // Clearing the chat: its notes go from this PC only (#1195).
     Sheet {
         id: clearChatSheet
         cardWidth: 400
@@ -577,7 +578,7 @@ Item {
                 role: "body"
                 muted: true
                 wrapMode: Text.WordWrap
-                text: qsTr("Deletes all notes in this chat from this PC. Shared files and the other device's history stay.")
+                text: qsTr("Deletes the notes in this chat from this PC. %1 keeps its copy, and files you shared stay.").arg(page.name)
             }
             Row {
                 anchors.right: parent.right
