@@ -20,14 +20,23 @@
 .PARAMETER Fast
     Skips the slow steps (tests and the dependency audit).
 
+.PARAMETER Core
+    Runs what CI's Core job runs, with no Qt needed: format, Clippy and tests
+    for the core crates, the log privacy and QML file list checks, the ffi's
+    Kotlin bindings and the generated files. With -Fast, skips the tests.
+    -Arm64 and -Android still opt in to their extra builds.
+
 .EXAMPLE
     ./scripts/check.ps1
     ./scripts/check.ps1 -Arm64
+.EXAMPLE
+    ./scripts/check.ps1 -Core
 #>
 param(
     [switch]$Arm64,
     [switch]$Android,
-    [switch]$Fast
+    [switch]$Fast,
+    [switch]$Core
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -55,16 +64,71 @@ function Invoke-Step {
     $results.Add([pscustomobject]@{ Step = $Name; Ok = $ok; Seconds = [math]::Round($timer.Elapsed.TotalSeconds, 1) })
 }
 
+function Find-Python {
+    # Windows' "python" from the Microsoft Store only says how to install it,
+    # on stderr: under Stop, Windows PowerShell turns that into an error.
+    $ErrorActionPreference = "Continue"
+    foreach ($name in @("python", "python3", "py")) {
+        $command = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $command) { continue }
+        $options = @()
+        if ($name -eq "py") { $options = @("-3") }
+        & $command.Source @options -c "import sys; sys.exit(sys.version_info.major != 3)" 2>$null
+        if ($LASTEXITCODE -eq 0) { return @($command.Source) + $options }
+    }
+}
+
 try {
     Invoke-Step "Format" { cargo fmt --all --check }
-    Invoke-Step "Clippy" { cargo clippy --workspace --all-targets --locked -- -D warnings }
-    if (-not $Fast) {
+    if ($Core) {
+        # Keep in sync with CORE_CRATES in .github/workflows/ci.yml.
+        $coreCrates = @(
+            "-p", "nectarlink-protocol", "-p", "nectarlink-feed-signature", "-p", "nectarlink-core",
+            "-p", "nectarlink-actions", "-p", "nectarlink-mcp", "-p", "nectarlink-ffi",
+            "-p", "nectarlink-cli", "-p", "nectarlink-adb", "-p", "xtask"
+        )
+        Invoke-Step "Core Clippy" { cargo clippy --locked @coreCrates --all-targets -- -D warnings }
+        if (-not $Fast) {
+            Invoke-Step "Core tests" { cargo test --locked @coreCrates }
+        }
+    } else {
+        Invoke-Step "Clippy" { cargo clippy --workspace --all-targets --locked -- -D warnings }
+    }
+    if (-not ($Fast -or $Core)) {
         Invoke-Step "Tests" { cargo test --workspace --locked }
         Invoke-Step "QML tests" { & (Join-Path $PSScriptRoot "qml-tests.ps1") }
     }
     Invoke-Step "License headers" { & (Join-Path $PSScriptRoot "check-headers.ps1") }
-    Invoke-Step "Generated files" { cargo xtask tokens --check; if ($LASTEXITCODE -eq 0) { cargo xtask strings --check } }
-    if (-not $Fast) {
+    if ($Core) {
+        Invoke-Step "Generated tokens" { cargo xtask tokens --check }
+        Invoke-Step "Generated strings" { cargo xtask strings --check }
+        Invoke-Step "Generated icons" { cargo xtask icons --check }
+
+        $python = @(Find-Python)
+        if ($python.Count -gt 0) {
+            $pythonExe = $python[0]
+            $pythonOptions = @($python | Select-Object -Skip 1)
+            Invoke-Step "Log privacy" {
+                & $pythonExe @pythonOptions -m unittest discover -s .github/scripts -p "test_*.py"
+                if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions .github/scripts/check_log_privacy.py }
+            }
+            Invoke-Step "Move check and QML files" {
+                & $pythonExe @pythonOptions scripts/move-check.py --self-test
+                if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions scripts/check-qml-files.py }
+            }
+            Invoke-Step "FFI Kotlin bindings" { & $pythonExe @pythonOptions core/nectarlink-ffi/check-bindings.py }
+        } else {
+            # CI runs these, so -Core doesn't pass without them.
+            Invoke-Step "Python checks" { throw "Python 3 wasn't found: the log privacy, QML file and ffi binding checks need it." }
+        }
+    } else {
+        Invoke-Step "Generated files" {
+            cargo xtask tokens --check
+            if ($LASTEXITCODE -eq 0) { cargo xtask strings --check }
+            if ($LASTEXITCODE -eq 0) { cargo xtask icons --check }
+        }
+    }
+    if (-not ($Fast -or $Core)) {
         Invoke-Step "Dependency policy" {
             if (-not (Get-Command cargo-deny -ErrorAction SilentlyContinue)) {
                 throw "cargo-deny is not installed: cargo install --locked cargo-deny"

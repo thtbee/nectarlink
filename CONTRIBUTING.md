@@ -52,6 +52,9 @@ Before opening a pull request, run the same checks as CI:
 ./scripts/check.ps1
 ```
 
+Without Qt, `./scripts/check.ps1 -Core` runs what CI's Core job runs (add
+`-Fast` to skip its tests).
+
 A pull request that changes only docs (Markdown, `docs/` apart from
 `docs/design/`, `LICENSES/`) skips CI's builds; the rule is in
 `.github/scripts/docs-only.sh`. The core's tests read `CHANGELOG.md`, so a
@@ -115,5 +118,7 @@ For a quick chat with other contributors, join the [Hive on Discord](https://dis
 ## Reporting bugs
 
 Open an issue with your Windows build, phone model, Android version, and the
-NectarLink versions on both sides. Security problems go through
+NectarLink versions on both sides. To catch the PC's and the phone's logs
+while you make the bug happen, run `./scripts/capture-repro.ps1` (it needs
+adb for the phone's), and read what it saved before you attach it. Security problems go through
 [SECURITY.md](SECURITY.md) instead, never a public issue.
