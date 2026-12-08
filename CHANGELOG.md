@@ -8,6 +8,16 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Pause other apps' accessibility services for banking apps.** Under **Pause for banking apps**,
+  **Choose services** lets you pick accessibility services from other apps that a banking app
+  objects to. NectarLink turns them off while the banking app is open and back on, in the same
+  order, when you leave, and also after a crash or a restart. Screen readers, switch access and
+  other services people rely on are never offered. Off until you pick some. Needs Elevated running,
+  **Run in the background** and Android 12 or later. Not in the Google Play build. Thanks to
+  [@UmarAlMukhtar](https://github.com/UmarAlMukhtar)
+  ([#1236](https://github.com/thtbee/nectarlink/pull/1236)), and to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1187](https://github.com/thtbee/nectarlink/issues/1187)).
 - **Keep Assist listed in Android's Accessibility settings.** While Assist is off, NectarLink hides
   it from Android so banking apps don't see it. If that gets in the way of turning it on, as on some
   Samsung phones, turn on **Keep Assist in Android's Accessibility list** in **Settings ›
