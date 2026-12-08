@@ -47,7 +47,7 @@ fn is_local_desktop(shared: &Shared) -> bool {
     matches!(crate::features::role_of(&local.device), Some(crate::features::Role::Desktop))
 }
 
-fn pc_mirror_allowed(shared: &Shared, peer: &DeviceId) -> bool {
+pub(crate) fn pc_mirror_allowed(shared: &Shared, peer: &DeviceId) -> bool {
     shared.toggle_on(peer, PC_MIRROR_TOGGLE)
         || shared.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).contains(peer)
 }

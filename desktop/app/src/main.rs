@@ -73,6 +73,8 @@ mod pc_mirror;
 mod pc_mute;
 mod pc_notifications;
 mod pc_storage;
+#[cfg(any(windows, target_os = "linux"))]
+mod pen_player;
 mod phone_files;
 mod phone_install;
 mod phone_mic;
@@ -285,6 +287,10 @@ impl Platform for DesktopPlatform {
     }
     fn mirror_input(&self, peer: &nectarlink_core::DeviceId, session: u32, input: MirrorInput) {
         pc_mirror::handle_input(peer, session, input);
+    }
+    #[cfg(any(windows, target_os = "linux"))]
+    fn mirror_pen(&self, peer: &nectarlink_core::DeviceId, samples: &[nectarlink_core::PenSample]) {
+        pc_mirror::handle_pen(peer, samples);
     }
     fn mirror_sink(
         &self,

@@ -745,18 +745,18 @@ internal fun SettingsCardScope.SegmentRow(
     hint: String? = null,
     options: List<Pair<String, String>>,
     selected: String,
+    enabled: Boolean = true,
     onSelect: (String) -> Unit,
 ) {
     Column(
         Modifier
             .fillMaxWidth()
-            
             .settingsRow(key)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        RowText(title, hint, null, dim = false, modifier = Modifier.fillMaxWidth())
-        Choice(options, selected, onSelect)
+        RowText(title, hint, null, dim = !enabled, modifier = Modifier.fillMaxWidth())
+        Choice(options, selected, enabled, onSelect)
     }
 }
 
@@ -804,7 +804,6 @@ internal fun SettingsCardScope.SliderRow(
     Column(
         Modifier
             .fillMaxWidth()
-            
             .settingsRow(key)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
@@ -834,7 +833,6 @@ internal fun SettingsCardScope.BlockRow(key: String, content: @Composable () -> 
     Column(
         Modifier
             .fillMaxWidth()
-            
             .settingsRow(key)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

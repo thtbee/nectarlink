@@ -28,6 +28,13 @@ change things that need a step from you, and its notes say so.
   ([#1236](https://github.com/thtbee/nectarlink/pull/1236)), and to
   [@jed84](https://github.com/jed84) for asking
   ([#1187](https://github.com/thtbee/nectarlink/issues/1187)).
+- **Draw on a Windows or Linux PC with your phone's or tablet's stylus.** Viewing the PC's screen,
+  the stylus is the PC's own pen: drawing apps get its pressure, tilt, hover, eraser end and side
+  button through Windows Ink or libinput, and a palm resting on the screen presses nothing. On the
+  phone, **Settings › Control your PC › Stylus** picks what the side button does and how hard to
+  press, or makes the stylus a finger again. Thanks to
+  [@pseudofractal](https://github.com/pseudofractal)
+  ([#1247](https://github.com/thtbee/nectarlink/issues/1247)).
 - **Clear a chat, and let old chat notes go on their own.** **Clear chat** at the top of a chat
   on the PC deletes its notes on this PC. Files you sent each other stay, and the other device
   keeps its copy. **Delete chat notes after** in **Settings › Storage and privacy** deletes notes

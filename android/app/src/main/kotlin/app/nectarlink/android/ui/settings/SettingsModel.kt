@@ -45,6 +45,7 @@ internal enum class SettingsSub(val key: String, @StringRes val title: Int, val 
     BATTERY_LIMITS("battery_limits", R.string.battery_limits_title, SettingsSection.BATTERY),
     RELAY("relay", R.string.settings_relay_servers, SettingsSection.CONNECTION),
     RECEIVED_FOLDER("received", R.string.settings_received_folder, SettingsSection.FILES),
+    STYLUS("stylus", R.string.settings_stylus, SettingsSection.SCREEN),
     AWAY("away", R.string.settings_away_page_title, null),
     ;
 
@@ -134,7 +135,7 @@ internal sealed interface RowPlace {
 internal enum class DeviceKinds { ANY, PC, PEER }
 
 /** What a build or phone must have for a row to be there. */
-internal enum class RowGate { ALL, NOT_PLAY, PLAY, BANKING_PAUSE, OTHER_SERVICES, UPDATES, ALL_FILES, LANGUAGE, UNLOCK, ELEVATED_SETUP, PRIVACY_PAGE }
+internal enum class RowGate { ALL, NOT_PLAY, PLAY, BANKING_PAUSE, OTHER_SERVICES, UPDATES, ALL_FILES, LANGUAGE, UNLOCK, ELEVATED_SETUP, PRIVACY_PAGE, STYLUS }
 
 /** What the running build and phone offer, for [RowGate]. */
 internal data class RowContext(
@@ -148,6 +149,8 @@ internal data class RowContext(
     val privacyPage: Boolean,
     /** Pause for banking apps can pause other apps' accessibility services (GitHub and F-Droid, Android 12+). */
     val otherServices: Boolean = false,
+    /** The phone has a stylus, or had one (#1247). */
+    val stylus: Boolean = false,
 ) {
     fun allows(gate: RowGate): Boolean = when (gate) {
         RowGate.ALL -> true
@@ -161,6 +164,7 @@ internal data class RowContext(
         RowGate.UNLOCK -> unlockSupported
         RowGate.ELEVATED_SETUP -> elevatedSetupShown
         RowGate.PRIVACY_PAGE -> privacyPage
+        RowGate.STYLUS -> stylus
     }
 }
 
@@ -220,6 +224,7 @@ internal enum class SettingRow(
     RESOLUTION("screen.res", sec(SettingsSection.SCREEN), R.string.webcam_resolution_label, words = "480p 720p 1080p"),
     FRAME_RATE("screen.fps", sec(SettingsSection.SCREEN), R.string.pc_mirror_frame_rate, words = "FPS"),
     TOUCHPAD("screen.touch", sec(SettingsSection.SCREEN), R.string.settings_touchpad_sensitivity),
+    STYLUS("screen.stylus", sec(SettingsSection.SCREEN), R.string.settings_stylus, R.string.settings_stylus_use_as_pen_hint, "S Pen", RowGate.STYLUS),
     HIDE_KEYBOARD("screen.kb", sec(SettingsSection.SCREEN), R.string.settings_hide_phone_keyboard, R.string.settings_hide_phone_keyboard_hint, "IME"),
     PERM_DND("perm.dnd", sec(SettingsSection.SCREEN), R.string.dnd_access_title, words = "DND"),
     PERM_BRIGHTNESS("perm.brightness", sec(SettingsSection.SCREEN), R.string.write_settings_title),
@@ -310,6 +315,9 @@ internal enum class SettingRow(
     LIMIT_LOWER("lim.lo", RowPlace.OnSub(SettingsSub.BATTERY_LIMITS), R.string.battery_limits_lower),
     LIMIT_SILENT("lim.silent", RowPlace.OnSub(SettingsSub.BATTERY_LIMITS), R.string.battery_limits_silent, R.string.battery_limits_silent_hint),
     LIMIT_PC("lim.pc", RowPlace.OnSub(SettingsSub.BATTERY_LIMITS), R.string.battery_limits_pc, R.string.battery_limits_pc_hint),
+    STYLUS_PEN("stylus.pen", RowPlace.OnSub(SettingsSub.STYLUS), R.string.settings_stylus_use_as_pen, R.string.settings_stylus_use_as_pen_hint, gate = RowGate.STYLUS),
+    STYLUS_BUTTON("stylus.button", RowPlace.OnSub(SettingsSub.STYLUS), R.string.settings_stylus_side_button, R.string.settings_stylus_side_button_eraser, gate = RowGate.STYLUS),
+    STYLUS_PRESSURE("stylus.pressure", RowPlace.OnSub(SettingsSub.STYLUS), R.string.settings_stylus_pressure_feel, gate = RowGate.STYLUS),
     RELAY_CHECK("relay.check", RowPlace.OnSub(SettingsSub.RELAY), R.string.relay_check_all),
     RELAY_ADD("relay.add", RowPlace.OnSub(SettingsSub.RELAY), R.string.relay_add),
     BANKING_CHOOSE("banking.choose", RowPlace.OnSub(SettingsSub.BANKING), R.string.banking_choose, gate = RowGate.BANKING_PAUSE),

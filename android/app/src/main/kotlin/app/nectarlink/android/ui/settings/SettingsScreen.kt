@@ -505,7 +505,11 @@ private fun rememberRowContext(state: CoreState): RowContext {
     val updates = remember {
         (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)?.updater?.enabled == true
     }
-    return remember(state.hideElevated, unlock, updates) {
+    // A phone with a stylus, or that had one: its Stylus page stays once seen (#1247).
+    val hasStylus = remember { app.nectarlink.android.ui.remote.hasStylus() }
+    LaunchedEffect(hasStylus) { if (hasStylus) app.nectarlink.android.ui.remote.PcPenPrefs.markStylusSeen(context) }
+    val stylus = remember(hasStylus) { hasStylus || app.nectarlink.android.ui.remote.PcPenPrefs.wasStylusSeen(context) }
+    return remember(state.hideElevated, unlock, updates, stylus) {
         RowContext(
             play = BuildConfig.PLAY,
             bankingPause = BuildConfig.BANKING_PAUSE,
@@ -517,6 +521,7 @@ private fun rememberRowContext(state: CoreState): RowContext {
             elevatedSetupShown = !state.hideElevated,
             privacyPage = app.nectarlink.android.ui.Link.PRIVACY.url.isNotEmpty(),
             otherServices = app.nectarlink.android.banking.BankingServiceChoices.available,
+            stylus = stylus,
         )
     }
 }
@@ -575,12 +580,13 @@ internal fun giveUpLabel(minutes: Int): Int = when (minutes) {
 
 /** A row of up to three choices, one picked. Longer lists open a sheet instead. */
 @Composable
-internal fun Choice(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+internal fun Choice(options: List<Pair<String, String>>, selected: String, enabled: Boolean = true, onSelect: (String) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         options.forEachIndexed { index, (value, label) ->
             SegmentedButton(
                 selected = value == selected,
                 onClick = { onSelect(value) },
+                enabled = enabled,
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 icon = {},
             ) { Text(label, maxLines = 1) }

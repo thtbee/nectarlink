@@ -39,6 +39,7 @@ import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.ui.SCREEN_FRAME_RATES
 import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
+import app.nectarlink.android.ui.remote.PcPenPrefs
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.launchDisclosed
 import app.nectarlink.services.client.NectarlinkServiceContract
@@ -347,8 +348,17 @@ private fun ScreenPage(env: SettingsEnv) {
             range = 0.5f..2.5f,
             onChange = env.onTouchpadSensitivity,
         )
-        // A pen's own page (Use as a pen, Side button, Pressure feel, #1247) belongs here,
-        // as a row shown only on phones with a stylus: SettingsSub.STYLUS, parent SCREEN.
+        // The stylus as the PC's pen (#1247): only on a phone or tablet that has (or had) one.
+        if (env.rowContext.stylus) {
+            val pen by remember(context) { PcPenPrefs.prefs(context) }.collectAsStateWithLifecycle()
+            NavRow(
+                key = SettingRow.STYLUS.key,
+                title = stringResource(R.string.settings_stylus),
+                hint = stringResource(R.string.settings_stylus_use_as_pen_hint),
+                value = stringResource(if (pen.useAsPen) R.string.settings_stylus_use_as_pen else R.string.settings_state_off),
+                onClick = { env.go(SettingsPage.Sub(SettingsSub.STYLUS)) },
+            )
+        }
     }
     SettingsGroup(stringResource(R.string.settings_group_phone_from_pc)) {
         val hideKeyboard by SoftKeyboardHider.enabled.collectAsStateWithLifecycle()

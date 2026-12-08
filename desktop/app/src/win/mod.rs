@@ -35,6 +35,7 @@ pub mod media_sessions;
 pub mod media_tray;
 pub mod mp4;
 pub mod net;
+pub mod pen;
 pub mod player_window;
 pub mod pointer_hooks;
 pub mod radios;
