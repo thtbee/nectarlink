@@ -40,7 +40,7 @@ bash "${SCRIPT_DIR}/build-translations.sh" "${STAGE_DIR}/translations"
 
 BUNDLE_NAME="Nectarlink-${VERSION}-linux-${ARCH}"
 BUNDLE_DIR="${STAGE_DIR}/${BUNDLE_NAME}"
-mkdir -p "${BUNDLE_DIR}/share/applications" "${BUNDLE_DIR}/share/metainfo" "${BUNDLE_DIR}/share/nectarlink"
+mkdir -p "${BUNDLE_DIR}/share/applications" "${BUNDLE_DIR}/share/metainfo"
 
 install -m 0755 "${BIN_PATH}" "${BUNDLE_DIR}/nectarlink-desktop"
 AGENT_PATH="${AGENT_PATH:-$(dirname "${BIN_PATH}")/nectarlink-agent}"
@@ -49,11 +49,10 @@ for adapter in "$(dirname "${BIN_PATH}")"/libnectarlink-video-ffmpeg*.so; do
     [[ ! -f "${adapter}" ]] || install -m 0755 "${adapter}" "${BUNDLE_DIR}/"
 done
 printf '%s\n' "${VERSION}" > "${BUNDLE_DIR}/VERSION"
+# Beside the program, where the app looks first and install.sh copies them
+# from: one copy of each.
 for qm in "${STAGE_DIR}"/translations/nectarlink_*.qm; do
-    if [[ -f "${qm}" ]]; then
-        install -m 0644 "${qm}" "${BUNDLE_DIR}/$(basename "${qm}")"
-        install -m 0644 "${qm}" "${BUNDLE_DIR}/share/nectarlink/$(basename "${qm}")"
-    fi
+    [[ ! -f "${qm}" ]] || install -m 0644 "${qm}" "${BUNDLE_DIR}/$(basename "${qm}")"
 done
 install -m 0644 "${SCRIPT_DIR}/nectarlink.desktop" "${BUNDLE_DIR}/share/applications/nectarlink.desktop"
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${BUNDLE_DIR}/share/metainfo/org.nectarlink.desktop.metainfo.xml"
@@ -247,5 +246,6 @@ mkdir -p "${OUT_DIR}"
 OUT_TAR="${OUT_DIR}/${BUNDLE_NAME}.tar.gz"
 
 # As root: the updater unpacks this as root, and tar then keeps the owner recorded.
-tar --owner=0 --group=0 --numeric-owner -C "${STAGE_DIR}" -czf "${OUT_TAR}" "${BUNDLE_NAME}"
+# gzip -9 keeps the .tar.gz name the updater and install.sh look for.
+tar --owner=0 --group=0 --numeric-owner -C "${STAGE_DIR}" -cf - "${BUNDLE_NAME}" | gzip -9 > "${OUT_TAR}"
 echo "Built ${OUT_TAR}"

@@ -231,5 +231,7 @@ OUT_DIR="${OUT_DIR:-${REPO_ROOT}/dist}"
 mkdir -p "${OUT_DIR}"
 OUT_DEB="${OUT_DIR}/nectarlink_${VERSION}_${DEB_ARCH}.deb"
 
-dpkg-deb --root-owner-group --build "${PKG_ROOT}" "${OUT_DEB}"
+# xz -9 is smaller than Ubuntu's zstd default, and every dpkg reads it
+# (since 1.15.6), as do tools that unpack the .deb without dpkg.
+dpkg-deb --root-owner-group -Zxz -z9 --build "${PKG_ROOT}" "${OUT_DEB}"
 echo "Built ${OUT_DEB}"

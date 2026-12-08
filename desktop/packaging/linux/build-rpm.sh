@@ -137,10 +137,13 @@ update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || :
 gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || :
 EOF
 
-# Its own database: a Debian or Ubuntu host has no system one.
+# Its own database: a Debian or Ubuntu host has no system one. The payload
+# is xz -9 rather than this host's gzip default: a third smaller, and every
+# rpm on the distributions we support reads it.
 rpmbuild -bb --quiet \
     --define "_topdir ${STAGE_DIR}/rpmbuild" \
     --define "_dbpath ${STAGE_DIR}/rpmdb" \
+    --define "_binary_payload w9.xzdio" \
     --define "_rpmfilename %%{NAME}-%%{VERSION}-%%{RELEASE}.%%{ARCH}.rpm" \
     "${STAGE_DIR}/rpmbuild/SPECS/nectarlink.spec"
 

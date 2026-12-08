@@ -428,10 +428,13 @@ DMG_PATH="${OUT_DIR}/Nectarlink-${VERSION}-macos-${DMG_ARCH}.dmg"
 rm -f "${DMG_PATH}"
 
 echo "Creating ${DMG_PATH}..."
+# ULMO (LZMA) is about a third smaller than UDZO (zlib). Macs read it from
+# macOS 10.15 on; the app needs 14.4.
 hdiutil create -volname "NectarLink ${VERSION}" \
     -srcfolder "${DMG_SRC}" \
-    -ov -format UDZO \
+    -ov -format ULMO \
     "${DMG_PATH}" >/dev/null
+hdiutil verify -quiet "${DMG_PATH}"
 
 if [[ -n "${SIGN_IDENTITY}" ]]; then
     sign_path "${DMG_PATH}"

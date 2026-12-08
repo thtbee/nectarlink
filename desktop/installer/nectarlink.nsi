@@ -36,7 +36,10 @@
 
 Unicode true
 ManifestDPIAware true
-SetCompressor /SOLID zlib
+; LZMA makes setup about a third smaller than zlib. Unpacking takes a few
+; seconds longer and needs the 32 MB dictionary in memory.
+SetCompressor /SOLID lzma
+SetCompressorDictSize 32
 
 !include "x64.nsh"
 !include "LogicLib.nsh"

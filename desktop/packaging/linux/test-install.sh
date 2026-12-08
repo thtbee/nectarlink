@@ -40,11 +40,19 @@ dpkg-deb -x "${DIST}/nectarlink_9.9.9_$(dpkg --print-architecture).deb" "${WORK}
 test -s "${WORK}/deb-content/usr/share/nectarlink/nectarlink_pt_BR.qm"
 test ! -e "${WORK}/deb-content/usr/share/nectarlink/nectarlink_xx.qm"
 tar -tzf "${DIST}/Nectarlink-9.9.9-linux-$(uname -m).tar.gz" > "${WORK}/tar-content"
-grep -q '/share/nectarlink/nectarlink_pt_BR.qm$' "${WORK}/tar-content"
+grep -q '^Nectarlink-9.9.9-linux-[^/]*/nectarlink_pt_BR.qm$' "${WORK}/tar-content"
 if grep -q '/nectarlink_xx.qm$' "${WORK}/tar-content"; then
     echo "error: stale catalogue was included in the tarball" >&2
     exit 1
 fi
+# One copy of each catalogue, beside the program.
+if grep -q '/share/nectarlink/' "${WORK}/tar-content"; then
+    echo "error: the tarball carries a second copy of the catalogues" >&2
+    exit 1
+fi
+# The packages are xz inside; the names stay the same.
+ar t "${DIST}/nectarlink_9.9.9_$(dpkg --print-architecture).deb" | grep -qx 'data.tar.xz'
+test "$(rpm -qp --queryformat '%{PAYLOADCOMPRESSOR}' "${DIST}"/nectarlink-9.9.9-1.*.rpm)" = xz
 cp "${SCRIPT_DIR}/install.sh" "${DIST}/install.sh"
 (cd "${DIST}" && sha256sum ./*.deb ./*.rpm ./*.tar.gz | sed 's| \./| |' > SHA256SUMS.txt)
 chmod -R a+rX "${WORK}"

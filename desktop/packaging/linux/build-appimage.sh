@@ -215,8 +215,12 @@ if [[ -n "${update_tag}" ]]; then
     UPDATE_INFO="gh-releases-zsync|${REPOSITORY%%/*}|${REPOSITORY#*/}|${update_tag}|Nectarlink-*-${ARCH}.AppImage.zsync"
     update_args=(-u "${UPDATE_INFO}")
 fi
+# zstd, appimagetool's default, at level 19 instead of 15: smaller, and just
+# as fast to unpack at start. appimagetool's 128K blocks stay, since bigger
+# ones make the app start slower.
+comp_args=(--comp zstd --mksquashfs-opt=-Xcompression-level --mksquashfs-opt=19)
 rm -f "${OUT_APPIMAGE}.zsync"
-ARCH="${ARCH}" appimagetool "${runtime_args[@]}" "${update_args[@]}" "${APPDIR}" "${OUT_APPIMAGE}"
+ARCH="${ARCH}" appimagetool "${runtime_args[@]}" "${comp_args[@]}" "${update_args[@]}" "${APPDIR}" "${OUT_APPIMAGE}"
 # appimagetool (1.9) writes the .zsync beside it; an older one may need
 # zsyncmake, and the workflow checks it's there.
 if [[ -n "${update_tag}" && ! -f "${OUT_APPIMAGE}.zsync" ]]; then

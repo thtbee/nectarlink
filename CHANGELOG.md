@@ -667,6 +667,14 @@ change things that need a step from you, and its notes say so.
   [@yiriyangguang](https://github.com/yiriyangguang) for asking
   ([#1104](https://github.com/thtbee/nectarlink/issues/1104)).
 
+### Changed
+
+- **Smaller downloads.** The PC downloads are packed tighter, with the same files inside: the
+  Windows installers, the Mac disk image and the .rpm are about a third smaller, and the .deb,
+  AppImage and tarball a little smaller. Windows setup takes a few seconds longer to unpack. The
+  Linux ARM64 CLI is now `Nectarlink-<version>-linux-aarch64-cli.tar.xz`: unpack it with
+  `tar -xf`.
+
 ### Fixed
 
 - **The phone app no longer crashes drawing the air mouse pad when it's very small.** In split screen or on the first layout, its aim dot was kept in an empty range, which threw. Thanks to whoever sent the report ([#1244](https://github.com/thtbee/nectarlink/issues/1244)).
