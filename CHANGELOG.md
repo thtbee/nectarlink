@@ -18,6 +18,14 @@ change things that need a step from you, and its notes say so.
   ([#1236](https://github.com/thtbee/nectarlink/pull/1236)), and to
   [@jed84](https://github.com/jed84) for asking
   ([#1187](https://github.com/thtbee/nectarlink/issues/1187)).
+- **Clear a chat, and let old chat notes go on their own.** **Clear chat** at the top of a chat
+  on the PC deletes its notes on this PC. Files you sent each other stay, and the other device
+  keeps its copy. **Delete chat notes after** in **Settings › Storage and privacy** deletes notes
+  older than a day, a week or 30 days, and it's off until you pick one. A shorter period asks
+  first and says how many notes go. Thanks to [@aihehye](https://github.com/aihehye), and to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1235](https://github.com/thtbee/nectarlink/pull/1235),
+  [#1195](https://github.com/thtbee/nectarlink/issues/1195)).
 - **Drop things onto the phone app to send them, and Send to PC from selected text.** In split
   screen or a floating window, drag text, a link, a picture or files from another app onto
   NectarLink's Home or a device's chat, and they go the way a share does: files start right away

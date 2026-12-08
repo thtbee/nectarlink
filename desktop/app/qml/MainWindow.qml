@@ -1315,6 +1315,19 @@ NativeWindow {
                     onClicked: window.page = window.page === "timeline" ? "home" : "timeline"
                     Component.onCompleted: window.addCaptionHole(timelineTopBtn)
                 }
+                // Clears the chat's notes on this PC (#1195); the page asks first.
+                IconButton {
+                    id: clearChatTopBtn
+                    objectName: "clearChat"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: window.page === "chat" && window.currentPage !== null
+                             && window.currentPage.canClearChat === true
+                    iconPath: Icons.trash
+                    iconSize: 16
+                    text: qsTr("Clear chat")
+                    onClicked: window.currentPage.askClearChat()
+                    Component.onCompleted: window.addCaptionHole(clearChatTopBtn)
+                }
                 // Arrange the cards on Home (#476); Ctrl+E too. While Home is
                 // arranged, its own bar has Done.
                 IconButton {
