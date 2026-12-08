@@ -93,6 +93,7 @@ class CoreStateEventsTest {
         recording = false,
         markers = emptyList(),
         openOnArrival = false,
+        shareOnArrival = false,
     )
 
     /** The events the phone's UI doesn't show, or that Core handles itself. */

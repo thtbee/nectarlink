@@ -188,6 +188,8 @@ fn device_info_and_battery_round_trip_when_already_clean() {
             cell_bars: Some(3),
             cell_type: Some("5G".into()),
             wifi_bars: Some(4),
+            unplug_at: Some(80),
+            plug_in_at: Some(20),
         },
         Battery {
             level: 5,
@@ -197,6 +199,8 @@ fn device_info_and_battery_round_trip_when_already_clean() {
             cell_bars: None,
             cell_type: None,
             wifi_bars: None,
+            unplug_at: None,
+            plug_in_at: None,
         },
     ]);
 }
@@ -211,6 +215,8 @@ fn what_the_app_sends_is_cleaned_on_the_way_in() {
         cell_bars: Some(9),
         cell_type: None,
         wifi_bars: Some(7),
+        unplug_at: None,
+        plug_in_at: None,
     };
     let clean = round_trip::<_, core::Battery>(wild);
     assert_eq!(clean.level, 100);
